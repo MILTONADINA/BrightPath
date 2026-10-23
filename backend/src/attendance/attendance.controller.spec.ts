@@ -1,9 +1,12 @@
+import { authenticatedRequestFixture } from '../../test/request-fixture';
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { plainToInstance } from 'class-transformer';
 import { validate as classValidate } from 'class-validator';
 import {
   AttendanceTrendsQueryDto,
   AttendanceStudentRecordsQueryDto,
+  AttendanceRecordsQueryDto,
 } from './dto';
 import { AttendanceController } from './attendance.controller';
 import { AttendanceWriteController } from './attendance-write.controller';
@@ -211,6 +214,30 @@ describe('AttendanceController', () => {
     });
   });
 
+  describe('actor refusal (401, not a TypeError/500)', () => {
+    it('findAllRecords refuses a request with no user', () => {
+      mockAttendanceService.findAllRecords = jest.fn();
+      const noUser = authenticatedRequestFixture({});
+      expect(() =>
+        controller.findAllRecords(noUser, new AttendanceRecordsQueryDto()),
+      ).toThrow(UnauthorizedException);
+      expect(mockAttendanceService.findAllRecords).not.toHaveBeenCalled();
+    });
+
+    it('findStudentRecords refuses a request with no user', () => {
+      mockAttendanceService.findStudentRecords = jest.fn();
+      const noUser = authenticatedRequestFixture({});
+      expect(() =>
+        controller.findStudentRecords(
+          noUser,
+          's1',
+          new AttendanceStudentRecordsQueryDto(),
+        ),
+      ).toThrow(UnauthorizedException);
+      expect(mockAttendanceService.findStudentRecords).not.toHaveBeenCalled();
+    });
+  });
+
   describe('findStudentRecords', () => {
     it('should delegate with parsed dates from the query DTO', async () => {
       mockAttendanceService.findStudentRecords = jest
@@ -398,16 +425,16 @@ describe('AttendanceController', () => {
       mockAttendanceService.updateRecord = jest
         .fn()
         .mockResolvedValue({ updated: true });
-      await controller.updateRecord('r1', req, {
-        status: 'present',
-      });
+      await controller.updateRecord('r1', { status: 'present' }, req);
       expect(mockAttendanceService.updateRecord).toHaveBeenCalled();
     });
   });
 
   describe('upsertEntry (lines 68-69)', () => {
     it('should call service.upsertEntry', async () => {
-      const req = { user: { tenant_id: 'tenant-1' } } as any;
+      const req = authenticatedRequestFixture({
+        user: { tenant_id: 'tenant-1', sub: 'u1' },
+      });
       mockAttendanceService.upsertEntry = jest
         .fn()
         .mockResolvedValue({ id: 'e1' });
@@ -418,7 +445,9 @@ describe('AttendanceController', () => {
 
   describe('bulkUpsertEntries (lines 78-79)', () => {
     it('should call service.bulkUpsertEntries', async () => {
-      const req = { user: { tenant_id: 'tenant-1' } } as any;
+      const req = authenticatedRequestFixture({
+        user: { tenant_id: 'tenant-1', sub: 'u1' },
+      });
       mockAttendanceService.bulkUpsertEntries = jest.fn().mockResolvedValue([]);
       const result = await controller.bulkUpsertEntries([], req);
       expect(result).toBeDefined();
@@ -435,70 +464,66 @@ describe('AttendanceController', () => {
   });
 
   // =========================================================================
-  // BRANCH COVERAGE — null/undefined tenant_id (?? '' falsy paths)
+  // BRANCH COVERAGE — null/undefined tenant_id (refusal paths)
   // =========================================================================
   const noTenantReq = () => ({ user: { sub: 'u1' } }) as any;
   const getSvc = () => controller['attendanceService'] as any;
 
   describe('branch: upsertEntry with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('should refuse the request and not call the service', async () => {
       getSvc().upsertEntry = jest.fn().mockResolvedValue({});
-      await controller.upsertEntry({} as any, noTenantReq());
-      // Object-level authz: caller id + roles are forwarded (sub only here).
-      expect(getSvc().upsertEntry).toHaveBeenCalledWith(
-        {},
-        '',
-        'u1',
-        undefined,
-      );
+      await expect(
+        Promise.resolve().then(() => controller.upsertEntry({}, noTenantReq())),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().upsertEntry).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: bulkUpsertEntries with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('should refuse the request and not call the service', async () => {
       getSvc().bulkUpsertEntries = jest.fn().mockResolvedValue({});
-      await controller.bulkUpsertEntries([] as any, noTenantReq());
-      expect(getSvc().bulkUpsertEntries).toHaveBeenCalledWith(
-        [],
-        '',
-        'u1',
-        undefined,
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.bulkUpsertEntries([], noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().bulkUpsertEntries).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: findOneRecord with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('should refuse the request and not call the service', async () => {
       getSvc().findOneRecord = jest.fn().mockResolvedValue(null);
-      await controller.findOneRecord('r1', noTenantReq());
-      expect(getSvc().findOneRecord).toHaveBeenCalledWith('r1', '', 'u1', []);
+      await expect(
+        Promise.resolve().then(() =>
+          controller.findOneRecord('r1', noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().findOneRecord).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: updateRecord with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('should refuse the request and not call the service', async () => {
       getSvc().updateRecord = jest.fn().mockResolvedValue({});
-      await controller.updateRecord('r1', {} as any, noTenantReq());
-      expect(getSvc().updateRecord).toHaveBeenCalledWith(
-        'r1',
-        {},
-        '',
-        'u1',
-        undefined,
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.updateRecord('r1', {}, noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().updateRecord).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: removeRecord with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('should refuse the request and not call the service', async () => {
       getSvc().removeRecord = jest.fn().mockResolvedValue({});
-      await controller.removeRecord('r1', noTenantReq());
-      expect(getSvc().removeRecord).toHaveBeenCalledWith(
-        'r1',
-        '',
-        'u1',
-        undefined,
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.removeRecord('r1', noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().removeRecord).not.toHaveBeenCalled();
     });
   });
 
@@ -644,55 +669,47 @@ describe('AttendanceController', () => {
   });
 
   // =========================================================================
-  // Branch coverage — req.user?.tenant_id ?? '' with undefined user
+  // Branch coverage — a missing tenant_id is refused with undefined user
   // =========================================================================
   const reqNoUser = () => ({}) as any;
 
   describe('branch coverage — upsertEntry tenant fallback', () => {
-    it('should fall back to empty string when tenant_id missing', () => {
+    it('should refuse the request and not call the service when tenant_id missing', async () => {
       getSvc().upsertEntry = jest.fn().mockResolvedValue({});
-      controller.upsertEntry({} as any, noTenantReq());
-      expect(getSvc().upsertEntry).toHaveBeenCalledWith(
-        {},
-        '',
-        'u1',
-        undefined,
-      );
+      await expect(
+        Promise.resolve().then(() => controller.upsertEntry({}, noTenantReq())),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().upsertEntry).not.toHaveBeenCalled();
     });
 
-    it('should fall back to empty string when req.user is undefined', () => {
+    it('should refuse the request and not call the service when req.user is undefined', async () => {
       getSvc().upsertEntry = jest.fn().mockResolvedValue({});
-      controller.upsertEntry({} as any, reqNoUser());
-      expect(getSvc().upsertEntry).toHaveBeenCalledWith(
-        {},
-        '',
-        undefined,
-        undefined,
-      );
+      await expect(
+        Promise.resolve().then(() => controller.upsertEntry({}, reqNoUser())),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().upsertEntry).not.toHaveBeenCalled();
     });
   });
 
   describe('branch coverage — bulkUpsertEntries tenant fallback', () => {
-    it('should fall back to empty string when tenant_id missing', () => {
+    it('should refuse the request and not call the service when tenant_id missing', async () => {
       getSvc().bulkUpsertEntries = jest.fn().mockResolvedValue({});
-      controller.bulkUpsertEntries([] as any, noTenantReq());
-      expect(getSvc().bulkUpsertEntries).toHaveBeenCalledWith(
-        [],
-        '',
-        'u1',
-        undefined,
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.bulkUpsertEntries([], noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().bulkUpsertEntries).not.toHaveBeenCalled();
     });
 
-    it('should fall back to empty string when req.user undefined', () => {
+    it('should refuse the request and not call the service when req.user undefined', async () => {
       getSvc().bulkUpsertEntries = jest.fn().mockResolvedValue({});
-      controller.bulkUpsertEntries([] as any, reqNoUser());
-      expect(getSvc().bulkUpsertEntries).toHaveBeenCalledWith(
-        [],
-        '',
-        undefined,
-        undefined,
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.bulkUpsertEntries([], reqNoUser()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().bulkUpsertEntries).not.toHaveBeenCalled();
     });
   });
 
@@ -761,10 +778,14 @@ describe('AttendanceController', () => {
   });
 
   describe('branch coverage — findOneRecord tenant fallback', () => {
-    it('should fall back to empty string', () => {
+    it('should refuse the request and not call the service', async () => {
       getSvc().findOneRecord = jest.fn().mockResolvedValue({});
-      controller.findOneRecord('r1', noTenantReq());
-      expect(getSvc().findOneRecord).toHaveBeenCalledWith('r1', '', 'u1', []);
+      await expect(
+        Promise.resolve().then(() =>
+          controller.findOneRecord('r1', noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().findOneRecord).not.toHaveBeenCalled();
     });
 
     it('should pass tenant_id when present', () => {
@@ -775,29 +796,26 @@ describe('AttendanceController', () => {
   });
 
   describe('branch coverage — updateRecord tenant fallback', () => {
-    it('should fall back to empty string', () => {
+    it('should refuse the request and not call the service', async () => {
       getSvc().updateRecord = jest.fn().mockResolvedValue({});
-      controller.updateRecord('r1', {} as any, noTenantReq());
-      expect(getSvc().updateRecord).toHaveBeenCalledWith(
-        'r1',
-        {},
-        '',
-        'u1',
-        undefined,
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.updateRecord('r1', {}, noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().updateRecord).not.toHaveBeenCalled();
     });
   });
 
   describe('branch coverage — removeRecord tenant fallback', () => {
-    it('should fall back to empty string', () => {
+    it('should refuse the request and not call the service', async () => {
       getSvc().removeRecord = jest.fn().mockResolvedValue({});
-      controller.removeRecord('r1', noTenantReq());
-      expect(getSvc().removeRecord).toHaveBeenCalledWith(
-        'r1',
-        '',
-        'u1',
-        undefined,
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.removeRecord('r1', noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().removeRecord).not.toHaveBeenCalled();
     });
   });
 

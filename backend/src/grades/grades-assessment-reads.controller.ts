@@ -14,12 +14,16 @@ import {
   ApiResponse,
   ApiQuery,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { GradesAssessmentReadsService } from './grades-assessment-reads.service';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { requireTenantId } from '../common/require-tenant-id';
+import { ApiAssessmentUnavailable } from '../assessments/assessment-delete-responses.decorator';
 
 /**
  * Batch grade reads backing the teacher analytics + grade-entry completion
@@ -29,6 +33,9 @@ import { Roles, UserRole } from '../auth/roles.decorator';
  */
 @ApiTags('Grades')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
+@ApiAssessmentUnavailable()
 @Controller('grades')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class GradesAssessmentReadsController {
@@ -57,10 +64,14 @@ export class GradesAssessmentReadsController {
     // filter. Reject up front with a 400 (matches the counts sibling's pipe).
     if (ids.some((id) => !isUUID(id)))
       throw new BadRequestException('assessmentIds must be UUIDs');
-    return this.service.gradesByAssessments(req.user.tenant_id || '', ids, {
-      userId: req.user.sub,
-      roles: req.authorizedRoles ?? req.userRoles ?? [],
-    });
+    return this.service.gradesByAssessments(
+      requireTenantId(req.user.tenant_id),
+      ids,
+      {
+        userId: req.user.sub,
+        roles: req.authorizedRoles ?? req.userRoles ?? [],
+      },
+    );
   }
 
   @Get('counts')
@@ -81,7 +92,7 @@ export class GradesAssessmentReadsController {
     @Req() req: AuthenticatedRequest,
   ) {
     return this.service.gradeCountsByAssessment(
-      req.user.tenant_id || '',
+      requireTenantId(req.user.tenant_id),
       classSectionId,
       subjectId,
       {

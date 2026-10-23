@@ -13,6 +13,8 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { AiService } from './ai.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -31,9 +33,12 @@ import {
   GenerateHomeworkDto,
   TranslateTextDto,
 } from './dto/ai.dto';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('AI')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('ai')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AiController {
@@ -46,7 +51,7 @@ export class AiController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getSettings(@Request() req: RoleScopedRequest) {
     assertTenantWideOrganizationScope(req.organizationScope);
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.aiService.getSettings(tenantId);
   }
 
@@ -57,7 +62,7 @@ export class AiController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async ensureSettings(@Request() req: RoleScopedRequest) {
     assertTenantWideOrganizationScope(req.organizationScope);
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.aiService.ensureSettings(tenantId);
   }
 
@@ -72,7 +77,7 @@ export class AiController {
     @Request() req: RoleScopedRequest,
   ) {
     assertTenantWideOrganizationScope(req.organizationScope);
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     await this.aiService.updateSettings(tenantId, updates);
     return { success: true };
   }
@@ -95,7 +100,7 @@ export class AiController {
     @Request() req: RoleScopedRequest,
   ) {
     return this.aiService.suggestMessage(
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       body.context,
       body.recipientType,
       body.messageType,
@@ -117,7 +122,10 @@ export class AiController {
     @Body() body: GenerateHomeworkDto,
     @Request() req: RoleScopedRequest,
   ) {
-    return this.aiService.generateHomework(req.user?.tenant_id ?? '', body);
+    return this.aiService.generateHomework(
+      requireTenantId(req.user?.tenant_id),
+      body,
+    );
   }
 
   @Post('translate')
@@ -133,7 +141,7 @@ export class AiController {
   @ApiResponse({ status: 429, description: 'Rate limit exceeded' })
   translate(@Body() body: TranslateTextDto, @Request() req: RoleScopedRequest) {
     return this.aiService.translate(
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       body.text,
       body.from,
       body.to,

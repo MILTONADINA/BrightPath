@@ -1,12 +1,19 @@
 name: gitleaks
 
-# Secret-scanning gate. On pull requests and pushes, gitleaks scans the
+# Secret-scanning gate. On pull requests and pushes to main, gitleaks scans the
 # introduced commits (the diff) and fails the run if a new secret is detected,
 # so credentials can never be (re)committed. Pre-existing history is handled
 # separately by a one-time `git filter-repo` scrub (see security runbook); this
 # gate prevents regressions. Config + allowlist live in .gitleaks.toml.
 
 on:
+  # Owner decision 2026-09-29: scans run only on pushes to main (plus manual
+  # dispatch); no schedule or other-branch triggers. Disclosed exception
+  # (INV-VERIFY-050): this workflow's job "Scan for secrets" is a required
+  # context of ruleset 23949090, so it keeps `pull_request` (no filter) until
+  # the owner edits the ruleset. It runs on the free local self-hosted runner
+  # (vars.BP_LINUX_RUNNER), so the Actions-minutes reason no longer applies.
+  # scripts/test-verification-workflow-guards.py pins this exact exception.
   pull_request:
   push:
     branches: [main]

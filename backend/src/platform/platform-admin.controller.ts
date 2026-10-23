@@ -15,6 +15,8 @@ import {
   ApiOperation,
   ApiQuery,
   ApiTags,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { PlatformService } from './platform.service';
@@ -29,9 +31,12 @@ import {
 import { PlatformPaginationQueryDto } from './dto/platform-tenants-query.dto';
 import { TransferRequestsQueryDto } from './dto/transfer-requests-query.dto';
 import { SupportTicketsQueryDto } from './dto/support-tickets-query.dto';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Platform Admin')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('platform')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class PlatformAdminController {
@@ -55,7 +60,7 @@ export class PlatformAdminController {
     return this.platformService.updateSupportTicket(
       id,
       data as unknown as Record<string, unknown>,
-      req.user?.sub,
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -95,7 +100,7 @@ export class PlatformAdminController {
     return this.platformService.updateScheduledJob(
       id,
       data as unknown as Record<string, unknown>,
-      req.user?.sub,
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -114,7 +119,7 @@ export class PlatformAdminController {
     @Body() dto: ReviewTransferRequestDto,
     @Req() req: Request,
   ) {
-    const reviewerId = req.user?.sub ?? '';
+    const reviewerId = requireActorId(req.user?.sub);
     return this.platformService.reviewTransferRequest(
       id,
       dto.action,

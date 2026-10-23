@@ -52,20 +52,18 @@ export class PaymentsExportQueryService {
         },
       };
     }
+    const tenantId = profile.tenant_id;
 
-    const organizationWhere = paymentOrganizationWhere(
-      actorScope,
-      profile.tenant_id,
-    );
+    const organizationWhere = paymentOrganizationWhere(actorScope, tenantId);
     const where: Prisma.paymentsWhereInput = {
-      tenant_id: profile.tenant_id,
+      tenant_id: tenantId,
       deleted_at: null,
       AND: [
-        { students: { is: { tenant_id: profile.tenant_id } } },
+        { students: { is: { tenant_id: tenantId } } },
         {
           OR: [
             { invoice_id: null },
-            { invoices: { is: { tenant_id: profile.tenant_id } } },
+            { invoices: { is: { tenant_id: tenantId } } },
           ],
         },
         ...(Object.keys(organizationWhere).length ? [organizationWhere] : []),
@@ -90,7 +88,7 @@ export class PaymentsExportQueryService {
           'Invalid payment export pagination cursor',
         );
         const generation = await paymentExportGeneration(tx, {
-          tenantId: profile.tenant_id!,
+          tenantId: tenantId,
           studentId: query.student_id,
           status: query.status,
           method: query.method,

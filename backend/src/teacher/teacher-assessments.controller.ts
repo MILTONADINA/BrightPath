@@ -16,7 +16,14 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
+import {
+  ApiAssessmentDeleteErrors,
+  ApiAssessmentUnavailable,
+  ApiGradeWriteErrors,
+} from '../assessments/assessment-delete-responses.decorator';
 import { TeacherService } from './teacher.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -29,8 +36,12 @@ import {
   AssessmentRosterQueryDto,
   AssessmentRosterResponseDto,
 } from './dto/assessment-roster.dto';
+import { requireTenantId } from '../common/require-tenant-id';
 @ApiTags('Teacher')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
+@ApiAssessmentUnavailable()
 @Controller('teacher')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TeacherAssessmentsController {
@@ -46,14 +57,14 @@ export class TeacherAssessmentsController {
     @Body() dto: CreateTeacherAssessmentDto,
   ) {
     const caller = teacherCallerFromRequest(req);
-    const data = { ...dto, tenant_id: req.tenantId ?? '' };
+    const data = { ...dto, tenant_id: requireTenantId(req.tenantId) };
     return this.teacherService.createAssessment(data, caller);
   }
   @Delete('assessments/:assessmentId')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
   @ApiOperation({ summary: 'Delete an assessment' })
   @ApiParam({ name: 'assessmentId', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Assessment deleted' })
+  @ApiAssessmentDeleteErrors()
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Assessment not found' })
   async deleteAssessment(
@@ -63,7 +74,7 @@ export class TeacherAssessmentsController {
     const caller = teacherCallerFromRequest(req);
     return this.teacherService.deleteAssessment(
       assessmentId,
-      req.tenantId ?? '',
+      requireTenantId(req.tenantId),
       caller,
     );
   }
@@ -85,7 +96,7 @@ export class TeacherAssessmentsController {
   ) {
     return this.teacherService.getAssessmentRoster(
       assessmentId,
-      req.tenantId ?? '',
+      requireTenantId(req.tenantId),
       teacherCallerFromRequest(req),
       query,
     );
@@ -95,9 +106,7 @@ export class TeacherAssessmentsController {
   @ApiOperation({ summary: 'Save grades for an assessment' })
   @ApiParam({ name: 'assessmentId', format: 'uuid' })
   @ApiResponse({ status: 201, description: 'Grades saved' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 404, description: 'Assessment not found' })
+  @ApiGradeWriteErrors()
   async saveGrades(
     @Request() req: RoleScopedRequest,
     @Param('assessmentId', ParseUUIDPipe) assessmentId: string,
@@ -107,7 +116,7 @@ export class TeacherAssessmentsController {
       assessmentId,
       dto.grades,
       req.user.sub,
-      req.tenantId ?? '',
+      requireTenantId(req.tenantId),
       teacherCallerFromRequest(req).roles,
     );
   }

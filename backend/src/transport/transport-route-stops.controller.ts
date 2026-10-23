@@ -15,6 +15,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { TransportService } from './transport.service';
@@ -26,9 +28,13 @@ import {
   UpdateRouteStopDto,
   ReorderStopsDto,
 } from './dto/transport.dto';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Transport')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('transport')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TransportRouteStopsController {
@@ -45,12 +51,12 @@ export class TransportRouteStopsController {
     @Body() data: CreateRouteStopDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.transportService.addRouteStop(
       routeId,
       tenantId,
       data,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -64,12 +70,12 @@ export class TransportRouteStopsController {
     @Body() data: UpdateRouteStopDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.transportService.updateRouteStop(
       id,
       tenantId,
       data,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -79,11 +85,11 @@ export class TransportRouteStopsController {
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Route stop deleted' })
   deleteRouteStop(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.transportService.deleteRouteStop(
       id,
       tenantId,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -97,12 +103,12 @@ export class TransportRouteStopsController {
     @Body() data: ReorderStopsDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.transportService.reorderRouteStops(
       routeId,
       data.stops,
       tenantId,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 }

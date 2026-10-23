@@ -1,7 +1,10 @@
 // prettier-ignore
-import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, Req, ParseUUIDPipe, BadRequestException } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, Req, ParseUUIDPipe } from '@nestjs/common';
 // prettier-ignore
-import { ApiTags, ApiOperation, ApiParam, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiParam, ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { TvetService } from './tvet.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -13,8 +16,12 @@ import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { resolveAssessorStaffId, requireAssessorStaffId } from './tvet-assessment-ownership';
 // prettier-ignore
 import { CreateCompetencyAssessmentDto, UpdateCompetencyAssessmentDto, AssessmentsQueryDto } from './dto/tvet.dto';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 @ApiTags('TVET')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('tvet')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TvetAssessmentsController {
@@ -29,16 +36,15 @@ export class TvetAssessmentsController {
     @Body() dto: CreateCompetencyAssessmentDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
+    const tenantId = requireTenantId(req.user?.tenant_id);
     // prettier-ignore
-    const assessorId = await requireAssessorStaffId(this.prisma, req.user?.sub ?? '', tenantId);
+    const assessorId = await requireAssessorStaffId(this.prisma, requireActorId(req.user?.sub), tenantId);
     // prettier-ignore
     const roles = (req as Request & { authorizedRoles?: string[] }).authorizedRoles ?? req.userRoles;
     // prettier-ignore
     return this.tvetService.createCompetencyAssessment(
       { ...dto, tenant_id: tenantId, assessor_id: assessorId },
-      { userId: assessorId, actorUserId: req.user?.sub ?? '', roles },
+      { userId: assessorId, actorUserId: requireActorId(req.user?.sub), roles },
     );
   }
 
@@ -54,13 +60,13 @@ export class TvetAssessmentsController {
     @Req() req: Request,
     @Query() query: AssessmentsQueryDto,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     const roles =
       (req as Request & { authorizedRoles?: string[] }).authorizedRoles ??
       req.userRoles;
     const staffId = await resolveAssessorStaffId(
       this.prisma,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       tenantId,
     );
     return this.tvetService.findCompetencyAssessments(
@@ -71,8 +77,8 @@ export class TvetAssessmentsController {
         toDate: query.toDate ? new Date(query.toDate) : undefined,
       },
       {
-        userId: staffId ?? req.user?.sub ?? '',
-        actorUserId: req.user?.sub ?? '',
+        userId: staffId ?? requireActorId(req.user?.sub),
+        actorUserId: requireActorId(req.user?.sub),
         roles,
       },
     );
@@ -88,17 +94,17 @@ export class TvetAssessmentsController {
     @Req() req: Request,
   ) {
     // prettier-ignore
-    const staffId = await resolveAssessorStaffId(this.prisma, req.user?.sub ?? '', req.user?.tenant_id ?? '');
+    const staffId = await resolveAssessorStaffId(this.prisma, requireActorId(req.user?.sub), requireTenantId(req.user?.tenant_id));
     // prettier-ignore
     const roles = (req as Request & { authorizedRoles?: string[] }).authorizedRoles ?? req.userRoles;
     // prettier-ignore
     return this.tvetService.updateCompetencyAssessment(
       id,
       dto,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       {
-        userId: staffId ?? req.user?.sub ?? '',
-        actorUserId: req.user?.sub ?? '',
+        userId: staffId ?? requireActorId(req.user?.sub),
+        actorUserId: requireActorId(req.user?.sub),
         roles,
       },
     );
@@ -114,10 +120,10 @@ export class TvetAssessmentsController {
   ) {
     return this.tvetService.deleteCompetencyAssessment(
       id,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       {
-        userId: req.user?.sub ?? '',
-        actorUserId: req.user?.sub ?? '',
+        userId: requireActorId(req.user?.sub),
+        actorUserId: requireActorId(req.user?.sub),
         roles: req.userRoles,
       },
     );
@@ -136,9 +142,9 @@ export class TvetAssessmentsController {
   ) {
     return this.tvetService.getStudentCompetencyProgress(
       studentId,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       programId,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 }

@@ -1,0 +1,1755 @@
+{
+ "feature": "BPA-FINANCE-COLLECTION",
+ "tasks": {
+  "PRODUCT-D1-BPA-FINANCE-COLLECTION": [
+   {
+    "requirement": "BP-FEE-ITEM-001",
+    "acceptance": "BP-FEE-ITEM-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FEE-ITEM-001",
+    "acceptance": "BP-BLUEPRINT-0250-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FEE-ITEM-001",
+    "acceptance": "BP-BLUEPRINT-0251-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FEE-POLICY-DRAFT-001",
+    "acceptance": "BP-FEE-POLICY-DRAFT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FEE-POLICY-PUBLISH-001",
+    "acceptance": "BP-FEE-POLICY-PUBLISH-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FINANCE-DUE-POLICY-001",
+    "acceptance": "BP-FINANCE-DUE-POLICY-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-INVOICE-CREDIT-001",
+    "acceptance": "BP-INVOICE-CREDIT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-INVOICE-CREDIT-001",
+    "acceptance": "BP-BLUEPRINT-0256-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-INVOICE-CREDIT-001",
+    "acceptance": "BP-BLUEPRINT-0269-R04-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-INVOICE-ISSUE-001",
+    "acceptance": "BP-INVOICE-ISSUE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-INVOICE-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0202-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-INVOICE-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0251-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-INVOICE-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0252-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-INVOICE-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0253-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-INVOICE-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0254-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-INVOICE-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0255-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-INVOICE-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0476-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-INVOICE-WAIVER-001",
+    "acceptance": "BP-INVOICE-WAIVER-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-ACCESSIBLE-UX-001",
+    "acceptance": "BP-PAYMENT-ACCESSIBLE-UX-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-ALLOCATE-001",
+    "acceptance": "BP-PAYMENT-ALLOCATE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-ALLOCATE-001",
+    "acceptance": "BP-BLUEPRINT-0058-R04-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-ALLOCATE-001",
+    "acceptance": "BP-BLUEPRINT-0259-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-ALLOCATE-001",
+    "acceptance": "BP-BLUEPRINT-0261-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-ALLOCATE-001",
+    "acceptance": "BP-BLUEPRINT-0265-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-ALLOCATE-001",
+    "acceptance": "BP-BLUEPRINT-0268-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-ALLOCATE-001",
+    "acceptance": "BP-BLUEPRINT-0476-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-CALLBACK-001",
+    "acceptance": "BP-PAYMENT-CALLBACK-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-CALLBACK-001",
+    "acceptance": "BP-BLUEPRINT-0058-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-CALLBACK-001",
+    "acceptance": "BP-BLUEPRINT-0141-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-CALLBACK-001",
+    "acceptance": "BP-BLUEPRINT-0264-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-CALLBACK-001",
+    "acceptance": "BP-BLUEPRINT-0344-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-CALLBACK-001",
+    "acceptance": "BP-BLUEPRINT-0411-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-CALLBACK-001",
+    "acceptance": "BP-BLUEPRINT-0412-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-CALLBACK-001",
+    "acceptance": "BP-BLUEPRINT-0449-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-DISPUTE-001",
+    "acceptance": "BP-PAYMENT-DISPUTE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-DISPUTE-001",
+    "acceptance": "BP-BLUEPRINT-0269-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-DISPUTE-001",
+    "acceptance": "BP-BLUEPRINT-0476-R05-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-PAYMENT-INITIATE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0058-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0261-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0262-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0263-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0273-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0319-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0449-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0476-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0710-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0450-FRESH010-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-PAYMENT-RECONCILE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0058-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0202-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0263-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0264-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0266-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0319-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0320-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0344-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0412-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0449-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0477-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0710-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-REFUND-001",
+    "acceptance": "BP-PAYMENT-REFUND-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-REFUND-001",
+    "acceptance": "BP-BLUEPRINT-0058-R05-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-REFUND-001",
+    "acceptance": "BP-BLUEPRINT-0269-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-REFUND-001",
+    "acceptance": "BP-BLUEPRINT-0450-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-REFUND-001",
+    "acceptance": "BP-BLUEPRINT-0476-R04-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-REVERSAL-001",
+    "acceptance": "BP-PAYMENT-REVERSAL-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-REVERSAL-001",
+    "acceptance": "BP-BLUEPRINT-0269-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYMENT-SETTLE-001",
+    "acceptance": "BP-PAYMENT-SETTLE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPA-FINANCE-COLLECTION": [
+   {
+    "requirement": "BP-FEE-ITEM-001",
+    "acceptance": "BP-FEE-ITEM-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-FEE-ITEM-AC-001 stale version, wrong school/cohort/currency"
+   },
+   {
+    "requirement": "BP-FEE-ITEM-001",
+    "acceptance": "BP-BLUEPRINT-0250-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0250-R01-AC-001 create two sibling-school policies with differing currency"
+   },
+   {
+    "requirement": "BP-FEE-ITEM-001",
+    "acceptance": "BP-BLUEPRINT-0251-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0251-R01-AC-001 a draft fee cannot issue an invoice"
+   },
+   {
+    "requirement": "BP-FEE-POLICY-DRAFT-001",
+    "acceptance": "BP-FEE-POLICY-DRAFT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-FEE-POLICY-DRAFT-AC-001 a draft with ambiguous cohort, currency, due rule"
+   },
+   {
+    "requirement": "BP-FEE-POLICY-PUBLISH-001",
+    "acceptance": "BP-FEE-POLICY-PUBLISH-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-FEE-POLICY-PUBLISH-AC-001 concurrent publication freezes one exact version"
+   },
+   {
+    "requirement": "BP-FINANCE-DUE-POLICY-001",
+    "acceptance": "BP-FINANCE-DUE-POLICY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-FINANCE-DUE-POLICY-AC-001 across a school timezone boundary, disputed"
+   },
+   {
+    "requirement": "BP-INVOICE-CREDIT-001",
+    "acceptance": "BP-INVOICE-CREDIT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-INVOICE-CREDIT-AC-001 excess/cross-currency/cross-payer credit, concurrent allocation"
+   },
+   {
+    "requirement": "BP-INVOICE-CREDIT-001",
+    "acceptance": "BP-BLUEPRINT-0256-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0256-R01-AC-001 correct a fee after an invoice is issued"
+   },
+   {
+    "requirement": "BP-INVOICE-CREDIT-001",
+    "acceptance": "BP-BLUEPRINT-0269-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0269-R04-AC-001 race refund, credit and reversal on one settled source: no transition"
+   },
+   {
+    "requirement": "BP-INVOICE-ISSUE-001",
+    "acceptance": "BP-INVOICE-ISSUE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-INVOICE-ISSUE-AC-001 concurrency, replay, changed membership/rule, partial batch"
+   },
+   {
+    "requirement": "BP-INVOICE-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0202-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0202-R01-AC-001 a client redirect/prompt or ambiguous payment cannot mark fee settled"
+   },
+   {
+    "requirement": "BP-INVOICE-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0251-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0251-R02-AC-001 a draft fee cannot issue an invoice"
+   },
+   {
+    "requirement": "BP-INVOICE-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0252-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0252-R01-AC-001 change enrollment after cohort capture: existing batch preserves its"
+   },
+   {
+    "requirement": "BP-INVOICE-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0253-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0253-R01-AC-001 missing currency, duplicate payer linkage"
+   },
+   {
+    "requirement": "BP-INVOICE-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0254-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0254-R01-AC-001 kill the worker after one invoice commits but before acknowledgement"
+   },
+   {
+    "requirement": "BP-INVOICE-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0255-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0255-R01-AC-001 a document names its exact committed invoice version"
+   },
+   {
+    "requirement": "BP-INVOICE-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0476-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0476-R01-AC-001 create an invoice and provider initiation without settled funds"
+   },
+   {
+    "requirement": "BP-INVOICE-WAIVER-001",
+    "acceptance": "BP-INVOICE-WAIVER-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-INVOICE-WAIVER-AC-001 a waiver cannot impersonate cash/provider settlement"
+   },
+   {
+    "requirement": "BP-PAYMENT-ACCESSIBLE-UX-001",
+    "acceptance": "BP-PAYMENT-ACCESSIBLE-UX-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-PAYMENT-ACCESSIBLE-UX-AC-001 a shared-device low-literacy payer sees exact fees/currency"
+   },
+   {
+    "requirement": "BP-PAYMENT-ALLOCATE-001",
+    "acceptance": "BP-PAYMENT-ALLOCATE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-PAYMENT-ALLOCATE-AC-001 concurrent/partial allocation, wrong learner/payer/currency"
+   },
+   {
+    "requirement": "BP-PAYMENT-ALLOCATE-001",
+    "acceptance": "BP-BLUEPRINT-0058-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0058-R04-AC-001 race refund/allocation with a late authenticated callback: conserve"
+   },
+   {
+    "requirement": "BP-PAYMENT-ALLOCATE-001",
+    "acceptance": "BP-BLUEPRINT-0259-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0259-R02-AC-001 two concurrent submissions reuse the same bank reference"
+   },
+   {
+    "requirement": "BP-PAYMENT-ALLOCATE-001",
+    "acceptance": "BP-BLUEPRINT-0261-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0261-R02-AC-001 concurrent initiation against the same obligation cannot reserve more"
+   },
+   {
+    "requirement": "BP-PAYMENT-ALLOCATE-001",
+    "acceptance": "BP-BLUEPRINT-0265-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0265-R01-AC-001 concurrent allocations racing on settlement"
+   },
+   {
+    "requirement": "BP-PAYMENT-ALLOCATE-001",
+    "acceptance": "BP-BLUEPRINT-0268-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0268-R01-AC-001 without an approved allocation policy"
+   },
+   {
+    "requirement": "BP-PAYMENT-ALLOCATE-001",
+    "acceptance": "BP-BLUEPRINT-0476-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0476-R03-AC-001 create an invoice and provider initiation without settled funds"
+   },
+   {
+    "requirement": "BP-PAYMENT-CALLBACK-001",
+    "acceptance": "BP-PAYMENT-CALLBACK-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-PAYMENT-CALLBACK-AC-001 wrong merchant/environment/tenant, forged/replayed/late/out-of-order"
+   },
+   {
+    "requirement": "BP-PAYMENT-CALLBACK-001",
+    "acceptance": "BP-BLUEPRINT-0058-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0058-R02-AC-001 race refund/allocation with a late authenticated callback: conserve"
+   },
+   {
+    "requirement": "BP-PAYMENT-CALLBACK-001",
+    "acceptance": "BP-BLUEPRINT-0141-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0141-R01-AC-001 mark a webhook public and submit forged/replayed wrong-merchant"
+   },
+   {
+    "requirement": "BP-PAYMENT-CALLBACK-001",
+    "acceptance": "BP-BLUEPRINT-0264-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0264-R01-AC-001 exercise callback-before-response, duplicate, reordered"
+   },
+   {
+    "requirement": "BP-PAYMENT-CALLBACK-001",
+    "acceptance": "BP-BLUEPRINT-0344-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0344-R02-AC-001 an sms, stk/ussd screen or browser redirect cannot mark settlement"
+   },
+   {
+    "requirement": "BP-PAYMENT-CALLBACK-001",
+    "acceptance": "BP-BLUEPRINT-0411-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0411-AC-001 change raw callback bytes, account routing, timestamp"
+   },
+   {
+    "requirement": "BP-PAYMENT-CALLBACK-001",
+    "acceptance": "BP-BLUEPRINT-0412-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0412-R01-AC-001 crash after callback receipt but before durable"
+   },
+   {
+    "requirement": "BP-PAYMENT-CALLBACK-001",
+    "acceptance": "BP-BLUEPRINT-0449-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0449-R02-AC-001 deliver an authentic successful callback before initiation response"
+   },
+   {
+    "requirement": "BP-PAYMENT-DISPUTE-001",
+    "acceptance": "BP-PAYMENT-DISPUTE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-PAYMENT-DISPUTE-AC-001 standing, evidence access, deadlines, provider states"
+   },
+   {
+    "requirement": "BP-PAYMENT-DISPUTE-001",
+    "acceptance": "BP-BLUEPRINT-0269-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0269-R03-AC-001 race refund, credit and reversal on one settled source: no transition"
+   },
+   {
+    "requirement": "BP-PAYMENT-DISPUTE-001",
+    "acceptance": "BP-BLUEPRINT-0476-R05-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0476-R05-AC-001 create an invoice and provider initiation without settled funds"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-PAYMENT-INITIATE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-PAYMENT-INITIATE-AC-001 one intent_id and its idempotency_key binding, exact amount/currency"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0058-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0058-R01-AC-001 race refund/allocation with a late authenticated callback: conserve"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0261-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0261-R01-AC-001 concurrent initiation against the same obligation cannot reserve more"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0262-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0262-R01-AC-001 changing client amount, callback identity, merchant"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0263-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0263-R01-AC-001 drop the initiation response after the provider accepts it: the"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0273-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0273-R02-AC-001 an award creates neither payment success nor a mutable invoice balance"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0319-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0319-R01-AC-001 an offline draft cannot initiate a charge"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0449-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0449-R01-AC-001 deliver an authentic successful callback before initiation response"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0476-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0476-R02-AC-001 create an invoice and provider initiation without settled funds"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0710-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0710-R01-AC-001 lose provider response for a contribution, then retry"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0450-FRESH010-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0450-FRESH010-AC-001 seed raw card-data and provider-credential canaries across every"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-PAYMENT-RECONCILE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-PAYMENT-RECONCILE-AC-001 stable provider identity, retry/timeout, revocation"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0058-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0058-R03-AC-001 race refund/allocation with a late authenticated callback: conserve"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0202-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0202-R02-AC-001 a client redirect/prompt or ambiguous payment cannot mark fee settled"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0263-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0263-R02-AC-001 drop the initiation response after the provider accepts it: the"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0264-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0264-R02-AC-001 exercise callback-before-response, duplicate, reordered"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0266-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0266-R02-AC-001 revoke profile, subscription and role after initiation"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0319-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0319-R02-AC-001 an offline draft cannot initiate a charge"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0320-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0320-R02-AC-001 connection loss, malformed proxy response"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0344-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0344-R03-AC-001 an sms, stk/ussd screen or browser redirect cannot mark settlement"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0412-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0412-R02-AC-001 crash after callback receipt but before durable"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0449-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0449-R03-AC-001 deliver an authentic successful callback before initiation response"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0477-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0477-AC-001 revoke the actor/profile after initiating a possibly completed payment"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0710-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0710-R02-AC-001 lose provider response for a contribution, then retry"
+   },
+   {
+    "requirement": "BP-PAYMENT-REFUND-001",
+    "acceptance": "BP-PAYMENT-REFUND-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-PAYMENT-REFUND-AC-001 excess/concurrent refund, stale approval, provider ambiguity"
+   },
+   {
+    "requirement": "BP-PAYMENT-REFUND-001",
+    "acceptance": "BP-BLUEPRINT-0058-R05-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0058-R05-AC-001 race refund/allocation with a late authenticated callback: conserve"
+   },
+   {
+    "requirement": "BP-PAYMENT-REFUND-001",
+    "acceptance": "BP-BLUEPRINT-0269-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0269-R01-AC-001 race refund, credit and reversal on one settled source: no transition"
+   },
+   {
+    "requirement": "BP-PAYMENT-REFUND-001",
+    "acceptance": "BP-BLUEPRINT-0450-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0450-AC-001 approve inbound collection only and attempt payout"
+   },
+   {
+    "requirement": "BP-PAYMENT-REFUND-001",
+    "acceptance": "BP-BLUEPRINT-0476-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0476-R04-AC-001 create an invoice and provider initiation without settled funds"
+   },
+   {
+    "requirement": "BP-PAYMENT-REVERSAL-001",
+    "acceptance": "BP-PAYMENT-REVERSAL-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-PAYMENT-REVERSAL-AC-001 source settlement, authority, exact amount/currency"
+   },
+   {
+    "requirement": "BP-PAYMENT-REVERSAL-001",
+    "acceptance": "BP-BLUEPRINT-0269-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-BLUEPRINT-0269-R02-AC-001 race refund, credit and reversal on one settled source: no transition"
+   },
+   {
+    "requirement": "BP-PAYMENT-SETTLE-001",
+    "acceptance": "BP-PAYMENT-SETTLE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-policy-helper.spec.ts::FinanceCollection policy helper BP-PAYMENT-SETTLE-AC-001 initiation, acceptance, redirect and timeout cannot create a settled"
+   }
+  ],
+  "PRODUCT-D3-BPA-FINANCE-COLLECTION": [
+   {
+    "requirement": "BP-FEE-ITEM-001",
+    "acceptance": "BP-FEE-ITEM-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-fee-structures.controller.spec.ts::FinanceCollection D3 server primitive BP-FEE-ITEM-AC-001 stale version, wrong school/cohort/currency"
+   },
+   {
+    "requirement": "BP-FEE-ITEM-001",
+    "acceptance": "BP-BLUEPRINT-0250-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-fee-structures.controller.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0250-R01-AC-001 create two sibling-school policies with differing currency"
+   },
+   {
+    "requirement": "BP-FEE-ITEM-001",
+    "acceptance": "BP-BLUEPRINT-0251-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-fee-structures.controller.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0251-R01-AC-001 a draft fee cannot issue an invoice"
+   },
+   {
+    "requirement": "BP-FEE-POLICY-DRAFT-001",
+    "acceptance": "BP-FEE-POLICY-DRAFT-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/dto/create-fee-structure.dto.spec.ts::FinanceCollection D3 server primitive BP-FEE-POLICY-DRAFT-AC-001 a draft with ambiguous cohort, currency, due rule"
+   },
+   {
+    "requirement": "BP-FEE-POLICY-PUBLISH-001",
+    "acceptance": "BP-FEE-POLICY-PUBLISH-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/dto/update-fee-structure.dto.spec.ts::FinanceCollection D3 server primitive BP-FEE-POLICY-PUBLISH-AC-001 concurrent publication freezes one exact version"
+   },
+   {
+    "requirement": "BP-FINANCE-DUE-POLICY-001",
+    "acceptance": "BP-FINANCE-DUE-POLICY-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-fee-reminders.controller.spec.ts::FinanceCollection D3 server primitive BP-FINANCE-DUE-POLICY-AC-001 across a school timezone boundary, disputed"
+   },
+   {
+    "requirement": "BP-INVOICE-CREDIT-001",
+    "acceptance": "BP-INVOICE-CREDIT-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/credit-note-redemption.controller.spec.ts::FinanceCollection D3 server primitive BP-INVOICE-CREDIT-AC-001 excess/cross-currency/cross-payer credit, concurrent allocation"
+   },
+   {
+    "requirement": "BP-INVOICE-CREDIT-001",
+    "acceptance": "BP-BLUEPRINT-0256-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/credit-note-redemption.controller.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0256-R01-AC-001 correct a fee after an invoice is issued"
+   },
+   {
+    "requirement": "BP-INVOICE-CREDIT-001",
+    "acceptance": "BP-BLUEPRINT-0269-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/credit-note-redemption.controller.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0269-R04-AC-001 race refund, credit and reversal on one settled source: no transition"
+   },
+   {
+    "requirement": "BP-INVOICE-ISSUE-001",
+    "acceptance": "BP-INVOICE-ISSUE-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-invoices.controller.spec.ts::FinanceCollection D3 server primitive BP-INVOICE-ISSUE-AC-001 concurrency, replay, changed membership/rule, partial batch"
+   },
+   {
+    "requirement": "BP-INVOICE-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0202-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-invoices.controller.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0202-R01-AC-001 a client redirect/prompt or ambiguous payment cannot mark fee settled"
+   },
+   {
+    "requirement": "BP-INVOICE-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0251-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-invoices.controller.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0251-R02-AC-001 a draft fee cannot issue an invoice"
+   },
+   {
+    "requirement": "BP-INVOICE-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0252-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-invoices.controller.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0252-R01-AC-001 change enrollment after cohort capture: existing batch preserves its"
+   },
+   {
+    "requirement": "BP-INVOICE-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0253-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-invoices.controller.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0253-R01-AC-001 missing currency, duplicate payer linkage"
+   },
+   {
+    "requirement": "BP-INVOICE-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0254-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-invoices.controller.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0254-R01-AC-001 kill the worker after one invoice commits but before acknowledgement"
+   },
+   {
+    "requirement": "BP-INVOICE-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0255-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-invoices.controller.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0255-R01-AC-001 a document names its exact committed invoice version"
+   },
+   {
+    "requirement": "BP-INVOICE-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0476-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-invoices.controller.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0476-R01-AC-001 create an invoice and provider initiation without settled funds"
+   },
+   {
+    "requirement": "BP-INVOICE-WAIVER-001",
+    "acceptance": "BP-INVOICE-WAIVER-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-invoice-actions.controller.spec.ts::FinanceCollection D3 server primitive BP-INVOICE-WAIVER-AC-001 a waiver cannot impersonate cash/provider settlement"
+   },
+   {
+    "requirement": "BP-PAYMENT-ACCESSIBLE-UX-001",
+    "acceptance": "BP-PAYMENT-ACCESSIBLE-UX-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-payer-payments.controller.spec.ts::FinanceCollection D3 server primitive BP-PAYMENT-ACCESSIBLE-UX-AC-001 a shared-device low-literacy payer sees exact fees/currency"
+   },
+   {
+    "requirement": "BP-PAYMENT-ALLOCATE-001",
+    "acceptance": "BP-PAYMENT-ALLOCATE-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-reconciliation.controller.spec.ts::FinanceCollection D3 server primitive BP-PAYMENT-ALLOCATE-AC-001 concurrent/partial allocation, wrong learner/payer/currency"
+   },
+   {
+    "requirement": "BP-PAYMENT-ALLOCATE-001",
+    "acceptance": "BP-BLUEPRINT-0058-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-reconciliation.controller.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0058-R04-AC-001 race refund/allocation with a late authenticated callback: conserve"
+   },
+   {
+    "requirement": "BP-PAYMENT-ALLOCATE-001",
+    "acceptance": "BP-BLUEPRINT-0259-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-reconciliation.controller.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0259-R02-AC-001 two concurrent submissions reuse the same bank reference"
+   },
+   {
+    "requirement": "BP-PAYMENT-ALLOCATE-001",
+    "acceptance": "BP-BLUEPRINT-0261-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-reconciliation.controller.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0261-R02-AC-001 concurrent initiation against the same obligation cannot reserve more"
+   },
+   {
+    "requirement": "BP-PAYMENT-ALLOCATE-001",
+    "acceptance": "BP-BLUEPRINT-0265-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-reconciliation.controller.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0265-R01-AC-001 concurrent allocations racing on settlement"
+   },
+   {
+    "requirement": "BP-PAYMENT-ALLOCATE-001",
+    "acceptance": "BP-BLUEPRINT-0268-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-reconciliation.controller.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0268-R01-AC-001 without an approved allocation policy"
+   },
+   {
+    "requirement": "BP-PAYMENT-ALLOCATE-001",
+    "acceptance": "BP-BLUEPRINT-0476-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-reconciliation.controller.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0476-R03-AC-001 create an invoice and provider initiation without settled funds"
+   },
+   {
+    "requirement": "BP-PAYMENT-CALLBACK-001",
+    "acceptance": "BP-PAYMENT-CALLBACK-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/mobile-money-settlement.controller.spec.ts::FinanceCollection D3 server primitive BP-PAYMENT-CALLBACK-AC-001 wrong merchant/environment/tenant, forged/replayed/late/out-of-order"
+   },
+   {
+    "requirement": "BP-PAYMENT-CALLBACK-001",
+    "acceptance": "BP-BLUEPRINT-0058-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/mobile-money-settlement.controller.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0058-R02-AC-001 race refund/allocation with a late authenticated callback: conserve"
+   },
+   {
+    "requirement": "BP-PAYMENT-CALLBACK-001",
+    "acceptance": "BP-BLUEPRINT-0141-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/mobile-money-settlement.controller.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0141-R01-AC-001 mark a webhook public and submit forged/replayed wrong-merchant"
+   },
+   {
+    "requirement": "BP-PAYMENT-CALLBACK-001",
+    "acceptance": "BP-BLUEPRINT-0264-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/mobile-money-settlement.controller.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0264-R01-AC-001 exercise callback-before-response, duplicate, reordered"
+   },
+   {
+    "requirement": "BP-PAYMENT-CALLBACK-001",
+    "acceptance": "BP-BLUEPRINT-0344-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/mobile-money-settlement.controller.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0344-R02-AC-001 an sms, stk/ussd screen or browser redirect cannot mark settlement"
+   },
+   {
+    "requirement": "BP-PAYMENT-CALLBACK-001",
+    "acceptance": "BP-BLUEPRINT-0411-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/mobile-money-settlement.controller.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0411-AC-001 change raw callback bytes, account routing, timestamp"
+   },
+   {
+    "requirement": "BP-PAYMENT-CALLBACK-001",
+    "acceptance": "BP-BLUEPRINT-0412-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/mobile-money-settlement.controller.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0412-R01-AC-001 crash after callback receipt but before durable"
+   },
+   {
+    "requirement": "BP-PAYMENT-CALLBACK-001",
+    "acceptance": "BP-BLUEPRINT-0449-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/mobile-money-settlement.controller.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0449-R02-AC-001 deliver an authentic successful callback before initiation response"
+   },
+   {
+    "requirement": "BP-PAYMENT-DISPUTE-001",
+    "acceptance": "BP-PAYMENT-DISPUTE-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-reconciliation-candidates.controller.spec.ts::FinanceCollection D3 server primitive BP-PAYMENT-DISPUTE-AC-001 standing, evidence access, deadlines, provider states"
+   },
+   {
+    "requirement": "BP-PAYMENT-DISPUTE-001",
+    "acceptance": "BP-BLUEPRINT-0269-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-reconciliation-candidates.controller.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0269-R03-AC-001 race refund, credit and reversal on one settled source: no transition"
+   },
+   {
+    "requirement": "BP-PAYMENT-DISPUTE-001",
+    "acceptance": "BP-BLUEPRINT-0476-R05-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-reconciliation-candidates.controller.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0476-R05-AC-001 create an invoice and provider initiation without settled funds"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-PAYMENT-INITIATE-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-gateway-payments.controller.spec.ts::FinanceCollection D3 server primitive BP-PAYMENT-INITIATE-AC-001 one intent_id and its idempotency_key binding, exact amount/currency"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0058-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-gateway-payments.controller.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0058-R01-AC-001 race refund/allocation with a late authenticated callback: conserve"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0261-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-gateway-payments.controller.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0261-R01-AC-001 concurrent initiation against the same obligation cannot reserve more"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0262-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-gateway-payments.controller.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0262-R01-AC-001 changing client amount, callback identity, merchant"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0263-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-gateway-payments.controller.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0263-R01-AC-001 drop the initiation response after the provider accepts it: the"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0273-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-gateway-payments.controller.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0273-R02-AC-001 an award creates neither payment success nor a mutable invoice balance"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0319-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-gateway-payments.controller.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0319-R01-AC-001 an offline draft cannot initiate a charge"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0449-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-gateway-payments.controller.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0449-R01-AC-001 deliver an authentic successful callback before initiation response"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0476-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-gateway-payments.controller.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0476-R02-AC-001 create an invoice and provider initiation without settled funds"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0710-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-gateway-payments.controller.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0710-R01-AC-001 lose provider response for a contribution, then retry"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0450-FRESH010-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-gateway-payments.controller.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0450-FRESH010-AC-001 seed raw card-data and provider-credential canaries across every"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-PAYMENT-RECONCILE-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-reconciliation.controller.spec.ts::FinanceCollection D3 server primitive BP-PAYMENT-RECONCILE-AC-001 stable provider identity, retry/timeout, revocation"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0058-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-reconciliation.controller.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0058-R03-AC-001 race refund/allocation with a late authenticated callback: conserve"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0202-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-reconciliation.controller.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0202-R02-AC-001 a client redirect/prompt or ambiguous payment cannot mark fee settled"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0263-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-reconciliation.controller.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0263-R02-AC-001 drop the initiation response after the provider accepts it: the"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0264-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-reconciliation.controller.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0264-R02-AC-001 exercise callback-before-response, duplicate, reordered"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0266-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-reconciliation.controller.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0266-R02-AC-001 revoke profile, subscription and role after initiation"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0319-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-reconciliation.controller.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0319-R02-AC-001 an offline draft cannot initiate a charge"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0320-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-reconciliation.controller.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0320-R02-AC-001 connection loss, malformed proxy response"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0344-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-reconciliation.controller.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0344-R03-AC-001 an sms, stk/ussd screen or browser redirect cannot mark settlement"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0412-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-reconciliation.controller.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0412-R02-AC-001 crash after callback receipt but before durable"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0449-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-reconciliation.controller.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0449-R03-AC-001 deliver an authentic successful callback before initiation response"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0477-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-reconciliation.controller.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0477-AC-001 revoke the actor/profile after initiating a possibly completed payment"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0710-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-reconciliation.controller.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0710-R02-AC-001 lose provider response for a contribution, then retry"
+   },
+   {
+    "requirement": "BP-PAYMENT-REFUND-001",
+    "acceptance": "BP-PAYMENT-REFUND-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/refund-exact-money.spec.ts::FinanceCollection D3 server primitive BP-PAYMENT-REFUND-AC-001 excess/concurrent refund, stale approval, provider ambiguity"
+   },
+   {
+    "requirement": "BP-PAYMENT-REFUND-001",
+    "acceptance": "BP-BLUEPRINT-0058-R05-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/refund-exact-money.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0058-R05-AC-001 race refund/allocation with a late authenticated callback: conserve"
+   },
+   {
+    "requirement": "BP-PAYMENT-REFUND-001",
+    "acceptance": "BP-BLUEPRINT-0269-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/refund-exact-money.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0269-R01-AC-001 race refund, credit and reversal on one settled source: no transition"
+   },
+   {
+    "requirement": "BP-PAYMENT-REFUND-001",
+    "acceptance": "BP-BLUEPRINT-0450-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/refund-exact-money.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0450-AC-001 approve inbound collection only and attempt payout"
+   },
+   {
+    "requirement": "BP-PAYMENT-REFUND-001",
+    "acceptance": "BP-BLUEPRINT-0476-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/refund-exact-money.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0476-R04-AC-001 create an invoice and provider initiation without settled funds"
+   },
+   {
+    "requirement": "BP-PAYMENT-REVERSAL-001",
+    "acceptance": "BP-PAYMENT-REVERSAL-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/payment-installment-reversal.helper.spec.ts::FinanceCollection D3 server primitive BP-PAYMENT-REVERSAL-AC-001 source settlement, authority, exact amount/currency"
+   },
+   {
+    "requirement": "BP-PAYMENT-REVERSAL-001",
+    "acceptance": "BP-BLUEPRINT-0269-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/payment-installment-reversal.helper.spec.ts::FinanceCollection D3 server primitive BP-BLUEPRINT-0269-R02-AC-001 race refund, credit and reversal on one settled source: no transition"
+   },
+   {
+    "requirement": "BP-PAYMENT-SETTLE-001",
+    "acceptance": "BP-PAYMENT-SETTLE-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/stripe-settlement.controller.spec.ts::FinanceCollection D3 server primitive BP-PAYMENT-SETTLE-AC-001 initiation, acceptance, redirect and timeout cannot create a settled"
+   }
+  ],
+  "PRODUCT-D4-BPA-FINANCE-COLLECTION": [
+   {
+    "requirement": "BP-FEE-ITEM-001",
+    "acceptance": "BP-FEE-ITEM-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/fee-structures.service.spec.ts::FinanceCollection D4 joined journey BP-FEE-ITEM-AC-001 stale version, wrong school/cohort/currency"
+   },
+   {
+    "requirement": "BP-FEE-ITEM-001",
+    "acceptance": "BP-BLUEPRINT-0250-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/fee-structures.service.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0250-R01-AC-001 create two sibling-school policies with differing currency"
+   },
+   {
+    "requirement": "BP-FEE-ITEM-001",
+    "acceptance": "BP-BLUEPRINT-0251-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/fee-structures.service.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0251-R01-AC-001 a draft fee cannot issue an invoice"
+   },
+   {
+    "requirement": "BP-FEE-POLICY-DRAFT-001",
+    "acceptance": "BP-FEE-POLICY-DRAFT-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/fee-structures.service.spec.ts::FinanceCollection D4 joined journey BP-FEE-POLICY-DRAFT-AC-001 a draft with ambiguous cohort, currency, due rule"
+   },
+   {
+    "requirement": "BP-FEE-POLICY-PUBLISH-001",
+    "acceptance": "BP-FEE-POLICY-PUBLISH-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/fee-structures.service.spec.ts::FinanceCollection D4 joined journey BP-FEE-POLICY-PUBLISH-AC-001 concurrent publication freezes one exact version"
+   },
+   {
+    "requirement": "BP-FINANCE-DUE-POLICY-001",
+    "acceptance": "BP-FINANCE-DUE-POLICY-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-fee-reminders.service.spec.ts::FinanceCollection D4 joined journey BP-FINANCE-DUE-POLICY-AC-001 across a school timezone boundary, disputed"
+   },
+   {
+    "requirement": "BP-INVOICE-CREDIT-001",
+    "acceptance": "BP-INVOICE-CREDIT-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/credit-note-apply.helper.spec.ts::FinanceCollection D4 joined journey BP-INVOICE-CREDIT-AC-001 excess/cross-currency/cross-payer credit, concurrent allocation"
+   },
+   {
+    "requirement": "BP-INVOICE-CREDIT-001",
+    "acceptance": "BP-BLUEPRINT-0256-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/credit-note-apply.helper.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0256-R01-AC-001 correct a fee after an invoice is issued"
+   },
+   {
+    "requirement": "BP-INVOICE-CREDIT-001",
+    "acceptance": "BP-BLUEPRINT-0269-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/credit-note-apply.helper.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0269-R04-AC-001 race refund, credit and reversal on one settled source: no transition"
+   },
+   {
+    "requirement": "BP-INVOICE-ISSUE-001",
+    "acceptance": "BP-INVOICE-ISSUE-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/bulk-invoice-idempotency.helper.spec.ts::FinanceCollection D4 joined journey BP-INVOICE-ISSUE-AC-001 concurrency, replay, changed membership/rule, partial batch"
+   },
+   {
+    "requirement": "BP-INVOICE-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0202-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/bulk-invoice-idempotency.helper.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0202-R01-AC-001 a client redirect/prompt or ambiguous payment cannot mark fee settled"
+   },
+   {
+    "requirement": "BP-INVOICE-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0251-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/bulk-invoice-idempotency.helper.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0251-R02-AC-001 a draft fee cannot issue an invoice"
+   },
+   {
+    "requirement": "BP-INVOICE-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0252-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/bulk-invoice-idempotency.helper.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0252-R01-AC-001 change enrollment after cohort capture: existing batch preserves its"
+   },
+   {
+    "requirement": "BP-INVOICE-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0253-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/bulk-invoice-idempotency.helper.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0253-R01-AC-001 missing currency, duplicate payer linkage"
+   },
+   {
+    "requirement": "BP-INVOICE-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0254-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/bulk-invoice-idempotency.helper.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0254-R01-AC-001 kill the worker after one invoice commits but before acknowledgement"
+   },
+   {
+    "requirement": "BP-INVOICE-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0255-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/bulk-invoice-idempotency.helper.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0255-R01-AC-001 a document names its exact committed invoice version"
+   },
+   {
+    "requirement": "BP-INVOICE-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0476-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/bulk-invoice-idempotency.helper.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0476-R01-AC-001 create an invoice and provider initiation without settled funds"
+   },
+   {
+    "requirement": "BP-INVOICE-WAIVER-001",
+    "acceptance": "BP-INVOICE-WAIVER-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/credit-overcredit-guard.spec.ts::FinanceCollection D4 joined journey BP-INVOICE-WAIVER-AC-001 a waiver cannot impersonate cash/provider settlement"
+   },
+   {
+    "requirement": "BP-PAYMENT-ACCESSIBLE-UX-001",
+    "acceptance": "BP-PAYMENT-ACCESSIBLE-UX-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-payer-payments.service.spec.ts::FinanceCollection D4 joined journey BP-PAYMENT-ACCESSIBLE-UX-AC-001 a shared-device low-literacy payer sees exact fees/currency"
+   },
+   {
+    "requirement": "BP-PAYMENT-ALLOCATE-001",
+    "acceptance": "BP-PAYMENT-ALLOCATE-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/reconciliation-apply.spec.ts::FinanceCollection D4 joined journey BP-PAYMENT-ALLOCATE-AC-001 concurrent/partial allocation, wrong learner/payer/currency"
+   },
+   {
+    "requirement": "BP-PAYMENT-ALLOCATE-001",
+    "acceptance": "BP-BLUEPRINT-0058-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/reconciliation-apply.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0058-R04-AC-001 race refund/allocation with a late authenticated callback: conserve"
+   },
+   {
+    "requirement": "BP-PAYMENT-ALLOCATE-001",
+    "acceptance": "BP-BLUEPRINT-0259-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/reconciliation-apply.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0259-R02-AC-001 two concurrent submissions reuse the same bank reference"
+   },
+   {
+    "requirement": "BP-PAYMENT-ALLOCATE-001",
+    "acceptance": "BP-BLUEPRINT-0261-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/reconciliation-apply.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0261-R02-AC-001 concurrent initiation against the same obligation cannot reserve more"
+   },
+   {
+    "requirement": "BP-PAYMENT-ALLOCATE-001",
+    "acceptance": "BP-BLUEPRINT-0265-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/reconciliation-apply.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0265-R01-AC-001 concurrent allocations racing on settlement"
+   },
+   {
+    "requirement": "BP-PAYMENT-ALLOCATE-001",
+    "acceptance": "BP-BLUEPRINT-0268-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/reconciliation-apply.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0268-R01-AC-001 without an approved allocation policy"
+   },
+   {
+    "requirement": "BP-PAYMENT-ALLOCATE-001",
+    "acceptance": "BP-BLUEPRINT-0476-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/reconciliation-apply.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0476-R03-AC-001 create an invoice and provider initiation without settled funds"
+   },
+   {
+    "requirement": "BP-PAYMENT-CALLBACK-001",
+    "acceptance": "BP-PAYMENT-CALLBACK-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/mobile-money-settlement.service.spec.ts::FinanceCollection D4 joined journey BP-PAYMENT-CALLBACK-AC-001 wrong merchant/environment/tenant, forged/replayed/late/out-of-order"
+   },
+   {
+    "requirement": "BP-PAYMENT-CALLBACK-001",
+    "acceptance": "BP-BLUEPRINT-0058-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/mobile-money-settlement.service.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0058-R02-AC-001 race refund/allocation with a late authenticated callback: conserve"
+   },
+   {
+    "requirement": "BP-PAYMENT-CALLBACK-001",
+    "acceptance": "BP-BLUEPRINT-0141-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/mobile-money-settlement.service.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0141-R01-AC-001 mark a webhook public and submit forged/replayed wrong-merchant"
+   },
+   {
+    "requirement": "BP-PAYMENT-CALLBACK-001",
+    "acceptance": "BP-BLUEPRINT-0264-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/mobile-money-settlement.service.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0264-R01-AC-001 exercise callback-before-response, duplicate, reordered"
+   },
+   {
+    "requirement": "BP-PAYMENT-CALLBACK-001",
+    "acceptance": "BP-BLUEPRINT-0344-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/mobile-money-settlement.service.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0344-R02-AC-001 an sms, stk/ussd screen or browser redirect cannot mark settlement"
+   },
+   {
+    "requirement": "BP-PAYMENT-CALLBACK-001",
+    "acceptance": "BP-BLUEPRINT-0411-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/mobile-money-settlement.service.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0411-AC-001 change raw callback bytes, account routing, timestamp"
+   },
+   {
+    "requirement": "BP-PAYMENT-CALLBACK-001",
+    "acceptance": "BP-BLUEPRINT-0412-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/mobile-money-settlement.service.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0412-R01-AC-001 crash after callback receipt but before durable"
+   },
+   {
+    "requirement": "BP-PAYMENT-CALLBACK-001",
+    "acceptance": "BP-BLUEPRINT-0449-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/mobile-money-settlement.service.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0449-R02-AC-001 deliver an authentic successful callback before initiation response"
+   },
+   {
+    "requirement": "BP-PAYMENT-DISPUTE-001",
+    "acceptance": "BP-PAYMENT-DISPUTE-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/reconciliation.service.spec.ts::FinanceCollection D4 joined journey BP-PAYMENT-DISPUTE-AC-001 standing, evidence access, deadlines, provider states"
+   },
+   {
+    "requirement": "BP-PAYMENT-DISPUTE-001",
+    "acceptance": "BP-BLUEPRINT-0269-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/reconciliation.service.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0269-R03-AC-001 race refund, credit and reversal on one settled source: no transition"
+   },
+   {
+    "requirement": "BP-PAYMENT-DISPUTE-001",
+    "acceptance": "BP-BLUEPRINT-0476-R05-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/reconciliation.service.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0476-R05-AC-001 create an invoice and provider initiation without settled funds"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-PAYMENT-INITIATE-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-gateway-payments.service.spec.ts::FinanceCollection D4 joined journey BP-PAYMENT-INITIATE-AC-001 one intent_id and its idempotency_key binding, exact amount/currency"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0058-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-gateway-payments.service.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0058-R01-AC-001 race refund/allocation with a late authenticated callback: conserve"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0261-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-gateway-payments.service.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0261-R01-AC-001 concurrent initiation against the same obligation cannot reserve more"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0262-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-gateway-payments.service.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0262-R01-AC-001 changing client amount, callback identity, merchant"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0263-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-gateway-payments.service.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0263-R01-AC-001 drop the initiation response after the provider accepts it: the"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0273-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-gateway-payments.service.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0273-R02-AC-001 an award creates neither payment success nor a mutable invoice balance"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0319-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-gateway-payments.service.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0319-R01-AC-001 an offline draft cannot initiate a charge"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0449-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-gateway-payments.service.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0449-R01-AC-001 deliver an authentic successful callback before initiation response"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0476-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-gateway-payments.service.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0476-R02-AC-001 create an invoice and provider initiation without settled funds"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0710-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-gateway-payments.service.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0710-R01-AC-001 lose provider response for a contribution, then retry"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0450-FRESH010-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-gateway-payments.service.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0450-FRESH010-AC-001 seed raw card-data and provider-credential canaries across every"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-PAYMENT-RECONCILE-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/reconciliation-engine.service.spec.ts::FinanceCollection D4 joined journey BP-PAYMENT-RECONCILE-AC-001 stable provider identity, retry/timeout, revocation"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0058-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/reconciliation-engine.service.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0058-R03-AC-001 race refund/allocation with a late authenticated callback: conserve"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0202-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/reconciliation-engine.service.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0202-R02-AC-001 a client redirect/prompt or ambiguous payment cannot mark fee settled"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0263-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/reconciliation-engine.service.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0263-R02-AC-001 drop the initiation response after the provider accepts it: the"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0264-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/reconciliation-engine.service.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0264-R02-AC-001 exercise callback-before-response, duplicate, reordered"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0266-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/reconciliation-engine.service.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0266-R02-AC-001 revoke profile, subscription and role after initiation"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0319-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/reconciliation-engine.service.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0319-R02-AC-001 an offline draft cannot initiate a charge"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0320-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/reconciliation-engine.service.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0320-R02-AC-001 connection loss, malformed proxy response"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0344-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/reconciliation-engine.service.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0344-R03-AC-001 an sms, stk/ussd screen or browser redirect cannot mark settlement"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0412-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/reconciliation-engine.service.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0412-R02-AC-001 crash after callback receipt but before durable"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0449-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/reconciliation-engine.service.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0449-R03-AC-001 deliver an authentic successful callback before initiation response"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0477-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/reconciliation-engine.service.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0477-AC-001 revoke the actor/profile after initiating a possibly completed payment"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0710-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/reconciliation-engine.service.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0710-R02-AC-001 lose provider response for a contribution, then retry"
+   },
+   {
+    "requirement": "BP-PAYMENT-REFUND-001",
+    "acceptance": "BP-PAYMENT-REFUND-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/refunds-workflow.service.spec.ts::FinanceCollection D4 joined journey BP-PAYMENT-REFUND-AC-001 excess/concurrent refund, stale approval, provider ambiguity"
+   },
+   {
+    "requirement": "BP-PAYMENT-REFUND-001",
+    "acceptance": "BP-BLUEPRINT-0058-R05-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/refunds-workflow.service.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0058-R05-AC-001 race refund/allocation with a late authenticated callback: conserve"
+   },
+   {
+    "requirement": "BP-PAYMENT-REFUND-001",
+    "acceptance": "BP-BLUEPRINT-0269-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/refunds-workflow.service.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0269-R01-AC-001 race refund, credit and reversal on one settled source: no transition"
+   },
+   {
+    "requirement": "BP-PAYMENT-REFUND-001",
+    "acceptance": "BP-BLUEPRINT-0450-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/refunds-workflow.service.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0450-AC-001 approve inbound collection only and attempt payout"
+   },
+   {
+    "requirement": "BP-PAYMENT-REFUND-001",
+    "acceptance": "BP-BLUEPRINT-0476-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/refunds-workflow.service.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0476-R04-AC-001 create an invoice and provider initiation without settled funds"
+   },
+   {
+    "requirement": "BP-PAYMENT-REVERSAL-001",
+    "acceptance": "BP-PAYMENT-REVERSAL-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/refund-allocation-reversal.helper.spec.ts::FinanceCollection D4 joined journey BP-PAYMENT-REVERSAL-AC-001 source settlement, authority, exact amount/currency"
+   },
+   {
+    "requirement": "BP-PAYMENT-REVERSAL-001",
+    "acceptance": "BP-BLUEPRINT-0269-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/refund-allocation-reversal.helper.spec.ts::FinanceCollection D4 joined journey BP-BLUEPRINT-0269-R02-AC-001 race refund, credit and reversal on one settled source: no transition"
+   },
+   {
+    "requirement": "BP-PAYMENT-SETTLE-001",
+    "acceptance": "BP-PAYMENT-SETTLE-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/stripe-settlement.service.spec.ts::FinanceCollection D4 joined journey BP-PAYMENT-SETTLE-AC-001 initiation, acceptance, redirect and timeout cannot create a settled"
+   }
+  ],
+  "PRODUCT-D5-BPA-FINANCE-COLLECTION": [
+   {
+    "requirement": "BP-FEE-ITEM-001",
+    "acceptance": "BP-FEE-ITEM-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-FEE-ITEM-AC-001 stale version, wrong school/cohort/currency"
+   },
+   {
+    "requirement": "BP-FEE-ITEM-001",
+    "acceptance": "BP-BLUEPRINT-0250-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0250-R01-AC-001 create two sibling-school policies with differing currency"
+   },
+   {
+    "requirement": "BP-FEE-ITEM-001",
+    "acceptance": "BP-BLUEPRINT-0251-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0251-R01-AC-001 a draft fee cannot issue an invoice"
+   },
+   {
+    "requirement": "BP-FEE-POLICY-DRAFT-001",
+    "acceptance": "BP-FEE-POLICY-DRAFT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-FEE-POLICY-DRAFT-AC-001 a draft with ambiguous cohort, currency, due rule"
+   },
+   {
+    "requirement": "BP-FEE-POLICY-PUBLISH-001",
+    "acceptance": "BP-FEE-POLICY-PUBLISH-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-FEE-POLICY-PUBLISH-AC-001 concurrent publication freezes one exact version"
+   },
+   {
+    "requirement": "BP-FINANCE-DUE-POLICY-001",
+    "acceptance": "BP-FINANCE-DUE-POLICY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-FINANCE-DUE-POLICY-AC-001 across a school timezone boundary, disputed"
+   },
+   {
+    "requirement": "BP-INVOICE-CREDIT-001",
+    "acceptance": "BP-INVOICE-CREDIT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-INVOICE-CREDIT-AC-001 excess/cross-currency/cross-payer credit, concurrent allocation"
+   },
+   {
+    "requirement": "BP-INVOICE-CREDIT-001",
+    "acceptance": "BP-BLUEPRINT-0256-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0256-R01-AC-001 correct a fee after an invoice is issued"
+   },
+   {
+    "requirement": "BP-INVOICE-CREDIT-001",
+    "acceptance": "BP-BLUEPRINT-0269-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0269-R04-AC-001 race refund, credit and reversal on one settled source: no transition"
+   },
+   {
+    "requirement": "BP-INVOICE-ISSUE-001",
+    "acceptance": "BP-INVOICE-ISSUE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-INVOICE-ISSUE-AC-001 concurrency, replay, changed membership/rule, partial batch"
+   },
+   {
+    "requirement": "BP-INVOICE-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0202-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0202-R01-AC-001 a client redirect/prompt or ambiguous payment cannot mark fee settled"
+   },
+   {
+    "requirement": "BP-INVOICE-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0251-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0251-R02-AC-001 a draft fee cannot issue an invoice"
+   },
+   {
+    "requirement": "BP-INVOICE-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0252-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0252-R01-AC-001 change enrollment after cohort capture: existing batch preserves its"
+   },
+   {
+    "requirement": "BP-INVOICE-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0253-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0253-R01-AC-001 missing currency, duplicate payer linkage"
+   },
+   {
+    "requirement": "BP-INVOICE-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0254-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0254-R01-AC-001 kill the worker after one invoice commits but before acknowledgement"
+   },
+   {
+    "requirement": "BP-INVOICE-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0255-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0255-R01-AC-001 a document names its exact committed invoice version"
+   },
+   {
+    "requirement": "BP-INVOICE-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0476-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0476-R01-AC-001 create an invoice and provider initiation without settled funds"
+   },
+   {
+    "requirement": "BP-INVOICE-WAIVER-001",
+    "acceptance": "BP-INVOICE-WAIVER-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-INVOICE-WAIVER-AC-001 a waiver cannot impersonate cash/provider settlement"
+   },
+   {
+    "requirement": "BP-PAYMENT-ACCESSIBLE-UX-001",
+    "acceptance": "BP-PAYMENT-ACCESSIBLE-UX-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-PAYMENT-ACCESSIBLE-UX-AC-001 a shared-device low-literacy payer sees exact fees/currency"
+   },
+   {
+    "requirement": "BP-PAYMENT-ALLOCATE-001",
+    "acceptance": "BP-PAYMENT-ALLOCATE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-PAYMENT-ALLOCATE-AC-001 concurrent/partial allocation, wrong learner/payer/currency"
+   },
+   {
+    "requirement": "BP-PAYMENT-ALLOCATE-001",
+    "acceptance": "BP-BLUEPRINT-0058-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0058-R04-AC-001 race refund/allocation with a late authenticated callback: conserve"
+   },
+   {
+    "requirement": "BP-PAYMENT-ALLOCATE-001",
+    "acceptance": "BP-BLUEPRINT-0259-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0259-R02-AC-001 two concurrent submissions reuse the same bank reference"
+   },
+   {
+    "requirement": "BP-PAYMENT-ALLOCATE-001",
+    "acceptance": "BP-BLUEPRINT-0261-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0261-R02-AC-001 concurrent initiation against the same obligation cannot reserve more"
+   },
+   {
+    "requirement": "BP-PAYMENT-ALLOCATE-001",
+    "acceptance": "BP-BLUEPRINT-0265-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0265-R01-AC-001 concurrent allocations racing on settlement"
+   },
+   {
+    "requirement": "BP-PAYMENT-ALLOCATE-001",
+    "acceptance": "BP-BLUEPRINT-0268-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0268-R01-AC-001 without an approved allocation policy"
+   },
+   {
+    "requirement": "BP-PAYMENT-ALLOCATE-001",
+    "acceptance": "BP-BLUEPRINT-0476-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0476-R03-AC-001 create an invoice and provider initiation without settled funds"
+   },
+   {
+    "requirement": "BP-PAYMENT-CALLBACK-001",
+    "acceptance": "BP-PAYMENT-CALLBACK-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-PAYMENT-CALLBACK-AC-001 wrong merchant/environment/tenant, forged/replayed/late/out-of-order"
+   },
+   {
+    "requirement": "BP-PAYMENT-CALLBACK-001",
+    "acceptance": "BP-BLUEPRINT-0058-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0058-R02-AC-001 race refund/allocation with a late authenticated callback: conserve"
+   },
+   {
+    "requirement": "BP-PAYMENT-CALLBACK-001",
+    "acceptance": "BP-BLUEPRINT-0141-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0141-R01-AC-001 mark a webhook public and submit forged/replayed wrong-merchant"
+   },
+   {
+    "requirement": "BP-PAYMENT-CALLBACK-001",
+    "acceptance": "BP-BLUEPRINT-0264-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0264-R01-AC-001 exercise callback-before-response, duplicate, reordered"
+   },
+   {
+    "requirement": "BP-PAYMENT-CALLBACK-001",
+    "acceptance": "BP-BLUEPRINT-0344-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0344-R02-AC-001 an sms, stk/ussd screen or browser redirect cannot mark settlement"
+   },
+   {
+    "requirement": "BP-PAYMENT-CALLBACK-001",
+    "acceptance": "BP-BLUEPRINT-0411-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0411-AC-001 change raw callback bytes, account routing, timestamp"
+   },
+   {
+    "requirement": "BP-PAYMENT-CALLBACK-001",
+    "acceptance": "BP-BLUEPRINT-0412-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0412-R01-AC-001 crash after callback receipt but before durable"
+   },
+   {
+    "requirement": "BP-PAYMENT-CALLBACK-001",
+    "acceptance": "BP-BLUEPRINT-0449-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0449-R02-AC-001 deliver an authentic successful callback before initiation response"
+   },
+   {
+    "requirement": "BP-PAYMENT-DISPUTE-001",
+    "acceptance": "BP-PAYMENT-DISPUTE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-PAYMENT-DISPUTE-AC-001 standing, evidence access, deadlines, provider states"
+   },
+   {
+    "requirement": "BP-PAYMENT-DISPUTE-001",
+    "acceptance": "BP-BLUEPRINT-0269-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0269-R03-AC-001 race refund, credit and reversal on one settled source: no transition"
+   },
+   {
+    "requirement": "BP-PAYMENT-DISPUTE-001",
+    "acceptance": "BP-BLUEPRINT-0476-R05-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0476-R05-AC-001 create an invoice and provider initiation without settled funds"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-PAYMENT-INITIATE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-PAYMENT-INITIATE-AC-001 one intent_id and its idempotency_key binding, exact amount/currency"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0058-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0058-R01-AC-001 race refund/allocation with a late authenticated callback: conserve"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0261-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0261-R01-AC-001 concurrent initiation against the same obligation cannot reserve more"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0262-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0262-R01-AC-001 changing client amount, callback identity, merchant"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0263-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0263-R01-AC-001 drop the initiation response after the provider accepts it: the"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0273-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0273-R02-AC-001 an award creates neither payment success nor a mutable invoice balance"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0319-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0319-R01-AC-001 an offline draft cannot initiate a charge"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0449-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0449-R01-AC-001 deliver an authentic successful callback before initiation response"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0476-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0476-R02-AC-001 create an invoice and provider initiation without settled funds"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0710-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0710-R01-AC-001 lose provider response for a contribution, then retry"
+   },
+   {
+    "requirement": "BP-PAYMENT-INITIATE-001",
+    "acceptance": "BP-BLUEPRINT-0450-FRESH010-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0450-FRESH010-AC-001 seed raw card-data and provider-credential canaries across every"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-PAYMENT-RECONCILE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-PAYMENT-RECONCILE-AC-001 stable provider identity, retry/timeout, revocation"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0058-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0058-R03-AC-001 race refund/allocation with a late authenticated callback: conserve"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0202-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0202-R02-AC-001 a client redirect/prompt or ambiguous payment cannot mark fee settled"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0263-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0263-R02-AC-001 drop the initiation response after the provider accepts it: the"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0264-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0264-R02-AC-001 exercise callback-before-response, duplicate, reordered"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0266-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0266-R02-AC-001 revoke profile, subscription and role after initiation"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0319-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0319-R02-AC-001 an offline draft cannot initiate a charge"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0320-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0320-R02-AC-001 connection loss, malformed proxy response"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0344-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0344-R03-AC-001 an sms, stk/ussd screen or browser redirect cannot mark settlement"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0412-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0412-R02-AC-001 crash after callback receipt but before durable"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0449-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0449-R03-AC-001 deliver an authentic successful callback before initiation response"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0477-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0477-AC-001 revoke the actor/profile after initiating a possibly completed payment"
+   },
+   {
+    "requirement": "BP-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-BLUEPRINT-0710-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0710-R02-AC-001 lose provider response for a contribution, then retry"
+   },
+   {
+    "requirement": "BP-PAYMENT-REFUND-001",
+    "acceptance": "BP-PAYMENT-REFUND-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-PAYMENT-REFUND-AC-001 excess/concurrent refund, stale approval, provider ambiguity"
+   },
+   {
+    "requirement": "BP-PAYMENT-REFUND-001",
+    "acceptance": "BP-BLUEPRINT-0058-R05-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0058-R05-AC-001 race refund/allocation with a late authenticated callback: conserve"
+   },
+   {
+    "requirement": "BP-PAYMENT-REFUND-001",
+    "acceptance": "BP-BLUEPRINT-0269-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0269-R01-AC-001 race refund, credit and reversal on one settled source: no transition"
+   },
+   {
+    "requirement": "BP-PAYMENT-REFUND-001",
+    "acceptance": "BP-BLUEPRINT-0450-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0450-AC-001 approve inbound collection only and attempt payout"
+   },
+   {
+    "requirement": "BP-PAYMENT-REFUND-001",
+    "acceptance": "BP-BLUEPRINT-0476-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0476-R04-AC-001 create an invoice and provider initiation without settled funds"
+   },
+   {
+    "requirement": "BP-PAYMENT-REVERSAL-001",
+    "acceptance": "BP-PAYMENT-REVERSAL-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-PAYMENT-REVERSAL-AC-001 source settlement, authority, exact amount/currency"
+   },
+   {
+    "requirement": "BP-PAYMENT-REVERSAL-001",
+    "acceptance": "BP-BLUEPRINT-0269-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-BLUEPRINT-0269-R02-AC-001 race refund, credit and reversal on one settled source: no transition"
+   },
+   {
+    "requirement": "BP-PAYMENT-SETTLE-001",
+    "acceptance": "BP-PAYMENT-SETTLE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-collection-acceptance.spec.ts::FinanceCollection acceptance BP-PAYMENT-SETTLE-AC-001 initiation, acceptance, redirect and timeout cannot create a settled"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D2-BPA-FINANCE-COLLECTION": [
+   "backend/src/common/graph-finance-collection-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPA-FINANCE-COLLECTION": [
+   "backend/src/common/graph-finance-collection-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-FINANCE-COLLECTION": [
+   "backend/src/finance/finance-collection.controller.ts",
+   "backend/src/finance/finance-collection.helper.ts",
+   "backend/src/finance/dto/finance-collection.dto.ts"
+  ]
+ }
+}

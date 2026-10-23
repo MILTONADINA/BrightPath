@@ -176,7 +176,7 @@ Deno.test("generate-student-report queries grades against the real schema (asses
 
   // Uses the real relation, the direct term_id filter, and marks_obtained.
   assert(
-    /assessment:assessments\(/.test(src),
+    /assessment:assessments!inner\(/.test(src),
     "must embed the real `assessments` relation via assessment_id",
   );
   assert(

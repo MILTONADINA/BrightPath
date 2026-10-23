@@ -1,0 +1,630 @@
+{
+ "feature": "BPB-API-COHORT-EXPORT",
+ "tasks": {
+  "PRODUCT-D1-BPB-API-COHORT-EXPORT": [
+   {
+    "requirement": "BP-BLUEPRINT-0395-001",
+    "acceptance": "BP-BLUEPRINT-0395-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EXPORT-001",
+    "acceptance": "BP-EXPORT-GENERATE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EXPORT-001",
+    "acceptance": "BP-EXPORT-RETRIEVE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EXPORT-DOWNLOAD-001",
+    "acceptance": "BP-EXPORT-RETRIEVE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EXPORT-DOWNLOAD-001",
+    "acceptance": "BP-BLUEPRINT-0435-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-EXPORT-GENERATE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-BLUEPRINT-0065-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-BLUEPRINT-0238-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-BLUEPRINT-0396-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-BLUEPRINT-0482-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-BLUEPRINT-0534-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-BLUEPRINT-0405-FRESH004-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-BLUEPRINT-0482-FRESH004-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-BLUEPRINT-0588-FRESH020-AC-002",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-BLUEPRINT-0588-FRESH020-AC-003",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EXPORT-RETRIEVE-001",
+    "acceptance": "BP-EXPORT-RETRIEVE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EXPORT-RETRIEVE-001",
+    "acceptance": "BP-BLUEPRINT-0238-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EXPORT-RETRIEVE-001",
+    "acceptance": "BP-BLUEPRINT-0275-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EXPORT-RETRIEVE-001",
+    "acceptance": "BP-BLUEPRINT-0324-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EXPORT-RETRIEVE-001",
+    "acceptance": "BP-BLUEPRINT-0396-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EXPORT-RETRIEVE-001",
+    "acceptance": "BP-BLUEPRINT-0482-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EXPORT-RETRIEVE-001",
+    "acceptance": "BP-BLUEPRINT-0405-FRESH004-AC-002",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EXPORT-RETRIEVE-001",
+    "acceptance": "BP-BLUEPRINT-0482-FRESH004-AC-002",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EXPORT-RETRIEVE-001",
+    "acceptance": "BP-BLUEPRINT-0588-FRESH020-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPB-API-COHORT-EXPORT": [
+   {
+    "requirement": "BP-BLUEPRINT-0395-001",
+    "acceptance": "BP-BLUEPRINT-0395-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-cohort-export-policy-helper.spec.ts::BPB-API-COHORT-EXPORT policy input BP-BLUEPRINT-0395-AC-001 declares page total and cohort total as separate labelled quantities with scope and as-of"
+   },
+   {
+    "requirement": "BP-EXPORT-001",
+    "acceptance": "BP-EXPORT-GENERATE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-cohort-export-policy-helper.spec.ts::BPB-API-COHORT-EXPORT policy input BP-EXPORT-GENERATE-AC-001 enumerates the export lifecycle and forbids READY from partial, failed or cancelled"
+   },
+   {
+    "requirement": "BP-EXPORT-001",
+    "acceptance": "BP-EXPORT-RETRIEVE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-cohort-export-policy-helper.spec.ts::BPB-API-COHORT-EXPORT policy input BP-EXPORT-RETRIEVE-AC-001 requires current requester, purpose, recipient and artifact checks on every retrieval and a disclosure receipt first"
+   },
+   {
+    "requirement": "BP-EXPORT-DOWNLOAD-001",
+    "acceptance": "BP-EXPORT-RETRIEVE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-cohort-export-policy-helper.spec.ts::BPB-API-COHORT-EXPORT policy input BP-EXPORT-RETRIEVE-AC-001 requires current requester, purpose, recipient and artifact checks on every retrieval and a disclosure receipt first"
+   },
+   {
+    "requirement": "BP-EXPORT-DOWNLOAD-001",
+    "acceptance": "BP-BLUEPRINT-0435-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-cohort-export-policy-helper.spec.ts::BPB-API-COHORT-EXPORT policy input BP-BLUEPRINT-0435-AC-001 records the irreversible-delivery statement with every revocation"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-EXPORT-GENERATE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-cohort-export-policy-helper.spec.ts::BPB-API-COHORT-EXPORT policy input BP-EXPORT-GENERATE-AC-001 enumerates the export lifecycle and forbids READY from partial, failed or cancelled"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-BLUEPRINT-0065-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-cohort-export-policy-helper.spec.ts::BPB-API-COHORT-EXPORT policy input BP-BLUEPRINT-0065-R01-AC-001 rejects an issue request whose source, template, locale and hash are not bound server side"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-BLUEPRINT-0238-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-cohort-export-policy-helper.spec.ts::BPB-API-COHORT-EXPORT policy input BP-BLUEPRINT-0238-R01-AC-001 requires an approved snapshot for payroll and bank exports and keeps per payee outcomes"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-BLUEPRINT-0396-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-cohort-export-policy-helper.spec.ts::BPB-API-COHORT-EXPORT policy input BP-BLUEPRINT-0396-R01-AC-001 freezes the cohort at snapshot bind and fixes retrieval expiry"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-BLUEPRINT-0482-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-cohort-export-policy-helper.spec.ts::BPB-API-COHORT-EXPORT policy input BP-BLUEPRINT-0482-R01-AC-001 refuses issuance until the complete frozen source artifact is verified and exposes generation age"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-BLUEPRINT-0534-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-cohort-export-policy-helper.spec.ts::BPB-API-COHORT-EXPORT policy input BP-BLUEPRINT-0534-R02-AC-001 requires one authorized as-of cohort with denominators, suppression and size bounds for attendance exports"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-BLUEPRINT-0405-FRESH004-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-cohort-export-policy-helper.spec.ts::BPB-API-COHORT-EXPORT policy input BP-BLUEPRINT-0405-FRESH004-AC-001 keeps requested, source frozen, generating, verified and issued distinct with no upload ceremony"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-BLUEPRINT-0482-FRESH004-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-cohort-export-policy-helper.spec.ts::BPB-API-COHORT-EXPORT policy input BP-BLUEPRINT-0482-FRESH004-AC-001 keeps requested, source frozen, generating, verified and issued distinct with no upload ceremony"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-BLUEPRINT-0588-FRESH020-AC-002",
+    "anchor": "JEST-CASE backend/src/common/graph-api-cohort-export-policy-helper.spec.ts::BPB-API-COHORT-EXPORT policy input BP-BLUEPRINT-0588-FRESH020-AC-002 denies final issuance for a missing result and denies expired or substituted recipients"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-BLUEPRINT-0588-FRESH020-AC-003",
+    "anchor": "JEST-CASE backend/src/common/graph-api-cohort-export-policy-helper.spec.ts::BPB-API-COHORT-EXPORT policy input BP-BLUEPRINT-0588-FRESH020-AC-003 keeps completeness and authenticity as independent facts and binds issuer key identity to the exact bytes"
+   },
+   {
+    "requirement": "BP-EXPORT-RETRIEVE-001",
+    "acceptance": "BP-EXPORT-RETRIEVE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-cohort-export-policy-helper.spec.ts::BPB-API-COHORT-EXPORT policy input BP-EXPORT-RETRIEVE-AC-001 requires current requester, purpose, recipient and artifact checks on every retrieval and a disclosure receipt first"
+   },
+   {
+    "requirement": "BP-EXPORT-RETRIEVE-001",
+    "acceptance": "BP-BLUEPRINT-0238-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-cohort-export-policy-helper.spec.ts::BPB-API-COHORT-EXPORT policy input BP-BLUEPRINT-0238-R02-AC-001 limits retrieval of a payroll or bank export to the approved snapshot scope and keeps per payee outcomes"
+   },
+   {
+    "requirement": "BP-EXPORT-RETRIEVE-001",
+    "acceptance": "BP-BLUEPRINT-0275-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-cohort-export-policy-helper.spec.ts::BPB-API-COHORT-EXPORT policy input BP-BLUEPRINT-0275-R03-AC-001 keeps sibling school payer history unreadable and denies renewal after relationship revocation"
+   },
+   {
+    "requirement": "BP-EXPORT-RETRIEVE-001",
+    "acceptance": "BP-BLUEPRINT-0324-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-cohort-export-policy-helper.spec.ts::BPB-API-COHORT-EXPORT policy input BP-BLUEPRINT-0324-R01-AC-001 declares as-of identity and expiry for a retained report with no offline renewal of authority"
+   },
+   {
+    "requirement": "BP-EXPORT-RETRIEVE-001",
+    "acceptance": "BP-BLUEPRINT-0396-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-cohort-export-policy-helper.spec.ts::BPB-API-COHORT-EXPORT policy input BP-BLUEPRINT-0396-R02-AC-001 denies a fetch after the retrieval expiry of the frozen cohort"
+   },
+   {
+    "requirement": "BP-EXPORT-RETRIEVE-001",
+    "acceptance": "BP-BLUEPRINT-0482-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-cohort-export-policy-helper.spec.ts::BPB-API-COHORT-EXPORT policy input BP-BLUEPRINT-0482-R02-AC-001 serves retrieval only of the original verified artifact or its linked corrected issue and never an incomplete issuance"
+   },
+   {
+    "requirement": "BP-EXPORT-RETRIEVE-001",
+    "acceptance": "BP-BLUEPRINT-0405-FRESH004-AC-002",
+    "anchor": "JEST-CASE backend/src/common/graph-api-cohort-export-policy-helper.spec.ts::BPB-API-COHORT-EXPORT policy input BP-BLUEPRINT-0405-FRESH004-AC-002 forbids upload status from conferring issuer authority"
+   },
+   {
+    "requirement": "BP-EXPORT-RETRIEVE-001",
+    "acceptance": "BP-BLUEPRINT-0482-FRESH004-AC-002",
+    "anchor": "JEST-CASE backend/src/common/graph-api-cohort-export-policy-helper.spec.ts::BPB-API-COHORT-EXPORT policy input BP-BLUEPRINT-0482-FRESH004-AC-002 forbids upload status from conferring issuer authority"
+   },
+   {
+    "requirement": "BP-EXPORT-RETRIEVE-001",
+    "acceptance": "BP-BLUEPRINT-0588-FRESH020-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-cohort-export-policy-helper.spec.ts::BPB-API-COHORT-EXPORT policy input BP-BLUEPRINT-0588-FRESH020-AC-001 binds a transcript retrieval to a confirmed recipient and purpose and keeps access rights separate from fees"
+   }
+  ],
+  "PRODUCT-D3-BPB-API-COHORT-EXPORT": [
+   {
+    "requirement": "BP-BLUEPRINT-0395-001",
+    "acceptance": "BP-BLUEPRINT-0395-AC-001",
+    "anchor": "JEST-CASE backend/src/export/export-students.controller.spec.ts::BPB-API-COHORT-EXPORT primitive BP-BLUEPRINT-0395-AC-001 scopes tenant and school predicates inside the query before page and count and labels page amounts as page totals"
+   },
+   {
+    "requirement": "BP-EXPORT-001",
+    "acceptance": "BP-EXPORT-GENERATE-AC-001",
+    "anchor": "JEST-CASE backend/src/export/export.service.spec.ts::BPB-API-COHORT-EXPORT primitive BP-EXPORT-GENERATE-AC-001 produces one safely encoded content-addressed ready artifact or an explicit partial or failed state for duplicate, cancel, timeout, cap and injection"
+   },
+   {
+    "requirement": "BP-EXPORT-001",
+    "acceptance": "BP-EXPORT-RETRIEVE-AC-001",
+    "anchor": "JEST-CASE backend/src/export/export.controller.spec.ts::BPB-API-COHORT-EXPORT primitive BP-EXPORT-RETRIEVE-AC-001 denies a retrieval for a wrong caller, scope, purpose, expired or replayed capability and releases no bytes"
+   },
+   {
+    "requirement": "BP-EXPORT-DOWNLOAD-001",
+    "acceptance": "BP-EXPORT-RETRIEVE-AC-001",
+    "anchor": "JEST-CASE backend/src/export/export.controller.spec.ts::BPB-API-COHORT-EXPORT primitive BP-EXPORT-RETRIEVE-AC-001 denies a retrieval for a wrong caller, scope, purpose, expired or replayed capability and releases no bytes"
+   },
+   {
+    "requirement": "BP-EXPORT-DOWNLOAD-001",
+    "acceptance": "BP-BLUEPRINT-0435-AC-001",
+    "anchor": "JEST-CASE backend/src/export/export-students.controller.spec.ts::BPB-API-COHORT-EXPORT primitive BP-BLUEPRINT-0435-AC-001 stops future retrieval after revocation and records that delivered bytes cannot be recalled"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-EXPORT-GENERATE-AC-001",
+    "anchor": "JEST-CASE backend/src/export/export.service.spec.ts::BPB-API-COHORT-EXPORT primitive BP-EXPORT-GENERATE-AC-001 produces one safely encoded content-addressed ready artifact or an explicit partial or failed state for duplicate, cancel, timeout, cap and injection"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-BLUEPRINT-0065-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/export/export.service.spec.ts::BPB-API-COHORT-EXPORT primitive BP-BLUEPRINT-0065-R01-AC-001 refuses a client generated or incomplete render and binds source template locale and hash on issue"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-BLUEPRINT-0238-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/export/export.service.spec.ts::BPB-API-COHORT-EXPORT primitive BP-BLUEPRINT-0238-R01-AC-001 produces a payslip or bank export only from an approved snapshot and never marks anything paid"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-BLUEPRINT-0396-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/export/export-students.controller.spec.ts::BPB-API-COHORT-EXPORT primitive BP-BLUEPRINT-0396-R01-AC-001 keeps one frozen complete cohort when a source row is corrected during export"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-BLUEPRINT-0482-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/export/export.controller.spec.ts::BPB-API-COHORT-EXPORT primitive BP-BLUEPRINT-0482-R01-AC-001 refuses an official document from a partial dataset and raises the generation age signal when stuck"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-BLUEPRINT-0534-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/export/export.controller.spec.ts::BPB-API-COHORT-EXPORT primitive BP-BLUEPRINT-0534-R02-AC-001 does not label a partial or stale attendance page as a complete register and rechecks purpose on retrieval"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-BLUEPRINT-0405-FRESH004-AC-001",
+    "anchor": "JEST-CASE backend/src/export/export.service.spec.ts::BPB-API-COHORT-EXPORT primitive BP-BLUEPRINT-0405-FRESH004-AC-001 keeps the document states distinct and issues a linked correction instead of mixed source bytes"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-BLUEPRINT-0482-FRESH004-AC-001",
+    "anchor": "JEST-CASE backend/src/export/export.service.spec.ts::BPB-API-COHORT-EXPORT primitive BP-BLUEPRINT-0482-FRESH004-AC-001 keeps the document states distinct and issues a linked correction instead of mixed source bytes"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-BLUEPRINT-0588-FRESH020-AC-002",
+    "anchor": "JEST-CASE backend/src/export/export-grades.controller.spec.ts::BPB-API-COHORT-EXPORT primitive BP-BLUEPRINT-0588-FRESH020-AC-002 denies issuance, renewal and the proxy read for an expired capability or a revoked or substituted recipient"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-BLUEPRINT-0588-FRESH020-AC-003",
+    "anchor": "JEST-CASE backend/src/export/export.service.spec.ts::BPB-API-COHORT-EXPORT primitive BP-BLUEPRINT-0588-FRESH020-AC-003 keeps historical verification truthful after key rotation and grade correction with linked supersession"
+   },
+   {
+    "requirement": "BP-EXPORT-RETRIEVE-001",
+    "acceptance": "BP-EXPORT-RETRIEVE-AC-001",
+    "anchor": "JEST-CASE backend/src/export/export.controller.spec.ts::BPB-API-COHORT-EXPORT primitive BP-EXPORT-RETRIEVE-AC-001 denies a retrieval for a wrong caller, scope, purpose, expired or replayed capability and releases no bytes"
+   },
+   {
+    "requirement": "BP-EXPORT-RETRIEVE-001",
+    "acceptance": "BP-BLUEPRINT-0238-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/export/export.service.spec.ts::BPB-API-COHORT-EXPORT primitive BP-BLUEPRINT-0238-R02-AC-001 limits retrieval of a payslip or bank export to the approved snapshot scope and never marks anything paid"
+   },
+   {
+    "requirement": "BP-EXPORT-RETRIEVE-001",
+    "acceptance": "BP-BLUEPRINT-0275-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/search/search.controller.spec.ts::BPB-API-COHORT-EXPORT primitive BP-BLUEPRINT-0275-R03-AC-001 hides sibling school payer history and reveals no unauthorized learners in list counts"
+   },
+   {
+    "requirement": "BP-EXPORT-RETRIEVE-001",
+    "acceptance": "BP-BLUEPRINT-0324-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/export/export.service.spec.ts::BPB-API-COHORT-EXPORT primitive BP-BLUEPRINT-0324-R01-AC-001 exposes the as-of identity and expiry that a retained report must lock or purge on"
+   },
+   {
+    "requirement": "BP-EXPORT-RETRIEVE-001",
+    "acceptance": "BP-BLUEPRINT-0396-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/export/export-students.controller.spec.ts::BPB-API-COHORT-EXPORT primitive BP-BLUEPRINT-0396-R02-AC-001 refuses a fetch of the frozen cohort export after its retrieval access expires"
+   },
+   {
+    "requirement": "BP-EXPORT-RETRIEVE-001",
+    "acceptance": "BP-BLUEPRINT-0482-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/export/export.controller.spec.ts::BPB-API-COHORT-EXPORT primitive BP-BLUEPRINT-0482-R02-AC-001 retrieves only the original verified artifact or a linked corrected issue after a stuck generation"
+   },
+   {
+    "requirement": "BP-EXPORT-RETRIEVE-001",
+    "acceptance": "BP-BLUEPRINT-0405-FRESH004-AC-002",
+    "anchor": "JEST-CASE backend/src/export/export.controller.spec.ts::BPB-API-COHORT-EXPORT primitive BP-BLUEPRINT-0405-FRESH004-AC-002 does not let a usable upload or a scan success establish an issued document"
+   },
+   {
+    "requirement": "BP-EXPORT-RETRIEVE-001",
+    "acceptance": "BP-BLUEPRINT-0482-FRESH004-AC-002",
+    "anchor": "JEST-CASE backend/src/export/export.controller.spec.ts::BPB-API-COHORT-EXPORT primitive BP-BLUEPRINT-0482-FRESH004-AC-002 does not let a usable upload or a scan success establish an issued document"
+   },
+   {
+    "requirement": "BP-EXPORT-RETRIEVE-001",
+    "acceptance": "BP-BLUEPRINT-0588-FRESH020-AC-001",
+    "anchor": "JEST-CASE backend/src/export/export-students.controller.spec.ts::BPB-API-COHORT-EXPORT primitive BP-BLUEPRINT-0588-FRESH020-AC-001 returns the exact permitted transcript to the confirmed recipient and denies wrong requester guardian substitution and revoked purpose before bytes"
+   }
+  ],
+  "PRODUCT-D4-BPB-API-COHORT-EXPORT": [
+   {
+    "requirement": "BP-BLUEPRINT-0395-001",
+    "acceptance": "BP-BLUEPRINT-0395-AC-001",
+    "anchor": "JEST-CASE backend/src/search/search.controller.spec.ts::BPB-API-COHORT-EXPORT journey BP-BLUEPRINT-0395-AC-001 a mixed-authority cohort returns items and totals that exclude inaccessible rows"
+   },
+   {
+    "requirement": "BP-EXPORT-001",
+    "acceptance": "BP-EXPORT-GENERATE-AC-001",
+    "anchor": "JEST-CASE backend/src/export/export.controller.spec.ts::BPB-API-COHORT-EXPORT journey BP-EXPORT-GENERATE-AC-001 a source change during generation yields the frozen cohort or a typed conflict and never mixed bytes"
+   },
+   {
+    "requirement": "BP-EXPORT-001",
+    "acceptance": "BP-EXPORT-RETRIEVE-AC-001",
+    "anchor": "JEST-CASE backend/src/export/export-students.controller.spec.ts::BPB-API-COHORT-EXPORT journey BP-EXPORT-RETRIEVE-AC-001 retrieval after a changed relationship issues no capability and reports delivered bytes as irreversible"
+   },
+   {
+    "requirement": "BP-EXPORT-DOWNLOAD-001",
+    "acceptance": "BP-EXPORT-RETRIEVE-AC-001",
+    "anchor": "JEST-CASE backend/src/export/export-students.controller.spec.ts::BPB-API-COHORT-EXPORT journey BP-EXPORT-RETRIEVE-AC-001 retrieval after a changed relationship issues no capability and reports delivered bytes as irreversible"
+   },
+   {
+    "requirement": "BP-EXPORT-DOWNLOAD-001",
+    "acceptance": "BP-BLUEPRINT-0435-AC-001",
+    "anchor": "JEST-CASE backend/src/export/export-grades.controller.spec.ts::BPB-API-COHORT-EXPORT journey BP-BLUEPRINT-0435-AC-001 revoking a downloaded transcript stops retrieval and the response carries the irreversibility notice"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-EXPORT-GENERATE-AC-001",
+    "anchor": "JEST-CASE backend/src/export/export.controller.spec.ts::BPB-API-COHORT-EXPORT journey BP-EXPORT-GENERATE-AC-001 a source change during generation yields the frozen cohort or a typed conflict and never mixed bytes"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-BLUEPRINT-0065-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/export/export-grades.controller.spec.ts::BPB-API-COHORT-EXPORT journey BP-BLUEPRINT-0065-R01-AC-001 a correction retains the prior artifact with linked supersession"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-BLUEPRINT-0238-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/export/export.controller.spec.ts::BPB-API-COHORT-EXPORT journey BP-BLUEPRINT-0238-R01-AC-001 a partial bank acknowledgement retains per payee indeterminate outcomes"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-BLUEPRINT-0396-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/export/export.service.spec.ts::BPB-API-COHORT-EXPORT journey BP-BLUEPRINT-0396-R01-AC-001 expired retrieval access cannot fetch the frozen export"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-BLUEPRINT-0482-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/export/export-grades.controller.spec.ts::BPB-API-COHORT-EXPORT journey BP-BLUEPRINT-0482-R01-AC-001 a stuck generation recovers to the original verified artifact or a linked corrected issue"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-BLUEPRINT-0534-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/export/export-students.controller.spec.ts::BPB-API-COHORT-EXPORT journey BP-BLUEPRINT-0534-R02-AC-001 an attendance export uses one as-of cohort with exact denominators and approved suppression"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-BLUEPRINT-0405-FRESH004-AC-001",
+    "anchor": "JEST-CASE backend/src/export/export.controller.spec.ts::BPB-API-COHORT-EXPORT journey BP-BLUEPRINT-0405-FRESH004-AC-001 issuance needs no reservation, confirm, quarantine, scan or attach step"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-BLUEPRINT-0482-FRESH004-AC-001",
+    "anchor": "JEST-CASE backend/src/export/export.controller.spec.ts::BPB-API-COHORT-EXPORT journey BP-BLUEPRINT-0482-FRESH004-AC-001 issuance needs no reservation, confirm, quarantine, scan or attach step"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-BLUEPRINT-0588-FRESH020-AC-002",
+    "anchor": "JEST-CASE backend/src/export/export.service.spec.ts::BPB-API-COHORT-EXPORT journey BP-BLUEPRINT-0588-FRESH020-AC-002 a previously issued direct capability follows its bounded expiry and not instant recall"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-BLUEPRINT-0588-FRESH020-AC-003",
+    "anchor": "JEST-CASE backend/src/export/export-grades.controller.spec.ts::BPB-API-COHORT-EXPORT journey BP-BLUEPRINT-0588-FRESH020-AC-003 rotation or revocation of the issuer key never rewrites the original document"
+   },
+   {
+    "requirement": "BP-EXPORT-RETRIEVE-001",
+    "acceptance": "BP-EXPORT-RETRIEVE-AC-001",
+    "anchor": "JEST-CASE backend/src/export/export-students.controller.spec.ts::BPB-API-COHORT-EXPORT journey BP-EXPORT-RETRIEVE-AC-001 retrieval after a changed relationship issues no capability and reports delivered bytes as irreversible"
+   },
+   {
+    "requirement": "BP-EXPORT-RETRIEVE-001",
+    "acceptance": "BP-BLUEPRINT-0238-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/export/export.controller.spec.ts::BPB-API-COHORT-EXPORT journey BP-BLUEPRINT-0238-R02-AC-001 retrieval of the bank export reflects only the approved snapshot and per payee indeterminate outcomes stay retained"
+   },
+   {
+    "requirement": "BP-EXPORT-RETRIEVE-001",
+    "acceptance": "BP-BLUEPRINT-0275-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/search/search.service.spec.ts::BPB-API-COHORT-EXPORT journey BP-BLUEPRINT-0275-R03-AC-001 denies new capability issuance after relationship revocation and keeps old capabilities within their expiry"
+   },
+   {
+    "requirement": "BP-EXPORT-RETRIEVE-001",
+    "acceptance": "BP-BLUEPRINT-0324-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/export/export.controller.spec.ts::BPB-API-COHORT-EXPORT journey BP-BLUEPRINT-0324-R01-AC-001 a retained report cannot renew read authority or imply current data"
+   },
+   {
+    "requirement": "BP-EXPORT-RETRIEVE-001",
+    "acceptance": "BP-BLUEPRINT-0396-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/export/export.service.spec.ts::BPB-API-COHORT-EXPORT journey BP-BLUEPRINT-0396-R02-AC-001 an expired capability cannot fetch the frozen export and a source correction leaves it unchanged"
+   },
+   {
+    "requirement": "BP-EXPORT-RETRIEVE-001",
+    "acceptance": "BP-BLUEPRINT-0482-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/export/export-grades.controller.spec.ts::BPB-API-COHORT-EXPORT journey BP-BLUEPRINT-0482-R02-AC-001 retrieval after a stuck generation returns the original verified artifact or a linked corrected issue and never an incomplete one"
+   },
+   {
+    "requirement": "BP-EXPORT-RETRIEVE-001",
+    "acceptance": "BP-BLUEPRINT-0405-FRESH004-AC-002",
+    "anchor": "JEST-CASE backend/src/export/export.service.spec.ts::BPB-API-COHORT-EXPORT journey BP-BLUEPRINT-0405-FRESH004-AC-002 retrieval rechecks current purpose, recipient and exact artifact"
+   },
+   {
+    "requirement": "BP-EXPORT-RETRIEVE-001",
+    "acceptance": "BP-BLUEPRINT-0482-FRESH004-AC-002",
+    "anchor": "JEST-CASE backend/src/export/export.service.spec.ts::BPB-API-COHORT-EXPORT journey BP-BLUEPRINT-0482-FRESH004-AC-002 retrieval rechecks current purpose, recipient and exact artifact"
+   },
+   {
+    "requirement": "BP-EXPORT-RETRIEVE-001",
+    "acceptance": "BP-BLUEPRINT-0588-FRESH020-AC-001",
+    "anchor": "JEST-CASE backend/src/export/export.controller.spec.ts::BPB-API-COHORT-EXPORT journey BP-BLUEPRINT-0588-FRESH020-AC-001 a missing fee does not silently deny a separately protected access right"
+   }
+  ],
+  "PRODUCT-D5-BPB-API-COHORT-EXPORT": [
+   {
+    "requirement": "BP-BLUEPRINT-0395-001",
+    "acceptance": "BP-BLUEPRINT-0395-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-cohort-export-acceptance.spec.ts::BPB-API-COHORT-EXPORT acceptance BP-BLUEPRINT-0395-AC-001 inaccessible rows affect neither items nor totals and no page figure is labelled as a cohort total"
+   },
+   {
+    "requirement": "BP-EXPORT-001",
+    "acceptance": "BP-EXPORT-GENERATE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-cohort-export-acceptance.spec.ts::BPB-API-COHORT-EXPORT acceptance BP-EXPORT-GENERATE-AC-001 each generation edge case ends in one safe artifact or an explicit partial or failed state"
+   },
+   {
+    "requirement": "BP-EXPORT-001",
+    "acceptance": "BP-EXPORT-RETRIEVE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-cohort-export-acceptance.spec.ts::BPB-API-COHORT-EXPORT acceptance BP-EXPORT-RETRIEVE-AC-001 every retrieval denial variant releases zero bytes and the receipt exists before any granted capability"
+   },
+   {
+    "requirement": "BP-EXPORT-DOWNLOAD-001",
+    "acceptance": "BP-EXPORT-RETRIEVE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-cohort-export-acceptance.spec.ts::BPB-API-COHORT-EXPORT acceptance BP-EXPORT-RETRIEVE-AC-001 every retrieval denial variant releases zero bytes and the receipt exists before any granted capability"
+   },
+   {
+    "requirement": "BP-EXPORT-DOWNLOAD-001",
+    "acceptance": "BP-BLUEPRINT-0435-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-cohort-export-acceptance.spec.ts::BPB-API-COHORT-EXPORT acceptance BP-BLUEPRINT-0435-AC-001 revocation after download stops future retrieval and no text claims recall"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-EXPORT-GENERATE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-cohort-export-acceptance.spec.ts::BPB-API-COHORT-EXPORT acceptance BP-EXPORT-GENERATE-AC-001 each generation edge case ends in one safe artifact or an explicit partial or failed state"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-BLUEPRINT-0065-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-cohort-export-acceptance.spec.ts::BPB-API-COHORT-EXPORT acceptance BP-BLUEPRINT-0065-R01-AC-001 a client generated pdf and an incomplete renderer result can never be issued"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-BLUEPRINT-0238-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-cohort-export-acceptance.spec.ts::BPB-API-COHORT-EXPORT acceptance BP-BLUEPRINT-0238-R01-AC-001 export success never marks paid and partial acknowledgement stays indeterminate per payee"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-BLUEPRINT-0396-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-cohort-export-acceptance.spec.ts::BPB-API-COHORT-EXPORT acceptance BP-BLUEPRINT-0396-R01-AC-001 a correction during export leaves one frozen cohort and expired access fetches nothing"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-BLUEPRINT-0482-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-cohort-export-acceptance.spec.ts::BPB-API-COHORT-EXPORT acceptance BP-BLUEPRINT-0482-R01-AC-001 a partial dataset is never issued and a stuck generation raises its age signal and recovers without upload quarantine"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-BLUEPRINT-0534-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-cohort-export-acceptance.spec.ts::BPB-API-COHORT-EXPORT acceptance BP-BLUEPRINT-0534-R02-AC-001 a stale page is never a complete register and retrieval rechecks the exact purpose and grant"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-BLUEPRINT-0405-FRESH004-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-cohort-export-acceptance.spec.ts::BPB-API-COHORT-EXPORT acceptance BP-BLUEPRINT-0405-FRESH004-AC-001 document states stay distinct and a source correction never yields mixed source bytes"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-BLUEPRINT-0482-FRESH004-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-cohort-export-acceptance.spec.ts::BPB-API-COHORT-EXPORT acceptance BP-BLUEPRINT-0482-FRESH004-AC-001 document states stay distinct and a source correction never yields mixed source bytes"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-BLUEPRINT-0588-FRESH020-AC-002",
+    "anchor": "JEST-CASE backend/src/common/graph-api-cohort-export-acceptance.spec.ts::BPB-API-COHORT-EXPORT acceptance BP-BLUEPRINT-0588-FRESH020-AC-002 a missing result is never issued as final and expired or substituted recipients get no bytes"
+   },
+   {
+    "requirement": "BP-EXPORT-GENERATE-001",
+    "acceptance": "BP-BLUEPRINT-0588-FRESH020-AC-003",
+    "anchor": "JEST-CASE backend/src/common/graph-api-cohort-export-acceptance.spec.ts::BPB-API-COHORT-EXPORT acceptance BP-BLUEPRINT-0588-FRESH020-AC-003 completeness and authenticity stay independent and supersession is linked"
+   },
+   {
+    "requirement": "BP-EXPORT-RETRIEVE-001",
+    "acceptance": "BP-EXPORT-RETRIEVE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-cohort-export-acceptance.spec.ts::BPB-API-COHORT-EXPORT acceptance BP-EXPORT-RETRIEVE-AC-001 every retrieval denial variant releases zero bytes and the receipt exists before any granted capability"
+   },
+   {
+    "requirement": "BP-EXPORT-RETRIEVE-001",
+    "acceptance": "BP-BLUEPRINT-0238-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-cohort-export-acceptance.spec.ts::BPB-API-COHORT-EXPORT acceptance BP-BLUEPRINT-0238-R02-AC-001 retrieval of a payroll or bank export stays inside the approved snapshot and never implies paid"
+   },
+   {
+    "requirement": "BP-EXPORT-RETRIEVE-001",
+    "acceptance": "BP-BLUEPRINT-0275-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-cohort-export-acceptance.spec.ts::BPB-API-COHORT-EXPORT acceptance BP-BLUEPRINT-0275-R03-AC-001 a sibling school history is unreadable and renewal after revocation is denied"
+   },
+   {
+    "requirement": "BP-EXPORT-RETRIEVE-001",
+    "acceptance": "BP-BLUEPRINT-0324-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-cohort-export-acceptance.spec.ts::BPB-API-COHORT-EXPORT acceptance BP-BLUEPRINT-0324-R01-AC-001 the as-of identity and expiry are exposed and offline viewing cannot renew authority"
+   },
+   {
+    "requirement": "BP-EXPORT-RETRIEVE-001",
+    "acceptance": "BP-BLUEPRINT-0396-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-cohort-export-acceptance.spec.ts::BPB-API-COHORT-EXPORT acceptance BP-BLUEPRINT-0396-R02-AC-001 after a source correction and expiry of retrieval access no byte of the frozen cohort is fetched"
+   },
+   {
+    "requirement": "BP-EXPORT-RETRIEVE-001",
+    "acceptance": "BP-BLUEPRINT-0482-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-cohort-export-acceptance.spec.ts::BPB-API-COHORT-EXPORT acceptance BP-BLUEPRINT-0482-R02-AC-001 retrieval after a stuck generation yields only the original verified artifact or a linked corrected issue without upload quarantine"
+   },
+   {
+    "requirement": "BP-EXPORT-RETRIEVE-001",
+    "acceptance": "BP-BLUEPRINT-0405-FRESH004-AC-002",
+    "anchor": "JEST-CASE backend/src/common/graph-api-cohort-export-acceptance.spec.ts::BPB-API-COHORT-EXPORT acceptance BP-BLUEPRINT-0405-FRESH004-AC-002 an upload reaching usable gains no issuer authority and retrieval rechecks purpose recipient and artifact"
+   },
+   {
+    "requirement": "BP-EXPORT-RETRIEVE-001",
+    "acceptance": "BP-BLUEPRINT-0482-FRESH004-AC-002",
+    "anchor": "JEST-CASE backend/src/common/graph-api-cohort-export-acceptance.spec.ts::BPB-API-COHORT-EXPORT acceptance BP-BLUEPRINT-0482-FRESH004-AC-002 an upload reaching usable gains no issuer authority and retrieval rechecks purpose recipient and artifact"
+   },
+   {
+    "requirement": "BP-EXPORT-RETRIEVE-001",
+    "acceptance": "BP-BLUEPRINT-0588-FRESH020-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-cohort-export-acceptance.spec.ts::BPB-API-COHORT-EXPORT acceptance BP-BLUEPRINT-0588-FRESH020-AC-001 the exact permitted transcript is returned and every substitution denies before bytes"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D2-BPB-API-COHORT-EXPORT": [
+   "backend/src/common/graph-api-cohort-export-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPB-API-COHORT-EXPORT": [
+   "backend/src/common/graph-api-cohort-export-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-API-COHORT-EXPORT": [
+   "backend/src/export/api-cohort-export.controller.ts",
+   "backend/src/export/api-cohort-export.helper.ts",
+   "backend/src/export/dto/api-cohort-export.dto.ts"
+  ]
+ }
+}

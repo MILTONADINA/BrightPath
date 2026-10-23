@@ -1,0 +1,930 @@
+{
+ "feature": "BPA-FINANCE-ADJUSTMENTS",
+ "tasks": {
+  "PRODUCT-D1-BPA-FINANCE-ADJUSTMENTS": [
+   {
+    "requirement": "BP-AID-APPEAL-001",
+    "acceptance": "BP-AID-APPEAL-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-AID-APPEAL-001",
+    "acceptance": "BP-BLUEPRINT-0272-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-AID-APPLICATION-001",
+    "acceptance": "BP-AID-APPLICATION-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-AID-APPLICATION-001",
+    "acceptance": "BP-BLUEPRINT-0272-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-AID-CREDIT-001",
+    "acceptance": "BP-AID-CREDIT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-AID-CREDIT-001",
+    "acceptance": "BP-BLUEPRINT-0273-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-AID-DECISION-001",
+    "acceptance": "BP-AID-DECISION-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-AID-DECISION-001",
+    "acceptance": "BP-BLUEPRINT-0272-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-AID-POLICY-001",
+    "acceptance": "BP-AID-POLICY-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-AID-POLICY-001",
+    "acceptance": "BP-BLUEPRINT-0271-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FIN-CORRECTION-001",
+    "acceptance": "BP-FIN-CORRECTION-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FIN-CORRECTION-001",
+    "acceptance": "BP-BLUEPRINT-0034-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FIN-CORRECTION-001",
+    "acceptance": "BP-BLUEPRINT-0248-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FIN-CORRECTION-001",
+    "acceptance": "BP-BLUEPRINT-0256-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FIN-CORRECTION-001",
+    "acceptance": "BP-BLUEPRINT-0269-R06-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FIN-CORRECTION-001",
+    "acceptance": "BP-BLUEPRINT-0489-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FIN-EXPORT-001",
+    "acceptance": "BP-FIN-EXPORT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FIN-EXPORT-001",
+    "acceptance": "BP-BLUEPRINT-0274-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FIN-EXPORT-001",
+    "acceptance": "BP-BLUEPRINT-0275-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FIN-MANUAL-SETTLEMENT-001",
+    "acceptance": "BP-FIN-MANUAL-SETTLEMENT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FIN-MANUAL-SETTLEMENT-001",
+    "acceptance": "BP-BLUEPRINT-0057-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FIN-MANUAL-SETTLEMENT-001",
+    "acceptance": "BP-BLUEPRINT-0247-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FIN-MANUAL-SETTLEMENT-001",
+    "acceptance": "BP-BLUEPRINT-0258-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FIN-MANUAL-SETTLEMENT-001",
+    "acceptance": "BP-BLUEPRINT-0259-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FIN-MANUAL-SETTLEMENT-001",
+    "acceptance": "BP-BLUEPRINT-0344-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FIN-MANUAL-SETTLEMENT-001",
+    "acceptance": "BP-BLUEPRINT-0710-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FIN-VIEW-001",
+    "acceptance": "BP-FIN-VIEW-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FIN-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0249-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FIN-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0274-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FIN-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0275-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FIN-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0476-FRESH012-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FINANCE-ACCOUNTING-EXPORT-001",
+    "acceptance": "BP-FINANCE-ACCOUNTING-EXPORT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FINANCE-APPROVAL-POLICY-001",
+    "acceptance": "BP-FINANCE-APPROVAL-POLICY-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FINANCE-DEBT-ACTION-001",
+    "acceptance": "BP-FINANCE-DEBT-ACTION-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FINANCE-PAYMENT-PLAN-001",
+    "acceptance": "BP-FINANCE-PAYMENT-PLAN-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FINANCE-VERIFICATION-001",
+    "acceptance": "BP-FINANCE-VERIFICATION-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPA-FINANCE-ADJUSTMENTS": [
+   {
+    "requirement": "BP-AID-APPEAL-001",
+    "acceptance": "BP-AID-APPEAL-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-policy-helper.spec.ts::FinanceAdjustments policy helper BP-AID-APPEAL-AC-001 standing, timing, reviewer separation, evidence, notice"
+   },
+   {
+    "requirement": "BP-AID-APPEAL-001",
+    "acceptance": "BP-BLUEPRINT-0272-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-policy-helper.spec.ts::FinanceAdjustments policy helper BP-BLUEPRINT-0272-R03-AC-001 submitting sensitive evidence neither grants an award nor renews it"
+   },
+   {
+    "requirement": "BP-AID-APPLICATION-001",
+    "acceptance": "BP-AID-APPLICATION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-policy-helper.spec.ts::FinanceAdjustments policy helper BP-AID-APPLICATION-AC-001 duplicate, late, inaccessible, sensitive-data, identity"
+   },
+   {
+    "requirement": "BP-AID-APPLICATION-001",
+    "acceptance": "BP-BLUEPRINT-0272-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-policy-helper.spec.ts::FinanceAdjustments policy helper BP-BLUEPRINT-0272-R01-AC-001 submitting sensitive evidence neither grants an award nor renews it"
+   },
+   {
+    "requirement": "BP-AID-CREDIT-001",
+    "acceptance": "BP-AID-CREDIT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-policy-helper.spec.ts::FinanceAdjustments policy helper BP-AID-CREDIT-AC-001 budget/concurrency, wrong obligation/currency, partial allocation"
+   },
+   {
+    "requirement": "BP-AID-CREDIT-001",
+    "acceptance": "BP-BLUEPRINT-0273-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-policy-helper.spec.ts::FinanceAdjustments policy helper BP-BLUEPRINT-0273-R01-AC-001 an award creates neither payment success nor a mutable invoice balance"
+   },
+   {
+    "requirement": "BP-AID-DECISION-001",
+    "acceptance": "BP-AID-DECISION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-policy-helper.spec.ts::FinanceAdjustments policy helper BP-AID-DECISION-AC-001 opaque automation cannot decide"
+   },
+   {
+    "requirement": "BP-AID-DECISION-001",
+    "acceptance": "BP-BLUEPRINT-0272-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-policy-helper.spec.ts::FinanceAdjustments policy helper BP-BLUEPRINT-0272-R02-AC-001 submitting sensitive evidence neither grants an award nor renews it"
+   },
+   {
+    "requirement": "BP-AID-POLICY-001",
+    "acceptance": "BP-AID-POLICY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-policy-helper.spec.ts::FinanceAdjustments policy helper BP-AID-POLICY-AC-001 eligibility inputs, authority, fairness, conflicts, notice/appeal"
+   },
+   {
+    "requirement": "BP-AID-POLICY-001",
+    "acceptance": "BP-BLUEPRINT-0271-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-policy-helper.spec.ts::FinanceAdjustments policy helper BP-BLUEPRINT-0271-R01-AC-001 a funding programme without current eligibility, prohibited-proxy"
+   },
+   {
+    "requirement": "BP-FIN-CORRECTION-001",
+    "acceptance": "BP-FIN-CORRECTION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-policy-helper.spec.ts::FinanceAdjustments policy helper BP-FIN-CORRECTION-AC-001 stale base, wrong source/currency, concurrent adjustment"
+   },
+   {
+    "requirement": "BP-FIN-CORRECTION-001",
+    "acceptance": "BP-BLUEPRINT-0034-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-policy-helper.spec.ts::FinanceAdjustments policy helper BP-BLUEPRINT-0034-R02-AC-001 withdraw a learner with active memberships"
+   },
+   {
+    "requirement": "BP-FIN-CORRECTION-001",
+    "acceptance": "BP-BLUEPRINT-0248-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-policy-helper.spec.ts::FinanceAdjustments policy helper BP-BLUEPRINT-0248-R01-AC-001 change an invoice policy and process a refund: original invoice"
+   },
+   {
+    "requirement": "BP-FIN-CORRECTION-001",
+    "acceptance": "BP-BLUEPRINT-0256-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-policy-helper.spec.ts::FinanceAdjustments policy helper BP-BLUEPRINT-0256-R02-AC-001 correct a fee after an invoice is issued"
+   },
+   {
+    "requirement": "BP-FIN-CORRECTION-001",
+    "acceptance": "BP-BLUEPRINT-0269-R06-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-policy-helper.spec.ts::FinanceAdjustments policy helper BP-BLUEPRINT-0269-R06-AC-001 race refund, credit and reversal on one settled source: no transition"
+   },
+   {
+    "requirement": "BP-FIN-CORRECTION-001",
+    "acceptance": "BP-BLUEPRINT-0489-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-policy-helper.spec.ts::FinanceAdjustments policy helper BP-BLUEPRINT-0489-R03-AC-001 correct a payment or published grade and request generic deletion"
+   },
+   {
+    "requirement": "BP-FIN-EXPORT-001",
+    "acceptance": "BP-FIN-EXPORT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-policy-helper.spec.ts::FinanceAdjustments policy helper BP-FIN-EXPORT-AC-001 generation, disclosure, download/revocation"
+   },
+   {
+    "requirement": "BP-FIN-EXPORT-001",
+    "acceptance": "BP-BLUEPRINT-0274-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-policy-helper.spec.ts::FinanceAdjustments policy helper BP-BLUEPRINT-0274-R02-AC-001 a filtered paginated view and export for the same as-of cohort agree"
+   },
+   {
+    "requirement": "BP-FIN-EXPORT-001",
+    "acceptance": "BP-BLUEPRINT-0275-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-policy-helper.spec.ts::FinanceAdjustments policy helper BP-BLUEPRINT-0275-R02-AC-001 a finance role or sponsor cannot read a sibling school payer history"
+   },
+   {
+    "requirement": "BP-FIN-MANUAL-SETTLEMENT-001",
+    "acceptance": "BP-FIN-MANUAL-SETTLEMENT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-policy-helper.spec.ts::FinanceAdjustments policy helper BP-FIN-MANUAL-SETTLEMENT-AC-001 duplicate/replayed recording, reused receipt or bank references"
+   },
+   {
+    "requirement": "BP-FIN-MANUAL-SETTLEMENT-001",
+    "acceptance": "BP-BLUEPRINT-0057-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-policy-helper.spec.ts::FinanceAdjustments policy helper BP-BLUEPRINT-0057-R01-AC-001 creating an invoice must not mark settlement or imply refund approval"
+   },
+   {
+    "requirement": "BP-FIN-MANUAL-SETTLEMENT-001",
+    "acceptance": "BP-BLUEPRINT-0247-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-policy-helper.spec.ts::FinanceAdjustments policy helper BP-BLUEPRINT-0247-R02-AC-001 a declared finance parent, installed route"
+   },
+   {
+    "requirement": "BP-FIN-MANUAL-SETTLEMENT-001",
+    "acceptance": "BP-BLUEPRINT-0258-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-policy-helper.spec.ts::FinanceAdjustments policy helper BP-BLUEPRINT-0258-R01-AC-001 record cash and bank evidence under separate reference namespaces"
+   },
+   {
+    "requirement": "BP-FIN-MANUAL-SETTLEMENT-001",
+    "acceptance": "BP-BLUEPRINT-0259-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-policy-helper.spec.ts::FinanceAdjustments policy helper BP-BLUEPRINT-0259-R01-AC-001 two concurrent submissions reuse the same bank reference"
+   },
+   {
+    "requirement": "BP-FIN-MANUAL-SETTLEMENT-001",
+    "acceptance": "BP-BLUEPRINT-0344-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-policy-helper.spec.ts::FinanceAdjustments policy helper BP-BLUEPRINT-0344-R01-AC-001 an sms, stk/ussd screen or browser redirect cannot mark settlement"
+   },
+   {
+    "requirement": "BP-FIN-MANUAL-SETTLEMENT-001",
+    "acceptance": "BP-BLUEPRINT-0710-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-policy-helper.spec.ts::FinanceAdjustments policy helper BP-BLUEPRINT-0710-R03-AC-001 lose provider response for a contribution, then retry"
+   },
+   {
+    "requirement": "BP-FIN-VIEW-001",
+    "acceptance": "BP-FIN-VIEW-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-policy-helper.spec.ts::FinanceAdjustments policy helper BP-FIN-VIEW-AC-001 scope/filter/source version, row currency, completeness"
+   },
+   {
+    "requirement": "BP-FIN-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0249-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-policy-helper.spec.ts::FinanceAdjustments policy helper BP-BLUEPRINT-0249-R02-AC-001 a payer with settled, pending, disputed"
+   },
+   {
+    "requirement": "BP-FIN-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0274-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-policy-helper.spec.ts::FinanceAdjustments policy helper BP-BLUEPRINT-0274-R01-AC-001 a filtered paginated view and export for the same as-of cohort agree"
+   },
+   {
+    "requirement": "BP-FIN-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0275-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-policy-helper.spec.ts::FinanceAdjustments policy helper BP-BLUEPRINT-0275-R01-AC-001 a finance role or sponsor cannot read a sibling school payer history"
+   },
+   {
+    "requirement": "BP-FIN-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0476-FRESH012-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-policy-helper.spec.ts::FinanceAdjustments policy helper BP-BLUEPRINT-0476-FRESH012-AC-001 issue an obligation from an approved fee version"
+   },
+   {
+    "requirement": "BP-FINANCE-ACCOUNTING-EXPORT-001",
+    "acceptance": "BP-FINANCE-ACCOUNTING-EXPORT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-policy-helper.spec.ts::FinanceAdjustments policy helper BP-FINANCE-ACCOUNTING-EXPORT-AC-001 a fee receipt cannot auto-post an external ledger"
+   },
+   {
+    "requirement": "BP-FINANCE-APPROVAL-POLICY-001",
+    "acceptance": "BP-FINANCE-APPROVAL-POLICY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-policy-helper.spec.ts::FinanceAdjustments policy helper BP-FINANCE-APPROVAL-POLICY-AC-001 absent threshold policy never auto-approves a refund"
+   },
+   {
+    "requirement": "BP-FINANCE-DEBT-ACTION-001",
+    "acceptance": "BP-FINANCE-DEBT-ACTION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-policy-helper.spec.ts::FinanceAdjustments policy helper BP-FINANCE-DEBT-ACTION-AC-001 non-response and late payment never create a risk score"
+   },
+   {
+    "requirement": "BP-FINANCE-PAYMENT-PLAN-001",
+    "acceptance": "BP-FINANCE-PAYMENT-PLAN-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-policy-helper.spec.ts::FinanceAdjustments policy helper BP-FINANCE-PAYMENT-PLAN-AC-001 a proposal or silence cannot create agreement"
+   },
+   {
+    "requirement": "BP-FINANCE-VERIFICATION-001",
+    "acceptance": "BP-FINANCE-VERIFICATION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-policy-helper.spec.ts::FinanceAdjustments policy helper BP-FINANCE-VERIFICATION-AC-001 the acceptance matrix must detect duplicate cohorts, wrong scope"
+   }
+  ],
+  "PRODUCT-D3-BPA-FINANCE-ADJUSTMENTS": [
+   {
+    "requirement": "BP-AID-APPEAL-001",
+    "acceptance": "BP-AID-APPEAL-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-reconciliation.controller.spec.ts::FinanceAdjustments D3 server primitive BP-AID-APPEAL-AC-001 standing, timing, reviewer separation, evidence, notice"
+   },
+   {
+    "requirement": "BP-AID-APPEAL-001",
+    "acceptance": "BP-BLUEPRINT-0272-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-reconciliation.controller.spec.ts::FinanceAdjustments D3 server primitive BP-BLUEPRINT-0272-R03-AC-001 submitting sensitive evidence neither grants an award nor renews it"
+   },
+   {
+    "requirement": "BP-AID-APPLICATION-001",
+    "acceptance": "BP-AID-APPLICATION-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-student-fees.controller.spec.ts::FinanceAdjustments D3 server primitive BP-AID-APPLICATION-AC-001 duplicate, late, inaccessible, sensitive-data, identity"
+   },
+   {
+    "requirement": "BP-AID-APPLICATION-001",
+    "acceptance": "BP-BLUEPRINT-0272-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-student-fees.controller.spec.ts::FinanceAdjustments D3 server primitive BP-BLUEPRINT-0272-R01-AC-001 submitting sensitive evidence neither grants an award nor renews it"
+   },
+   {
+    "requirement": "BP-AID-CREDIT-001",
+    "acceptance": "BP-AID-CREDIT-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/credit-note-redemption.controller.spec.ts::FinanceAdjustments D3 server primitive BP-AID-CREDIT-AC-001 budget/concurrency, wrong obligation/currency, partial allocation"
+   },
+   {
+    "requirement": "BP-AID-CREDIT-001",
+    "acceptance": "BP-BLUEPRINT-0273-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/credit-note-redemption.controller.spec.ts::FinanceAdjustments D3 server primitive BP-BLUEPRINT-0273-R01-AC-001 an award creates neither payment success nor a mutable invoice balance"
+   },
+   {
+    "requirement": "BP-AID-DECISION-001",
+    "acceptance": "BP-AID-DECISION-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-invoice-actions.controller.spec.ts::FinanceAdjustments D3 server primitive BP-AID-DECISION-AC-001 opaque automation cannot decide"
+   },
+   {
+    "requirement": "BP-AID-DECISION-001",
+    "acceptance": "BP-BLUEPRINT-0272-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-invoice-actions.controller.spec.ts::FinanceAdjustments D3 server primitive BP-BLUEPRINT-0272-R02-AC-001 submitting sensitive evidence neither grants an award nor renews it"
+   },
+   {
+    "requirement": "BP-AID-POLICY-001",
+    "acceptance": "BP-AID-POLICY-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-student-fees.controller.spec.ts::FinanceAdjustments D3 server primitive BP-AID-POLICY-AC-001 eligibility inputs, authority, fairness, conflicts, notice/appeal"
+   },
+   {
+    "requirement": "BP-AID-POLICY-001",
+    "acceptance": "BP-BLUEPRINT-0271-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-student-fees.controller.spec.ts::FinanceAdjustments D3 server primitive BP-BLUEPRINT-0271-R01-AC-001 a funding programme without current eligibility, prohibited-proxy"
+   },
+   {
+    "requirement": "BP-FIN-CORRECTION-001",
+    "acceptance": "BP-FIN-CORRECTION-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-payments-extra.controller.spec.ts::FinanceAdjustments D3 server primitive BP-FIN-CORRECTION-AC-001 stale base, wrong source/currency, concurrent adjustment"
+   },
+   {
+    "requirement": "BP-FIN-CORRECTION-001",
+    "acceptance": "BP-BLUEPRINT-0034-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-payments-extra.controller.spec.ts::FinanceAdjustments D3 server primitive BP-BLUEPRINT-0034-R02-AC-001 withdraw a learner with active memberships"
+   },
+   {
+    "requirement": "BP-FIN-CORRECTION-001",
+    "acceptance": "BP-BLUEPRINT-0248-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-payments-extra.controller.spec.ts::FinanceAdjustments D3 server primitive BP-BLUEPRINT-0248-R01-AC-001 change an invoice policy and process a refund: original invoice"
+   },
+   {
+    "requirement": "BP-FIN-CORRECTION-001",
+    "acceptance": "BP-BLUEPRINT-0256-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-payments-extra.controller.spec.ts::FinanceAdjustments D3 server primitive BP-BLUEPRINT-0256-R02-AC-001 correct a fee after an invoice is issued"
+   },
+   {
+    "requirement": "BP-FIN-CORRECTION-001",
+    "acceptance": "BP-BLUEPRINT-0269-R06-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-payments-extra.controller.spec.ts::FinanceAdjustments D3 server primitive BP-BLUEPRINT-0269-R06-AC-001 race refund, credit and reversal on one settled source: no transition"
+   },
+   {
+    "requirement": "BP-FIN-CORRECTION-001",
+    "acceptance": "BP-BLUEPRINT-0489-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-payments-extra.controller.spec.ts::FinanceAdjustments D3 server primitive BP-BLUEPRINT-0489-R03-AC-001 correct a payment or published grade and request generic deletion"
+   },
+   {
+    "requirement": "BP-FIN-EXPORT-001",
+    "acceptance": "BP-FIN-EXPORT-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/dto/finance-report-export-query.dto.spec.ts::FinanceAdjustments D3 server primitive BP-FIN-EXPORT-AC-001 generation, disclosure, download/revocation"
+   },
+   {
+    "requirement": "BP-FIN-EXPORT-001",
+    "acceptance": "BP-BLUEPRINT-0274-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/dto/finance-report-export-query.dto.spec.ts::FinanceAdjustments D3 server primitive BP-BLUEPRINT-0274-R02-AC-001 a filtered paginated view and export for the same as-of cohort agree"
+   },
+   {
+    "requirement": "BP-FIN-EXPORT-001",
+    "acceptance": "BP-BLUEPRINT-0275-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/dto/finance-report-export-query.dto.spec.ts::FinanceAdjustments D3 server primitive BP-BLUEPRINT-0275-R02-AC-001 a finance role or sponsor cannot read a sibling school payer history"
+   },
+   {
+    "requirement": "BP-FIN-MANUAL-SETTLEMENT-001",
+    "acceptance": "BP-FIN-MANUAL-SETTLEMENT-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-payments.controller.spec.ts::FinanceAdjustments D3 server primitive BP-FIN-MANUAL-SETTLEMENT-AC-001 duplicate/replayed recording, reused receipt or bank references"
+   },
+   {
+    "requirement": "BP-FIN-MANUAL-SETTLEMENT-001",
+    "acceptance": "BP-BLUEPRINT-0057-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-payments.controller.spec.ts::FinanceAdjustments D3 server primitive BP-BLUEPRINT-0057-R01-AC-001 creating an invoice must not mark settlement or imply refund approval"
+   },
+   {
+    "requirement": "BP-FIN-MANUAL-SETTLEMENT-001",
+    "acceptance": "BP-BLUEPRINT-0247-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-payments.controller.spec.ts::FinanceAdjustments D3 server primitive BP-BLUEPRINT-0247-R02-AC-001 a declared finance parent, installed route"
+   },
+   {
+    "requirement": "BP-FIN-MANUAL-SETTLEMENT-001",
+    "acceptance": "BP-BLUEPRINT-0258-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-payments.controller.spec.ts::FinanceAdjustments D3 server primitive BP-BLUEPRINT-0258-R01-AC-001 record cash and bank evidence under separate reference namespaces"
+   },
+   {
+    "requirement": "BP-FIN-MANUAL-SETTLEMENT-001",
+    "acceptance": "BP-BLUEPRINT-0259-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-payments.controller.spec.ts::FinanceAdjustments D3 server primitive BP-BLUEPRINT-0259-R01-AC-001 two concurrent submissions reuse the same bank reference"
+   },
+   {
+    "requirement": "BP-FIN-MANUAL-SETTLEMENT-001",
+    "acceptance": "BP-BLUEPRINT-0344-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-payments.controller.spec.ts::FinanceAdjustments D3 server primitive BP-BLUEPRINT-0344-R01-AC-001 an sms, stk/ussd screen or browser redirect cannot mark settlement"
+   },
+   {
+    "requirement": "BP-FIN-MANUAL-SETTLEMENT-001",
+    "acceptance": "BP-BLUEPRINT-0710-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-payments.controller.spec.ts::FinanceAdjustments D3 server primitive BP-BLUEPRINT-0710-R03-AC-001 lose provider response for a contribution, then retry"
+   },
+   {
+    "requirement": "BP-FIN-VIEW-001",
+    "acceptance": "BP-FIN-VIEW-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-analytics.controller.spec.ts::FinanceAdjustments D3 server primitive BP-FIN-VIEW-AC-001 scope/filter/source version, row currency, completeness"
+   },
+   {
+    "requirement": "BP-FIN-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0249-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-analytics.controller.spec.ts::FinanceAdjustments D3 server primitive BP-BLUEPRINT-0249-R02-AC-001 a payer with settled, pending, disputed"
+   },
+   {
+    "requirement": "BP-FIN-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0274-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-analytics.controller.spec.ts::FinanceAdjustments D3 server primitive BP-BLUEPRINT-0274-R01-AC-001 a filtered paginated view and export for the same as-of cohort agree"
+   },
+   {
+    "requirement": "BP-FIN-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0275-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-analytics.controller.spec.ts::FinanceAdjustments D3 server primitive BP-BLUEPRINT-0275-R01-AC-001 a finance role or sponsor cannot read a sibling school payer history"
+   },
+   {
+    "requirement": "BP-FIN-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0476-FRESH012-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-analytics.controller.spec.ts::FinanceAdjustments D3 server primitive BP-BLUEPRINT-0476-FRESH012-AC-001 issue an obligation from an approved fee version"
+   },
+   {
+    "requirement": "BP-FINANCE-ACCOUNTING-EXPORT-001",
+    "acceptance": "BP-FINANCE-ACCOUNTING-EXPORT-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-reports.controller.spec.ts::FinanceAdjustments D3 server primitive BP-FINANCE-ACCOUNTING-EXPORT-AC-001 a fee receipt cannot auto-post an external ledger"
+   },
+   {
+    "requirement": "BP-FINANCE-APPROVAL-POLICY-001",
+    "acceptance": "BP-FINANCE-APPROVAL-POLICY-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/refunds.service.spec.ts::FinanceAdjustments D3 server primitive BP-FINANCE-APPROVAL-POLICY-AC-001 absent threshold policy never auto-approves a refund"
+   },
+   {
+    "requirement": "BP-FINANCE-DEBT-ACTION-001",
+    "acceptance": "BP-FINANCE-DEBT-ACTION-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-fee-reminders.controller.spec.ts::FinanceAdjustments D3 server primitive BP-FINANCE-DEBT-ACTION-AC-001 non-response and late payment never create a risk score"
+   },
+   {
+    "requirement": "BP-FINANCE-PAYMENT-PLAN-001",
+    "acceptance": "BP-FINANCE-PAYMENT-PLAN-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/dto/create-payment-plan.dto.spec.ts::FinanceAdjustments D3 server primitive BP-FINANCE-PAYMENT-PLAN-AC-001 a proposal or silence cannot create agreement"
+   },
+   {
+    "requirement": "BP-FINANCE-VERIFICATION-001",
+    "acceptance": "BP-FINANCE-VERIFICATION-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/delayed-provider-settlement-headroom.spec.ts::FinanceAdjustments D3 server primitive BP-FINANCE-VERIFICATION-AC-001 the acceptance matrix must detect duplicate cohorts, wrong scope"
+   }
+  ],
+  "PRODUCT-D4-BPA-FINANCE-ADJUSTMENTS": [
+   {
+    "requirement": "BP-AID-APPEAL-001",
+    "acceptance": "BP-AID-APPEAL-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/reconciliation.service.spec.ts::FinanceAdjustments D4 joined journey BP-AID-APPEAL-AC-001 standing, timing, reviewer separation, evidence, notice"
+   },
+   {
+    "requirement": "BP-AID-APPEAL-001",
+    "acceptance": "BP-BLUEPRINT-0272-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/reconciliation.service.spec.ts::FinanceAdjustments D4 joined journey BP-BLUEPRINT-0272-R03-AC-001 submitting sensitive evidence neither grants an award nor renews it"
+   },
+   {
+    "requirement": "BP-AID-APPLICATION-001",
+    "acceptance": "BP-AID-APPLICATION-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/invoices.service.spec.ts::FinanceAdjustments D4 joined journey BP-AID-APPLICATION-AC-001 duplicate, late, inaccessible, sensitive-data, identity"
+   },
+   {
+    "requirement": "BP-AID-APPLICATION-001",
+    "acceptance": "BP-BLUEPRINT-0272-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/invoices.service.spec.ts::FinanceAdjustments D4 joined journey BP-BLUEPRINT-0272-R01-AC-001 submitting sensitive evidence neither grants an award nor renews it"
+   },
+   {
+    "requirement": "BP-AID-CREDIT-001",
+    "acceptance": "BP-AID-CREDIT-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/credit-overcredit-guard.spec.ts::FinanceAdjustments D4 joined journey BP-AID-CREDIT-AC-001 budget/concurrency, wrong obligation/currency, partial allocation"
+   },
+   {
+    "requirement": "BP-AID-CREDIT-001",
+    "acceptance": "BP-BLUEPRINT-0273-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/credit-overcredit-guard.spec.ts::FinanceAdjustments D4 joined journey BP-BLUEPRINT-0273-R01-AC-001 an award creates neither payment success nor a mutable invoice balance"
+   },
+   {
+    "requirement": "BP-AID-DECISION-001",
+    "acceptance": "BP-AID-DECISION-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/invoices.service.spec.ts::FinanceAdjustments D4 joined journey BP-AID-DECISION-AC-001 opaque automation cannot decide"
+   },
+   {
+    "requirement": "BP-AID-DECISION-001",
+    "acceptance": "BP-BLUEPRINT-0272-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/invoices.service.spec.ts::FinanceAdjustments D4 joined journey BP-BLUEPRINT-0272-R02-AC-001 submitting sensitive evidence neither grants an award nor renews it"
+   },
+   {
+    "requirement": "BP-AID-POLICY-001",
+    "acceptance": "BP-AID-POLICY-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/fee-structures.service.spec.ts::FinanceAdjustments D4 joined journey BP-AID-POLICY-AC-001 eligibility inputs, authority, fairness, conflicts, notice/appeal"
+   },
+   {
+    "requirement": "BP-AID-POLICY-001",
+    "acceptance": "BP-BLUEPRINT-0271-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/fee-structures.service.spec.ts::FinanceAdjustments D4 joined journey BP-BLUEPRINT-0271-R01-AC-001 a funding programme without current eligibility, prohibited-proxy"
+   },
+   {
+    "requirement": "BP-FIN-CORRECTION-001",
+    "acceptance": "BP-FIN-CORRECTION-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/payment-recredit.spec.ts::FinanceAdjustments D4 joined journey BP-FIN-CORRECTION-AC-001 stale base, wrong source/currency, concurrent adjustment"
+   },
+   {
+    "requirement": "BP-FIN-CORRECTION-001",
+    "acceptance": "BP-BLUEPRINT-0034-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/payment-recredit.spec.ts::FinanceAdjustments D4 joined journey BP-BLUEPRINT-0034-R02-AC-001 withdraw a learner with active memberships"
+   },
+   {
+    "requirement": "BP-FIN-CORRECTION-001",
+    "acceptance": "BP-BLUEPRINT-0248-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/payment-recredit.spec.ts::FinanceAdjustments D4 joined journey BP-BLUEPRINT-0248-R01-AC-001 change an invoice policy and process a refund: original invoice"
+   },
+   {
+    "requirement": "BP-FIN-CORRECTION-001",
+    "acceptance": "BP-BLUEPRINT-0256-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/payment-recredit.spec.ts::FinanceAdjustments D4 joined journey BP-BLUEPRINT-0256-R02-AC-001 correct a fee after an invoice is issued"
+   },
+   {
+    "requirement": "BP-FIN-CORRECTION-001",
+    "acceptance": "BP-BLUEPRINT-0269-R06-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/payment-recredit.spec.ts::FinanceAdjustments D4 joined journey BP-BLUEPRINT-0269-R06-AC-001 race refund, credit and reversal on one settled source: no transition"
+   },
+   {
+    "requirement": "BP-FIN-CORRECTION-001",
+    "acceptance": "BP-BLUEPRINT-0489-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/payment-recredit.spec.ts::FinanceAdjustments D4 joined journey BP-BLUEPRINT-0489-R03-AC-001 correct a payment or published grade and request generic deletion"
+   },
+   {
+    "requirement": "BP-FIN-EXPORT-001",
+    "acceptance": "BP-FIN-EXPORT-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/payments-export-generation.helper.spec.ts::FinanceAdjustments D4 joined journey BP-FIN-EXPORT-AC-001 generation, disclosure, download/revocation"
+   },
+   {
+    "requirement": "BP-FIN-EXPORT-001",
+    "acceptance": "BP-BLUEPRINT-0274-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/payments-export-generation.helper.spec.ts::FinanceAdjustments D4 joined journey BP-BLUEPRINT-0274-R02-AC-001 a filtered paginated view and export for the same as-of cohort agree"
+   },
+   {
+    "requirement": "BP-FIN-EXPORT-001",
+    "acceptance": "BP-BLUEPRINT-0275-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/payments-export-generation.helper.spec.ts::FinanceAdjustments D4 joined journey BP-BLUEPRINT-0275-R02-AC-001 a finance role or sponsor cannot read a sibling school payer history"
+   },
+   {
+    "requirement": "BP-FIN-MANUAL-SETTLEMENT-001",
+    "acceptance": "BP-FIN-MANUAL-SETTLEMENT-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/payments.service.spec.ts::FinanceAdjustments D4 joined journey BP-FIN-MANUAL-SETTLEMENT-AC-001 duplicate/replayed recording, reused receipt or bank references"
+   },
+   {
+    "requirement": "BP-FIN-MANUAL-SETTLEMENT-001",
+    "acceptance": "BP-BLUEPRINT-0057-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/payments.service.spec.ts::FinanceAdjustments D4 joined journey BP-BLUEPRINT-0057-R01-AC-001 creating an invoice must not mark settlement or imply refund approval"
+   },
+   {
+    "requirement": "BP-FIN-MANUAL-SETTLEMENT-001",
+    "acceptance": "BP-BLUEPRINT-0247-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/payments.service.spec.ts::FinanceAdjustments D4 joined journey BP-BLUEPRINT-0247-R02-AC-001 a declared finance parent, installed route"
+   },
+   {
+    "requirement": "BP-FIN-MANUAL-SETTLEMENT-001",
+    "acceptance": "BP-BLUEPRINT-0258-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/payments.service.spec.ts::FinanceAdjustments D4 joined journey BP-BLUEPRINT-0258-R01-AC-001 record cash and bank evidence under separate reference namespaces"
+   },
+   {
+    "requirement": "BP-FIN-MANUAL-SETTLEMENT-001",
+    "acceptance": "BP-BLUEPRINT-0259-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/payments.service.spec.ts::FinanceAdjustments D4 joined journey BP-BLUEPRINT-0259-R01-AC-001 two concurrent submissions reuse the same bank reference"
+   },
+   {
+    "requirement": "BP-FIN-MANUAL-SETTLEMENT-001",
+    "acceptance": "BP-BLUEPRINT-0344-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/payments.service.spec.ts::FinanceAdjustments D4 joined journey BP-BLUEPRINT-0344-R01-AC-001 an sms, stk/ussd screen or browser redirect cannot mark settlement"
+   },
+   {
+    "requirement": "BP-FIN-MANUAL-SETTLEMENT-001",
+    "acceptance": "BP-BLUEPRINT-0710-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/payments.service.spec.ts::FinanceAdjustments D4 joined journey BP-BLUEPRINT-0710-R03-AC-001 lose provider response for a contribution, then retry"
+   },
+   {
+    "requirement": "BP-FIN-VIEW-001",
+    "acceptance": "BP-FIN-VIEW-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-analytics.service.spec.ts::FinanceAdjustments D4 joined journey BP-FIN-VIEW-AC-001 scope/filter/source version, row currency, completeness"
+   },
+   {
+    "requirement": "BP-FIN-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0249-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-analytics.service.spec.ts::FinanceAdjustments D4 joined journey BP-BLUEPRINT-0249-R02-AC-001 a payer with settled, pending, disputed"
+   },
+   {
+    "requirement": "BP-FIN-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0274-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-analytics.service.spec.ts::FinanceAdjustments D4 joined journey BP-BLUEPRINT-0274-R01-AC-001 a filtered paginated view and export for the same as-of cohort agree"
+   },
+   {
+    "requirement": "BP-FIN-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0275-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-analytics.service.spec.ts::FinanceAdjustments D4 joined journey BP-BLUEPRINT-0275-R01-AC-001 a finance role or sponsor cannot read a sibling school payer history"
+   },
+   {
+    "requirement": "BP-FIN-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0476-FRESH012-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-analytics.service.spec.ts::FinanceAdjustments D4 joined journey BP-BLUEPRINT-0476-FRESH012-AC-001 issue an obligation from an approved fee version"
+   },
+   {
+    "requirement": "BP-FINANCE-ACCOUNTING-EXPORT-001",
+    "acceptance": "BP-FINANCE-ACCOUNTING-EXPORT-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-report-workbook.helper.spec.ts::FinanceAdjustments D4 joined journey BP-FINANCE-ACCOUNTING-EXPORT-AC-001 a fee receipt cannot auto-post an external ledger"
+   },
+   {
+    "requirement": "BP-FINANCE-APPROVAL-POLICY-001",
+    "acceptance": "BP-FINANCE-APPROVAL-POLICY-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/refunds-workflow.service.spec.ts::FinanceAdjustments D4 joined journey BP-FINANCE-APPROVAL-POLICY-AC-001 absent threshold policy never auto-approves a refund"
+   },
+   {
+    "requirement": "BP-FINANCE-DEBT-ACTION-001",
+    "acceptance": "BP-FINANCE-DEBT-ACTION-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-fee-reminder-trigger.service.spec.ts::FinanceAdjustments D4 joined journey BP-FINANCE-DEBT-ACTION-AC-001 non-response and late payment never create a risk score"
+   },
+   {
+    "requirement": "BP-FINANCE-PAYMENT-PLAN-001",
+    "acceptance": "BP-FINANCE-PAYMENT-PLAN-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/payment-plan-schedule-integrity.spec.ts::FinanceAdjustments D4 joined journey BP-FINANCE-PAYMENT-PLAN-AC-001 a proposal or silence cannot create agreement"
+   },
+   {
+    "requirement": "BP-FINANCE-VERIFICATION-001",
+    "acceptance": "BP-FINANCE-VERIFICATION-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/captured-cash-quarantine.helper.spec.ts::FinanceAdjustments D4 joined journey BP-FINANCE-VERIFICATION-AC-001 the acceptance matrix must detect duplicate cohorts, wrong scope"
+   }
+  ],
+  "PRODUCT-D5-BPA-FINANCE-ADJUSTMENTS": [
+   {
+    "requirement": "BP-AID-APPEAL-001",
+    "acceptance": "BP-AID-APPEAL-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-acceptance.spec.ts::FinanceAdjustments acceptance BP-AID-APPEAL-AC-001 standing, timing, reviewer separation, evidence, notice"
+   },
+   {
+    "requirement": "BP-AID-APPEAL-001",
+    "acceptance": "BP-BLUEPRINT-0272-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-acceptance.spec.ts::FinanceAdjustments acceptance BP-BLUEPRINT-0272-R03-AC-001 submitting sensitive evidence neither grants an award nor renews it"
+   },
+   {
+    "requirement": "BP-AID-APPLICATION-001",
+    "acceptance": "BP-AID-APPLICATION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-acceptance.spec.ts::FinanceAdjustments acceptance BP-AID-APPLICATION-AC-001 duplicate, late, inaccessible, sensitive-data, identity"
+   },
+   {
+    "requirement": "BP-AID-APPLICATION-001",
+    "acceptance": "BP-BLUEPRINT-0272-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-acceptance.spec.ts::FinanceAdjustments acceptance BP-BLUEPRINT-0272-R01-AC-001 submitting sensitive evidence neither grants an award nor renews it"
+   },
+   {
+    "requirement": "BP-AID-CREDIT-001",
+    "acceptance": "BP-AID-CREDIT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-acceptance.spec.ts::FinanceAdjustments acceptance BP-AID-CREDIT-AC-001 budget/concurrency, wrong obligation/currency, partial allocation"
+   },
+   {
+    "requirement": "BP-AID-CREDIT-001",
+    "acceptance": "BP-BLUEPRINT-0273-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-acceptance.spec.ts::FinanceAdjustments acceptance BP-BLUEPRINT-0273-R01-AC-001 an award creates neither payment success nor a mutable invoice balance"
+   },
+   {
+    "requirement": "BP-AID-DECISION-001",
+    "acceptance": "BP-AID-DECISION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-acceptance.spec.ts::FinanceAdjustments acceptance BP-AID-DECISION-AC-001 opaque automation cannot decide"
+   },
+   {
+    "requirement": "BP-AID-DECISION-001",
+    "acceptance": "BP-BLUEPRINT-0272-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-acceptance.spec.ts::FinanceAdjustments acceptance BP-BLUEPRINT-0272-R02-AC-001 submitting sensitive evidence neither grants an award nor renews it"
+   },
+   {
+    "requirement": "BP-AID-POLICY-001",
+    "acceptance": "BP-AID-POLICY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-acceptance.spec.ts::FinanceAdjustments acceptance BP-AID-POLICY-AC-001 eligibility inputs, authority, fairness, conflicts, notice/appeal"
+   },
+   {
+    "requirement": "BP-AID-POLICY-001",
+    "acceptance": "BP-BLUEPRINT-0271-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-acceptance.spec.ts::FinanceAdjustments acceptance BP-BLUEPRINT-0271-R01-AC-001 a funding programme without current eligibility, prohibited-proxy"
+   },
+   {
+    "requirement": "BP-FIN-CORRECTION-001",
+    "acceptance": "BP-FIN-CORRECTION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-acceptance.spec.ts::FinanceAdjustments acceptance BP-FIN-CORRECTION-AC-001 stale base, wrong source/currency, concurrent adjustment"
+   },
+   {
+    "requirement": "BP-FIN-CORRECTION-001",
+    "acceptance": "BP-BLUEPRINT-0034-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-acceptance.spec.ts::FinanceAdjustments acceptance BP-BLUEPRINT-0034-R02-AC-001 withdraw a learner with active memberships"
+   },
+   {
+    "requirement": "BP-FIN-CORRECTION-001",
+    "acceptance": "BP-BLUEPRINT-0248-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-acceptance.spec.ts::FinanceAdjustments acceptance BP-BLUEPRINT-0248-R01-AC-001 change an invoice policy and process a refund: original invoice"
+   },
+   {
+    "requirement": "BP-FIN-CORRECTION-001",
+    "acceptance": "BP-BLUEPRINT-0256-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-acceptance.spec.ts::FinanceAdjustments acceptance BP-BLUEPRINT-0256-R02-AC-001 correct a fee after an invoice is issued"
+   },
+   {
+    "requirement": "BP-FIN-CORRECTION-001",
+    "acceptance": "BP-BLUEPRINT-0269-R06-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-acceptance.spec.ts::FinanceAdjustments acceptance BP-BLUEPRINT-0269-R06-AC-001 race refund, credit and reversal on one settled source: no transition"
+   },
+   {
+    "requirement": "BP-FIN-CORRECTION-001",
+    "acceptance": "BP-BLUEPRINT-0489-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-acceptance.spec.ts::FinanceAdjustments acceptance BP-BLUEPRINT-0489-R03-AC-001 correct a payment or published grade and request generic deletion"
+   },
+   {
+    "requirement": "BP-FIN-EXPORT-001",
+    "acceptance": "BP-FIN-EXPORT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-acceptance.spec.ts::FinanceAdjustments acceptance BP-FIN-EXPORT-AC-001 generation, disclosure, download/revocation"
+   },
+   {
+    "requirement": "BP-FIN-EXPORT-001",
+    "acceptance": "BP-BLUEPRINT-0274-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-acceptance.spec.ts::FinanceAdjustments acceptance BP-BLUEPRINT-0274-R02-AC-001 a filtered paginated view and export for the same as-of cohort agree"
+   },
+   {
+    "requirement": "BP-FIN-EXPORT-001",
+    "acceptance": "BP-BLUEPRINT-0275-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-acceptance.spec.ts::FinanceAdjustments acceptance BP-BLUEPRINT-0275-R02-AC-001 a finance role or sponsor cannot read a sibling school payer history"
+   },
+   {
+    "requirement": "BP-FIN-MANUAL-SETTLEMENT-001",
+    "acceptance": "BP-FIN-MANUAL-SETTLEMENT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-acceptance.spec.ts::FinanceAdjustments acceptance BP-FIN-MANUAL-SETTLEMENT-AC-001 duplicate/replayed recording, reused receipt or bank references"
+   },
+   {
+    "requirement": "BP-FIN-MANUAL-SETTLEMENT-001",
+    "acceptance": "BP-BLUEPRINT-0057-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-acceptance.spec.ts::FinanceAdjustments acceptance BP-BLUEPRINT-0057-R01-AC-001 creating an invoice must not mark settlement or imply refund approval"
+   },
+   {
+    "requirement": "BP-FIN-MANUAL-SETTLEMENT-001",
+    "acceptance": "BP-BLUEPRINT-0247-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-acceptance.spec.ts::FinanceAdjustments acceptance BP-BLUEPRINT-0247-R02-AC-001 a declared finance parent, installed route"
+   },
+   {
+    "requirement": "BP-FIN-MANUAL-SETTLEMENT-001",
+    "acceptance": "BP-BLUEPRINT-0258-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-acceptance.spec.ts::FinanceAdjustments acceptance BP-BLUEPRINT-0258-R01-AC-001 record cash and bank evidence under separate reference namespaces"
+   },
+   {
+    "requirement": "BP-FIN-MANUAL-SETTLEMENT-001",
+    "acceptance": "BP-BLUEPRINT-0259-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-acceptance.spec.ts::FinanceAdjustments acceptance BP-BLUEPRINT-0259-R01-AC-001 two concurrent submissions reuse the same bank reference"
+   },
+   {
+    "requirement": "BP-FIN-MANUAL-SETTLEMENT-001",
+    "acceptance": "BP-BLUEPRINT-0344-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-acceptance.spec.ts::FinanceAdjustments acceptance BP-BLUEPRINT-0344-R01-AC-001 an sms, stk/ussd screen or browser redirect cannot mark settlement"
+   },
+   {
+    "requirement": "BP-FIN-MANUAL-SETTLEMENT-001",
+    "acceptance": "BP-BLUEPRINT-0710-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-acceptance.spec.ts::FinanceAdjustments acceptance BP-BLUEPRINT-0710-R03-AC-001 lose provider response for a contribution, then retry"
+   },
+   {
+    "requirement": "BP-FIN-VIEW-001",
+    "acceptance": "BP-FIN-VIEW-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-acceptance.spec.ts::FinanceAdjustments acceptance BP-FIN-VIEW-AC-001 scope/filter/source version, row currency, completeness"
+   },
+   {
+    "requirement": "BP-FIN-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0249-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-acceptance.spec.ts::FinanceAdjustments acceptance BP-BLUEPRINT-0249-R02-AC-001 a payer with settled, pending, disputed"
+   },
+   {
+    "requirement": "BP-FIN-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0274-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-acceptance.spec.ts::FinanceAdjustments acceptance BP-BLUEPRINT-0274-R01-AC-001 a filtered paginated view and export for the same as-of cohort agree"
+   },
+   {
+    "requirement": "BP-FIN-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0275-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-acceptance.spec.ts::FinanceAdjustments acceptance BP-BLUEPRINT-0275-R01-AC-001 a finance role or sponsor cannot read a sibling school payer history"
+   },
+   {
+    "requirement": "BP-FIN-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0476-FRESH012-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-acceptance.spec.ts::FinanceAdjustments acceptance BP-BLUEPRINT-0476-FRESH012-AC-001 issue an obligation from an approved fee version"
+   },
+   {
+    "requirement": "BP-FINANCE-ACCOUNTING-EXPORT-001",
+    "acceptance": "BP-FINANCE-ACCOUNTING-EXPORT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-acceptance.spec.ts::FinanceAdjustments acceptance BP-FINANCE-ACCOUNTING-EXPORT-AC-001 a fee receipt cannot auto-post an external ledger"
+   },
+   {
+    "requirement": "BP-FINANCE-APPROVAL-POLICY-001",
+    "acceptance": "BP-FINANCE-APPROVAL-POLICY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-acceptance.spec.ts::FinanceAdjustments acceptance BP-FINANCE-APPROVAL-POLICY-AC-001 absent threshold policy never auto-approves a refund"
+   },
+   {
+    "requirement": "BP-FINANCE-DEBT-ACTION-001",
+    "acceptance": "BP-FINANCE-DEBT-ACTION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-acceptance.spec.ts::FinanceAdjustments acceptance BP-FINANCE-DEBT-ACTION-AC-001 non-response and late payment never create a risk score"
+   },
+   {
+    "requirement": "BP-FINANCE-PAYMENT-PLAN-001",
+    "acceptance": "BP-FINANCE-PAYMENT-PLAN-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-acceptance.spec.ts::FinanceAdjustments acceptance BP-FINANCE-PAYMENT-PLAN-AC-001 a proposal or silence cannot create agreement"
+   },
+   {
+    "requirement": "BP-FINANCE-VERIFICATION-001",
+    "acceptance": "BP-FINANCE-VERIFICATION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-finance-adjustments-acceptance.spec.ts::FinanceAdjustments acceptance BP-FINANCE-VERIFICATION-AC-001 the acceptance matrix must detect duplicate cohorts, wrong scope"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D2-BPA-FINANCE-ADJUSTMENTS": [
+   "backend/src/common/graph-finance-adjustments-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPA-FINANCE-ADJUSTMENTS": [
+   "backend/src/common/graph-finance-adjustments-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-FINANCE-ADJUSTMENTS": [
+   "backend/src/finance/finance-adjustments.controller.ts",
+   "backend/src/finance/finance-adjustments.helper.ts",
+   "backend/src/finance/dto/finance-adjustments.dto.ts"
+  ]
+ }
+}

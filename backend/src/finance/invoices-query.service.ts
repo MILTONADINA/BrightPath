@@ -128,11 +128,12 @@ export class InvoicesQueryService {
       select: { tenant_id: true },
     });
     if (!user?.tenant_id) return [];
+    const tenantId = user.tenant_id;
 
     return this.prisma.$transaction(
       async (tx) => {
         await assertFinanceCohortRelationIntegrity(tx, {
-          tenantId: user.tenant_id!,
+          tenantId,
           context: 'Outstanding student invoices',
           actorScope,
           invoiceFilter: Prisma.sql`
@@ -147,11 +148,11 @@ export class InvoicesQueryService {
           (take, cursorId) =>
             tx.invoices.findMany({
               where: {
-                tenant_id: user.tenant_id!,
+                tenant_id: tenantId,
                 student_id: studentId,
                 deleted_at: null,
                 status: { in: OUTSTANDING_INVOICE_STATUSES },
-                ...invoiceOrganizationWhere(actorScope, user.tenant_id!),
+                ...invoiceOrganizationWhere(actorScope, tenantId),
               },
               take,
               ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),

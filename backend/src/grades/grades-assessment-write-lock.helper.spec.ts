@@ -1,4 +1,4 @@
-import { ConflictException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -51,6 +51,15 @@ describe('assertAssessmentsAcceptGradeWrites', () => {
       ],
     );
     expect(result.get('assessment-1')).toBe(50);
+  });
+
+  it('rejects a requested assessment absent from the locked live set', async () => {
+    const tx = { $queryRaw: jest.fn().mockResolvedValue([]) };
+    await expect(
+      assertAssessmentsAcceptGradeWrites(tx as never, 'tenant-1', [
+        { assessmentId: 'deleted-assessment', marksObtained: 40 },
+      ]),
+    ).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('keeps released assessments immutable', async () => {

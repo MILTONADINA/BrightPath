@@ -1,0 +1,1104 @@
+name: Branch Protection Verification
+
+on:
+  schedule:
+    - cron: '0 9 * * 1'
+  # Repository dispatch always resolves the workflow from the default branch;
+  # unlike workflow_dispatch, callers cannot select an untrusted feature ref.
+  repository_dispatch:
+    types: [branch_governance_verify]
+
+# The default repository token cannot prove bypass actors because it has no
+# repository Administration permission. This verifier deliberately uses the
+# dedicated, narrowly scoped PAT documented in docs/ops/BRANCHING_STRATEGY.md.
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check-protection:
+    runs-on: ubuntu-latest
+    # BRANCH_GOVERNANCE_TOKEN is an environment secret. The environment's
+    # custom deployment policy admits only main, so a head-authored workflow
+    # cannot request the Administration-capable credential.
+    environment: branch-governance
+    steps:
+      - name: Verify canonical branch governance
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3
+        env:
+          HAS_GOVERNANCE_TOKEN: ${{ secrets.BRANCH_GOVERNANCE_TOKEN != '' }}
+          PR_SPEC_APP_ID: ${{ vars.PR_SPEC_APP_ID }}
+          PR_SPEC_APP_SLUG: ${{ vars.PR_SPEC_APP_SLUG }}
+        with:
+          # This is a stored fine-grained PAT, not an expiring App installation
+          # token. It is limited to this repository and has Administration and
+          # Issues and Contents read/write, Actions read, plus Pull requests read;
+          # writes are used only by the separately interlocked maintenance tool.
+          # Missing/expired credentials make the action and contract fail closed.
+          github-token: ${{ secrets.BRANCH_GOVERNANCE_TOKEN }}
+          script: |
+            const CANONICAL_RULESET_NAME = 'BrightPath protected branches';
+            const CANONICAL_REPOSITORY = 'MILTONADINA/BrightPath';
+            const CANONICAL_REPOSITORY_ID = 1067021582;
+            const GOVERNANCE_ENVIRONMENT = 'branch-governance';
+            const GOVERNANCE_SECRET = 'BRANCH_GOVERNANCE_TOKEN';
+            const ACTIONS_APP_ID = 15368;
+            const PR_ATTESTATION_ENVIRONMENT = 'pr-spec-contract';
+            const PR_ATTESTATION_PRIVATE_KEY = 'PR_SPEC_APP_PRIVATE_KEY';
+            const PR_ATTESTATION_APP_ID_VARIABLE = 'PR_SPEC_APP_ID';
+            const PR_ATTESTATION_APP_SLUG_VARIABLE = 'PR_SPEC_APP_SLUG';
+            const prSpecAppIdText = process.env.PR_SPEC_APP_ID ?? '';
+            const prSpecAppId = /^[1-9][0-9]*$/.test(prSpecAppIdText)
+              ? Number(prSpecAppIdText)
+              : null;
+            const prSpecAppSlug = process.env.PR_SPEC_APP_SLUG ?? '';
+            const PROTECTED_BRANCHES = ['main', 'dev'];
+            const PROTECTED_REFS = PROTECTED_BRANCHES.map(
+              (branch) => `refs/heads/${branch}`,
+            );
+            const CANONICAL_RULE_TYPES = [
+              'pull_request',
+              'non_fast_forward',
+              'deletion',
+              'required_status_checks',
+            ];
+            const PULL_REQUEST_PARAMETER_KEYS = [
+              'allowed_merge_methods',
+              'dismiss_stale_reviews_on_push',
+              'dismissal_restriction',
+              'ignore_approvals_from_contributors',
+              'require_code_owner_review',
+              'require_extra_approval_for_unattributed_changes',
+              'require_last_push_approval',
+              'required_approving_review_count',
+              'required_review_thread_resolution',
+              'required_reviewers',
+            ];
+            const STATUS_CHECK_PARAMETER_KEYS = [
+              'do_not_enforce_on_create',
+              'required_status_checks',
+              'strict_required_status_checks_policy',
+            ];
+
+            // Each required context declares the workflow job that can emit it
+            // and both pull-request bases on which it is reachable. The local
+            // behavioral guard checks these declarations against the workflow
+            // files themselves; this live verifier rejects an incomplete
+            // declaration and binds every context to GitHub Actions' App ID.
+            const REQUIRED_CHECK_SOURCES = [
+              {
+                context: 'Local gates (mirror of scripts/ci-local-gates.sh)',
+                workflow: '.github/workflows/code-quality-gates.yml',
+                job: 'local-gates-mirror',
+                job_name: 'Local gates (mirror of scripts/ci-local-gates.sh)',
+                pull_request_bases: ['main', 'dev'],
+              },
+              {
+                context: 'Edge functions (Deno)',
+                workflow: '.github/workflows/code-quality-gates.yml',
+                job: 'edge-function-tests',
+                job_name: 'Edge functions (Deno)',
+                pull_request_bases: ['main', 'dev'],
+              },
+              {
+                context: 'OpenAPI spec freshness',
+                workflow: '.github/workflows/code-quality-gates.yml',
+                job: 'openapi-freshness',
+                job_name: 'OpenAPI spec freshness',
+                pull_request_bases: ['main', 'dev'],
+              },
+              {
+                context: 'God-file line limits',
+                workflow: '.github/workflows/code-quality-gates.yml',
+                job: 'god-files',
+                job_name: 'God-file line limits',
+                pull_request_bases: ['main', 'dev'],
+              },
+              {
+                context: 'No unbounded Prisma queries',
+                workflow: '.github/workflows/code-quality-gates.yml',
+                job: 'unbounded-queries',
+                job_name: 'No unbounded Prisma queries',
+                pull_request_bases: ['main', 'dev'],
+              },
+              {
+                context: 'sast-semgrep',
+                workflow: '.github/workflows/security.yml',
+                job: 'sast-semgrep',
+                job_name: 'sast-semgrep',
+                pull_request_bases: ['main', 'dev'],
+              },
+              {
+                context: 'Secret & Credential Scanning',
+                workflow: '.github/workflows/security-scan.yml',
+                job: 'secret-scan',
+                job_name: 'Secret & Credential Scanning',
+                pull_request_bases: ['main', 'dev'],
+              },
+              {
+                context: 'Scan for secrets',
+                workflow: '.github/workflows/gitleaks.yml',
+                job: 'gitleaks',
+                job_name: 'Scan for secrets',
+                pull_request_bases: ['main', 'dev'],
+              },
+              {
+                context: 'Enforcement machinery',
+                workflow: '.github/workflows/gate-integrity.yml',
+                job: 'gate-integrity',
+                job_name: 'Enforcement machinery',
+                pull_request_bases: ['main', 'dev'],
+              },
+              {
+                context: 'PR specification contract',
+                workflow: '.github/workflows/pr-spec-contract.yml',
+                job: 'pr-spec-contract',
+                job_name: 'PR specification contract executor',
+                pull_request_bases: ['main', 'dev'],
+              },
+            ];
+
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const canonicalRepository = `${owner}/${repo}`;
+            const problems = [];
+            if (
+              !Number.isSafeInteger(prSpecAppId) ||
+              prSpecAppId === ACTIONS_APP_ID ||
+              !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(prSpecAppSlug)
+            ) {
+              problems.push(
+                'PR_SPEC_APP_ID and PR_SPEC_APP_SLUG must identify a dedicated GitHub App and must not use GitHub Actions App ID 15368.',
+              );
+            }
+            const hasGovernanceToken = process.env.HAS_GOVERNANCE_TOKEN === 'true';
+            if (!hasGovernanceToken) {
+              problems.push(
+                'BRANCH_GOVERNANCE_TOKEN is absent; bypass actors and classic protection cannot be proven.',
+              );
+            }
+            const sameStrings = (actual, expected) =>
+              Array.isArray(actual) &&
+              actual.length === expected.length &&
+              [...actual].sort().every(
+                (value, index) => value === [...expected].sort()[index],
+              );
+            const exactObjectKeys = (value, expected, label) => {
+              if (
+                value === null ||
+                typeof value !== 'object' ||
+                Array.isArray(value) ||
+                !sameStrings(Object.keys(value), expected)
+              ) {
+                const actual =
+                  value !== null && typeof value === 'object' && !Array.isArray(value)
+                    ? Object.keys(value).sort().join(', ')
+                    : typeof value;
+                problems.push(
+                  `${label} must have exactly [${[...expected].sort().join(', ')}]; ` +
+                    `found [${actual}].`,
+                );
+                return false;
+              }
+              return true;
+            };
+            const describeError = (error) =>
+              `HTTP ${error?.status ?? 'unknown'}: ${error?.message ?? String(error)}`;
+
+            // Repository policy is part of effective branch governance. A
+            // perfect ruleset cannot compensate for the wrong default branch,
+            // wrong merge modes, or a fork policy that documentation cannot
+            // actually execute safely.
+            try {
+              const { data } = await github.request('GET /repos/{owner}/{repo}', {
+                owner,
+                repo,
+              });
+              if (
+                data?.full_name !== CANONICAL_REPOSITORY ||
+                data?.id !== CANONICAL_REPOSITORY_ID
+              ) {
+                problems.push('Repository identity does not match the canonical BrightPath repository.');
+              }
+              if (data?.default_branch !== 'main') {
+                problems.push(`Repository default_branch must be main; found ${data?.default_branch ?? 'missing'}.`);
+              }
+              if (
+                data?.allow_squash_merge !== true ||
+                data?.allow_rebase_merge !== true ||
+                data?.allow_merge_commit !== true
+              ) {
+                problems.push('Repository merge policy must enable merge, squash, and rebase; protected-branch graph preservation requires merge commits.');
+              }
+              if (data?.private !== true) {
+                problems.push('Repository visibility must remain private for the reviewed contribution policy.');
+              }
+              if (data?.allow_forking !== false) {
+                problems.push('Private-repository forking must be disabled; external fork PRs are not an executable route.');
+              }
+            } catch (error) {
+              problems.push(`Could not verify repository policy (${describeError(error)}).`);
+            }
+
+            try {
+              const { data } = await github.request(
+                'GET /repos/{owner}/{repo}/actions/permissions/fork-pr-workflows-private-repos',
+                { owner, repo },
+              );
+              if (
+                data?.run_workflows_from_fork_pull_requests !== false ||
+                data?.send_write_tokens_to_workflows !== false ||
+                data?.send_secrets_and_variables !== false ||
+                data?.require_approval_for_fork_pr_workflows !== false
+              ) {
+                problems.push('Private-fork Actions policy must disable runs, approval, write tokens, and secrets for fork PRs.');
+              }
+            } catch (error) {
+              problems.push(`Could not verify private-fork Actions policy (${describeError(error)}).`);
+            }
+
+            // The Administration-capable PAT must never be a repository secret:
+            // a same-repository PR can author a workflow that names repository
+            // secrets. Its exact environment is restricted to the default main
+            // branch, and repository_dispatch cannot select a feature ref.
+            try {
+              const [environment, policies, repositorySecrets, environmentSecrets] =
+                await Promise.all([
+                  github.request(
+                    'GET /repos/{owner}/{repo}/environments/{environment_name}',
+                    { owner, repo, environment_name: GOVERNANCE_ENVIRONMENT },
+                  ),
+                  github.request(
+                    'GET /repos/{owner}/{repo}/environments/{environment_name}/deployment-branch-policies',
+                    { owner, repo, environment_name: GOVERNANCE_ENVIRONMENT, per_page: 100 },
+                  ),
+                  github.request(
+                    'GET /repos/{owner}/{repo}/actions/secrets',
+                    { owner, repo, per_page: 100 },
+                  ),
+                  github.request(
+                    'GET /repositories/{repository_id}/environments/{environment_name}/secrets',
+                    {
+                      repository_id: CANONICAL_REPOSITORY_ID,
+                      environment_name: GOVERNANCE_ENVIRONMENT,
+                      per_page: 100,
+                    },
+                  ),
+                ]);
+              const deployment = environment.data?.deployment_branch_policy;
+              if (
+                environment.data?.name !== GOVERNANCE_ENVIRONMENT ||
+                deployment?.protected_branches !== false ||
+                deployment?.custom_branch_policies !== true
+              ) {
+                problems.push('Governance environment must use one custom main-only deployment branch policy.');
+              }
+              const branchPolicies = policies.data?.branch_policies;
+              if (
+                policies.data?.total_count !== 1 ||
+                !Array.isArray(branchPolicies) ||
+                branchPolicies.length !== 1 ||
+                branchPolicies[0]?.name !== 'main' ||
+                branchPolicies[0]?.type !== 'branch'
+              ) {
+                problems.push('Governance environment deployment policy must contain exactly branch main.');
+              }
+              const repositorySecretNames = repositorySecrets.data?.secrets?.map(
+                (secret) => secret?.name,
+              );
+              if (repositorySecrets.data?.total_count !== repositorySecretNames?.length) {
+                problems.push('Repository Actions secret inventory is incomplete.');
+              }
+              if (repositorySecretNames?.includes(GOVERNANCE_SECRET)) {
+                problems.push('BRANCH_GOVERNANCE_TOKEN must not exist as a repository Actions secret.');
+              }
+              if (repositorySecretNames?.includes(PR_ATTESTATION_PRIVATE_KEY)) {
+                problems.push('PR_SPEC_APP_PRIVATE_KEY must not exist as a repository Actions secret.');
+              }
+              const environmentSecretNames = environmentSecrets.data?.secrets?.map(
+                (secret) => secret?.name,
+              );
+              if (
+                environmentSecrets.data?.total_count !== 1 ||
+                !sameStrings(environmentSecretNames, [GOVERNANCE_SECRET])
+              ) {
+                problems.push('Governance environment must contain exactly the BRANCH_GOVERNANCE_TOKEN secret.');
+              }
+            } catch (error) {
+              problems.push(`Could not verify governance environment/secret isolation (${describeError(error)}).`);
+            }
+
+            // The required conformance status must come from a dedicated App,
+            // never the GitHub Actions App shared by head-authored workflows
+            // and never a user/PAT source. Its private key is available only to
+            // this default-main pull_request_target job through a second
+            // main-only environment. Public repository variables name the App;
+            // the live App record proves its exact least-privilege shape.
+            try {
+              const [
+                environment,
+                policies,
+                environmentSecrets,
+                appIdVariable,
+                appSlugVariable,
+                app,
+              ] = await Promise.all([
+                github.request(
+                  'GET /repos/{owner}/{repo}/environments/{environment_name}',
+                  { owner, repo, environment_name: PR_ATTESTATION_ENVIRONMENT },
+                ),
+                github.request(
+                  'GET /repos/{owner}/{repo}/environments/{environment_name}/deployment-branch-policies',
+                  { owner, repo, environment_name: PR_ATTESTATION_ENVIRONMENT, per_page: 100 },
+                ),
+                github.request(
+                  'GET /repositories/{repository_id}/environments/{environment_name}/secrets',
+                  {
+                    repository_id: CANONICAL_REPOSITORY_ID,
+                    environment_name: PR_ATTESTATION_ENVIRONMENT,
+                    per_page: 100,
+                  },
+                ),
+                github.request(
+                  'GET /repos/{owner}/{repo}/actions/variables/{name}',
+                  { owner, repo, name: PR_ATTESTATION_APP_ID_VARIABLE },
+                ),
+                github.request(
+                  'GET /repos/{owner}/{repo}/actions/variables/{name}',
+                  { owner, repo, name: PR_ATTESTATION_APP_SLUG_VARIABLE },
+                ),
+                github.request(
+                  'GET /apps/{app_slug}',
+                  { app_slug: prSpecAppSlug },
+                ),
+              ]);
+              const deployment = environment.data?.deployment_branch_policy;
+              const protectionRules = environment.data?.protection_rules;
+              if (
+                environment.data?.name !== PR_ATTESTATION_ENVIRONMENT ||
+                deployment?.protected_branches !== false ||
+                deployment?.custom_branch_policies !== true ||
+                !Array.isArray(protectionRules) ||
+                protectionRules.length !== 1 ||
+                protectionRules[0]?.type !== 'branch_policy'
+              ) {
+                problems.push('PR attestation environment must use one custom main-only deployment branch policy and no approval/wait gate.');
+              }
+              const branchPolicies = policies.data?.branch_policies;
+              if (
+                policies.data?.total_count !== 1 ||
+                !Array.isArray(branchPolicies) ||
+                branchPolicies.length !== 1 ||
+                branchPolicies[0]?.name !== 'main' ||
+                branchPolicies[0]?.type !== 'branch'
+              ) {
+                problems.push('PR attestation environment deployment policy must contain exactly branch main.');
+              }
+              const environmentSecretNames = environmentSecrets.data?.secrets?.map(
+                (secret) => secret?.name,
+              );
+              if (
+                environmentSecrets.data?.total_count !== 1 ||
+                !sameStrings(environmentSecretNames, [PR_ATTESTATION_PRIVATE_KEY])
+              ) {
+                problems.push('PR attestation environment must contain exactly the PR_SPEC_APP_PRIVATE_KEY secret.');
+              }
+              if (
+                appIdVariable.data?.name !== PR_ATTESTATION_APP_ID_VARIABLE ||
+                appIdVariable.data?.value !== prSpecAppIdText ||
+                appSlugVariable.data?.name !== PR_ATTESTATION_APP_SLUG_VARIABLE ||
+                appSlugVariable.data?.value !== prSpecAppSlug
+              ) {
+                problems.push('Repository variables differ from the attestation App runtime binding.');
+              }
+              const appPermissions = app.data?.permissions;
+              const permissionKeys = ['contents', 'metadata', 'pull_requests', 'statuses'];
+              exactObjectKeys(appPermissions, permissionKeys, 'Dedicated PR attestation App permissions');
+              if (
+                app.data?.id !== prSpecAppId ||
+                app.data?.slug !== prSpecAppSlug ||
+                app.data?.owner?.login !== 'MILTONADINA' ||
+                app.data?.owner?.id !== 106546372 ||
+                appPermissions?.contents !== 'read' ||
+                appPermissions?.metadata !== 'read' ||
+                appPermissions?.pull_requests !== 'read' ||
+                appPermissions?.statuses !== 'write' ||
+                !sameStrings(app.data?.events, [])
+              ) {
+                problems.push('Dedicated PR attestation App identity, owner, permissions/events are not exact.');
+              }
+            } catch (error) {
+              problems.push(`Could not verify dedicated PR attestation App/environment (${describeError(error)}).`);
+            }
+
+            const contexts = new Set();
+            for (const source of REQUIRED_CHECK_SOURCES) {
+              if (
+                typeof source.context !== 'string' ||
+                !source.context ||
+                typeof source.workflow !== 'string' ||
+                !source.workflow.startsWith('.github/workflows/') ||
+                typeof source.job !== 'string' ||
+                !source.job ||
+                typeof source.job_name !== 'string' ||
+                !source.job_name
+              ) {
+                problems.push('A required check has an incomplete reachability declaration.');
+                continue;
+              }
+              if (!sameStrings(source.pull_request_bases, PROTECTED_BRANCHES)) {
+                problems.push(
+                  `${source.context} does not declare pull-request reachability on exactly main and dev.`,
+                );
+              }
+              if (contexts.has(source.context)) {
+                problems.push(`Required check context is declared twice: ${source.context}.`);
+              }
+              contexts.add(source.context);
+            }
+
+            for (const workflowPath of new Set(
+              [
+                ...REQUIRED_CHECK_SOURCES.map((source) => source.workflow),
+                '.github/workflows/branch-protection-check.yml',
+              ],
+            )) {
+              try {
+                const workflowFile = workflowPath.split('/').at(-1);
+                const { data } = await github.request(
+                  'GET /repos/{owner}/{repo}/actions/workflows/{workflow_id}',
+                  { owner, repo, workflow_id: workflowFile },
+                );
+                if (data?.path !== workflowPath || data?.state !== 'active') {
+                  problems.push(
+                    `${workflowPath} must resolve to an active canonical workflow; ` +
+                      `found path=${data?.path ?? 'missing'} state=${data?.state ?? 'missing'}.`,
+                  );
+                }
+              } catch (error) {
+                problems.push(
+                  `Could not verify active workflow ${workflowPath} (${describeError(error)}).`,
+                );
+              }
+            }
+
+            // A ruleset cannot protect a ref that does not exist. Resolve both
+            // refs independently so a missing dev branch cannot hide behind a
+            // valid main response, and treat every API error as a failure.
+            const branchHeads = new Map();
+            for (const branch of PROTECTED_BRANCHES) {
+              try {
+                const { data } = await github.request(
+                  'GET /repos/{owner}/{repo}/branches/{branch}',
+                  { owner, repo, branch },
+                );
+                if (data?.name !== branch) {
+                  problems.push(`Branch lookup for ${branch} returned the wrong ref.`);
+                }
+                if (!/^[0-9a-f]{40}$/.test(data?.commit?.sha ?? '')) {
+                  problems.push(`Branch ${branch} did not expose an immutable 40-character head SHA.`);
+                } else {
+                  branchHeads.set(branch, data.commit.sha);
+                }
+              } catch (error) {
+                problems.push(
+                  error?.status === 404
+                    ? `Required branch ref ${branch} does not exist.`
+                    : `Could not verify branch ref ${branch} (${describeError(error)}).`,
+                );
+              }
+            }
+
+            // Persistent main/dev recurrence needs provenance-preserving merge
+            // commits. Bind every canonical dev/hotfix -> main merge to its
+            // exact two parents. Each advance must have one reconciliation before
+            // the next main advance; only the newest advance may use a current
+            // open main -> dev PR instead of an incorporated two-parent merge.
+            if (branchHeads.size === PROTECTED_BRANCHES.length) {
+              try {
+                const mainPulls = await github.paginate(
+                  'GET /repos/{owner}/{repo}/pulls',
+                  { owner, repo, state: 'closed', base: 'main', per_page: 100 },
+                );
+                const mainAdvances = mainPulls
+                  .filter(
+                    (pull) =>
+                      pull?.merged_at &&
+                      (pull?.head?.ref === 'dev' || pull?.head?.ref?.startsWith('hotfix/')) &&
+                      pull?.head?.repo?.full_name === canonicalRepository &&
+                      /^[0-9a-f]{40}$/.test(pull?.base?.sha ?? '') &&
+                      /^[0-9a-f]{40}$/.test(pull?.head?.sha ?? '') &&
+                      /^[0-9a-f]{40}$/.test(pull?.merge_commit_sha ?? ''),
+                  )
+                  .sort((left, right) => right.merged_at.localeCompare(left.merged_at));
+                if (mainAdvances.length > 0) {
+                  for (const item of mainAdvances) {
+                    const { data: advanceCommit } = await github.request(
+                      'GET /repos/{owner}/{repo}/commits/{ref}',
+                      { owner, repo, ref: item.merge_commit_sha },
+                    );
+                    const advanceParents = Array.isArray(advanceCommit?.parents)
+                      ? advanceCommit.parents.map((parent) => parent?.sha)
+                      : [];
+                    if (
+                      advanceCommit?.sha !== item.merge_commit_sha ||
+                      !sameStrings(advanceParents, [item.base.sha, item.head.sha])
+                    ) {
+                      problems.push(
+                        `Main advance ${item.merge_commit_sha} is not a provenance-preserving two-parent merge of its exact approved base/head SHAs.`,
+                      );
+                    }
+                  }
+                  const candidates = await github.paginate(
+                    'GET /repos/{owner}/{repo}/pulls',
+                    {
+                      owner,
+                      repo,
+                      state: 'all',
+                      base: 'dev',
+                      head: `${owner}:main`,
+                      per_page: 100,
+                    },
+                  );
+                  for (let index = 0; index < mainAdvances.length; index += 1) {
+                    const advance = mainAdvances[index];
+                    const nextAdvance = index === 0 ? null : mainAdvances[index - 1];
+                    let qualifying = 0;
+                    for (const pull of candidates) {
+                      const mergedInInterval =
+                        Boolean(pull?.merged_at) &&
+                        pull.merged_at >= advance.merged_at &&
+                        (nextAdvance === null || pull.merged_at < nextAdvance.merged_at);
+                      const currentOpenCandidate =
+                        nextAdvance === null && pull?.state === 'open';
+                      if (
+                        pull?.base?.ref !== 'dev' ||
+                        pull?.head?.ref !== 'main' ||
+                        pull?.head?.repo?.full_name !== canonicalRepository ||
+                        !pull?.created_at ||
+                        pull.created_at < advance.merged_at ||
+                        (!mergedInInterval && !currentOpenCandidate)
+                      ) continue;
+                      const { data: coverage } = await github.request(
+                        'GET /repos/{owner}/{repo}/compare/{basehead}',
+                        {
+                          owner,
+                          repo,
+                          basehead: `${advance.merge_commit_sha}...${pull.head.sha}`,
+                        },
+                      );
+                      if (!['identical', 'ahead'].includes(coverage?.status)) continue;
+                      if (pull?.state === 'open') {
+                        if (
+                          nextAdvance === null &&
+                          pull.base.sha === branchHeads.get('dev') &&
+                          pull.head.sha === branchHeads.get('main')
+                        ) qualifying += 1;
+                      } else if (
+                        mergedInInterval &&
+                        /^[0-9a-f]{40}$/.test(pull?.merge_commit_sha ?? '')
+                      ) {
+                        const { data: reconciliationCommit } = await github.request(
+                          'GET /repos/{owner}/{repo}/commits/{ref}',
+                          { owner, repo, ref: pull.merge_commit_sha },
+                        );
+                        const reconciliationParents = Array.isArray(reconciliationCommit?.parents)
+                          ? reconciliationCommit.parents.map((parent) => parent?.sha)
+                          : [];
+                        if (
+                          reconciliationCommit?.sha !== pull.merge_commit_sha ||
+                          !sameStrings(reconciliationParents, [pull.base.sha, pull.head.sha])
+                        ) continue;
+                        const { data: incorporation } = await github.request(
+                          'GET /repos/{owner}/{repo}/compare/{basehead}',
+                          {
+                            owner,
+                            repo,
+                            basehead: `${pull.merge_commit_sha}...${branchHeads.get('dev')}`,
+                          },
+                        );
+                        if (['identical', 'ahead'].includes(incorporation?.status)) {
+                          qualifying += 1;
+                        }
+                      }
+                    }
+                    if (qualifying !== 1) {
+                      problems.push(
+                        nextAdvance === null
+                          ? 'Latest merged main advance lacks exactly one current open or incorporated provenance-preserving main-to-dev reconciliation PR.'
+                          : 'Main advance lacks exactly one reconciliation before the next main advance.',
+                      );
+                    }
+                  }
+                }
+              } catch (error) {
+                problems.push(`Could not verify main/dev graph recurrence (${describeError(error)}).`);
+              }
+              try {
+                const { data: currentCoverage } = await github.request(
+                  'GET /repos/{owner}/{repo}/compare/{basehead}',
+                  {
+                    owner,
+                    repo,
+                    basehead: `${branchHeads.get('main')}...${branchHeads.get('dev')}`,
+                  },
+                );
+                if (!['identical', 'ahead'].includes(currentCoverage?.status)) {
+                  const openReconciliations = await github.paginate(
+                    'GET /repos/{owner}/{repo}/pulls',
+                    {
+                      owner,
+                      repo,
+                      state: 'open',
+                      base: 'dev',
+                      head: `${owner}:main`,
+                      per_page: 100,
+                    },
+                  );
+                  const exact = openReconciliations.filter(
+                    (pull) =>
+                      pull?.state === 'open' &&
+                      pull?.base?.ref === 'dev' &&
+                      pull?.base?.sha === branchHeads.get('dev') &&
+                      pull?.head?.ref === 'main' &&
+                      pull?.head?.sha === branchHeads.get('main') &&
+                      pull?.head?.repo?.full_name === canonicalRepository,
+                  );
+                  if (exact.length !== 1) {
+                    problems.push(
+                      'Current main is not incorporated into dev and lacks exactly one open reconciliation bound to both live heads.',
+                    );
+                  }
+                }
+              } catch (error) {
+                problems.push(`Could not verify current main incorporation into dev (${describeError(error)}).`);
+              }
+            }
+
+            // `feature/*` is a disposable namespace, not a third integration
+            // line. A literal long-lived `feature` ref would create the exact
+            // ambiguous topology this contract is designed to prevent.
+            try {
+              await github.request(
+                'GET /repos/{owner}/{repo}/branches/{branch}',
+                { owner, repo, branch: 'feature' },
+              );
+              problems.push(
+                'A permanent branch named feature exists; use short-lived feature/* branches from dev.',
+              );
+            } catch (error) {
+              if (error?.status !== 404) {
+                problems.push(
+                  `Could not prove the literal feature branch is absent (${describeError(error)}).`,
+                );
+              }
+            }
+
+            // Repository rulesets and classic branch protection are additive.
+            // BrightPath uses the one canonical ruleset only; any classic rule
+            // is rejected so a stale hidden layer cannot deadlock or weaken a
+            // branch differently from the reviewed ruleset contract.
+            for (const branch of PROTECTED_BRANCHES) {
+              try {
+                await github.request(
+                  'GET /repos/{owner}/{repo}/branches/{branch}/protection',
+                  { owner, repo, branch },
+                );
+                problems.push(
+                  `Classic branch protection exists on ${branch}; remove it after the canonical ruleset is active.`,
+                );
+              } catch (error) {
+                if (error?.status !== 404) {
+                  problems.push(
+                    `Could not prove classic protection is absent on ${branch} (${describeError(error)}).`,
+                  );
+                }
+              }
+            }
+
+            // GitHub rejects an author's approval of their own pull request.
+            // Keep solo development usable, then raise the live minimum as
+            // soon as two write-capable human accounts are configured.
+            let expectedApprovals = null;
+            try {
+              const collaborators = await github.paginate(
+                'GET /repos/{owner}/{repo}/collaborators',
+                { owner, repo, affiliation: 'all', per_page: 100 },
+              );
+              const writeCapableHumans = new Set(
+                collaborators
+                  .filter((collaborator) => {
+                    if (collaborator?.type !== 'User') return false;
+                    const permissions = collaborator.permissions ?? {};
+                    return (
+                      permissions.push === true ||
+                      permissions.maintain === true ||
+                      permissions.admin === true ||
+                      ['write', 'maintain', 'admin'].includes(collaborator.role_name)
+                    );
+                  })
+                  .map((collaborator) => collaborator.login?.toLowerCase())
+                  .filter(Boolean),
+              );
+              expectedApprovals = writeCapableHumans.size >= 2 ? 1 : 0;
+              core.info(
+                `Approval minimum is ${expectedApprovals} for ${writeCapableHumans.size} ` +
+                  'write-capable human collaborator(s).',
+              );
+            } catch (error) {
+              problems.push(
+                `Could not derive the approval minimum from collaborators (${describeError(error)}).`,
+              );
+            }
+
+            let canonicalRuleset = null;
+            try {
+              const summaries = await github.paginate(
+                'GET /repos/{owner}/{repo}/rulesets',
+                { owner, repo, includes_parents: true, per_page: 100 },
+              );
+              const active = summaries.filter(
+                (ruleset) => ruleset?.enforcement === 'active',
+              );
+              const activeBranchRulesets = active.filter(
+                (ruleset) => ruleset?.target === 'branch',
+              );
+              const activePushRulesets = active.filter(
+                (ruleset) => ruleset?.target === 'push',
+              );
+              const unexpectedActiveTargets = active.filter(
+                (ruleset) => !['branch', 'tag', 'push'].includes(ruleset?.target),
+              );
+              if (activeBranchRulesets.length !== 1) {
+                problems.push(
+                  `Expected exactly one active effective branch ruleset; found ${activeBranchRulesets.length}.`,
+                );
+              } else {
+                const summary = activeBranchRulesets[0];
+                try {
+                  const { data } = await github.request(
+                    'GET /repos/{owner}/{repo}/rulesets/{ruleset_id}',
+                    { owner, repo, ruleset_id: summary.id },
+                  );
+                  canonicalRuleset = data;
+                } catch (error) {
+                  problems.push(
+                    `Could not read canonical ruleset details (${describeError(error)}).`,
+                  );
+                }
+              }
+              if (activePushRulesets.length !== 0) {
+                problems.push(
+                  `Active push rulesets conflict with the canonical branch contract; found ${activePushRulesets.length}.`,
+                );
+              }
+              if (unexpectedActiveTargets.length !== 0) {
+                problems.push(
+                  `Unexpected active ruleset targets: ${unexpectedActiveTargets.map((item) => item?.target).join(', ')}.`,
+                );
+              }
+            } catch (error) {
+              problems.push(`Could not list repository rulesets (${describeError(error)}).`);
+            }
+
+            if (canonicalRuleset) {
+              if (canonicalRuleset.name !== CANONICAL_RULESET_NAME) {
+                problems.push(
+                  `Active ruleset must be named "${CANONICAL_RULESET_NAME}"; found ` +
+                    `"${canonicalRuleset.name ?? ''}".`,
+                );
+              }
+              if (
+                canonicalRuleset.target !== 'branch' ||
+                canonicalRuleset.enforcement !== 'active'
+              ) {
+                problems.push('Canonical ruleset is not an active branch ruleset.');
+              }
+              if (
+                canonicalRuleset.source_type !== 'Repository' ||
+                canonicalRuleset.source !== canonicalRepository
+              ) {
+                problems.push(
+                  'Canonical ruleset must be owned by this repository, not inherited or externally sourced.',
+                );
+              }
+              if (canonicalRuleset.current_user_can_bypass !== 'never') {
+                problems.push(
+                  `Canonical ruleset current_user_can_bypass must be never; found ${canonicalRuleset.current_user_can_bypass ?? 'missing'}.`,
+                );
+              }
+              const refCondition = canonicalRuleset.conditions?.ref_name;
+              exactObjectKeys(canonicalRuleset.conditions, ['ref_name'], 'Ruleset conditions');
+              exactObjectKeys(refCondition, ['include', 'exclude'], 'Ref-name condition');
+              if (
+                !sameStrings(refCondition?.include, PROTECTED_REFS) ||
+                !sameStrings(refCondition?.exclude ?? [], [])
+              ) {
+                problems.push(
+                  'Canonical ruleset must include exactly refs/heads/main and refs/heads/dev with no exclusions.',
+                );
+              }
+              if (!Object.hasOwn(canonicalRuleset, 'bypass_actors')) {
+                problems.push(
+                  'Canonical ruleset response omitted bypass_actors; the credential cannot prove bypass absence.',
+                );
+              } else if (
+                !Array.isArray(canonicalRuleset.bypass_actors) ||
+                canonicalRuleset.bypass_actors.length !== 0
+              ) {
+                problems.push('Canonical ruleset must have no bypass actors.');
+              }
+
+              const rules = Array.isArray(canonicalRuleset.rules)
+                ? canonicalRuleset.rules
+                : [];
+              if (!Array.isArray(canonicalRuleset.rules)) {
+                problems.push('Canonical ruleset rules must be an array.');
+              } else if (
+                !sameStrings(
+                  rules.map((rule) => rule?.type),
+                  CANONICAL_RULE_TYPES,
+                )
+              ) {
+                problems.push(
+                  'Canonical ruleset rule types must be exactly ' +
+                    CANONICAL_RULE_TYPES.join(', ') + '.',
+                );
+              }
+              const oneRule = (type) => {
+                const matches = rules.filter((rule) => rule?.type === type);
+                if (matches.length !== 1) {
+                  problems.push(
+                    `Canonical ruleset must contain exactly one ${type} rule; found ${matches.length}.`,
+                  );
+                  return null;
+                }
+                return matches[0];
+              };
+
+              const pullRequest = oneRule('pull_request');
+              if (pullRequest) {
+                exactObjectKeys(pullRequest, ['type', 'parameters'], 'Pull-request rule');
+                const parameters = pullRequest.parameters;
+                exactObjectKeys(
+                  parameters,
+                  PULL_REQUEST_PARAMETER_KEYS,
+                  'Pull-request rule parameters',
+                );
+                if (
+                  expectedApprovals !== null &&
+                  parameters?.required_approving_review_count !== expectedApprovals
+                ) {
+                  problems.push(
+                    `Pull-request approval count must be ${expectedApprovals}; found ` +
+                      `${parameters?.required_approving_review_count ?? 'missing'}.`,
+                  );
+                }
+                if (parameters?.required_review_thread_resolution !== true) {
+                  problems.push('Review conversations are not required to be resolved.');
+                }
+                if (!sameStrings(parameters?.allowed_merge_methods, ['merge', 'squash', 'rebase'])) {
+                  problems.push('Pull requests must allow exactly merge, squash, and rebase methods.');
+                }
+                if (parameters?.dismiss_stale_reviews_on_push !== true) {
+                  problems.push('Stale approvals are not dismissed after a new push.');
+                }
+                if (
+                  !Array.isArray(parameters?.required_reviewers) ||
+                  parameters.required_reviewers.length !== 0
+                ) {
+                  problems.push('Pull-request rule must have no required reviewers.');
+                }
+                const dismissal = parameters?.dismissal_restriction;
+                exactObjectKeys(
+                  dismissal,
+                  ['allowed_actors', 'enabled'],
+                  'Review-dismissal restriction',
+                );
+                if (
+                  dismissal?.enabled !== false ||
+                  !Array.isArray(dismissal?.allowed_actors) ||
+                  dismissal.allowed_actors.length !== 0
+                ) {
+                  problems.push('Review dismissal must have no actor restriction.');
+                }
+                for (const [key, label] of [
+                  [
+                    'ignore_approvals_from_contributors',
+                    'Contributor approvals are ignored',
+                  ],
+                  ['require_code_owner_review', 'Code-owner review is required'],
+                  [
+                    'require_extra_approval_for_unattributed_changes',
+                    'An extra approval for unattributed changes is required',
+                  ],
+                  ['require_last_push_approval', 'Last-push approval is required'],
+                ]) {
+                  if (parameters?.[key] !== false) {
+                    problems.push(
+                      `${label}; the canonical solo-safe value for ${key} is false.`,
+                    );
+                  }
+                }
+              }
+
+              for (const type of [
+                'non_fast_forward',
+                'deletion',
+              ]) {
+                const rule = oneRule(type);
+                if (rule) exactObjectKeys(rule, ['type'], `${type} rule`);
+              }
+
+              const statusRule = oneRule('required_status_checks');
+              if (statusRule) {
+                exactObjectKeys(
+                  statusRule,
+                  ['type', 'parameters'],
+                  'Required-status-checks rule',
+                );
+                exactObjectKeys(
+                  statusRule.parameters,
+                  STATUS_CHECK_PARAMETER_KEYS,
+                  'Required-status-checks parameters',
+                );
+                if (
+                  statusRule.parameters?.strict_required_status_checks_policy !== true
+                ) {
+                  problems.push('Required status checks are not strict/current.');
+                }
+                if (statusRule.parameters?.do_not_enforce_on_create !== false) {
+                  problems.push('Status checks must also be enforced when refs are created.');
+                }
+                const checks = statusRule.parameters?.required_status_checks;
+                if (!Array.isArray(checks)) {
+                  problems.push('Required status-check declarations are missing.');
+                } else {
+                  for (const source of REQUIRED_CHECK_SOURCES) {
+                    const expectedIntegrationId =
+                      source.context === 'PR specification contract'
+                        ? prSpecAppId
+                        : ACTIONS_APP_ID;
+                    const matches = checks.filter(
+                      (check) => check?.context === source.context,
+                    );
+                    if (matches.length !== 1) {
+                      problems.push(
+                        `${source.context} must appear exactly once in required status checks; found ${matches.length}.`,
+                      );
+                    } else if (matches[0].integration_id !== expectedIntegrationId) {
+                      problems.push(
+                        `${source.context} must be source-bound to App ID ${expectedIntegrationId ?? 'missing dedicated App configuration'}.`,
+                      );
+                    } else {
+                      exactObjectKeys(
+                        matches[0],
+                        ['context', 'integration_id'],
+                        `${source.context} status-check declaration`,
+                      );
+                    }
+                  }
+                  const expectedContexts = new Set(
+                    REQUIRED_CHECK_SOURCES.map((source) => source.context),
+                  );
+                  const unexpected = checks
+                    .map((check) => check?.context)
+                    .filter(
+                      (checkContext) =>
+                        typeof checkContext !== 'string' ||
+                        !expectedContexts.has(checkContext),
+                    );
+                  if (unexpected.length > 0) {
+                    problems.push(
+                      `Canonical ruleset has undeclared required checks: ${unexpected.join(', ')}.`,
+                    );
+                  }
+                }
+              }
+            }
+
+            const issueTitle = '🚨 Branch governance verification failed';
+            const issueBody = [
+              '## Branch governance drift',
+              '',
+              'The scheduled verifier found these fail-closed governance errors:',
+              '',
+              ...problems.map((problem) => `- ${problem}`),
+              '',
+              'Expected configuration:',
+              `- exactly one active effective branch ruleset, repository-owned and named \`${CANONICAL_RULESET_NAME}\``,
+              '- no active push rulesets; unrelated active tag rulesets may coexist',
+              '- exact targets: `refs/heads/main` and `refs/heads/dev`',
+              '- no classic protection or bypass actors; pull requests, resolved conversations, and deletion/force-push blocking',
+              '- default `main`; merge/squash/rebase enabled with two-parent cross-branch provenance; forks and private-fork Actions disabled; required workflows active',
+              '- Administration token exists only in the custom main-only `branch-governance` environment',
+              `- ordinary CI checks source-bound to GitHub Actions App ID ${ACTIONS_APP_ID}`,
+              `- PR specification contract source-bound to dedicated App ID ${prSpecAppId ?? 'BLOCKED: not configured'}`,
+              expectedApprovals === null
+                ? '- approval minimum could not be derived'
+                : `- approval minimum: ${expectedApprovals}`,
+              '',
+              'See `docs/ops/BRANCHING_STRATEGY.md`.',
+            ].join('\n');
+
+            // One stable issue is updated on repeat failures and closed after
+            // recovery. No labels are assumed to exist in the repository.
+            let issueSyncError = null;
+            try {
+              const openIssues = await github.paginate(
+                github.rest.issues.listForRepo,
+                { owner, repo, state: 'open', per_page: 100 },
+              );
+              const matches = openIssues
+                .filter((issue) => !issue.pull_request && issue.title === issueTitle)
+                .sort((left, right) => left.number - right.number);
+              if (problems.length > 0) {
+                if (matches.length === 0) {
+                  await github.rest.issues.create({
+                    owner,
+                    repo,
+                    title: issueTitle,
+                    body: issueBody,
+                  });
+                } else {
+                  await github.rest.issues.update({
+                    owner,
+                    repo,
+                    issue_number: matches[0].number,
+                    title: issueTitle,
+                    body: issueBody,
+                    state: 'open',
+                  });
+                  for (const duplicate of matches.slice(1)) {
+                    await github.rest.issues.update({
+                      owner,
+                      repo,
+                      issue_number: duplicate.number,
+                      state: 'closed',
+                      state_reason: 'not_planned',
+                    });
+                  }
+                }
+              } else {
+                for (const issue of matches) {
+                  await github.rest.issues.update({
+                    owner,
+                    repo,
+                    issue_number: issue.number,
+                    state: 'closed',
+                    state_reason: 'completed',
+                  });
+                }
+              }
+            } catch (error) {
+              issueSyncError = `Could not reconcile the governance issue (${describeError(error)}).`;
+            }
+
+            if (problems.length > 0 || issueSyncError) {
+              core.setFailed([...problems, issueSyncError].filter(Boolean).join(' '));
+            } else {
+              core.info(
+                `✅ ${CANONICAL_RULESET_NAME} protects main and dev with ` +
+                  `${REQUIRED_CHECK_SOURCES.length} reachable, source-bound checks.`,
+              );
+            }

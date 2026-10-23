@@ -1,0 +1,130 @@
+{
+ "feature": "BPB-PROVIDER-MONEY-MESSAGES-IDENTITY",
+ "tasks": {
+  "PRODUCT-D1-BPB-PROVIDER-MONEY-MESSAGES-IDENTITY": [
+   {
+    "requirement": "BP-BLUEPRINT-0450-MANDATE-001",
+    "acceptance": "BP-BLUEPRINT-0450-MANDATE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0450-PAYOUT-001",
+    "acceptance": "BP-BLUEPRINT-0450-PAYOUT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0450-PROMPT-001",
+    "acceptance": "BP-BLUEPRINT-0450-PROMPT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0450-TOKENIZE-001",
+    "acceptance": "BP-BLUEPRINT-0450-TOKENIZE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPB-PROVIDER-MONEY-MESSAGES-IDENTITY": [
+   {
+    "requirement": "BP-BLUEPRINT-0450-MANDATE-001",
+    "acceptance": "BP-BLUEPRINT-0450-MANDATE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-provider-money-messages-identity-policy-helper.spec.ts::providerOperationSeparationPolicy BP-BLUEPRINT-0450-MANDATE-AC-001 Recurring mandate advances only when admitted and keeps identity"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0450-PAYOUT-001",
+    "acceptance": "BP-BLUEPRINT-0450-PAYOUT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-provider-money-messages-identity-policy-helper.spec.ts::providerOperationSeparationPolicy BP-BLUEPRINT-0450-PAYOUT-AC-001 Payout advances only when admitted and keeps identity"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0450-PROMPT-001",
+    "acceptance": "BP-BLUEPRINT-0450-PROMPT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-provider-money-messages-identity-policy-helper.spec.ts::providerOperationSeparationPolicy BP-BLUEPRINT-0450-PROMPT-AC-001 Mobile payment prompt advances only when admitted and sends no duplicate"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0450-TOKENIZE-001",
+    "acceptance": "BP-BLUEPRINT-0450-TOKENIZE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-provider-money-messages-identity-policy-helper.spec.ts::providerOperationSeparationPolicy BP-BLUEPRINT-0450-TOKENIZE-AC-001 Card tokenization advances only when admitted and stores no card data"
+   }
+  ],
+  "PRODUCT-D3-BPB-PROVIDER-MONEY-MESSAGES-IDENTITY": [
+   {
+    "requirement": "BP-BLUEPRINT-0450-MANDATE-001",
+    "acceptance": "BP-BLUEPRINT-0450-MANDATE-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/subscription-collection-lifecycle.helper.spec.ts::subscription-collection-lifecycle recurring mandate advances only through declared states, keeps identity after response loss and denies when only collection is enabled"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0450-PAYOUT-001",
+    "acceptance": "BP-BLUEPRINT-0450-PAYOUT-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-bank.service.spec.ts::FinanceBankService payout advances only through declared states, keeps identity after response loss and denies before effect when only collection is enabled"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0450-PROMPT-001",
+    "acceptance": "BP-BLUEPRINT-0450-PROMPT-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-gateway-payments.service.spec.ts::FinanceGatewayPaymentsService retains an ambiguous post-send timeout as unknown and blocks a duplicate STK push"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0450-TOKENIZE-001",
+    "acceptance": "BP-BLUEPRINT-0450-TOKENIZE-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/stripe-intent-initiation.helper.spec.ts::stripe-intent-initiation card tokenization advances only through declared states, keeps identity after response loss and stores no card data"
+   }
+  ],
+  "PRODUCT-D4-BPB-PROVIDER-MONEY-MESSAGES-IDENTITY": [
+   {
+    "requirement": "BP-BLUEPRINT-0450-MANDATE-001",
+    "acceptance": "BP-BLUEPRINT-0450-MANDATE-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-subscriptions.controller.spec.ts::FinanceSubscriptionsController rejects a recurring mandate request for a wrong provider, account, scope or stale authority"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0450-PAYOUT-001",
+    "acceptance": "BP-BLUEPRINT-0450-PAYOUT-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-bank-accounts.controller.spec.ts::FinanceBankAccountsController rejects a payout for a wrong provider, account or scope or stale authority"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0450-PROMPT-001",
+    "acceptance": "BP-BLUEPRINT-0450-PROMPT-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-gateway-payments.controller.spec.ts::FinanceGatewayPaymentsController denies a mobile payment prompt before sending when only collection is enabled"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0450-TOKENIZE-001",
+    "acceptance": "BP-BLUEPRINT-0450-TOKENIZE-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/finance-gateway-config.controller.spec.ts::FinanceGatewayConfigController denies card tokenization before effect when only collection is enabled"
+   }
+  ],
+  "PRODUCT-D5-BPB-PROVIDER-MONEY-MESSAGES-IDENTITY": [
+   {
+    "requirement": "BP-BLUEPRINT-0450-MANDATE-001",
+    "acceptance": "BP-BLUEPRINT-0450-MANDATE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-provider-money-messages-identity-acceptance.spec.ts::provider money messages identity acceptance BP-BLUEPRINT-0450-MANDATE-AC-001 Recurring mandate advances only when admitted and keeps identity"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0450-PAYOUT-001",
+    "acceptance": "BP-BLUEPRINT-0450-PAYOUT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-provider-money-messages-identity-acceptance.spec.ts::provider money messages identity acceptance BP-BLUEPRINT-0450-PAYOUT-AC-001 Payout advances only when admitted and keeps identity"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0450-PROMPT-001",
+    "acceptance": "BP-BLUEPRINT-0450-PROMPT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-provider-money-messages-identity-acceptance.spec.ts::provider money messages identity acceptance BP-BLUEPRINT-0450-PROMPT-AC-001 Mobile payment prompt advances only when admitted and sends no duplicate"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0450-TOKENIZE-001",
+    "acceptance": "BP-BLUEPRINT-0450-TOKENIZE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-provider-money-messages-identity-acceptance.spec.ts::provider money messages identity acceptance BP-BLUEPRINT-0450-TOKENIZE-AC-001 Card tokenization advances only when admitted and stores no card data"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D2-BPB-PROVIDER-MONEY-MESSAGES-IDENTITY": [
+   "backend/src/common/graph-provider-money-messages-identity-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPB-PROVIDER-MONEY-MESSAGES-IDENTITY": [
+   "backend/src/common/graph-provider-money-messages-identity-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-PROVIDER-MONEY-MESSAGES-IDENTITY": [
+   "backend/src/finance/provider-money-messages-identity.controller.ts",
+   "backend/src/finance/provider-money-messages-identity.helper.ts",
+   "backend/src/finance/dto/provider-money-messages-identity.dto.ts"
+  ]
+ }
+}

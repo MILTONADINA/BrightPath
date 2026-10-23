@@ -1,0 +1,280 @@
+{
+ "feature": "BPB-SECURITY-OPERATIONS-INCIDENTS",
+ "tasks": {
+  "PRODUCT-D1-BPB-SECURITY-OPERATIONS-INCIDENTS": [
+   {
+    "requirement": "BP-BLUEPRINT-0436-001",
+    "acceptance": "BP-BLUEPRINT-0436-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0437-001",
+    "acceptance": "BP-BLUEPRINT-0437-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0437-001",
+    "acceptance": "BP-BLUEPRINT-0437-FRESH008-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0437-001",
+    "acceptance": "BP-BLUEPRINT-0437-FRESH008-AC-002",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0438-001",
+    "acceptance": "BP-BLUEPRINT-0438-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0440-001",
+    "acceptance": "BP-BLUEPRINT-0440-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-INCIDENT-MANAGE-001",
+    "acceptance": "BP-INCIDENT-MANAGE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-INCIDENT-MANAGE-001",
+    "acceptance": "BP-BLUEPRINT-0439-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-INCIDENT-MANAGE-001",
+    "acceptance": "BP-BLUEPRINT-0490-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PRIVACY-INCIDENT-001",
+    "acceptance": "BP-INCIDENT-MANAGE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPB-SECURITY-OPERATIONS-INCIDENTS": [
+   {
+    "requirement": "BP-BLUEPRINT-0436-001",
+    "acceptance": "BP-BLUEPRINT-0436-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-security-operations-incidents-policy-helper.spec.ts::BPB-SECURITY-OPERATIONS-INCIDENTS policy BP-BLUEPRINT-0436-AC-001 Effect timed out after provider success is reconciled after a snapshot restore"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0437-001",
+    "acceptance": "BP-BLUEPRINT-0437-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-security-operations-incidents-policy-helper.spec.ts::BPB-SECURITY-OPERATIONS-INCIDENTS policy BP-BLUEPRINT-0437-AC-001 Forged rooted and not-rooted claims neither grant privilege nor remove recovery"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0437-001",
+    "acceptance": "BP-BLUEPRINT-0437-FRESH008-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-security-operations-incidents-policy-helper.spec.ts::BPB-SECURITY-OPERATIONS-INCIDENTS policy BP-BLUEPRINT-0437-FRESH008-AC-001 Rooted, not-rooted and debug flags on an ordinary journey do not cause blanket denial"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0437-001",
+    "acceptance": "BP-BLUEPRINT-0437-FRESH008-AC-002",
+    "anchor": "JEST-CASE backend/src/common/graph-security-operations-incidents-policy-helper.spec.ts::BPB-SECURITY-OPERATIONS-INCIDENTS policy BP-BLUEPRINT-0437-FRESH008-AC-002 Device-status canaries are never emitted or retained"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0438-001",
+    "acceptance": "BP-BLUEPRINT-0438-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-security-operations-incidents-policy-helper.spec.ts::BPB-SECURITY-OPERATIONS-INCIDENTS policy BP-BLUEPRINT-0438-AC-001 Scanner against an empty target or with a suppressed exit stays failed"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0440-001",
+    "acceptance": "BP-BLUEPRINT-0440-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-security-operations-incidents-policy-helper.spec.ts::BPB-SECURITY-OPERATIONS-INCIDENTS policy BP-BLUEPRINT-0440-AC-001 Critical threat exception without owner or recovery proof blocks the exact artifact"
+   },
+   {
+    "requirement": "BP-INCIDENT-MANAGE-001",
+    "acceptance": "BP-INCIDENT-MANAGE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-security-operations-incidents-policy-helper.spec.ts::BPB-SECURITY-OPERATIONS-INCIDENTS policy BP-INCIDENT-MANAGE-AC-001 Clock origin, scope, evidence, deadline, recipients, provider, recovery and exercise fail independently"
+   },
+   {
+    "requirement": "BP-INCIDENT-MANAGE-001",
+    "acceptance": "BP-BLUEPRINT-0439-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-security-operations-incidents-policy-helper.spec.ts::BPB-SECURITY-OPERATIONS-INCIDENTS policy BP-BLUEPRINT-0439-AC-001 Uncertain harm and missing jurisdiction policy route the decision without inventing a deadline"
+   },
+   {
+    "requirement": "BP-INCIDENT-MANAGE-001",
+    "acceptance": "BP-BLUEPRINT-0490-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-security-operations-incidents-policy-helper.spec.ts::BPB-SECURITY-OPERATIONS-INCIDENTS policy BP-BLUEPRINT-0490-AC-001 Skipping from report to notified on an unverified story is refused"
+   },
+   {
+    "requirement": "BP-PRIVACY-INCIDENT-001",
+    "acceptance": "BP-INCIDENT-MANAGE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-security-operations-incidents-policy-helper.spec.ts::BPB-SECURITY-OPERATIONS-INCIDENTS policy BP-INCIDENT-MANAGE-AC-001 Suspected and confirmed states, unknown scope and deadlines stay visible with least-privilege access"
+   }
+  ],
+  "PRODUCT-D3-BPB-SECURITY-OPERATIONS-INCIDENTS": [
+   {
+    "requirement": "BP-BLUEPRINT-0436-001",
+    "acceptance": "BP-BLUEPRINT-0436-AC-001",
+    "anchor": "JEST-CASE backend/src/backup/backup-restore.service.spec.ts::BPB-SECURITY-OPERATIONS-INCIDENTS domain BP-BLUEPRINT-0436-AC-001 Effect timed out after provider success is reconciled after a snapshot restore"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0437-001",
+    "acceptance": "BP-BLUEPRINT-0437-AC-001",
+    "anchor": "JEST-CASE backend/src/security-ops/dto/security-ops.dto.spec.ts::BPB-SECURITY-OPERATIONS-INCIDENTS domain BP-BLUEPRINT-0437-AC-001 Forged rooted and not-rooted claims neither grant privilege nor remove recovery"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0437-001",
+    "acceptance": "BP-BLUEPRINT-0437-FRESH008-AC-001",
+    "anchor": "JEST-CASE backend/src/security-ops/dto/security-ops.dto.spec.ts::BPB-SECURITY-OPERATIONS-INCIDENTS domain BP-BLUEPRINT-0437-FRESH008-AC-001 Rooted, not-rooted and debug flags on an ordinary journey do not cause blanket denial"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0437-001",
+    "acceptance": "BP-BLUEPRINT-0437-FRESH008-AC-002",
+    "anchor": "JEST-CASE backend/src/security-ops/dto/security-ops.dto.spec.ts::BPB-SECURITY-OPERATIONS-INCIDENTS domain BP-BLUEPRINT-0437-FRESH008-AC-002 Device-status canaries are never emitted or retained"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0438-001",
+    "acceptance": "BP-BLUEPRINT-0438-AC-001",
+    "anchor": "JEST-CASE backend/src/security-ops/security-rounds.service.spec.ts::BPB-SECURITY-OPERATIONS-INCIDENTS domain BP-BLUEPRINT-0438-AC-001 Scanner against an empty target or with a suppressed exit stays failed"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0440-001",
+    "acceptance": "BP-BLUEPRINT-0440-AC-001",
+    "anchor": "JEST-CASE backend/src/security-ops/security-rounds.service.spec.ts::BPB-SECURITY-OPERATIONS-INCIDENTS domain BP-BLUEPRINT-0440-AC-001 Critical threat exception without owner or recovery proof blocks the exact artifact"
+   },
+   {
+    "requirement": "BP-INCIDENT-MANAGE-001",
+    "acceptance": "BP-INCIDENT-MANAGE-AC-001",
+    "anchor": "JEST-CASE backend/src/security-ops/security-incidents.service.spec.ts::BPB-SECURITY-OPERATIONS-INCIDENTS domain BP-INCIDENT-MANAGE-AC-001 Clock origin, scope, evidence, deadline, recipients, provider, recovery and exercise fail independently"
+   },
+   {
+    "requirement": "BP-INCIDENT-MANAGE-001",
+    "acceptance": "BP-BLUEPRINT-0439-AC-001",
+    "anchor": "JEST-CASE backend/src/security-ops/security-incidents.service.spec.ts::BPB-SECURITY-OPERATIONS-INCIDENTS domain BP-BLUEPRINT-0439-AC-001 Uncertain harm and missing jurisdiction policy route the decision without inventing a deadline"
+   },
+   {
+    "requirement": "BP-INCIDENT-MANAGE-001",
+    "acceptance": "BP-BLUEPRINT-0490-AC-001",
+    "anchor": "JEST-CASE backend/src/security-ops/security-incidents.service.spec.ts::BPB-SECURITY-OPERATIONS-INCIDENTS domain BP-BLUEPRINT-0490-AC-001 Skipping from report to notified on an unverified story is refused"
+   },
+   {
+    "requirement": "BP-PRIVACY-INCIDENT-001",
+    "acceptance": "BP-INCIDENT-MANAGE-AC-001",
+    "anchor": "JEST-CASE backend/src/security-ops/security-incidents.service.spec.ts::BPB-SECURITY-OPERATIONS-INCIDENTS domain BP-INCIDENT-MANAGE-AC-001 Suspected and confirmed states, unknown scope and deadlines stay visible with least-privilege access"
+   }
+  ],
+  "PRODUCT-D4-BPB-SECURITY-OPERATIONS-INCIDENTS": [
+   {
+    "requirement": "BP-BLUEPRINT-0436-001",
+    "acceptance": "BP-BLUEPRINT-0436-AC-001",
+    "anchor": "JEST-CASE backend/src/backup/backup.controller.spec.ts::BPB-SECURITY-OPERATIONS-INCIDENTS surface BP-BLUEPRINT-0436-AC-001 Effect timed out after provider success is reconciled after a snapshot restore"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0437-001",
+    "acceptance": "BP-BLUEPRINT-0437-AC-001",
+    "anchor": "JEST-CASE backend/src/security-ops/security-ops.controller.spec.ts::BPB-SECURITY-OPERATIONS-INCIDENTS surface BP-BLUEPRINT-0437-AC-001 Forged rooted and not-rooted claims neither grant privilege nor remove recovery"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0437-001",
+    "acceptance": "BP-BLUEPRINT-0437-FRESH008-AC-001",
+    "anchor": "JEST-CASE backend/src/security-ops/security-ops.controller.spec.ts::BPB-SECURITY-OPERATIONS-INCIDENTS surface BP-BLUEPRINT-0437-FRESH008-AC-001 Rooted, not-rooted and debug flags on an ordinary journey do not cause blanket denial"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0437-001",
+    "acceptance": "BP-BLUEPRINT-0437-FRESH008-AC-002",
+    "anchor": "JEST-CASE backend/src/security-ops/security-ops.controller.spec.ts::BPB-SECURITY-OPERATIONS-INCIDENTS surface BP-BLUEPRINT-0437-FRESH008-AC-002 Device-status canaries are never emitted or retained"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0438-001",
+    "acceptance": "BP-BLUEPRINT-0438-AC-001",
+    "anchor": "JEST-CASE backend/src/security-ops/security-ops.controller.spec.ts::BPB-SECURITY-OPERATIONS-INCIDENTS surface BP-BLUEPRINT-0438-AC-001 Scanner against an empty target or with a suppressed exit stays failed"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0440-001",
+    "acceptance": "BP-BLUEPRINT-0440-AC-001",
+    "anchor": "JEST-CASE backend/src/security-ops/security-ops.controller.spec.ts::BPB-SECURITY-OPERATIONS-INCIDENTS surface BP-BLUEPRINT-0440-AC-001 Critical threat exception without owner or recovery proof blocks the exact artifact"
+   },
+   {
+    "requirement": "BP-INCIDENT-MANAGE-001",
+    "acceptance": "BP-INCIDENT-MANAGE-AC-001",
+    "anchor": "JEST-CASE backend/src/security-ops/security-ops.controller.spec.ts::BPB-SECURITY-OPERATIONS-INCIDENTS surface BP-INCIDENT-MANAGE-AC-001 Clock origin, scope, evidence, deadline, recipients, provider, recovery and exercise fail independently"
+   },
+   {
+    "requirement": "BP-INCIDENT-MANAGE-001",
+    "acceptance": "BP-BLUEPRINT-0439-AC-001",
+    "anchor": "JEST-CASE backend/src/security-ops/security-ops.controller.spec.ts::BPB-SECURITY-OPERATIONS-INCIDENTS surface BP-BLUEPRINT-0439-AC-001 Uncertain harm and missing jurisdiction policy route the decision without inventing a deadline"
+   },
+   {
+    "requirement": "BP-INCIDENT-MANAGE-001",
+    "acceptance": "BP-BLUEPRINT-0490-AC-001",
+    "anchor": "JEST-CASE backend/src/security-ops/security-ops.controller.spec.ts::BPB-SECURITY-OPERATIONS-INCIDENTS surface BP-BLUEPRINT-0490-AC-001 Skipping from report to notified on an unverified story is refused"
+   },
+   {
+    "requirement": "BP-PRIVACY-INCIDENT-001",
+    "acceptance": "BP-INCIDENT-MANAGE-AC-001",
+    "anchor": "JEST-CASE backend/src/security-ops/security-ops.controller.spec.ts::BPB-SECURITY-OPERATIONS-INCIDENTS surface BP-INCIDENT-MANAGE-AC-001 Suspected and confirmed states, unknown scope and deadlines stay visible with least-privilege access"
+   }
+  ],
+  "PRODUCT-D5-BPB-SECURITY-OPERATIONS-INCIDENTS": [
+   {
+    "requirement": "BP-BLUEPRINT-0436-001",
+    "acceptance": "BP-BLUEPRINT-0436-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-security-operations-incidents-acceptance.spec.ts::BPB-SECURITY-OPERATIONS-INCIDENTS acceptance BP-BLUEPRINT-0436-AC-001 Effect timed out after provider success is reconciled after a snapshot restore"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0437-001",
+    "acceptance": "BP-BLUEPRINT-0437-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-security-operations-incidents-acceptance.spec.ts::BPB-SECURITY-OPERATIONS-INCIDENTS acceptance BP-BLUEPRINT-0437-AC-001 Forged rooted and not-rooted claims neither grant privilege nor remove recovery"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0437-001",
+    "acceptance": "BP-BLUEPRINT-0437-FRESH008-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-security-operations-incidents-acceptance.spec.ts::BPB-SECURITY-OPERATIONS-INCIDENTS acceptance BP-BLUEPRINT-0437-FRESH008-AC-001 Rooted, not-rooted and debug flags on an ordinary journey do not cause blanket denial"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0437-001",
+    "acceptance": "BP-BLUEPRINT-0437-FRESH008-AC-002",
+    "anchor": "JEST-CASE backend/src/common/graph-security-operations-incidents-acceptance.spec.ts::BPB-SECURITY-OPERATIONS-INCIDENTS acceptance BP-BLUEPRINT-0437-FRESH008-AC-002 Device-status canaries are never emitted or retained"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0438-001",
+    "acceptance": "BP-BLUEPRINT-0438-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-security-operations-incidents-acceptance.spec.ts::BPB-SECURITY-OPERATIONS-INCIDENTS acceptance BP-BLUEPRINT-0438-AC-001 Scanner against an empty target or with a suppressed exit stays failed"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0440-001",
+    "acceptance": "BP-BLUEPRINT-0440-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-security-operations-incidents-acceptance.spec.ts::BPB-SECURITY-OPERATIONS-INCIDENTS acceptance BP-BLUEPRINT-0440-AC-001 Critical threat exception without owner or recovery proof blocks the exact artifact"
+   },
+   {
+    "requirement": "BP-INCIDENT-MANAGE-001",
+    "acceptance": "BP-INCIDENT-MANAGE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-security-operations-incidents-acceptance.spec.ts::BPB-SECURITY-OPERATIONS-INCIDENTS acceptance BP-INCIDENT-MANAGE-AC-001 Clock origin, scope, evidence, deadline, recipients, provider, recovery and exercise fail independently"
+   },
+   {
+    "requirement": "BP-INCIDENT-MANAGE-001",
+    "acceptance": "BP-BLUEPRINT-0439-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-security-operations-incidents-acceptance.spec.ts::BPB-SECURITY-OPERATIONS-INCIDENTS acceptance BP-BLUEPRINT-0439-AC-001 Uncertain harm and missing jurisdiction policy route the decision without inventing a deadline"
+   },
+   {
+    "requirement": "BP-INCIDENT-MANAGE-001",
+    "acceptance": "BP-BLUEPRINT-0490-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-security-operations-incidents-acceptance.spec.ts::BPB-SECURITY-OPERATIONS-INCIDENTS acceptance BP-BLUEPRINT-0490-AC-001 Skipping from report to notified on an unverified story is refused"
+   },
+   {
+    "requirement": "BP-PRIVACY-INCIDENT-001",
+    "acceptance": "BP-INCIDENT-MANAGE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-security-operations-incidents-acceptance.spec.ts::BPB-SECURITY-OPERATIONS-INCIDENTS acceptance BP-INCIDENT-MANAGE-AC-001 Suspected and confirmed states, unknown scope and deadlines stay visible with least-privilege access"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D2-BPB-SECURITY-OPERATIONS-INCIDENTS": [
+   "backend/src/common/graph-security-operations-incidents-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPB-SECURITY-OPERATIONS-INCIDENTS": [
+   "backend/src/common/graph-security-operations-incidents-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-SECURITY-OPERATIONS-INCIDENTS": [
+   "backend/src/security-ops/security-operations-incidents.controller.ts",
+   "backend/src/security-ops/security-operations-incidents.helper.ts",
+   "backend/src/security-ops/dto/security-operations-incidents.dto.ts"
+  ]
+ }
+}

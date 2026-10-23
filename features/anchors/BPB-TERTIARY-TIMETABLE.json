@@ -1,0 +1,417 @@
+{
+ "feature": "BPB-TERTIARY-TIMETABLE",
+ "tasks": {
+  "PRODUCT-D1-BPB-TERTIARY-TIMETABLE": [
+   {
+    "requirement": "BP-BLUEPRINT-0514-001",
+    "acceptance": "BP-BLUEPRINT-0514-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0515-001",
+    "acceptance": "BP-BLUEPRINT-0515-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0516-001",
+    "acceptance": "BP-BLUEPRINT-0516-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-TIMETABLE-DRAFT-001",
+    "acceptance": "BP-TIMETABLE-DRAFT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-TIMETABLE-DRAFT-001",
+    "acceptance": "BP-BLUEPRINT-0173-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-TIMETABLE-DRAFT-001",
+    "acceptance": "BP-BLUEPRINT-0513-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-TIMETABLE-PUBLISH-001",
+    "acceptance": "BP-TIMETABLE-PUBLISH-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-TIMETABLE-PUBLISH-001",
+    "acceptance": "BP-BLUEPRINT-0173-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-TIMETABLE-PUBLISH-001",
+    "acceptance": "BP-BLUEPRINT-0513-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-TIMETABLE-VIEW-001",
+    "acceptance": "BP-TIMETABLE-VIEW-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-TIMETABLE-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0322-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-TIMETABLE-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0513-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-TIMETABLE-WITHDRAW-001",
+    "acceptance": "BP-TIMETABLE-WITHDRAW-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-TIMETABLE-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0173-R04-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-TIMETABLE-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0513-R04-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPB-TERTIARY-TIMETABLE": [
+   {
+    "requirement": "BP-BLUEPRINT-0514-001",
+    "acceptance": "BP-BLUEPRINT-0514-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-timetable-policy-helper.spec.ts::Graph tertiary-timetable policy helper BP-BLUEPRINT-0514-AC-001 projects timetables from exact registrations or cohort policy and returns a version conflict instead of replacing silently"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0515-001",
+    "acceptance": "BP-BLUEPRINT-0515-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-timetable-policy-helper.spec.ts::Graph tertiary-timetable policy helper BP-BLUEPRINT-0515-AC-001 records a reasoned exception or rejects the collision and refuses stale exception publication"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0516-001",
+    "acceptance": "BP-BLUEPRINT-0516-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-timetable-policy-helper.spec.ts::Graph tertiary-timetable policy helper BP-BLUEPRINT-0516-AC-001 reserves room staff and cohort atomically and supersedes with an immutable version"
+   },
+   {
+    "requirement": "BP-TIMETABLE-DRAFT-001",
+    "acceptance": "BP-TIMETABLE-DRAFT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-timetable-policy-helper.spec.ts::Graph tertiary-timetable policy helper BP-TIMETABLE-DRAFT-AC-001 keeps draft collisions and stale bases visible without changing the published projection"
+   },
+   {
+    "requirement": "BP-TIMETABLE-DRAFT-001",
+    "acceptance": "BP-BLUEPRINT-0173-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-timetable-policy-helper.spec.ts::Graph tertiary-timetable policy helper BP-BLUEPRINT-0173-R02-AC-001 exposes draft errors and requires deliberate validated publication for the draft operation"
+   },
+   {
+    "requirement": "BP-TIMETABLE-DRAFT-001",
+    "acceptance": "BP-BLUEPRINT-0513-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-timetable-policy-helper.spec.ts::Graph tertiary-timetable policy helper BP-BLUEPRINT-0513-R01-AC-001 keeps the draft mapping independent when a publication is withdrawn"
+   },
+   {
+    "requirement": "BP-TIMETABLE-PUBLISH-001",
+    "acceptance": "BP-TIMETABLE-PUBLISH-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-timetable-policy-helper.spec.ts::Graph tertiary-timetable policy helper BP-TIMETABLE-PUBLISH-AC-001 exposes exactly one current published version with provenance after races and lost responses"
+   },
+   {
+    "requirement": "BP-TIMETABLE-PUBLISH-001",
+    "acceptance": "BP-BLUEPRINT-0173-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-timetable-policy-helper.spec.ts::Graph tertiary-timetable policy helper BP-BLUEPRINT-0173-R03-AC-001 preserves the published version and requires validated publication on invalid schedules"
+   },
+   {
+    "requirement": "BP-TIMETABLE-PUBLISH-001",
+    "acceptance": "BP-BLUEPRINT-0513-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-timetable-policy-helper.spec.ts::Graph tertiary-timetable policy helper BP-BLUEPRINT-0513-R02-AC-001 keeps publish authority independent of draft view and withdraw"
+   },
+   {
+    "requirement": "BP-TIMETABLE-VIEW-001",
+    "acceptance": "BP-TIMETABLE-VIEW-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-timetable-policy-helper.spec.ts::Graph tertiary-timetable policy helper BP-TIMETABLE-VIEW-AC-001 labels version and freshness for empty stale offline revoked and DST cases and reveals no unauthorized schedule"
+   },
+   {
+    "requirement": "BP-TIMETABLE-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0322-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-timetable-policy-helper.spec.ts::Graph tertiary-timetable policy helper BP-BLUEPRINT-0322-R01-AC-001 shows observation time and locks or purges the cached timetable within its custody boundary"
+   },
+   {
+    "requirement": "BP-TIMETABLE-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0513-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-timetable-policy-helper.spec.ts::Graph tertiary-timetable policy helper BP-BLUEPRINT-0513-R03-AC-001 returns only the currently authorized published or superseding version"
+   },
+   {
+    "requirement": "BP-TIMETABLE-WITHDRAW-001",
+    "acceptance": "BP-TIMETABLE-WITHDRAW-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-timetable-policy-helper.spec.ts::Graph tertiary-timetable policy helper BP-TIMETABLE-WITHDRAW-AC-001 marks cached and offline views stale or unavailable and never presents a draft as current"
+   },
+   {
+    "requirement": "BP-TIMETABLE-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0173-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-timetable-policy-helper.spec.ts::Graph tertiary-timetable policy helper BP-BLUEPRINT-0173-R04-AC-001 prevents withdraw or supersede from bypassing validated publication"
+   },
+   {
+    "requirement": "BP-TIMETABLE-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0513-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-timetable-policy-helper.spec.ts::Graph tertiary-timetable policy helper BP-BLUEPRINT-0513-R04-AC-001 keeps the four operation mappings independent after a withdrawal"
+   }
+  ],
+  "PRODUCT-D3-BPB-TERTIARY-TIMETABLE": [
+   {
+    "requirement": "BP-BLUEPRINT-0514-001",
+    "acceptance": "BP-BLUEPRINT-0514-AC-001",
+    "anchor": "JEST-CASE backend/src/timetable/timetable-student.service.spec.ts::TimetableStudentService BP-BLUEPRINT-0514-AC-001 projects timetables from exact registrations or cohort policy and returns a version conflict instead of replacing silently"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0515-001",
+    "acceptance": "BP-BLUEPRINT-0515-AC-001",
+    "anchor": "JEST-CASE backend/src/timetable/timetable-conflict-guard.spec.ts::timetable conflict guard BP-BLUEPRINT-0515-AC-001 records a reasoned exception or rejects the collision and refuses stale exception publication"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0516-001",
+    "acceptance": "BP-BLUEPRINT-0516-AC-001",
+    "anchor": "JEST-CASE backend/src/timetable/timetable-entry-write-lock.spec.ts::timetable entry write lock BP-BLUEPRINT-0516-AC-001 reserves room staff and cohort atomically and supersedes with an immutable version"
+   },
+   {
+    "requirement": "BP-TIMETABLE-DRAFT-001",
+    "acceptance": "BP-TIMETABLE-DRAFT-AC-001",
+    "anchor": "JEST-CASE backend/src/timetable/timetable.service.spec.ts::TimetableService draft BP-TIMETABLE-DRAFT-AC-001 keeps draft collisions and stale bases visible without changing the published projection"
+   },
+   {
+    "requirement": "BP-TIMETABLE-DRAFT-001",
+    "acceptance": "BP-BLUEPRINT-0173-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/timetable/timetable-entries.service.spec.ts::TimetableEntriesService draft validation BP-BLUEPRINT-0173-R02-AC-001 exposes draft errors and requires deliberate validated publication for the draft operation"
+   },
+   {
+    "requirement": "BP-TIMETABLE-DRAFT-001",
+    "acceptance": "BP-BLUEPRINT-0513-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/timetable/timetable-policy.roles.spec.ts::timetable policy roles draft BP-BLUEPRINT-0513-R01-AC-001 keeps the draft mapping independent when a publication is withdrawn"
+   },
+   {
+    "requirement": "BP-TIMETABLE-PUBLISH-001",
+    "acceptance": "BP-TIMETABLE-PUBLISH-AC-001",
+    "anchor": "JEST-CASE backend/src/timetable/timetable-activation.service.spec.ts::TimetableActivationService BP-TIMETABLE-PUBLISH-AC-001 exposes exactly one current published version with provenance after races and lost responses"
+   },
+   {
+    "requirement": "BP-TIMETABLE-PUBLISH-001",
+    "acceptance": "BP-BLUEPRINT-0173-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/timetable/timetable-activation.service.spec.ts::TimetableActivationService publish validation BP-BLUEPRINT-0173-R03-AC-001 preserves the published version and requires validated publication on invalid schedules"
+   },
+   {
+    "requirement": "BP-TIMETABLE-PUBLISH-001",
+    "acceptance": "BP-BLUEPRINT-0513-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/timetable/timetable-policy.roles.spec.ts::timetable policy roles publish BP-BLUEPRINT-0513-R02-AC-001 keeps publish authority independent of draft view and withdraw"
+   },
+   {
+    "requirement": "BP-TIMETABLE-VIEW-001",
+    "acceptance": "BP-TIMETABLE-VIEW-AC-001",
+    "anchor": "JEST-CASE backend/src/timetable/timetable-student.service.spec.ts::TimetableStudentService view BP-TIMETABLE-VIEW-AC-001 labels version and freshness for empty stale offline revoked and DST cases and reveals no unauthorized schedule"
+   },
+   {
+    "requirement": "BP-TIMETABLE-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0322-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/timetable/timetable-pagination.integration.spec.ts::timetable pagination resync BP-BLUEPRINT-0322-R01-AC-001 shows observation time and locks or purges the cached timetable within its custody boundary"
+   },
+   {
+    "requirement": "BP-TIMETABLE-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0513-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/timetable/timetable-policy.roles.spec.ts::timetable policy roles view BP-BLUEPRINT-0513-R03-AC-001 returns only the currently authorized published or superseding version"
+   },
+   {
+    "requirement": "BP-TIMETABLE-WITHDRAW-001",
+    "acceptance": "BP-TIMETABLE-WITHDRAW-AC-001",
+    "anchor": "JEST-CASE backend/src/timetable/timetable.service.spec.ts::TimetableService withdraw BP-TIMETABLE-WITHDRAW-AC-001 marks cached and offline views stale or unavailable and never presents a draft as current"
+   },
+   {
+    "requirement": "BP-TIMETABLE-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0173-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/timetable/timetable-entries.service.spec.ts::TimetableEntriesService withdraw guard BP-BLUEPRINT-0173-R04-AC-001 prevents withdraw or supersede from bypassing validated publication"
+   },
+   {
+    "requirement": "BP-TIMETABLE-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0513-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/timetable/timetable-policy.roles.spec.ts::timetable policy roles withdraw BP-BLUEPRINT-0513-R04-AC-001 keeps the four operation mappings independent after a withdrawal"
+   }
+  ],
+  "PRODUCT-D4-BPB-TERTIARY-TIMETABLE": [
+   {
+    "requirement": "BP-BLUEPRINT-0514-001",
+    "acceptance": "BP-BLUEPRINT-0514-AC-001",
+    "anchor": "JEST-CASE backend/src/timetable/timetable-student.controller.spec.ts::TimetableStudentController BP-BLUEPRINT-0514-AC-001 projects timetables from exact registrations or cohort policy and returns a version conflict instead of replacing silently"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0515-001",
+    "acceptance": "BP-BLUEPRINT-0515-AC-001",
+    "anchor": "JEST-CASE backend/src/timetable/timetable-entries.controller.spec.ts::TimetableEntriesController collisions BP-BLUEPRINT-0515-AC-001 records a reasoned exception or rejects the collision and refuses stale exception publication"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0516-001",
+    "acceptance": "BP-BLUEPRINT-0516-AC-001",
+    "anchor": "JEST-CASE backend/src/timetable/timetable-entries-crud.controller.spec.ts::TimetableEntriesCrudController reservations BP-BLUEPRINT-0516-AC-001 reserves room staff and cohort atomically and supersedes with an immutable version"
+   },
+   {
+    "requirement": "BP-TIMETABLE-DRAFT-001",
+    "acceptance": "BP-TIMETABLE-DRAFT-AC-001",
+    "anchor": "JEST-CASE backend/src/timetable/timetable.controller.spec.ts::TimetableController draft BP-TIMETABLE-DRAFT-AC-001 keeps draft collisions and stale bases visible without changing the published projection"
+   },
+   {
+    "requirement": "BP-TIMETABLE-DRAFT-001",
+    "acceptance": "BP-BLUEPRINT-0173-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/timetable/timetable-entry-replacement.controller.spec.ts::TimetableEntryReplacementController BP-BLUEPRINT-0173-R02-AC-001 exposes draft errors and requires deliberate validated publication for the draft operation"
+   },
+   {
+    "requirement": "BP-TIMETABLE-DRAFT-001",
+    "acceptance": "BP-BLUEPRINT-0513-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/timetable/timetable-options.controller.spec.ts::TimetableOptionsController BP-BLUEPRINT-0513-R01-AC-001 keeps the draft mapping independent when a publication is withdrawn"
+   },
+   {
+    "requirement": "BP-TIMETABLE-PUBLISH-001",
+    "acceptance": "BP-TIMETABLE-PUBLISH-AC-001",
+    "anchor": "JEST-CASE backend/src/timetable/timetable.controller.spec.ts::TimetableController publish BP-TIMETABLE-PUBLISH-AC-001 exposes exactly one current published version with provenance after races and lost responses"
+   },
+   {
+    "requirement": "BP-TIMETABLE-PUBLISH-001",
+    "acceptance": "BP-BLUEPRINT-0173-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/timetable/timetable.controller.spec.ts::TimetableController publish validation BP-BLUEPRINT-0173-R03-AC-001 preserves the published version and requires validated publication on invalid schedules"
+   },
+   {
+    "requirement": "BP-TIMETABLE-PUBLISH-001",
+    "acceptance": "BP-BLUEPRINT-0513-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/timetable/timetable.controller.spec.ts::TimetableController publish independence BP-BLUEPRINT-0513-R02-AC-001 keeps publish authority independent of draft view and withdraw"
+   },
+   {
+    "requirement": "BP-TIMETABLE-VIEW-001",
+    "acceptance": "BP-TIMETABLE-VIEW-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/features/timetable/timetable_freshness_test.dart::timetable freshness BP-TIMETABLE-VIEW-AC-001 labels version and freshness for empty stale offline revoked and DST cases and reveals no unauthorized schedule"
+   },
+   {
+    "requirement": "BP-TIMETABLE-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0322-R01-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/features/timetable/timetable_cache_custody_test.dart::timetable cache custody BP-BLUEPRINT-0322-R01-AC-001 shows observation time and locks or purges the cached timetable within its custody boundary"
+   },
+   {
+    "requirement": "BP-TIMETABLE-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0513-R03-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/features/timetable/timetable_view_provider_test.dart::timetable view provider BP-BLUEPRINT-0513-R03-AC-001 returns only the currently authorized published or superseding version"
+   },
+   {
+    "requirement": "BP-TIMETABLE-WITHDRAW-001",
+    "acceptance": "BP-TIMETABLE-WITHDRAW-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/features/timetable/timetable_withdrawn_view_test.dart::timetable withdrawn view BP-TIMETABLE-WITHDRAW-AC-001 marks cached and offline views stale or unavailable and never presents a draft as current"
+   },
+   {
+    "requirement": "BP-TIMETABLE-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0173-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/timetable/timetable.controller.spec.ts::TimetableController supersede validation BP-BLUEPRINT-0173-R04-AC-001 prevents withdraw or supersede from bypassing validated publication"
+   },
+   {
+    "requirement": "BP-TIMETABLE-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0513-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/timetable/timetable-student.controller.spec.ts::TimetableStudentController withdraw independence BP-BLUEPRINT-0513-R04-AC-001 keeps the four operation mappings independent after a withdrawal"
+   }
+  ],
+  "PRODUCT-D5-BPB-TERTIARY-TIMETABLE": [
+   {
+    "requirement": "BP-BLUEPRINT-0514-001",
+    "acceptance": "BP-BLUEPRINT-0514-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-timetable-acceptance.spec.ts::Graph tertiary-timetable acceptance BP-BLUEPRINT-0514-AC-001 projects timetables from exact registrations or cohort policy and returns a version conflict instead of replacing silently"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0515-001",
+    "acceptance": "BP-BLUEPRINT-0515-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-timetable-acceptance.spec.ts::Graph tertiary-timetable acceptance BP-BLUEPRINT-0515-AC-001 records a reasoned exception or rejects the collision and refuses stale exception publication"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0516-001",
+    "acceptance": "BP-BLUEPRINT-0516-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-timetable-acceptance.spec.ts::Graph tertiary-timetable acceptance BP-BLUEPRINT-0516-AC-001 reserves room staff and cohort atomically and supersedes with an immutable version"
+   },
+   {
+    "requirement": "BP-TIMETABLE-DRAFT-001",
+    "acceptance": "BP-TIMETABLE-DRAFT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-timetable-acceptance.spec.ts::Graph tertiary-timetable acceptance BP-TIMETABLE-DRAFT-AC-001 keeps draft collisions and stale bases visible without changing the published projection"
+   },
+   {
+    "requirement": "BP-TIMETABLE-DRAFT-001",
+    "acceptance": "BP-BLUEPRINT-0173-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-timetable-acceptance.spec.ts::Graph tertiary-timetable acceptance BP-BLUEPRINT-0173-R02-AC-001 exposes draft errors and requires deliberate validated publication for the draft operation"
+   },
+   {
+    "requirement": "BP-TIMETABLE-DRAFT-001",
+    "acceptance": "BP-BLUEPRINT-0513-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-timetable-acceptance.spec.ts::Graph tertiary-timetable acceptance BP-BLUEPRINT-0513-R01-AC-001 keeps the draft mapping independent when a publication is withdrawn"
+   },
+   {
+    "requirement": "BP-TIMETABLE-PUBLISH-001",
+    "acceptance": "BP-TIMETABLE-PUBLISH-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-timetable-acceptance.spec.ts::Graph tertiary-timetable acceptance BP-TIMETABLE-PUBLISH-AC-001 exposes exactly one current published version with provenance after races and lost responses"
+   },
+   {
+    "requirement": "BP-TIMETABLE-PUBLISH-001",
+    "acceptance": "BP-BLUEPRINT-0173-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-timetable-acceptance.spec.ts::Graph tertiary-timetable acceptance BP-BLUEPRINT-0173-R03-AC-001 preserves the published version and requires validated publication on invalid schedules"
+   },
+   {
+    "requirement": "BP-TIMETABLE-PUBLISH-001",
+    "acceptance": "BP-BLUEPRINT-0513-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-timetable-acceptance.spec.ts::Graph tertiary-timetable acceptance BP-BLUEPRINT-0513-R02-AC-001 keeps publish authority independent of draft view and withdraw"
+   },
+   {
+    "requirement": "BP-TIMETABLE-VIEW-001",
+    "acceptance": "BP-TIMETABLE-VIEW-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-timetable-acceptance.spec.ts::Graph tertiary-timetable acceptance BP-TIMETABLE-VIEW-AC-001 labels version and freshness for empty stale offline revoked and DST cases and reveals no unauthorized schedule"
+   },
+   {
+    "requirement": "BP-TIMETABLE-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0322-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-timetable-acceptance.spec.ts::Graph tertiary-timetable acceptance BP-BLUEPRINT-0322-R01-AC-001 shows observation time and locks or purges the cached timetable within its custody boundary"
+   },
+   {
+    "requirement": "BP-TIMETABLE-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0513-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-timetable-acceptance.spec.ts::Graph tertiary-timetable acceptance BP-BLUEPRINT-0513-R03-AC-001 returns only the currently authorized published or superseding version"
+   },
+   {
+    "requirement": "BP-TIMETABLE-WITHDRAW-001",
+    "acceptance": "BP-TIMETABLE-WITHDRAW-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-timetable-acceptance.spec.ts::Graph tertiary-timetable acceptance BP-TIMETABLE-WITHDRAW-AC-001 marks cached and offline views stale or unavailable and never presents a draft as current"
+   },
+   {
+    "requirement": "BP-TIMETABLE-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0173-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-timetable-acceptance.spec.ts::Graph tertiary-timetable acceptance BP-BLUEPRINT-0173-R04-AC-001 prevents withdraw or supersede from bypassing validated publication"
+   },
+   {
+    "requirement": "BP-TIMETABLE-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0513-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-timetable-acceptance.spec.ts::Graph tertiary-timetable acceptance BP-BLUEPRINT-0513-R04-AC-001 keeps the four operation mappings independent after a withdrawal"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D2-BPB-TERTIARY-TIMETABLE": [
+   "backend/src/common/graph-tertiary-timetable-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPB-TERTIARY-TIMETABLE": [
+   "backend/src/common/graph-tertiary-timetable-acceptance.spec.ts"
+  ],
+  "PRODUCT-D4-BPB-TERTIARY-TIMETABLE": [
+   "apps/flutter/test/features/timetable/timetable_freshness_test.dart",
+   "apps/flutter/test/features/timetable/timetable_cache_custody_test.dart",
+   "apps/flutter/test/features/timetable/timetable_view_provider_test.dart",
+   "apps/flutter/test/features/timetable/timetable_withdrawn_view_test.dart"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-TERTIARY-TIMETABLE": [
+   "backend/src/timetable/tertiary-timetable.controller.ts",
+   "backend/src/timetable/tertiary-timetable.helper.ts",
+   "backend/src/timetable/dto/tertiary-timetable.dto.ts"
+  ],
+  "PRODUCT-D4-BPB-TERTIARY-TIMETABLE": [
+   "apps/flutter/lib/features/timetable/timetable_freshness.dart",
+   "apps/flutter/lib/features/timetable/timetable_cache_custody.dart",
+   "apps/flutter/lib/features/timetable/timetable_view_provider.dart",
+   "apps/flutter/lib/features/timetable/timetable_withdrawn_view.dart"
+  ]
+ }
+}

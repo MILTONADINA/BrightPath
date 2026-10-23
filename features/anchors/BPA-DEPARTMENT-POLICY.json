@@ -1,0 +1,49 @@
+{
+ "feature": "BPA-DEPARTMENT-POLICY",
+ "tasks": {
+  "PRODUCT-D1-BPA-DEPARTMENT-POLICY": [
+   {
+    "requirement": "BP-BLUEPRINT-0160-001",
+    "acceptance": "BP-BLUEPRINT-0160-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPA-DEPARTMENT-POLICY": [
+   {
+    "requirement": "BP-BLUEPRINT-0160-001",
+    "acceptance": "BP-BLUEPRINT-0160-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-department-policy-policy-helper.spec.ts::graph department policy policy helper BP-BLUEPRINT-0160-AC-001: An existing department screen/table or job title cannot enable"
+   }
+  ],
+  "PRODUCT-D3-BPA-DEPARTMENT-POLICY": [
+   {
+    "requirement": "BP-BLUEPRINT-0160-001",
+    "acceptance": "BP-BLUEPRINT-0160-AC-001",
+    "anchor": "JEST-CASE backend/src/departments/departments.service.spec.ts::department policy server primitives BP-BLUEPRINT-0160-AC-001: An existing department screen/table or job title cannot enable"
+   }
+  ],
+  "PRODUCT-D4-BPA-DEPARTMENT-POLICY": [
+   {
+    "requirement": "BP-BLUEPRINT-0160-001",
+    "acceptance": "BP-BLUEPRINT-0160-AC-001",
+    "anchor": "JEST-CASE backend/src/departments/departments.controller.spec.ts::department policy joined journey BP-BLUEPRINT-0160-AC-001: An existing department screen/table or job title cannot enable"
+   }
+  ],
+  "PRODUCT-D5-BPA-DEPARTMENT-POLICY": [
+   {
+    "requirement": "BP-BLUEPRINT-0160-001",
+    "acceptance": "BP-BLUEPRINT-0160-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-department-policy-acceptance.spec.ts::department policy acceptance BP-BLUEPRINT-0160-AC-001: An existing department screen/table or job title cannot enable"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D2-BPA-DEPARTMENT-POLICY": [
+   "backend/src/common/graph-department-policy-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPA-DEPARTMENT-POLICY": [
+   "backend/src/common/graph-department-policy-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {}
+}

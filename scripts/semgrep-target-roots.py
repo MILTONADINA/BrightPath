@@ -24,6 +24,8 @@ Usage:
     python3 scripts/semgrep-target-roots.py --selftest
 """
 
+from __future__ import annotations
+
 from pathlib import Path
 import json
 import re

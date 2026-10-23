@@ -11,6 +11,8 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { TeacherService } from './teacher.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -19,9 +21,13 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { GetParentsByIdsDto } from './dto/get-parents-by-ids.dto';
 import { teacherCallerFromRequest } from './teacher-caller';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Teacher')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('teacher')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TeacherAnalyticsController {
@@ -33,9 +39,9 @@ export class TeacherAnalyticsController {
   @ApiResponse({ status: 200, description: 'Class analytics data' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getAnalyticsClasses(@Request() req: RoleScopedRequest) {
-    const tenantId = req.tenantId ?? '';
+    const tenantId = requireTenantId(req.tenantId);
     return this.teacherService.getAnalyticsClasses(
-      req.user.sub,
+      requireActorId(req.user?.sub),
       tenantId,
       teacherCallerFromRequest(req),
     );
@@ -47,9 +53,9 @@ export class TeacherAnalyticsController {
   @ApiResponse({ status: 200, description: 'Performance analytics data' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getAnalyticsPerformance(@Request() req: RoleScopedRequest) {
-    const tenantId = req.tenantId ?? '';
+    const tenantId = requireTenantId(req.tenantId);
     return this.teacherService.getAnalyticsPerformance(
-      req.user.sub,
+      requireActorId(req.user?.sub),
       tenantId,
       teacherCallerFromRequest(req),
     );
@@ -60,8 +66,9 @@ export class TeacherAnalyticsController {
   @ApiResponse({ status: 200, description: 'Assignment statistics' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getAssignmentStats(@Request() req: RoleScopedRequest) {
-    const tenantId = req.tenantId ?? '';
-    return this.teacherService.getAssignmentStats(req.user.sub, tenantId);
+    const tenantId = requireTenantId(req.tenantId);
+    const actorId = requireActorId(req.user?.sub);
+    return this.teacherService.getAssignmentStats(actorId, tenantId);
   }
 
   @Get('parents')
@@ -70,9 +77,9 @@ export class TeacherAnalyticsController {
   @ApiResponse({ status: 200, description: 'List of parents' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getAllParents(@Request() req: RoleScopedRequest) {
-    const tenantId = req.tenantId ?? '';
+    const tenantId = requireTenantId(req.tenantId);
     return this.teacherService.getAllParents(
-      req.user.sub,
+      requireActorId(req.user?.sub),
       tenantId,
       teacherCallerFromRequest(req),
     );
@@ -88,10 +95,10 @@ export class TeacherAnalyticsController {
     @Request() req: RoleScopedRequest,
     @Body() dto: GetParentsByIdsDto,
   ) {
-    const tenantId = req.tenantId ?? '';
+    const tenantId = requireTenantId(req.tenantId);
     return this.teacherService.getParentsByIds(
       dto.ids,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       tenantId,
       teacherCallerFromRequest(req),
     );
@@ -106,9 +113,9 @@ export class TeacherAnalyticsController {
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getTeacherStudents(@Request() req: RoleScopedRequest) {
-    const tenantId = req.tenantId ?? '';
+    const tenantId = requireTenantId(req.tenantId);
     return this.teacherService.getTeacherStudents(
-      req.user.sub,
+      requireActorId(req.user?.sub),
       tenantId,
       teacherCallerFromRequest(req),
     );
@@ -123,8 +130,9 @@ export class TeacherAnalyticsController {
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getLMSStats(@Request() req: RoleScopedRequest) {
-    const tenantId = req.tenantId ?? '';
-    return this.teacherService.getLMSStats(req.user.sub, tenantId);
+    const tenantId = requireTenantId(req.tenantId);
+    const actorId = requireActorId(req.user?.sub);
+    return this.teacherService.getLMSStats(actorId, tenantId);
   }
 
   @Get('materials')
@@ -133,6 +141,7 @@ export class TeacherAnalyticsController {
   @ApiResponse({ status: 200, description: 'List of teaching materials' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   getTeacherMaterials(@Request() req: RoleScopedRequest) {
-    return this.teacherService.getTeacherMaterials(req.user.sub);
+    const actorId = requireActorId(req.user?.sub);
+    return this.teacherService.getTeacherMaterials(actorId);
   }
 }

@@ -1,0 +1,220 @@
+{
+ "feature": "BPA-NATIVE-OFFLINE-JOURNEYS",
+ "tasks": {
+  "PRODUCT-D1-BPA-NATIVE-OFFLINE-JOURNEYS": [
+   {
+    "requirement": "BP-ERROR-CONTRACT-001",
+    "acceptance": "BP-ERROR-CONTRACT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ERROR-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0314-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ERROR-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0364-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ERROR-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0371-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ERROR-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0388-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ERROR-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0389-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ERROR-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0390-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPA-NATIVE-OFFLINE-JOURNEYS": [
+   {
+    "requirement": "BP-ERROR-CONTRACT-001",
+    "acceptance": "BP-ERROR-CONTRACT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-offline-journeys-policy-helper.spec.ts::policy: BP-ERROR-CONTRACT-AC-001: Generated TypeScript/Dart compatibility and end-to-end tests exercise every registered"
+   },
+   {
+    "requirement": "BP-ERROR-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0314-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-offline-journeys-policy-helper.spec.ts::policy: BP-BLUEPRINT-0314-R02-AC-001: A 409, 401, timeout or exhausted retry budget cannot delete an unresolved intent"
+   },
+   {
+    "requirement": "BP-ERROR-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0364-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-offline-journeys-policy-helper.spec.ts::policy: BP-BLUEPRINT-0364-R01-AC-001: Unauthorized, revoked, disabled, unsupported-version and provider-degraded responses render"
+   },
+   {
+    "requirement": "BP-ERROR-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0371-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-offline-journeys-policy-helper.spec.ts::policy: BP-BLUEPRINT-0371-R01-AC-001: Validation and pre-auth errors retain entered work without revealing account existence"
+   },
+   {
+    "requirement": "BP-ERROR-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0388-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-offline-journeys-policy-helper.spec.ts::policy: BP-BLUEPRINT-0388-AC-001: Trigger an internal exception containing a provider token and private record identifier"
+   },
+   {
+    "requirement": "BP-ERROR-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0389-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-offline-journeys-policy-helper.spec.ts::policy: BP-BLUEPRINT-0389-AC-001: Trigger validation, authentication, forbidden/non-disclosing lookup, conflict"
+   },
+   {
+    "requirement": "BP-ERROR-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0390-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-offline-journeys-policy-helper.spec.ts::policy: BP-BLUEPRINT-0390-AC-001: Make the provider succeed while the response is lost"
+   }
+  ],
+  "PRODUCT-D3-BPA-NATIVE-OFFLINE-JOURNEYS": [
+   {
+    "requirement": "BP-ERROR-CONTRACT-001",
+    "acceptance": "BP-ERROR-CONTRACT-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-generated-contract.integration.spec.ts::primitive: BP-ERROR-CONTRACT-AC-001: Generated TypeScript/Dart compatibility and end-to-end tests exercise every registered"
+   },
+   {
+    "requirement": "BP-ERROR-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0314-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-conflict-read.service.spec.ts::primitive: BP-BLUEPRINT-0314-R02-AC-001: A 409, 401, timeout or exhausted retry budget cannot delete an unresolved intent"
+   },
+   {
+    "requirement": "BP-ERROR-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0364-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-offline-authz.spec.ts::primitive: BP-BLUEPRINT-0364-R01-AC-001: Unauthorized, revoked, disabled, unsupported-version and provider-degraded responses render"
+   },
+   {
+    "requirement": "BP-ERROR-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0371-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/dto/sync-push.dto.spec.ts::primitive: BP-BLUEPRINT-0371-R01-AC-001: Validation and pre-auth errors retain entered work without revealing account existence"
+   },
+   {
+    "requirement": "BP-ERROR-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0388-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-offline.controller.spec.ts::primitive: BP-BLUEPRINT-0388-AC-001: Trigger an internal exception containing a provider token and private record identifier"
+   },
+   {
+    "requirement": "BP-ERROR-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0389-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync.controller.spec.ts::primitive: BP-BLUEPRINT-0389-AC-001: Trigger validation, authentication, forbidden/non-disclosing lookup, conflict"
+   },
+   {
+    "requirement": "BP-ERROR-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0390-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-upsert.service.spec.ts::primitive: BP-BLUEPRINT-0390-AC-001: Make the provider succeed while the response is lost"
+   }
+  ],
+  "PRODUCT-D4-BPA-NATIVE-OFFLINE-JOURNEYS": [
+   {
+    "requirement": "BP-ERROR-CONTRACT-001",
+    "acceptance": "BP-ERROR-CONTRACT-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/core/api/error_envelope_contract_test.dart::journey: BP-ERROR-CONTRACT-AC-001: Generated TypeScript/Dart compatibility and end-to-end tests exercise every registered"
+   },
+   {
+    "requirement": "BP-ERROR-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0314-R02-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/core/offline/sync_attention_state_test.dart::journey: BP-BLUEPRINT-0314-R02-AC-001: A 409, 401, timeout or exhausted retry budget cannot delete an unresolved intent"
+   },
+   {
+    "requirement": "BP-ERROR-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0364-R01-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/core/offline/native_side_states_test.dart::journey: BP-BLUEPRINT-0364-R01-AC-001: Unauthorized, revoked, disabled, unsupported-version and provider-degraded responses render"
+   },
+   {
+    "requirement": "BP-ERROR-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0371-R01-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/core/offline/error_preserves_work_test.dart::journey: BP-BLUEPRINT-0371-R01-AC-001: Validation and pre-auth errors retain entered work without revealing account existence"
+   },
+   {
+    "requirement": "BP-ERROR-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0388-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-record.controller.spec.ts::journey: BP-BLUEPRINT-0388-AC-001: Trigger an internal exception containing a provider token and private record identifier"
+   },
+   {
+    "requirement": "BP-ERROR-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0389-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-record.controller.spec.ts::journey: BP-BLUEPRINT-0389-AC-001: Trigger validation, authentication, forbidden/non-disclosing lookup, conflict"
+   },
+   {
+    "requirement": "BP-ERROR-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0390-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/core/offline/lost_response_identity_test.dart::journey: BP-BLUEPRINT-0390-AC-001: Make the provider succeed while the response is lost"
+   }
+  ],
+  "PRODUCT-D5-BPA-NATIVE-OFFLINE-JOURNEYS": [
+   {
+    "requirement": "BP-ERROR-CONTRACT-001",
+    "acceptance": "BP-ERROR-CONTRACT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-offline-journeys-acceptance.spec.ts::acceptance: BP-ERROR-CONTRACT-AC-001: Generated TypeScript/Dart compatibility and end-to-end tests exercise every registered"
+   },
+   {
+    "requirement": "BP-ERROR-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0314-R02-AC-001",
+    "anchor": "DEVICE-CASE apps/flutter/integration_test/native_offline_attention_test.dart::acceptance: BP-BLUEPRINT-0314-R02-AC-001: A 409, 401, timeout or exhausted retry budget cannot delete an unresolved intent"
+   },
+   {
+    "requirement": "BP-ERROR-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0364-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-offline-journeys-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0364-R01-AC-001: Unauthorized, revoked, disabled, unsupported-version and provider-degraded responses render"
+   },
+   {
+    "requirement": "BP-ERROR-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0371-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-offline-journeys-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0371-R01-AC-001: Validation and pre-auth errors retain entered work without revealing account existence"
+   },
+   {
+    "requirement": "BP-ERROR-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0388-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-offline-journeys-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0388-AC-001: Trigger an internal exception containing a provider token and private record identifier"
+   },
+   {
+    "requirement": "BP-ERROR-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0389-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-offline-journeys-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0389-AC-001: Trigger validation, authentication, forbidden/non-disclosing lookup, conflict"
+   },
+   {
+    "requirement": "BP-ERROR-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0390-AC-001",
+    "anchor": "DEVICE-CASE apps/flutter/integration_test/native_offline_attention_test.dart::acceptance: BP-BLUEPRINT-0390-AC-001: Make the provider succeed while the response is lost"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D4-BPA-NATIVE-OFFLINE-JOURNEYS": [
+   "apps/flutter/test/core/api/error_envelope_contract_test.dart",
+   "apps/flutter/test/core/offline/error_preserves_work_test.dart",
+   "apps/flutter/test/core/offline/lost_response_identity_test.dart",
+   "apps/flutter/test/core/offline/native_side_states_test.dart",
+   "apps/flutter/test/core/offline/sync_attention_state_test.dart"
+  ],
+  "PRODUCT-D5-BPA-NATIVE-OFFLINE-JOURNEYS": [
+   "apps/flutter/integration_test/native_offline_attention_test.dart",
+   "backend/src/common/graph-native-offline-journeys-acceptance.spec.ts"
+  ],
+  "PRODUCT-D2-BPA-NATIVE-OFFLINE-JOURNEYS": [
+   "backend/src/common/graph-native-offline-journeys-policy-helper.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-NATIVE-OFFLINE-JOURNEYS": [
+   "backend/src/sync/native-offline-journeys.controller.ts",
+   "backend/src/sync/native-offline-journeys.helper.ts",
+   "backend/src/sync/dto/native-offline-journeys.dto.ts"
+  ],
+  "PRODUCT-D4-BPA-NATIVE-OFFLINE-JOURNEYS": [
+   "apps/flutter/lib/core/api/error_envelope_contract.dart",
+   "apps/flutter/lib/core/offline/error_preserves_work.dart",
+   "apps/flutter/lib/core/offline/lost_response_identity.dart",
+   "apps/flutter/lib/core/offline/native_side_states.dart",
+   "apps/flutter/lib/core/offline/sync_attention_state.dart"
+  ]
+ }
+}

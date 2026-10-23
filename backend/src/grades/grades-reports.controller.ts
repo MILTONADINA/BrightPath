@@ -13,6 +13,8 @@ import {
   ApiParam,
   ApiQuery,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { GradesService } from './grades.service';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
@@ -25,6 +27,8 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertReportCardStudentAccess } from '../academic/report-cards/report-card-class-authz.helper';
+import { requireTenantId } from '../common/require-tenant-id';
+import { ApiAssessmentReadUnavailable } from '../assessments/assessment-delete-responses.decorator';
 
 /**
  * Grades Reports Controller (split from GradesWorkflowController)
@@ -32,6 +36,8 @@ import { assertReportCardStudentAccess } from '../academic/report-cards/report-c
  */
 @ApiTags('Grades')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('grades')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class GradesReportsController {
@@ -61,12 +67,12 @@ export class GradesReportsController {
     @Query('termId') termId: string,
     @Req() req: AuthenticatedRequest,
   ) {
+    const tenantId = requireTenantId(req.user.tenant_id);
     if (!termId)
       throw new DomainException(
         ErrorCode.VALIDATION_FIELD_REQUIRED,
         'Term ID is required for Report Card',
       );
-    const tenantId = req.user.tenant_id || '';
     await assertReportCardStudentAccess(
       this.prisma,
       tenantId,
@@ -79,6 +85,7 @@ export class GradesReportsController {
   }
 
   @Get('transcript/:studentId')
+  @ApiAssessmentReadUnavailable()
   @Roles(
     UserRole.ADMIN,
     UserRole.PRINCIPAL,
@@ -95,7 +102,7 @@ export class GradesReportsController {
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.gradesService.generateTranscript(studentId, tenantId, {
       userId: req.user.sub,
       roles: req.authorizedRoles ?? req.userRoles ?? [],
@@ -121,7 +128,7 @@ export class GradesReportsController {
     @Query() query: GradeStatisticsQueryDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.gradesService.getGradeStatistics(
       tenantId,
       query.classId ?? '',

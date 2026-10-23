@@ -106,7 +106,8 @@ export class HodAnalyticsService {
         where: {
           tenant_id: d.tenantId,
           department_id: departmentId,
-          assessments: { some: { tenant_id: d.tenantId } },
+          // INV-CONTRACT-031: a relation filter bypasses the assessments proxy.
+          assessments: { some: { tenant_id: d.tenantId, deleted_at: null } },
         },
         select: { id: true, code: true },
         take: CAP,

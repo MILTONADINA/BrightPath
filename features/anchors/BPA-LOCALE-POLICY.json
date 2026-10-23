@@ -1,0 +1,330 @@
+{
+ "feature": "BPA-LOCALE-POLICY",
+ "tasks": {
+  "PRODUCT-D1-BPA-LOCALE-POLICY": [
+   {
+    "requirement": "BP-ACADEMIC-LEVEL-001",
+    "acceptance": "BP-ACADEMIC-LEVEL-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ACADEMIC-LEVEL-001",
+    "acceptance": "BP-BLUEPRINT-0351-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ACADEMIC-SUBJECT-001",
+    "acceptance": "BP-ACADEMIC-SUBJECT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ACADEMIC-SUBJECT-001",
+    "acceptance": "BP-BLUEPRINT-0351-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-RIGHTS-ERASE-001",
+    "acceptance": "BP-RIGHTS-ERASE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-RIGHTS-ERASE-001",
+    "acceptance": "BP-BLUEPRINT-0349-R04-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-RIGHTS-ERASE-001",
+    "acceptance": "BP-BLUEPRINT-0434-R05-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-RIGHTS-ERASE-001",
+    "acceptance": "BP-BLUEPRINT-0489-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-RIGHTS-INTAKE-001",
+    "acceptance": "BP-RIGHTS-INTAKE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-RIGHTS-INTAKE-001",
+    "acceptance": "BP-BLUEPRINT-0349-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-RIGHTS-INTAKE-001",
+    "acceptance": "BP-BLUEPRINT-0434-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-SAFEGUARDING-DOMAIN-BOUNDARY-001",
+    "acceptance": "BP-SAFEGUARDING-DOMAIN-BOUNDARY-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPA-LOCALE-POLICY": [
+   {
+    "requirement": "BP-ACADEMIC-LEVEL-001",
+    "acceptance": "BP-ACADEMIC-LEVEL-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-locale-policy-policy-helper.spec.ts::LocalePolicy policy helper BP-ACADEMIC-LEVEL-AC-001 institution-type mismatch, cross-school reuse"
+   },
+   {
+    "requirement": "BP-ACADEMIC-LEVEL-001",
+    "acceptance": "BP-BLUEPRINT-0351-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-locale-policy-policy-helper.spec.ts::LocalePolicy policy helper BP-BLUEPRINT-0351-R01-AC-001 cbc, kcse, waec and term examples do not configure an unrelated"
+   },
+   {
+    "requirement": "BP-ACADEMIC-SUBJECT-001",
+    "acceptance": "BP-ACADEMIC-SUBJECT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-locale-policy-policy-helper.spec.ts::LocalePolicy policy helper BP-ACADEMIC-SUBJECT-AC-001 duplicate code/name, curriculum-version change"
+   },
+   {
+    "requirement": "BP-ACADEMIC-SUBJECT-001",
+    "acceptance": "BP-BLUEPRINT-0351-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-locale-policy-policy-helper.spec.ts::LocalePolicy policy helper BP-BLUEPRINT-0351-R02-AC-001 cbc, kcse, waec and term examples do not configure an unrelated"
+   },
+   {
+    "requirement": "BP-RIGHTS-ERASE-001",
+    "acceptance": "BP-RIGHTS-ERASE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-locale-policy-policy-helper.spec.ts::LocalePolicy policy helper BP-RIGHTS-ERASE-AC-001 legal hold/retention conflict, immutable correction"
+   },
+   {
+    "requirement": "BP-RIGHTS-ERASE-001",
+    "acceptance": "BP-BLUEPRINT-0349-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-locale-policy-policy-helper.spec.ts::LocalePolicy policy helper BP-BLUEPRINT-0349-R04-AC-001 revoked custody removes relevant access despite an old enrollment"
+   },
+   {
+    "requirement": "BP-RIGHTS-ERASE-001",
+    "acceptance": "BP-BLUEPRINT-0434-R05-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-locale-policy-policy-helper.spec.ts::LocalePolicy policy helper BP-BLUEPRINT-0434-R05-AC-001 submit a rights request as an unrelated guardian"
+   },
+   {
+    "requirement": "BP-RIGHTS-ERASE-001",
+    "acceptance": "BP-BLUEPRINT-0489-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-locale-policy-policy-helper.spec.ts::LocalePolicy policy helper BP-BLUEPRINT-0489-R02-AC-001 correct a payment or published grade and request generic deletion"
+   },
+   {
+    "requirement": "BP-RIGHTS-INTAKE-001",
+    "acceptance": "BP-RIGHTS-INTAKE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-locale-policy-policy-helper.spec.ts::LocalePolicy policy helper BP-RIGHTS-INTAKE-AC-001 duplicate, impostor, guardian/agent authority, cross-tenant subject"
+   },
+   {
+    "requirement": "BP-RIGHTS-INTAKE-001",
+    "acceptance": "BP-BLUEPRINT-0349-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-locale-policy-policy-helper.spec.ts::LocalePolicy policy helper BP-BLUEPRINT-0349-R03-AC-001 revoked custody removes relevant access despite an old enrollment"
+   },
+   {
+    "requirement": "BP-RIGHTS-INTAKE-001",
+    "acceptance": "BP-BLUEPRINT-0434-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-locale-policy-policy-helper.spec.ts::LocalePolicy policy helper BP-BLUEPRINT-0434-R01-AC-001 submit a rights request as an unrelated guardian"
+   },
+   {
+    "requirement": "BP-SAFEGUARDING-DOMAIN-BOUNDARY-001",
+    "acceptance": "BP-SAFEGUARDING-DOMAIN-BOUNDARY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-locale-policy-policy-helper.spec.ts::LocalePolicy policy helper BP-SAFEGUARDING-DOMAIN-BOUNDARY-AC-001 transport/location, counseling and conduct data cannot combine into a"
+   }
+  ],
+  "PRODUCT-D3-BPA-LOCALE-POLICY": [
+   {
+    "requirement": "BP-ACADEMIC-LEVEL-001",
+    "acceptance": "BP-ACADEMIC-LEVEL-AC-001",
+    "anchor": "JEST-CASE backend/src/settings/settings-system.controller.spec.ts::LocalePolicy D3 server primitive BP-ACADEMIC-LEVEL-AC-001 institution-type mismatch, cross-school reuse"
+   },
+   {
+    "requirement": "BP-ACADEMIC-LEVEL-001",
+    "acceptance": "BP-BLUEPRINT-0351-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/settings/settings-system.controller.spec.ts::LocalePolicy D3 server primitive BP-BLUEPRINT-0351-R01-AC-001 cbc, kcse, waec and term examples do not configure an unrelated"
+   },
+   {
+    "requirement": "BP-ACADEMIC-SUBJECT-001",
+    "acceptance": "BP-ACADEMIC-SUBJECT-AC-001",
+    "anchor": "JEST-CASE backend/src/settings/settings.controller.spec.ts::LocalePolicy D3 server primitive BP-ACADEMIC-SUBJECT-AC-001 duplicate code/name, curriculum-version change"
+   },
+   {
+    "requirement": "BP-ACADEMIC-SUBJECT-001",
+    "acceptance": "BP-BLUEPRINT-0351-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/settings/settings.controller.spec.ts::LocalePolicy D3 server primitive BP-BLUEPRINT-0351-R02-AC-001 cbc, kcse, waec and term examples do not configure an unrelated"
+   },
+   {
+    "requirement": "BP-RIGHTS-ERASE-001",
+    "acceptance": "BP-RIGHTS-ERASE-AC-001",
+    "anchor": "JEST-CASE backend/src/settings/settings-data-privacy.controller.spec.ts::LocalePolicy D3 server primitive BP-RIGHTS-ERASE-AC-001 legal hold/retention conflict, immutable correction"
+   },
+   {
+    "requirement": "BP-RIGHTS-ERASE-001",
+    "acceptance": "BP-BLUEPRINT-0349-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/settings/settings-data-privacy.controller.spec.ts::LocalePolicy D3 server primitive BP-BLUEPRINT-0349-R04-AC-001 revoked custody removes relevant access despite an old enrollment"
+   },
+   {
+    "requirement": "BP-RIGHTS-ERASE-001",
+    "acceptance": "BP-BLUEPRINT-0434-R05-AC-001",
+    "anchor": "JEST-CASE backend/src/settings/settings-data-privacy.controller.spec.ts::LocalePolicy D3 server primitive BP-BLUEPRINT-0434-R05-AC-001 submit a rights request as an unrelated guardian"
+   },
+   {
+    "requirement": "BP-RIGHTS-ERASE-001",
+    "acceptance": "BP-BLUEPRINT-0489-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/settings/settings-data-privacy.controller.spec.ts::LocalePolicy D3 server primitive BP-BLUEPRINT-0489-R02-AC-001 correct a payment or published grade and request generic deletion"
+   },
+   {
+    "requirement": "BP-RIGHTS-INTAKE-001",
+    "acceptance": "BP-RIGHTS-INTAKE-AC-001",
+    "anchor": "JEST-CASE backend/src/settings/settings-data-privacy.controller.spec.ts::LocalePolicy D3 server primitive BP-RIGHTS-INTAKE-AC-001 duplicate, impostor, guardian/agent authority, cross-tenant subject"
+   },
+   {
+    "requirement": "BP-RIGHTS-INTAKE-001",
+    "acceptance": "BP-BLUEPRINT-0349-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/settings/settings-data-privacy.controller.spec.ts::LocalePolicy D3 server primitive BP-BLUEPRINT-0349-R03-AC-001 revoked custody removes relevant access despite an old enrollment"
+   },
+   {
+    "requirement": "BP-RIGHTS-INTAKE-001",
+    "acceptance": "BP-BLUEPRINT-0434-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/settings/settings-data-privacy.controller.spec.ts::LocalePolicy D3 server primitive BP-BLUEPRINT-0434-R01-AC-001 submit a rights request as an unrelated guardian"
+   },
+   {
+    "requirement": "BP-SAFEGUARDING-DOMAIN-BOUNDARY-001",
+    "acceptance": "BP-SAFEGUARDING-DOMAIN-BOUNDARY-AC-001",
+    "anchor": "JEST-CASE backend/src/settings/dto/settings-audit-logs-query.dto.spec.ts::LocalePolicy D3 server primitive BP-SAFEGUARDING-DOMAIN-BOUNDARY-AC-001 transport/location, counseling and conduct data cannot combine into a"
+   }
+  ],
+  "PRODUCT-D4-BPA-LOCALE-POLICY": [
+   {
+    "requirement": "BP-ACADEMIC-LEVEL-001",
+    "acceptance": "BP-ACADEMIC-LEVEL-AC-001",
+    "anchor": "JEST-CASE backend/src/settings/settings-system.service.spec.ts::LocalePolicy D4 joined journey BP-ACADEMIC-LEVEL-AC-001 institution-type mismatch, cross-school reuse"
+   },
+   {
+    "requirement": "BP-ACADEMIC-LEVEL-001",
+    "acceptance": "BP-BLUEPRINT-0351-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/settings/settings-system.service.spec.ts::LocalePolicy D4 joined journey BP-BLUEPRINT-0351-R01-AC-001 cbc, kcse, waec and term examples do not configure an unrelated"
+   },
+   {
+    "requirement": "BP-ACADEMIC-SUBJECT-001",
+    "acceptance": "BP-ACADEMIC-SUBJECT-AC-001",
+    "anchor": "JEST-CASE backend/src/settings/settings.service.spec.ts::LocalePolicy D4 joined journey BP-ACADEMIC-SUBJECT-AC-001 duplicate code/name, curriculum-version change"
+   },
+   {
+    "requirement": "BP-ACADEMIC-SUBJECT-001",
+    "acceptance": "BP-BLUEPRINT-0351-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/settings/settings.service.spec.ts::LocalePolicy D4 joined journey BP-BLUEPRINT-0351-R02-AC-001 cbc, kcse, waec and term examples do not configure an unrelated"
+   },
+   {
+    "requirement": "BP-RIGHTS-ERASE-001",
+    "acceptance": "BP-RIGHTS-ERASE-AC-001",
+    "anchor": "JEST-CASE backend/src/settings/settings-data-privacy.service.spec.ts::LocalePolicy D4 joined journey BP-RIGHTS-ERASE-AC-001 legal hold/retention conflict, immutable correction"
+   },
+   {
+    "requirement": "BP-RIGHTS-ERASE-001",
+    "acceptance": "BP-BLUEPRINT-0349-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/settings/settings-data-privacy.service.spec.ts::LocalePolicy D4 joined journey BP-BLUEPRINT-0349-R04-AC-001 revoked custody removes relevant access despite an old enrollment"
+   },
+   {
+    "requirement": "BP-RIGHTS-ERASE-001",
+    "acceptance": "BP-BLUEPRINT-0434-R05-AC-001",
+    "anchor": "JEST-CASE backend/src/settings/settings-data-privacy.service.spec.ts::LocalePolicy D4 joined journey BP-BLUEPRINT-0434-R05-AC-001 submit a rights request as an unrelated guardian"
+   },
+   {
+    "requirement": "BP-RIGHTS-ERASE-001",
+    "acceptance": "BP-BLUEPRINT-0489-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/settings/settings-data-privacy.service.spec.ts::LocalePolicy D4 joined journey BP-BLUEPRINT-0489-R02-AC-001 correct a payment or published grade and request generic deletion"
+   },
+   {
+    "requirement": "BP-RIGHTS-INTAKE-001",
+    "acceptance": "BP-RIGHTS-INTAKE-AC-001",
+    "anchor": "JEST-CASE backend/src/settings/settings-data-privacy.service.spec.ts::LocalePolicy D4 joined journey BP-RIGHTS-INTAKE-AC-001 duplicate, impostor, guardian/agent authority, cross-tenant subject"
+   },
+   {
+    "requirement": "BP-RIGHTS-INTAKE-001",
+    "acceptance": "BP-BLUEPRINT-0349-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/settings/settings-data-privacy.service.spec.ts::LocalePolicy D4 joined journey BP-BLUEPRINT-0349-R03-AC-001 revoked custody removes relevant access despite an old enrollment"
+   },
+   {
+    "requirement": "BP-RIGHTS-INTAKE-001",
+    "acceptance": "BP-BLUEPRINT-0434-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/settings/settings-data-privacy.service.spec.ts::LocalePolicy D4 joined journey BP-BLUEPRINT-0434-R01-AC-001 submit a rights request as an unrelated guardian"
+   },
+   {
+    "requirement": "BP-SAFEGUARDING-DOMAIN-BOUNDARY-001",
+    "acceptance": "BP-SAFEGUARDING-DOMAIN-BOUNDARY-AC-001",
+    "anchor": "JEST-CASE backend/src/settings/audit-logs-read.helper.spec.ts::LocalePolicy D4 joined journey BP-SAFEGUARDING-DOMAIN-BOUNDARY-AC-001 transport/location, counseling and conduct data cannot combine into a"
+   }
+  ],
+  "PRODUCT-D5-BPA-LOCALE-POLICY": [
+   {
+    "requirement": "BP-ACADEMIC-LEVEL-001",
+    "acceptance": "BP-ACADEMIC-LEVEL-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-locale-policy-acceptance.spec.ts::LocalePolicy acceptance BP-ACADEMIC-LEVEL-AC-001 institution-type mismatch, cross-school reuse"
+   },
+   {
+    "requirement": "BP-ACADEMIC-LEVEL-001",
+    "acceptance": "BP-BLUEPRINT-0351-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-locale-policy-acceptance.spec.ts::LocalePolicy acceptance BP-BLUEPRINT-0351-R01-AC-001 cbc, kcse, waec and term examples do not configure an unrelated"
+   },
+   {
+    "requirement": "BP-ACADEMIC-SUBJECT-001",
+    "acceptance": "BP-ACADEMIC-SUBJECT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-locale-policy-acceptance.spec.ts::LocalePolicy acceptance BP-ACADEMIC-SUBJECT-AC-001 duplicate code/name, curriculum-version change"
+   },
+   {
+    "requirement": "BP-ACADEMIC-SUBJECT-001",
+    "acceptance": "BP-BLUEPRINT-0351-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-locale-policy-acceptance.spec.ts::LocalePolicy acceptance BP-BLUEPRINT-0351-R02-AC-001 cbc, kcse, waec and term examples do not configure an unrelated"
+   },
+   {
+    "requirement": "BP-RIGHTS-ERASE-001",
+    "acceptance": "BP-RIGHTS-ERASE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-locale-policy-acceptance.spec.ts::LocalePolicy acceptance BP-RIGHTS-ERASE-AC-001 legal hold/retention conflict, immutable correction"
+   },
+   {
+    "requirement": "BP-RIGHTS-ERASE-001",
+    "acceptance": "BP-BLUEPRINT-0349-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-locale-policy-acceptance.spec.ts::LocalePolicy acceptance BP-BLUEPRINT-0349-R04-AC-001 revoked custody removes relevant access despite an old enrollment"
+   },
+   {
+    "requirement": "BP-RIGHTS-ERASE-001",
+    "acceptance": "BP-BLUEPRINT-0434-R05-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-locale-policy-acceptance.spec.ts::LocalePolicy acceptance BP-BLUEPRINT-0434-R05-AC-001 submit a rights request as an unrelated guardian"
+   },
+   {
+    "requirement": "BP-RIGHTS-ERASE-001",
+    "acceptance": "BP-BLUEPRINT-0489-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-locale-policy-acceptance.spec.ts::LocalePolicy acceptance BP-BLUEPRINT-0489-R02-AC-001 correct a payment or published grade and request generic deletion"
+   },
+   {
+    "requirement": "BP-RIGHTS-INTAKE-001",
+    "acceptance": "BP-RIGHTS-INTAKE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-locale-policy-acceptance.spec.ts::LocalePolicy acceptance BP-RIGHTS-INTAKE-AC-001 duplicate, impostor, guardian/agent authority, cross-tenant subject"
+   },
+   {
+    "requirement": "BP-RIGHTS-INTAKE-001",
+    "acceptance": "BP-BLUEPRINT-0349-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-locale-policy-acceptance.spec.ts::LocalePolicy acceptance BP-BLUEPRINT-0349-R03-AC-001 revoked custody removes relevant access despite an old enrollment"
+   },
+   {
+    "requirement": "BP-RIGHTS-INTAKE-001",
+    "acceptance": "BP-BLUEPRINT-0434-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-locale-policy-acceptance.spec.ts::LocalePolicy acceptance BP-BLUEPRINT-0434-R01-AC-001 submit a rights request as an unrelated guardian"
+   },
+   {
+    "requirement": "BP-SAFEGUARDING-DOMAIN-BOUNDARY-001",
+    "acceptance": "BP-SAFEGUARDING-DOMAIN-BOUNDARY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-locale-policy-acceptance.spec.ts::LocalePolicy acceptance BP-SAFEGUARDING-DOMAIN-BOUNDARY-AC-001 transport/location, counseling and conduct data cannot combine into a"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D2-BPA-LOCALE-POLICY": [
+   "backend/src/common/graph-locale-policy-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPA-LOCALE-POLICY": [
+   "backend/src/common/graph-locale-policy-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-LOCALE-POLICY": [
+   "backend/src/settings/locale-policy.controller.ts",
+   "backend/src/settings/locale-policy.helper.ts",
+   "backend/src/settings/dto/locale-policy.dto.ts"
+  ]
+ }
+}

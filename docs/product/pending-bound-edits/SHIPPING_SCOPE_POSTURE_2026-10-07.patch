@@ -1,0 +1,42 @@
+diff --git a/docs/product/SHIPPING_SCOPE_DECISION.md b/docs/product/SHIPPING_SCOPE_DECISION.md
+index 0b233301c..c917c80d7 100644
+--- a/docs/product/SHIPPING_SCOPE_DECISION.md
++++ b/docs/product/SHIPPING_SCOPE_DECISION.md
+@@ -17,6 +17,26 @@ choose one pilot country/institution before engineering may proceed. It does
+ not authorize production access, deployment, destructive changes or fabricated
+ legal, institution-policy, provider, translation or runtime evidence.
+ 
++## Recorded owner direction — 2026-10-07 (controlled first-school release)
++
++Under the owner's 2026-10-07 delegation, decisions D3 and D6 permit one
++controlled, portal-only release for one named first school before order 7
++below, under its own release profile and evidence. Its semantic gate is an
++independently reviewed, owner-approved disposition of the rows its profile
++enables. Global Blueprint semantic admission still gates code convergence,
++general availability and every broader release. The full record, the exact
++claim set and the open ladder question are kept in
++[`DELIVERY_PLAN.md`](DELIVERY_PLAN.md#recorded-owner-direction-d3-and-d6).
++Like the entry above, it records a conversation decision, not a cryptographic
++approval receipt, and the owner may override it at any time.
++
++This is a staged rollout, not a scope reduction; the rule below that
++"controlled test cohorts and staged technical rollout do not reduce shipping
++scope" still holds. The draft
++[`release-profiles/FIRST_SCHOOL_PORTAL_V1.md`](release-profiles/FIRST_SCHOOL_PORTAL_V1.md)
++stays unapproved until the owner approves it after the independent subset
++review.
++
+ ## Full scope, ordered execution
+ 
+ Engineering tranches are dependency order, not separate definitions of done.
+@@ -35,6 +55,10 @@ workflow behind it or remove that workflow from the audit.
+ | 7 | Settle the source and verification contract; centrally verify, establish the zero anchor and run two qualifying unchanged repeats | Complete independent reconciliation/review, exact-tree battery and durable anchor/repeat receipts; no contract changes within the repeats |
+ | 8 | Prepare and perform authorized release/production aftercare | Exact artifacts, configuration, migration/restore rehearsals, operational ownership and real production observations; owner actions remain explicit |
+ 
++Under the 2026-10-07 direction above, order 8 may begin for the controlled
++first-school cohort, under its own approved profile, before order 7 completes.
++Order 7 still precedes general availability and every broader release.
++
+ Country and institution variation must be designed and researched from tranche
+ 2 onward, not bolted on after a single-country implementation. Later matrix
+ validation confirms that early design; it does not excuse missing variants.

@@ -359,6 +359,7 @@ serve(async (req: Request) => {
           .eq("tenant_id", tenantId)
           .is("deleted_at", null)
           .eq("assessments.term_id", termId)
+          .is("assessments.deleted_at", null)
           .lte("created_at", createdAtCutoff);
         if (afterId !== null) query = query.gt("id", afterId);
         return query.order("id", { ascending: true }).limit(pageSize);

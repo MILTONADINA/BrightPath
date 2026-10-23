@@ -410,6 +410,12 @@
     "INV-CONTRACT-028": [
       "c7"
     ],
+    "INV-CONTRACT-033": [
+      "c7"
+    ],
+    "INV-CONTRACT-031": [
+      "c7"
+    ],
     "INV-MONEY-001": [
       "c1"
     ],
@@ -591,6 +597,9 @@
       "c2"
     ],
     "INV-TENANCY-009": [
+      "c2"
+    ],
+    "INV-TENANCY-012": [
       "c2"
     ],
     "INV-TIME-001": [

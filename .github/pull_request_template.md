@@ -84,7 +84,7 @@ entry carrying the complete requirement-to-recovery traceability chain. An
 untouched authenticated Dependabot PR uses its
 narrow machine-validator route and does not add the human manifest.
 Pinned-actor `dev` → `main` and `main` → `dev` protected-branch transitions
-likewise use their exact-SHA machine route; their source work/hotfix PRs retain
+likewise use their exact-SHA machine route; their source feature PRs retain
 the change-level lifecycle evidence.
 
 For an approved `N/A`, use the exact canonical approver object and unedited,

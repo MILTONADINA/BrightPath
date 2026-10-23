@@ -38,11 +38,11 @@ describe('SentryContextInterceptor', () => {
     });
   });
 
-  it('passes empty tenant when user has no tenant_id', (done) => {
+  it('passes an undefined tenant when user has no tenant_id', (done) => {
     const ctx = makeContext({ sub: 'user-2' });
 
     interceptor.intercept(ctx, next as any).subscribe(() => {
-      expect(sentryService.setUser).toHaveBeenCalledWith('user-2', '');
+      expect(sentryService.setUser).toHaveBeenCalledWith('user-2', undefined);
       done();
     });
   });

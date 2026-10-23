@@ -2748,15 +2748,20 @@ class GeWorkspaceCaptureTests(RetiredCanonicalProtocolFixture, unittest.TestCase
             root = Path(temporary).resolve()
             git_repo(root)
             baseline = bridge.workspace.snapshot(root)
-            self.assertIn(".agents/skills/x", baseline["dirty_paths"])
+            self.assertIn(".agents/skills/x", baseline["dirty_paths"])  # Snapshots mark every symlink dirty.
             bridge._refuse_uncapturable_paths(baseline, self.config(".agents/**"))
             bridge._refuse_uncapturable_paths(baseline, self.config(".agents/skills/x"))
-            for patterns in ((), (".agents/*",), ("**/skills/**",)):
+            for patterns in ((), (".agents/*",), ("**/skills/**",)):  # Unexcluded or merely glob-matched.
                 with self.subTest(patterns=patterns), self.assertRaisesRegex(graph.GraphError, r"\.agents/skills/x"):
                     bridge._refuse_uncapturable_paths(baseline, self.config(*patterns))
             (root / ".agents/skills/x").unlink()
-            (root / ".agents/skills/x").symlink_to("../../README.md")
+            (root / ".agents/skills/x").symlink_to("../../README.md")  # Retargeted: GE reproduces HEAD's link.
             with self.assertRaisesRegex(graph.GraphError, r"\.agents/skills/x"):
+                bridge._refuse_uncapturable_paths(bridge.workspace.snapshot(root), self.config(".agents/**"))
+            (root / ".agents/skills/x").unlink()
+            (root / ".agents/skills/x").symlink_to("../../real")
+            (root / ".agents/skills/y").symlink_to("../../real")  # Untracked: absent from GE's worktree.
+            with self.assertRaisesRegex(graph.GraphError, r"\.agents/skills/y"):
                 bridge._refuse_uncapturable_paths(bridge.workspace.snapshot(root), self.config(".agents/**"))
 
     def run_worktree(self, temporary, setting, links=()):
@@ -2791,8 +2796,10 @@ class GeWorkspaceCaptureTests(RetiredCanonicalProtocolFixture, unittest.TestCase
 
     def test_materialized_link_equivalence_is_exact(self):
         with tempfile.TemporaryDirectory() as temporary:
-            root, workspace_root = self.run_worktree(temporary, "false", links=((".agents/skills/u", "../../réal"),))
-            link = workspace_root / ".agents/skills/x"
+            root, workspace_root = self.run_worktree(
+                temporary, "false", links=((".agents/skills/u", "../../réal"),))
+            link, unicode_link = workspace_root / ".agents/skills/x", workspace_root / ".agents/skills/u"
+            self.assertEqual(unicode_link.read_bytes(), "../../réal".encode("utf-8"))
             self.assertEqual(self.changes(root, workspace_root, ["README.md"]), [])
             self.assertEqual(self.changes(root, workspace_root, [".agents/skills/x"]), [".agents/skills/x"])
             link.chmod(0o755)
@@ -2805,8 +2812,14 @@ class GeWorkspaceCaptureTests(RetiredCanonicalProtocolFixture, unittest.TestCase
             link.unlink()
             self.assertEqual(self.changes(root, workspace_root, ["README.md"]), [".agents/skills/x"])
             link.write_bytes(b"../../real")
-            (workspace_root / "real/x.md").write_text("edited\n")
+            (workspace_root / "real/x.md").write_text("edited\n")  # Ordinary files never get the link rule.
             self.assertEqual(self.changes(root, workspace_root, ["README.md"]), ["real/x.md"])
+        with tempfile.TemporaryDirectory() as temporary:  # A real link setting admits only real links.
+            root, workspace_root = self.run_worktree(temporary, None)
+            link = workspace_root / ".agents/skills/x"
+            link.unlink()
+            link.write_bytes(b"../../real")
+            self.assertEqual(self.changes(root, workspace_root, ["README.md"]), [".agents/skills/x"])
 
     def test_this_repository_needs_its_agent_symlinks_excluded(self):
         tracked = {}

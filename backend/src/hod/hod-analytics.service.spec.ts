@@ -163,6 +163,15 @@ describe('HodAnalyticsService', () => {
     ]);
   });
 
+  it('INV-CONTRACT-031 qualifies subjects only by live assessments', async () => {
+    prisma.subjects.findMany.mockResolvedValueOnce([]);
+    await service.coverage(U, DEPT, ADMIN, ADMIN_ROWS);
+    const args = prisma.subjects.findMany.mock.calls.at(-1)[0];
+    expect(args.where.assessments).toEqual({
+      some: { tenant_id: expect.any(String), deleted_at: null },
+    });
+  });
+
   it('INV-TRUTH-004 qualifies planned subjects before the coverage cap', async () => {
     prisma.subjects.findMany.mockImplementationOnce(async (args) =>
       args.where.assessments?.some

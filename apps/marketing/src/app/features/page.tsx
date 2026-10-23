@@ -3,49 +3,39 @@ import { Box, Typography, Container, Grid, Card, CardContent } from '@mui/materi
 
 export const metadata: Metadata = {
   title: 'Features — BrightPath',
-  description: 'Explore BrightPath features for attendance, grade management, fee collection, messaging, and school administration.',
+  description: 'What BrightPath’s first release is designed to do in the web portal — attendance, grades, fees and school setup — and what is planned but not yet available.',
 };
 import SchoolIcon from '@mui/icons-material/School';
-import GroupsIcon from '@mui/icons-material/Groups';
 import PaymentsIcon from '@mui/icons-material/Payments';
 import SettingsIcon from '@mui/icons-material/Settings';
-import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import ScheduleIcon from '@mui/icons-material/Schedule';
 import WifiOffIcon from '@mui/icons-material/WifiOff';
 import PhoneAndroidIcon from '@mui/icons-material/PhoneAndroid';
 import SecurityIcon from '@mui/icons-material/Security';
+import LanguageIcon from '@mui/icons-material/Language';
 
+// Public claims follow the draft release profile
+// (docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md) under INV-TRUTH-028:
+// no provider, curriculum, country or availability claim beyond that profile.
 const categories = [
   {
-    title: 'Academic Management',
+    title: 'Academic Records',
     icon: SchoolIcon,
     color: '#0A0A0A',
     features: [
-      { name: 'Attendance Tracking', desc: 'Record and review attendance in the connected web portal. Offline mobile attendance is coming soon.', for: 'Teachers' },
-      { name: 'Grade Management', desc: 'Enter grades, calculate averages, generate report cards automatically.', for: 'Teachers, Admins' },
-      { name: 'Timetable Builder', desc: 'Create and manage class schedules. Students and teachers see their daily timetable.', for: 'Admins, Teachers' },
-      { name: 'Exam Management', desc: 'Schedule exams, assign rooms, publish results. Supports KCSE, BECE, WASSCE formats.', for: 'Exam Officers' },
-      { name: 'Student Profiles', desc: 'Complete student records: enrollment history, grades, attendance, health, discipline.', for: 'Admins, Teachers' },
+      { name: 'Attendance Registers', desc: 'Teachers take each register in the web portal. Every learner starts unmarked and is marked deliberately, and corrections keep the original record.', for: 'Teachers' },
+      { name: 'Assessments and Grades', desc: 'Define assessments, enter grades and send them through the school’s review and approval steps before publication.', for: 'Teachers, Administrators' },
+      { name: 'Attendance and Grade Views', desc: 'Views that state their period, cohort and what each figure includes.', for: 'Administrators' },
     ],
   },
   {
-    title: 'Communication',
-    icon: GroupsIcon,
-    color: '#0A0A0A',
-    features: [
-      { name: 'Teacher-Parent Messaging', desc: 'Direct messaging between teachers and parents. Push notifications on mobile.', for: 'Teachers, Parents' },
-      { name: 'Announcements', desc: 'Broadcast announcements to entire school, specific classes, or individual parents.', for: 'Admins' },
-      { name: 'SMS Integration', desc: 'Send SMS notifications for fees, attendance, and emergencies via Africa\'s Talking.', for: 'Admins' },
-    ],
-  },
-  {
-    title: 'Finance & Payments',
+    title: 'Fees',
     icon: PaymentsIcon,
     color: '#0A0A0A',
     features: [
-      { name: 'Fee Management', desc: 'Set fee structures, track payments, send reminders. Supports installment plans.', for: 'Finance Officers' },
-      { name: 'M-Pesa Integration', desc: 'Parents pay school fees directly via M-Pesa. Automatic reconciliation.', for: 'Parents, Finance' },
-      { name: 'MTN Mobile Money', desc: 'Accept fees via MTN MoMo across West and Central Africa.', for: 'Parents, Finance' },
-      { name: 'Financial Reports', desc: 'Revenue dashboards, payment reconciliation, outstanding balances, export to Excel.', for: 'School Owners' },
+      { name: 'Fee Items and Invoices', desc: 'Set fee items in the school’s currency and issue invoices to learners.', for: 'Finance Staff' },
+      { name: 'Manual Payment Records', desc: 'Record cash and bank payments with their receipt or reference, allocate them to invoices, and correct mistakes without erasing history.', for: 'Finance Staff' },
+      { name: 'Statements', desc: 'Per-learner statements of invoices and recorded payments.', for: 'Finance Staff' },
     ],
   },
   {
@@ -53,19 +43,29 @@ const categories = [
     icon: SettingsIcon,
     color: '#0A0A0A',
     features: [
-      { name: 'Multi-School Networks', desc: 'Manage multiple schools from one dashboard. Compare performance across branches.', for: 'School Owners' },
-      { name: 'Staff Management', desc: 'HR records, leave tracking, performance reviews, payroll preparation.', for: 'HR Managers' },
-      { name: 'Role-Based Access', desc: 'Permission-aware roles limit each user to the workflows they need.', for: 'All Users' },
-      { name: 'Data Export & Reports', desc: 'Export any data to PDF, Excel, or CSV. Custom report builder for Enterprise.', for: 'Admins' },
+      { name: 'School Setup', desc: 'Academic years, terms, levels, classes, subjects and staff assignments.', for: 'Administrators' },
+      { name: 'Staff Accounts and Roles', desc: 'Invite staff and give each person only the access their role needs.', for: 'Administrators' },
+    ],
+  },
+  {
+    title: 'Planned — Not Yet Available',
+    icon: ScheduleIcon,
+    color: '#6B7280',
+    features: [
+      { name: 'Online Payments', desc: 'Card and mobile-money payments are planned. Fees are recorded manually in the first release.', for: 'Parents, Finance Staff' },
+      { name: 'Parent and Student Access', desc: 'Portal access for parents, guardians and students is planned.', for: 'Parents, Students' },
+      { name: 'Timetables and Examinations', desc: 'Timetable building and examination management are planned.', for: 'Administrators, Teachers' },
+      { name: 'Multi-School Networks', desc: 'Managing several schools from one account is planned.', for: 'School Owners' },
+      { name: 'Exports and Staff HR', desc: 'Data exports, report-card downloads and staff HR records are planned.', for: 'Administrators' },
     ],
   },
 ];
 
 const platformFeatures = [
-  { icon: WifiOffIcon, title: 'Offline Mobile — Coming Soon', desc: 'Offline daily workflows and reconnection sync are planned for the native mobile apps.' },
-  { icon: PhoneAndroidIcon, title: 'Native Mobile Apps — Coming Soon', desc: 'Native Android and iOS releases are in development and are not yet available in app stores.' },
-  { icon: SecurityIcon, title: 'Scoped Access', desc: 'Tenant isolation and role-based access controls protect institution boundaries.' },
-  { icon: CheckCircleIcon, title: 'Built for African Education', desc: 'Designed around local payment methods, unreliable connectivity, and varied institution types.' },
+  { icon: WifiOffIcon, title: 'Offline Mobile — Planned', desc: 'Offline daily workflows and reconnection sync are planned for the native mobile apps. The first release needs an internet connection.' },
+  { icon: PhoneAndroidIcon, title: 'Native Mobile Apps — Planned', desc: 'Native Android and iOS apps are in development and are not available in app stores.' },
+  { icon: SecurityIcon, title: 'Scoped Access', desc: 'Designed so that each user reaches only their own school’s records, as their role allows.' },
+  { icon: LanguageIcon, title: 'Built to Grow', desc: 'BrightPath aims to grow across Africa, its institution types and languages. This is a reach goal, not a current availability claim: each release states exactly what it supports.' },
 ];
 
 export default function FeaturesPage() {
@@ -75,10 +75,11 @@ export default function FeaturesPage() {
       <Box sx={{ bgcolor: '#FFFFFF', py: { xs: 8, md: 10 }, textAlign: 'center' }}>
         <Container maxWidth="md">
           <Typography variant="h1" sx={{ fontWeight: 800, mb: 2, letterSpacing: '-0.03em', color: '#0A0A0A', fontSize: { xs: '2.2rem', sm: '2.8rem', md: '3rem' } }}>
-            Features Built for African Schools
+            What the First Release Is Designed to Do
           </Typography>
           <Typography variant="body1" sx={{ color: '#6B7280', fontSize: { xs: '1rem', md: '1.15rem' } }}>
-            From attendance to fee collection, everything your school needs in one platform.
+            BrightPath is preparing for early access. Everything below runs in the
+            web portal unless it is marked planned.
           </Typography>
         </Container>
       </Box>

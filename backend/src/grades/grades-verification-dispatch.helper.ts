@@ -10,6 +10,7 @@ import {
   assessmentRouteCaller,
   authorizedAssessmentRoles,
 } from './grades-assessment-route-caller.helper';
+import { requireTenantId } from '../common/require-tenant-id';
 
 /**
  * Request→service argument shaping for the grade-verification routes.
@@ -17,11 +18,10 @@ import {
  * controller line budget. The route decorators, paths, @Roles lists and DTOs
  * deliberately stay on the controller — those ARE its contract.
  *
- * The `req.user.tenant_id || ''` fallback travels with each call verbatim: the
+ * Each call checks the tenant with requireTenantId (403 when absent): the
  * backend's Prisma client connects as service_role and BYPASSES RLS, so the
- * tenant id forwarded from here is the only isolation downstream. Collapsing a
- * missing tenant to '' keeps it a value that matches no tenant; passing
- * `undefined` instead would let Prisma drop the `tenant_id` filter entirely.
+ * tenant id forwarded from here is the only isolation downstream. A missing
+ * tenant is refused here and never forwarded as '' or undefined.
  */
 
 /** POST assessments/:id/verify-hod */
@@ -36,7 +36,7 @@ export function dispatchVerifyAsHOD(
     body.approved,
     body.notes || '',
     req.user.sub,
-    req.user.tenant_id || '',
+    requireTenantId(req.user.tenant_id),
     authorizedAssessmentRoles(req),
   );
 }
@@ -53,7 +53,7 @@ export function dispatchVerifyAsExamOfficer(
     body.approved,
     body.notes || '',
     req.user.sub,
-    req.user.tenant_id || '',
+    requireTenantId(req.user.tenant_id),
     authorizedAssessmentRoles(req),
   );
 }
@@ -66,7 +66,7 @@ export function dispatchReleaseGrades(
 ) {
   return gradesService.releaseGrades(
     id,
-    req.user.tenant_id || '',
+    requireTenantId(req.user.tenant_id),
     req.user.sub,
     authorizedAssessmentRoles(req),
   );
@@ -82,7 +82,7 @@ export function dispatchRejectAssessment(
   return gradesService.rejectAssessment(
     id,
     body.reason,
-    req.user.tenant_id || '',
+    requireTenantId(req.user.tenant_id),
     req.user.sub,
     authorizedAssessmentRoles(req),
   );
@@ -98,7 +98,7 @@ export function dispatchImportGrades(
   return gradesService.importGrades(
     id,
     body.grades,
-    req.user.tenant_id || '',
+    requireTenantId(req.user.tenant_id),
     req.user.sub,
     authorizedAssessmentRoles(req),
   );
@@ -112,7 +112,7 @@ export function dispatchAssessmentDetail(
 ) {
   return assessmentDetail.getAssessmentDetailWithStats(
     id,
-    req.user.tenant_id || '',
+    requireTenantId(req.user.tenant_id),
     assessmentRouteCaller(req),
   );
 }

@@ -1,0 +1,237 @@
+{
+ "feature": "BPB-TVET-COMPETENCY",
+ "tasks": {
+  "PRODUCT-D1-BPB-TVET-COMPETENCY": [
+   {
+    "requirement": "BP-BLUEPRINT-0610-001",
+    "acceptance": "BP-BLUEPRINT-0610-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0611-001",
+    "acceptance": "BP-BLUEPRINT-0611-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0612-001",
+    "acceptance": "BP-BLUEPRINT-0612-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0613-001",
+    "acceptance": "BP-BLUEPRINT-0613-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0614-001",
+    "acceptance": "BP-BLUEPRINT-0614-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0615-001",
+    "acceptance": "BP-BLUEPRINT-0615-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0616-001",
+    "acceptance": "BP-BLUEPRINT-0616-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-TERTIARY-COMPETENCY-UNIT-VERSION-001",
+    "acceptance": "BP-TERTIARY-COMPETENCY-UNIT-VERSION-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPB-TVET-COMPETENCY": [
+   {
+    "requirement": "BP-BLUEPRINT-0610-001",
+    "acceptance": "BP-BLUEPRINT-0610-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tvet-competency-policy-helper.spec.ts::Graph tvet-competency policy helper BP-BLUEPRINT-0610-AC-001 keeps unassessed missing pending conflicted and invalidated evidence out of Not Yet Competent counts"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0611-001",
+    "acceptance": "BP-BLUEPRINT-0611-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tvet-competency-policy-helper.spec.ts::Graph tvet-competency policy helper BP-BLUEPRINT-0611-AC-001 uses the versioned theory and practical hours with no 40/80 fallback"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0612-001",
+    "acceptance": "BP-BLUEPRINT-0612-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tvet-competency-policy-helper.spec.ts::Graph tvet-competency policy helper BP-BLUEPRINT-0612-AC-001 applies the exact component rule and approved accommodations instead of a universal both-competent rule"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0613-001",
+    "acceptance": "BP-BLUEPRINT-0613-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tvet-competency-policy-helper.spec.ts::Graph tvet-competency policy helper BP-BLUEPRINT-0613-AC-001 derives the result from the exact accreditor rule and refuses a non-independent assessor"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0614-001",
+    "acceptance": "BP-BLUEPRINT-0614-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tvet-competency-policy-helper.spec.ts::Graph tvet-competency policy helper BP-BLUEPRINT-0614-AC-001 retains every attempt and offers support and appeal when the reassessment policy is exhausted"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0615-001",
+    "acceptance": "BP-BLUEPRINT-0615-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tvet-competency-policy-helper.spec.ts::Graph tvet-competency policy helper BP-BLUEPRINT-0615-AC-001 shows truthful denominators and states without counting missing entries as failures"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0616-001",
+    "acceptance": "BP-BLUEPRINT-0616-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tvet-competency-policy-helper.spec.ts::Graph tvet-competency policy helper BP-BLUEPRINT-0616-AC-001 issues no automatic award without a rule and a recorded decision"
+   },
+   {
+    "requirement": "BP-TERTIARY-COMPETENCY-UNIT-VERSION-001",
+    "acceptance": "BP-TERTIARY-COMPETENCY-UNIT-VERSION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tvet-competency-policy-helper.spec.ts::Graph tvet-competency policy helper BP-TERTIARY-COMPETENCY-UNIT-VERSION-AC-001 authors immutable unit versions under distinct accreditor rules without reclassifying learner evidence"
+   }
+  ],
+  "PRODUCT-D3-BPB-TVET-COMPETENCY": [
+   {
+    "requirement": "BP-BLUEPRINT-0610-001",
+    "acceptance": "BP-BLUEPRINT-0610-AC-001",
+    "anchor": "JEST-CASE backend/src/tvet/tvet.service.spec.ts::TvetService competency evidence states BP-BLUEPRINT-0610-AC-001 keeps unassessed missing pending conflicted and invalidated evidence out of Not Yet Competent counts"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0611-001",
+    "acceptance": "BP-BLUEPRINT-0611-AC-001",
+    "anchor": "JEST-CASE backend/src/tvet/dto/tvet-dto-bounds.spec.ts::TVET DTO bounds BP-BLUEPRINT-0611-AC-001 uses the versioned theory and practical hours with no 40/80 fallback"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0612-001",
+    "acceptance": "BP-BLUEPRINT-0612-AC-001",
+    "anchor": "JEST-CASE backend/src/tvet/tvet-edge-contracts.spec.ts::TVET edge contracts BP-BLUEPRINT-0612-AC-001 applies the exact component rule and approved accommodations instead of a universal both-competent rule"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0613-001",
+    "acceptance": "BP-BLUEPRINT-0613-AC-001",
+    "anchor": "JEST-CASE backend/src/tvet/tvet-unit-instructor.service.spec.ts::TvetUnitInstructorService BP-BLUEPRINT-0613-AC-001 derives the result from the exact accreditor rule and refuses a non-independent assessor"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0614-001",
+    "acceptance": "BP-BLUEPRINT-0614-AC-001",
+    "anchor": "JEST-CASE backend/src/tvet/tvet.service.spec.ts::TvetService reassessment BP-BLUEPRINT-0614-AC-001 retains every attempt and offers support and appeal when the reassessment policy is exhausted"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0615-001",
+    "acceptance": "BP-BLUEPRINT-0615-AC-001",
+    "anchor": "JEST-CASE backend/src/tvet/tvet-catalog-pagination.service.spec.ts::TVET catalogue pagination progress BP-BLUEPRINT-0615-AC-001 shows truthful denominators and states without counting missing entries as failures"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0616-001",
+    "acceptance": "BP-BLUEPRINT-0616-AC-001",
+    "anchor": "JEST-CASE backend/src/tvet/tvet.service.spec.ts::TvetService award decision BP-BLUEPRINT-0616-AC-001 issues no automatic award without a rule and a recorded decision"
+   },
+   {
+    "requirement": "BP-TERTIARY-COMPETENCY-UNIT-VERSION-001",
+    "acceptance": "BP-TERTIARY-COMPETENCY-UNIT-VERSION-AC-001",
+    "anchor": "JEST-CASE backend/src/tvet/tvet.service.spec.ts::TvetService competency unit versions BP-TERTIARY-COMPETENCY-UNIT-VERSION-AC-001 authors immutable unit versions under distinct accreditor rules without reclassifying learner evidence"
+   }
+  ],
+  "PRODUCT-D4-BPB-TVET-COMPETENCY": [
+   {
+    "requirement": "BP-BLUEPRINT-0610-001",
+    "acceptance": "BP-BLUEPRINT-0610-AC-001",
+    "anchor": "JEST-CASE backend/src/tvet/tvet.controller.spec.ts::TvetController competency evidence BP-BLUEPRINT-0610-AC-001 keeps unassessed missing pending conflicted and invalidated evidence out of Not Yet Competent counts"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0611-001",
+    "acceptance": "BP-BLUEPRINT-0611-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/tvet/CompetencyUnitDialog.test.tsx::CompetencyUnitDialog BP-BLUEPRINT-0611-AC-001 uses the versioned theory and practical hours with no 40/80 fallback"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0612-001",
+    "acceptance": "BP-BLUEPRINT-0612-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/tvet/CompetencyAssessmentDialog.test.tsx::CompetencyAssessmentDialog BP-BLUEPRINT-0612-AC-001 applies the exact component rule and approved accommodations instead of a universal both-competent rule"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0613-001",
+    "acceptance": "BP-BLUEPRINT-0613-AC-001",
+    "anchor": "JEST-CASE backend/src/tvet/tvet.controller.spec.ts::TvetController assessment derivation BP-BLUEPRINT-0613-AC-001 derives the result from the exact accreditor rule and refuses a non-independent assessor"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0614-001",
+    "acceptance": "BP-BLUEPRINT-0614-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/tvet/CompetencyAssessments.test.tsx::CompetencyAssessments BP-BLUEPRINT-0614-AC-001 retains every attempt and offers support and appeal when the reassessment policy is exhausted"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0615-001",
+    "acceptance": "BP-BLUEPRINT-0615-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/tvet/CompetencySummaryPage.test.tsx::CompetencySummaryPage BP-BLUEPRINT-0615-AC-001 shows truthful denominators and states without counting missing entries as failures"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0616-001",
+    "acceptance": "BP-BLUEPRINT-0616-AC-001",
+    "anchor": "JEST-CASE backend/src/tvet/tvet.controller.spec.ts::TvetController award decision BP-BLUEPRINT-0616-AC-001 issues no automatic award without a rule and a recorded decision"
+   },
+   {
+    "requirement": "BP-TERTIARY-COMPETENCY-UNIT-VERSION-001",
+    "acceptance": "BP-TERTIARY-COMPETENCY-UNIT-VERSION-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/tvet/CompetencyUnits.test.tsx::CompetencyUnits BP-TERTIARY-COMPETENCY-UNIT-VERSION-AC-001 authors immutable unit versions under distinct accreditor rules without reclassifying learner evidence"
+   }
+  ],
+  "PRODUCT-D5-BPB-TVET-COMPETENCY": [
+   {
+    "requirement": "BP-BLUEPRINT-0610-001",
+    "acceptance": "BP-BLUEPRINT-0610-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tvet-competency-acceptance.spec.ts::Graph tvet-competency acceptance BP-BLUEPRINT-0610-AC-001 keeps unassessed missing pending conflicted and invalidated evidence out of Not Yet Competent counts"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0611-001",
+    "acceptance": "BP-BLUEPRINT-0611-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tvet-competency-acceptance.spec.ts::Graph tvet-competency acceptance BP-BLUEPRINT-0611-AC-001 uses the versioned theory and practical hours with no 40/80 fallback"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0612-001",
+    "acceptance": "BP-BLUEPRINT-0612-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tvet-competency-acceptance.spec.ts::Graph tvet-competency acceptance BP-BLUEPRINT-0612-AC-001 applies the exact component rule and approved accommodations instead of a universal both-competent rule"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0613-001",
+    "acceptance": "BP-BLUEPRINT-0613-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tvet-competency-acceptance.spec.ts::Graph tvet-competency acceptance BP-BLUEPRINT-0613-AC-001 derives the result from the exact accreditor rule and refuses a non-independent assessor"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0614-001",
+    "acceptance": "BP-BLUEPRINT-0614-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tvet-competency-acceptance.spec.ts::Graph tvet-competency acceptance BP-BLUEPRINT-0614-AC-001 retains every attempt and offers support and appeal when the reassessment policy is exhausted"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0615-001",
+    "acceptance": "BP-BLUEPRINT-0615-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tvet-competency-acceptance.spec.ts::Graph tvet-competency acceptance BP-BLUEPRINT-0615-AC-001 shows truthful denominators and states without counting missing entries as failures"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0616-001",
+    "acceptance": "BP-BLUEPRINT-0616-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tvet-competency-acceptance.spec.ts::Graph tvet-competency acceptance BP-BLUEPRINT-0616-AC-001 issues no automatic award without a rule and a recorded decision"
+   },
+   {
+    "requirement": "BP-TERTIARY-COMPETENCY-UNIT-VERSION-001",
+    "acceptance": "BP-TERTIARY-COMPETENCY-UNIT-VERSION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tvet-competency-acceptance.spec.ts::Graph tvet-competency acceptance BP-TERTIARY-COMPETENCY-UNIT-VERSION-AC-001 authors immutable unit versions under distinct accreditor rules without reclassifying learner evidence"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D2-BPB-TVET-COMPETENCY": [
+   "backend/src/common/graph-tvet-competency-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPB-TVET-COMPETENCY": [
+   "backend/src/common/graph-tvet-competency-acceptance.spec.ts"
+  ],
+  "PRODUCT-D4-BPB-TVET-COMPETENCY": [
+   "apps/portal/src/pages/tvet/CompetencyUnitDialog.test.tsx",
+   "apps/portal/src/pages/tvet/CompetencyAssessmentDialog.test.tsx",
+   "apps/portal/src/pages/tvet/CompetencyAssessments.test.tsx",
+   "apps/portal/src/pages/tvet/CompetencySummaryPage.test.tsx",
+   "apps/portal/src/pages/tvet/CompetencyUnits.test.tsx"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-TVET-COMPETENCY": [
+   "backend/src/tvet/tvet-competency.controller.ts",
+   "backend/src/tvet/tvet-competency.helper.ts",
+   "backend/src/tvet/dto/tvet-competency.dto.ts"
+  ]
+ }
+}

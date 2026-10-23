@@ -1,6 +1,5 @@
 import { Box, Typography, Button, Container } from '@mui/material';
 import SmartphoneIcon from '@mui/icons-material/Smartphone';
-import { PORTAL_URL } from '@/lib/constants';
 import HeroSection from '@/components/HeroSection';
 import FeaturesHighlight from '@/components/FeaturesHighlight';
 import StatsSection from '@/components/StatsSection';
@@ -22,8 +21,8 @@ export default function HomePage() {
             BrightPath Mobile Apps
           </Typography>
           <Typography variant="body1" sx={{ mb: 4, maxWidth: 520, mx: 'auto', color: '#6B7280' }}>
-            Native Android and iOS releases are coming soon. Store download
-            links will be published here when they are available.
+            Native Android and iOS apps are planned and not yet available.
+            Store download links will be published here when they are.
           </Typography>
           <Box sx={{ display: 'flex', gap: 2, justifyContent: 'center', flexWrap: 'wrap', mb: 4 }}>
             <Button
@@ -41,7 +40,7 @@ export default function HomePage() {
                 fontWeight: 600,
               }}
             >
-              Google Play (Coming Soon)
+              Google Play (Planned)
             </Button>
             <Button
               variant="outlined"
@@ -57,7 +56,7 @@ export default function HomePage() {
                 color: 'rgba(0,0,0,0.35)',
               }}
             >
-              Coming Soon on App Store
+              Planned for App Store
             </Button>
           </Box>
         </Container>
@@ -67,16 +66,16 @@ export default function HomePage() {
       <Box sx={{ bgcolor: '#FFFFFF', py: { xs: 8, md: 10 }, textAlign: 'center' }}>
         <Container maxWidth="sm">
           <Typography variant="h2" sx={{ fontWeight: 700, mb: 2, color: '#0A0A0A', fontSize: { xs: '1.5rem', md: '2rem' } }}>
-            Ready to get started?
+            Interested in early access?
           </Typography>
           <Typography variant="body1" sx={{ mb: 4, color: '#6B7280' }}>
-            Explore BrightPath in your browser and see whether it fits your
-            institution&apos;s workflows.
+            Tell us about your school and what you need, and we will reply by
+            email.
           </Typography>
           <Button
             variant="contained"
             size="large"
-            href={PORTAL_URL}
+            href="/contact"
             sx={{
               px: 4,
               py: 1.2,
@@ -88,7 +87,7 @@ export default function HomePage() {
               '&:hover': { bgcolor: '#222222' },
             }}
           >
-            Start Your Free Trial
+            Contact us
           </Button>
         </Container>
       </Box>

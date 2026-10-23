@@ -1,7 +1,8 @@
-import { ConflictException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { requireAssessmentSoftDeleteSchema } from '../assessments/assessment-soft-delete.proxy';
 
 export interface AssessmentGradeWrite {
   assessmentId: string;
@@ -27,15 +28,18 @@ export async function assertAssessmentsAcceptGradeWrites(
   );
   const ids = [...new Set(normalized.map((write) => write.assessmentId))];
   if (ids.length === 0) return new Map();
-  const rows = await tx.$queryRaw<
-    Array<{ id: string; status: string | null; max_marks: number }>
-  >(Prisma.sql`
+  const rows = await requireAssessmentSoftDeleteSchema(() =>
+    tx.$queryRaw<
+      Array<{ id: string; status: string | null; max_marks: number }>
+    >(Prisma.sql`
       SELECT id, status, max_marks
       FROM assessments
       WHERE tenant_id = ${tenantId}::uuid
         AND id IN (${Prisma.join(ids)})
+        AND deleted_at IS NULL
       FOR UPDATE
-    `);
+    `),
+  );
   const released = rows.find((row) => row.status === 'released');
   if (released) {
     throw new DomainException(
@@ -49,7 +53,11 @@ export async function assertAssessmentsAcceptGradeWrites(
   );
   for (const write of normalized) {
     const maxMarks = maxByAssessment.get(write.assessmentId);
-    if (maxMarks === undefined) continue;
+    // A parent absent from the locked live set was deleted (tombstoned) or
+    // never existed in this tenant; a stale preflight must not write grades.
+    if (maxMarks === undefined) {
+      throw new NotFoundException('Assessment not found');
+    }
     if (
       write.expectedMaxMarks != null &&
       Number(write.expectedMaxMarks) !== maxMarks

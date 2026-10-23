@@ -345,6 +345,10 @@ if [ "$BACKEND_BUILD_STATUS" -ne 0 ]; then
 else echo "PASS"; fi
 node_test_floor 'backend build artifact completeness' scripts/backend-build-artifact.test.mjs 6
 [ $? -ne 0 ] && fail=1
+echo "     INV-CONTRACT-031: the assessments.deleted_at column and live-row partial"
+echo "     index exist as a new, ordered migration (assessment-soft-delete-migration.test.mjs)."
+node_test_floor 'assessment soft-delete migration index' scripts/assessment-soft-delete-migration.test.mjs 2
+[ $? -ne 0 ] && fail=1
 
 hr; echo "[7] Security overrides agree between package.json (pnpm 9, what CI uses)"
 echo "    and pnpm-workspace.yaml (pnpm 10+). Drift here silently downgrades"
@@ -397,6 +401,8 @@ echo "     nothing reports 0 findings, which reads as compliance."
 echo "    These rules are named in CLAUDE.md and as check S4 in VERIFICATION.md"
 echo "    but nothing ran them: the CI semgrep job passes only registry rulesets"
 echo "    and ends in '|| true'. Skips cleanly if semgrep is not installed."
+echo "     INV-TENANCY-012: brightpath-no-empty-identity-coercion flags a missing"
+echo "     tenant/actor coerced to '' instead of requireTenantId/requireActorId."
 sh scripts/semgrep-invariants-ratchet.sh --selftest && bash scripts/semgrep-invariants-ratchet.sh
 [ $? -ne 0 ] && fail=1
 node scripts/check-direct-db-calls.mjs --selftest \
@@ -1106,8 +1112,12 @@ if [ "$MARKETING_BUILD_STATUS" -ne 0 ]; then
   fail=1
 else
   echo "PASS: marketing production build"
-  MARKETING_CONTRACT_MIN_TESTS=7
-  MARKETING_E2E_MIN_TESTS=18
+  # INV-TRUTH-028: the floors count the public-claims vocabulary controls and
+  # the Playwright public-claims case, and the title check fails the gate when
+  # that case is skipped, renamed or deleted.
+  MARKETING_CONTRACT_MIN_TESTS=26
+  MARKETING_E2E_MIN_TESTS=20
+  MARKETING_PUBLIC_CLAIMS_TITLE='public pages make no claim the draft release profile does not support'
   MARKETING_TEST_OUT=$(env \
     CI=true \
     NEXT_TELEMETRY_DISABLED=1 \
@@ -1123,12 +1133,18 @@ else
     | perl -pe 's/\e\[[0-9;]*[A-Za-z]//g' \
     | awk '/^[[:space:]]*[0-9]+ passed \(/ { print $1 }' \
     | tail -1)
+  MARKETING_PUBLIC_CLAIMS_PASSED=$(printf '%s\n' "$MARKETING_TEST_OUT" \
+    | perl -pe 's/\e\[[0-9;]*[A-Za-z]//g' \
+    | grep -E '^[[:space:]]*(✓|ok)[[:space:]]+[0-9]+ ' \
+    | grep -cF -- "$MARKETING_PUBLIC_CLAIMS_TITLE")
   MARKETING_CONTRACT_PASSED=${MARKETING_CONTRACT_PASSED:-0}
   MARKETING_E2E_PASSED=${MARKETING_E2E_PASSED:-0}
+  MARKETING_PUBLIC_CLAIMS_PASSED=${MARKETING_PUBLIC_CLAIMS_PASSED:-0}
   if [ "$MARKETING_TEST_STATUS" -ne 0 ] \
       || [ "$MARKETING_CONTRACT_PASSED" -lt "$MARKETING_CONTRACT_MIN_TESTS" ] \
-      || [ "$MARKETING_E2E_PASSED" -lt "$MARKETING_E2E_MIN_TESTS" ]; then
-    echo "FAIL: marketing suites (exit $MARKETING_TEST_STATUS, contracts $MARKETING_CONTRACT_PASSED/$MARKETING_CONTRACT_MIN_TESTS, E2E $MARKETING_E2E_PASSED/$MARKETING_E2E_MIN_TESTS):"
+      || [ "$MARKETING_E2E_PASSED" -lt "$MARKETING_E2E_MIN_TESTS" ] \
+      || [ "$MARKETING_PUBLIC_CLAIMS_PASSED" -lt 1 ]; then
+    echo "FAIL: marketing suites (exit $MARKETING_TEST_STATUS, contracts $MARKETING_CONTRACT_PASSED/$MARKETING_CONTRACT_MIN_TESTS, E2E $MARKETING_E2E_PASSED/$MARKETING_E2E_MIN_TESTS, public-claims case passed $MARKETING_PUBLIC_CLAIMS_PASSED):"
     printf '%s\n' "$MARKETING_TEST_OUT" | tail -120
     fail=1
   else
@@ -1268,6 +1284,8 @@ else
 fi
 
 hr; echo "[28] Canonical backend verification receipt is fail-closed and current."
+echo "     INV-CONTRACT-033: the exact-GET health-probe throttling exemption is proven by"
+echo "     app-throttler.guard.spec.ts, which runs only in the canonical backend run (not here)."
 # Uses a fake Docker binary and temporary Git repositories. It proves live
 # environment values cannot reach the canonical container and that HEAD,
 # staged/unstaged tracked changes, missing Jest summaries, low coverage, and a
@@ -1316,6 +1334,9 @@ python3 scripts/test-deploy-smoke-workflows.py
 python3 scripts/test-security-workflow-guards.py
 [ $? -ne 0 ] && fail=1
 python3 scripts/test-schema-validation-guards.py
+[ $? -ne 0 ] && fail=1
+echo "     INV-VERIFY-050: two-cycle branch graph recurrence behaviour."
+python3 scripts/test-branch-graph-recurrence.py
 [ $? -ne 0 ] && fail=1
 python3 scripts/test_brightpath_semgrep_rules.py
 [ $? -ne 0 ] && fail=1
@@ -1666,8 +1687,8 @@ echo "     remain explicitly incomplete, but incomplete work cannot freeze an an
 # number after the label is the minimum total test count and must equal the
 # registered planned count (49 projection + 1571 runtime): that test fails until
 # it is raised with new tests, and lowering it is a deliberate edit.
-node scripts/check-spec-traceability.mjs --selftest && node scripts/check-spec-traceability.mjs && \
-  node --test scripts/check-masterpiece-lifecycle.test.mjs && \
+node --test scripts/check-masterpiece-lifecycle.test.mjs && \
+  node scripts/check-spec-traceability.mjs --selftest && node scripts/check-spec-traceability.mjs && \
   node scripts/check-masterpiece-lifecycle.mjs && \
   node scripts/check-release-authority-readiness.mjs --selftest && \
   node scripts/check-release-authority-readiness.mjs && \
@@ -1716,7 +1737,7 @@ node scripts/check-dto-column-bounds.mjs --selftest && node scripts/check-dto-co
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[43] Shipped code may depend only on the applied database schema."
-echo "     INV-CONTRACT-008 / INV-VERIFY-011 / INV-VERIFY-023: literal/indirect RPC,"
+echo "     INV-CONTRACT-008 / INV-CONTRACT-031 / INV-VERIFY-011 / INV-VERIFY-023: literal/indirect RPC,"
 echo "     raw-SQL custom-function/table, Prisma delegate/column references resolve against"
 echo "     APPLIED DDL with qualifier-independent parsers. Pending test doubles"
 echo "     are labelled as undeployed; every known blocker is ratcheted."

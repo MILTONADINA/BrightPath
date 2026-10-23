@@ -18,6 +18,8 @@ import {
   ApiOperation,
   ApiParam,
   ApiTags,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { BillingBankTransfersService } from './billing-bank-transfers.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -28,6 +30,8 @@ import {
   ListBankTransfersQueryDto,
   VerifyBankTransferDto,
 } from './dto/bank-transfer.dto';
+import { requireActorId } from '../common/require-actor-id';
+import { requireTenantId } from '../common/require-tenant-id';
 
 const FIN_ROLES = [
   UserRole.ADMIN,
@@ -42,13 +46,15 @@ const FIN_ROLES = [
  */
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('finance')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class BillingBankTransfersController {
   constructor(private readonly svc: BillingBankTransfersService) {}
 
   private sub(req: RoleScopedRequest): string {
-    return req.user?.sub ?? '';
+    return requireActorId(req.user?.sub);
   }
 
   @Get('bank-transfers')
@@ -63,7 +69,7 @@ export class BillingBankTransfersController {
     return this.svc.list(
       this.sub(req),
       query,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       req.organizationScope,
     );
   }
@@ -88,7 +94,7 @@ export class BillingBankTransfersController {
       requestId,
       action,
       dto,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       req.organizationScope,
     );
   }
@@ -104,7 +110,7 @@ export class BillingBankTransfersController {
     return this.svc.logPaymentEvent(
       this.sub(req),
       dto,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
     );
   }
 }

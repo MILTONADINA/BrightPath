@@ -1,0 +1,491 @@
+{
+ "feature": "BPA-TENANT-ISOLATION",
+ "tasks": {
+  "PRODUCT-D1-BPA-TENANT-ISOLATION": [
+   {
+    "requirement": "BP-AUDIT-SEARCH-001",
+    "acceptance": "BP-AUDIT-SEARCH-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-AUDIT-SEARCH-001",
+    "acceptance": "BP-BLUEPRINT-0079-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-AUDIT-SEARCH-001",
+    "acceptance": "BP-BLUEPRINT-0432-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0076-001",
+    "acceptance": "BP-BLUEPRINT-0076-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0080-001",
+    "acceptance": "BP-BLUEPRINT-0080-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0081-001",
+    "acceptance": "BP-BLUEPRINT-0081-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0083-001",
+    "acceptance": "BP-BLUEPRINT-0083-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAGE-COMPLETENESS-001",
+    "acceptance": "BP-PAGE-COMPLETENESS-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAGE-COMPLETENESS-001",
+    "acceptance": "BP-BLUEPRINT-0082-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAGE-COMPLETENESS-001",
+    "acceptance": "BP-BLUEPRINT-0249-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAGE-COMPLETENESS-001",
+    "acceptance": "BP-BLUEPRINT-0274-R04-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAGE-COMPLETENESS-001",
+    "acceptance": "BP-BLUEPRINT-0394-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-REPORT-VIEW-001",
+    "acceptance": "BP-REPORT-VIEW-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-REPORT-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0082-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-REPORT-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0088-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-REPORT-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0501-FRESH013-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-SUPPORT-EXCEPTIONAL-ACCESS-001",
+    "acceptance": "BP-SUPPORT-EXCEPTIONAL-ACCESS-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-REPORT-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0511-REPORT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPA-TENANT-ISOLATION": [
+   {
+    "requirement": "BP-AUDIT-SEARCH-001",
+    "acceptance": "BP-AUDIT-SEARCH-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tenant-isolation-policy-helper.spec.ts::BPA-TENANT-ISOLATION D2 BP-AUDIT-SEARCH-AC-001: audit search reveals no unauthorized event or sensitive payload"
+   },
+   {
+    "requirement": "BP-AUDIT-SEARCH-001",
+    "acceptance": "BP-BLUEPRINT-0079-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tenant-isolation-policy-helper.spec.ts::BPA-TENANT-ISOLATION D2 BP-BLUEPRINT-0079-R01-AC-001: support actor without purpose, scope and unexpired elevation cannot read across tenants"
+   },
+   {
+    "requirement": "BP-AUDIT-SEARCH-001",
+    "acceptance": "BP-BLUEPRINT-0432-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tenant-isolation-policy-helper.spec.ts::BPA-TENANT-ISOLATION D2 BP-BLUEPRINT-0432-R01-AC-001: tampered retained event detected; read and export deny without leakage"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0076-001",
+    "acceptance": "BP-BLUEPRINT-0076-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tenant-isolation-policy-helper.spec.ts::BPA-TENANT-ISOLATION D2 BP-BLUEPRINT-0076-AC-001: labels and client guards cannot authorize a service-role query"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0080-001",
+    "acceptance": "BP-BLUEPRINT-0080-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tenant-isolation-policy-helper.spec.ts::BPA-TENANT-ISOLATION D2 BP-BLUEPRINT-0080-AC-001: RLS USING/WITH CHECK proved under real roles; unsafe security-definer fails review"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0081-001",
+    "acceptance": "BP-BLUEPRINT-0081-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tenant-isolation-policy-helper.spec.ts::BPA-TENANT-ISOLATION D2 BP-BLUEPRINT-0081-AC-001: guard bypass by URL, deep link, modified client or forged queued id is denied by NestJS"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0083-001",
+    "acceptance": "BP-BLUEPRINT-0083-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tenant-isolation-policy-helper.spec.ts::BPA-TENANT-ISOLATION D2 BP-BLUEPRINT-0083-AC-001: isolation mutation covers file, event, job, provider, offline and export paths"
+   },
+   {
+    "requirement": "BP-PAGE-COMPLETENESS-001",
+    "acceptance": "BP-PAGE-COMPLETENESS-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tenant-isolation-policy-helper.spec.ts::BPA-TENANT-ISOLATION D2 BP-PAGE-COMPLETENESS-AC-001: live traversal meets declared semantics; complete export is one stable cohort or typed restart"
+   },
+   {
+    "requirement": "BP-PAGE-COMPLETENESS-001",
+    "acceptance": "BP-BLUEPRINT-0082-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tenant-isolation-policy-helper.spec.ts::BPA-TENANT-ISOLATION D2 BP-BLUEPRINT-0082-R01-AC-001: bounded stable scoped cursors; no unauthorized totals; live vs snapshot distinguished"
+   },
+   {
+    "requirement": "BP-PAGE-COMPLETENESS-001",
+    "acceptance": "BP-BLUEPRINT-0249-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tenant-isolation-policy-helper.spec.ts::BPA-TENANT-ISOLATION D2 BP-BLUEPRINT-0249-R03-AC-001: payer projection is complete, currency-grouped and as-of; paging cannot drop an obligation"
+   },
+   {
+    "requirement": "BP-PAGE-COMPLETENESS-001",
+    "acceptance": "BP-BLUEPRINT-0274-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tenant-isolation-policy-helper.spec.ts::BPA-TENANT-ISOLATION D2 BP-BLUEPRINT-0274-R04-AC-001: filtered paginated view and export agree by currency"
+   },
+   {
+    "requirement": "BP-PAGE-COMPLETENESS-001",
+    "acceptance": "BP-BLUEPRINT-0394-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tenant-isolation-policy-helper.spec.ts::BPA-TENANT-ISOLATION D2 BP-BLUEPRINT-0394-AC-001: LIVE_KEYSET need not freeze history; SNAPSHOT returns exact cohort or typed restart"
+   },
+   {
+    "requirement": "BP-REPORT-VIEW-001",
+    "acceptance": "BP-REPORT-VIEW-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tenant-isolation-policy-helper.spec.ts::BPA-TENANT-ISOLATION D2 BP-REPORT-VIEW-AC-001: report states are labeled and never masquerade as a complete exact cohort"
+   },
+   {
+    "requirement": "BP-REPORT-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0082-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tenant-isolation-policy-helper.spec.ts::BPA-TENANT-ISOLATION D2 BP-BLUEPRINT-0082-R02-AC-001: report paging: bounded stable cursors and snapshot vs live labeled"
+   },
+   {
+    "requirement": "BP-REPORT-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0088-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tenant-isolation-policy-helper.spec.ts::BPA-TENANT-ISOLATION D2 BP-BLUEPRINT-0088-R01-AC-001: tenant-wide report principal gets only the minimum approved aggregate"
+   },
+   {
+    "requirement": "BP-REPORT-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0501-FRESH013-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tenant-isolation-policy-helper.spec.ts::BPA-TENANT-ISOLATION D2 BP-BLUEPRINT-0501-FRESH013-AC-001: two-school network projection with attribution; removing B removes B everywhere"
+   },
+   {
+    "requirement": "BP-SUPPORT-EXCEPTIONAL-ACCESS-001",
+    "acceptance": "BP-SUPPORT-EXCEPTIONAL-ACCESS-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tenant-isolation-policy-helper.spec.ts::BPA-TENANT-ISOLATION D2 BP-SUPPORT-EXCEPTIONAL-ACCESS-AC-001: no cross-tenant read without purpose, scope and unexpired elevation"
+   },
+   {
+    "requirement": "BP-REPORT-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0511-REPORT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tenant-isolation-policy-helper.spec.ts::BPA-TENANT-ISOLATION D2 BP-BLUEPRINT-0511-REPORT-AC-001: lecturer workload projection is exact, versioned, current and scoped"
+   }
+  ],
+  "PRODUCT-D3-BPA-TENANT-ISOLATION": [
+   {
+    "requirement": "BP-AUDIT-SEARCH-001",
+    "acceptance": "BP-AUDIT-SEARCH-AC-001",
+    "anchor": "JEST-CASE backend/src/audit/audit-search.service.spec.ts::BPA-TENANT-ISOLATION D3 BP-AUDIT-SEARCH-AC-001: audit search reveals no unauthorized event or sensitive payload"
+   },
+   {
+    "requirement": "BP-AUDIT-SEARCH-001",
+    "acceptance": "BP-BLUEPRINT-0079-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/audit/audit-search.service.spec.ts::BPA-TENANT-ISOLATION D3 BP-BLUEPRINT-0079-R01-AC-001: support actor without purpose, scope and unexpired elevation cannot read across tenants"
+   },
+   {
+    "requirement": "BP-AUDIT-SEARCH-001",
+    "acceptance": "BP-BLUEPRINT-0432-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/audit/audit-search.service.spec.ts::BPA-TENANT-ISOLATION D3 BP-BLUEPRINT-0432-R01-AC-001: tampered retained event detected; read and export deny without leakage"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0076-001",
+    "acceptance": "BP-BLUEPRINT-0076-AC-001",
+    "anchor": "JEST-CASE backend/src/organization/organization-tenant-root.guard.spec.ts::BPA-TENANT-ISOLATION D3 BP-BLUEPRINT-0076-AC-001: labels and client guards cannot authorize a service-role query"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0080-001",
+    "acceptance": "BP-BLUEPRINT-0080-AC-001",
+    "anchor": "NODE-CASE supabase/migrations/tests/rls_policy_role_matrix.test.mjs::BPA-TENANT-ISOLATION D3 BP-BLUEPRINT-0080-AC-001: RLS USING/WITH CHECK proved under real roles; unsafe security-definer fails review"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0081-001",
+    "acceptance": "BP-BLUEPRINT-0081-AC-001",
+    "anchor": "JEST-CASE backend/src/organization/organization-init-authz.guard.spec.ts::BPA-TENANT-ISOLATION D3 BP-BLUEPRINT-0081-AC-001: guard bypass by URL, deep link, modified client or forged queued id is denied by NestJS"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0083-001",
+    "acceptance": "BP-BLUEPRINT-0083-AC-001",
+    "anchor": "JEST-CASE backend/src/common/isolation-path-matrix.spec.ts::BPA-TENANT-ISOLATION D3 BP-BLUEPRINT-0083-AC-001: isolation mutation covers file, event, job, provider, offline and export paths"
+   },
+   {
+    "requirement": "BP-PAGE-COMPLETENESS-001",
+    "acceptance": "BP-PAGE-COMPLETENESS-AC-001",
+    "anchor": "JEST-CASE backend/src/principal/principal-approvals-list.service.spec.ts::BPA-TENANT-ISOLATION D3 BP-PAGE-COMPLETENESS-AC-001: live traversal meets declared semantics; complete export is one stable cohort or typed restart"
+   },
+   {
+    "requirement": "BP-PAGE-COMPLETENESS-001",
+    "acceptance": "BP-BLUEPRINT-0082-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/principal/principal-approvals-list.service.spec.ts::BPA-TENANT-ISOLATION D3 BP-BLUEPRINT-0082-R01-AC-001: bounded stable scoped cursors; no unauthorized totals; live vs snapshot distinguished"
+   },
+   {
+    "requirement": "BP-PAGE-COMPLETENESS-001",
+    "acceptance": "BP-BLUEPRINT-0249-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/principal/principal-approvals-list.service.spec.ts::BPA-TENANT-ISOLATION D3 BP-BLUEPRINT-0249-R03-AC-001: payer projection is complete, currency-grouped and as-of; paging cannot drop an obligation"
+   },
+   {
+    "requirement": "BP-PAGE-COMPLETENESS-001",
+    "acceptance": "BP-BLUEPRINT-0274-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/principal/principal-approvals-list.service.spec.ts::BPA-TENANT-ISOLATION D3 BP-BLUEPRINT-0274-R04-AC-001: filtered paginated view and export agree by currency"
+   },
+   {
+    "requirement": "BP-PAGE-COMPLETENESS-001",
+    "acceptance": "BP-BLUEPRINT-0394-AC-001",
+    "anchor": "JEST-CASE backend/src/principal/principal-approvals-list.service.spec.ts::BPA-TENANT-ISOLATION D3 BP-BLUEPRINT-0394-AC-001: LIVE_KEYSET need not freeze history; SNAPSHOT returns exact cohort or typed restart"
+   },
+   {
+    "requirement": "BP-REPORT-VIEW-001",
+    "acceptance": "BP-REPORT-VIEW-AC-001",
+    "anchor": "JEST-CASE backend/src/principal/principal.service.spec.ts::BPA-TENANT-ISOLATION D3 BP-REPORT-VIEW-AC-001: report states are labeled and never masquerade as a complete exact cohort"
+   },
+   {
+    "requirement": "BP-REPORT-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0082-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/principal/principal.service.spec.ts::BPA-TENANT-ISOLATION D3 BP-BLUEPRINT-0082-R02-AC-001: report paging: bounded stable cursors and snapshot vs live labeled"
+   },
+   {
+    "requirement": "BP-REPORT-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0088-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/principal/principal.service.spec.ts::BPA-TENANT-ISOLATION D3 BP-BLUEPRINT-0088-R01-AC-001: tenant-wide report principal gets only the minimum approved aggregate"
+   },
+   {
+    "requirement": "BP-REPORT-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0501-FRESH013-AC-001",
+    "anchor": "JEST-CASE backend/src/principal/principal.service.spec.ts::BPA-TENANT-ISOLATION D3 BP-BLUEPRINT-0501-FRESH013-AC-001: two-school network projection with attribution; removing B removes B everywhere"
+   },
+   {
+    "requirement": "BP-SUPPORT-EXCEPTIONAL-ACCESS-001",
+    "acceptance": "BP-SUPPORT-EXCEPTIONAL-ACCESS-AC-001",
+    "anchor": "JEST-CASE backend/src/organization/organization-tenant-root.guard.spec.ts::BPA-TENANT-ISOLATION D3 BP-SUPPORT-EXCEPTIONAL-ACCESS-AC-001: no cross-tenant read without purpose, scope and unexpired elevation"
+   },
+   {
+    "requirement": "BP-REPORT-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0511-REPORT-AC-001",
+    "anchor": "JEST-CASE backend/src/principal/principal.service.spec.ts::BPA-TENANT-ISOLATION D3 BP-BLUEPRINT-0511-REPORT-AC-001: lecturer workload projection is exact, versioned, current and scoped"
+   }
+  ],
+  "PRODUCT-D4-BPA-TENANT-ISOLATION": [
+   {
+    "requirement": "BP-AUDIT-SEARCH-001",
+    "acceptance": "BP-AUDIT-SEARCH-AC-001",
+    "anchor": "JEST-CASE backend/src/organization/organization.controller.spec.ts::BPA-TENANT-ISOLATION D4 BP-AUDIT-SEARCH-AC-001: audit search reveals no unauthorized event or sensitive payload"
+   },
+   {
+    "requirement": "BP-AUDIT-SEARCH-001",
+    "acceptance": "BP-BLUEPRINT-0079-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/organization/organization.controller.spec.ts::BPA-TENANT-ISOLATION D4 BP-BLUEPRINT-0079-R01-AC-001: support actor without purpose, scope and unexpired elevation cannot read across tenants"
+   },
+   {
+    "requirement": "BP-AUDIT-SEARCH-001",
+    "acceptance": "BP-BLUEPRINT-0432-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/organization/organization.controller.spec.ts::BPA-TENANT-ISOLATION D4 BP-BLUEPRINT-0432-R01-AC-001: tampered retained event detected; read and export deny without leakage"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0076-001",
+    "acceptance": "BP-BLUEPRINT-0076-AC-001",
+    "anchor": "JEST-CASE backend/src/organization/organization-detail.controller.spec.ts::BPA-TENANT-ISOLATION D4 BP-BLUEPRINT-0076-AC-001: labels and client guards cannot authorize a service-role query"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0080-001",
+    "acceptance": "BP-BLUEPRINT-0080-AC-001",
+    "anchor": "JEST-CASE backend/src/organization/organization.service.spec.ts::BPA-TENANT-ISOLATION D4 BP-BLUEPRINT-0080-AC-001: RLS USING/WITH CHECK proved under real roles; unsafe security-definer fails review"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0081-001",
+    "acceptance": "BP-BLUEPRINT-0081-AC-001",
+    "anchor": "PLAYWRIGHT-CASE apps/portal/e2e/tenant-isolation-guard-bypass.spec.ts::chromium::BPA-TENANT-ISOLATION D4 BP-BLUEPRINT-0081-AC-001: guard bypass by URL, deep link, modified client or forged queued id is denied by NestJS"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0083-001",
+    "acceptance": "BP-BLUEPRINT-0083-AC-001",
+    "anchor": "JEST-CASE backend/src/principal/principal-approvals-list.service.spec.ts::BPA-TENANT-ISOLATION D4 BP-BLUEPRINT-0083-AC-001: isolation mutation covers file, event, job, provider, offline and export paths"
+   },
+   {
+    "requirement": "BP-PAGE-COMPLETENESS-001",
+    "acceptance": "BP-PAGE-COMPLETENESS-AC-001",
+    "anchor": "JEST-CASE backend/src/principal/principal-approvals-list.controller.spec.ts::BPA-TENANT-ISOLATION D4 BP-PAGE-COMPLETENESS-AC-001: live traversal meets declared semantics; complete export is one stable cohort or typed restart"
+   },
+   {
+    "requirement": "BP-PAGE-COMPLETENESS-001",
+    "acceptance": "BP-BLUEPRINT-0082-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/principal/principal-approvals-list.controller.spec.ts::BPA-TENANT-ISOLATION D4 BP-BLUEPRINT-0082-R01-AC-001: bounded stable scoped cursors; no unauthorized totals; live vs snapshot distinguished"
+   },
+   {
+    "requirement": "BP-PAGE-COMPLETENESS-001",
+    "acceptance": "BP-BLUEPRINT-0249-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/principal/principal-approvals-list.controller.spec.ts::BPA-TENANT-ISOLATION D4 BP-BLUEPRINT-0249-R03-AC-001: payer projection is complete, currency-grouped and as-of; paging cannot drop an obligation"
+   },
+   {
+    "requirement": "BP-PAGE-COMPLETENESS-001",
+    "acceptance": "BP-BLUEPRINT-0274-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/principal/principal-approvals-list.controller.spec.ts::BPA-TENANT-ISOLATION D4 BP-BLUEPRINT-0274-R04-AC-001: filtered paginated view and export agree by currency"
+   },
+   {
+    "requirement": "BP-PAGE-COMPLETENESS-001",
+    "acceptance": "BP-BLUEPRINT-0394-AC-001",
+    "anchor": "JEST-CASE backend/src/principal/principal-approvals-list.controller.spec.ts::BPA-TENANT-ISOLATION D4 BP-BLUEPRINT-0394-AC-001: LIVE_KEYSET need not freeze history; SNAPSHOT returns exact cohort or typed restart"
+   },
+   {
+    "requirement": "BP-REPORT-VIEW-001",
+    "acceptance": "BP-REPORT-VIEW-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/principal/Approvals.test.tsx::BPA-TENANT-ISOLATION D4 BP-REPORT-VIEW-AC-001: report states are labeled and never masquerade as a complete exact cohort"
+   },
+   {
+    "requirement": "BP-REPORT-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0082-R02-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/principal/Approvals.test.tsx::BPA-TENANT-ISOLATION D4 BP-BLUEPRINT-0082-R02-AC-001: report paging: bounded stable cursors and snapshot vs live labeled"
+   },
+   {
+    "requirement": "BP-REPORT-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0088-R01-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/principal/Approvals.test.tsx::BPA-TENANT-ISOLATION D4 BP-BLUEPRINT-0088-R01-AC-001: tenant-wide report principal gets only the minimum approved aggregate"
+   },
+   {
+    "requirement": "BP-REPORT-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0501-FRESH013-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/principal/Approvals.test.tsx::BPA-TENANT-ISOLATION D4 BP-BLUEPRINT-0501-FRESH013-AC-001: two-school network projection with attribution; removing B removes B everywhere"
+   },
+   {
+    "requirement": "BP-SUPPORT-EXCEPTIONAL-ACCESS-001",
+    "acceptance": "BP-SUPPORT-EXCEPTIONAL-ACCESS-AC-001",
+    "anchor": "JEST-CASE backend/src/organization/organization.controller.spec.ts::BPA-TENANT-ISOLATION D4 BP-SUPPORT-EXCEPTIONAL-ACCESS-AC-001: no cross-tenant read without purpose, scope and unexpired elevation"
+   },
+   {
+    "requirement": "BP-REPORT-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0511-REPORT-AC-001",
+    "anchor": "JEST-CASE backend/src/principal/principal.controller.spec.ts::BPA-TENANT-ISOLATION D4 BP-BLUEPRINT-0511-REPORT-AC-001: lecturer workload projection is exact, versioned, current and scoped"
+   }
+  ],
+  "PRODUCT-D5-BPA-TENANT-ISOLATION": [
+   {
+    "requirement": "BP-AUDIT-SEARCH-001",
+    "acceptance": "BP-AUDIT-SEARCH-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tenant-isolation-acceptance.spec.ts::BPA-TENANT-ISOLATION D5 BP-AUDIT-SEARCH-AC-001: audit search reveals no unauthorized event or sensitive payload"
+   },
+   {
+    "requirement": "BP-AUDIT-SEARCH-001",
+    "acceptance": "BP-BLUEPRINT-0079-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tenant-isolation-acceptance.spec.ts::BPA-TENANT-ISOLATION D5 BP-BLUEPRINT-0079-R01-AC-001: support actor without purpose, scope and unexpired elevation cannot read across tenants"
+   },
+   {
+    "requirement": "BP-AUDIT-SEARCH-001",
+    "acceptance": "BP-BLUEPRINT-0432-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tenant-isolation-acceptance.spec.ts::BPA-TENANT-ISOLATION D5 BP-BLUEPRINT-0432-R01-AC-001: tampered retained event detected; read and export deny without leakage"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0076-001",
+    "acceptance": "BP-BLUEPRINT-0076-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tenant-isolation-acceptance.spec.ts::BPA-TENANT-ISOLATION D5 BP-BLUEPRINT-0076-AC-001: labels and client guards cannot authorize a service-role query"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0080-001",
+    "acceptance": "BP-BLUEPRINT-0080-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tenant-isolation-acceptance.spec.ts::BPA-TENANT-ISOLATION D5 BP-BLUEPRINT-0080-AC-001: RLS USING/WITH CHECK proved under real roles; unsafe security-definer fails review"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0081-001",
+    "acceptance": "BP-BLUEPRINT-0081-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tenant-isolation-acceptance.spec.ts::BPA-TENANT-ISOLATION D5 BP-BLUEPRINT-0081-AC-001: guard bypass by URL, deep link, modified client or forged queued id is denied by NestJS"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0083-001",
+    "acceptance": "BP-BLUEPRINT-0083-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tenant-isolation-acceptance.spec.ts::BPA-TENANT-ISOLATION D5 BP-BLUEPRINT-0083-AC-001: isolation mutation covers file, event, job, provider, offline and export paths"
+   },
+   {
+    "requirement": "BP-PAGE-COMPLETENESS-001",
+    "acceptance": "BP-PAGE-COMPLETENESS-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tenant-isolation-acceptance.spec.ts::BPA-TENANT-ISOLATION D5 BP-PAGE-COMPLETENESS-AC-001: live traversal meets declared semantics; complete export is one stable cohort or typed restart"
+   },
+   {
+    "requirement": "BP-PAGE-COMPLETENESS-001",
+    "acceptance": "BP-BLUEPRINT-0082-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tenant-isolation-acceptance.spec.ts::BPA-TENANT-ISOLATION D5 BP-BLUEPRINT-0082-R01-AC-001: bounded stable scoped cursors; no unauthorized totals; live vs snapshot distinguished"
+   },
+   {
+    "requirement": "BP-PAGE-COMPLETENESS-001",
+    "acceptance": "BP-BLUEPRINT-0249-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tenant-isolation-acceptance.spec.ts::BPA-TENANT-ISOLATION D5 BP-BLUEPRINT-0249-R03-AC-001: payer projection is complete, currency-grouped and as-of; paging cannot drop an obligation"
+   },
+   {
+    "requirement": "BP-PAGE-COMPLETENESS-001",
+    "acceptance": "BP-BLUEPRINT-0274-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tenant-isolation-acceptance.spec.ts::BPA-TENANT-ISOLATION D5 BP-BLUEPRINT-0274-R04-AC-001: filtered paginated view and export agree by currency"
+   },
+   {
+    "requirement": "BP-PAGE-COMPLETENESS-001",
+    "acceptance": "BP-BLUEPRINT-0394-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tenant-isolation-acceptance.spec.ts::BPA-TENANT-ISOLATION D5 BP-BLUEPRINT-0394-AC-001: LIVE_KEYSET need not freeze history; SNAPSHOT returns exact cohort or typed restart"
+   },
+   {
+    "requirement": "BP-REPORT-VIEW-001",
+    "acceptance": "BP-REPORT-VIEW-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tenant-isolation-acceptance.spec.ts::BPA-TENANT-ISOLATION D5 BP-REPORT-VIEW-AC-001: report states are labeled and never masquerade as a complete exact cohort"
+   },
+   {
+    "requirement": "BP-REPORT-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0082-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tenant-isolation-acceptance.spec.ts::BPA-TENANT-ISOLATION D5 BP-BLUEPRINT-0082-R02-AC-001: report paging: bounded stable cursors and snapshot vs live labeled"
+   },
+   {
+    "requirement": "BP-REPORT-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0088-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tenant-isolation-acceptance.spec.ts::BPA-TENANT-ISOLATION D5 BP-BLUEPRINT-0088-R01-AC-001: tenant-wide report principal gets only the minimum approved aggregate"
+   },
+   {
+    "requirement": "BP-REPORT-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0501-FRESH013-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tenant-isolation-acceptance.spec.ts::BPA-TENANT-ISOLATION D5 BP-BLUEPRINT-0501-FRESH013-AC-001: two-school network projection with attribution; removing B removes B everywhere"
+   },
+   {
+    "requirement": "BP-SUPPORT-EXCEPTIONAL-ACCESS-001",
+    "acceptance": "BP-SUPPORT-EXCEPTIONAL-ACCESS-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tenant-isolation-acceptance.spec.ts::BPA-TENANT-ISOLATION D5 BP-SUPPORT-EXCEPTIONAL-ACCESS-AC-001: no cross-tenant read without purpose, scope and unexpired elevation"
+   },
+   {
+    "requirement": "BP-REPORT-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0511-REPORT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tenant-isolation-acceptance.spec.ts::BPA-TENANT-ISOLATION D5 BP-BLUEPRINT-0511-REPORT-AC-001: lecturer workload projection is exact, versioned, current and scoped"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D3-BPA-TENANT-ISOLATION": [
+   "backend/src/audit/audit-search.service.spec.ts",
+   "supabase/migrations/tests/rls_policy_role_matrix.test.mjs",
+   "backend/src/common/isolation-path-matrix.spec.ts"
+  ],
+  "PRODUCT-D4-BPA-TENANT-ISOLATION": [
+   "apps/portal/e2e/tenant-isolation-guard-bypass.spec.ts",
+   "apps/portal/src/pages/principal/Approvals.test.tsx"
+  ],
+  "PRODUCT-D2-BPA-TENANT-ISOLATION": [
+   "backend/src/common/graph-tenant-isolation-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPA-TENANT-ISOLATION": [
+   "backend/src/common/graph-tenant-isolation-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-TENANT-ISOLATION": [
+   "backend/src/audit/audit-search.service.ts",
+   "backend/src/common/isolation-path-matrix.helper.ts",
+   "backend/src/principal/tenant-isolation.controller.ts",
+   "backend/src/principal/tenant-isolation.helper.ts",
+   "backend/src/principal/dto/tenant-isolation.dto.ts"
+  ]
+ }
+}

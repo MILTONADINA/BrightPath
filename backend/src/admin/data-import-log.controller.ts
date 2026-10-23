@@ -9,7 +9,13 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { AuditService } from '../audit/audit.service';
 import { ImportLogDto } from './dto/import-log.dto';
@@ -19,6 +25,8 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { QUEUE_NAMES } from '../queues/queue.constants';
 import { importAuditFromPayload } from '../queues/import-job-result';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 /**
  * Records the outcome of a bulk import (staff/students) as an audit_logs row so
@@ -27,6 +35,8 @@ import { importAuditFromPayload } from '../queues/import-job-result';
  */
 @ApiTags('Admin')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('data')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class DataImportLogController {
@@ -43,7 +53,8 @@ export class DataImportLogController {
   })
   async logImport(@Body() dto: ImportLogDto, @Req() req: Request) {
     const caller = req.user as { sub?: string; tenant_id?: string } | undefined;
-    const tenantId = caller?.tenant_id ?? '';
+    const tenantId = requireTenantId(caller?.tenant_id);
+    const actorId = requireActorId(caller?.sub);
     const job = await this.prisma.job_queue.findFirst({
       where: {
         id: dto.job_id,
@@ -66,7 +77,7 @@ export class DataImportLogController {
     const { success, failed } = canonical.result;
     return this.auditService.record({
       tenantId,
-      userId: caller?.sub,
+      userId: actorId,
       action: `import_${canonical.importType}`,
       resourceType: 'import',
       resourceId: job.id,

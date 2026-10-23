@@ -40,7 +40,7 @@ describe('GradesReadsService.findByStudent (F-009 enriched include)', () => {
     // The enriched include the portal renders.
     expect(arg.include).toEqual({
       subjects: { select: SUBJECT_APPLIED_SELECT },
-      assessments: { include: { terms: true } },
+      assessments: { omit: { deleted_at: true }, include: { terms: true } },
     });
   });
 
@@ -49,7 +49,10 @@ describe('GradesReadsService.findByStudent (F-009 enriched include)', () => {
     await service.findByStudent('stu-1', 'tenant-1');
     const arg = findMany.mock.calls[0][0];
     expect(arg.where.term_id).toBeUndefined();
-    expect(arg.include.assessments).toEqual({ include: { terms: true } });
+    expect(arg.include.assessments).toEqual({
+      omit: { deleted_at: true },
+      include: { terms: true },
+    });
   });
 
   it('computes assessment statistics from every cursor page, not a 500-row sample', async () => {

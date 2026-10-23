@@ -1,0 +1,1676 @@
+{
+ "feature": "BPA-ACADEMIC-PUBLICATION",
+ "tasks": {
+  "PRODUCT-D1-BPA-ACADEMIC-PUBLICATION": [
+   {
+    "requirement": "BP-ATTENDANCE-BULK-001",
+    "acceptance": "BP-ATTENDANCE-BULK-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-BULK-001",
+    "acceptance": "BP-BLUEPRINT-0186-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-BULK-001",
+    "acceptance": "BP-BLUEPRINT-0316-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-BULK-001",
+    "acceptance": "BP-BLUEPRINT-0366-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-BULK-001",
+    "acceptance": "BP-BLUEPRINT-0473-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-BULK-001",
+    "acceptance": "BP-BLUEPRINT-0518-R04-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CAPTURE-001",
+    "acceptance": "BP-ATTENDANCE-CAPTURE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CAPTURE-001",
+    "acceptance": "BP-BLUEPRINT-0186-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CAPTURE-001",
+    "acceptance": "BP-BLUEPRINT-0316-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CAPTURE-001",
+    "acceptance": "BP-BLUEPRINT-0366-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CAPTURE-001",
+    "acceptance": "BP-BLUEPRINT-0473-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CAPTURE-001",
+    "acceptance": "BP-BLUEPRINT-0518-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CAPTURE-001",
+    "acceptance": "BP-BLUEPRINT-0524-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0183-001",
+    "acceptance": "BP-BLUEPRINT-0183-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-APPEAL-001",
+    "acceptance": "BP-GRADE-APPEAL-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-APPEAL-001",
+    "acceptance": "BP-BLUEPRINT-0055-R08-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-APPEAL-001",
+    "acceptance": "BP-BLUEPRINT-0177-R07-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-APPEAL-001",
+    "acceptance": "BP-BLUEPRINT-0474-R08-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-APPEAL-001",
+    "acceptance": "BP-BLUEPRINT-0592-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-APPROVE-001",
+    "acceptance": "BP-GRADE-APPROVE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-APPROVE-001",
+    "acceptance": "BP-BLUEPRINT-0055-R04-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-APPROVE-001",
+    "acceptance": "BP-BLUEPRINT-0177-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-APPROVE-001",
+    "acceptance": "BP-BLUEPRINT-0179-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-APPROVE-001",
+    "acceptance": "BP-BLUEPRINT-0474-R04-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-BULK-DRAFT-001",
+    "acceptance": "BP-GRADE-BULK-DRAFT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-CORRECT-001",
+    "acceptance": "BP-GRADE-CORRECT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0055-R06-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0177-R05-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0181-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0474-R06-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0592-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0593-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-DRAFT-001",
+    "acceptance": "BP-GRADE-DRAFT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-DRAFT-001",
+    "acceptance": "BP-BLUEPRINT-0055-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-DRAFT-001",
+    "acceptance": "BP-BLUEPRINT-0176-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-DRAFT-001",
+    "acceptance": "BP-BLUEPRINT-0178-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-DRAFT-001",
+    "acceptance": "BP-BLUEPRINT-0184-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-DRAFT-001",
+    "acceptance": "BP-BLUEPRINT-0185-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-DRAFT-001",
+    "acceptance": "BP-BLUEPRINT-0317-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-DRAFT-001",
+    "acceptance": "BP-BLUEPRINT-0474-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-MODERATE-001",
+    "acceptance": "BP-GRADE-MODERATE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-MODERATE-001",
+    "acceptance": "BP-BLUEPRINT-0055-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-MODERATE-001",
+    "acceptance": "BP-BLUEPRINT-0177-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-MODERATE-001",
+    "acceptance": "BP-BLUEPRINT-0474-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-MODERATE-001",
+    "acceptance": "BP-BLUEPRINT-0659-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-PUBLISH-001",
+    "acceptance": "BP-GRADE-PUBLISH-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-PUBLISH-001",
+    "acceptance": "BP-BLUEPRINT-0055-R05-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-PUBLISH-001",
+    "acceptance": "BP-BLUEPRINT-0177-R04-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-PUBLISH-001",
+    "acceptance": "BP-BLUEPRINT-0182-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-PUBLISH-001",
+    "acceptance": "BP-BLUEPRINT-0317-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-PUBLISH-001",
+    "acceptance": "BP-BLUEPRINT-0474-R05-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-PUBLISH-001",
+    "acceptance": "BP-BLUEPRINT-0659-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-SUBMIT-001",
+    "acceptance": "BP-GRADE-SUBMIT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-SUBMIT-001",
+    "acceptance": "BP-BLUEPRINT-0055-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-SUBMIT-001",
+    "acceptance": "BP-BLUEPRINT-0177-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-SUBMIT-001",
+    "acceptance": "BP-BLUEPRINT-0180-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-SUBMIT-001",
+    "acceptance": "BP-BLUEPRINT-0184-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-SUBMIT-001",
+    "acceptance": "BP-BLUEPRINT-0317-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-SUBMIT-001",
+    "acceptance": "BP-BLUEPRINT-0474-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-WITHDRAW-001",
+    "acceptance": "BP-GRADE-WITHDRAW-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0055-R07-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0177-R06-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0181-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0182-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRADE-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0474-R07-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPA-ACADEMIC-PUBLICATION": [
+   {
+    "requirement": "BP-ATTENDANCE-BULK-001",
+    "acceptance": "BP-ATTENDANCE-BULK-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-ATTENDANCE-BULK-AC-001: Attendance bulk mark: the control is absent when disabled and never silently defaults present"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-BULK-001",
+    "acceptance": "BP-BLUEPRINT-0186-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0186-R02-AC-001: Attendance bulk mark: Attendance reports state factual completeness without high-impact inference"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-BULK-001",
+    "acceptance": "BP-BLUEPRINT-0316-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0316-R02-AC-001: Attendance bulk mark: Offline attendance preserves a complete unmarked roster intent"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-BULK-001",
+    "acceptance": "BP-BLUEPRINT-0366-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0366-R02-AC-001: Attendance bulk mark: Attendance interaction preserves deliberate marks, scope and aggregate commitment"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-BULK-001",
+    "acceptance": "BP-BLUEPRINT-0473-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0473-R03-AC-001: Attendance bulk mark: Commit attendance from deliberately marked versioned rosters with explicit correction and offline conflict"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-BULK-001",
+    "acceptance": "BP-BLUEPRINT-0518-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0518-R04-AC-001: Attendance bulk mark: Reuse attendance operation identities while preserving course-specific capture and decision criteria"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CAPTURE-001",
+    "acceptance": "BP-ATTENDANCE-CAPTURE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-ATTENDANCE-CAPTURE-AC-001: Attendance capture: every learner starts UNMARKED and no default, scroll or gesture marks present"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CAPTURE-001",
+    "acceptance": "BP-BLUEPRINT-0186-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0186-R01-AC-001: Attendance capture: Attendance reports state factual completeness without high-impact inference"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CAPTURE-001",
+    "acceptance": "BP-BLUEPRINT-0316-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0316-R01-AC-001: Attendance capture: Offline attendance preserves a complete unmarked roster intent"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CAPTURE-001",
+    "acceptance": "BP-BLUEPRINT-0366-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0366-R01-AC-001: Attendance capture: Attendance interaction preserves deliberate marks, scope and aggregate commitment"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CAPTURE-001",
+    "acceptance": "BP-BLUEPRINT-0473-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0473-R02-AC-001: Attendance capture: Commit attendance from deliberately marked versioned rosters with explicit correction and offline conflict"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CAPTURE-001",
+    "acceptance": "BP-BLUEPRINT-0518-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0518-R03-AC-001: Attendance capture: Reuse attendance operation identities while preserving course-specific capture and decision criteria"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CAPTURE-001",
+    "acceptance": "BP-BLUEPRINT-0524-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0524-R01-AC-001: Attendance capture: Commit complete authorized course rosters with bounded native offline custody and replay"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0183-001",
+    "acceptance": "BP-BLUEPRINT-0183-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0183-AC-001: Grade scope control: no rank, inferred ability, risk or progression appears in report, API or event output"
+   },
+   {
+    "requirement": "BP-GRADE-APPEAL-001",
+    "acceptance": "BP-GRADE-APPEAL-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-GRADE-APPEAL-AC-001: Grade appeal: deadline, standing, conflict, evidence and notice are explicit and an appeal never rewrites a grade"
+   },
+   {
+    "requirement": "BP-GRADE-APPEAL-001",
+    "acceptance": "BP-BLUEPRINT-0055-R08-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0055-R08-AC-001: Grade appeal: Grades retain separate authoring, review, publication and appeal transitions"
+   },
+   {
+    "requirement": "BP-GRADE-APPEAL-001",
+    "acceptance": "BP-BLUEPRINT-0177-R07-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0177-R07-AC-001: Grade appeal: Grade transitions preserve required review and immutable history"
+   },
+   {
+    "requirement": "BP-GRADE-APPEAL-001",
+    "acceptance": "BP-BLUEPRINT-0474-R08-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0474-R08-AC-001: Grade appeal: Separate grade draft, moderation, approval, publication, correction, withdrawal and appeal"
+   },
+   {
+    "requirement": "BP-GRADE-APPEAL-001",
+    "acceptance": "BP-BLUEPRINT-0592-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0592-R01-AC-001: Grade appeal: Handle accessible grade appeals through independent decisions and immutable dependent-projection supersession"
+   },
+   {
+    "requirement": "BP-GRADE-APPROVE-001",
+    "acceptance": "BP-GRADE-APPROVE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-GRADE-APPROVE-AC-001: Grade approval: self-approval, stale moderation, revoked authority and duplicates create one outcome and no publication"
+   },
+   {
+    "requirement": "BP-GRADE-APPROVE-001",
+    "acceptance": "BP-BLUEPRINT-0055-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0055-R04-AC-001: Grade approval: Grades retain separate authoring, review, publication and appeal transitions"
+   },
+   {
+    "requirement": "BP-GRADE-APPROVE-001",
+    "acceptance": "BP-BLUEPRINT-0177-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0177-R03-AC-001: Grade approval: Grade transitions preserve required review and immutable history"
+   },
+   {
+    "requirement": "BP-GRADE-APPROVE-001",
+    "acceptance": "BP-BLUEPRINT-0179-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0179-R01-AC-001: Grade approval: Grade approval preserves configured separation of duties"
+   },
+   {
+    "requirement": "BP-GRADE-APPROVE-001",
+    "acceptance": "BP-BLUEPRINT-0474-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0474-R04-AC-001: Grade approval: Separate grade draft, moderation, approval, publication, correction, withdrawal and appeal"
+   },
+   {
+    "requirement": "BP-GRADE-BULK-DRAFT-001",
+    "acceptance": "BP-GRADE-BULK-DRAFT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-GRADE-BULK-DRAFT-AC-001: Grade bulk draft: unavailable unless approved; exact preview; blanks never zero; reversible"
+   },
+   {
+    "requirement": "BP-GRADE-CORRECT-001",
+    "acceptance": "BP-GRADE-CORRECT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-GRADE-CORRECT-AC-001: Grade correction: the prior published value stays immutable and stale or concurrent corrections follow the approval path"
+   },
+   {
+    "requirement": "BP-GRADE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0055-R06-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0055-R06-AC-001: Grade correction: Grades retain separate authoring, review, publication and appeal transitions"
+   },
+   {
+    "requirement": "BP-GRADE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0177-R05-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0177-R05-AC-001: Grade correction: Grade transitions preserve required review and immutable history"
+   },
+   {
+    "requirement": "BP-GRADE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0181-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0181-R01-AC-001: Grade correction: Corrections reconcile projections without editing published history"
+   },
+   {
+    "requirement": "BP-GRADE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0474-R06-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0474-R06-AC-001: Grade correction: Separate grade draft, moderation, approval, publication, correction, withdrawal and appeal"
+   },
+   {
+    "requirement": "BP-GRADE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0592-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0592-R02-AC-001: Grade correction: Handle accessible grade appeals through independent decisions and immutable dependent-projection supersession"
+   },
+   {
+    "requirement": "BP-GRADE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0593-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0593-R02-AC-001: Grade correction: Retain original and corrected grade provenance in the audit chain"
+   },
+   {
+    "requirement": "BP-GRADE-DRAFT-001",
+    "acceptance": "BP-GRADE-DRAFT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-GRADE-DRAFT-AC-001: Grade draft: range, wrong learner, concurrent edit, offline replay and lost response keep authored intent unpublished"
+   },
+   {
+    "requirement": "BP-GRADE-DRAFT-001",
+    "acceptance": "BP-BLUEPRINT-0055-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0055-R01-AC-001: Grade draft: Grades retain separate authoring, review, publication and appeal transitions"
+   },
+   {
+    "requirement": "BP-GRADE-DRAFT-001",
+    "acceptance": "BP-BLUEPRINT-0176-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0176-R01-AC-001: Grade draft: Client calculations cannot become authoritative academic results"
+   },
+   {
+    "requirement": "BP-GRADE-DRAFT-001",
+    "acceptance": "BP-BLUEPRINT-0178-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0178-R02-AC-001: Grade draft: Teachers act only within current subject/cohort assignments"
+   },
+   {
+    "requirement": "BP-GRADE-DRAFT-001",
+    "acceptance": "BP-BLUEPRINT-0184-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0184-R01-AC-001: Grade draft: Grade entry begins deliberately and preserves reviewable drafts"
+   },
+   {
+    "requirement": "BP-GRADE-DRAFT-001",
+    "acceptance": "BP-BLUEPRINT-0185-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0185-R01-AC-001: Grade draft: Offline grade drafts survive conflict while publication remains authoritative online"
+   },
+   {
+    "requirement": "BP-GRADE-DRAFT-001",
+    "acceptance": "BP-BLUEPRINT-0317-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0317-R01-AC-001: Grade draft: Offline grade drafts retain exact score and assessment versions"
+   },
+   {
+    "requirement": "BP-GRADE-DRAFT-001",
+    "acceptance": "BP-BLUEPRINT-0474-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0474-R01-AC-001: Grade draft: Separate grade draft, moderation, approval, publication, correction, withdrawal and appeal"
+   },
+   {
+    "requirement": "BP-GRADE-MODERATE-001",
+    "acceptance": "BP-GRADE-MODERATE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-GRADE-MODERATE-AC-001: Grade moderation: conflict, stale version, partial cohort and revision request never publish"
+   },
+   {
+    "requirement": "BP-GRADE-MODERATE-001",
+    "acceptance": "BP-BLUEPRINT-0055-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0055-R03-AC-001: Grade moderation: Grades retain separate authoring, review, publication and appeal transitions"
+   },
+   {
+    "requirement": "BP-GRADE-MODERATE-001",
+    "acceptance": "BP-BLUEPRINT-0177-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0177-R02-AC-001: Grade moderation: Grade transitions preserve required review and immutable history"
+   },
+   {
+    "requirement": "BP-GRADE-MODERATE-001",
+    "acceptance": "BP-BLUEPRINT-0474-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0474-R03-AC-001: Grade moderation: Separate grade draft, moderation, approval, publication, correction, withdrawal and appeal"
+   },
+   {
+    "requirement": "BP-GRADE-MODERATE-001",
+    "acceptance": "BP-BLUEPRINT-0659-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0659-R01-AC-001: Grade moderation: Separate deterministic grading, human review and authorized result publication"
+   },
+   {
+    "requirement": "BP-GRADE-PUBLISH-001",
+    "acceptance": "BP-GRADE-PUBLISH-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-GRADE-PUBLISH-AC-001: Grade publication: draft, rejected, withdrawn or stale grades and failed notifications cannot leak or omit publication state"
+   },
+   {
+    "requirement": "BP-GRADE-PUBLISH-001",
+    "acceptance": "BP-BLUEPRINT-0055-R05-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0055-R05-AC-001: Grade publication: Grades retain separate authoring, review, publication and appeal transitions"
+   },
+   {
+    "requirement": "BP-GRADE-PUBLISH-001",
+    "acceptance": "BP-BLUEPRINT-0177-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0177-R04-AC-001: Grade publication: Grade transitions preserve required review and immutable history"
+   },
+   {
+    "requirement": "BP-GRADE-PUBLISH-001",
+    "acceptance": "BP-BLUEPRINT-0182-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0182-R01-AC-001: Grade publication: Draft and withdrawn grades stay out of unauthorized channels"
+   },
+   {
+    "requirement": "BP-GRADE-PUBLISH-001",
+    "acceptance": "BP-BLUEPRINT-0317-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0317-R03-AC-001: Grade publication: Offline grade drafts retain exact score and assessment versions"
+   },
+   {
+    "requirement": "BP-GRADE-PUBLISH-001",
+    "acceptance": "BP-BLUEPRINT-0474-R05-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0474-R05-AC-001: Grade publication: Separate grade draft, moderation, approval, publication, correction, withdrawal and appeal"
+   },
+   {
+    "requirement": "BP-GRADE-PUBLISH-001",
+    "acceptance": "BP-BLUEPRINT-0659-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0659-R02-AC-001: Grade publication: Separate deterministic grading, human review and authorized result publication"
+   },
+   {
+    "requirement": "BP-GRADE-SUBMIT-001",
+    "acceptance": "BP-GRADE-SUBMIT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-GRADE-SUBMIT-AC-001: Grade submission: incomplete, stale, replayed or concurrent submissions cannot skip review or expose the grade"
+   },
+   {
+    "requirement": "BP-GRADE-SUBMIT-001",
+    "acceptance": "BP-BLUEPRINT-0055-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0055-R02-AC-001: Grade submission: Grades retain separate authoring, review, publication and appeal transitions"
+   },
+   {
+    "requirement": "BP-GRADE-SUBMIT-001",
+    "acceptance": "BP-BLUEPRINT-0177-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0177-R01-AC-001: Grade submission: Grade transitions preserve required review and immutable history"
+   },
+   {
+    "requirement": "BP-GRADE-SUBMIT-001",
+    "acceptance": "BP-BLUEPRINT-0180-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0180-R01-AC-001: Grade submission: Stale academic inputs cannot commit a grade"
+   },
+   {
+    "requirement": "BP-GRADE-SUBMIT-001",
+    "acceptance": "BP-BLUEPRINT-0184-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0184-R02-AC-001: Grade submission: Grade entry begins deliberately and preserves reviewable drafts"
+   },
+   {
+    "requirement": "BP-GRADE-SUBMIT-001",
+    "acceptance": "BP-BLUEPRINT-0317-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0317-R02-AC-001: Grade submission: Offline grade drafts retain exact score and assessment versions"
+   },
+   {
+    "requirement": "BP-GRADE-SUBMIT-001",
+    "acceptance": "BP-BLUEPRINT-0474-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0474-R02-AC-001: Grade submission: Separate grade draft, moderation, approval, publication, correction, withdrawal and appeal"
+   },
+   {
+    "requirement": "BP-GRADE-WITHDRAW-001",
+    "acceptance": "BP-GRADE-WITHDRAW-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-GRADE-WITHDRAW-AC-001: Grade withdrawal: withdrawal exposes one current state and preserves evidence across caches and reissue"
+   },
+   {
+    "requirement": "BP-GRADE-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0055-R07-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0055-R07-AC-001: Grade withdrawal: Grades retain separate authoring, review, publication and appeal transitions"
+   },
+   {
+    "requirement": "BP-GRADE-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0177-R06-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0177-R06-AC-001: Grade withdrawal: Grade transitions preserve required review and immutable history"
+   },
+   {
+    "requirement": "BP-GRADE-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0181-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0181-R02-AC-001: Grade withdrawal: Corrections reconcile projections without editing published history"
+   },
+   {
+    "requirement": "BP-GRADE-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0182-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0182-R02-AC-001: Grade withdrawal: Draft and withdrawn grades stay out of unauthorized channels"
+   },
+   {
+    "requirement": "BP-GRADE-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0474-R07-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-policy-helper.spec.ts::BPA-ACADEMIC-PUBLICATION D2 BP-BLUEPRINT-0474-R07-AC-001: Grade withdrawal: Separate grade draft, moderation, approval, publication, correction, withdrawal and appeal"
+   }
+  ],
+  "PRODUCT-D3-BPA-ACADEMIC-PUBLICATION": [
+   {
+    "requirement": "BP-ATTENDANCE-BULK-001",
+    "acceptance": "BP-ATTENDANCE-BULK-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-bulk-publication.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-ATTENDANCE-BULK-AC-001: Attendance bulk mark: the control is absent when disabled and never silently defaults present"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-BULK-001",
+    "acceptance": "BP-BLUEPRINT-0186-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-bulk-publication.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0186-R02-AC-001: Attendance bulk mark: Attendance reports state factual completeness without high-impact inference"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-BULK-001",
+    "acceptance": "BP-BLUEPRINT-0316-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-bulk-publication.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0316-R02-AC-001: Attendance bulk mark: Offline attendance preserves a complete unmarked roster intent"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-BULK-001",
+    "acceptance": "BP-BLUEPRINT-0366-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-bulk-publication.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0366-R02-AC-001: Attendance bulk mark: Attendance interaction preserves deliberate marks, scope and aggregate commitment"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-BULK-001",
+    "acceptance": "BP-BLUEPRINT-0473-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-bulk-publication.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0473-R03-AC-001: Attendance bulk mark: Commit attendance from deliberately marked versioned rosters with explicit correction and offline conflict"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-BULK-001",
+    "acceptance": "BP-BLUEPRINT-0518-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-bulk-publication.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0518-R04-AC-001: Attendance bulk mark: Reuse attendance operation identities while preserving course-specific capture and decision criteria"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CAPTURE-001",
+    "acceptance": "BP-ATTENDANCE-CAPTURE-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-capture-publication.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-ATTENDANCE-CAPTURE-AC-001: Attendance capture: every learner starts UNMARKED and no default, scroll or gesture marks present"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CAPTURE-001",
+    "acceptance": "BP-BLUEPRINT-0186-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-capture-publication.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0186-R01-AC-001: Attendance capture: Attendance reports state factual completeness without high-impact inference"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CAPTURE-001",
+    "acceptance": "BP-BLUEPRINT-0316-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-capture-publication.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0316-R01-AC-001: Attendance capture: Offline attendance preserves a complete unmarked roster intent"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CAPTURE-001",
+    "acceptance": "BP-BLUEPRINT-0366-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-capture-publication.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0366-R01-AC-001: Attendance capture: Attendance interaction preserves deliberate marks, scope and aggregate commitment"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CAPTURE-001",
+    "acceptance": "BP-BLUEPRINT-0473-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-capture-publication.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0473-R02-AC-001: Attendance capture: Commit attendance from deliberately marked versioned rosters with explicit correction and offline conflict"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CAPTURE-001",
+    "acceptance": "BP-BLUEPRINT-0518-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-capture-publication.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0518-R03-AC-001: Attendance capture: Reuse attendance operation identities while preserving course-specific capture and decision criteria"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CAPTURE-001",
+    "acceptance": "BP-BLUEPRINT-0524-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-capture-publication.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0524-R01-AC-001: Attendance capture: Commit complete authorized course rosters with bounded native offline custody and replay"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0183-001",
+    "acceptance": "BP-BLUEPRINT-0183-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-student-report.service.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0183-AC-001: Grade scope control: no rank, inferred ability, risk or progression appears in report, API or event output"
+   },
+   {
+    "requirement": "BP-GRADE-APPEAL-001",
+    "acceptance": "BP-GRADE-APPEAL-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-workflow.controller.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-GRADE-APPEAL-AC-001: Grade appeal: deadline, standing, conflict, evidence and notice are explicit and an appeal never rewrites a grade"
+   },
+   {
+    "requirement": "BP-GRADE-APPEAL-001",
+    "acceptance": "BP-BLUEPRINT-0055-R08-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-workflow.controller.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0055-R08-AC-001: Grade appeal: Grades retain separate authoring, review, publication and appeal transitions"
+   },
+   {
+    "requirement": "BP-GRADE-APPEAL-001",
+    "acceptance": "BP-BLUEPRINT-0177-R07-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-workflow.controller.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0177-R07-AC-001: Grade appeal: Grade transitions preserve required review and immutable history"
+   },
+   {
+    "requirement": "BP-GRADE-APPEAL-001",
+    "acceptance": "BP-BLUEPRINT-0474-R08-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-workflow.controller.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0474-R08-AC-001: Grade appeal: Separate grade draft, moderation, approval, publication, correction, withdrawal and appeal"
+   },
+   {
+    "requirement": "BP-GRADE-APPEAL-001",
+    "acceptance": "BP-BLUEPRINT-0592-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-workflow.controller.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0592-R01-AC-001: Grade appeal: Handle accessible grade appeals through independent decisions and immutable dependent-projection supersession"
+   },
+   {
+    "requirement": "BP-GRADE-APPROVE-001",
+    "acceptance": "BP-GRADE-APPROVE-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-assessment-route-authorization.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-GRADE-APPROVE-AC-001: Grade approval: self-approval, stale moderation, revoked authority and duplicates create one outcome and no publication"
+   },
+   {
+    "requirement": "BP-GRADE-APPROVE-001",
+    "acceptance": "BP-BLUEPRINT-0055-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-assessment-route-authorization.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0055-R04-AC-001: Grade approval: Grades retain separate authoring, review, publication and appeal transitions"
+   },
+   {
+    "requirement": "BP-GRADE-APPROVE-001",
+    "acceptance": "BP-BLUEPRINT-0177-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-assessment-route-authorization.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0177-R03-AC-001: Grade approval: Grade transitions preserve required review and immutable history"
+   },
+   {
+    "requirement": "BP-GRADE-APPROVE-001",
+    "acceptance": "BP-BLUEPRINT-0179-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-assessment-route-authorization.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0179-R01-AC-001: Grade approval: Grade approval preserves configured separation of duties"
+   },
+   {
+    "requirement": "BP-GRADE-APPROVE-001",
+    "acceptance": "BP-BLUEPRINT-0474-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-assessment-route-authorization.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0474-R04-AC-001: Grade approval: Separate grade draft, moderation, approval, publication, correction, withdrawal and appeal"
+   },
+   {
+    "requirement": "BP-GRADE-BULK-DRAFT-001",
+    "acceptance": "BP-GRADE-BULK-DRAFT-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-bulk-ownership.helper.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-GRADE-BULK-DRAFT-AC-001: Grade bulk draft: unavailable unless approved; exact preview; blanks never zero; reversible"
+   },
+   {
+    "requirement": "BP-GRADE-CORRECT-001",
+    "acceptance": "BP-GRADE-CORRECT-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-authorization-edge-cases.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-GRADE-CORRECT-AC-001: Grade correction: the prior published value stays immutable and stale or concurrent corrections follow the approval path"
+   },
+   {
+    "requirement": "BP-GRADE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0055-R06-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-authorization-edge-cases.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0055-R06-AC-001: Grade correction: Grades retain separate authoring, review, publication and appeal transitions"
+   },
+   {
+    "requirement": "BP-GRADE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0177-R05-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-authorization-edge-cases.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0177-R05-AC-001: Grade correction: Grade transitions preserve required review and immutable history"
+   },
+   {
+    "requirement": "BP-GRADE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0181-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-authorization-edge-cases.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0181-R01-AC-001: Grade correction: Corrections reconcile projections without editing published history"
+   },
+   {
+    "requirement": "BP-GRADE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0474-R06-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-authorization-edge-cases.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0474-R06-AC-001: Grade correction: Separate grade draft, moderation, approval, publication, correction, withdrawal and appeal"
+   },
+   {
+    "requirement": "BP-GRADE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0592-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-authorization-edge-cases.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0592-R02-AC-001: Grade correction: Handle accessible grade appeals through independent decisions and immutable dependent-projection supersession"
+   },
+   {
+    "requirement": "BP-GRADE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0593-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-authorization-edge-cases.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0593-R02-AC-001: Grade correction: Retain original and corrected grade provenance in the audit chain"
+   },
+   {
+    "requirement": "BP-GRADE-DRAFT-001",
+    "acceptance": "BP-GRADE-DRAFT-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades.service.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-GRADE-DRAFT-AC-001: Grade draft: range, wrong learner, concurrent edit, offline replay and lost response keep authored intent unpublished"
+   },
+   {
+    "requirement": "BP-GRADE-DRAFT-001",
+    "acceptance": "BP-BLUEPRINT-0055-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades.service.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0055-R01-AC-001: Grade draft: Grades retain separate authoring, review, publication and appeal transitions"
+   },
+   {
+    "requirement": "BP-GRADE-DRAFT-001",
+    "acceptance": "BP-BLUEPRINT-0176-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades.service.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0176-R01-AC-001: Grade draft: Client calculations cannot become authoritative academic results"
+   },
+   {
+    "requirement": "BP-GRADE-DRAFT-001",
+    "acceptance": "BP-BLUEPRINT-0178-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades.service.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0178-R02-AC-001: Grade draft: Teachers act only within current subject/cohort assignments"
+   },
+   {
+    "requirement": "BP-GRADE-DRAFT-001",
+    "acceptance": "BP-BLUEPRINT-0184-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades.service.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0184-R01-AC-001: Grade draft: Grade entry begins deliberately and preserves reviewable drafts"
+   },
+   {
+    "requirement": "BP-GRADE-DRAFT-001",
+    "acceptance": "BP-BLUEPRINT-0185-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades.service.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0185-R01-AC-001: Grade draft: Offline grade drafts survive conflict while publication remains authoritative online"
+   },
+   {
+    "requirement": "BP-GRADE-DRAFT-001",
+    "acceptance": "BP-BLUEPRINT-0317-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades.service.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0317-R01-AC-001: Grade draft: Offline grade drafts retain exact score and assessment versions"
+   },
+   {
+    "requirement": "BP-GRADE-DRAFT-001",
+    "acceptance": "BP-BLUEPRINT-0474-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades.service.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0474-R01-AC-001: Grade draft: Separate grade draft, moderation, approval, publication, correction, withdrawal and appeal"
+   },
+   {
+    "requirement": "BP-GRADE-MODERATE-001",
+    "acceptance": "BP-GRADE-MODERATE-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/hod-department-guard.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-GRADE-MODERATE-AC-001: Grade moderation: conflict, stale version, partial cohort and revision request never publish"
+   },
+   {
+    "requirement": "BP-GRADE-MODERATE-001",
+    "acceptance": "BP-BLUEPRINT-0055-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/hod-department-guard.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0055-R03-AC-001: Grade moderation: Grades retain separate authoring, review, publication and appeal transitions"
+   },
+   {
+    "requirement": "BP-GRADE-MODERATE-001",
+    "acceptance": "BP-BLUEPRINT-0177-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/hod-department-guard.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0177-R02-AC-001: Grade moderation: Grade transitions preserve required review and immutable history"
+   },
+   {
+    "requirement": "BP-GRADE-MODERATE-001",
+    "acceptance": "BP-BLUEPRINT-0474-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/hod-department-guard.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0474-R03-AC-001: Grade moderation: Separate grade draft, moderation, approval, publication, correction, withdrawal and appeal"
+   },
+   {
+    "requirement": "BP-GRADE-MODERATE-001",
+    "acceptance": "BP-BLUEPRINT-0659-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/hod-department-guard.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0659-R01-AC-001: Grade moderation: Separate deterministic grading, human review and authorized result publication"
+   },
+   {
+    "requirement": "BP-GRADE-PUBLISH-001",
+    "acceptance": "BP-GRADE-PUBLISH-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-publish.helper.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-GRADE-PUBLISH-AC-001: Grade publication: draft, rejected, withdrawn or stale grades and failed notifications cannot leak or omit publication state"
+   },
+   {
+    "requirement": "BP-GRADE-PUBLISH-001",
+    "acceptance": "BP-BLUEPRINT-0055-R05-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-publish.helper.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0055-R05-AC-001: Grade publication: Grades retain separate authoring, review, publication and appeal transitions"
+   },
+   {
+    "requirement": "BP-GRADE-PUBLISH-001",
+    "acceptance": "BP-BLUEPRINT-0177-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-publish.helper.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0177-R04-AC-001: Grade publication: Grade transitions preserve required review and immutable history"
+   },
+   {
+    "requirement": "BP-GRADE-PUBLISH-001",
+    "acceptance": "BP-BLUEPRINT-0182-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-publish.helper.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0182-R01-AC-001: Grade publication: Draft and withdrawn grades stay out of unauthorized channels"
+   },
+   {
+    "requirement": "BP-GRADE-PUBLISH-001",
+    "acceptance": "BP-BLUEPRINT-0317-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-publish.helper.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0317-R03-AC-001: Grade publication: Offline grade drafts retain exact score and assessment versions"
+   },
+   {
+    "requirement": "BP-GRADE-PUBLISH-001",
+    "acceptance": "BP-BLUEPRINT-0474-R05-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-publish.helper.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0474-R05-AC-001: Grade publication: Separate grade draft, moderation, approval, publication, correction, withdrawal and appeal"
+   },
+   {
+    "requirement": "BP-GRADE-PUBLISH-001",
+    "acceptance": "BP-BLUEPRINT-0659-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-publish.helper.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0659-R02-AC-001: Grade publication: Separate deterministic grading, human review and authorized result publication"
+   },
+   {
+    "requirement": "BP-GRADE-SUBMIT-001",
+    "acceptance": "BP-GRADE-SUBMIT-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-assessment-context.helper.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-GRADE-SUBMIT-AC-001: Grade submission: incomplete, stale, replayed or concurrent submissions cannot skip review or expose the grade"
+   },
+   {
+    "requirement": "BP-GRADE-SUBMIT-001",
+    "acceptance": "BP-BLUEPRINT-0055-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-assessment-context.helper.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0055-R02-AC-001: Grade submission: Grades retain separate authoring, review, publication and appeal transitions"
+   },
+   {
+    "requirement": "BP-GRADE-SUBMIT-001",
+    "acceptance": "BP-BLUEPRINT-0177-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-assessment-context.helper.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0177-R01-AC-001: Grade submission: Grade transitions preserve required review and immutable history"
+   },
+   {
+    "requirement": "BP-GRADE-SUBMIT-001",
+    "acceptance": "BP-BLUEPRINT-0180-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-assessment-context.helper.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0180-R01-AC-001: Grade submission: Stale academic inputs cannot commit a grade"
+   },
+   {
+    "requirement": "BP-GRADE-SUBMIT-001",
+    "acceptance": "BP-BLUEPRINT-0184-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-assessment-context.helper.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0184-R02-AC-001: Grade submission: Grade entry begins deliberately and preserves reviewable drafts"
+   },
+   {
+    "requirement": "BP-GRADE-SUBMIT-001",
+    "acceptance": "BP-BLUEPRINT-0317-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-assessment-context.helper.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0317-R02-AC-001: Grade submission: Offline grade drafts retain exact score and assessment versions"
+   },
+   {
+    "requirement": "BP-GRADE-SUBMIT-001",
+    "acceptance": "BP-BLUEPRINT-0474-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-assessment-context.helper.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0474-R02-AC-001: Grade submission: Separate grade draft, moderation, approval, publication, correction, withdrawal and appeal"
+   },
+   {
+    "requirement": "BP-GRADE-WITHDRAW-001",
+    "acceptance": "BP-GRADE-WITHDRAW-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-learner-visibility.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-GRADE-WITHDRAW-AC-001: Grade withdrawal: withdrawal exposes one current state and preserves evidence across caches and reissue"
+   },
+   {
+    "requirement": "BP-GRADE-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0055-R07-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-learner-visibility.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0055-R07-AC-001: Grade withdrawal: Grades retain separate authoring, review, publication and appeal transitions"
+   },
+   {
+    "requirement": "BP-GRADE-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0177-R06-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-learner-visibility.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0177-R06-AC-001: Grade withdrawal: Grade transitions preserve required review and immutable history"
+   },
+   {
+    "requirement": "BP-GRADE-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0181-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-learner-visibility.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0181-R02-AC-001: Grade withdrawal: Corrections reconcile projections without editing published history"
+   },
+   {
+    "requirement": "BP-GRADE-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0182-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-learner-visibility.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0182-R02-AC-001: Grade withdrawal: Draft and withdrawn grades stay out of unauthorized channels"
+   },
+   {
+    "requirement": "BP-GRADE-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0474-R07-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-learner-visibility.spec.ts::BPA-ACADEMIC-PUBLICATION D3 BP-BLUEPRINT-0474-R07-AC-001: Grade withdrawal: Separate grade draft, moderation, approval, publication, correction, withdrawal and appeal"
+   }
+  ],
+  "PRODUCT-D4-BPA-ACADEMIC-PUBLICATION": [
+   {
+    "requirement": "BP-ATTENDANCE-BULK-001",
+    "acceptance": "BP-ATTENDANCE-BULK-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/attendance/AttendanceTracker.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-ATTENDANCE-BULK-AC-001: Attendance bulk mark: the control is absent when disabled and never silently defaults present"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-BULK-001",
+    "acceptance": "BP-BLUEPRINT-0186-R02-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/attendance/AttendanceTracker.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0186-R02-AC-001: Attendance bulk mark: Attendance reports state factual completeness without high-impact inference"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-BULK-001",
+    "acceptance": "BP-BLUEPRINT-0316-R02-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/attendance/AttendanceTracker.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0316-R02-AC-001: Attendance bulk mark: Offline attendance preserves a complete unmarked roster intent"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-BULK-001",
+    "acceptance": "BP-BLUEPRINT-0366-R02-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/features/attendance/attendance_capture_offline_test.dart::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0366-R02-AC-001: Attendance bulk mark: Attendance interaction preserves deliberate marks, scope and aggregate commitment"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-BULK-001",
+    "acceptance": "BP-BLUEPRINT-0473-R03-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/features/attendance/attendance_capture_offline_test.dart::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0473-R03-AC-001: Attendance bulk mark: Commit attendance from deliberately marked versioned rosters with explicit correction and offline conflict"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-BULK-001",
+    "acceptance": "BP-BLUEPRINT-0518-R04-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/attendance/AttendanceTracker.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0518-R04-AC-001: Attendance bulk mark: Reuse attendance operation identities while preserving course-specific capture and decision criteria"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CAPTURE-001",
+    "acceptance": "BP-ATTENDANCE-CAPTURE-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/attendance/AttendanceTracker.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-ATTENDANCE-CAPTURE-AC-001: Attendance capture: every learner starts UNMARKED and no default, scroll or gesture marks present"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CAPTURE-001",
+    "acceptance": "BP-BLUEPRINT-0186-R01-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/attendance/AttendanceTracker.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0186-R01-AC-001: Attendance capture: Attendance reports state factual completeness without high-impact inference"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CAPTURE-001",
+    "acceptance": "BP-BLUEPRINT-0316-R01-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/attendance/AttendanceTracker.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0316-R01-AC-001: Attendance capture: Offline attendance preserves a complete unmarked roster intent"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CAPTURE-001",
+    "acceptance": "BP-BLUEPRINT-0366-R01-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/features/attendance/attendance_capture_offline_test.dart::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0366-R01-AC-001: Attendance capture: Attendance interaction preserves deliberate marks, scope and aggregate commitment"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CAPTURE-001",
+    "acceptance": "BP-BLUEPRINT-0473-R02-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/features/attendance/attendance_capture_offline_test.dart::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0473-R02-AC-001: Attendance capture: Commit attendance from deliberately marked versioned rosters with explicit correction and offline conflict"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CAPTURE-001",
+    "acceptance": "BP-BLUEPRINT-0518-R03-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/attendance/AttendanceTracker.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0518-R03-AC-001: Attendance capture: Reuse attendance operation identities while preserving course-specific capture and decision criteria"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CAPTURE-001",
+    "acceptance": "BP-BLUEPRINT-0524-R01-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/features/attendance/attendance_capture_offline_test.dart::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0524-R01-AC-001: Attendance capture: Commit complete authorized course rosters with bounded native offline custody and replay"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0183-001",
+    "acceptance": "BP-BLUEPRINT-0183-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/grades/ReportCardGenerator.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0183-AC-001: Grade scope control: no rank, inferred ability, risk or progression appears in report, API or event output"
+   },
+   {
+    "requirement": "BP-GRADE-APPEAL-001",
+    "acceptance": "BP-GRADE-APPEAL-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/grades/AssessmentDetail.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-GRADE-APPEAL-AC-001: Grade appeal: deadline, standing, conflict, evidence and notice are explicit and an appeal never rewrites a grade"
+   },
+   {
+    "requirement": "BP-GRADE-APPEAL-001",
+    "acceptance": "BP-BLUEPRINT-0055-R08-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/grades/AssessmentDetail.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0055-R08-AC-001: Grade appeal: Grades retain separate authoring, review, publication and appeal transitions"
+   },
+   {
+    "requirement": "BP-GRADE-APPEAL-001",
+    "acceptance": "BP-BLUEPRINT-0177-R07-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/grades/AssessmentDetail.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0177-R07-AC-001: Grade appeal: Grade transitions preserve required review and immutable history"
+   },
+   {
+    "requirement": "BP-GRADE-APPEAL-001",
+    "acceptance": "BP-BLUEPRINT-0474-R08-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/grades/AssessmentDetail.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0474-R08-AC-001: Grade appeal: Separate grade draft, moderation, approval, publication, correction, withdrawal and appeal"
+   },
+   {
+    "requirement": "BP-GRADE-APPEAL-001",
+    "acceptance": "BP-BLUEPRINT-0592-R01-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/grades/AssessmentDetail.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0592-R01-AC-001: Grade appeal: Handle accessible grade appeals through independent decisions and immutable dependent-projection supersession"
+   },
+   {
+    "requirement": "BP-GRADE-APPROVE-001",
+    "acceptance": "BP-GRADE-APPROVE-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/grades/AssessmentDetail.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-GRADE-APPROVE-AC-001: Grade approval: self-approval, stale moderation, revoked authority and duplicates create one outcome and no publication"
+   },
+   {
+    "requirement": "BP-GRADE-APPROVE-001",
+    "acceptance": "BP-BLUEPRINT-0055-R04-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/grades/AssessmentDetail.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0055-R04-AC-001: Grade approval: Grades retain separate authoring, review, publication and appeal transitions"
+   },
+   {
+    "requirement": "BP-GRADE-APPROVE-001",
+    "acceptance": "BP-BLUEPRINT-0177-R03-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/grades/AssessmentDetail.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0177-R03-AC-001: Grade approval: Grade transitions preserve required review and immutable history"
+   },
+   {
+    "requirement": "BP-GRADE-APPROVE-001",
+    "acceptance": "BP-BLUEPRINT-0179-R01-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/grades/AssessmentDetail.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0179-R01-AC-001: Grade approval: Grade approval preserves configured separation of duties"
+   },
+   {
+    "requirement": "BP-GRADE-APPROVE-001",
+    "acceptance": "BP-BLUEPRINT-0474-R04-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/grades/AssessmentDetail.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0474-R04-AC-001: Grade approval: Separate grade draft, moderation, approval, publication, correction, withdrawal and appeal"
+   },
+   {
+    "requirement": "BP-GRADE-BULK-DRAFT-001",
+    "acceptance": "BP-GRADE-BULK-DRAFT-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/grades/GradeEntry.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-GRADE-BULK-DRAFT-AC-001: Grade bulk draft: unavailable unless approved; exact preview; blanks never zero; reversible"
+   },
+   {
+    "requirement": "BP-GRADE-CORRECT-001",
+    "acceptance": "BP-GRADE-CORRECT-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/grades/GradesManager.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-GRADE-CORRECT-AC-001: Grade correction: the prior published value stays immutable and stale or concurrent corrections follow the approval path"
+   },
+   {
+    "requirement": "BP-GRADE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0055-R06-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/grades/GradesManager.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0055-R06-AC-001: Grade correction: Grades retain separate authoring, review, publication and appeal transitions"
+   },
+   {
+    "requirement": "BP-GRADE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0177-R05-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/grades/GradesManager.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0177-R05-AC-001: Grade correction: Grade transitions preserve required review and immutable history"
+   },
+   {
+    "requirement": "BP-GRADE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0181-R01-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/grades/GradesManager.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0181-R01-AC-001: Grade correction: Corrections reconcile projections without editing published history"
+   },
+   {
+    "requirement": "BP-GRADE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0474-R06-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/grades/GradesManager.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0474-R06-AC-001: Grade correction: Separate grade draft, moderation, approval, publication, correction, withdrawal and appeal"
+   },
+   {
+    "requirement": "BP-GRADE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0592-R02-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/grades/GradesManager.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0592-R02-AC-001: Grade correction: Handle accessible grade appeals through independent decisions and immutable dependent-projection supersession"
+   },
+   {
+    "requirement": "BP-GRADE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0593-R02-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/grades/GradesManager.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0593-R02-AC-001: Grade correction: Retain original and corrected grade provenance in the audit chain"
+   },
+   {
+    "requirement": "BP-GRADE-DRAFT-001",
+    "acceptance": "BP-GRADE-DRAFT-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/grades/GradeEntry.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-GRADE-DRAFT-AC-001: Grade draft: range, wrong learner, concurrent edit, offline replay and lost response keep authored intent unpublished"
+   },
+   {
+    "requirement": "BP-GRADE-DRAFT-001",
+    "acceptance": "BP-BLUEPRINT-0055-R01-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/grades/GradeEntry.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0055-R01-AC-001: Grade draft: Grades retain separate authoring, review, publication and appeal transitions"
+   },
+   {
+    "requirement": "BP-GRADE-DRAFT-001",
+    "acceptance": "BP-BLUEPRINT-0176-R01-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/grades/GradeEntry.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0176-R01-AC-001: Grade draft: Client calculations cannot become authoritative academic results"
+   },
+   {
+    "requirement": "BP-GRADE-DRAFT-001",
+    "acceptance": "BP-BLUEPRINT-0178-R02-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/grades/GradeEntry.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0178-R02-AC-001: Grade draft: Teachers act only within current subject/cohort assignments"
+   },
+   {
+    "requirement": "BP-GRADE-DRAFT-001",
+    "acceptance": "BP-BLUEPRINT-0184-R01-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/grades/GradeEntry.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0184-R01-AC-001: Grade draft: Grade entry begins deliberately and preserves reviewable drafts"
+   },
+   {
+    "requirement": "BP-GRADE-DRAFT-001",
+    "acceptance": "BP-BLUEPRINT-0185-R01-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/features/grades/grade_entry_offline_test.dart::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0185-R01-AC-001: Grade draft: Offline grade drafts survive conflict while publication remains authoritative online"
+   },
+   {
+    "requirement": "BP-GRADE-DRAFT-001",
+    "acceptance": "BP-BLUEPRINT-0317-R01-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/features/grades/grade_entry_offline_test.dart::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0317-R01-AC-001: Grade draft: Offline grade drafts retain exact score and assessment versions"
+   },
+   {
+    "requirement": "BP-GRADE-DRAFT-001",
+    "acceptance": "BP-BLUEPRINT-0474-R01-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/grades/GradeEntry.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0474-R01-AC-001: Grade draft: Separate grade draft, moderation, approval, publication, correction, withdrawal and appeal"
+   },
+   {
+    "requirement": "BP-GRADE-MODERATE-001",
+    "acceptance": "BP-GRADE-MODERATE-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/grades/AssessmentDetail.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-GRADE-MODERATE-AC-001: Grade moderation: conflict, stale version, partial cohort and revision request never publish"
+   },
+   {
+    "requirement": "BP-GRADE-MODERATE-001",
+    "acceptance": "BP-BLUEPRINT-0055-R03-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/grades/AssessmentDetail.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0055-R03-AC-001: Grade moderation: Grades retain separate authoring, review, publication and appeal transitions"
+   },
+   {
+    "requirement": "BP-GRADE-MODERATE-001",
+    "acceptance": "BP-BLUEPRINT-0177-R02-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/grades/AssessmentDetail.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0177-R02-AC-001: Grade moderation: Grade transitions preserve required review and immutable history"
+   },
+   {
+    "requirement": "BP-GRADE-MODERATE-001",
+    "acceptance": "BP-BLUEPRINT-0474-R03-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/grades/AssessmentDetail.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0474-R03-AC-001: Grade moderation: Separate grade draft, moderation, approval, publication, correction, withdrawal and appeal"
+   },
+   {
+    "requirement": "BP-GRADE-MODERATE-001",
+    "acceptance": "BP-BLUEPRINT-0659-R01-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/grades/AssessmentDetail.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0659-R01-AC-001: Grade moderation: Separate deterministic grading, human review and authorized result publication"
+   },
+   {
+    "requirement": "BP-GRADE-PUBLISH-001",
+    "acceptance": "BP-GRADE-PUBLISH-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/grades/AssessmentDetail.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-GRADE-PUBLISH-AC-001: Grade publication: draft, rejected, withdrawn or stale grades and failed notifications cannot leak or omit publication state"
+   },
+   {
+    "requirement": "BP-GRADE-PUBLISH-001",
+    "acceptance": "BP-BLUEPRINT-0055-R05-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/grades/AssessmentDetail.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0055-R05-AC-001: Grade publication: Grades retain separate authoring, review, publication and appeal transitions"
+   },
+   {
+    "requirement": "BP-GRADE-PUBLISH-001",
+    "acceptance": "BP-BLUEPRINT-0177-R04-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/grades/AssessmentDetail.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0177-R04-AC-001: Grade publication: Grade transitions preserve required review and immutable history"
+   },
+   {
+    "requirement": "BP-GRADE-PUBLISH-001",
+    "acceptance": "BP-BLUEPRINT-0182-R01-AC-001",
+    "anchor": "PLAYWRIGHT-CASE apps/portal/e2e/grades-unpublished-canary.spec.ts::chromium::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0182-R01-AC-001: Grade publication: Draft and withdrawn grades stay out of unauthorized channels"
+   },
+   {
+    "requirement": "BP-GRADE-PUBLISH-001",
+    "acceptance": "BP-BLUEPRINT-0317-R03-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/features/grades/grade_entry_offline_test.dart::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0317-R03-AC-001: Grade publication: Offline grade drafts retain exact score and assessment versions"
+   },
+   {
+    "requirement": "BP-GRADE-PUBLISH-001",
+    "acceptance": "BP-BLUEPRINT-0474-R05-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/grades/AssessmentDetail.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0474-R05-AC-001: Grade publication: Separate grade draft, moderation, approval, publication, correction, withdrawal and appeal"
+   },
+   {
+    "requirement": "BP-GRADE-PUBLISH-001",
+    "acceptance": "BP-BLUEPRINT-0659-R02-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/grades/AssessmentDetail.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0659-R02-AC-001: Grade publication: Separate deterministic grading, human review and authorized result publication"
+   },
+   {
+    "requirement": "BP-GRADE-SUBMIT-001",
+    "acceptance": "BP-GRADE-SUBMIT-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/grades/GradeEntry.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-GRADE-SUBMIT-AC-001: Grade submission: incomplete, stale, replayed or concurrent submissions cannot skip review or expose the grade"
+   },
+   {
+    "requirement": "BP-GRADE-SUBMIT-001",
+    "acceptance": "BP-BLUEPRINT-0055-R02-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/grades/GradeEntry.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0055-R02-AC-001: Grade submission: Grades retain separate authoring, review, publication and appeal transitions"
+   },
+   {
+    "requirement": "BP-GRADE-SUBMIT-001",
+    "acceptance": "BP-BLUEPRINT-0177-R01-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/grades/GradeEntry.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0177-R01-AC-001: Grade submission: Grade transitions preserve required review and immutable history"
+   },
+   {
+    "requirement": "BP-GRADE-SUBMIT-001",
+    "acceptance": "BP-BLUEPRINT-0180-R01-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/grades/GradeEntry.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0180-R01-AC-001: Grade submission: Stale academic inputs cannot commit a grade"
+   },
+   {
+    "requirement": "BP-GRADE-SUBMIT-001",
+    "acceptance": "BP-BLUEPRINT-0184-R02-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/grades/GradeEntry.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0184-R02-AC-001: Grade submission: Grade entry begins deliberately and preserves reviewable drafts"
+   },
+   {
+    "requirement": "BP-GRADE-SUBMIT-001",
+    "acceptance": "BP-BLUEPRINT-0317-R02-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/features/grades/grade_entry_offline_test.dart::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0317-R02-AC-001: Grade submission: Offline grade drafts retain exact score and assessment versions"
+   },
+   {
+    "requirement": "BP-GRADE-SUBMIT-001",
+    "acceptance": "BP-BLUEPRINT-0474-R02-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/grades/GradeEntry.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0474-R02-AC-001: Grade submission: Separate grade draft, moderation, approval, publication, correction, withdrawal and appeal"
+   },
+   {
+    "requirement": "BP-GRADE-WITHDRAW-001",
+    "acceptance": "BP-GRADE-WITHDRAW-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/grades/GradesManager.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-GRADE-WITHDRAW-AC-001: Grade withdrawal: withdrawal exposes one current state and preserves evidence across caches and reissue"
+   },
+   {
+    "requirement": "BP-GRADE-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0055-R07-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/grades/GradesManager.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0055-R07-AC-001: Grade withdrawal: Grades retain separate authoring, review, publication and appeal transitions"
+   },
+   {
+    "requirement": "BP-GRADE-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0177-R06-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/grades/GradesManager.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0177-R06-AC-001: Grade withdrawal: Grade transitions preserve required review and immutable history"
+   },
+   {
+    "requirement": "BP-GRADE-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0181-R02-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/grades/GradesManager.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0181-R02-AC-001: Grade withdrawal: Corrections reconcile projections without editing published history"
+   },
+   {
+    "requirement": "BP-GRADE-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0182-R02-AC-001",
+    "anchor": "PLAYWRIGHT-CASE apps/portal/e2e/grades-unpublished-canary.spec.ts::chromium::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0182-R02-AC-001: Grade withdrawal: Draft and withdrawn grades stay out of unauthorized channels"
+   },
+   {
+    "requirement": "BP-GRADE-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0474-R07-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/grades/GradesManager.test.tsx::BPA-ACADEMIC-PUBLICATION D4 BP-BLUEPRINT-0474-R07-AC-001: Grade withdrawal: Separate grade draft, moderation, approval, publication, correction, withdrawal and appeal"
+   }
+  ],
+  "PRODUCT-D5-BPA-ACADEMIC-PUBLICATION": [
+   {
+    "requirement": "BP-ATTENDANCE-BULK-001",
+    "acceptance": "BP-ATTENDANCE-BULK-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-ATTENDANCE-BULK-AC-001: Attendance bulk mark: the control is absent when disabled and never silently defaults present"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-BULK-001",
+    "acceptance": "BP-BLUEPRINT-0186-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0186-R02-AC-001: Attendance bulk mark: Attendance reports state factual completeness without high-impact inference"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-BULK-001",
+    "acceptance": "BP-BLUEPRINT-0316-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0316-R02-AC-001: Attendance bulk mark: Offline attendance preserves a complete unmarked roster intent"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-BULK-001",
+    "acceptance": "BP-BLUEPRINT-0366-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0366-R02-AC-001: Attendance bulk mark: Attendance interaction preserves deliberate marks, scope and aggregate commitment"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-BULK-001",
+    "acceptance": "BP-BLUEPRINT-0473-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0473-R03-AC-001: Attendance bulk mark: Commit attendance from deliberately marked versioned rosters with explicit correction and offline conflict"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-BULK-001",
+    "acceptance": "BP-BLUEPRINT-0518-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0518-R04-AC-001: Attendance bulk mark: Reuse attendance operation identities while preserving course-specific capture and decision criteria"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CAPTURE-001",
+    "acceptance": "BP-ATTENDANCE-CAPTURE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-ATTENDANCE-CAPTURE-AC-001: Attendance capture: every learner starts UNMARKED and no default, scroll or gesture marks present"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CAPTURE-001",
+    "acceptance": "BP-BLUEPRINT-0186-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0186-R01-AC-001: Attendance capture: Attendance reports state factual completeness without high-impact inference"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CAPTURE-001",
+    "acceptance": "BP-BLUEPRINT-0316-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0316-R01-AC-001: Attendance capture: Offline attendance preserves a complete unmarked roster intent"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CAPTURE-001",
+    "acceptance": "BP-BLUEPRINT-0366-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0366-R01-AC-001: Attendance capture: Attendance interaction preserves deliberate marks, scope and aggregate commitment"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CAPTURE-001",
+    "acceptance": "BP-BLUEPRINT-0473-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0473-R02-AC-001: Attendance capture: Commit attendance from deliberately marked versioned rosters with explicit correction and offline conflict"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CAPTURE-001",
+    "acceptance": "BP-BLUEPRINT-0518-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0518-R03-AC-001: Attendance capture: Reuse attendance operation identities while preserving course-specific capture and decision criteria"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CAPTURE-001",
+    "acceptance": "BP-BLUEPRINT-0524-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0524-R01-AC-001: Attendance capture: Commit complete authorized course rosters with bounded native offline custody and replay"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0183-001",
+    "acceptance": "BP-BLUEPRINT-0183-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0183-AC-001: Grade scope control: no rank, inferred ability, risk or progression appears in report, API or event output"
+   },
+   {
+    "requirement": "BP-GRADE-APPEAL-001",
+    "acceptance": "BP-GRADE-APPEAL-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-GRADE-APPEAL-AC-001: Grade appeal: deadline, standing, conflict, evidence and notice are explicit and an appeal never rewrites a grade"
+   },
+   {
+    "requirement": "BP-GRADE-APPEAL-001",
+    "acceptance": "BP-BLUEPRINT-0055-R08-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0055-R08-AC-001: Grade appeal: Grades retain separate authoring, review, publication and appeal transitions"
+   },
+   {
+    "requirement": "BP-GRADE-APPEAL-001",
+    "acceptance": "BP-BLUEPRINT-0177-R07-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0177-R07-AC-001: Grade appeal: Grade transitions preserve required review and immutable history"
+   },
+   {
+    "requirement": "BP-GRADE-APPEAL-001",
+    "acceptance": "BP-BLUEPRINT-0474-R08-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0474-R08-AC-001: Grade appeal: Separate grade draft, moderation, approval, publication, correction, withdrawal and appeal"
+   },
+   {
+    "requirement": "BP-GRADE-APPEAL-001",
+    "acceptance": "BP-BLUEPRINT-0592-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0592-R01-AC-001: Grade appeal: Handle accessible grade appeals through independent decisions and immutable dependent-projection supersession"
+   },
+   {
+    "requirement": "BP-GRADE-APPROVE-001",
+    "acceptance": "BP-GRADE-APPROVE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-GRADE-APPROVE-AC-001: Grade approval: self-approval, stale moderation, revoked authority and duplicates create one outcome and no publication"
+   },
+   {
+    "requirement": "BP-GRADE-APPROVE-001",
+    "acceptance": "BP-BLUEPRINT-0055-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0055-R04-AC-001: Grade approval: Grades retain separate authoring, review, publication and appeal transitions"
+   },
+   {
+    "requirement": "BP-GRADE-APPROVE-001",
+    "acceptance": "BP-BLUEPRINT-0177-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0177-R03-AC-001: Grade approval: Grade transitions preserve required review and immutable history"
+   },
+   {
+    "requirement": "BP-GRADE-APPROVE-001",
+    "acceptance": "BP-BLUEPRINT-0179-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0179-R01-AC-001: Grade approval: Grade approval preserves configured separation of duties"
+   },
+   {
+    "requirement": "BP-GRADE-APPROVE-001",
+    "acceptance": "BP-BLUEPRINT-0474-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0474-R04-AC-001: Grade approval: Separate grade draft, moderation, approval, publication, correction, withdrawal and appeal"
+   },
+   {
+    "requirement": "BP-GRADE-BULK-DRAFT-001",
+    "acceptance": "BP-GRADE-BULK-DRAFT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-GRADE-BULK-DRAFT-AC-001: Grade bulk draft: unavailable unless approved; exact preview; blanks never zero; reversible"
+   },
+   {
+    "requirement": "BP-GRADE-CORRECT-001",
+    "acceptance": "BP-GRADE-CORRECT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-GRADE-CORRECT-AC-001: Grade correction: the prior published value stays immutable and stale or concurrent corrections follow the approval path"
+   },
+   {
+    "requirement": "BP-GRADE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0055-R06-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0055-R06-AC-001: Grade correction: Grades retain separate authoring, review, publication and appeal transitions"
+   },
+   {
+    "requirement": "BP-GRADE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0177-R05-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0177-R05-AC-001: Grade correction: Grade transitions preserve required review and immutable history"
+   },
+   {
+    "requirement": "BP-GRADE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0181-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0181-R01-AC-001: Grade correction: Corrections reconcile projections without editing published history"
+   },
+   {
+    "requirement": "BP-GRADE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0474-R06-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0474-R06-AC-001: Grade correction: Separate grade draft, moderation, approval, publication, correction, withdrawal and appeal"
+   },
+   {
+    "requirement": "BP-GRADE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0592-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0592-R02-AC-001: Grade correction: Handle accessible grade appeals through independent decisions and immutable dependent-projection supersession"
+   },
+   {
+    "requirement": "BP-GRADE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0593-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0593-R02-AC-001: Grade correction: Retain original and corrected grade provenance in the audit chain"
+   },
+   {
+    "requirement": "BP-GRADE-DRAFT-001",
+    "acceptance": "BP-GRADE-DRAFT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-GRADE-DRAFT-AC-001: Grade draft: range, wrong learner, concurrent edit, offline replay and lost response keep authored intent unpublished"
+   },
+   {
+    "requirement": "BP-GRADE-DRAFT-001",
+    "acceptance": "BP-BLUEPRINT-0055-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0055-R01-AC-001: Grade draft: Grades retain separate authoring, review, publication and appeal transitions"
+   },
+   {
+    "requirement": "BP-GRADE-DRAFT-001",
+    "acceptance": "BP-BLUEPRINT-0176-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0176-R01-AC-001: Grade draft: Client calculations cannot become authoritative academic results"
+   },
+   {
+    "requirement": "BP-GRADE-DRAFT-001",
+    "acceptance": "BP-BLUEPRINT-0178-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0178-R02-AC-001: Grade draft: Teachers act only within current subject/cohort assignments"
+   },
+   {
+    "requirement": "BP-GRADE-DRAFT-001",
+    "acceptance": "BP-BLUEPRINT-0184-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0184-R01-AC-001: Grade draft: Grade entry begins deliberately and preserves reviewable drafts"
+   },
+   {
+    "requirement": "BP-GRADE-DRAFT-001",
+    "acceptance": "BP-BLUEPRINT-0185-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0185-R01-AC-001: Grade draft: Offline grade drafts survive conflict while publication remains authoritative online"
+   },
+   {
+    "requirement": "BP-GRADE-DRAFT-001",
+    "acceptance": "BP-BLUEPRINT-0317-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0317-R01-AC-001: Grade draft: Offline grade drafts retain exact score and assessment versions"
+   },
+   {
+    "requirement": "BP-GRADE-DRAFT-001",
+    "acceptance": "BP-BLUEPRINT-0474-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0474-R01-AC-001: Grade draft: Separate grade draft, moderation, approval, publication, correction, withdrawal and appeal"
+   },
+   {
+    "requirement": "BP-GRADE-MODERATE-001",
+    "acceptance": "BP-GRADE-MODERATE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-GRADE-MODERATE-AC-001: Grade moderation: conflict, stale version, partial cohort and revision request never publish"
+   },
+   {
+    "requirement": "BP-GRADE-MODERATE-001",
+    "acceptance": "BP-BLUEPRINT-0055-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0055-R03-AC-001: Grade moderation: Grades retain separate authoring, review, publication and appeal transitions"
+   },
+   {
+    "requirement": "BP-GRADE-MODERATE-001",
+    "acceptance": "BP-BLUEPRINT-0177-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0177-R02-AC-001: Grade moderation: Grade transitions preserve required review and immutable history"
+   },
+   {
+    "requirement": "BP-GRADE-MODERATE-001",
+    "acceptance": "BP-BLUEPRINT-0474-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0474-R03-AC-001: Grade moderation: Separate grade draft, moderation, approval, publication, correction, withdrawal and appeal"
+   },
+   {
+    "requirement": "BP-GRADE-MODERATE-001",
+    "acceptance": "BP-BLUEPRINT-0659-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0659-R01-AC-001: Grade moderation: Separate deterministic grading, human review and authorized result publication"
+   },
+   {
+    "requirement": "BP-GRADE-PUBLISH-001",
+    "acceptance": "BP-GRADE-PUBLISH-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-GRADE-PUBLISH-AC-001: Grade publication: draft, rejected, withdrawn or stale grades and failed notifications cannot leak or omit publication state"
+   },
+   {
+    "requirement": "BP-GRADE-PUBLISH-001",
+    "acceptance": "BP-BLUEPRINT-0055-R05-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0055-R05-AC-001: Grade publication: Grades retain separate authoring, review, publication and appeal transitions"
+   },
+   {
+    "requirement": "BP-GRADE-PUBLISH-001",
+    "acceptance": "BP-BLUEPRINT-0177-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0177-R04-AC-001: Grade publication: Grade transitions preserve required review and immutable history"
+   },
+   {
+    "requirement": "BP-GRADE-PUBLISH-001",
+    "acceptance": "BP-BLUEPRINT-0182-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0182-R01-AC-001: Grade publication: Draft and withdrawn grades stay out of unauthorized channels"
+   },
+   {
+    "requirement": "BP-GRADE-PUBLISH-001",
+    "acceptance": "BP-BLUEPRINT-0317-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0317-R03-AC-001: Grade publication: Offline grade drafts retain exact score and assessment versions"
+   },
+   {
+    "requirement": "BP-GRADE-PUBLISH-001",
+    "acceptance": "BP-BLUEPRINT-0474-R05-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0474-R05-AC-001: Grade publication: Separate grade draft, moderation, approval, publication, correction, withdrawal and appeal"
+   },
+   {
+    "requirement": "BP-GRADE-PUBLISH-001",
+    "acceptance": "BP-BLUEPRINT-0659-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0659-R02-AC-001: Grade publication: Separate deterministic grading, human review and authorized result publication"
+   },
+   {
+    "requirement": "BP-GRADE-SUBMIT-001",
+    "acceptance": "BP-GRADE-SUBMIT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-GRADE-SUBMIT-AC-001: Grade submission: incomplete, stale, replayed or concurrent submissions cannot skip review or expose the grade"
+   },
+   {
+    "requirement": "BP-GRADE-SUBMIT-001",
+    "acceptance": "BP-BLUEPRINT-0055-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0055-R02-AC-001: Grade submission: Grades retain separate authoring, review, publication and appeal transitions"
+   },
+   {
+    "requirement": "BP-GRADE-SUBMIT-001",
+    "acceptance": "BP-BLUEPRINT-0177-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0177-R01-AC-001: Grade submission: Grade transitions preserve required review and immutable history"
+   },
+   {
+    "requirement": "BP-GRADE-SUBMIT-001",
+    "acceptance": "BP-BLUEPRINT-0180-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0180-R01-AC-001: Grade submission: Stale academic inputs cannot commit a grade"
+   },
+   {
+    "requirement": "BP-GRADE-SUBMIT-001",
+    "acceptance": "BP-BLUEPRINT-0184-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0184-R02-AC-001: Grade submission: Grade entry begins deliberately and preserves reviewable drafts"
+   },
+   {
+    "requirement": "BP-GRADE-SUBMIT-001",
+    "acceptance": "BP-BLUEPRINT-0317-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0317-R02-AC-001: Grade submission: Offline grade drafts retain exact score and assessment versions"
+   },
+   {
+    "requirement": "BP-GRADE-SUBMIT-001",
+    "acceptance": "BP-BLUEPRINT-0474-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0474-R02-AC-001: Grade submission: Separate grade draft, moderation, approval, publication, correction, withdrawal and appeal"
+   },
+   {
+    "requirement": "BP-GRADE-WITHDRAW-001",
+    "acceptance": "BP-GRADE-WITHDRAW-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-GRADE-WITHDRAW-AC-001: Grade withdrawal: withdrawal exposes one current state and preserves evidence across caches and reissue"
+   },
+   {
+    "requirement": "BP-GRADE-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0055-R07-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0055-R07-AC-001: Grade withdrawal: Grades retain separate authoring, review, publication and appeal transitions"
+   },
+   {
+    "requirement": "BP-GRADE-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0177-R06-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0177-R06-AC-001: Grade withdrawal: Grade transitions preserve required review and immutable history"
+   },
+   {
+    "requirement": "BP-GRADE-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0181-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0181-R02-AC-001: Grade withdrawal: Corrections reconcile projections without editing published history"
+   },
+   {
+    "requirement": "BP-GRADE-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0182-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0182-R02-AC-001: Grade withdrawal: Draft and withdrawn grades stay out of unauthorized channels"
+   },
+   {
+    "requirement": "BP-GRADE-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0474-R07-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-academic-publication-acceptance.spec.ts::BPA-ACADEMIC-PUBLICATION D5 BP-BLUEPRINT-0474-R07-AC-001: Grade withdrawal: Separate grade draft, moderation, approval, publication, correction, withdrawal and appeal"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D3-BPA-ACADEMIC-PUBLICATION": [
+   "backend/src/attendance/attendance-bulk-publication.spec.ts",
+   "backend/src/attendance/attendance-capture-publication.spec.ts"
+  ],
+  "PRODUCT-D4-BPA-ACADEMIC-PUBLICATION": [
+   "apps/portal/src/pages/attendance/AttendanceTracker.test.tsx",
+   "apps/flutter/test/features/attendance/attendance_capture_offline_test.dart",
+   "apps/portal/src/pages/grades/ReportCardGenerator.test.tsx",
+   "apps/portal/src/pages/grades/AssessmentDetail.test.tsx",
+   "apps/portal/src/pages/grades/GradeEntry.test.tsx",
+   "apps/portal/src/pages/grades/GradesManager.test.tsx",
+   "apps/flutter/test/features/grades/grade_entry_offline_test.dart",
+   "apps/portal/e2e/grades-unpublished-canary.spec.ts"
+  ],
+  "PRODUCT-D2-BPA-ACADEMIC-PUBLICATION": [
+   "backend/src/common/graph-academic-publication-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPA-ACADEMIC-PUBLICATION": [
+   "backend/src/common/graph-academic-publication-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-ACADEMIC-PUBLICATION": [
+   "backend/src/attendance/attendance-bulk-publication.helper.ts",
+   "backend/src/attendance/attendance-capture-publication.helper.ts",
+   "backend/src/grades/academic-publication.controller.ts",
+   "backend/src/grades/academic-publication.helper.ts",
+   "backend/src/grades/dto/academic-publication.dto.ts"
+  ],
+  "PRODUCT-D4-BPA-ACADEMIC-PUBLICATION": [
+   "apps/portal/src/pages/attendance/AttendanceTracker.tsx",
+   "apps/flutter/lib/features/attendance/attendance_capture_offline.dart",
+   "apps/flutter/lib/features/grades/grade_entry_offline.dart"
+  ]
+ }
+}

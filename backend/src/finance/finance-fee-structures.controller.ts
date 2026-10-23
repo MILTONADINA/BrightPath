@@ -11,7 +11,13 @@ import {
   Request,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { FeeStructuresService } from './fee-structures.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -20,6 +26,7 @@ import { FinanceCreateFeeStructureDto } from './dto/create-fee-structure.dto';
 import { FinanceUpdateFeeStructureDto } from './dto/update-fee-structure.dto';
 import { FeeStructuresQueryDto } from './dto/finance-list-query.dto';
 import type { RoleScopedRequest } from '../auth/roles.guard';
+import { requireTenantId } from '../common/require-tenant-id';
 
 const FEE_PROFILE_ROLES = [
   UserRole.ADMIN,
@@ -29,6 +36,8 @@ const FEE_PROFILE_ROLES = [
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('finance')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinanceFeeStructuresController {
@@ -45,7 +54,7 @@ export class FinanceFeeStructuresController {
       req.user.sub,
       data,
       req.organizationScope,
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
     );
   }
 
@@ -62,7 +71,7 @@ export class FinanceFeeStructuresController {
       query.grade_level_id,
       { limit: query.limit ?? 25, after: query.after },
       req.organizationScope,
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
     );
   }
 
@@ -77,7 +86,7 @@ export class FinanceFeeStructuresController {
       req.user.sub,
       id,
       req.organizationScope,
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
     );
   }
 
@@ -94,7 +103,7 @@ export class FinanceFeeStructuresController {
       id,
       data,
       req.organizationScope,
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
     );
   }
 
@@ -109,7 +118,7 @@ export class FinanceFeeStructuresController {
       req.user.sub,
       id,
       req.organizationScope,
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
     );
   }
 }

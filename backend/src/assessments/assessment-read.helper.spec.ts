@@ -1,4 +1,8 @@
-import { BadRequestException, ForbiddenException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import {
   assertAssessmentReadable,
   findReadableAssessments,
@@ -621,4 +625,33 @@ describe('assessment statistics safe integer projection', () => {
       ).rejects.toThrow('safe response range');
     },
   );
+});
+
+describe('assessment-read.helper — soft-delete schema not applied', () => {
+  it('fails the assessments list closed with a 503 naming the migration', async () => {
+    const prisma = prismaMock();
+    prisma.assessments.count.mockResolvedValue(1);
+    prisma.assessments.findMany.mockRejectedValue(
+      Object.assign(new Error('column "deleted_at" does not exist'), {
+        code: 'P2022',
+      }),
+    );
+
+    const result = findReadableAssessments(prisma, 'tenant-1', {}, ADMIN);
+
+    await expect(result).rejects.toBeInstanceOf(ServiceUnavailableException);
+    await expect(result).rejects.toThrow(
+      '20261018020000_assessment_soft_delete.sql',
+    );
+  });
+
+  it('does not launder an unrelated database fault into a 503', async () => {
+    const prisma = prismaMock();
+    prisma.assessments.count.mockRejectedValue(new Error('connection reset'));
+    prisma.assessments.findMany.mockResolvedValue([]);
+
+    await expect(
+      findReadableAssessments(prisma, 'tenant-1', {}, ADMIN),
+    ).rejects.toThrow('connection reset');
+  });
 });

@@ -1,0 +1,155 @@
+{
+ "feature": "BPA-ICT-SUPPORT",
+ "tasks": {
+  "PRODUCT-D1-BPA-ICT-SUPPORT": [
+   {
+    "requirement": "BP-ICT-DEVICE-INVENTORY-001",
+    "acceptance": "BP-ICT-DEVICE-INVENTORY-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ICT-INTEGRATION-ADMIN-001",
+    "acceptance": "BP-ICT-INTEGRATION-ADMIN-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ICT-SERVICE-INVENTORY-001",
+    "acceptance": "BP-ICT-SERVICE-INVENTORY-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ICT-SUPPORT-AUTHORITY-001",
+    "acceptance": "BP-ICT-SUPPORT-AUTHORITY-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ICT-SUPPORT-TICKET-001",
+    "acceptance": "BP-ICT-SUPPORT-TICKET-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPA-ICT-SUPPORT": [
+   {
+    "requirement": "BP-ICT-DEVICE-INVENTORY-001",
+    "acceptance": "BP-ICT-DEVICE-INVENTORY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ict-support-policy-helper.spec.ts::IctSupport policy helper BP-ICT-DEVICE-INVENTORY-AC-001 inventory visibility reveals no credentials"
+   },
+   {
+    "requirement": "BP-ICT-INTEGRATION-ADMIN-001",
+    "acceptance": "BP-ICT-INTEGRATION-ADMIN-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ict-support-policy-helper.spec.ts::IctSupport policy helper BP-ICT-INTEGRATION-ADMIN-AC-001 ordinary helpdesk access cannot change provider credentials"
+   },
+   {
+    "requirement": "BP-ICT-SERVICE-INVENTORY-001",
+    "acceptance": "BP-ICT-SERVICE-INVENTORY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ict-support-policy-helper.spec.ts::IctSupport policy helper BP-ICT-SERVICE-INVENTORY-AC-001 a service record cannot authorize production credentials"
+   },
+   {
+    "requirement": "BP-ICT-SUPPORT-AUTHORITY-001",
+    "acceptance": "BP-ICT-SUPPORT-AUTHORITY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ict-support-policy-helper.spec.ts::IctSupport policy helper BP-ICT-SUPPORT-AUTHORITY-AC-001 an ict support role reads an authorized minimized ticket/device"
+   },
+   {
+    "requirement": "BP-ICT-SUPPORT-TICKET-001",
+    "acceptance": "BP-ICT-SUPPORT-TICKET-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ict-support-policy-helper.spec.ts::IctSupport policy helper BP-ICT-SUPPORT-TICKET-AC-001 a ticket cannot escalate to identity recovery, impersonation"
+   }
+  ],
+  "PRODUCT-D3-BPA-ICT-SUPPORT": [
+   {
+    "requirement": "BP-ICT-DEVICE-INVENTORY-001",
+    "acceptance": "BP-ICT-DEVICE-INVENTORY-AC-001",
+    "anchor": "JEST-CASE backend/src/it-support/it-support.controller.spec.ts::IctSupport D3 server primitive BP-ICT-DEVICE-INVENTORY-AC-001 inventory visibility reveals no credentials"
+   },
+   {
+    "requirement": "BP-ICT-INTEGRATION-ADMIN-001",
+    "acceptance": "BP-ICT-INTEGRATION-ADMIN-AC-001",
+    "anchor": "JEST-CASE backend/src/it-support/it-support.controller.spec.ts::IctSupport D3 server primitive BP-ICT-INTEGRATION-ADMIN-AC-001 ordinary helpdesk access cannot change provider credentials"
+   },
+   {
+    "requirement": "BP-ICT-SERVICE-INVENTORY-001",
+    "acceptance": "BP-ICT-SERVICE-INVENTORY-AC-001",
+    "anchor": "JEST-CASE backend/src/it-support/it-support.service.spec.ts::IctSupport D3 server primitive BP-ICT-SERVICE-INVENTORY-AC-001 a service record cannot authorize production credentials"
+   },
+   {
+    "requirement": "BP-ICT-SUPPORT-AUTHORITY-001",
+    "acceptance": "BP-ICT-SUPPORT-AUTHORITY-AC-001",
+    "anchor": "JEST-CASE backend/src/it-support/it-support.controller.spec.ts::IctSupport D3 server primitive BP-ICT-SUPPORT-AUTHORITY-AC-001 an ict support role reads an authorized minimized ticket/device"
+   },
+   {
+    "requirement": "BP-ICT-SUPPORT-TICKET-001",
+    "acceptance": "BP-ICT-SUPPORT-TICKET-AC-001",
+    "anchor": "JEST-CASE backend/src/it-support/dto/create-ticket.dto.spec.ts::IctSupport D3 server primitive BP-ICT-SUPPORT-TICKET-AC-001 a ticket cannot escalate to identity recovery, impersonation"
+   }
+  ],
+  "PRODUCT-D4-BPA-ICT-SUPPORT": [
+   {
+    "requirement": "BP-ICT-DEVICE-INVENTORY-001",
+    "acceptance": "BP-ICT-DEVICE-INVENTORY-AC-001",
+    "anchor": "JEST-CASE backend/src/it-support/it-support.service.spec.ts::IctSupport D4 joined journey BP-ICT-DEVICE-INVENTORY-AC-001 inventory visibility reveals no credentials"
+   },
+   {
+    "requirement": "BP-ICT-INTEGRATION-ADMIN-001",
+    "acceptance": "BP-ICT-INTEGRATION-ADMIN-AC-001",
+    "anchor": "JEST-CASE backend/src/it-support/it-support.service.spec.ts::IctSupport D4 joined journey BP-ICT-INTEGRATION-ADMIN-AC-001 ordinary helpdesk access cannot change provider credentials"
+   },
+   {
+    "requirement": "BP-ICT-SERVICE-INVENTORY-001",
+    "acceptance": "BP-ICT-SERVICE-INVENTORY-AC-001",
+    "anchor": "JEST-CASE backend/src/it-support/it-support.service.spec.ts::IctSupport D4 joined journey BP-ICT-SERVICE-INVENTORY-AC-001 a service record cannot authorize production credentials"
+   },
+   {
+    "requirement": "BP-ICT-SUPPORT-AUTHORITY-001",
+    "acceptance": "BP-ICT-SUPPORT-AUTHORITY-AC-001",
+    "anchor": "JEST-CASE backend/src/it-support/it-support.service.spec.ts::IctSupport D4 joined journey BP-ICT-SUPPORT-AUTHORITY-AC-001 an ict support role reads an authorized minimized ticket/device"
+   },
+   {
+    "requirement": "BP-ICT-SUPPORT-TICKET-001",
+    "acceptance": "BP-ICT-SUPPORT-TICKET-AC-001",
+    "anchor": "JEST-CASE backend/src/it-support/dto/create-ticket.dto.spec.ts::IctSupport D4 joined journey BP-ICT-SUPPORT-TICKET-AC-001 a ticket cannot escalate to identity recovery, impersonation"
+   }
+  ],
+  "PRODUCT-D5-BPA-ICT-SUPPORT": [
+   {
+    "requirement": "BP-ICT-DEVICE-INVENTORY-001",
+    "acceptance": "BP-ICT-DEVICE-INVENTORY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ict-support-acceptance.spec.ts::IctSupport acceptance BP-ICT-DEVICE-INVENTORY-AC-001 inventory visibility reveals no credentials"
+   },
+   {
+    "requirement": "BP-ICT-INTEGRATION-ADMIN-001",
+    "acceptance": "BP-ICT-INTEGRATION-ADMIN-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ict-support-acceptance.spec.ts::IctSupport acceptance BP-ICT-INTEGRATION-ADMIN-AC-001 ordinary helpdesk access cannot change provider credentials"
+   },
+   {
+    "requirement": "BP-ICT-SERVICE-INVENTORY-001",
+    "acceptance": "BP-ICT-SERVICE-INVENTORY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ict-support-acceptance.spec.ts::IctSupport acceptance BP-ICT-SERVICE-INVENTORY-AC-001 a service record cannot authorize production credentials"
+   },
+   {
+    "requirement": "BP-ICT-SUPPORT-AUTHORITY-001",
+    "acceptance": "BP-ICT-SUPPORT-AUTHORITY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ict-support-acceptance.spec.ts::IctSupport acceptance BP-ICT-SUPPORT-AUTHORITY-AC-001 an ict support role reads an authorized minimized ticket/device"
+   },
+   {
+    "requirement": "BP-ICT-SUPPORT-TICKET-001",
+    "acceptance": "BP-ICT-SUPPORT-TICKET-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ict-support-acceptance.spec.ts::IctSupport acceptance BP-ICT-SUPPORT-TICKET-AC-001 a ticket cannot escalate to identity recovery, impersonation"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D2-BPA-ICT-SUPPORT": [
+   "backend/src/common/graph-ict-support-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPA-ICT-SUPPORT": [
+   "backend/src/common/graph-ict-support-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-ICT-SUPPORT": [
+   "backend/src/it-support/ict-support.controller.ts",
+   "backend/src/it-support/ict-support.helper.ts",
+   "backend/src/it-support/dto/ict-support.dto.ts"
+  ]
+ }
+}

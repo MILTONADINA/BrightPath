@@ -1,9 +1,9 @@
 name: Security Scan
 on:
-  pull_request:
-    branches: [main, dev]
-  schedule:
-    - cron: '0 4 * * 1'  # Weekly Monday 4 AM UTC
+  # Owner decision 2026-09-29: scans run only on pushes to main (plus manual
+  # dispatch); no PR, schedule or other-branch triggers. See INV-VERIFY-050.
+  push:
+    branches: [main]
   workflow_dispatch:
 
 concurrency:
@@ -168,13 +168,9 @@ jobs:
         run: sh scripts/semgrep-invariants-ratchet.sh
 
   secret-scan:
-    # Skip on dependabot PRs — dependabot's GITHUB_TOKEN is read-only and
-    # gitleaks-action fails on the pulls/:number/commits call. Main-branch
-    # scheduled scans remain the authoritative gate.
-    if: github.actor != 'dependabot[bot]'
     runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
-    # Explicit permission grant so gitleaks-action can list PR commits on
-    # PRs authored by humans (even PRs created against dependabot branches).
+    # Scans run only on pushes to main (INV-VERIFY-050); the read grants are
+    # kept as the minimum gitleaks-action documents.
     permissions:
       contents: read
       pull-requests: read

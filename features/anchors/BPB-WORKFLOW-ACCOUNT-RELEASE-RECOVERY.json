@@ -1,0 +1,211 @@
+{
+ "feature": "BPB-WORKFLOW-ACCOUNT-RELEASE-RECOVERY",
+ "tasks": {
+  "PRODUCT-D1-BPB-WORKFLOW-ACCOUNT-RELEASE-RECOVERY": [
+   {
+    "requirement": "BP-BLUEPRINT-0487-001",
+    "acceptance": "BP-BLUEPRINT-0487-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0488-001",
+    "acceptance": "BP-BLUEPRINT-0488-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0491-001",
+    "acceptance": "BP-BLUEPRINT-0491-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-SAAS-CANCEL-001",
+    "acceptance": "BP-SAAS-CANCEL-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-SAAS-PAST-DUE-001",
+    "acceptance": "BP-SAAS-PAST-DUE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-SAAS-REACTIVATE-001",
+    "acceptance": "BP-SAAS-REACTIVATE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-SAAS-RENEW-001",
+    "acceptance": "BP-SAAS-RENEW-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPB-WORKFLOW-ACCOUNT-RELEASE-RECOVERY": [
+   {
+    "requirement": "BP-BLUEPRINT-0487-001",
+    "acceptance": "BP-BLUEPRINT-0487-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-workflow-account-release-recovery-policy-helper.spec.ts::Graph workflow-account-release-recovery policy helper BP-BLUEPRINT-0487-AC-001 denies account link and release operations activated through a SaaS family label"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0488-001",
+    "acceptance": "BP-BLUEPRINT-0488-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-workflow-account-release-recovery-policy-helper.spec.ts::Graph workflow-account-release-recovery policy helper BP-BLUEPRINT-0488-AC-001 keeps a directly invoked prototype handler denied despite module presence"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0491-001",
+    "acceptance": "BP-BLUEPRINT-0491-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-workflow-account-release-recovery-policy-helper.spec.ts::Graph workflow-account-release-recovery policy helper BP-BLUEPRINT-0491-AC-001 fails the acceptance when one controlling guard is removed and passes when restored"
+   },
+   {
+    "requirement": "BP-SAAS-CANCEL-001",
+    "acceptance": "BP-SAAS-CANCEL-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-workflow-account-release-recovery-policy-helper.spec.ts::Graph workflow-account-release-recovery policy helper BP-SAAS-CANCEL-AC-001 conserves exact money on concurrent renewal pending effect and lost response without deleting the tenant"
+   },
+   {
+    "requirement": "BP-SAAS-PAST-DUE-001",
+    "acceptance": "BP-SAAS-PAST-DUE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-workflow-account-release-recovery-policy-helper.spec.ts::Graph workflow-account-release-recovery policy helper BP-SAAS-PAST-DUE-AC-001 never fabricates settlement or removes minimum rights on ambiguous payment skew dispute or outage"
+   },
+   {
+    "requirement": "BP-SAAS-REACTIVATE-001",
+    "acceptance": "BP-SAAS-REACTIVATE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-workflow-account-release-recovery-policy-helper.spec.ts::Graph workflow-account-release-recovery policy helper BP-SAAS-REACTIVATE-AC-001 blocks reactivation on stale profile or indeterminate effects without rewriting history"
+   },
+   {
+    "requirement": "BP-SAAS-RENEW-001",
+    "acceptance": "BP-SAAS-RENEW-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-workflow-account-release-recovery-policy-helper.spec.ts::Graph workflow-account-release-recovery policy helper BP-SAAS-RENEW-AC-001 creates at most one term and one reconcilable collection intent under concurrent renewals"
+   }
+  ],
+  "PRODUCT-D3-BPB-WORKFLOW-ACCOUNT-RELEASE-RECOVERY": [
+   {
+    "requirement": "BP-BLUEPRINT-0487-001",
+    "acceptance": "BP-BLUEPRINT-0487-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/permission-check.policy.spec.ts::permission check policy BP-BLUEPRINT-0487-AC-001 denies account link and release operations activated through a SaaS family label"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0488-001",
+    "acceptance": "BP-BLUEPRINT-0488-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/guard-precedence.spec.ts::global guard allowlist precedence BP-BLUEPRINT-0488-AC-001 keeps a directly invoked prototype handler denied despite module presence"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0491-001",
+    "acceptance": "BP-BLUEPRINT-0491-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/roles.guard.spec.ts::RolesGuard BP-BLUEPRINT-0491-AC-001 fails the acceptance when one controlling guard is removed and passes when restored"
+   },
+   {
+    "requirement": "BP-SAAS-CANCEL-001",
+    "acceptance": "BP-SAAS-CANCEL-AC-001",
+    "anchor": "JEST-CASE backend/src/subscriptions/subscription.service.spec.ts::SubscriptionService cancellation BP-SAAS-CANCEL-AC-001 conserves exact money on concurrent renewal pending effect and lost response without deleting the tenant"
+   },
+   {
+    "requirement": "BP-SAAS-PAST-DUE-001",
+    "acceptance": "BP-SAAS-PAST-DUE-AC-001",
+    "anchor": "JEST-CASE backend/src/subscriptions/subscription-lifecycle-dunning.service.spec.ts::SubscriptionLifecycleService dunning BP-SAAS-PAST-DUE-AC-001 never fabricates settlement or removes minimum rights on ambiguous payment skew dispute or outage"
+   },
+   {
+    "requirement": "BP-SAAS-REACTIVATE-001",
+    "acceptance": "BP-SAAS-REACTIVATE-AC-001",
+    "anchor": "JEST-CASE backend/src/subscriptions/subscription.service.spec.ts::SubscriptionService reactivation BP-SAAS-REACTIVATE-AC-001 blocks reactivation on stale profile or indeterminate effects without rewriting history"
+   },
+   {
+    "requirement": "BP-SAAS-RENEW-001",
+    "acceptance": "BP-SAAS-RENEW-AC-001",
+    "anchor": "JEST-CASE backend/src/subscriptions/subscription.service.spec.ts::SubscriptionService BP-SAAS-RENEW-AC-001 creates at most one term and one reconcilable collection intent under concurrent renewals"
+   }
+  ],
+  "PRODUCT-D4-BPB-WORKFLOW-ACCOUNT-RELEASE-RECOVERY": [
+   {
+    "requirement": "BP-BLUEPRINT-0487-001",
+    "acceptance": "BP-BLUEPRINT-0487-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/auth.controller.spec.ts::AuthController BP-BLUEPRINT-0487-AC-001 denies account link and release operations activated through a SaaS family label"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0488-001",
+    "acceptance": "BP-BLUEPRINT-0488-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/features/auth/screens/release_gated_controls_test.dart::release gated auth controls BP-BLUEPRINT-0488-AC-001 omits a control with no approved operation from native navigation instead of greying it"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0491-001",
+    "acceptance": "BP-BLUEPRINT-0491-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/mfa-policy.guard.spec.ts::MfaPolicyGuard BP-BLUEPRINT-0491-AC-001 fails the acceptance when one controlling guard is removed and passes when restored"
+   },
+   {
+    "requirement": "BP-SAAS-CANCEL-001",
+    "acceptance": "BP-SAAS-CANCEL-AC-001",
+    "anchor": "JEST-CASE backend/src/subscriptions/subscription-cache.service.spec.ts::SubscriptionCacheService BP-SAAS-CANCEL-AC-001 conserves exact money on concurrent renewal pending effect and lost response without deleting the tenant"
+   },
+   {
+    "requirement": "BP-SAAS-PAST-DUE-001",
+    "acceptance": "BP-SAAS-PAST-DUE-AC-001",
+    "anchor": "JEST-CASE backend/src/subscriptions/dunning-tenant-processor.spec.ts::dunning tenant processor BP-SAAS-PAST-DUE-AC-001 never fabricates settlement or removes minimum rights on ambiguous payment skew dispute or outage"
+   },
+   {
+    "requirement": "BP-SAAS-REACTIVATE-001",
+    "acceptance": "BP-SAAS-REACTIVATE-AC-001",
+    "anchor": "JEST-CASE backend/src/subscriptions/subscription-status.service.spec.ts::SubscriptionStatusService BP-SAAS-REACTIVATE-AC-001 blocks reactivation on stale profile or indeterminate effects without rewriting history"
+   },
+   {
+    "requirement": "BP-SAAS-RENEW-001",
+    "acceptance": "BP-SAAS-RENEW-AC-001",
+    "anchor": "JEST-CASE backend/src/subscriptions/subscription-cron.controller.spec.ts::SubscriptionCronController BP-SAAS-RENEW-AC-001 creates at most one term and one reconcilable collection intent under concurrent renewals"
+   }
+  ],
+  "PRODUCT-D5-BPB-WORKFLOW-ACCOUNT-RELEASE-RECOVERY": [
+   {
+    "requirement": "BP-BLUEPRINT-0487-001",
+    "acceptance": "BP-BLUEPRINT-0487-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-workflow-account-release-recovery-acceptance.spec.ts::Graph workflow-account-release-recovery acceptance BP-BLUEPRINT-0487-AC-001 denies account link and release operations activated through a SaaS family label"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0488-001",
+    "acceptance": "BP-BLUEPRINT-0488-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-workflow-account-release-recovery-acceptance.spec.ts::Graph workflow-account-release-recovery acceptance BP-BLUEPRINT-0488-AC-001 keeps a directly invoked prototype handler denied despite module presence"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0491-001",
+    "acceptance": "BP-BLUEPRINT-0491-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-workflow-account-release-recovery-acceptance.spec.ts::Graph workflow-account-release-recovery acceptance BP-BLUEPRINT-0491-AC-001 fails the acceptance when one controlling guard is removed and passes when restored"
+   },
+   {
+    "requirement": "BP-SAAS-CANCEL-001",
+    "acceptance": "BP-SAAS-CANCEL-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-workflow-account-release-recovery-acceptance.spec.ts::Graph workflow-account-release-recovery acceptance BP-SAAS-CANCEL-AC-001 conserves exact money on concurrent renewal pending effect and lost response without deleting the tenant"
+   },
+   {
+    "requirement": "BP-SAAS-PAST-DUE-001",
+    "acceptance": "BP-SAAS-PAST-DUE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-workflow-account-release-recovery-acceptance.spec.ts::Graph workflow-account-release-recovery acceptance BP-SAAS-PAST-DUE-AC-001 never fabricates settlement or removes minimum rights on ambiguous payment skew dispute or outage"
+   },
+   {
+    "requirement": "BP-SAAS-REACTIVATE-001",
+    "acceptance": "BP-SAAS-REACTIVATE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-workflow-account-release-recovery-acceptance.spec.ts::Graph workflow-account-release-recovery acceptance BP-SAAS-REACTIVATE-AC-001 blocks reactivation on stale profile or indeterminate effects without rewriting history"
+   },
+   {
+    "requirement": "BP-SAAS-RENEW-001",
+    "acceptance": "BP-SAAS-RENEW-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-workflow-account-release-recovery-acceptance.spec.ts::Graph workflow-account-release-recovery acceptance BP-SAAS-RENEW-AC-001 creates at most one term and one reconcilable collection intent under concurrent renewals"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D2-BPB-WORKFLOW-ACCOUNT-RELEASE-RECOVERY": [
+   "backend/src/common/graph-workflow-account-release-recovery-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPB-WORKFLOW-ACCOUNT-RELEASE-RECOVERY": [
+   "backend/src/common/graph-workflow-account-release-recovery-acceptance.spec.ts"
+  ],
+  "PRODUCT-D4-BPB-WORKFLOW-ACCOUNT-RELEASE-RECOVERY": [
+   "apps/flutter/test/features/auth/screens/release_gated_controls_test.dart"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-WORKFLOW-ACCOUNT-RELEASE-RECOVERY": [
+   "backend/src/subscriptions/workflow-account-release-recovery.controller.ts",
+   "backend/src/subscriptions/workflow-account-release-recovery.helper.ts",
+   "backend/src/subscriptions/dto/workflow-account-release-recovery.dto.ts"
+  ],
+  "PRODUCT-D4-BPB-WORKFLOW-ACCOUNT-RELEASE-RECOVERY": [
+   "apps/flutter/lib/features/auth/screens/release_gated_controls.dart"
+  ]
+ }
+}

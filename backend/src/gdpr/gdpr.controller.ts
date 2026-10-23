@@ -9,7 +9,13 @@ import {
   Request,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { GdprService } from './gdpr.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
@@ -18,9 +24,13 @@ import { CreateConsentDto } from './dto/create-consent.dto';
 import { UpdateConsentDto } from './dto/update-consent.dto';
 import { RequestDataExportDto } from './dto/request-data-export.dto';
 import { RequestDataErasureDto } from './dto/request-data-erasure.dto';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('GDPR')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('gdpr')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class GdprController {
@@ -37,7 +47,7 @@ export class GdprController {
     @Param('userId', ParseUUIDPipe) userId: string,
     @Request() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.gdprService.findConsentsByUser(userId, tenantId);
   }
 
@@ -48,7 +58,7 @@ export class GdprController {
     @Body() dto: CreateConsentDto,
     @Request() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.gdprService.upsertConsent(
       dto.userId,
       dto.consentType,
@@ -65,7 +75,7 @@ export class GdprController {
     @Body() dto: UpdateConsentDto,
     @Request() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.gdprService.updateConsent(consentId, dto.granted, tenantId);
   }
 
@@ -80,13 +90,13 @@ export class GdprController {
     @Body() dto: RequestDataExportDto,
     @Request() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.gdprService.requestDataExport(
       dto.userId,
       dto.format ?? 'json',
       tenantId,
       {
-        actorUserId: req.user?.sub ?? '',
+        actorUserId: requireActorId(req.user?.sub),
         organizationScope: req.organizationScope,
       },
     );
@@ -99,13 +109,13 @@ export class GdprController {
     @Body() dto: RequestDataErasureDto,
     @Request() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.gdprService.requestDataErasure(
       dto.userId,
       dto.reason ?? null,
       tenantId,
       {
-        actorUserId: req.user?.sub ?? '',
+        actorUserId: requireActorId(req.user?.sub),
         organizationScope: req.organizationScope,
       },
     );

@@ -1,4 +1,5 @@
 import {
+  assert,
   assertEquals,
   assertRejects,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
@@ -85,4 +86,41 @@ Deno.test("a failed grade page is never published as a complete report", async (
     Error,
     "Stable report query failed",
   );
+});
+
+Deno.test("INV-CONTRACT-031: a live-assessment embed adds the tombstone predicate", async () => {
+  const calls: unknown[][] = [];
+  const query: StudentGradeQuery<never> = {
+    eq() {
+      return query;
+    },
+    is(column, value) {
+      calls.push([column, value]);
+      return query;
+    },
+    gt() {
+      return query;
+    },
+    lte() {
+      return query;
+    },
+    order() {
+      return query;
+    },
+    limit() {
+      return Promise.resolve({ data: [], error: null });
+    },
+  };
+  await studentGradePage(() => query, {
+    studentId: "s",
+    tenantId: "t",
+    liveAssessmentEmbed: "assessment",
+  })(null, "2026-08-25T00:00:00.000Z", 500);
+  assertEquals(calls, [["deleted_at", null], ["assessment.deleted_at", null]]);
+});
+
+Deno.test("INV-CONTRACT-031: generate-student-report inner-joins live assessments", async () => {
+  const source = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
+  assert(source.includes("assessment:assessments!inner(name, type, status, weight)"));
+  assert(source.includes('liveAssessmentEmbed: "assessment"'));
 });

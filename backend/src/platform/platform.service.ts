@@ -85,7 +85,10 @@ export class PlatformService {
     userId?: string,
   ) {
     const result = await this.billing.updateSupportTicket(id, data);
-    logSupportTicketUpdate(this.audit, id, data, userId);
+    if (result.success) {
+      const tenantId = await this.billing.getSupportTicketTenantId(id);
+      logSupportTicketUpdate(this.audit, tenantId, id, data, userId);
+    }
     return result;
   }
 
@@ -109,9 +112,13 @@ export class PlatformService {
     // write was silently failing on a phantom column the audit trail recorded
     // every one of those non-changes as an applied UPDATE. A trail that asserts
     // changes the database rejected is worse than no trail at all.
+    const tenantId = result?.success
+      ? await this.system.getScheduledJobTenantId(id)
+      : null;
     logSuccessfulScheduledJobUpdate(
       this.audit,
       result?.success,
+      tenantId,
       id,
       data,
       userId,

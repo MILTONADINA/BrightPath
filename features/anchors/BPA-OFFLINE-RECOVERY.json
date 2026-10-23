@@ -1,0 +1,80 @@
+{
+ "feature": "BPA-OFFLINE-RECOVERY",
+ "tasks": {
+  "PRODUCT-D1-BPA-OFFLINE-RECOVERY": [
+   {
+    "requirement": "BP-COUNTRY-PROFILE-EVIDENCE-001",
+    "acceptance": "BP-COUNTRY-PROFILE-EVIDENCE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-COUNTRY-PROFILE-EVIDENCE-001",
+    "acceptance": "BP-COUNTRY-PROFILE-EVIDENCE-AC-002",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPA-OFFLINE-RECOVERY": [
+   {
+    "requirement": "BP-COUNTRY-PROFILE-EVIDENCE-001",
+    "acceptance": "BP-COUNTRY-PROFILE-EVIDENCE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-offline-recovery-policy-helper.spec.ts::policy: BP-COUNTRY-PROFILE-EVIDENCE-AC-001: A passing Kenyan school/provider cohort cannot enable another country or institution variant"
+   },
+   {
+    "requirement": "BP-COUNTRY-PROFILE-EVIDENCE-001",
+    "acceptance": "BP-COUNTRY-PROFILE-EVIDENCE-AC-002",
+    "anchor": "JEST-CASE backend/src/common/graph-offline-recovery-policy-helper.spec.ts::policy: BP-COUNTRY-PROFILE-EVIDENCE-AC-002: A search/deep link/generated SDK cannot expose an unsupported country's operation"
+   }
+  ],
+  "PRODUCT-D3-BPA-OFFLINE-RECOVERY": [
+   {
+    "requirement": "BP-COUNTRY-PROFILE-EVIDENCE-001",
+    "acceptance": "BP-COUNTRY-PROFILE-EVIDENCE-AC-001",
+    "anchor": "JEST-CASE backend/src/offline/offline-packs.service.spec.ts::primitive: BP-COUNTRY-PROFILE-EVIDENCE-AC-001: A passing Kenyan school/provider cohort cannot enable another country or institution variant"
+   },
+   {
+    "requirement": "BP-COUNTRY-PROFILE-EVIDENCE-001",
+    "acceptance": "BP-COUNTRY-PROFILE-EVIDENCE-AC-002",
+    "anchor": "JEST-CASE backend/src/sync/sync-generated-contract.integration.spec.ts::primitive: BP-COUNTRY-PROFILE-EVIDENCE-AC-002: A search/deep link/generated SDK cannot expose an unsupported country's operation"
+   }
+  ],
+  "PRODUCT-D4-BPA-OFFLINE-RECOVERY": [
+   {
+    "requirement": "BP-COUNTRY-PROFILE-EVIDENCE-001",
+    "acceptance": "BP-COUNTRY-PROFILE-EVIDENCE-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-offline-authz.spec.ts::journey: BP-COUNTRY-PROFILE-EVIDENCE-AC-001: A passing Kenyan school/provider cohort cannot enable another country or institution variant"
+   },
+   {
+    "requirement": "BP-COUNTRY-PROFILE-EVIDENCE-001",
+    "acceptance": "BP-COUNTRY-PROFILE-EVIDENCE-AC-002",
+    "anchor": "JEST-CASE backend/src/offline/offline-preload.controller.spec.ts::journey: BP-COUNTRY-PROFILE-EVIDENCE-AC-002: A search/deep link/generated SDK cannot expose an unsupported country's operation"
+   }
+  ],
+  "PRODUCT-D5-BPA-OFFLINE-RECOVERY": [
+   {
+    "requirement": "BP-COUNTRY-PROFILE-EVIDENCE-001",
+    "acceptance": "BP-COUNTRY-PROFILE-EVIDENCE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-offline-recovery-acceptance.spec.ts::acceptance: BP-COUNTRY-PROFILE-EVIDENCE-AC-001: A passing Kenyan school/provider cohort cannot enable another country or institution variant"
+   },
+   {
+    "requirement": "BP-COUNTRY-PROFILE-EVIDENCE-001",
+    "acceptance": "BP-COUNTRY-PROFILE-EVIDENCE-AC-002",
+    "anchor": "JEST-CASE backend/src/common/graph-offline-recovery-acceptance.spec.ts::acceptance: BP-COUNTRY-PROFILE-EVIDENCE-AC-002: A search/deep link/generated SDK cannot expose an unsupported country's operation"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D2-BPA-OFFLINE-RECOVERY": [
+   "backend/src/common/graph-offline-recovery-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPA-OFFLINE-RECOVERY": [
+   "backend/src/common/graph-offline-recovery-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-OFFLINE-RECOVERY": [
+   "backend/src/offline/offline-recovery.controller.ts",
+   "backend/src/offline/offline-recovery.helper.ts",
+   "backend/src/offline/dto/offline-recovery.dto.ts"
+  ]
+ }
+}

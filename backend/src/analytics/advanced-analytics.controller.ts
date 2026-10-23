@@ -22,6 +22,7 @@ import {
   RequireEntitlement,
 } from '../entitlements/feature-entitlement.guard';
 import { analyticsAccessContext } from './analytics-access-scope.helper';
+import { ApiAssessmentUnavailable } from '../assessments/assessment-delete-responses.decorator';
 
 interface AuthenticatedUser {
   sub: string;
@@ -33,6 +34,7 @@ interface AuthenticatedUser {
 @Controller('analytics/advanced')
 @UseGuards(SupabaseGuard, RolesGuard, FeatureEntitlementGuard)
 @RequireEntitlement('advanced_analytics')
+@ApiAssessmentUnavailable()
 export class AdvancedAnalyticsController {
   constructor(private readonly analyticsService: AdvancedAnalyticsService) {}
 

@@ -2,14 +2,16 @@
 #
 # PR CI runs the portal suite in 16 shards with --no-coverage for speed, which
 # left the vitest coverage thresholds enforcing nothing. This job runs the
-# full instrumented suite on a weekly cadence (and on demand) and fails if
+# full instrumented suite on every push to main (and on demand) and fails if
 # coverage regresses below the ratchet floors in vitest.config.ts.
 # Floors are baseline-derived and may only move UP.
 name: Portal Coverage Gate
 
 on:
-  schedule:
-    - cron: '0 4 * * 1' # Mondays 04:00 UTC
+  # Owner decision 2026-09-29: scans run only on pushes to main (plus manual
+  # dispatch); no PR, schedule or other-branch triggers. See INV-VERIFY-050.
+  push:
+    branches: [main]
   workflow_dispatch:
 
 jobs:

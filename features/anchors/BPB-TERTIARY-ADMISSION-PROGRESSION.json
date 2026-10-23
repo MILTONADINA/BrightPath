@@ -1,0 +1,430 @@
+{
+ "feature": "BPB-TERTIARY-ADMISSION-PROGRESSION",
+ "tasks": {
+  "PRODUCT-D1-BPB-TERTIARY-ADMISSION-PROGRESSION": [
+   {
+    "requirement": "BP-BLUEPRINT-0544-001",
+    "acceptance": "BP-BLUEPRINT-0544-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0546-001",
+    "acceptance": "BP-BLUEPRINT-0546-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0546-EQUIVALENCY-001",
+    "acceptance": "BP-BLUEPRINT-0546-EQUIVALENCY-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0546-INQUIRY-001",
+    "acceptance": "BP-BLUEPRINT-0546-INQUIRY-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0546-WAITLIST-001",
+    "acceptance": "BP-BLUEPRINT-0546-WAITLIST-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0547-001",
+    "acceptance": "BP-BLUEPRINT-0547-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0550-001",
+    "acceptance": "BP-BLUEPRINT-0550-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0551-001",
+    "acceptance": "BP-BLUEPRINT-0551-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0553-001",
+    "acceptance": "BP-BLUEPRINT-0553-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0554-001",
+    "acceptance": "BP-BLUEPRINT-0554-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0555-001",
+    "acceptance": "BP-BLUEPRINT-0555-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0555-ALUMNI-INVITE-001",
+    "acceptance": "BP-BLUEPRINT-0555-ALUMNI-INVITE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0555-CEREMONY-001",
+    "acceptance": "BP-BLUEPRINT-0555-CEREMONY-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0555-CEREMONY-ATTENDANCE-001",
+    "acceptance": "BP-BLUEPRINT-0555-CEREMONY-ATTENDANCE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0555-CERTIFICATE-001",
+    "acceptance": "BP-BLUEPRINT-0555-CERTIFICATE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0556-001",
+    "acceptance": "BP-BLUEPRINT-0556-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPB-TERTIARY-ADMISSION-PROGRESSION": [
+   {
+    "requirement": "BP-BLUEPRINT-0544-001",
+    "acceptance": "BP-BLUEPRINT-0544-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-admission-progression-policy-helper.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION policy BP-BLUEPRINT-0544-AC-001 Missing or stale tertiary policy refuses the dependent transition naming the policy"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0546-001",
+    "acceptance": "BP-BLUEPRINT-0546-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-admission-progression-policy-helper.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION policy BP-BLUEPRINT-0546-AC-001 Conflicted reviewer and invalid evidence are refused while the offer response is lost"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0546-EQUIVALENCY-001",
+    "acceptance": "BP-BLUEPRINT-0546-EQUIVALENCY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-admission-progression-policy-helper.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION policy BP-BLUEPRINT-0546-EQUIVALENCY-AC-001 Equivalency decision from exact provenance; stale or substituted evidence stays pending"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0546-INQUIRY-001",
+    "acceptance": "BP-BLUEPRINT-0546-INQUIRY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-admission-progression-policy-helper.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION policy BP-BLUEPRINT-0546-INQUIRY-AC-001 Intended applicant reads a published offering; other audiences get nothing"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0546-WAITLIST-001",
+    "acceptance": "BP-BLUEPRINT-0546-WAITLIST-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-admission-progression-policy-helper.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION policy BP-BLUEPRINT-0546-WAITLIST-AC-001 Two workers observe one released place and one bounded offer is issued"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0547-001",
+    "acceptance": "BP-BLUEPRINT-0547-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-admission-progression-policy-helper.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION policy BP-BLUEPRINT-0547-AC-001 Concurrent admission numbers stay unique and encode no mutable attribute"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0550-001",
+    "acceptance": "BP-BLUEPRINT-0550-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-admission-progression-policy-helper.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION policy BP-BLUEPRINT-0550-AC-001 GPA below a sample threshold creates no sanction without a standing rule and receipt"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0551-001",
+    "acceptance": "BP-BLUEPRINT-0551-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-admission-progression-policy-helper.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION policy BP-BLUEPRINT-0551-AC-001 Deferral with protected reasons exposes only minimal ordinary status"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0553-001",
+    "acceptance": "BP-BLUEPRINT-0553-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-admission-progression-policy-helper.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION policy BP-BLUEPRINT-0553-AC-001 Earned award survives unpaid obligations; restrictions need their own policy"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0554-001",
+    "acceptance": "BP-BLUEPRINT-0554-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-admission-progression-policy-helper.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION policy BP-BLUEPRINT-0554-AC-001 Example award bands never override the effective classification authority"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0555-001",
+    "acceptance": "BP-BLUEPRINT-0555-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-admission-progression-policy-helper.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION policy BP-BLUEPRINT-0555-AC-001 Graduation implies no ceremony, attendance, certificate or invitation"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0555-ALUMNI-INVITE-001",
+    "acceptance": "BP-BLUEPRINT-0555-ALUMNI-INVITE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-admission-progression-policy-helper.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION policy BP-BLUEPRINT-0555-ALUMNI-INVITE-AC-001 Alumni invitation is bounded and withdrawable before dispatch"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0555-CEREMONY-001",
+    "acceptance": "BP-BLUEPRINT-0555-CEREMONY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-admission-progression-policy-helper.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION policy BP-BLUEPRINT-0555-CEREMONY-AC-001 Ceremony registration is idempotent and award alone creates no attendance"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0555-CEREMONY-ATTENDANCE-001",
+    "acceptance": "BP-BLUEPRINT-0555-CEREMONY-ATTENDANCE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-admission-progression-policy-helper.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION policy BP-BLUEPRINT-0555-CEREMONY-ATTENDANCE-AC-001 Attendance is marked only from permitted evidence and corrected by append"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0555-CERTIFICATE-001",
+    "acceptance": "BP-BLUEPRINT-0555-CERTIFICATE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-admission-progression-policy-helper.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION policy BP-BLUEPRINT-0555-CERTIFICATE-AC-001 Certificate issuance replays to the same bytes and a corrected award supersedes by link"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0556-001",
+    "acceptance": "BP-BLUEPRINT-0556-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-admission-progression-policy-helper.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION policy BP-BLUEPRINT-0556-AC-001 Reinstatement revalidates the changed catalogue and consequences"
+   }
+  ],
+  "PRODUCT-D3-BPB-TERTIARY-ADMISSION-PROGRESSION": [
+   {
+    "requirement": "BP-BLUEPRINT-0544-001",
+    "acceptance": "BP-BLUEPRINT-0544-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrollments.service.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION domain BP-BLUEPRINT-0544-AC-001 Missing or stale tertiary policy refuses the dependent transition naming the policy"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0546-001",
+    "acceptance": "BP-BLUEPRINT-0546-AC-001",
+    "anchor": "JEST-CASE backend/src/students/students-enroll-ops.service.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION domain BP-BLUEPRINT-0546-AC-001 Conflicted reviewer and invalid evidence are refused while the offer response is lost"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0546-EQUIVALENCY-001",
+    "acceptance": "BP-BLUEPRINT-0546-EQUIVALENCY-AC-001",
+    "anchor": "JEST-CASE backend/src/students/students-enroll-ops.service.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION domain BP-BLUEPRINT-0546-EQUIVALENCY-AC-001 Equivalency decision from exact provenance; stale or substituted evidence stays pending"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0546-INQUIRY-001",
+    "acceptance": "BP-BLUEPRINT-0546-INQUIRY-AC-001",
+    "anchor": "JEST-CASE backend/src/university/university-courses-read.service.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION domain BP-BLUEPRINT-0546-INQUIRY-AC-001 Intended applicant reads a published offering; other audiences get nothing"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0546-WAITLIST-001",
+    "acceptance": "BP-BLUEPRINT-0546-WAITLIST-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrollment-serializable-transaction.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION domain BP-BLUEPRINT-0546-WAITLIST-AC-001 Two workers observe one released place and one bounded offer is issued"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0547-001",
+    "acceptance": "BP-BLUEPRINT-0547-AC-001",
+    "anchor": "JEST-CASE backend/src/students/student-admission-number.helper.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION domain BP-BLUEPRINT-0547-AC-001 Concurrent admission numbers stay unique and encode no mutable attribute"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0550-001",
+    "acceptance": "BP-BLUEPRINT-0550-AC-001",
+    "anchor": "JEST-CASE backend/src/students/students-profile.service.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION domain BP-BLUEPRINT-0550-AC-001 GPA below a sample threshold creates no sanction without a standing rule and receipt"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0551-001",
+    "acceptance": "BP-BLUEPRINT-0551-AC-001",
+    "anchor": "JEST-CASE backend/src/students/students-profile.service.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION domain BP-BLUEPRINT-0551-AC-001 Deferral with protected reasons exposes only minimal ordinary status"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0553-001",
+    "acceptance": "BP-BLUEPRINT-0553-AC-001",
+    "anchor": "JEST-CASE backend/src/students/students-transcript.service.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION domain BP-BLUEPRINT-0553-AC-001 Earned award survives unpaid obligations; restrictions need their own policy"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0554-001",
+    "acceptance": "BP-BLUEPRINT-0554-AC-001",
+    "anchor": "JEST-CASE backend/src/students/students-transcript.service.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION domain BP-BLUEPRINT-0554-AC-001 Example award bands never override the effective classification authority"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0555-001",
+    "acceptance": "BP-BLUEPRINT-0555-AC-001",
+    "anchor": "JEST-CASE backend/src/university/university-write.service.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION domain BP-BLUEPRINT-0555-AC-001 Graduation implies no ceremony, attendance, certificate or invitation"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0555-ALUMNI-INVITE-001",
+    "acceptance": "BP-BLUEPRINT-0555-ALUMNI-INVITE-AC-001",
+    "anchor": "JEST-CASE backend/src/university/university-write.service.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION domain BP-BLUEPRINT-0555-ALUMNI-INVITE-AC-001 Alumni invitation is bounded and withdrawable before dispatch"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0555-CEREMONY-001",
+    "acceptance": "BP-BLUEPRINT-0555-CEREMONY-AC-001",
+    "anchor": "JEST-CASE backend/src/university/university-write.service.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION domain BP-BLUEPRINT-0555-CEREMONY-AC-001 Ceremony registration is idempotent and award alone creates no attendance"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0555-CEREMONY-ATTENDANCE-001",
+    "acceptance": "BP-BLUEPRINT-0555-CEREMONY-ATTENDANCE-AC-001",
+    "anchor": "JEST-CASE backend/src/university/university-write.service.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION domain BP-BLUEPRINT-0555-CEREMONY-ATTENDANCE-AC-001 Attendance is marked only from permitted evidence and corrected by append"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0555-CERTIFICATE-001",
+    "acceptance": "BP-BLUEPRINT-0555-CERTIFICATE-AC-001",
+    "anchor": "JEST-CASE backend/src/university/university-write.service.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION domain BP-BLUEPRINT-0555-CERTIFICATE-AC-001 Certificate issuance replays to the same bytes and a corrected award supersedes by link"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0556-001",
+    "acceptance": "BP-BLUEPRINT-0556-AC-001",
+    "anchor": "JEST-CASE backend/src/students/students-profile.service.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION domain BP-BLUEPRINT-0556-AC-001 Reinstatement revalidates the changed catalogue and consequences"
+   }
+  ],
+  "PRODUCT-D4-BPB-TERTIARY-ADMISSION-PROGRESSION": [
+   {
+    "requirement": "BP-BLUEPRINT-0544-001",
+    "acceptance": "BP-BLUEPRINT-0544-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrollments.controller.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION surface BP-BLUEPRINT-0544-AC-001 Missing or stale tertiary policy refuses the dependent transition naming the policy"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0546-001",
+    "acceptance": "BP-BLUEPRINT-0546-AC-001",
+    "anchor": "JEST-CASE backend/src/students/students-enroll-ops.controller.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION surface BP-BLUEPRINT-0546-AC-001 Conflicted reviewer and invalid evidence are refused while the offer response is lost"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0546-EQUIVALENCY-001",
+    "acceptance": "BP-BLUEPRINT-0546-EQUIVALENCY-AC-001",
+    "anchor": "JEST-CASE backend/src/students/students-enroll-ops.controller.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION surface BP-BLUEPRINT-0546-EQUIVALENCY-AC-001 Equivalency decision from exact provenance; stale or substituted evidence stays pending"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0546-INQUIRY-001",
+    "acceptance": "BP-BLUEPRINT-0546-INQUIRY-AC-001",
+    "anchor": "JEST-CASE backend/src/university/university-courses-read.controller.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION surface BP-BLUEPRINT-0546-INQUIRY-AC-001 Intended applicant reads a published offering; other audiences get nothing"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0546-WAITLIST-001",
+    "acceptance": "BP-BLUEPRINT-0546-WAITLIST-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrollment-create-concurrency.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION surface BP-BLUEPRINT-0546-WAITLIST-AC-001 Two workers observe one released place and one bounded offer is issued"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0547-001",
+    "acceptance": "BP-BLUEPRINT-0547-AC-001",
+    "anchor": "JEST-CASE backend/src/students/dto/admission-number-validation.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION surface BP-BLUEPRINT-0547-AC-001 Concurrent admission numbers stay unique and encode no mutable attribute"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0550-001",
+    "acceptance": "BP-BLUEPRINT-0550-AC-001",
+    "anchor": "JEST-CASE backend/src/students/dto/update-student-status.dto.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION surface BP-BLUEPRINT-0550-AC-001 GPA below a sample threshold creates no sanction without a standing rule and receipt"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0551-001",
+    "acceptance": "BP-BLUEPRINT-0551-AC-001",
+    "anchor": "JEST-CASE backend/src/students/dto/update-student-status.dto.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION surface BP-BLUEPRINT-0551-AC-001 Deferral with protected reasons exposes only minimal ordinary status"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0553-001",
+    "acceptance": "BP-BLUEPRINT-0553-AC-001",
+    "anchor": "JEST-CASE backend/src/students/students-transcript.controller.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION surface BP-BLUEPRINT-0553-AC-001 Earned award survives unpaid obligations; restrictions need their own policy"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0554-001",
+    "acceptance": "BP-BLUEPRINT-0554-AC-001",
+    "anchor": "JEST-CASE backend/src/students/students-transcript.controller.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION surface BP-BLUEPRINT-0554-AC-001 Example award bands never override the effective classification authority"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0555-001",
+    "acceptance": "BP-BLUEPRINT-0555-AC-001",
+    "anchor": "JEST-CASE backend/src/university/university-write.controller.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION surface BP-BLUEPRINT-0555-AC-001 Graduation implies no ceremony, attendance, certificate or invitation"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0555-ALUMNI-INVITE-001",
+    "acceptance": "BP-BLUEPRINT-0555-ALUMNI-INVITE-AC-001",
+    "anchor": "JEST-CASE backend/src/university/university-write.controller.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION surface BP-BLUEPRINT-0555-ALUMNI-INVITE-AC-001 Alumni invitation is bounded and withdrawable before dispatch"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0555-CEREMONY-001",
+    "acceptance": "BP-BLUEPRINT-0555-CEREMONY-AC-001",
+    "anchor": "JEST-CASE backend/src/university/university-write.controller.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION surface BP-BLUEPRINT-0555-CEREMONY-AC-001 Ceremony registration is idempotent and award alone creates no attendance"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0555-CEREMONY-ATTENDANCE-001",
+    "acceptance": "BP-BLUEPRINT-0555-CEREMONY-ATTENDANCE-AC-001",
+    "anchor": "JEST-CASE backend/src/university/university-write.controller.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION surface BP-BLUEPRINT-0555-CEREMONY-ATTENDANCE-AC-001 Attendance is marked only from permitted evidence and corrected by append"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0555-CERTIFICATE-001",
+    "acceptance": "BP-BLUEPRINT-0555-CERTIFICATE-AC-001",
+    "anchor": "JEST-CASE backend/src/university/university-write.controller.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION surface BP-BLUEPRINT-0555-CERTIFICATE-AC-001 Certificate issuance replays to the same bytes and a corrected award supersedes by link"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0556-001",
+    "acceptance": "BP-BLUEPRINT-0556-AC-001",
+    "anchor": "JEST-CASE backend/src/students/dto/update-student-status.dto.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION surface BP-BLUEPRINT-0556-AC-001 Reinstatement revalidates the changed catalogue and consequences"
+   }
+  ],
+  "PRODUCT-D5-BPB-TERTIARY-ADMISSION-PROGRESSION": [
+   {
+    "requirement": "BP-BLUEPRINT-0544-001",
+    "acceptance": "BP-BLUEPRINT-0544-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-admission-progression-acceptance.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION acceptance BP-BLUEPRINT-0544-AC-001 Missing or stale tertiary policy refuses the dependent transition naming the policy"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0546-001",
+    "acceptance": "BP-BLUEPRINT-0546-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-admission-progression-acceptance.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION acceptance BP-BLUEPRINT-0546-AC-001 Conflicted reviewer and invalid evidence are refused while the offer response is lost"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0546-EQUIVALENCY-001",
+    "acceptance": "BP-BLUEPRINT-0546-EQUIVALENCY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-admission-progression-acceptance.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION acceptance BP-BLUEPRINT-0546-EQUIVALENCY-AC-001 Equivalency decision from exact provenance; stale or substituted evidence stays pending"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0546-INQUIRY-001",
+    "acceptance": "BP-BLUEPRINT-0546-INQUIRY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-admission-progression-acceptance.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION acceptance BP-BLUEPRINT-0546-INQUIRY-AC-001 Intended applicant reads a published offering; other audiences get nothing"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0546-WAITLIST-001",
+    "acceptance": "BP-BLUEPRINT-0546-WAITLIST-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-admission-progression-acceptance.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION acceptance BP-BLUEPRINT-0546-WAITLIST-AC-001 Two workers observe one released place and one bounded offer is issued"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0547-001",
+    "acceptance": "BP-BLUEPRINT-0547-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-admission-progression-acceptance.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION acceptance BP-BLUEPRINT-0547-AC-001 Concurrent admission numbers stay unique and encode no mutable attribute"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0550-001",
+    "acceptance": "BP-BLUEPRINT-0550-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-admission-progression-acceptance.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION acceptance BP-BLUEPRINT-0550-AC-001 GPA below a sample threshold creates no sanction without a standing rule and receipt"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0551-001",
+    "acceptance": "BP-BLUEPRINT-0551-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-admission-progression-acceptance.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION acceptance BP-BLUEPRINT-0551-AC-001 Deferral with protected reasons exposes only minimal ordinary status"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0553-001",
+    "acceptance": "BP-BLUEPRINT-0553-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-admission-progression-acceptance.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION acceptance BP-BLUEPRINT-0553-AC-001 Earned award survives unpaid obligations; restrictions need their own policy"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0554-001",
+    "acceptance": "BP-BLUEPRINT-0554-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-admission-progression-acceptance.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION acceptance BP-BLUEPRINT-0554-AC-001 Example award bands never override the effective classification authority"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0555-001",
+    "acceptance": "BP-BLUEPRINT-0555-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-admission-progression-acceptance.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION acceptance BP-BLUEPRINT-0555-AC-001 Graduation implies no ceremony, attendance, certificate or invitation"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0555-ALUMNI-INVITE-001",
+    "acceptance": "BP-BLUEPRINT-0555-ALUMNI-INVITE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-admission-progression-acceptance.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION acceptance BP-BLUEPRINT-0555-ALUMNI-INVITE-AC-001 Alumni invitation is bounded and withdrawable before dispatch"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0555-CEREMONY-001",
+    "acceptance": "BP-BLUEPRINT-0555-CEREMONY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-admission-progression-acceptance.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION acceptance BP-BLUEPRINT-0555-CEREMONY-AC-001 Ceremony registration is idempotent and award alone creates no attendance"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0555-CEREMONY-ATTENDANCE-001",
+    "acceptance": "BP-BLUEPRINT-0555-CEREMONY-ATTENDANCE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-admission-progression-acceptance.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION acceptance BP-BLUEPRINT-0555-CEREMONY-ATTENDANCE-AC-001 Attendance is marked only from permitted evidence and corrected by append"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0555-CERTIFICATE-001",
+    "acceptance": "BP-BLUEPRINT-0555-CERTIFICATE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-admission-progression-acceptance.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION acceptance BP-BLUEPRINT-0555-CERTIFICATE-AC-001 Certificate issuance replays to the same bytes and a corrected award supersedes by link"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0556-001",
+    "acceptance": "BP-BLUEPRINT-0556-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-admission-progression-acceptance.spec.ts::BPB-TERTIARY-ADMISSION-PROGRESSION acceptance BP-BLUEPRINT-0556-AC-001 Reinstatement revalidates the changed catalogue and consequences"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D2-BPB-TERTIARY-ADMISSION-PROGRESSION": [
+   "backend/src/common/graph-tertiary-admission-progression-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPB-TERTIARY-ADMISSION-PROGRESSION": [
+   "backend/src/common/graph-tertiary-admission-progression-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-TERTIARY-ADMISSION-PROGRESSION": [
+   "backend/src/students/tertiary-admission-progression.controller.ts",
+   "backend/src/students/tertiary-admission-progression.helper.ts",
+   "backend/src/students/dto/tertiary-admission-progression.dto.ts"
+  ]
+ }
+}

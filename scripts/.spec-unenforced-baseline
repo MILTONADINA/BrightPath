@@ -194,7 +194,8 @@
     "INV-VERIFY-052",
     "INV-VERIFY-053",
     "INV-VERIFY-054",
-    "INV-VERIFY-055"
+    "INV-VERIFY-055",
+    "INV-VERIFY-062"
   ],
   "process": [
     "INV-TRUTH-026",

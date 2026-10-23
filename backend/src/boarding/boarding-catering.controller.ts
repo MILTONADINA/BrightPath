@@ -6,7 +6,6 @@ import {
   Query,
   UseGuards,
   Req,
-  BadRequestException,
   DefaultValuePipe,
   ParseIntPipe,
 } from '@nestjs/common';
@@ -16,6 +15,8 @@ import {
   ApiResponse,
   ApiQuery,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { BoardingCateringService } from './boarding-catering.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -27,6 +28,7 @@ import {
   type BoardingRequest,
   boardingRequestScope,
 } from './boarding-request-scope.helper';
+import { requireTenantId } from '../common/require-tenant-id';
 
 /**
  * BoardingCateringController — Catering Dashboard endpoints (R5-03), wired to
@@ -35,6 +37,8 @@ import {
  */
 @ApiTags('Boarding')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('boarding')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class BoardingCateringController {
@@ -46,7 +50,7 @@ export class BoardingCateringController {
   @ApiResponse({ status: 200, description: 'Catering stats' })
   getStats(@Req() req: BoardingRequest) {
     return this.service.getStats(
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       boardingRequestScope(req),
     );
   }
@@ -63,7 +67,7 @@ export class BoardingCateringController {
     @Query('limit', new DefaultValuePipe(14), ParseIntPipe) limit: number,
   ) {
     return this.service.listMealPlans(
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       limit,
       boardingRequestScope(req),
     );
@@ -74,8 +78,7 @@ export class BoardingCateringController {
   @ApiOperation({ summary: 'Create a planned meal' })
   @ApiResponse({ status: 201, description: 'Meal plan created' })
   createMealPlan(@Body() data: CreateMealPlanDto, @Req() req: BoardingRequest) {
-    const tenantId = req.user?.tenant_id ?? '';
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.service.createMealPlan(
       tenantId,
       data,
@@ -89,7 +92,7 @@ export class BoardingCateringController {
   @ApiResponse({ status: 200, description: 'Kitchen inventory' })
   listInventory(@Req() req: BoardingRequest) {
     return this.service.listInventory(
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       boardingRequestScope(req),
     );
   }
@@ -100,7 +103,7 @@ export class BoardingCateringController {
   @ApiResponse({ status: 200, description: 'Dietary requirement counts' })
   listDietaryRequirements(@Req() req: BoardingRequest) {
     return this.service.listDietaryRequirements(
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       boardingRequestScope(req),
     );
   }

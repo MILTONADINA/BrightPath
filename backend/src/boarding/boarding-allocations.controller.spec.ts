@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Reflector } from '@nestjs/core';
 import { BoardingAllocationsController } from './boarding-allocations.controller';
@@ -76,22 +77,22 @@ describe('BoardingAllocationsController', () => {
       });
     });
 
-    it('should use empty tenantId when user missing', () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       const data = {
         student_id: 's1',
         room_id: 'r1',
         bed_number: 'B1',
         startDate: '2024-01-15',
       } as any;
-      controller.allocateBed(data, {
-        user: { tenant_id: '' },
-        organizationScope: emptyScope,
-      } as unknown as Request);
-      expect(mockBoardingService.allocateBed).toHaveBeenCalledWith(
-        expect.objectContaining({
-          tenantId: '',
-          organizationScope: emptyScope,
-        }),
+      await expect(
+        (async () =>
+          controller.allocateBed(data, {
+            user: { tenant_id: '' },
+            organizationScope: emptyScope,
+          } as never))(),
+      ).rejects.toThrow(ForbiddenException);
+      Object.values(mockBoardingService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
       );
     });
   });
@@ -135,15 +136,18 @@ describe('BoardingAllocationsController', () => {
       ).toHaveBeenCalledWith('a1', 'tenant-1', 'rejected', schoolAScope);
     });
 
-    it('should use empty tenantId when user missing', () => {
-      controller.updateAllocationStatus(
-        'a1',
-        { status: 'active' } as any,
-        {} as any,
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
+      await expect(
+        (async () =>
+          controller.updateAllocationStatus(
+            'a1',
+            { status: 'active' } as never,
+            {} as never,
+          ))(),
+      ).rejects.toThrow(ForbiddenException);
+      Object.values(mockBoardingService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
       );
-      expect(
-        mockBoardingService.transitionAllocationStatus,
-      ).toHaveBeenCalledWith('a1', '', 'active', emptyScope);
     });
   });
 
@@ -180,19 +184,12 @@ describe('BoardingAllocationsController', () => {
       );
     });
 
-    it('should use empty tenantId when user missing', () => {
-      controller.findAllocations({} as any);
-      expect(mockBoardingService.findBedAllocations).toHaveBeenCalledWith(
-        '',
-        {
-          roomId: undefined,
-          studentId: undefined,
-          status: undefined,
-          search: undefined,
-          limit: undefined,
-          after: undefined,
-        },
-        emptyScope,
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
+      await expect(
+        (async () => controller.findAllocations({} as never))(),
+      ).rejects.toThrow(ForbiddenException);
+      Object.values(mockBoardingService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
       );
     });
   });

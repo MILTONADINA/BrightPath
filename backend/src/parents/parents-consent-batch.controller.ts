@@ -9,7 +9,13 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiTags,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
@@ -19,9 +25,12 @@ import { ParentConsentBatchDto } from './dto/parent-consent-batch.dto';
 import { ParentConsentPageQueryDto } from './dto/parent-consent-page-query.dto';
 import { ParentsConsentsService } from './parents-consents.service';
 import { resolveParentReadOrganizationIds } from './parents-access-scope.helper';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Parents')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('parents')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ParentsConsentBatchController {
@@ -40,7 +49,7 @@ export class ParentsConsentBatchController {
     @Param('parentId', ParseUUIDPipe) parentId: string,
     @Body() dto: ParentConsentBatchDto,
   ) {
-    const tenantId = req.user.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     const scope = await resolveParentReadOrganizationIds(
       this.prisma,
       req.user.sub,
@@ -63,7 +72,7 @@ export class ParentsConsentBatchController {
     @Param('parentId', ParseUUIDPipe) parentId: string,
     @Query() query: ParentConsentPageQueryDto,
   ) {
-    const tenantId = req.user.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     const scope = await resolveParentReadOrganizationIds(
       this.prisma,
       req.user.sub,

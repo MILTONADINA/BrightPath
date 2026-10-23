@@ -15,6 +15,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { MaterialProgressService } from './material-progress.service';
 import { TrackMaterialProgressDto } from './dto/material-progress.dto';
@@ -22,6 +24,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { requireActorId } from '../common/require-actor-id';
 
 /**
  * MaterialProgressController — student learning-progress tracking against
@@ -29,6 +32,8 @@ import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
  */
 @ApiTags('LMS')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('lms')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class MaterialProgressController {
@@ -49,6 +54,10 @@ export class MaterialProgressController {
     @Body() dto: TrackMaterialProgressDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.progressService.track(materialId, dto, req.user?.sub ?? '');
+    return this.progressService.track(
+      materialId,
+      dto,
+      requireActorId(req.user?.sub),
+    );
   }
 }

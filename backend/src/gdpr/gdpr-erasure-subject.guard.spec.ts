@@ -63,7 +63,7 @@ describe('assertErasureSubjectInTenant', () => {
   });
 
   it('refuses when the caller has no tenant at all, without querying', async () => {
-    // req.user.tenant_id falls back to '' in the controller; an empty tenant
+    // The controller refuses a missing tenant; the guard still defends in depth: an empty tenant
     // must not match rows whose tenant_id happens to be null.
     const prisma = prismaWith({ id: 'role-1' }, { id: USER });
     await expect(

@@ -12,17 +12,22 @@ import {
   ApiParam,
   ApiResponse,
   ApiTags,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { teacherCallerFromRequest } from './teacher-caller';
 import { TeacherService } from './teacher.service';
+import { requireTenantId } from '../common/require-tenant-id';
 import { ApiAssessmentUnavailable } from '../assessments/assessment-delete-responses.decorator';
 
 @ApiTags('Teacher')
 @ApiBearerAuth('supabase-jwt')
 @ApiAssessmentUnavailable()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('teacher')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TeacherAssessmentReadsController {
@@ -36,7 +41,7 @@ export class TeacherAssessmentReadsController {
   getAssessments(@Request() req: RoleScopedRequest) {
     return this.teacherService.getTeacherAssessments(
       req.user.sub,
-      req.tenantId ?? '',
+      requireTenantId(req.tenantId),
       teacherCallerFromRequest(req),
     );
   }
@@ -54,7 +59,7 @@ export class TeacherAssessmentReadsController {
   ) {
     return this.teacherService.getAssessmentDetail(
       assessmentId,
-      req.tenantId ?? '',
+      requireTenantId(req.tenantId),
       teacherCallerFromRequest(req),
     );
   }
@@ -66,7 +71,7 @@ export class TeacherAssessmentReadsController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   getTermAssessments(@Request() req: RoleScopedRequest) {
     return this.teacherService.getTermAssessments(
-      req.tenantId ?? '',
+      requireTenantId(req.tenantId),
       teacherCallerFromRequest(req),
     );
   }

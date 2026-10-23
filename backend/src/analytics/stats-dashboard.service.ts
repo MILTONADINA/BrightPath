@@ -7,6 +7,7 @@ import {
   AnalyticsAccessContext,
   analyticsOrganizationSql,
 } from './analytics-access-scope.helper';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @Injectable()
 export class StatsDashboardService {
@@ -22,7 +23,7 @@ export class StatsDashboardService {
       where: { id: userId },
       select: { tenant_id: true },
     });
-    return profile?.tenant_id || '';
+    return requireTenantId(profile?.tenant_id);
   }
 
   async getDashboardStats(

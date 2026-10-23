@@ -7,6 +7,7 @@ import { UpdateStaffDto } from './dto/update-staff.dto';
 import { StaffCoreService } from './staff-core.service';
 import { StaffAssignmentsService } from './staff-assignments.service';
 import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
+import { requireActorId } from '../common/require-actor-id';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 
 @Injectable()
@@ -39,7 +40,7 @@ export class StaffService {
         this.prisma,
         tenantId,
         organizationId,
-        actorUserId ?? '',
+        requireActorId(actorUserId),
         ['admin', 'principal', 'deputy_principal'],
       );
     }

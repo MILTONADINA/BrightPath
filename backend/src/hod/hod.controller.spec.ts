@@ -1,3 +1,8 @@
+import { requestFixture } from '../../test/request-fixture';
+import { CreateDelegationDto } from './dto/create-delegation.dto';
+import { VerifyGradesDto } from './dto/verify-grades.dto';
+import { CreateHodAnnouncementDto } from './dto/create-announcement.dto';
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { HodController } from './hod.controller';
 import { HodDelegationsController } from './hod-delegations.controller';
@@ -83,14 +88,14 @@ describe('HodController', () => {
       );
     });
 
-    it('should default tenant_id and sub to empty strings when missing', () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockHodService.findHodDepartment.mockReturnValue(null);
-      controller.findMyDepartment({ user: {} } as any);
-      expect(mockHodService.findHodDepartment).toHaveBeenCalledWith(
-        '',
-        '',
-        undefined,
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.findMyDepartment(requestFixture({ user: {} })),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockHodService.findHodDepartment).not.toHaveBeenCalled();
     });
   });
 
@@ -324,126 +329,120 @@ describe('HodController', () => {
   });
 
   // =========================================================================
-  // BRANCH COVERAGE — null/undefined tenant_id and sub (?? '' falsy paths)
+  // BRANCH COVERAGE — null/undefined tenant_id and sub (refusal paths)
   // =========================================================================
   const noTenantReq = () => ({ user: {} }) as any;
 
   describe('branch: findMyDepartment with no tenant_id/sub', () => {
-    it('should fall back to empty strings', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockHodService.findHodDepartment.mockResolvedValue(null);
-      await controller.findMyDepartment(noTenantReq());
-      expect(mockHodService.findHodDepartment).toHaveBeenCalledWith(
-        '',
-        '',
-        undefined,
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.findMyDepartment(noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockHodService.findHodDepartment).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: findDepartment with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockHodService.findDepartmentById.mockResolvedValue(null);
-      await controller.findDepartment('d1', noTenantReq());
-      expect(mockHodService.findDepartmentById).toHaveBeenCalledWith('d1', '', {
-        userId: '',
-        roles: undefined,
-      });
+      await expect(
+        Promise.resolve().then(() =>
+          controller.findDepartment('d1', noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockHodService.findDepartmentById).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: getStats with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockHodService.getStats.mockResolvedValue({});
-      await controller.getStats('d1', noTenantReq());
-      expect(mockHodService.getStats).toHaveBeenCalledWith('d1', '', {
-        userId: '',
-        roles: undefined,
-      });
+      await expect(
+        Promise.resolve().then(() => controller.getStats('d1', noTenantReq())),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockHodService.getStats).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: findDepartmentStaff with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockHodService.findDepartmentStaff.mockResolvedValue([]);
-      await controller.findDepartmentStaff('d1', noTenantReq());
-      expect(mockHodService.findDepartmentStaff).toHaveBeenCalledWith(
-        'd1',
-        '',
-        {
-          userId: '',
-          roles: undefined,
-        },
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.findDepartmentStaff('d1', noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockHodService.findDepartmentStaff).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: countDepartmentStaff with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockHodService.countDepartmentStaff.mockResolvedValue(0);
-      await controller.countDepartmentStaff('d1', noTenantReq());
-      expect(mockHodService.countDepartmentStaff).toHaveBeenCalledWith(
-        'd1',
-        '',
-        { userId: '', roles: undefined },
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.countDepartmentStaff('d1', noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockHodService.countDepartmentStaff).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: findDepartmentSubjects with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockHodService.findDepartmentSubjects.mockResolvedValue([]);
-      await controller.findDepartmentSubjects('d1', noTenantReq());
-      expect(mockHodService.findDepartmentSubjects).toHaveBeenCalledWith(
-        'd1',
-        '',
-        { userId: '', roles: undefined },
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.findDepartmentSubjects('d1', noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockHodService.findDepartmentSubjects).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: findDelegations with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockHodService.findDelegations.mockResolvedValue([]);
-      await delegationsController.findDelegations('d1', noTenantReq());
-      expect(mockHodService.findDelegations).toHaveBeenCalledWith(
-        'd1',
-        '',
-        expect.objectContaining({ userId: '' }),
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          delegationsController.findDelegations('d1', noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockHodService.findDelegations).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: findActiveDelegations with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockHodService.findActiveDelegations.mockResolvedValue([]);
-      await delegationsController.findActiveDelegations('d1', noTenantReq());
-      expect(mockHodService.findActiveDelegations).toHaveBeenCalledWith(
-        'd1',
-        '',
-        expect.objectContaining({ userId: '' }),
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          delegationsController.findActiveDelegations('d1', noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockHodService.findActiveDelegations).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: createDelegation with no tenant_id/sub', () => {
-    it('should fall back to empty strings', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockHodService.createDelegation.mockResolvedValue({});
-      await delegationsController.createDelegation(
-        'd1',
-        {
-          delegate_id: 'del1',
-          permission_scope: { permission: 'view_reports' },
-        } as any,
-        noTenantReq(),
-      );
-      expect(mockHodService.createDelegation).toHaveBeenCalledWith(
-        expect.objectContaining({
-          tenant_id: '',
-          delegator_id: '',
-          department_id: 'd1',
-        }),
-        { userId: '', roles: undefined },
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          delegationsController.createDelegation(
+            'd1',
+            Object.assign(new CreateDelegationDto(), {
+              delegate_id: 'del1',
+              permission_scope: { permission: 'view_reports' },
+            }),
+            noTenantReq(),
+          ),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockHodService.createDelegation).not.toHaveBeenCalled();
     });
   });
 
@@ -473,72 +472,73 @@ describe('HodController', () => {
   });
 
   describe('branch: revokeDelegation with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockHodService.revokeDelegation.mockResolvedValue({});
-      await delegationsController.revokeDelegation('del1', noTenantReq());
-      expect(mockHodService.revokeDelegation).toHaveBeenCalledWith('del1', '', {
-        userId: '',
-        roles: undefined,
-      });
+      await expect(
+        Promise.resolve().then(() =>
+          delegationsController.revokeDelegation('del1', noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockHodService.revokeDelegation).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: findPendingGrades with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockHodService.findPendingGrades.mockResolvedValue([]);
-      await delegationsController.findPendingGrades('d1', noTenantReq());
-      expect(mockHodService.findPendingGrades).toHaveBeenCalledWith('d1', '', {
-        userId: '',
-        roles: undefined,
-      });
+      await expect(
+        Promise.resolve().then(() =>
+          delegationsController.findPendingGrades('d1', noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockHodService.findPendingGrades).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: verifyGrades with no tenant_id/sub', () => {
-    it('should fall back to empty strings', async () => {
+    it('should refuse with a 403 when tenant_id is missing', async () => {
       mockHodService.verifyGrades.mockResolvedValue({});
-      await delegationsController.verifyGrades(
-        { gradeIds: ['g1'] } as any,
-        noTenantReq(),
-      );
-      expect(mockHodService.verifyGrades).toHaveBeenCalledWith(
-        ['g1'],
-        '',
-        '',
-        undefined,
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          delegationsController.verifyGrades(
+            Object.assign(new VerifyGradesDto(), { gradeIds: ['g1'] }),
+            noTenantReq(),
+          ),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockHodService.verifyGrades).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: findAnnouncements with no tenant_id/sub', () => {
-    it('should fall back to empty strings', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockHodService.findDepartmentAnnouncements.mockResolvedValue([]);
-      await announcementsController.find('d1', noTenantReq());
-      expect(mockHodService.findDepartmentAnnouncements).toHaveBeenCalledWith(
-        'd1',
-        '',
-        '',
-        { userId: '', roles: undefined },
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          announcementsController.find('d1', noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockHodService.findDepartmentAnnouncements).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: createAnnouncement with no tenant_id/sub', () => {
-    it('should fall back to empty strings', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockHodService.createAnnouncement.mockResolvedValue({});
-      await announcementsController.create(
-        'd1',
-        { title: 'T', content: 'C', target_audience: 'all' } as any,
-        noTenantReq(),
-      );
-      expect(mockHodService.createAnnouncement).toHaveBeenCalledWith(
-        expect.objectContaining({
-          tenantId: '',
-          departmentId: 'd1',
-          authorId: '',
-        }),
-        { userId: '', roles: undefined },
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          announcementsController.create(
+            'd1',
+            Object.assign(new CreateHodAnnouncementDto(), {
+              title: 'T',
+              content: 'C',
+              target_audience: 'all',
+            }),
+            noTenantReq(),
+          ),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockHodService.createAnnouncement).not.toHaveBeenCalled();
     });
   });
 
@@ -549,164 +549,158 @@ describe('HodController', () => {
   describe('branch coverage — req.user undefined', () => {
     const reqNoUser = () => ({}) as any;
 
-    it('findMyDepartment with undefined req.user', () => {
+    it('findMyDepartment with undefined req.user', async () => {
       mockHodService.findHodDepartment.mockResolvedValue({});
-      controller.findMyDepartment(reqNoUser());
-      expect(mockHodService.findHodDepartment).toHaveBeenCalledWith(
-        '',
-        '',
-        undefined,
-      );
+      await expect(
+        Promise.resolve().then(() => controller.findMyDepartment(reqNoUser())),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockHodService.findHodDepartment).not.toHaveBeenCalled();
     });
 
-    it('findDepartment with undefined req.user', () => {
+    it('findDepartment with undefined req.user', async () => {
       mockHodService.findDepartmentById.mockResolvedValue({});
-      controller.findDepartment('d1', reqNoUser());
-      expect(mockHodService.findDepartmentById).toHaveBeenCalledWith('d1', '', {
-        userId: '',
-        roles: undefined,
-      });
+      await expect(
+        Promise.resolve().then(() =>
+          controller.findDepartment('d1', reqNoUser()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockHodService.findDepartmentById).not.toHaveBeenCalled();
     });
 
-    it('getStats with undefined req.user', () => {
+    it('getStats with undefined req.user', async () => {
       mockHodService.getStats.mockResolvedValue({});
-      controller.getStats('d1', reqNoUser());
-      expect(mockHodService.getStats).toHaveBeenCalledWith('d1', '', {
-        userId: '',
-        roles: undefined,
-      });
+      await expect(
+        Promise.resolve().then(() => controller.getStats('d1', reqNoUser())),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockHodService.getStats).not.toHaveBeenCalled();
     });
 
-    it('findDepartmentStaff with undefined req.user', () => {
+    it('findDepartmentStaff with undefined req.user', async () => {
       mockHodService.findDepartmentStaff.mockResolvedValue([]);
-      controller.findDepartmentStaff('d1', reqNoUser());
-      expect(mockHodService.findDepartmentStaff).toHaveBeenCalledWith(
-        'd1',
-        '',
-        {
-          userId: '',
-          roles: undefined,
-        },
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.findDepartmentStaff('d1', reqNoUser()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockHodService.findDepartmentStaff).not.toHaveBeenCalled();
     });
 
-    it('countDepartmentStaff with undefined req.user', () => {
+    it('countDepartmentStaff with undefined req.user', async () => {
       mockHodService.countDepartmentStaff.mockResolvedValue(0);
-      controller.countDepartmentStaff('d1', reqNoUser());
-      expect(mockHodService.countDepartmentStaff).toHaveBeenCalledWith(
-        'd1',
-        '',
-        { userId: '', roles: undefined },
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.countDepartmentStaff('d1', reqNoUser()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockHodService.countDepartmentStaff).not.toHaveBeenCalled();
     });
 
-    it('findDepartmentSubjects with undefined req.user', () => {
+    it('findDepartmentSubjects with undefined req.user', async () => {
       mockHodService.findDepartmentSubjects.mockResolvedValue([]);
-      controller.findDepartmentSubjects('d1', reqNoUser());
-      expect(mockHodService.findDepartmentSubjects).toHaveBeenCalledWith(
-        'd1',
-        '',
-        { userId: '', roles: undefined },
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.findDepartmentSubjects('d1', reqNoUser()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockHodService.findDepartmentSubjects).not.toHaveBeenCalled();
     });
 
-    it('findDelegations with undefined req.user', () => {
+    it('findDelegations with undefined req.user', async () => {
       mockHodService.findDelegations.mockResolvedValue([]);
-      delegationsController.findDelegations('d1', reqNoUser());
-      expect(mockHodService.findDelegations).toHaveBeenCalledWith(
-        'd1',
-        '',
-        expect.objectContaining({ userId: '' }),
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          delegationsController.findDelegations('d1', reqNoUser()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockHodService.findDelegations).not.toHaveBeenCalled();
     });
 
-    it('findActiveDelegations with undefined req.user', () => {
+    it('findActiveDelegations with undefined req.user', async () => {
       mockHodService.findActiveDelegations.mockResolvedValue([]);
-      delegationsController.findActiveDelegations('d1', reqNoUser());
-      expect(mockHodService.findActiveDelegations).toHaveBeenCalledWith(
-        'd1',
-        '',
-        expect.objectContaining({ userId: '' }),
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          delegationsController.findActiveDelegations('d1', reqNoUser()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockHodService.findActiveDelegations).not.toHaveBeenCalled();
     });
 
-    it('createDelegation with undefined req.user', () => {
+    it('createDelegation with undefined req.user', async () => {
       mockHodService.createDelegation.mockResolvedValue({});
-      delegationsController.createDelegation(
-        'd1',
-        {
-          delegate_id: 'del1',
-          permission_scope: { permission: 'view_reports' },
-        } as any,
-        reqNoUser(),
-      );
-      expect(mockHodService.createDelegation).toHaveBeenCalledWith(
-        expect.objectContaining({
-          tenant_id: '',
-          delegator_id: '',
-        }),
-        { userId: '', roles: undefined },
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          delegationsController.createDelegation(
+            'd1',
+            Object.assign(new CreateDelegationDto(), {
+              delegate_id: 'del1',
+              permission_scope: { permission: 'view_reports' },
+            }),
+            reqNoUser(),
+          ),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockHodService.createDelegation).not.toHaveBeenCalled();
     });
 
-    it('revokeDelegation with undefined req.user', () => {
+    it('revokeDelegation with undefined req.user', async () => {
       mockHodService.revokeDelegation.mockResolvedValue({});
-      delegationsController.revokeDelegation('del1', reqNoUser());
-      expect(mockHodService.revokeDelegation).toHaveBeenCalledWith('del1', '', {
-        userId: '',
-        roles: undefined,
-      });
+      await expect(
+        Promise.resolve().then(() =>
+          delegationsController.revokeDelegation('del1', reqNoUser()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockHodService.revokeDelegation).not.toHaveBeenCalled();
     });
 
-    it('findPendingGrades with undefined req.user', () => {
+    it('findPendingGrades with undefined req.user', async () => {
       mockHodService.findPendingGrades.mockResolvedValue([]);
-      delegationsController.findPendingGrades('d1', reqNoUser());
-      expect(mockHodService.findPendingGrades).toHaveBeenCalledWith('d1', '', {
-        userId: '',
-        roles: undefined,
-      });
+      await expect(
+        Promise.resolve().then(() =>
+          delegationsController.findPendingGrades('d1', reqNoUser()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockHodService.findPendingGrades).not.toHaveBeenCalled();
     });
 
-    it('verifyGrades with undefined req.user', () => {
+    it('verifyGrades with undefined req.user is refused with a 403', async () => {
       mockHodService.verifyGrades.mockResolvedValue({});
-      delegationsController.verifyGrades(
-        { gradeIds: ['g1'] } as any,
-        reqNoUser(),
-      );
-      expect(mockHodService.verifyGrades).toHaveBeenCalledWith(
-        ['g1'],
-        '',
-        '',
-        undefined,
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          delegationsController.verifyGrades(
+            Object.assign(new VerifyGradesDto(), { gradeIds: ['g1'] }),
+            reqNoUser(),
+          ),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockHodService.verifyGrades).not.toHaveBeenCalled();
     });
 
-    it('findAnnouncements with undefined req.user', () => {
+    it('findAnnouncements with undefined req.user', async () => {
       mockHodService.findDepartmentAnnouncements.mockResolvedValue([]);
-      announcementsController.find('d1', reqNoUser());
-      expect(mockHodService.findDepartmentAnnouncements).toHaveBeenCalledWith(
-        'd1',
-        '',
-        '',
-        { userId: '', roles: undefined },
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          announcementsController.find('d1', reqNoUser()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockHodService.findDepartmentAnnouncements).not.toHaveBeenCalled();
     });
 
-    it('createAnnouncement with undefined req.user', () => {
+    it('createAnnouncement with undefined req.user', async () => {
       mockHodService.createAnnouncement.mockResolvedValue({});
-      announcementsController.create(
-        'd1',
-        { title: 'T', content: 'C', target_audience: 'all' } as any,
-        reqNoUser(),
-      );
-      expect(mockHodService.createAnnouncement).toHaveBeenCalledWith(
-        expect.objectContaining({
-          tenantId: '',
-          departmentId: 'd1',
-          authorId: '',
-        }),
-        { userId: '', roles: undefined },
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          announcementsController.create(
+            'd1',
+            Object.assign(new CreateHodAnnouncementDto(), {
+              title: 'T',
+              content: 'C',
+              target_audience: 'all',
+            }),
+            reqNoUser(),
+          ),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockHodService.createAnnouncement).not.toHaveBeenCalled();
     });
   });
 

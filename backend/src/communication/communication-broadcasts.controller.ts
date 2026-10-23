@@ -11,6 +11,8 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { CommunicationService } from './communication.service';
@@ -25,9 +27,13 @@ import {
   CommSendPermission,
   CommSendPermissionGuard,
 } from './comm-send-permission.guard';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Communication')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('communication')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class CommunicationBroadcastsController {
@@ -50,8 +56,8 @@ export class CommunicationBroadcastsController {
   @ApiOperation({ summary: 'Get notifications for the current user' })
   @ApiResponse({ status: 200, description: 'Notification list' })
   async getNotifications(@Request() req: AuthenticatedRequest) {
-    const userId = req.user?.sub || req.user?.userId || '';
-    const tenantId = req.user?.tenant_id || '';
+    const userId = requireActorId(req.user?.sub || req.user?.userId);
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.communicationService.getNotifications(userId, tenantId);
   }
 
@@ -70,8 +76,8 @@ export class CommunicationBroadcastsController {
     @Request() req: AuthenticatedRequest,
     @Body() dto: MarkNotificationsReadDto,
   ) {
-    const userId = req.user?.sub || req.user?.userId || '';
-    const tenantId = req.user?.tenant_id || '';
+    const userId = requireActorId(req.user?.sub || req.user?.userId);
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.communicationService.markNotificationsRead(
       dto.ids,
       userId,
@@ -99,8 +105,8 @@ export class CommunicationBroadcastsController {
     @Request() req: AuthenticatedRequest,
     @Body() dto: CommCreateBroadcastDto,
   ) {
-    const tenantId = req.user?.tenant_id || '';
-    const senderId = req.user?.sub || req.user?.userId || '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const senderId = requireActorId(req.user?.sub || req.user?.userId);
     return this.communicationService.sendBroadcast({
       tenant_id: tenantId,
       sender_id: senderId,
@@ -115,8 +121,8 @@ export class CommunicationBroadcastsController {
   @ApiOperation({ summary: 'List sent broadcasts' })
   @ApiResponse({ status: 200, description: 'Broadcast history' })
   async getBroadcasts(@Request() req: AuthenticatedRequest) {
-    const tenantId = req.user?.tenant_id || '';
-    const userId = req.user?.sub || req.user?.userId || '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const userId = requireActorId(req.user?.sub || req.user?.userId);
     return this.communicationService.getBroadcasts(tenantId, userId);
   }
 
@@ -128,7 +134,7 @@ export class CommunicationBroadcastsController {
   @ApiResponse({ status: 200, description: 'Recipient bucket counts returned' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async recipientCounts(@Request() req: AuthenticatedRequest) {
-    const tenantId = req.user?.tenant_id || '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.principalService.broadcastRecipientCounts(tenantId);
   }
 }

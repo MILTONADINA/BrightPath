@@ -10,7 +10,6 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
-  BadRequestException,
   ParseIntPipe,
 } from '@nestjs/common';
 import {
@@ -20,6 +19,8 @@ import {
   ApiParam,
   ApiQuery,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { BoardingService } from './boarding.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -33,9 +34,12 @@ import {
   type BoardingRequest,
   boardingRequestScope,
 } from './boarding-request-scope.helper';
-
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 @ApiTags('Boarding')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('boarding')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class BoardingController {
@@ -52,23 +56,21 @@ export class BoardingController {
     @Body() data: CreateDormitoryDto,
     @Req() req: BoardingRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
+    const tenantId = requireTenantId(req.user?.tenant_id);
     const organizationId =
       data.organization_id ??
       (await resolveActorCapabilityOrganizationId(
         this.prisma,
         tenantId,
-        req.user?.sub ?? '',
+        requireActorId(req.user?.sub),
         ['admin', 'principal'],
       ));
     return this.boardingService.createDormitory(
       { ...data, organization_id: organizationId, tenant_id: tenantId },
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       boardingRequestScope(req),
     );
   }
-
   @Get('dormitories')
   @Roles(...BOARDING_WELFARE_READ_ROLES)
   @ApiOperation({ summary: 'List all dormitories with optional filters' })
@@ -85,7 +87,7 @@ export class BoardingController {
     @Query('after') after?: string,
   ) {
     return this.boardingService.findAllDormitories(
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       {
         type,
         isActive:
@@ -96,7 +98,6 @@ export class BoardingController {
       boardingRequestScope(req),
     );
   }
-
   @Get('dormitories/:id')
   @Roles(...BOARDING_WELFARE_READ_ROLES)
   @ApiOperation({ summary: 'Get dormitory details by ID' })
@@ -109,11 +110,10 @@ export class BoardingController {
   ) {
     return this.boardingService.findDormitoryById(
       id,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       boardingRequestScope(req),
     );
   }
-
   @Patch('dormitories/:id')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Update a dormitory' })
@@ -126,7 +126,7 @@ export class BoardingController {
   ) {
     return this.boardingService.updateDormitory(
       id,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       data,
       boardingRequestScope(req),
     );
@@ -143,7 +143,7 @@ export class BoardingController {
   ) {
     return this.boardingService.deleteDormitory(
       id,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       boardingRequestScope(req),
     );
   }

@@ -20,6 +20,8 @@ import {
   ApiParam,
   ApiQuery,
   ApiResponse,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -31,13 +33,14 @@ import {
   SendConversationMessageDto,
   EditConversationMessageDto,
 } from './dto/conversation-crud.dto';
-
+import { requireTenantId } from '../common/require-tenant-id';
 interface AuthenticatedRequest {
   user: { sub: string; tenant_id?: string };
 }
-
 @ApiTags('Conversations')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('conversations')
 @UseGuards(SupabaseGuard, RolesGuard)
 @SkipRoles() // Any authenticated user can use direct messaging
@@ -58,7 +61,7 @@ export class ConversationsCrudController {
       messageId,
       dto,
       req.user.sub,
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
     );
   }
 
@@ -72,7 +75,7 @@ export class ConversationsCrudController {
     return this.crud.deleteMessage(
       messageId,
       req.user.sub,
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
     );
   }
 
@@ -89,7 +92,7 @@ export class ConversationsCrudController {
     return this.crud.createConversation(
       dto,
       req.user.sub,
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
     );
   }
 
@@ -108,7 +111,7 @@ export class ConversationsCrudController {
     return this.crud.listMessages(
       id,
       req.user.sub,
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
       Number.isFinite(parsed) && parsed > 0 ? parsed : 50,
       before,
     );
@@ -126,7 +129,7 @@ export class ConversationsCrudController {
     return this.crud.sendMessage(
       { ...dto, conversation_id: id },
       req.user.sub,
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
     );
   }
 
@@ -138,6 +141,10 @@ export class ConversationsCrudController {
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: AuthenticatedRequest,
   ) {
-    return this.crud.markRead(id, req.user.sub, req.user.tenant_id ?? '');
+    return this.crud.markRead(
+      id,
+      req.user.sub,
+      requireTenantId(req.user.tenant_id),
+    );
   }
 }

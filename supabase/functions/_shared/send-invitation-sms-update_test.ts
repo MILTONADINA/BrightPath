@@ -21,7 +21,7 @@
 //   (b) reproduces the PromiseLike-builder semantics to prove the old pattern
 //       throws while the new one resolves cleanly.
 //
-// Run: deno test --allow-read supabase/functions/_shared/send-invitation-sms-update_test.ts
+// Run: bash scripts/test-edge-functions.sh supabase/functions/_shared/send-invitation-sms-update_test.ts
 import {
   assert,
   assertEquals,

@@ -41,11 +41,13 @@ describe('StaffByUserController', () => {
     expect(staffByUser.findByUserId).toHaveBeenCalledWith('u-1', 't-1');
   });
 
-  it('defaults tenant to empty string when missing on a self lookup', async () => {
+  it('refuses with a 403 when tenant is missing on a self lookup', async () => {
     staffByUser.findByUserId.mockResolvedValue(null);
     const req = { user: { sub: 'u-1' } } as any;
-    expect(await controller.findByUserId('u-1', req)).toBeNull();
-    expect(staffByUser.findByUserId).toHaveBeenCalledWith('u-1', '');
+    await expect(
+      Promise.resolve().then(() => controller.findByUserId('u-1', req)),
+    ).rejects.toThrow(ForbiddenException);
+    expect(staffByUser.findByUserId).not.toHaveBeenCalled();
   });
 
   it('allows a privileged (ADMIN) role to resolve ANOTHER user', async () => {
@@ -93,10 +95,12 @@ describe('StaffByUserController', () => {
     expect(staffByUser.listTeachers).toHaveBeenCalledWith('t-1');
   });
 
-  it('listTeachers defaults tenant to empty string when missing', async () => {
+  it('listTeachers refuses with a 403 when tenant is missing', async () => {
     staffByUser.listTeachers.mockResolvedValue([]);
     const req = { user: { sub: 'caller' } } as any;
-    expect(await controller.listTeachers(req)).toEqual([]);
-    expect(staffByUser.listTeachers).toHaveBeenCalledWith('');
+    await expect(
+      Promise.resolve().then(() => controller.listTeachers(req)),
+    ).rejects.toThrow(ForbiddenException);
+    expect(staffByUser.listTeachers).not.toHaveBeenCalled();
   });
 });

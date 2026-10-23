@@ -1,3 +1,4 @@
+import { requireActorId } from '../../common/require-actor-id';
 import {
   Controller,
   Get,
@@ -10,7 +11,13 @@ import {
   ParseUUIDPipe,
   ForbiddenException,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { LeaveService } from './leave.service';
 import { RejectLeaveRequestDto } from './dto/reject-leave-request.dto';
@@ -24,12 +31,13 @@ import { SkipRoles } from '../../auth/skip-roles.decorator';
 import { LeaveSelfStaffHelper } from './leave-self-staff.helper';
 import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 import { LeaveRequestQueryDto } from './dto/leave-request-query.dto';
-
+import { requireTenantId } from '../../common/require-tenant-id';
 /** Express request carrying the RolesGuard-attached normalized tenant roles. */
 type LeaveAuthReq = Request & { userRoles?: AppRole[] };
-
 @ApiTags('Staff Leave')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('staff/leave')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class LeaveController {
@@ -37,7 +45,6 @@ export class LeaveController {
     private readonly leaveService: LeaveService,
     private readonly selfStaff: LeaveSelfStaffHelper,
   ) {}
-
   @Post('requests')
   @SkipRoles() // Any authenticated staff member can submit their OWN request
   @ApiOperation({ summary: 'Create a leave request' })
@@ -55,15 +62,13 @@ export class LeaveController {
     dto.staff_id = await this.selfStaff.resolveSelfStaffId(callerUserId, tenantId); // prettier-ignore
     return this.leaveService.createRequest(dto, callerUserId);
   }
-
   @Get('requests')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
   @ApiOperation({ summary: 'List all leave requests' })
   findAll(@Query() query: LeaveRequestQueryDto, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.leaveService.findAll(tenantId, query);
   }
-
   @Get('requests/staff/:staffId')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD, UserRole.TEACHER)
   @ApiOperation({ summary: 'Get leave requests for a staff member' })
@@ -72,18 +77,17 @@ export class LeaveController {
     @Query() query: PaginationQueryDto,
     @Req() req: Request & { userRoles?: AppRole[] },
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     // Object-level authz: a non-manager (TEACHER) reads only their OWN row.
     await this.selfStaff.assertManagerOrSelf(req, staffId);
     return this.leaveService.findByStaff(staffId, tenantId, query);
   }
-
   @Post('requests/:id/approve')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
   @ApiOperation({ summary: 'Approve a leave request' })
   approve(@Param('id', ParseUUIDPipe) id: string, @Req() req: LeaveAuthReq) {
-    const tenantId = req.user?.tenant_id ?? '';
-    const approverId = req.user!.sub;
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const approverId = requireActorId(req.user?.sub);
     // Pass caller roles so the service can bar a HOD self-approving (SoD).
     return this.leaveService.approve(id, tenantId, approverId, req.userRoles);
   }
@@ -96,8 +100,8 @@ export class LeaveController {
     @Body() dto: RejectLeaveRequestDto,
     @Req() req: LeaveAuthReq,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    const approverId = req.user!.sub;
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const approverId = requireActorId(req.user?.sub);
     return this.leaveService.reject(id, tenantId, approverId, dto.reason, req.userRoles); // prettier-ignore
   }
 
@@ -109,8 +113,8 @@ export class LeaveController {
     @Body() dto: DenyLeaveRequestDto,
     @Req() req: LeaveAuthReq,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    const approverId = req.user!.sub;
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const approverId = requireActorId(req.user?.sub);
     const reason = dto.reason ?? 'Denied by approver';
     return this.leaveService.reject(id, tenantId, approverId, reason, req.userRoles); // prettier-ignore
   }
@@ -119,13 +123,13 @@ export class LeaveController {
   @SkipRoles() // Any authenticated staff member can cancel their own request
   @ApiOperation({ summary: 'Cancel a leave request' })
   async cancel(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     // R39-01: the cancel ownership filter is staff_leave_requests.staff_id (the
     // staff PK), NOT the JWT subject (== staff.user_id / profile_id). Resolve
     // the caller's own staff.id from their sub first (mirrors the create path's
     // assertSelf), or the legitimate owner's cancel always misses and 404s.
     const staffId = await this.selfStaff.resolveSelfStaffId(
-      req.user!.sub,
+      requireActorId(req.user?.sub),
       tenantId,
     );
     return this.leaveService.cancel(id, tenantId, staffId);
@@ -138,7 +142,7 @@ export class LeaveController {
     @Param('staffId', ParseUUIDPipe) staffId: string,
     @Req() req: Request & { userRoles?: AppRole[] },
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     // Same object-level authz as findByStaff: non-managers see only self.
     await this.selfStaff.assertManagerOrSelf(req, staffId);
     return this.leaveService.getBalance(staffId, tenantId);

@@ -1,3 +1,4 @@
+import { ApiForbiddenResponse, ApiUnauthorizedResponse } from '@nestjs/swagger';
 import {
   Controller,
   Get,
@@ -10,7 +11,6 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
-  BadRequestException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { AlumniService } from './alumni.service';
@@ -24,9 +24,11 @@ import {
 } from './dto/alumni.dto';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { alumniRouteScopeArgs } from './alumni-route-scope.helper';
-
+import { requireTenantId } from '../common/require-tenant-id';
 @ApiTags('Alumni')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('alumni')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AlumniEventsController {
@@ -35,8 +37,7 @@ export class AlumniEventsController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Create an alumni event' })
   createEvent(@Body() data: CreateEventDto, @Req() req: RoleScopedRequest) {
-    const tenantId = req.user?.tenant_id ?? '';
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.alumniService.createEvent(
       { ...data, tenant_id: tenantId },
       ...alumniRouteScopeArgs(req),
@@ -49,7 +50,7 @@ export class AlumniEventsController {
     @Req() req: RoleScopedRequest,
     @Query('upcoming') upcoming?: string,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.alumniService.findAllEvents(
       tenantId,
       { upcoming: upcoming === 'true' },
@@ -63,7 +64,7 @@ export class AlumniEventsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.alumniService.findEventById(
       id,
       tenantId,
@@ -78,7 +79,7 @@ export class AlumniEventsController {
     @Body() data: UpdateEventDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.alumniService.updateEvent(
       id,
       tenantId,
@@ -93,14 +94,13 @@ export class AlumniEventsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.alumniService.deleteEvent(
       id,
       tenantId,
       ...alumniRouteScopeArgs(req),
     );
   }
-
   @Post('events/:eventId/register')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Register alumni for event' })
@@ -109,7 +109,7 @@ export class AlumniEventsController {
     @Body() data: RegisterForEventDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.alumniService.registerForEvent(
       data.alumniId,
       eventId,
@@ -117,7 +117,6 @@ export class AlumniEventsController {
       ...alumniRouteScopeArgs(req),
     );
   }
-
   @Post('registrations/:id/cancel')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Cancel event registration' })
@@ -125,7 +124,7 @@ export class AlumniEventsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.alumniService.cancelEventRegistration(
       id,
       tenantId,
@@ -140,7 +139,7 @@ export class AlumniEventsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.alumniService.markAttendance(
       id,
       tenantId,

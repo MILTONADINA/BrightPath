@@ -1,3 +1,6 @@
+import { CreateStudentWithProfileDto } from './dto/create-student-with-profile.dto';
+import { requestFixture } from '../../test/request-fixture';
+import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { StudentsCreateWithProfileController } from './students-create-with-profile.controller';
 import { StudentsCreateWithProfileService } from './students-create-with-profile.service';
@@ -36,9 +39,11 @@ describe('StudentsCreateWithProfileController', () => {
     expect(service.create).toHaveBeenCalledWith(dto, 'u1');
   });
 
-  it('passes an empty subject when the JWT user is absent', async () => {
-    service.create.mockResolvedValue({});
-    await controller.create({} as any, {} as any);
-    expect(service.create).toHaveBeenCalledWith({}, '');
+  it('refuses with 401 and does not call the service when the JWT user is absent', () => {
+    service.create.mockClear();
+    expect(() =>
+      controller.create(new CreateStudentWithProfileDto(), requestFixture({})),
+    ).toThrow(UnauthorizedException);
+    expect(service.create).not.toHaveBeenCalled();
   });
 });

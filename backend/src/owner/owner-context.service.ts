@@ -1,4 +1,9 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -13,9 +18,10 @@ export interface OwnerContext {
  * Resolves the owner context for the current user. The organization is looked up
  * via the `org_users` link first, falling back to `profiles.organization_id` /
  * `profiles.tenant_id` when that link is absent (e.g. the demo admin, or owners
- * provisioned only through their profile). Returns a well-formed default
- * envelope instead of throwing 404 so the portal renders gracefully for owners
- * who have no organization row yet.
+ * provisioned only through their profile). The tenant comes from the JWT or,
+ * failing that, the profile; if neither has one the call is refused (403).
+ * Returns a well-formed default envelope instead of throwing 404 so the portal
+ * renders gracefully for owners who have no organization row yet.
  */
 @Injectable()
 export class OwnerContextService {
@@ -31,7 +37,8 @@ export class OwnerContextService {
       tenant_id: null,
       school_id: null,
     };
-    if (!userId) return empty;
+    if (!userId)
+      throw new UnauthorizedException('Authenticated actor required');
 
     const profile = await this.prisma.profiles.findFirst({
       where: {
@@ -40,8 +47,11 @@ export class OwnerContextService {
       },
       select: { organization_id: true, tenant_id: true },
     });
-    const tenantId = jwtTenantId || profile?.tenant_id || '';
-    if (!profile || !tenantId) return empty;
+    const tenantId = jwtTenantId || profile?.tenant_id;
+    // A tenant from neither the JWT nor the profile is refused, never
+    // answered with an empty envelope (INV-TENANCY-012).
+    if (!tenantId) throw new ForbiddenException('Tenant context required');
+    if (!profile) return empty;
 
     // INV-TRUTH-004: join and tenant-filter memberships before LIMIT 2. The old
     // take:101 intermediary IDs let foreign-tenant links hide a later valid org.

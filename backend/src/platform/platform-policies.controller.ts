@@ -10,7 +10,13 @@ import {
   Req,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { PlatformService } from './platform.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -18,6 +24,8 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreatePolicyDto } from './dto/create-policy.dto';
 import { UpdatePolicyDto } from './dto/update-policy.dto';
 import { RoleScopedRequest } from '../auth/roles.guard';
+import { requireActorId } from '../common/require-actor-id';
+import { requireTenantId } from '../common/require-tenant-id';
 
 /**
  * Policy-template CRUD for `platform`. Split out of PlatformController to honour
@@ -26,6 +34,8 @@ import { RoleScopedRequest } from '../auth/roles.guard';
  */
 @ApiTags('Platform Admin')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('platform')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class PlatformPoliciesController {
@@ -35,7 +45,7 @@ export class PlatformPoliciesController {
   @ApiOperation({ summary: 'Get policy templates' })
   @Roles(UserRole.PLATFORM_ADMIN, UserRole.ADMIN)
   async getPolicies(@Req() req: RoleScopedRequest) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.platformService.getPolicies(tenantId, req.organizationScope);
   }
 
@@ -46,8 +56,8 @@ export class PlatformPoliciesController {
     @Body() dto: CreatePolicyDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    const userId = req.user?.sub ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const userId = requireActorId(req.user?.sub);
     return this.platformService.createPolicy(
       tenantId,
       userId,
@@ -66,7 +76,7 @@ export class PlatformPoliciesController {
   ) {
     return this.platformService.updatePolicy(
       id,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       dto,
       req.organizationScope,
     );
@@ -81,7 +91,7 @@ export class PlatformPoliciesController {
   ) {
     return this.platformService.deletePolicy(
       id,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       req.organizationScope,
     );
   }

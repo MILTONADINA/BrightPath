@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConversationsCrudController } from './conversations-crud.controller';
 import { ConversationsCrudService } from './conversations-crud.service';
@@ -44,12 +45,12 @@ describe('ConversationsCrudController', () => {
     expect(res).toEqual({ id: 'm-1' });
   });
 
-  it('deleteMessage falls back to empty tenant when JWT omits it', async () => {
-    crud.deleteMessage.mockResolvedValue({ success: true });
+  it('deleteMessage refuses with 403 when JWT omits the tenant', async () => {
     const req = { user: { sub: 'u-2' } };
-    const res = await controller.deleteMessage('m-2', req as never);
-    expect(crud.deleteMessage).toHaveBeenCalledWith('m-2', 'u-2', '');
-    expect(res).toEqual({ success: true });
+    await expect(
+      (async () => controller.deleteMessage('m-2', req as never))(),
+    ).rejects.toThrow(ForbiddenException);
+    expect(crud.deleteMessage).not.toHaveBeenCalled();
   });
 
   it('createConversation forwards dto, sub and tenant', async () => {

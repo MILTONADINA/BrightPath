@@ -17,7 +17,7 @@ export async function listActivityParticipation(
   prisma: PrismaService,
   tenantId: string,
   filters: ParticipationListFilters = {},
-  actorUserId = '',
+  actorUserId: string,
 ) {
   const page = Math.max(filters.page ?? 1, 1);
   const limit = Math.min(Math.max(filters.limit ?? 25, 1), 100);

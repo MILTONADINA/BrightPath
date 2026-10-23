@@ -17,6 +17,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { TimetableService } from './timetable.service';
@@ -33,14 +35,16 @@ import {
   TIMETABLE_READ_ROLES,
   TIMETABLE_WRITE_ROLES,
 } from './timetable-policy.roles';
-
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 @ApiTags('Timetables')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('timetables')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TimetableEntriesController {
   constructor(private readonly timetableService: TimetableService) {}
-
   @Get('teacher/:teacherId/schedule')
   @Roles(...TIMETABLE_READ_ROLES)
   @ApiOperation({
@@ -53,8 +57,8 @@ export class TimetableEntriesController {
   ) {
     return this.timetableService.getTeacherSchedule(
       teacherId,
-      req.user?.tenant_id ?? '',
-      req.user?.sub ?? '',
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -70,8 +74,8 @@ export class TimetableEntriesController {
   ) {
     return this.timetableService.getClassSchedule(
       classSectionId,
-      req.user?.tenant_id ?? '',
-      req.user?.sub ?? '',
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -83,9 +87,9 @@ export class TimetableEntriesController {
   })
   checkConflict(@Body() dto: CheckConflictDto, @Req() req: Request) {
     return this.timetableService.checkConflicts(
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       dto,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -100,7 +104,7 @@ export class TimetableEntriesController {
     @Body() dto: CheckSlotConflictsDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     const result = await this.timetableService.checkConflicts(
       tenantId,
       {
@@ -111,7 +115,7 @@ export class TimetableEntriesController {
         endTime: dto.end_time,
         excludeEntryId: dto.excludeEntryId,
       },
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
     return result.hasConflict ? ['Time slot conflict detected'] : [];
   }
@@ -126,9 +130,9 @@ export class TimetableEntriesController {
     @Req() req: Request,
   ) {
     return this.timetableService.getAvailableSlots(
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       query,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -138,9 +142,9 @@ export class TimetableEntriesController {
   @ApiResponse({ status: 201, description: 'Teacher assigned' })
   assignTeacher(@Body() dto: AssignTeacherDto, @Req() req: Request) {
     return this.timetableService.assignTeacher(
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       dto,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 }

@@ -38,7 +38,7 @@ export class NotificationRecordsService {
     const page = toCursorPage(notifications, limit, total);
     const data: Notification[] = page.data.map((n) => ({
       id: n.id,
-      tenantId: n.tenant_id || '',
+      tenantId,
       userId: n.recipient_id,
       title: n.subject || '',
       message: n.body,

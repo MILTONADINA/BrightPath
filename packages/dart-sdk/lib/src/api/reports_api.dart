@@ -11,6 +11,7 @@ import 'package:dio/dio.dart';
 import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/generate_report_card_dto.dart';
 import 'package:brightpath_api/src/model/report_template_body_dto.dart';
+import 'package:brightpath_api/src/model/report_templates_controller_get_report_templates200_response.dart';
 
 class ReportsApi {
   final Dio _dio;
@@ -150,9 +151,10 @@ class ReportsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ReportTemplatesControllerGetReportTemplates200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> reportTemplatesControllerGetReportTemplates({
+  Future<Response<ReportTemplatesControllerGetReportTemplates200Response>>
+  reportTemplatesControllerGetReportTemplates({
     int? limit = 25,
     String? after,
     CancelToken? cancelToken,
@@ -199,7 +201,38 @@ class ReportsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ReportTemplatesControllerGetReportTemplates200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ReportTemplatesControllerGetReportTemplates200Response,
+              ),
+            ) as ReportTemplatesControllerGetReportTemplates200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ReportTemplatesControllerGetReportTemplates200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Update a saved report template

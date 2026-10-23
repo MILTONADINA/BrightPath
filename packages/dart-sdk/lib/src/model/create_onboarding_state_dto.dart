@@ -13,20 +13,21 @@ part 'create_onboarding_state_dto.g.dart';
 /// CreateOnboardingStateDto
 ///
 /// Properties:
-/// * [persona] - User persona (e.g. admin, teacher, parent)
+/// * [persona] - User persona
 /// * [currentStep] - Current step index
 /// * [totalSteps] - Total number of steps
-/// * [completedSteps] - Indices of completed steps
-/// * [skippedSteps] - Indices of skipped steps
+/// * [completedSteps] - Distinct indices of completed steps, each below total_steps
+/// * [skippedSteps] - Distinct indices of skipped steps, each below total_steps
 /// * [correlationId] - Client correlation ID; a repeat of the stored value is an idempotent replay
 /// * [metadata] - Additional metadata (at most 8192 bytes as JSON)
 @BuiltValue()
 abstract class CreateOnboardingStateDto
     implements
         Built<CreateOnboardingStateDto, CreateOnboardingStateDtoBuilder> {
-  /// User persona (e.g. admin, teacher, parent)
+  /// User persona
   @BuiltValueField(wireName: r'persona')
-  String get persona;
+  CreateOnboardingStateDtoPersonaEnum get persona;
+  // enum personaEnum {  school_admin,  end_user,  };
 
   /// Current step index
   @BuiltValueField(wireName: r'current_step')
@@ -36,13 +37,13 @@ abstract class CreateOnboardingStateDto
   @BuiltValueField(wireName: r'total_steps')
   int get totalSteps;
 
-  /// Indices of completed steps
+  /// Distinct indices of completed steps, each below total_steps
   @BuiltValueField(wireName: r'completed_steps')
-  BuiltList<num> get completedSteps;
+  BuiltSet<int> get completedSteps;
 
-  /// Indices of skipped steps
+  /// Distinct indices of skipped steps, each below total_steps
   @BuiltValueField(wireName: r'skipped_steps')
-  BuiltList<num> get skippedSteps;
+  BuiltSet<int> get skippedSteps;
 
   /// Client correlation ID; a repeat of the stored value is an idempotent replay
   @BuiltValueField(wireName: r'correlation_id')
@@ -85,7 +86,7 @@ class _$CreateOnboardingStateDtoSerializer
     yield r'persona';
     yield serializers.serialize(
       object.persona,
-      specifiedType: const FullType(String),
+      specifiedType: const FullType(CreateOnboardingStateDtoPersonaEnum),
     );
     yield r'current_step';
     yield serializers.serialize(
@@ -100,12 +101,12 @@ class _$CreateOnboardingStateDtoSerializer
     yield r'completed_steps';
     yield serializers.serialize(
       object.completedSteps,
-      specifiedType: const FullType(BuiltList, [FullType(num)]),
+      specifiedType: const FullType(BuiltSet, [FullType(int)]),
     );
     yield r'skipped_steps';
     yield serializers.serialize(
       object.skippedSteps,
-      specifiedType: const FullType(BuiltList, [FullType(num)]),
+      specifiedType: const FullType(BuiltSet, [FullType(int)]),
     );
     yield r'correlation_id';
     yield serializers.serialize(
@@ -150,8 +151,8 @@ class _$CreateOnboardingStateDtoSerializer
         case r'persona':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType(CreateOnboardingStateDtoPersonaEnum),
+          ) as CreateOnboardingStateDtoPersonaEnum;
           result.persona = valueDes;
           break;
         case r'current_step':
@@ -171,15 +172,15 @@ class _$CreateOnboardingStateDtoSerializer
         case r'completed_steps':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [FullType(num)]),
-          ) as BuiltList<num>;
+            specifiedType: const FullType(BuiltSet, [FullType(int)]),
+          ) as BuiltSet<int>;
           result.completedSteps.replace(valueDes);
           break;
         case r'skipped_steps':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [FullType(num)]),
-          ) as BuiltList<num>;
+            specifiedType: const FullType(BuiltSet, [FullType(int)]),
+          ) as BuiltSet<int>;
           result.skippedSteps.replace(valueDes);
           break;
         case r'correlation_id':
@@ -226,4 +227,26 @@ class _$CreateOnboardingStateDtoSerializer
     );
     return result.build();
   }
+}
+
+class CreateOnboardingStateDtoPersonaEnum extends EnumClass {
+  /// User persona
+  @BuiltValueEnumConst(wireName: r'school_admin')
+  static const CreateOnboardingStateDtoPersonaEnum schoolAdmin =
+      _$createOnboardingStateDtoPersonaEnum_schoolAdmin;
+
+  /// User persona
+  @BuiltValueEnumConst(wireName: r'end_user')
+  static const CreateOnboardingStateDtoPersonaEnum endUser =
+      _$createOnboardingStateDtoPersonaEnum_endUser;
+
+  static Serializer<CreateOnboardingStateDtoPersonaEnum> get serializer =>
+      _$createOnboardingStateDtoPersonaEnumSerializer;
+
+  const CreateOnboardingStateDtoPersonaEnum._(String name) : super(name);
+
+  static BuiltSet<CreateOnboardingStateDtoPersonaEnum> get values =>
+      _$createOnboardingStateDtoPersonaEnumValues;
+  static CreateOnboardingStateDtoPersonaEnum valueOf(String name) =>
+      _$createOnboardingStateDtoPersonaEnumValueOf(name);
 }

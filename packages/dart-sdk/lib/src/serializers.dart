@@ -41,6 +41,10 @@ import 'package:brightpath_api/src/model/analytics_financial_trend_response_dto.
 import 'package:brightpath_api/src/model/analytics_insight_response_dto.dart';
 import 'package:brightpath_api/src/model/analytics_insights_refresh_response_dto.dart';
 import 'package:brightpath_api/src/model/analytics_insights_response_dto.dart';
+import 'package:brightpath_api/src/model/analytics_metrics_controller_get_recent_signups200_response.dart';
+import 'package:brightpath_api/src/model/analytics_onboarding_controller_get_incomplete_onboarding200_response.dart';
+import 'package:brightpath_api/src/model/analytics_onboarding_controller_get_onboarding_stats200_response.dart';
+import 'package:brightpath_api/src/model/analytics_risk_controller_list_alerts200_response.dart';
 import 'package:brightpath_api/src/model/api_key_enforcement_dto.dart';
 import 'package:brightpath_api/src/model/api_key_page_info_dto.dart';
 import 'package:brightpath_api/src/model/api_key_page_response_dto.dart';
@@ -474,6 +478,7 @@ import 'package:brightpath_api/src/model/invoice_list_page_response_dto.dart';
 import 'package:brightpath_api/src/model/invoice_list_student_response_dto.dart';
 import 'package:brightpath_api/src/model/invoice_pdf_dto.dart';
 import 'package:brightpath_api/src/model/join_club_dto.dart';
+import 'package:brightpath_api/src/model/keyset_page_meta_dto.dart';
 import 'package:brightpath_api/src/model/lab_inventory_controller_complete_maintenance201_response.dart';
 import 'package:brightpath_api/src/model/lab_inventory_controller_create_maintenance201_response.dart';
 import 'package:brightpath_api/src/model/lab_inventory_controller_find_all_maintenance200_response.dart';
@@ -534,6 +539,8 @@ import 'package:brightpath_api/src/model/offline_pack_request_dto.dart';
 import 'package:brightpath_api/src/model/onboarding_invitations_controller_get_invitation_by_token200_response.dart';
 import 'package:brightpath_api/src/model/onboarding_invitations_controller_get_invitation_by_token200_response_data.dart';
 import 'package:brightpath_api/src/model/onboarding_send_otp_dto.dart';
+import 'package:brightpath_api/src/model/onboarding_state_dto.dart';
+import 'package:brightpath_api/src/model/onboarding_stats_dto.dart';
 import 'package:brightpath_api/src/model/organization_create_feature_flag_dto.dart';
 import 'package:brightpath_api/src/model/organization_dunning_controller_get_settings200_response.dart';
 import 'package:brightpath_api/src/model/overage_invoice_dto.dart';
@@ -652,6 +659,7 @@ import 'package:brightpath_api/src/model/real_time_messages_controller_list_mess
 import 'package:brightpath_api/src/model/real_time_messages_controller_send_message201_response.dart';
 import 'package:brightpath_api/src/model/receipt_email_dto.dart';
 import 'package:brightpath_api/src/model/receipt_pdf_dto.dart';
+import 'package:brightpath_api/src/model/recent_signup_dto.dart';
 import 'package:brightpath_api/src/model/recipient_item_dto.dart';
 import 'package:brightpath_api/src/model/reconcile_payment_dto.dart';
 import 'package:brightpath_api/src/model/reconcile_with_receipt_dto.dart';
@@ -688,6 +696,9 @@ import 'package:brightpath_api/src/model/replace_timetable_entry_dto.dart';
 import 'package:brightpath_api/src/model/report_datasets_controller_attendance200_response.dart';
 import 'package:brightpath_api/src/model/report_datasets_controller_class_performance200_response.dart';
 import 'package:brightpath_api/src/model/report_template_body_dto.dart';
+import 'package:brightpath_api/src/model/report_template_item_dto.dart';
+import 'package:brightpath_api/src/model/report_template_page_dto.dart';
+import 'package:brightpath_api/src/model/report_templates_controller_get_report_templates200_response.dart';
 import 'package:brightpath_api/src/model/request_data_deletion_dto.dart';
 import 'package:brightpath_api/src/model/request_data_erasure_dto.dart';
 import 'package:brightpath_api/src/model/request_data_export_dto.dart';
@@ -701,6 +712,8 @@ import 'package:brightpath_api/src/model/review_approval_dto.dart';
 import 'package:brightpath_api/src/model/review_transfer_request_dto.dart';
 import 'package:brightpath_api/src/model/review_upgrade_request_dto.dart';
 import 'package:brightpath_api/src/model/revoke_consent_dto.dart';
+import 'package:brightpath_api/src/model/risk_alert_item_dto.dart';
+import 'package:brightpath_api/src/model/risk_alert_page_dto.dart';
 import 'package:brightpath_api/src/model/room_dto.dart';
 import 'package:brightpath_api/src/model/rsvp_event_dto.dart';
 import 'package:brightpath_api/src/model/save_credentials_dto.dart';
@@ -1009,6 +1022,10 @@ part 'serializers.g.dart';
   AnalyticsInsightResponseDto,
   AnalyticsInsightsRefreshResponseDto,
   AnalyticsInsightsResponseDto,
+  AnalyticsMetricsControllerGetRecentSignups200Response,
+  AnalyticsOnboardingControllerGetIncompleteOnboarding200Response,
+  AnalyticsOnboardingControllerGetOnboardingStats200Response,
+  AnalyticsRiskControllerListAlerts200Response,
   ApiKeyEnforcementDto,
   ApiKeyPageInfoDto,
   ApiKeyPageResponseDto,
@@ -1442,6 +1459,7 @@ part 'serializers.g.dart';
   InvoiceListStudentResponseDto,
   InvoicePdfDto,
   JoinClubDto,
+  KeysetPageMetaDto,
   LabInventoryControllerCompleteMaintenance201Response,
   LabInventoryControllerCreateMaintenance201Response,
   LabInventoryControllerFindAllMaintenance200Response,
@@ -1502,6 +1520,8 @@ part 'serializers.g.dart';
   OnboardingInvitationsControllerGetInvitationByToken200Response,
   OnboardingInvitationsControllerGetInvitationByToken200ResponseData,
   OnboardingSendOtpDto,
+  OnboardingStateDto,
+  OnboardingStatsDto,
   OrganizationCreateFeatureFlagDto,
   OrganizationDunningControllerGetSettings200Response,
   OverageInvoiceDto,
@@ -1620,6 +1640,7 @@ part 'serializers.g.dart';
   RealTimeMessagesControllerSendMessage201Response,
   ReceiptEmailDto,
   ReceiptPdfDto,
+  RecentSignupDto,
   RecipientItemDto,
   ReconcilePaymentDto,
   ReconcileWithReceiptDto,
@@ -1656,6 +1677,9 @@ part 'serializers.g.dart';
   ReportDatasetsControllerAttendance200Response,
   ReportDatasetsControllerClassPerformance200Response,
   ReportTemplateBodyDto,
+  ReportTemplateItemDto,
+  ReportTemplatePageDto,
+  ReportTemplatesControllerGetReportTemplates200Response,
   RequestDataDeletionDto,
   RequestDataErasureDto,
   RequestDataExportDto,
@@ -1669,6 +1693,8 @@ part 'serializers.g.dart';
   ReviewTransferRequestDto,
   ReviewUpgradeRequestDto,
   RevokeConsentDto,
+  RiskAlertItemDto,
+  RiskAlertPageDto,
   RoomDto,
   RsvpEventDto,
   SaveCredentialsDto,

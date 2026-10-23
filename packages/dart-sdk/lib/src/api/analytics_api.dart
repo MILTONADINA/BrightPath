@@ -14,6 +14,9 @@ import 'package:brightpath_api/src/model/analytics_controller_get_financial_tren
 import 'package:brightpath_api/src/model/analytics_controller_get_insights200_response.dart';
 import 'package:brightpath_api/src/model/analytics_controller_refresh_insights201_response.dart';
 import 'package:brightpath_api/src/model/analytics_engagement_controller_get_revenue_by_payment_method200_response.dart';
+import 'package:brightpath_api/src/model/analytics_metrics_controller_get_recent_signups200_response.dart';
+import 'package:brightpath_api/src/model/analytics_onboarding_controller_get_incomplete_onboarding200_response.dart';
+import 'package:brightpath_api/src/model/analytics_onboarding_controller_get_onboarding_stats200_response.dart';
 import 'package:brightpath_api/src/model/create_onboarding_state_dto.dart';
 import 'package:brightpath_api/src/model/track_onboarding_event_dto.dart';
 import 'package:brightpath_api/src/model/update_validation_rules_dto.dart';
@@ -1394,9 +1397,10 @@ class AnalyticsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AnalyticsMetricsControllerGetRecentSignups200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> analyticsMetricsControllerGetRecentSignups({
+  Future<Response<AnalyticsMetricsControllerGetRecentSignups200Response>>
+  analyticsMetricsControllerGetRecentSignups({
     int? days = 30,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1432,7 +1436,38 @@ class AnalyticsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AnalyticsMetricsControllerGetRecentSignups200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AnalyticsMetricsControllerGetRecentSignups200Response,
+              ),
+            ) as AnalyticsMetricsControllerGetRecentSignups200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AnalyticsMetricsControllerGetRecentSignups200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Get school statistics
@@ -1603,9 +1638,12 @@ class AnalyticsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AnalyticsOnboardingControllerGetIncompleteOnboarding200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> analyticsOnboardingControllerCreateOnboardingState({
+  Future<
+    Response<AnalyticsOnboardingControllerGetIncompleteOnboarding200Response>
+  >
+  analyticsOnboardingControllerCreateOnboardingState({
     required CreateOnboardingStateDto createOnboardingStateDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1654,7 +1692,41 @@ class AnalyticsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AnalyticsOnboardingControllerGetIncompleteOnboarding200Response?
+    _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AnalyticsOnboardingControllerGetIncompleteOnboarding200Response,
+              ),
+            ) as AnalyticsOnboardingControllerGetIncompleteOnboarding200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      AnalyticsOnboardingControllerGetIncompleteOnboarding200Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Get incomplete onboarding status
@@ -1668,9 +1740,12 @@ class AnalyticsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AnalyticsOnboardingControllerGetIncompleteOnboarding200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> analyticsOnboardingControllerGetIncompleteOnboarding({
+  Future<
+    Response<AnalyticsOnboardingControllerGetIncompleteOnboarding200Response>
+  >
+  analyticsOnboardingControllerGetIncompleteOnboarding({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1699,7 +1774,41 @@ class AnalyticsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AnalyticsOnboardingControllerGetIncompleteOnboarding200Response?
+    _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AnalyticsOnboardingControllerGetIncompleteOnboarding200Response,
+              ),
+            ) as AnalyticsOnboardingControllerGetIncompleteOnboarding200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      AnalyticsOnboardingControllerGetIncompleteOnboarding200Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Get onboarding statistics
@@ -1713,9 +1822,10 @@ class AnalyticsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AnalyticsOnboardingControllerGetOnboardingStats200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> analyticsOnboardingControllerGetOnboardingStats({
+  Future<Response<AnalyticsOnboardingControllerGetOnboardingStats200Response>>
+  analyticsOnboardingControllerGetOnboardingStats({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1744,7 +1854,38 @@ class AnalyticsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AnalyticsOnboardingControllerGetOnboardingStats200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AnalyticsOnboardingControllerGetOnboardingStats200Response,
+              ),
+            ) as AnalyticsOnboardingControllerGetOnboardingStats200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AnalyticsOnboardingControllerGetOnboardingStats200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Fetch performance metrics

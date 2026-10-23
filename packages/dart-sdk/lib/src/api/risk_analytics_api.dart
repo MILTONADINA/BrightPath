@@ -9,6 +9,7 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
+import 'package:brightpath_api/src/model/analytics_risk_controller_list_alerts200_response.dart';
 import 'package:brightpath_api/src/model/bulk_risk_score_dto.dart';
 import 'package:brightpath_api/src/model/dismiss_alert_dto.dart';
 import 'package:brightpath_api/src/model/resolve_alert_dto.dart';
@@ -157,9 +158,10 @@ class RiskAnalyticsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AnalyticsRiskControllerListAlerts200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> analyticsRiskControllerListAlerts({
+  Future<Response<AnalyticsRiskControllerListAlerts200Response>>
+  analyticsRiskControllerListAlerts({
     int? limit = 25,
     String? after,
     String? status,
@@ -220,7 +222,38 @@ class RiskAnalyticsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AnalyticsRiskControllerListAlerts200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AnalyticsRiskControllerListAlerts200Response,
+              ),
+            ) as AnalyticsRiskControllerListAlerts200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AnalyticsRiskControllerListAlerts200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Acknowledge a student risk alert

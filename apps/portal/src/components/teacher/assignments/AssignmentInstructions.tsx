@@ -21,9 +21,8 @@ import { DropzoneState } from "react-dropzone";
 
 interface FileAttachment {
   id: string;
-  file_name: string;
-  file_url?: string;
-  storage_path: string;
+  name: string;
+  url?: string;
 }
 
 interface AssignmentInstructionsProps {
@@ -93,15 +92,15 @@ export function AssignmentInstructions({
                   >
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                       <InsertDriveFileIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
-                      <Box component="span" sx={{ fontSize: '0.875rem' }}>{file.file_name}</Box>
+                      <Box component="span" sx={{ fontSize: '0.875rem' }}>{file.name}</Box>
                     </Box>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                       <IconButton
                         size="small"
                         onClick={() =>
-                          window.open(file.file_url || "", "_blank")
+                          window.open(file.url || "", "_blank")
                         }
-                        aria-label={`Download ${file.file_name}`}
+                        aria-label={`Download ${file.name}`}
                       >
                         <DownloadIcon sx={{ height: 16, width: 16 }} />
                       </IconButton>
@@ -111,10 +110,10 @@ export function AssignmentInstructions({
                         onClick={() =>
                           handleDeleteExistingFile(
                             file.id,
-                            file.storage_path
+                            file.url ?? ""
                           )
                         }
-                        aria-label={`Delete ${file.file_name}`}
+                        aria-label={`Delete ${file.name}`}
                       >
                         <DeleteIcon sx={{ height: 16, width: 16 }} />
                       </IconButton>

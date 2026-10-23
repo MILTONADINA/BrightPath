@@ -284,7 +284,10 @@ describe('assignments API', () => {
       mockPost.mockResolvedValue({ data: uploaded });
       const result = await uploadAssignmentFile('a1', file);
       expect(mockPost).toHaveBeenCalledWith('/assignments/a1/files', expect.any(FormData), {
-        headers: { 'Content-Type': 'multipart/form-data' },
+        headers: {
+          'Content-Type': 'multipart/form-data',
+          'Idempotency-Key': expect.stringMatching(/^assignment-upload:/),
+        },
       });
       expect(result).toEqual(uploaded);
     });
@@ -306,7 +309,12 @@ describe('assignments API', () => {
       expect(mockPost).toHaveBeenCalledWith(
         '/assignments/submissions/sub1/files',
         expect.any(FormData),
-        { headers: { 'Content-Type': 'multipart/form-data' } }
+        {
+          headers: {
+            'Content-Type': 'multipart/form-data',
+            'Idempotency-Key': expect.stringMatching(/^assignment-upload:/),
+          },
+        }
       );
     });
   });
@@ -533,7 +541,10 @@ describe('assignments API', () => {
 
       expect(mockPost).toHaveBeenCalledTimes(1);
       expect(mockPost).toHaveBeenCalledWith('/assignments/a1/files', expect.any(FormData), {
-        headers: { 'Content-Type': 'multipart/form-data' },
+        headers: {
+          'Content-Type': 'multipart/form-data',
+          'Idempotency-Key': expect.stringMatching(/^assignment-upload:/),
+        },
       });
       const formData = mockPost.mock.calls[0][1] as FormData;
       expect((formData.get('file') as File).name).toBe('doc.pdf');
@@ -566,7 +577,12 @@ describe('assignments API', () => {
       expect(mockPost).toHaveBeenCalledWith(
         '/assignments/submissions/sub1/files',
         expect.any(FormData),
-        { headers: { 'Content-Type': 'multipart/form-data' } }
+        {
+          headers: {
+            'Content-Type': 'multipart/form-data',
+            'Idempotency-Key': expect.stringMatching(/^assignment-upload:/),
+          },
+        }
       );
       const formData = mockPost.mock.calls[0][1] as FormData;
       expect((formData.get('file') as File).name).toBe('ans.pdf');
@@ -641,7 +657,9 @@ describe('assignments API', () => {
       ];
       mockPost.mockResolvedValue({ data: [{ id: 'r1', ...reminders[0] }] });
       const result = await createAssignmentReminders('a1', reminders);
-      expect(mockPost).toHaveBeenCalledWith('/assignments/a1/reminders', { reminders });
+      expect(mockPost).toHaveBeenCalledWith('/assignments/a1/reminders', { reminders }, {
+        headers: { 'Idempotency-Key': expect.stringMatching(/^assignment-reminders:/) },
+      });
       expect(result).toHaveLength(1);
     });
   });

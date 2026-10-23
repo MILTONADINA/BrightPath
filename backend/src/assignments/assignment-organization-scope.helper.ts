@@ -123,6 +123,28 @@ function enrolledClassBranch(
 }
 
 /**
+ * Single-row counterpart of the list's learner branch. Roles that read the
+ * whole school, teach, or lead a department keep the identity-only predicate;
+ * a caller left with only learner roles may read one published assignment of a
+ * class they are enrolled in, so a by-id fetch cannot reach past the list.
+ */
+export function learnerOnlyReadWhere(
+  tenantId: string,
+  userId: string,
+  effectiveRoles: readonly string[],
+): Prisma.lms_assignmentsWhereInput {
+  const roles = normalizedRoles(effectiveRoles);
+  const broader = [...roles].some(
+    (role) =>
+      FULL_SCHOOL_READ_ROLES.has(role) ||
+      TEACHING_ROLES.has(role) ||
+      HOD_ROLES.has(role),
+  );
+  if (broader) return {};
+  return { is_published: true, ...enrolledClassBranch(tenantId, userId) };
+}
+
+/**
  * List predicate that keeps every authorizing role paired with its own school.
  * Tenant-wide rows may see classless assignments; scoped rows never can.
  */

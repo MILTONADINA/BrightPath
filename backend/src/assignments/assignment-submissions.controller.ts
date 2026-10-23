@@ -135,7 +135,7 @@ export class AssignmentSubmissionsController {
   @Roles(UserRole.STUDENT)
   @ApiAssignmentErrors(400, 401, 403)
   @ApiOperation({ summary: 'Get the calling student submission' })
-  @ApiResponse({ status: 200, description: 'Own submission or null' })
+  @ApiResponse({ status: 200, description: 'Own submission, null if none' })
   getStudentSubmission(
     @Param('assignmentId', ParseUUIDPipe) assignmentId: string,
     @Req() req: AuthenticatedRequest,

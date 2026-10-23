@@ -26,6 +26,7 @@ import {
   UpdateAssignmentReminderDto,
 } from './dto/create-assignment-reminder.dto';
 import { requireAssignmentUserId } from './assignment-request-principal';
+import { RequireAssignmentIdempotencyKey } from './assignment-idempotency-key.guard';
 
 /**
  * AssignmentRemindersController — list / create / update the reminder rules for
@@ -62,6 +63,7 @@ export class AssignmentRemindersController {
 
   @Post(':id/reminders')
   @Roles(UserRole.TEACHER, UserRole.HOD, UserRole.ADMIN)
+  @RequireAssignmentIdempotencyKey()
   @ApiResponse({ status: 400, description: 'Bad request - invalid input' })
   @ApiOperation({ summary: 'Create reminder rules for an assignment' })
   @ApiParam({ name: 'id', format: 'uuid' })

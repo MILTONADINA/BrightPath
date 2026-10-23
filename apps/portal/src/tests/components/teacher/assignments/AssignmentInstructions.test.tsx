@@ -104,7 +104,7 @@ describe('AssignmentInstructions', () => {
   });
 
   it('shows existing files in edit mode', () => {
-    const existingFiles = [{ id: 'f1', file_name: 'notes.pdf', storage_path: 'path/notes.pdf' }];
+    const existingFiles = [{ id: 'f1', name: 'notes.pdf', url: 'https://cdn.example/notes.pdf' }];
     wrap(<AssignmentInstructions {...baseProps} isEditMode existingFiles={existingFiles} />);
     expect(screen.getByText('notes.pdf')).toBeTruthy();
   });
@@ -125,7 +125,7 @@ describe('AssignmentInstructions', () => {
   });
 
   it('does not show existing files section when not in edit mode', () => {
-    const existingFiles = [{ id: 'f1', file_name: 'notes.pdf', storage_path: 'path/notes.pdf' }];
+    const existingFiles = [{ id: 'f1', name: 'notes.pdf', url: 'https://cdn.example/notes.pdf' }];
     wrap(<AssignmentInstructions {...baseProps} isEditMode={false} existingFiles={existingFiles} />);
     expect(screen.queryByText('Existing Files')).toBeNull();
   });

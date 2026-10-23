@@ -227,6 +227,9 @@ export async function returnSubmission(
 // FILES
 // ============================================================================
 
+/** One key per logical upload; a transport retry reuses the same request config. */
+const newUploadKey = () => `assignment-upload:${crypto.randomUUID()}`;
+
 export async function uploadAssignmentFile(
   assignmentId: string,
   file: File
@@ -236,7 +239,7 @@ export async function uploadAssignmentFile(
   const { data } = await backendApi.post<UploadedFileRecord>(
     `/assignments/${assignmentId}/files`,
     formData,
-    { headers: { 'Content-Type': 'multipart/form-data' } }
+    { headers: { 'Content-Type': 'multipart/form-data', 'Idempotency-Key': newUploadKey() } }
   );
   return data;
 }
@@ -250,7 +253,7 @@ export async function uploadSubmissionFile(
   const { data } = await backendApi.post<UploadedFileRecord>(
     `/assignments/submissions/${submissionId}/files`,
     formData,
-    { headers: { 'Content-Type': 'multipart/form-data' } }
+    { headers: { 'Content-Type': 'multipart/form-data', 'Idempotency-Key': newUploadKey() } }
   );
   return data;
 }

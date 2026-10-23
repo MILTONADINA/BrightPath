@@ -8,7 +8,6 @@ import { fetchCompleteAssignments } from './pages';
 import type {
   Assignment,
   AssignmentSubmission,
-  AssignmentFile,
   AssignmentStatus,
 } from '@/types/database';
 import type {
@@ -17,6 +16,7 @@ import type {
   AssignmentFormData,
   GradeSubmissionData,
   SubmissionPayload,
+  UploadedFileRecord,
 } from './core';
 import {
   fetchTeacherAssignments,
@@ -53,12 +53,12 @@ export async function fetchTeacherAssignmentsWithTenant(
 interface RawAssignmentDetail extends AssignmentWithDetails {
   courses?: { id: string; course_name: string; course_code: string } | null;
   classes?: { id: string; name: string } | null;
-  files?: AssignmentFile[];
+  files?: UploadedFileRecord[];
 }
 
 export async function fetchAssignmentWithFiles(
   id: string
-): Promise<AssignmentWithDetails & { files: AssignmentFile[] }> {
+): Promise<AssignmentWithDetails & { files: UploadedFileRecord[] }> {
   const { data } = await backendApi.get<RawAssignmentDetail>(`/assignments/${id}?include=files`);
   const normalized = normalizeAssignment(data);
   return {

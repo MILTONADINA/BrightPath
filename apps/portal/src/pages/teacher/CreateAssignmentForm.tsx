@@ -35,9 +35,9 @@ interface CreateAssignmentFormProps {
   form: UseFormReturn<AssignmentFormData>;
   courses: { id: string; name: string; code: string; classes?: { id: string; name: string }[] }[] | undefined;
   terms: { id: string; name: string; is_current?: boolean }[] | undefined;
-  selectedCourse: { id: string; name: string; code: string; classes?: { id: string; name: string }[] } | undefined;
+  selectedCourse: { id: string; name: string; code: string; classes?: { id: string; name: string }[] } | null | undefined;
   isEditMode: boolean;
-  existingAssignment: { files?: { id: string; file_name: string; file_url?: string; storage_path: string }[] } | undefined;
+  existingAssignment: { files?: { id: string; name: string; url?: string }[] } | null | undefined;
   uploadedFiles: File[];
   getRootProps: () => Record<string, unknown>;
   getInputProps: () => Record<string, unknown>;

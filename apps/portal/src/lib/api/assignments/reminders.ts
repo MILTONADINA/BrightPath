@@ -39,7 +39,8 @@ export async function createAssignmentReminders(
 ): Promise<AssignmentReminderRule[]> {
   const { data } = await backendApi.post<AssignmentReminderRule[]>(
     `/assignments/${assignmentId}/reminders`,
-    { reminders }
+    { reminders },
+    { headers: { 'Idempotency-Key': `assignment-reminders:${crypto.randomUUID()}` } }
   );
   return data;
 }

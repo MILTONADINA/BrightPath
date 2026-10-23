@@ -916,7 +916,7 @@ renamed or deleted. Wording outside the vocabulary passes this gate.
 
 ---
 
-### INV-TRUTH-030 — A per-parent collection read through one capped page MUST be bounded at write time
+### INV-TRUTH-031 — A per-parent collection read through one capped page MUST be bounded at write time
 
 **Applies to:** backend endpoints that create child rows of a parent and a read
 endpoint that lists those children through one capped page
@@ -946,9 +946,12 @@ Limit of this proof: the spec runs against a mocked Prisma client. It proves the
 call order (tenant-predicated `FOR UPDATE` lock, count and insert on the same
 transaction client) and the typed 409, not that PostgreSQL serializes two
 concurrent POSTs; that serialization rests on the row lock itself and has no
-real-Postgres test yet. Retry deduplication of the same POST is a separate,
-owner-decided gap recorded in the open exception
-docs/audit/ASSIGNMENT_REMINDERS_IDEMPOTENCY_EXCEPTION.md (not a gate).
+real-Postgres test yet. Retry deduplication of the same POST follows the declared
+durable idempotency contract: the reminder POST and both attachment-upload POSTs
+require an `Idempotency-Key` header (`assignment-idempotency-key.guard.ts`, 400
+when absent) and the app-wide `IdempotencyInterceptor` replays the first response
+instead of repeating the effect; `assignment-idempotency-replay.spec.ts` proves a
+missing key is refused and a replayed key performs the effect once.
 
 ## INV-MONEY — amounts, currencies, provider units
 

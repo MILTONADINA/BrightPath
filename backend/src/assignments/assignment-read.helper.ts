@@ -8,6 +8,7 @@ import {
 import {
   ASSIGNMENT_READ_CAPABILITY_ROLES,
   assignmentListScopeWhere,
+  learnerOnlyReadWhere,
   resolveScopedAssignmentTarget,
   scopedAssignmentIdentityWhere,
 } from './assignment-organization-scope.helper';
@@ -121,7 +122,11 @@ export async function findAssignmentById(
   );
   const assignment = await requireAssignmentMetadataSchema(() =>
     prisma.lms_assignments.findFirst({
-      where: scopedAssignmentIdentityWhere(target, tenantId),
+      where: {
+        ...scopedAssignmentIdentityWhere(target, tenantId),
+        // Learners: only a published assignment of a class they are enrolled in.
+        ...learnerOnlyReadWhere(tenantId, userId, target.effectiveRoles),
+      },
       select: {
         ...LMS_ASSIGNMENT_METADATA_SELECT,
         courses: true,

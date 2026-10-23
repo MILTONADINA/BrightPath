@@ -31,6 +31,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { MULTER_UPLOAD_LIMITS } from '../common/multer-limits';
 import { requireAssignmentUserId } from './assignment-request-principal';
+import { RequireAssignmentIdempotencyKey } from './assignment-idempotency-key.guard';
 
 /**
  * AssignmentFileUploadsController — multipart attachment uploads for
@@ -47,6 +48,7 @@ export class AssignmentFileUploadsController {
   @Post(':assignmentId/files')
   @HttpCode(HttpStatus.CREATED)
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.HOD, UserRole.PRINCIPAL)
+  @RequireAssignmentIdempotencyKey()
   @UseInterceptors(FileInterceptor('file', MULTER_UPLOAD_LIMITS))
   @ApiConsumes('multipart/form-data')
   @ApiBody({
@@ -94,6 +96,7 @@ export class AssignmentFileUploadsController {
     UserRole.PRINCIPAL,
     UserRole.STUDENT,
   )
+  @RequireAssignmentIdempotencyKey()
   @UseInterceptors(FileInterceptor('file', MULTER_UPLOAD_LIMITS))
   @ApiConsumes('multipart/form-data')
   @ApiBody({

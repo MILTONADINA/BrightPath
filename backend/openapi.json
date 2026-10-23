@@ -49533,6 +49533,15 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Stable key per logical operation (8-128 chars); a replay returns the first response without repeating the effect",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -49630,6 +49639,15 @@
             "in": "path",
             "schema": {
               "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Stable key per logical operation (8-128 chars); a replay returns the first response without repeating the effect",
+            "required": true,
+            "schema": {
               "type": "string"
             }
           }
@@ -50006,7 +50024,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Own submission or null"
+            "description": "Own submission, null if none"
           },
           "400": {
             "description": "Bad request - invalid input"
@@ -50172,6 +50190,15 @@
             "in": "path",
             "schema": {
               "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Stable key per logical operation (8-128 chars); a replay returns the first response without repeating the effect",
+            "required": true,
+            "schema": {
               "type": "string"
             }
           }

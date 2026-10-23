@@ -5659,13 +5659,19 @@ variables, even when they are empty or malformed. There is no second switch; the
 BFF variable MUST pass the startup schema while the path is off. Secrets
 MUST be referenced by variable name; the loader decodes them at boot only to
 validate shape and distinctness, later slices read values by name at use, and
-they MUST never appear in logs, errors or serialised config. Key-size and
-version-count limits are shared with the credential custody helper so the two
-cannot drift, and the custody helper's constructor itself MUST refuse any key
-material reused across slots or versions, so the guarantee does not depend on
-the loader having run. Variable names follow that record: `BFF_WEB_SESSION_ENABLED` (enable flag and
+they MUST never appear in logs, errors or serialised config. Only two limits
+are shared with the credential custody helper, the key size (`BFF_KEY_BYTES`)
+and the version count (`BFF_MAX_KEY_VERSIONS`), both imported so they cannot
+drift. The key-id pattern is NOT shared: the loader accepts `[A-Za-z0-9]{1,32}`
+and the custody helper accepts the wider `[a-zA-Z0-9_-]{1,32}`, so every id the
+loader accepts is also accepted by custody but not the reverse, and a change to
+either pattern is a separate edit. The custody helper's constructor itself MUST
+refuse any key material reused across slots or versions, so the guarantee does
+not depend on the loader having run. The variables named by the owner-decision
+record are `BFF_WEB_SESSION_ENABLED` (enable flag and
 kill switch), `BFF_SESSION_KEYS` and `BFF_SESSION_ACTIVE_KEY_ID`. Decided (CTO
-ruling R-B): `BFF_SESSION_KEYS` is a comma-separated list of non-secret key
+ruling R-B, 2026-10-20 03:05, on the PR #328 review; this clause is its only
+record in the repository): `BFF_SESSION_KEYS` is a comma-separated list of non-secret key
 IDS, and the key material lives in per-id Sensitive variables
 `BFF_HANDLE_KEY_<ID>`/`BFF_ENCRYPTION_KEY_<ID>` read by name only. The
 custody rules of OPS-KEYS-001-CUSTODY apply to those material variables:
@@ -5674,8 +5680,9 @@ never write to a file, note or backup, record only the key id, creation time
 and a 12-hex fingerprint prefix, and rotate every 90 days by overlap (add,
 switch active, keep the old key at least the absolute lifetime and until no
 rollback target predates the addition, then remove). The lifetime variables
-`BFF_IDLE_TIMEOUT_SECONDS`/`BFF_ABSOLUTE_TIMEOUT_SECONDS` are unnamed in the
-record and are this slice's choice. The key list and active id implement
+`BFF_IDLE_TIMEOUT_SECONDS`/`BFF_ABSOLUTE_TIMEOUT_SECONDS` and the per-id
+material variables `BFF_HANDLE_KEY_<ID>`/`BFF_ENCRYPTION_KEY_<ID>` are unnamed
+in the owner-decision record and are this slice's choice (the latter per R-B). The key list and active id implement
 ADR-005 Decision item 3 (key custody: versioned keys, rotation by overlap, new
 sessions use the active version only). `features/feature-42-web-native-credentials.md`
 (lines 293, 325) and `features/feature-05-auth-ceremonies.md` (line 376) define

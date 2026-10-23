@@ -142,15 +142,42 @@ describe('BFF activation config (INV-SEC-035, AUTH-WEB-AC-009)', () => {
     ]);
   });
 
-  it('this module has no path to Bearer validation: it imports only joi and the custody constants', () => {
+  it('this module does not load any auth strategy, guard or verifier by any import form', () => {
     // Bearer behaviour is exercised by the supabase strategy specs; the config
-    // module cannot touch it unless it imports an auth strategy or guard.
+    // module cannot touch it unless it loads an auth strategy, guard or
+    // verifier. Static, require() and dynamic import() forms are all checked,
+    // and legitimate new imports of non-auth modules do not break this.
     const source = readFileSync(
       join(__dirname, 'bff-config.helper.ts'),
       'utf8',
     );
-    const imports = [...source.matchAll(/from '([^']+)'/g)].map((m) => m[1]);
-    expect(imports.sort()).toEqual(['./bff-session-crypto.helper', 'joi']);
+    const specifiers = [
+      ...source.matchAll(/\bfrom\s*['"]([^'"]+)['"]/g),
+      ...source.matchAll(/\bimport\s*['"]([^'"]+)['"]/g),
+      ...source.matchAll(/\bimport\s*\(\s*['"`]([^'"`]+)['"`]/g),
+      ...source.matchAll(/\brequire\s*\(\s*['"`]([^'"`]+)['"`]/g),
+    ].map((m) => m[1]);
+    expect(specifiers).toEqual(
+      expect.arrayContaining(['./bff-session-crypto.helper', 'joi']),
+    );
+    const bearerPath =
+      /strategy|guard|verif|passport|jsonwebtoken|jwt|supabase|request-intake|authenticator/i;
+    expect(specifiers.filter((s) => bearerPath.test(s))).toEqual([]);
+    // A computed specifier cannot be classified, so it is refused outright.
+    expect(source).not.toMatch(/\b(?:import|require)\s*\(\s*[^'"`\s)]/);
+  });
+
+  it('every key id the loader accepts is also accepted by the custody helper', () => {
+    const env = manyVersions(['A', 'z9', 'Ab12', 'x'.repeat(32)]);
+    const config = loadBffConfig(env);
+    const ids = config.keys?.versions.map((v) => v.id) ?? [];
+    expect(ids).toEqual(['A', 'z9', 'Ab12', 'x'.repeat(32)]);
+    const versions = ids.map((id, i) => ({
+      id,
+      handleKey: Buffer.alloc(32, 10 + i * 2),
+      encryptionKey: Buffer.alloc(32, 11 + i * 2),
+    }));
+    expect(() => new BffSessionCrypto(ids[0], versions)).not.toThrow();
   });
 
   describe('Bearer validation with cookie auth off (BFF_WEB_SESSION_ENABLED=false)', () => {

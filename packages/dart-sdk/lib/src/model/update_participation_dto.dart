@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:built_collection/built_collection.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -22,7 +23,8 @@ abstract class UpdateParticipationDto
 
   /// Updated status
   @BuiltValueField(wireName: r'status')
-  String? get status;
+  UpdateParticipationDtoStatusEnum? get status;
+  // enum statusEnum {  active,  inactive,  };
 
   UpdateParticipationDto._();
 
@@ -65,7 +67,7 @@ class _$UpdateParticipationDtoSerializer
       yield r'status';
       yield serializers.serialize(
         object.status,
-        specifiedType: const FullType(String),
+        specifiedType: const FullType(UpdateParticipationDtoStatusEnum),
       );
     }
   }
@@ -105,8 +107,8 @@ class _$UpdateParticipationDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType(UpdateParticipationDtoStatusEnum),
+          ) as UpdateParticipationDtoStatusEnum;
           result.status = valueDes;
           break;
         default:
@@ -136,4 +138,26 @@ class _$UpdateParticipationDtoSerializer
     );
     return result.build();
   }
+}
+
+class UpdateParticipationDtoStatusEnum extends EnumClass {
+  /// Updated status
+  @BuiltValueEnumConst(wireName: r'active')
+  static const UpdateParticipationDtoStatusEnum active =
+      _$updateParticipationDtoStatusEnum_active;
+
+  /// Updated status
+  @BuiltValueEnumConst(wireName: r'inactive')
+  static const UpdateParticipationDtoStatusEnum inactive =
+      _$updateParticipationDtoStatusEnum_inactive;
+
+  static Serializer<UpdateParticipationDtoStatusEnum> get serializer =>
+      _$updateParticipationDtoStatusEnumSerializer;
+
+  const UpdateParticipationDtoStatusEnum._(String name) : super(name);
+
+  static BuiltSet<UpdateParticipationDtoStatusEnum> get values =>
+      _$updateParticipationDtoStatusEnumValues;
+  static UpdateParticipationDtoStatusEnum valueOf(String name) =>
+      _$updateParticipationDtoStatusEnumValueOf(name);
 }

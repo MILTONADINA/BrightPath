@@ -75,6 +75,7 @@ describe('DocumentsUploadService', () => {
         findFirst: jest.fn().mockResolvedValue({ organization_id: 'org-a' }),
       },
       classes: { findFirst: jest.fn() },
+      courses: { findFirst: jest.fn() },
       subjects: { findFirst: jest.fn() },
       lms_assignments: { findFirst: jest.fn() },
       user_roles: {
@@ -252,10 +253,94 @@ describe('DocumentsUploadService', () => {
         }),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(prisma.students.findFirst).toHaveBeenCalledWith({
-        where: { id: RELATED_ID, tenant_id: 't1' },
+        where: { id: RELATED_ID, tenant_id: 't1', deleted_at: null },
         select: { organization_id: true },
       });
       expect(prisma.documents.create).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['class', 'classes', { organization_id: 'org-a' }],
+      ['course', 'courses', { id: RELATED_ID }],
+      ['subject', 'subjects', { departments: { organization_id: 'org-a' } }],
+      [
+        'assignment',
+        'lms_assignments',
+        { classes: { organization_id: 'org-a' }, subjects: null },
+      ],
+    ])(
+      'scopes the %s lookup to the JWT tenant and 404s when absent',
+      async (type, model, row) => {
+        prisma[model].findFirst.mockResolvedValueOnce(null);
+        await expect(
+          service.create('u1', 't1', {
+            ...dto,
+            related_entity_type: type,
+            related_entity_id: RELATED_ID,
+          }),
+        ).rejects.toBeInstanceOf(NotFoundException);
+        expect(prisma[model].findFirst).toHaveBeenCalledWith(
+          expect.objectContaining({
+            where: { id: RELATED_ID, tenant_id: 't1' },
+          }),
+        );
+        prisma[model].findFirst.mockResolvedValueOnce(row);
+        await service.create('u1', 't1', {
+          ...dto,
+          related_entity_type: type,
+          related_entity_id: RELATED_ID,
+        });
+        expect(prisma.documents.create).toHaveBeenCalledTimes(1);
+      },
+    );
+
+    it('excludes a soft-deleted student from the label lookup', async () => {
+      await service.create('u1', 't1', {
+        ...dto,
+        related_entity_type: 'student',
+        related_entity_id: RELATED_ID,
+      });
+      expect(prisma.students.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: RELATED_ID, tenant_id: 't1', deleted_at: null },
+        }),
+      );
+    });
+
+    it("rejects another school's class for a one-school caller", async () => {
+      prisma.user_roles.findMany.mockResolvedValue([
+        { role: 'hod', organization_id: 'org-b' },
+      ]);
+      prisma.classes.findFirst.mockResolvedValue({ organization_id: 'org-a' });
+      await expect(
+        service.create('u1', 't1', {
+          ...dto,
+          related_entity_type: 'class',
+          related_entity_id: RELATED_ID,
+        }),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(prisma.documents.create).not.toHaveBeenCalled();
+    });
+
+    it("allows a one-school caller's own student, subject and assignment", async () => {
+      prisma.user_roles.findMany.mockResolvedValue([
+        { role: 'hod', organization_id: 'org-a' },
+      ]);
+      prisma.subjects.findFirst.mockResolvedValue({
+        departments: { organization_id: 'org-a' },
+      });
+      prisma.lms_assignments.findFirst.mockResolvedValue({
+        classes: null,
+        subjects: { departments: { organization_id: 'org-a' } },
+      });
+      for (const type of ['student', 'subject', 'assignment']) {
+        await service.create('u1', 't1', {
+          ...dto,
+          related_entity_type: type,
+          related_entity_id: RELATED_ID,
+        });
+      }
+      expect(prisma.documents.create).toHaveBeenCalledTimes(3);
     });
 
     it("rejects another school's student for a one-school caller", async () => {

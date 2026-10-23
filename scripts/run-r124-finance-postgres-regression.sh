@@ -32,7 +32,7 @@ readonly BFF_HTTP_JEST_TEST_FLOOR=15 # 14 two-instance HTTP/database cases plus 
 # INV-SEC-030: the identity ceremonies over HTTP on the same applied schema.
 readonly BFF_CEREMONY_ADMIN_DATABASE="brightpath_bff_ceremony_test"
 readonly BFF_CEREMONY_JEST_TEST_FILE="src/auth/bff-ceremony.postgres.integration.spec.ts"
-readonly BFF_CEREMONY_JEST_TEST_FLOOR=26 # 25 two-instance HTTP/database cases plus one admission case
+readonly BFF_CEREMONY_JEST_TEST_FLOOR=27 # 26 two-instance HTTP/database cases plus one admission case
 readonly BFF_CEREMONY_MIGRATION="supabase/migrations/20261018060100_web_ceremony_challenges.sql"
 readonly POSTGRES_TEST_FILE="supabase/migrations/tests/r124_finance_writer_lock_concurrency.test.mjs"
 readonly POSTGRES_TEST_FLOOR=1

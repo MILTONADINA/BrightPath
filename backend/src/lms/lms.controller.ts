@@ -15,6 +15,7 @@ import {
 } from './lms-materials-query.service';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import { parseMaterialPage } from './material-page.helper';
 
 @ApiTags('LMS')
 @ApiBearerAuth('supabase-jwt')
@@ -45,11 +46,20 @@ export class LmsController {
   )
   @ApiOperation({ summary: 'Get course materials with details' })
   @ApiQuery({ name: 'classId', required: false })
+  @ApiQuery({ name: 'page', required: false, description: '1-based page' })
+  @ApiQuery({
+    name: 'limit',
+    required: false,
+    description: 'Page size, 1-100 (default 100)',
+  })
   async getMaterialsDetailed(
     @Req() req: AuthenticatedRequest,
     @Query('classId') classId?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
   ): Promise<CourseMaterialWithDetails[]> {
     const tenantId = requireTenantId(req.tenantId);
+    const paging = parseMaterialPage(page, limit);
 
     try {
       return await this.materialsQuery.listDetailed({
@@ -57,6 +67,7 @@ export class LmsController {
         userId: requireActorId(req.user?.sub),
         userRoles: req.userRoles ?? [],
         classId,
+        paging,
       });
     } catch (error) {
       // Log, then RETHROW. This used to `return []`, which turned every query

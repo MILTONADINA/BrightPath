@@ -6971,7 +6971,8 @@ SDK inventory, the gated entry point and the absence of replay in
 `apps/portal/src/tests/lib/telemetry/telemetry-initializer-inventory.test.ts`;
 and the notice wording in
 `apps/portal/src/tests/lib/api/server-error-notice.test.ts`, all collected by
-the portal Vitest suite.
+the portal Vitest suite, which `scripts/ci-local-gates.sh` runs as gate `[21]`
+("Web surfaces build from this tree and their real suites pass").
 
 ### INV-SEC-034 — Web session transitions MUST use explicit ceremony paths under server-owned configuration
 

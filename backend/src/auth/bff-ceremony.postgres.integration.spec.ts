@@ -22,6 +22,7 @@ import { Client, Pool } from 'pg';
 import request = require('supertest');
 import { CacheService } from '../cache/cache.service';
 import { PostgresThrottlerStorage } from '../cache/postgres-throttler.storage';
+import { ReleaseEnvelopeService } from '../release-authority/release-envelope.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecuritySessionsService } from '../security/security-sessions.service';
 import { OnboardingInvitationAcceptanceService } from '../onboarding/onboarding-invitation-acceptance.service';
@@ -573,6 +574,17 @@ describePg(
         get: () => Promise.resolve(null),
         set: () => Promise.resolve(undefined),
       };
+      // ReleaseAdmissionGuard delegates to the stage-one release envelope
+      // (INV-AUTHZ-032); this unrestricted-runtime proof must never consult it.
+      const releaseEnvelope = {
+        precheck: () => {
+          throw new Error('the release envelope must not be consulted here');
+        },
+        admitAtIngress: () =>
+          Promise.reject(
+            new Error('the release envelope must not be consulted here'),
+          ),
+      };
       const moduleRef = await Test.createTestingModule({
         imports: [
           PassportModule,
@@ -597,6 +609,7 @@ describePg(
           { provide: SupabaseStrategy, useValue: strategy },
           { provide: BffWebSessionRuntime, useValue: web },
           { provide: BffCeremonyRuntime, useValue: ceremonies },
+          { provide: ReleaseEnvelopeService, useValue: releaseEnvelope },
           { provide: PrismaService, useValue: db },
           { provide: CacheService, useValue: cache },
           { provide: TransactionalMailService, useValue: mail },
@@ -957,6 +970,52 @@ describePg(
           'CLAIMED',
           'DENIED',
         ]);
+      });
+
+      it('lets an abandoned claim be reclaimed only after its lease, and the crashed claimant can no longer finish', async () => {
+        const account = await seedAccount();
+        await requestRecovery(a, account.email).expect(202);
+        const token = lastToken();
+        const [issued] = await challenges(account.userId);
+        const crashed = randomUUID();
+        const claim = (id: string) =>
+          owner.query('SELECT id FROM public.web_ceremony_claim($1,$2,$3,$4)', [
+            issued.token_hash,
+            'recovery',
+            ORIGIN,
+            id,
+          ]);
+        // A process claims the link and dies before finish/release/fail.
+        expect((await claim(crashed)).rowCount).toBe(1);
+        // A live claim is never taken over, over HTTP or in the routine.
+        await complete(b, 'recovery', token).expect(401);
+        expect((await claim(randomUUID())).rowCount).toBe(0);
+        expect((await challenges(account.userId))[0]).toMatchObject({
+          state: 'CLAIMED',
+          attempts: 0,
+        });
+        // Past the lease the claim is abandoned and the link redeems once.
+        await owner.query(
+          `UPDATE public.web_ceremony_challenges
+              SET claimed_at = clock_timestamp() - interval '361 seconds'
+            WHERE id=$1`,
+          [issued.id],
+        );
+        await complete(b, 'recovery', token).expect(204);
+        expect((await challenges(account.userId))[0]).toMatchObject({
+          state: 'CONSUMED',
+          attempts: 1,
+        });
+        // The crashed claimant's late finish matches nothing.
+        expect(
+          (
+            await owner.query(
+              'SELECT public.web_ceremony_finish($1,$2) AS done',
+              [issued.id, crashed],
+            )
+          ).rows[0].done,
+        ).toBe(false);
+        await complete(a, 'recovery', token).expect(401);
       });
 
       it('lets a newer link supersede the older one, and a completed change void every other link', async () => {

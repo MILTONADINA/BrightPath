@@ -27,10 +27,12 @@ export class CreateMessageDto {
 
   @ApiProperty({
     description:
-      'Message content (text body). May be an empty string only when an ' +
-      'attachmentUrl is present (e.g. image-only messages); otherwise required.',
+      'Message content (text body). Required unless an attachmentUrl or ' +
+      'attachmentFileId is present (e.g. image-only messages), in which case ' +
+      'it may be omitted or empty.',
     example: 'Hello, how is my child performing?',
     maxLength: 10000,
+    required: false,
   })
   @IsString()
   // Non-emptiness is required only when there is no attachment. Image/file

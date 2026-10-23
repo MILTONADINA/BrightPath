@@ -8,8 +8,13 @@ BEGIN;
 -- attachment require `usable`.
 --
 -- Expand-only (INV-CONTRACT-026): the deployed writer inserts without these
--- columns and its rows default to `quarantined`, which the scan sweep then
--- reconciles. Nothing is dropped or renamed.
+-- columns and its rows default to `quarantined` with a NULL `object_etag`.
+-- The scan sweep (FilesScanService.sweep) claims those rows; for a NULL eTag it
+-- pins the object currently at the path (size must equal the confirmed size),
+-- inspects it and, only on a clean verdict, stores that eTag together with
+-- `usable`. A NULL eTag is never treated as substitution and never causes a
+-- deletion: an unpinnable row stays `quarantined` and is retried up to the
+-- attempt cap. Nothing is dropped or renamed.
 
 ALTER TABLE public.file_records
   ADD COLUMN ingest_state text NOT NULL DEFAULT 'quarantined'

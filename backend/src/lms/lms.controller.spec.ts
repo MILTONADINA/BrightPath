@@ -53,6 +53,7 @@ describe('LmsController', () => {
         userId: 'u1',
         userRoles: ['admin'],
         classId: 'class-1',
+        paging: { skip: 0, take: 100 },
       });
     });
 
@@ -81,6 +82,7 @@ describe('LmsController', () => {
         userId: 'u1',
         userRoles: [],
         classId: undefined,
+        paging: { skip: 0, take: 100 },
       });
     });
 

@@ -4,12 +4,11 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { AppRole } from '../auth/app-roles';
 import { materialAccessWhereForCaller } from './lms-material-access.helper';
 import { materialFileFields } from './material-evidence.helper';
+import type { CourseMaterialWithDetails } from './lms-materials-types';
 import {
-  MATERIAL_DETAIL_CAP,
-  MATERIAL_PAGE_CAP,
-  warnIfCapped,
-  type CourseMaterialWithDetails,
-} from './lms-materials-types';
+  DEFAULT_MATERIAL_PAGE,
+  type MaterialPage,
+} from './material-page.helper';
 
 // Re-exported so existing importers (lms.controller) keep their import path.
 export type { CourseMaterialWithDetails };
@@ -27,9 +26,11 @@ export class LmsMaterialsQueryService {
     userRoles: AppRole[];
     classId?: string;
     staffCapabilityRoles?: readonly string[];
+    paging?: MaterialPage;
   }): Promise<CourseMaterialWithDetails[]> {
     const { tenantId, userId, userRoles, classId, staffCapabilityRoles } =
       params;
+    const { skip, take } = params.paging ?? DEFAULT_MATERIAL_PAGE;
     const where: Prisma.course_materialsWhereInput = { tenant_id: tenantId };
     const access = await materialAccessWhereForCaller(
       this.prisma,
@@ -50,12 +51,12 @@ export class LmsMaterialsQueryService {
       include: {
         courses: { select: { course_name: true, course_code: true } },
       },
-      orderBy: { created_at: 'desc' },
-      take: MATERIAL_DETAIL_CAP,
+      orderBy: [{ created_at: 'desc' }, { id: 'asc' }],
+      skip,
+      take,
     });
-    const materials = warnIfCapped(rows, MATERIAL_DETAIL_CAP, 'listDetailed');
 
-    return materials.map((m) => ({
+    return rows.map((m) => ({
       id: m.id,
       tenant_id: m.tenant_id,
       organization_id: m.organization_id,
@@ -89,9 +90,11 @@ export class LmsMaterialsQueryService {
     userRoles: AppRole[];
     classId: string;
     staffCapabilityRoles?: readonly string[];
+    paging?: MaterialPage;
   }) {
     const { tenantId, userId, userRoles, classId, staffCapabilityRoles } =
       params;
+    const { skip, take } = params.paging ?? DEFAULT_MATERIAL_PAGE;
     const where: Prisma.course_materialsWhereInput = {
       tenant_id: tenantId,
       class_id: classId,
@@ -107,12 +110,15 @@ export class LmsMaterialsQueryService {
     where.AND = [{ OR: access }];
     const rows = await this.prisma.course_materials.findMany({
       where,
-      orderBy: [{ display_order: 'asc' }, { created_at: 'desc' }],
-      take: MATERIAL_PAGE_CAP,
+      orderBy: [
+        { display_order: 'asc' },
+        { created_at: 'desc' },
+        { id: 'asc' },
+      ],
+      skip,
+      take,
     });
-    return warnIfCapped(rows, MATERIAL_PAGE_CAP, 'listRawForClass').map(
-      (row) => ({ ...row, ...materialFileFields(row) }),
-    );
+    return rows.map((row) => ({ ...row, ...materialFileFields(row) }));
   }
 
   // Raw rows for a set of courses, gated for non-staff (enrolled class +
@@ -123,9 +129,11 @@ export class LmsMaterialsQueryService {
     userRoles: AppRole[];
     courseIds: string[];
     staffCapabilityRoles?: readonly string[];
+    paging?: MaterialPage;
   }) {
     const { tenantId, userId, userRoles, courseIds, staffCapabilityRoles } =
       params;
+    const { skip, take } = params.paging ?? DEFAULT_MATERIAL_PAGE;
     const where: Prisma.course_materialsWhereInput = {
       tenant_id: tenantId,
       course_id: { in: courseIds },
@@ -141,11 +149,10 @@ export class LmsMaterialsQueryService {
     where.AND = [{ OR: access }];
     const rows = await this.prisma.course_materials.findMany({
       where,
-      orderBy: [{ course_id: 'asc' }, { display_order: 'asc' }],
-      take: MATERIAL_PAGE_CAP,
+      orderBy: [{ course_id: 'asc' }, { display_order: 'asc' }, { id: 'asc' }],
+      skip,
+      take,
     });
-    return warnIfCapped(rows, MATERIAL_PAGE_CAP, 'listRawForCourses').map(
-      (row) => ({ ...row, ...materialFileFields(row) }),
-    );
+    return rows.map((row) => ({ ...row, ...materialFileFields(row) }));
   }
 }

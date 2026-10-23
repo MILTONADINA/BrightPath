@@ -388,6 +388,34 @@ describe('LmsMaterialsQueryService', () => {
       expect(JSON.stringify(where.AND[0].OR)).not.toContain('private');
     });
 
+    it('pages with an explicit skip/take and a stable id tie-break', async () => {
+      prisma.course_materials.findMany.mockResolvedValue([sampleRow]);
+      await service.listRawForClass({
+        tenantId: 't1',
+        userId: 'u1',
+        userRoles: ['teacher'],
+        classId: 'class-a',
+        paging: { skip: 100, take: 100 },
+      });
+      const args = prisma.course_materials.findMany.mock.calls[0][0];
+      expect(args.skip).toBe(100);
+      expect(args.take).toBe(100);
+      expect(args.orderBy).toContainEqual({ id: 'asc' });
+    });
+
+    it('defaults to the first page of at most 100 rows', async () => {
+      prisma.course_materials.findMany.mockResolvedValue([]);
+      await service.listRawForClass({
+        tenantId: 't1',
+        userId: 'u1',
+        userRoles: ['teacher'],
+        classId: 'class-a',
+      });
+      const args = prisma.course_materials.findMany.mock.calls[0][0];
+      expect(args.skip).toBe(0);
+      expect(args.take).toBe(100);
+    });
+
     it('returns [] for a class the student is NOT enrolled in (no leak)', async () => {
       prisma.students.findFirst.mockResolvedValue({ id: 's1' });
       prisma.student_enrollments.findMany.mockResolvedValue([

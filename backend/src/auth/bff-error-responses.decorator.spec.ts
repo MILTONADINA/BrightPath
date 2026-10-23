@@ -52,6 +52,7 @@ describe('published refusal statuses', () => {
       '400',
       '401',
       '403',
+      '429',
       '503',
     ]);
   });

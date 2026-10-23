@@ -20,12 +20,17 @@ CREATE TABLE public.web_ceremony_challenges (
   origin text NOT NULL CHECK (origin ~ '^https://[A-Za-z0-9.-]+(:[0-9]{1,5})?$' AND char_length(origin) <= 2048),
   state text NOT NULL DEFAULT 'ISSUED' CHECK (state IN ('ISSUED', 'CLAIMED', 'CONSUMED', 'SUPERSEDED', 'FAILED')),
   claim_id uuid,
+  -- Database time of the live claim; an abandoned claim (a process that died
+  -- between claim and finish/release/fail) is reclaimable once it is older than
+  -- the claim lease, see web_ceremony_claim.
+  claimed_at timestamptz,
   attempts integer NOT NULL DEFAULT 0 CHECK (attempts >= 0),
   created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   expires_at timestamptz NOT NULL,
   terminal_at timestamptz,
   CHECK (expires_at > created_at),
   CHECK ((state = 'CLAIMED') = (claim_id IS NOT NULL)),
+  CHECK ((state = 'CLAIMED') = (claimed_at IS NOT NULL)),
   CHECK ((state IN ('CONSUMED', 'SUPERSEDED', 'FAILED')) = (terminal_at IS NOT NULL))
 );
 
@@ -85,16 +90,25 @@ END $$;
 -- The single-use compare-and-swap. Only an ISSUED, unexpired challenge of this
 -- exact purpose and issuing origin can be claimed, evaluated against database
 -- time at the moment the row lock is granted, so a claim that waited past
--- expiry is refused. Every refusal looks identical to the caller; a known
--- token's refusal also leaves a DENIED event.
+-- expiry is refused. A CLAIMED row whose claim is older than the 360-second
+-- lease (the backend's 300-second maximum function duration plus a 60-second
+-- margin, so a live claim can never be taken over) was abandoned by a crashed
+-- process: it is reclaimed under the new claim id, the abandoned attempt is
+-- counted, and the stale claimant's finish/release/fail can no longer match.
+-- It stays bounded by expires_at. Every refusal looks identical to the caller;
+-- a known token's refusal also leaves a DENIED event.
 CREATE FUNCTION public.web_ceremony_claim(p_hash text, p_purpose text, p_origin text, p_claim uuid)
 RETURNS SETOF public.web_ceremony_challenges LANGUAGE plpgsql SECURITY INVOKER SET search_path = pg_catalog, public AS $$
 DECLARE claimed public.web_ceremony_challenges; existing public.web_ceremony_challenges;
 BEGIN
   IF p_claim IS NULL OR p_hash IS NULL OR p_purpose IS NULL OR p_origin IS NULL THEN RETURN; END IF;
-  UPDATE public.web_ceremony_challenges SET state = 'CLAIMED', claim_id = p_claim
+  UPDATE public.web_ceremony_challenges SET state = 'CLAIMED', claim_id = p_claim,
+      claimed_at = clock_timestamp(),
+      attempts = attempts + CASE WHEN state = 'CLAIMED' THEN 1 ELSE 0 END
     WHERE token_hash = p_hash AND purpose = p_purpose AND origin = p_origin
-      AND state = 'ISSUED' AND expires_at > clock_timestamp()
+      AND expires_at > clock_timestamp()
+      AND (state = 'ISSUED'
+        OR (state = 'CLAIMED' AND claimed_at <= clock_timestamp() - interval '360 seconds'))
     RETURNING * INTO claimed;
   IF claimed.id IS NULL THEN
     SELECT * INTO existing FROM public.web_ceremony_challenges WHERE token_hash = p_hash;
@@ -123,13 +137,13 @@ BEGIN
     WHERE id = p_id AND claim_id = p_claim AND state = 'CLAIMED' FOR UPDATE;
   IF challenge.id IS NULL THEN RETURN 'LOST'; END IF;
   IF challenge.expires_at <= clock_timestamp() OR challenge.attempts + 1 >= p_max_attempts THEN
-    UPDATE public.web_ceremony_challenges SET state = 'FAILED', claim_id = NULL,
+    UPDATE public.web_ceremony_challenges SET state = 'FAILED', claim_id = NULL, claimed_at = NULL,
       attempts = challenge.attempts + 1, terminal_at = clock_timestamp() WHERE id = p_id;
     INSERT INTO public.web_ceremony_events(challenge_id, user_id, purpose, kind)
       VALUES (p_id, challenge.user_id, challenge.purpose, 'FAILED');
     RETURN 'FAILED';
   END IF;
-  UPDATE public.web_ceremony_challenges SET state = 'ISSUED', claim_id = NULL,
+  UPDATE public.web_ceremony_challenges SET state = 'ISSUED', claim_id = NULL, claimed_at = NULL,
     attempts = challenge.attempts + 1 WHERE id = p_id;
   INSERT INTO public.web_ceremony_events(challenge_id, user_id, purpose, kind)
     VALUES (p_id, challenge.user_id, challenge.purpose, 'RELEASED');
@@ -143,7 +157,7 @@ CREATE FUNCTION public.web_ceremony_finish(p_id uuid, p_claim uuid)
 RETURNS boolean LANGUAGE plpgsql SECURITY INVOKER SET search_path = pg_catalog, public AS $$
 DECLARE done public.web_ceremony_challenges;
 BEGIN
-  UPDATE public.web_ceremony_challenges SET state = 'CONSUMED', claim_id = NULL, terminal_at = clock_timestamp()
+  UPDATE public.web_ceremony_challenges SET state = 'CONSUMED', claim_id = NULL, claimed_at = NULL, terminal_at = clock_timestamp()
     WHERE id = p_id AND claim_id = p_claim AND state = 'CLAIMED'
     RETURNING * INTO done;
   IF done.id IS NULL THEN RETURN false; END IF;
@@ -159,7 +173,7 @@ CREATE FUNCTION public.web_ceremony_fail(p_id uuid, p_claim uuid)
 RETURNS boolean LANGUAGE plpgsql SECURITY INVOKER SET search_path = pg_catalog, public AS $$
 DECLARE failed public.web_ceremony_challenges;
 BEGIN
-  UPDATE public.web_ceremony_challenges SET state = 'FAILED', claim_id = NULL, terminal_at = clock_timestamp()
+  UPDATE public.web_ceremony_challenges SET state = 'FAILED', claim_id = NULL, claimed_at = NULL, terminal_at = clock_timestamp()
     WHERE id = p_id AND claim_id = p_claim AND state = 'CLAIMED'
     RETURNING * INTO failed;
   IF failed.id IS NULL THEN RETURN false; END IF;

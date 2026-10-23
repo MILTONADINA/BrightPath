@@ -40,7 +40,7 @@ const DEPARTMENT_ORG = { departments: { select: { organization_id: true } } };
 const LOOKUPS: Record<RelatedType, Lookup> = {
   student: async (p, id, tenantId) => {
     const row = await p.students.findFirst({
-      where: { id, tenant_id: tenantId },
+      where: { id, tenant_id: tenantId, deleted_at: null },
       select: { organization_id: true },
     });
     return row && { organizationId: row.organization_id };
@@ -52,6 +52,8 @@ const LOOKUPS: Record<RelatedType, Lookup> = {
     });
     return row && { organizationId: row.organization_id };
   },
+  // courses and course offerings carry no school column: a course is a
+  // tenant-wide catalogue record, so the tenant predicate is its only scope.
   course: async (p, id, tenantId) => {
     const row = await p.courses.findFirst({
       where: { id, tenant_id: tenantId },

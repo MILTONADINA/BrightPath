@@ -13505,6 +13505,24 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "1-based page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size, 1-100 (default 100)",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -13544,6 +13562,24 @@
             "required": true,
             "in": "query",
             "description": "Comma-separated list of course UUIDs",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "1-based page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size, 1-100 (default 100)",
             "schema": {
               "type": "string"
             }
@@ -72266,6 +72302,24 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "1-based page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size, 1-100 (default 100)",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -107046,7 +107100,7 @@
           },
           "content": {
             "type": "string",
-            "description": "Message content (text body). May be an empty string only when an attachmentUrl is present (e.g. image-only messages); otherwise required.",
+            "description": "Message content (text body). Required unless an attachmentUrl or attachmentFileId is present (e.g. image-only messages), in which case it may be omitted or empty.",
             "example": "Hello, how is my child performing?",
             "maxLength": 10000
           },
@@ -107084,7 +107138,6 @@
         },
         "required": [
           "conversationId",
-          "content",
           "clientMessageId"
         ]
       },

@@ -26,6 +26,7 @@ import {
 } from './academic-course-material-policy.roles';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import { parseMaterialPage } from '../lms/material-page.helper';
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -49,13 +50,22 @@ export class CourseMaterialsController {
   @Roles(...ACADEMIC_COURSE_MATERIAL_READ_ROLES)
   @ApiOperation({ summary: 'List course materials for a class section' })
   @ApiQuery({ name: 'classId', description: 'Class section UUID' })
+  @ApiQuery({ name: 'page', required: false, description: '1-based page' })
+  @ApiQuery({
+    name: 'limit',
+    required: false,
+    description: 'Page size, 1-100 (default 100)',
+  })
   @ApiResponse({ status: 200, description: 'List of course materials' })
   @ApiResponse({ status: 400, description: 'Invalid class id' })
   async byClass(
     @Request() req: AuthenticatedRequest,
     @Query('classId') classId?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
   ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
+    const paging = parseMaterialPage(page, limit);
     const id = (classId ?? '').trim();
     if (id.length === 0) return [];
     if (!UUID_RE.test(id)) {
@@ -71,6 +81,7 @@ export class CourseMaterialsController {
       userRoles: req.userRoles ?? [],
       classId: id,
       staffCapabilityRoles: ACADEMIC_COURSE_MATERIAL_WRITE_ROLES,
+      paging,
     });
   }
 
@@ -81,13 +92,22 @@ export class CourseMaterialsController {
     name: 'courseIds',
     description: 'Comma-separated list of course UUIDs',
   })
+  @ApiQuery({ name: 'page', required: false, description: '1-based page' })
+  @ApiQuery({
+    name: 'limit',
+    required: false,
+    description: 'Page size, 1-100 (default 100)',
+  })
   @ApiResponse({ status: 200, description: 'List of course materials' })
   @ApiResponse({ status: 400, description: 'Invalid course ids' })
   async byCourses(
     @Request() req: AuthenticatedRequest,
     @Query('courseIds') courseIds?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
   ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
+    const paging = parseMaterialPage(page, limit);
     const ids = (courseIds ?? '')
       .split(',')
       .map((id) => id.trim())
@@ -106,6 +126,7 @@ export class CourseMaterialsController {
       userRoles: req.userRoles ?? [],
       courseIds: ids,
       staffCapabilityRoles: ACADEMIC_COURSE_MATERIAL_WRITE_ROLES,
+      paging,
     });
   }
 }

@@ -54,7 +54,22 @@ describe('CourseMaterialsController', () => {
         UserRole.HOD,
       ],
       courseIds: [id1, id2],
+      paging: { skip: 0, take: 100 },
     });
+  });
+
+  it('passes a validated page/limit and rejects an over-cap limit', async () => {
+    mockQuery.listRawForCourses.mockResolvedValue([]);
+    await controller.byCourses(req, id1, '2', '50');
+    expect(mockQuery.listRawForCourses).toHaveBeenCalledWith(
+      expect.objectContaining({ paging: { skip: 50, take: 50 } }),
+    );
+    await expect(controller.byCourses(req, id1, '1', '101')).rejects.toThrow(
+      BadRequestException,
+    );
+    await expect(controller.byClass(req, id1, '1', '101')).rejects.toThrow(
+      BadRequestException,
+    );
   });
 
   it('rejects non-uuid course ids', async () => {
@@ -84,6 +99,7 @@ describe('CourseMaterialsController', () => {
           UserRole.HOD,
         ],
         classId: id1,
+        paging: { skip: 0, take: 100 },
       });
     });
 

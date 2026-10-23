@@ -140,9 +140,11 @@ export async function verifyExactObject(
   if (error || !Array.isArray(data)) return 'unavailable';
   const entry = data.find((e) => e.name === record.path.substring(slash + 1));
   if (!entry) return 'missing';
+  // No recorded eTag (an old-writer row) is not evidence of substitution;
+  // it is inconclusive and can never lead to a deletion.
+  if (!record.object_etag) return 'unavailable';
   const meta = entry.metadata ?? undefined;
   if (
-    !record.object_etag ||
     meta?.eTag !== record.object_etag ||
     meta?.size !== Number(record.size_bytes)
   ) {
@@ -163,8 +165,7 @@ async function pinLegacyObject(
   bucket: string,
   record: ScanRecord,
 ): Promise<
-  | { status: 'pinned'; etag: string }
-  | { status: 'missing' | 'substituted' | 'unavailable' }
+  { status: 'pinned'; etag: string } | { status: 'missing' | 'unavailable' }
 > {
   const slash = record.path.lastIndexOf('/');
   const name = record.path.substring(slash + 1);
@@ -174,8 +175,11 @@ async function pinLegacyObject(
   if (error || !Array.isArray(data)) return { status: 'unavailable' };
   const meta = data.find((e) => e.name === name)?.metadata;
   if (!data.some((e) => e.name === name)) return { status: 'missing' };
+  // Nothing recorded to compare against: a missing eTag or a size that
+  // differs cannot prove substitution, so it is inconclusive (retried, never
+  // rejected and never deleted).
   if (!meta?.eTag || meta.size !== Number(record.size_bytes)) {
-    return { status: 'substituted' };
+    return { status: 'unavailable' };
   }
   return { status: 'pinned', etag: meta.eTag };
 }

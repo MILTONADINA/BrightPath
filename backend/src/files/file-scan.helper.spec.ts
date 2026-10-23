@@ -213,7 +213,7 @@ describe('INV-STORAGE-004 scan helper [PENDING MIGRATION — NOT DEPLOYED: file_
       ).resolves.toBe('substituted');
       await expect(
         verifyExactObject(d.client, 'uploads', record({ object_etag: null })),
-      ).resolves.toBe('substituted');
+      ).resolves.toBe('unavailable');
     });
 
     it('distinguishes a missing object from an unavailable listing', async () => {
@@ -410,6 +410,47 @@ describe('INV-STORAGE-004 scan helper [PENDING MIGRATION — NOT DEPLOYED: file_
         kind: 'unavailable',
         reason: 'inspection read status 500',
       });
+    });
+
+    describe('legacy row without a recorded eTag (old writer)', () => {
+      const legacy = () => record({ object_etag: null });
+      const listing = (metadata: { eTag?: string; size?: number } | null) =>
+        deps({
+          list: jest.fn().mockResolvedValue({
+            data: [{ name: 'obj.pdf', metadata }],
+            error: null,
+          }),
+        });
+
+      it('pins the current object and adopts its eTag when clean', async () => {
+        const { d } = deps();
+        await expect(inspectClaimedFile(d, legacy())).resolves.toEqual({
+          kind: 'usable',
+          adoptedEtag: '"etag-1"',
+        });
+      });
+
+      it.each([
+        ['no listing metadata', null],
+        ['no eTag in the listing', { size: 2048 }],
+        ['a different size', { eTag: '"e"', size: 4096 }],
+      ])(
+        'is inconclusive, never rejected or deleted, with %s',
+        async (_name, metadata) => {
+          const { d, fetchImpl } = listing(metadata);
+          await expect(inspectClaimedFile(d, legacy())).resolves.toEqual({
+            kind: 'unavailable',
+            reason: 'storage-listing-unavailable',
+          });
+          expect(fetchImpl).not.toHaveBeenCalled();
+          const settled = listing(metadata);
+          await settleScan(settled.d, legacy(), {
+            kind: 'unavailable',
+            reason: 'storage-listing-unavailable',
+          });
+          expect(settled.remove).not.toHaveBeenCalled();
+        },
+      );
     });
 
     it('rejects content that fails sig-v1', async () => {

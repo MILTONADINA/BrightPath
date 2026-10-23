@@ -1,4 +1,5 @@
 import type { SchoolRefs, TenantKey } from '../seed/accounts';
+import { teacherName } from '../seed/names';
 import { foreignScopes, relativeLabel, SCOPE_LABEL, type Endpoint, type Kind } from './policy';
 import { getData } from './support';
 import type { Account } from '../seed/accounts';
@@ -79,7 +80,7 @@ export function ownMarkers(callerTenant: TenantKey, listPath: (typeof LIST_LEAK_
   if (listPath === '/classes') return [own.classId];
   const teacher: Account | undefined = getData().accounts.find((a) => a.tenant === callerTenant && a.role === 'teacher');
   if (!teacher) throw new Error(`No seeded teacher for tenant ${callerTenant}.`);
-  return [teacher.userId, teacher.email, `E2E Teacher ${callerTenant}`];
+  return [teacher.userId, teacher.email, teacherName(callerTenant)];
 }
 
 /** Cross-scope writes: `{}` is a no-op update, so a refused call changes nothing. */

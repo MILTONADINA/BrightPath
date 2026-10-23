@@ -1,7 +1,7 @@
 import type { NewAccount, SchoolKey, SchoolRefs, TenantKey, TenantRefs } from './accounts';
 import type { LocalEnv } from './local-env';
-import { api, dataOf, gotrue, q, signIn, sql } from './seed-io';
-import { learnerFirstName } from './names';
+import { api, dataOf, gotrue, q, requireUuid, signIn, sql } from './seed-io';
+import { className, learnerFirstName } from './names';
 import { ensureMember, mkAccount } from './seed-people';
 import {
   activateProfileSql, assertE2eEmail, linkGuardianUserSql, mirrorTenantProblem, mirrorUserTenantSql, releaseIdentitySql, upsertMirrorUserSql,
@@ -19,6 +19,11 @@ function must(label: string, r: { status: number; body: unknown }): Row {
   return dataOf<Row>(r);
 }
 
+/** The id of a created record; anything but a UUID stops the seed before it reaches a SQL literal. */
+function mustId(label: string, r: { status: number; body: unknown }): string {
+  return requireUuid(`${label} id`, must(label, r).id);
+}
+
 /** Academic year is tenant-wide, so the tenant-wide seeder creates it. */
 export async function ensureYear(env: LocalEnv, tenantId: string, seederToken: string): Promise<string> {
   const known = one(env, `select id from academic_years where tenant_id = ${q(tenantId)} and name = 'E2E 2026'`);
@@ -29,7 +34,7 @@ export async function ensureYear(env: LocalEnv, tenantId: string, seederToken: s
     end_date: '2026-12-18T00:00:00.000Z',
     is_current: true,
   });
-  return must('academic year', r).id as string;
+  return mustId('academic year', r);
 }
 
 /** Staff accounts are created by POST /staff (it provisions the Auth user, profile and role row). */
@@ -51,7 +56,11 @@ export async function ensureStaffAccount(
     // a user that has a profile or role rows in another tenant.
     if (userId) {
       sql(env, releaseIdentitySql(userId, tenantId));
-      await gotrue(env, `/auth/v1/admin/users/${userId}`, { method: 'DELETE' });
+      const removed = await gotrue(env, `/auth/v1/admin/users/${userId}`, { method: 'DELETE' });
+      // 404: already gone, which is the state wanted. Anything else leaves the old user behind.
+      if (removed.status !== 200 && removed.status !== 404) {
+        throw new Error(`Could not delete the stale auth user of ${acct.key} (HTTP ${removed.status}).`);
+      }
       userId = undefined;
     }
     // Tenant-scoped: only this tenant's audit rows for this account are cleared.
@@ -96,16 +105,16 @@ async function ensureClass(x: SchoolSeed): Promise<{ classId: string; gradeLevel
   let gradeLevelId = one(x.env, `select id from grade_levels where tenant_id = ${q(x.tenantId)} and organization_id = ${q(x.orgId)} and code = 'F1'`);
   if (!gradeLevelId) {
     const r = await api(x.env, x.adminToken, 'POST', '/classes/grade-levels', { name: 'Form 1', code: 'F1', level: 9, education_level: 'secondary' });
-    gradeLevelId = must('grade level', r).id as string;
+    gradeLevelId = mustId('grade level', r);
   }
   // Class names are unique per tenant+year, so each school gets its own.
-  const className = x.s === 's1' ? '1A' : '1B';
-  let classId = one(x.env, `select id from classes where tenant_id = ${q(x.tenantId)} and organization_id = ${q(x.orgId)} and name = ${q(className)}`);
+  const name = className(x.s);
+  let classId = one(x.env, `select id from classes where tenant_id = ${q(x.tenantId)} and organization_id = ${q(x.orgId)} and name = ${q(name)}`);
   if (!classId) {
     const r = await api(x.env, x.adminToken, 'POST', '/classes', {
-      name: className, organization_id: x.orgId, academic_year_id: x.yearId, grade_level_id: gradeLevelId, capacity: 40,
+      name, organization_id: x.orgId, academic_year_id: x.yearId, grade_level_id: gradeLevelId, capacity: 40,
     });
-    classId = must('class', r).id as string;
+    classId = mustId('class', r);
   }
   if (x.teacherUserId) {
     const staffId = one(x.env, `select id from staff where tenant_id = ${q(x.tenantId)} and user_id = ${q(x.teacherUserId)}`);
@@ -114,7 +123,7 @@ async function ensureClass(x: SchoolSeed): Promise<{ classId: string; gradeLevel
     const code = `MATH-${x.t}${x.s.toUpperCase()}`;
     let subjectId = one(x.env, `select id from subjects where tenant_id = ${q(x.tenantId)} and code = ${q(code)}`);
     if (!subjectId) {
-      subjectId = must('subject', await api(x.env, x.seederToken, 'POST', '/academic/subjects', { name: `Mathematics ${x.t}${x.s}`, code })).id as string;
+      subjectId = mustId('subject', await api(x.env, x.seederToken, 'POST', '/academic/subjects', { name: `Mathematics ${x.t}${x.s}`, code }));
     }
     // The teacher's class list is built from class_subjects (see /teacher/classes), which
     // POST /timetables/assign-teacher writes. POST /staff/assignments answered 500 while
@@ -144,9 +153,9 @@ async function ensureStudent(x: SchoolSeed, classId: string, gradeLevelId: strin
     };
     if (x.studentAccount) {
       const r = await api(x.env, x.adminToken, 'POST', '/students/provisioned-account', { ...body, profile_id: x.studentAccount.userId });
-      studentId = must('provisioned student', r).id as string;
+      studentId = mustId('provisioned student', r);
     } else {
-      studentId = must('student', await api(x.env, x.adminToken, 'POST', '/students', body)).id as string;
+      studentId = mustId('student', await api(x.env, x.adminToken, 'POST', '/students', body));
     }
   }
   // POST /academic/enrollment returns 500 (see bug list), so placement uses the bulk endpoint.
@@ -170,7 +179,7 @@ async function linkParent(x: SchoolSeed, studentId: string, parent: { acct: NewA
     const r = await api(x.env, x.seederToken, 'POST', '/guardians', {
       first_name: 'Parent', last_name: `E2E${x.t}`, phone_primary: '+254700000009', email: parent.acct.email,
     });
-    guardianId = must('guardian', r).id as string;
+    guardianId = mustId('guardian', r);
   }
   sql(x.env, upsertMirrorUserSql(parent.userId, x.tenantId, parent.acct.email, `E2E${x.t}`));
   // `on conflict do nothing` keeps a row of another tenant silently; name that case here

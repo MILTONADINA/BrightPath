@@ -1,7 +1,10 @@
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import type { LocalEnv } from './local-env';
+import { assertDbName, type LocalEnv } from './local-env';
+import { q, requireUuid, uuidOrNull } from './sql-literal';
 import { assertE2eEmail } from './tenant-scope';
+
+export { q, requireUuid, uuidOrNull };
 
 /**
  * Environment of the psql child: the caller's shell minus every PG* variable
@@ -10,28 +13,37 @@ import { assertE2eEmail } from './tenant-scope';
  */
 export function psqlEnv(base: NodeJS.ProcessEnv, password: string): NodeJS.ProcessEnv {
   const kept = Object.fromEntries(Object.entries(base).filter(([k]) => !k.toUpperCase().startsWith('PG')));
+  // PSQLRC does not start with PG but names a startup file that can \connect elsewhere.
+  delete kept.PSQLRC;
   return { ...kept, PGPASSWORD: password };
+}
+
+/**
+ * psql argv for the LOCAL database. `-X` skips ~/.psqlrc; the database name is
+ * validated because libpq reads a name containing `=` as a connection string
+ * that overrides `-h`.
+ */
+export function psqlArgs(dbUrl: string, statement: string): string[] {
+  const url = new URL(dbUrl);
+  return [
+    '-X',
+    '-h', url.hostname,
+    '-p', url.port || '5432',
+    '-U', decodeURIComponent(url.username),
+    '-d', assertDbName(url.pathname.slice(1)),
+    '-v', 'ON_ERROR_STOP=1',
+    '-At', '-F', '\t',
+    '-c', statement,
+  ];
 }
 
 /** psql against the LOCAL database; used for bootstrap rows only. */
 export function sql(env: LocalEnv, statement: string): string[][] {
   const url = new URL(env.dbUrl);
-  const out = execFileSync(
-    'psql',
-    [
-      '-h', url.hostname,
-      '-p', url.port || '5432',
-      '-U', decodeURIComponent(url.username),
-      '-d', url.pathname.slice(1),
-      '-v', 'ON_ERROR_STOP=1',
-      '-At', '-F', '\t',
-      '-c', statement,
-    ],
-    {
-      encoding: 'utf8',
-      env: psqlEnv(process.env, decodeURIComponent(url.password)),
-    },
-  );
+  const out = execFileSync('psql', psqlArgs(env.dbUrl, statement), {
+    encoding: 'utf8',
+    env: psqlEnv(process.env, decodeURIComponent(url.password)),
+  });
   return parseRows(out);
 }
 
@@ -47,23 +59,6 @@ export function parseRows(out: string): string[][] {
     .filter((l) => l.length > 0)
     .map((l) => l.split('\t'));
 }
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** A UUID or a thrown error: an empty or malformed id must never reach a SQL literal. */
-export function requireUuid(label: string, value: string | null | undefined): string {
-  if (typeof value !== 'string' || !UUID.test(value)) {
-    throw new Error(`${label} is not a UUID (got ${value === '' ? 'an empty string' : typeof value}).`);
-  }
-  return value;
-}
-
-/** `null` is the only way to write a tenant-wide row; an empty string throws. */
-export function uuidOrNull(label: string, value: string | null): string {
-  return value === null ? 'null' : `'${requireUuid(label, value)}'`;
-}
-
-export const q = (v: string): string => `'${v.replace(/'/g, "''")}'`;
 
 export function newPassword(): string {
   return `Rp-${randomBytes(12).toString('base64url')}-9a`;

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { requireUuid } from './seed-io';
+import { requireUuid } from './sql-literal';
 
 /**
  * Roles covered by the per-role suite. `seeder` is infrastructure only (a

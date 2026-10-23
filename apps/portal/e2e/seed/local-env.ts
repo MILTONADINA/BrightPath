@@ -52,6 +52,17 @@ export function assertLocalEndpoint(label: string, rawUrl: string, protocols: re
   }
 }
 
+const DB_NAME = /^[A-Za-z0-9_]+$/;
+
+/**
+ * libpq reads a database name containing `=` as a connection string that
+ * overrides `-h`, so the host allowlist alone does not bind the connection.
+ */
+export function assertDbName(name: string): string {
+  if (!DB_NAME.test(name)) throw new Error('Database name must match [A-Za-z0-9_]+; refusing to run.');
+  return name;
+}
+
 function supabaseStatus(): Record<string, string> {
   const bin = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../node_modules/.bin/supabase');
   const raw = execFileSync(bin, ['status', '-o', 'env'], {
@@ -78,6 +89,7 @@ export function resolveLocalEnv(env: NodeJS.ProcessEnv = process.env): LocalEnv 
   const backendUrl = env.E2E_BACKEND_URL ?? 'http://127.0.0.1:3000';
   const portalUrl = env.APP_URL ?? 'http://localhost:8080';
   assertLocalEndpoint('Database', dbUrl, ['postgresql:', 'postgres:']);
+  assertDbName(new URL(dbUrl).pathname.slice(1));
   assertLocalEndpoint('Supabase API', apiUrl, ['http:']);
   assertLocalEndpoint('Backend', backendUrl, ['http:']);
   assertLocalEndpoint('Portal', portalUrl, ['http:']);

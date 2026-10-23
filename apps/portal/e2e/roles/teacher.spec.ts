@@ -1,10 +1,11 @@
 import { expect, test } from '@playwright/test';
+import { classNamePattern } from '../seed/names';
 import { defineRoleSuite, type RoleConfig } from './suite';
 import { getLocal } from './support';
 
 const cfg: RoleConfig = {
   role: 'teacher',
-  allowed: [{ path: '/teacher/home', text: /Teacher Dashboard/ }, { path: '/teacher/my-classes', text: /1A/ }, { path: '/teacher/attendance', text: /Select Date and Class/ }, { path: '/teacher/assessments', text: /Assessments/ }, { path: '/teacher/timetable', text: /My Timetable/ }, { path: '/teacher/materials', text: /Course Materials/ }],
+  allowed: [{ path: '/teacher/home', text: /Teacher Dashboard/ }, { path: '/teacher/my-classes', text: classNamePattern('s1') }, { path: '/teacher/attendance', text: /Select Date and Class/ }, { path: '/teacher/assessments', text: /Assessments/ }, { path: '/teacher/timetable', text: /My Timetable/ }, { path: '/teacher/materials', text: /Course Materials/ }],
   uiRefused: ['/finance/dashboard', '/admin/dashboard', '/principal/dashboard'],
 };
 

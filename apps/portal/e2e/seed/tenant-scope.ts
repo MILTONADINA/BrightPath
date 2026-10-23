@@ -1,4 +1,4 @@
-import { q, requireUuid } from './seed-io';
+import { q, requireUuid } from './sql-literal';
 
 /**
  * SQL builders for the seed's identity rows. Every statement that removes or
@@ -69,19 +69,22 @@ export function upsertMirrorUserSql(userId: string, tenantId: string, email: str
     values (${q(requireUuid('user id', userId))}, ${q(requireUuid('tenant id', tenantId))}, ${q(email)}, 'Parent', ${q(lastName)}) on conflict (id) do nothing;`;
 }
 
+/** What `mirrorUserTenantSql` returns for a row whose tenant_id is NULL. */
+export const NULL_TENANT = '<null>';
+
 export function mirrorUserTenantSql(userId: string): string {
-  return `select tenant_id from public.users where id = ${q(requireUuid('user id', userId))}`;
+  return `select coalesce(tenant_id::text, '${NULL_TENANT}') from public.users where id = ${q(requireUuid('user id', userId))}`;
 }
 
 /**
  * Why the public.users mirror row cannot be used for this tenant, or null when
- * it can. `undefined` is no row at all; '' is psql's rendering of a NULL
- * tenant_id, which is a different fault from a row of another tenant.
+ * it can. `undefined` is no row at all; NULL_TENANT is the marker the query
+ * selects for a NULL tenant_id (psql prints it as an empty line that parseRows drops), which is a different fault from a row of another tenant.
  */
 export function mirrorTenantProblem(mirrorTenant: string | undefined, tenantId: string, key: string): string | null {
   if (mirrorTenant === tenantId) return null;
   if (mirrorTenant === undefined) return `public.users has no row for the ${key} account after the upsert.`;
-  if (mirrorTenant === '') return `public.users has a row for the ${key} account with no tenant_id; refusing to link it.`;
+  if (mirrorTenant === NULL_TENANT) return `public.users has a row for the ${key} account with no tenant_id; refusing to link it.`;
   return `public.users already has a row for the ${key} account in another tenant; refusing to link it.`;
 }
 

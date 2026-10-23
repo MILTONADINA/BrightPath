@@ -7,6 +7,8 @@ import {
   foreignTenantGuardSql,
   linkGuardianUserSql,
   mirrorTenantProblem,
+  mirrorUserTenantSql,
+  NULL_TENANT,
   releaseIdentitySql,
 } from './tenant-scope.ts';
 
@@ -63,9 +65,15 @@ describe('the foreign-tenant guard covers every table a global Auth delete would
 describe('mirror row problems name the real fault', () => {
   it('distinguishes a NULL tenant_id, a missing row and another tenant', () => {
     assert.equal(mirrorTenantProblem(TENANT, TENANT, 'A.parent'), null);
-    assert.match(mirrorTenantProblem('', TENANT, 'A.parent') ?? '', /no tenant_id/);
-    assert.doesNotMatch(mirrorTenantProblem('', TENANT, 'A.parent') ?? '', /another tenant/);
+    assert.match(mirrorTenantProblem(NULL_TENANT, TENANT, 'A.parent') ?? '', /no tenant_id/);
+    assert.doesNotMatch(mirrorTenantProblem(NULL_TENANT, TENANT, 'A.parent') ?? '', /another tenant/);
     assert.match(mirrorTenantProblem(undefined, TENANT, 'A.parent') ?? '', /no row/);
     assert.match(mirrorTenantProblem(USER, TENANT, 'A.parent') ?? '', /another tenant/);
+  });
+});
+
+describe('the mirror-row query never yields an empty line for a NULL tenant', () => {
+  it('coalesces tenant_id to the marker', () => {
+    assert.match(mirrorUserTenantSql(USER), new RegExp(`coalesce\\(tenant_id::text, '${NULL_TENANT}'\\)`));
   });
 });

@@ -3,9 +3,10 @@ import { describe, it } from 'node:test';
 import { mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { NULL_TENANT, mirrorTenantProblem } from './tenant-scope.ts';
 import { bindAccount, writeSecretFile } from './accounts.ts';
 import type { LocalEnv } from './local-env.ts';
-import { ensureAuthUser, parseRows, psqlEnv, q, requireUuid, uuidOrNull } from './seed-io.ts';
+import { ensureAuthUser, parseRows, psqlArgs, psqlEnv, q, requireUuid, uuidOrNull } from './seed-io.ts';
 
 const UUID = '3f2b8c1e-9a4d-4e57-8b21-0c6d5a7e9f10';
 
@@ -117,5 +118,27 @@ describe('the psql child cannot be redirected by the caller\'s shell', () => {
 describe('Auth users outside the e2e domain are never created or reset', () => {
   it('throws before any request is made', async () => {
     await assert.rejects(ensureAuthUser(ENV, 'someone@school.example', 'pw', () => undefined), /Refusing/);
+  });
+});
+
+describe('the psql child ignores startup files and a smuggled database name', () => {
+  it('passes -X first and drops PSQLRC with the PG* variables', () => {
+    assert.equal(psqlArgs('postgresql://u:***@127.0.0.1:54322/postgres', 'select 1')[0], '-X');
+    assert.deepEqual(psqlEnv({ PATH: '/bin', PSQLRC: '/tmp/evil.psqlrc', psqlrc: 'x' }, 'pw').PSQLRC, undefined);
+    assert.equal(psqlEnv({ PSQLRC: '/tmp/evil.psqlrc' }, 'pw').PSQLRC, undefined);
+  });
+  it('refuses a URL whose path would override -h through libpq', () => {
+    assert.throws(() => psqlArgs('postgresql://u:***@127.0.0.1/host=203.0.113.9 port=2', 'select 1'), /Database name/);
+    const args = psqlArgs('postgresql://u:***@127.0.0.1:54322/postgres', 'select 1');
+    assert.equal(args[args.indexOf('-d') + 1], 'postgres');
+  });
+});
+
+describe('a NULL tenant_id survives psql output parsing and gets its own message', () => {
+  it('goes through parseRows as the marker, not as a dropped empty line', () => {
+    const rows = parseRows(`${NULL_TENANT}\n`);
+    assert.equal(rows[0]?.[0], NULL_TENANT);
+    assert.match(mirrorTenantProblem(rows[0]?.[0], UUID, 'A.parent') ?? '', /no tenant_id/);
+    assert.equal(parseRows('\n')[0]?.[0], undefined, 'an empty line is dropped, which is why the query selects a marker');
   });
 });

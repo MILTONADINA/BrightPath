@@ -12,6 +12,7 @@
 import { pathToFileURL } from 'node:url';
 import { bindAccount, writeAccounts, type Account, type AccountsFile, type TenantKey, type TenantRefs } from './seed/accounts';
 import { assertBackendUsesLocalStack } from './seed/backend-guard';
+import { teacherName } from './seed/names';
 import { assertLocalHost, resolveLocalEnv, type LocalEnv } from './seed/local-env';
 import { seedSchool, ensureStaffAccount, ensureYear } from './seed/seed-data';
 import { ensureAuthUser, signIn } from './seed/seed-io';
@@ -45,7 +46,7 @@ async function seedTenant(env: LocalEnv, t: TenantKey, accounts: Account[]): Pro
   const s1 = schools.s1.orgId;
   const teacherDraft = mkAccount(t, 'teacher', 's1');
   const financeDraft = mkAccount(t, 'finance', 's1');
-  const teacher = bindAccount(teacherDraft, await ensureStaffAccount(env, tokens.admin, teacherDraft, tenant.id, s1, `E2E Teacher ${t}`, 'teacher'));
+  const teacher = bindAccount(teacherDraft, await ensureStaffAccount(env, tokens.admin, teacherDraft, tenant.id, s1, teacherName(t), 'teacher'));
   // A school admin cannot grant a role above its own (403), so the principal is a bootstrap row.
   const principalDraft = mkAccount(t, 'principal', 's1');
   const principal = bindAccount(principalDraft, await ensureMember(env, principalDraft, tenant.id, s1, `E2E Principal ${t}`));

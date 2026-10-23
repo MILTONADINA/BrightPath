@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { assertLocalEndpoint, assertLocalHost, resolveLocalEnv } from './local-env.ts';
+import { assertDbName, assertLocalEndpoint, assertLocalHost, resolveLocalEnv } from './local-env.ts';
 
 const HOSTILE = [
   'http://evil.example',
@@ -54,5 +54,22 @@ describe('resolveLocalEnv refuses a non-local endpoint before returning anything
     assert.throws(() => resolveLocalEnv({ ...base, E2E_SUPABASE_URL: 'https://127.0.0.1:54321' }), /uses "https:"/);
     assert.throws(() => resolveLocalEnv({ ...base, E2E_BACKEND_URL: 'https://api.example.com' }), /Backend host/);
     assert.throws(() => resolveLocalEnv({ ...base, APP_URL: 'https://app.example.com' }), /Portal host/);
+  });
+});
+
+describe('the database name cannot smuggle in a connection string', () => {
+  it('accepts a plain name and refuses one that libpq would parse as host=... options', () => {
+    assert.equal(assertDbName('postgres'), 'postgres');
+    assert.equal(assertDbName('e2e_db_1'), 'e2e_db_1');
+    for (const name of ['host=203.0.113.9 port=2', 'a b', 'x=y', '', 'db;drop', '-h']) {
+      assert.throws(() => assertDbName(name), /Database name/, name);
+    }
+  });
+  it('resolveLocalEnv refuses a loopback URL whose path carries a remote host', () => {
+    const env = {
+      E2E_DB_URL: 'postgresql://u:***@127.0.0.1:54322/host=203.0.113.9 port=2',
+      E2E_SUPABASE_URL: 'http://127.0.0.1:54321', E2E_SUPABASE_ANON_KEY: 'anon', E2E_SUPABASE_SERVICE_KEY: 'service',
+    };
+    assert.throws(() => resolveLocalEnv(env), /Database name/);
   });
 });

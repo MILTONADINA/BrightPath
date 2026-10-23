@@ -1144,3 +1144,34 @@ test('round 44: the variable-format exemption is content-addressed, pinned in si
   const noop = createHash('sha256').update('SELECT 1;').digest('hex');
   assert.ok(evaluateChain([{ name: FILE, sql: 'SELECT 1;' }], [], [], {}, { format: { [FILE]: noop } }).problems.some((p) => /no longer needs it/.test(p)));
 });
+
+test('round 45 (finding 1): a double-quoted security_invoker option name cannot turn a view invoker off', () => {
+  for (const sql of [
+    'CREATE VIEW public.v WITH (security_invoker=true) AS SELECT tenant_id FROM public.students; ALTER TABLE public.v SET ("security_invoker"=false);',
+    'ALTER TABLE public.v SET ("security_invoker"=off);',
+    'ALTER TABLE public.v RESET ("security_invoker");',
+    'ALTER VIEW public.v SET ("security_invoker" = false);',
+  ]) assert.ok(refusedBy(sql, 'security_invoker'), sql);
+  for (const sql of [
+    'ALTER TABLE public.v SET (security_invoker = true);',
+    'ALTER TABLE public.v SET (fillfactor = 70);',
+  ]) assert.ok(!refusedBy(sql, 'security_invoker'), sql);
+});
+
+test('round 45 (findings 2 and 3): a policy inside a DO block registers its helper; a variable format() policy is refused', () => {
+  const after = (policy, tail) => privilegeProblems([{ name: FILE, sql: `${policy} ${tail}` }], {}, {}, {}).filter((p) => p.includes('unrecognised construct'));
+  const replace = (fn) => `CREATE OR REPLACE FUNCTION public.${fn}() RETURNS boolean LANGUAGE sql AS 'select true';`;
+  const top = 'CREATE POLICY pw ON public.t1 FOR ALL TO authenticated USING (tenant_id = public.get_user_tenant_id() AND public.h1());';
+  assert.ok(after(top, replace('h1')).length > 0, 'control: top-level policy');
+  for (const policy of [
+    `DO $$ BEGIN ${top} END $$;`,
+    `DO $$ DECLARE x int; BEGIN ${top} END $$;`,
+    `DO $$ BEGIN IF true THEN ${top} END IF; END $$;`,
+    `DO $$ BEGIN EXECUTE '${top.replace(/'/g, "''")}'; END $$;`,
+  ]) assert.ok(after(policy, replace('h1')).length > 0, policy);
+  assert.deepEqual(after(`DO $$ BEGIN ${top} END $$;`, replace('unrelated')), []);
+  const dyn = (arg, declare = "DECLARE n text := 'k1';") => `DO $$ ${declare} BEGIN NULL; EXECUTE format('CREATE POLICY pw ON public.t1 FOR ALL TO authenticated USING (tenant_id = public.get_user_tenant_id() AND public.%I())', ${arg}); END $$;`;
+  assert.ok(after(dyn('n'), replace('k1')).length > 0, 'variable %I');
+  assert.ok(after(dyn("'k1'", ''), replace('k1')).length > 0, 'control: literal %I');
+  assert.ok(after(dyn('n'), '').length > 0, 'variable %I alone');
+});

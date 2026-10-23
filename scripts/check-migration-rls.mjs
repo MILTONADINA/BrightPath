@@ -1742,7 +1742,9 @@ function unsafeView(text) {
   const masked = maskLiterals(text);
   const unquoteOptions = (from) => from.replace(/'(true|on|1)'/gi, '$1');
   const alterAt = /(?<![\w$."])alter\s+(?:view|table)\b/i.exec(masked);
-  if (ALTER_VIEW.test(masked) || ALTER_TABLE_INVOKER_OPTION.test(masked)) {
+  // `maskLiterals` blanks double-quoted identifiers, so a quoted option name (`SET ("security_invoker" = false)`)
+  // is read from the string-blanked text, which keeps them. A quoted name never matches the invoker head: refused.
+  if (ALTER_VIEW.test(masked) || ALTER_TABLE_INVOKER_OPTION.test(masked) || ALTER_TABLE_INVOKER_OPTION.test(blankStrings(text))) {
     return !(alterAt !== null && ALTER_VIEW_INVOKER_HEAD.test(unquoteOptions(text.slice(alterAt.index)).replace(/\s+/g, ' ')));
   }
   const creates = [...masked.matchAll(/(?<![\w$."])create\s+(?:or\s+replace\s+)?(?:(?:global\s+|local\s+)?(temp|temporary)\s+)?(?:recursive\s+)?view\b/gi)];
@@ -1887,11 +1889,19 @@ const SEARCH_PATH_SET = /^\s*set\s+(?:local\s+|session\s+)?search_path\b/i;
 
 // Words that precede a `(` in a policy without being a function call.
 const NOT_A_CALL = new Set(['using', 'check', 'in', 'exists', 'any', 'all', 'some', 'select', 'and', 'or', 'not', 'case', 'when', 'then', 'else', 'array', 'values', 'from', 'where', 'on', 'as', 'to', 'for', 'over', 'filter', 'row', 'cast', 'with', 'by', 'join', 'limit', 'distinct', 'between', 'is', 'like', 'ilike', 'union', 'intersect', 'except']);
-const POLICY_PIECE = /^\s*(?:create|alter)\s+policy\b/i;
-/** Names (lower-case, schema dropped) of the functions one CREATE/ALTER POLICY piece calls, however deeply nested. */
+const POLICY_PIECE = /(?<![\w$."])(?:create|alter)\s+policy\b/i;
+const PLACEHOLDER_IN_CODE = /%(?:\d+\$)?[Is]\s*\(/;
+const FORMAT_POLICY_LABEL = 'CREATE/ALTER POLICY built by format() from a variable (the policy functions it calls are hidden)';
+/**
+ * Names (lower-case, schema dropped) of the functions one CREATE/ALTER POLICY in a piece calls, however deeply nested.
+ * The policy may follow a block prefix (`BEGIN`, `THEN`, `ELSE`...) inside a DO or function body, so it is found
+ * anywhere in the piece, not only at its start.
+ */
 function policyPieceNames(piece, names = new Set()) {
-  if (!POLICY_PIECE.test(piece)) return names;
-  for (const call of blankStrings(piece).matchAll(/(?:"((?:[^"]|"")+)"|([A-Za-z_\u0080-\uFFFF][\w$\u0080-\uFFFF]*))\s*\(/g)) {
+  const code = blankStrings(piece);
+  const at = POLICY_PIECE.exec(code);
+  if (!at) return names;
+  for (const call of code.slice(at.index).matchAll(/(?:"((?:[^"]|"")+)"|([A-Za-z_\u0080-\uFFFF][\w$\u0080-\uFFFF]*))\s*\(/g)) {
     // A quoted name is exact (`"IsAdmin"`); an unquoted one folds to lower case. Every identifier is a candidate.
     if (call[1] !== undefined) names.add(call[1].replace(/""/g, '"'));
     else if (!NOT_A_CALL.has(call[2].toLowerCase())) names.add(call[2].toLowerCase());
@@ -1929,6 +1939,9 @@ export function privilegeDdl(sql, derivedNames = []) {
     const shape = privilegeShapeProblem(piece);
     if (shape !== null) found.push(shape);
     if (SEARCH_PATH_SET.test(blankStrings(piece.trim()))) found.push('SET search_path outside a function header');
+    // A policy whose text still holds a format() placeholder was filled by a variable: its function names are unknown.
+    const policyAt = POLICY_PIECE.exec(blankStrings(piece));
+    if (policyAt !== null && PLACEHOLDER_IN_CODE.test(blankStrings(piece).slice(policyAt.index))) found.push(FORMAT_POLICY_LABEL);
     const before = relied.size;
     for (const name of policyPieceNames(piece)) if (name !== 'get_user_tenant_id') relied.add(name);
     if (relied.size !== before) derived = guardsFor([...relied]);

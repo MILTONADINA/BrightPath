@@ -4182,6 +4182,7 @@
 "backend/src/library/dto/bounded-json.decorator.ts",
 "backend/src/library/dto/library-book-delete-response.dto.ts",
 "backend/src/library/dto/library-bpa-response.dto.ts",
+"backend/src/library/dto/library-calendar-day.validator.ts",
 "backend/src/library/dto/library-circulation.dto.ts",
 "backend/src/library/dto/library-copy.dto.ts",
 "backend/src/library/dto/library-cursor-query.dto.ts",

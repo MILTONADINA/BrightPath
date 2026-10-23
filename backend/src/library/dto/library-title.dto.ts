@@ -82,6 +82,7 @@ export class CreateLibraryTitleDto extends LibraryTitleFieldsDto {
 
 export class ReviseLibraryTitleDto extends LibraryTitleFieldsDto {
   @ApiProperty({
+    type: 'integer',
     description: 'The title version this edit was made against',
     minimum: 1,
     maximum: 2147483647,

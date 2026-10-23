@@ -35,7 +35,7 @@ abstract class AssessLibraryFineDto
 
   /// Exact integer minor units of `currency`
   @BuiltValueField(wireName: r'amount_minor')
-  num get amountMinor;
+  int get amountMinor;
 
   /// ISO 4217 code from the platform supported-currency catalogue (backend/src/common/iso-currency.ts); case-insensitive, normalised to upper case. An unsupported code is rejected with 400.
   @BuiltValueField(wireName: r'currency')
@@ -95,7 +95,7 @@ class _$AssessLibraryFineDtoSerializer
     yield r'amount_minor';
     yield serializers.serialize(
       object.amountMinor,
-      specifiedType: const FullType(num),
+      specifiedType: const FullType(int),
     );
     yield r'currency';
     yield serializers.serialize(
@@ -165,8 +165,8 @@ class _$AssessLibraryFineDtoSerializer
         case r'amount_minor':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.amountMinor = valueDes;
           break;
         case r'currency':

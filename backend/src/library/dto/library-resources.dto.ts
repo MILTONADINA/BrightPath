@@ -14,6 +14,7 @@ import {
   ArrayMaxSize,
 } from 'class-validator';
 import { IsBoundedJsonObject } from './bounded-json.decorator';
+import { IsRealIsoDatePart } from './library-calendar-day.validator';
 
 const CONTENT_BOUNDS = { maxBytes: 65536, maxDepth: 6, maxKeys: 500 } as const;
 const METADATA_BOUNDS = { maxBytes: 4096, maxDepth: 4, maxKeys: 50 } as const;
@@ -81,6 +82,7 @@ export class GrantResourcePermissionDto {
   })
   @IsOptional()
   @IsDateString()
+  @IsRealIsoDatePart()
   expires_at?: string;
 }
 

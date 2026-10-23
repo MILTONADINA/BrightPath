@@ -36,6 +36,11 @@ describe('shared-resource access — organization scope', () => {
             return (
               resources.find((row) => {
                 if (row.id !== where.id) return false;
+                const direct = where.organization_id as
+                  { in: string[] } | undefined;
+                if (direct?.in) {
+                  return direct.in.includes(row.organization_id as string);
+                }
                 if (!orgOr) return true;
                 const allowed = orgOr.flatMap((clause) =>
                   clause.organization_id &&
@@ -83,7 +88,16 @@ describe('shared-resource access — organization scope', () => {
         },
       ],
     });
+    // A school-scoped manager's arm is the school list ALONE: a NULL school is
+    // not a wildcard over another school's no-school draft.
     expect(where.OR).toContainEqual({
+      organization_id: { in: ['school-a'] },
+    });
+    expect(where.OR).not.toContainEqual({
+      organization_id: { in: ['school-a'] },
+      OR: expect.anything(),
+    });
+    expect(where.OR).not.toContainEqual({
       OR: [
         { organization_id: { in: ['school-a'] } },
         { organization_id: null },
@@ -180,7 +194,50 @@ describe('shared-resource access — organization scope', () => {
     ).rejects.toThrow(NotFoundException);
   });
 
-  it('still admits the manager inside their own school', async () => {
+  it('404s a no-school draft for a school-scoped manager who did not create it', async () => {
+    const prisma = makePrisma(
+      [{ role: 'principal', organization_id: 'school-b' }],
+      [
+        {
+          id: 'draft-none',
+          organization_id: null,
+          is_published: false,
+          created_by: 'school-a-teacher',
+        },
+      ],
+    );
+
+    await expect(
+      assertResourceReadable(prisma, { ...ctx, resourceId: 'draft-none' }),
+    ).rejects.toThrow(NotFoundException);
+    await expect(
+      assertResourceManageable(prisma, {
+        resourceId: 'draft-none',
+        tenantId: 't1',
+        userId: 'u1',
+      }),
+    ).rejects.toThrow(NotFoundException);
+  });
+
+  it('still admits a tenant-wide manager to a no-school draft', async () => {
+    const prisma = makePrisma(
+      [{ role: 'principal' }],
+      [
+        {
+          id: 'draft-none',
+          organization_id: null,
+          is_published: false,
+          created_by: 'someone-else',
+        },
+      ],
+    );
+
+    await expect(
+      assertResourceReadable(prisma, { ...ctx, resourceId: 'draft-none' }),
+    ).resolves.toEqual({ id: 'draft-none' });
+  });
+
+  it('still admits a school-scoped manager inside their own school', async () => {
     const prisma = makePrisma(
       [{ role: 'principal', organization_id: 'school-a' }],
       [

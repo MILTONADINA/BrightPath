@@ -25,13 +25,13 @@ abstract class ChangeLibraryLicenceDto
 
   /// The licence version this change saw
   @BuiltValueField(wireName: r'expected_version')
-  num get expectedVersion;
+  int get expectedVersion;
 
   @BuiltValueField(wireName: r'entitlement_ref')
   String? get entitlementRef;
 
   @BuiltValueField(wireName: r'concurrency_limit')
-  num? get concurrencyLimit;
+  int? get concurrencyLimit;
 
   @BuiltValueField(wireName: r'expires_at')
   DateTime? get expiresAt;
@@ -74,7 +74,7 @@ class _$ChangeLibraryLicenceDtoSerializer
     yield r'expected_version';
     yield serializers.serialize(
       object.expectedVersion,
-      specifiedType: const FullType(num),
+      specifiedType: const FullType(int),
     );
     if (object.entitlementRef != null) {
       yield r'entitlement_ref';
@@ -87,7 +87,7 @@ class _$ChangeLibraryLicenceDtoSerializer
       yield r'concurrency_limit';
       yield serializers.serialize(
         object.concurrencyLimit,
-        specifiedType: const FullType(num),
+        specifiedType: const FullType(int),
       );
     }
     if (object.expiresAt != null) {
@@ -134,8 +134,8 @@ class _$ChangeLibraryLicenceDtoSerializer
         case r'expected_version':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.expectedVersion = valueDes;
           break;
         case r'entitlement_ref':
@@ -148,8 +148,8 @@ class _$ChangeLibraryLicenceDtoSerializer
         case r'concurrency_limit':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.concurrencyLimit = valueDes;
           break;
         case r'expires_at':

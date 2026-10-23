@@ -48,7 +48,7 @@ abstract class CreateReservationDto
 
   /// Custody version the (possibly offline) claimant saw
   @BuiltValueField(wireName: r'expected_version')
-  num? get expectedVersion;
+  int? get expectedVersion;
 
   CreateReservationDto._();
 
@@ -117,7 +117,7 @@ class _$CreateReservationDtoSerializer
       yield r'expected_version';
       yield serializers.serialize(
         object.expectedVersion,
-        specifiedType: const FullType(num),
+        specifiedType: const FullType(int),
       );
     }
   }
@@ -192,8 +192,8 @@ class _$CreateReservationDtoSerializer
         case r'expected_version':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.expectedVersion = valueDes;
           break;
         default:

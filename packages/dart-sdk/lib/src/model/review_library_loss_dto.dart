@@ -26,7 +26,7 @@ abstract class ReviewLibraryLossDto
 
   /// The loss version this review saw
   @BuiltValueField(wireName: r'expected_version')
-  num get expectedVersion;
+  int get expectedVersion;
 
   @BuiltValueField(wireName: r'decision')
   ReviewLibraryLossDtoDecisionEnum get decision;
@@ -76,7 +76,7 @@ class _$ReviewLibraryLossDtoSerializer
     yield r'expected_version';
     yield serializers.serialize(
       object.expectedVersion,
-      specifiedType: const FullType(num),
+      specifiedType: const FullType(int),
     );
     yield r'decision';
     yield serializers.serialize(
@@ -132,8 +132,8 @@ class _$ReviewLibraryLossDtoSerializer
         case r'expected_version':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.expectedVersion = valueDes;
           break;
         case r'decision':

@@ -1,4 +1,5 @@
 import { fetchLibraryRows } from '@/lib/api/library/pagination';
+import type { CreateBookInput } from '@/lib/api/library/books';
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { backendApi } from "@/lib/backend-api";
 import { useToast } from "@/hooks/useToast";
@@ -78,7 +79,7 @@ export function useCreateBook() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async (book: Partial<LibraryBook>) => {
+    mutationFn: async (book: CreateBookInput) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
       await requirePermission(profile.id, "create", "library_books");

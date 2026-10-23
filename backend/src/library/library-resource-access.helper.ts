@@ -137,7 +137,8 @@ export function libraryManagerScope(rows: readonly ActorRoleRow[]): {
  * A second lookup for the SAME id, restricted to the schools the caller manages.
  * Runs only for a school-scoped manager (a tenant-wide manager short-circuits
  * before it), so the tenant-wide read shape is untouched. A resource with no
- * school is tenant-wide content, not another school's.
+ * school belongs to no school: only a tenant-wide manager (or its creator)
+ * reaches an unpublished one, never a school-scoped manager.
  */
 async function resourceIsInManagedSchool(
   prisma: PrismaService,
@@ -151,10 +152,7 @@ async function resourceIsInManagedSchool(
       id: resourceId,
       tenant_id: tenantId,
       deleted_at: null,
-      OR: [
-        { organization_id: { in: managerOrganizationIds } },
-        { organization_id: null },
-      ],
+      organization_id: { in: managerOrganizationIds },
     },
     select: { id: true },
   });
@@ -252,14 +250,7 @@ export async function buildResourceListWhere(
         ...organizationRecordScopeWhere(scope),
       },
       ...(manager.organizationIds.length > 0
-        ? [
-            {
-              OR: [
-                { organization_id: { in: manager.organizationIds } },
-                { organization_id: null },
-              ],
-            },
-          ]
+        ? [{ organization_id: { in: manager.organizationIds } }]
         : []),
     ],
   };
@@ -310,8 +301,8 @@ export async function assertResourceReadable(
   const manager = libraryManagerScope(rows);
   if (
     manager.tenantWide ||
-    resource.organization_id === null ||
-    manager.organizationIds.includes(resource.organization_id)
+    (resource.organization_id !== null &&
+      manager.organizationIds.includes(resource.organization_id))
   ) {
     return { id: resource.id };
   }

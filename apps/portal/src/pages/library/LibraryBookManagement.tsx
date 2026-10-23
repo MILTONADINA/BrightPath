@@ -20,6 +20,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useLibraryBooks, useLibraryStats, useCreateBook } from "@/hooks/useLibrary";
 import { useTenantConfig } from "@/hooks/useTenantConfig";
+import type { CreateBookInput } from "@/lib/api/library/books";
 
 import Box from "@mui/material/Box";
 
@@ -52,7 +53,7 @@ export default function LibraryBookManagement() {
   const handleCreate = () => {
     const trimmedIsbn = newBook.isbn.trim();
     // Drop empty optional fields so we send `undefined` (omit) rather than "".
-    const payload: Partial<LibraryBook> = {
+    const payload: CreateBookInput = {
       title: newBook.title.trim(),
       author: newBook.author.trim(),
       category: newBook.category,

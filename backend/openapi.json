@@ -94819,7 +94819,7 @@
             "maxLength": 255
           },
           "publication_year": {
-            "type": "number",
+            "type": "integer",
             "description": "Year of publication",
             "example": 2022,
             "minimum": 1000,
@@ -94849,14 +94849,14 @@
             "maxLength": 10
           },
           "total_copies": {
-            "type": "number",
+            "type": "integer",
             "description": "Total number of copies",
             "default": 1,
             "minimum": 0,
             "maximum": 1000000
           },
           "available_copies": {
-            "type": "number",
+            "type": "integer",
             "description": "Number of available copies",
             "default": 1,
             "minimum": 0,
@@ -95047,7 +95047,7 @@
             "maxLength": 255
           },
           "publication_year": {
-            "type": "number",
+            "type": "integer",
             "description": "Year of publication",
             "minimum": 1000,
             "maximum": 2100
@@ -95073,13 +95073,13 @@
             "maxLength": 10
           },
           "total_copies": {
-            "type": "number",
+            "type": "integer",
             "description": "Total number of copies",
             "minimum": 0,
             "maximum": 1000000
           },
           "available_copies": {
-            "type": "number",
+            "type": "integer",
             "description": "Number of available copies",
             "minimum": 0,
             "maximum": 1000000
@@ -95366,7 +95366,7 @@
             "example": "en"
           },
           "expected_version": {
-            "type": "number",
+            "type": "integer",
             "description": "The title version this edit was made against",
             "minimum": 1,
             "maximum": 2147483647
@@ -95499,7 +95499,7 @@
             "format": "uuid"
           },
           "expected_version": {
-            "type": "number",
+            "type": "integer",
             "description": "The copy custody version this retirement saw",
             "minimum": 1,
             "maximum": 2147483647
@@ -95782,7 +95782,7 @@
             "format": "uuid"
           },
           "expected_version": {
-            "type": "number",
+            "type": "integer",
             "description": "Custody version the (possibly offline) claimant saw",
             "minimum": 1,
             "maximum": 2147483647
@@ -95914,7 +95914,7 @@
             "maxLength": 200
           },
           "concurrency_limit": {
-            "type": "number",
+            "type": "integer",
             "minimum": 1,
             "maximum": 100000
           },
@@ -95979,7 +95979,7 @@
             "format": "uuid"
           },
           "expected_version": {
-            "type": "number",
+            "type": "integer",
             "description": "The licence version this change saw",
             "minimum": 1,
             "maximum": 2147483647
@@ -95989,7 +95989,7 @@
             "maxLength": 200
           },
           "concurrency_limit": {
-            "type": "number",
+            "type": "integer",
             "minimum": 1,
             "maximum": 100000
           },
@@ -96209,7 +96209,7 @@
             "format": "date-time"
           },
           "expected_version": {
-            "type": "number",
+            "type": "integer",
             "description": "Custody version the (possibly offline) claimant saw",
             "minimum": 1,
             "maximum": 2147483647
@@ -96456,7 +96456,7 @@
             "format": "uuid"
           },
           "amount_minor": {
-            "type": "number",
+            "type": "integer",
             "description": "Exact integer minor units of `currency`",
             "minimum": 1,
             "maximum": 2000000000
@@ -96814,7 +96814,7 @@
             "format": "uuid"
           },
           "expected_version": {
-            "type": "number",
+            "type": "integer",
             "description": "The loss version this review saw",
             "minimum": 1,
             "maximum": 2147483647

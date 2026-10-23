@@ -13,7 +13,10 @@ import {
   Min,
   Max,
 } from 'class-validator';
-import { ISO_DATE_OR_DATE_TIME } from './library-calendar-day.validator';
+import {
+  ISO_DATE_OR_DATE_TIME,
+  IsRealIsoDatePart,
+} from './library-calendar-day.validator';
 import { IsExactMoney } from '../../common/exact-money.decorator';
 
 // ============ BOOKS ============
@@ -61,6 +64,7 @@ export class CreateBookDto {
   publisher?: string;
 
   @ApiPropertyOptional({
+    type: 'integer',
     description: 'Year of publication',
     example: 2022,
     minimum: 1000,
@@ -106,6 +110,7 @@ export class CreateBookDto {
   language?: string;
 
   @ApiPropertyOptional({
+    type: 'integer',
     description: 'Total number of copies',
     default: 1,
     minimum: 0,
@@ -118,6 +123,7 @@ export class CreateBookDto {
   total_copies?: number;
 
   @ApiPropertyOptional({
+    type: 'integer',
     description: 'Number of available copies',
     default: 1,
     minimum: 0,
@@ -155,6 +161,7 @@ export class CreateBookDto {
   })
   @IsOptional()
   @IsDateString()
+  @IsRealIsoDatePart()
   purchase_date?: string;
 
   @ApiPropertyOptional({
@@ -212,6 +219,7 @@ export class UpdateBookDto {
   publisher?: string;
 
   @ApiPropertyOptional({
+    type: 'integer',
     description: 'Year of publication',
     minimum: 1000,
     maximum: 2100,
@@ -247,6 +255,7 @@ export class UpdateBookDto {
   language?: string;
 
   @ApiPropertyOptional({
+    type: 'integer',
     description: 'Total number of copies',
     minimum: 0,
     maximum: 1_000_000,
@@ -258,6 +267,7 @@ export class UpdateBookDto {
   total_copies?: number;
 
   @ApiPropertyOptional({
+    type: 'integer',
     description: 'Number of available copies',
     minimum: 0,
     maximum: 1_000_000,
@@ -293,6 +303,7 @@ export class UpdateBookDto {
   })
   @IsOptional()
   @IsDateString()
+  @IsRealIsoDatePart()
   purchase_date?: string;
 
   @ApiPropertyOptional({
@@ -342,6 +353,7 @@ export class BorrowBookDto {
     pattern: ISO_DATE_OR_DATE_TIME.source,
   })
   @IsDateString()
+  @IsRealIsoDatePart()
   dueDate!: string;
 }
 

@@ -50,7 +50,7 @@ abstract class UpdateBookDto
 
   /// Year of publication
   @BuiltValueField(wireName: r'publication_year')
-  num? get publicationYear;
+  int? get publicationYear;
 
   /// Book edition
   @BuiltValueField(wireName: r'edition')
@@ -70,11 +70,11 @@ abstract class UpdateBookDto
 
   /// Total number of copies
   @BuiltValueField(wireName: r'total_copies')
-  num? get totalCopies;
+  int? get totalCopies;
 
   /// Number of available copies
   @BuiltValueField(wireName: r'available_copies')
-  num? get availableCopies;
+  int? get availableCopies;
 
   /// Shelf/location identifier
   @BuiltValueField(wireName: r'shelf_location')
@@ -161,7 +161,7 @@ class _$UpdateBookDtoSerializer implements PrimitiveSerializer<UpdateBookDto> {
       yield r'publication_year';
       yield serializers.serialize(
         object.publicationYear,
-        specifiedType: const FullType(num),
+        specifiedType: const FullType(int),
       );
     }
     if (object.edition != null) {
@@ -196,14 +196,14 @@ class _$UpdateBookDtoSerializer implements PrimitiveSerializer<UpdateBookDto> {
       yield r'total_copies';
       yield serializers.serialize(
         object.totalCopies,
-        specifiedType: const FullType(num),
+        specifiedType: const FullType(int),
       );
     }
     if (object.availableCopies != null) {
       yield r'available_copies';
       yield serializers.serialize(
         object.availableCopies,
-        specifiedType: const FullType(num),
+        specifiedType: const FullType(int),
       );
     }
     if (object.shelfLocation != null) {
@@ -313,8 +313,8 @@ class _$UpdateBookDtoSerializer implements PrimitiveSerializer<UpdateBookDto> {
         case r'publication_year':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.publicationYear = valueDes;
           break;
         case r'edition':
@@ -348,15 +348,15 @@ class _$UpdateBookDtoSerializer implements PrimitiveSerializer<UpdateBookDto> {
         case r'total_copies':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.totalCopies = valueDes;
           break;
         case r'available_copies':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.availableCopies = valueDes;
           break;
         case r'shelf_location':

@@ -24,7 +24,10 @@ import {
   LIBRARY_LOSS_KINDS,
   LIBRARY_BORROWER_TYPES,
 } from './library-intent.dto';
-import { IsRealCalendarDay } from './library-calendar-day.validator';
+import {
+  IsRealCalendarDay,
+  IsRealIsoDatePart,
+} from './library-calendar-day.validator';
 
 export class CreateReservationDto extends LibraryIntentDto {
   @ApiProperty({ enum: LIBRARY_TARGET_KINDS })
@@ -57,9 +60,11 @@ export class CreateReservationDto extends LibraryIntentDto {
     format: 'date-time',
   })
   @IsDateString()
+  @IsRealIsoDatePart()
   expires_at!: string;
 
   @ApiPropertyOptional({
+    type: 'integer',
     description: 'Custody version the (possibly offline) claimant saw',
     minimum: 1,
     maximum: 2147483647,
@@ -103,6 +108,7 @@ export class CommitLibraryLoanDto extends LibraryIntentDto {
   reservation_id?: string;
 
   @ApiPropertyOptional({
+    type: 'integer',
     description: 'Custody version the (possibly offline) claimant saw',
     minimum: 1,
     maximum: 2147483647,
@@ -157,6 +163,7 @@ export class RecordLibraryLossDto extends LibraryIntentDto {
 
 export class ReviewLibraryLossDto extends LibraryIntentDto {
   @ApiProperty({
+    type: 'integer',
     description: 'The loss version this review saw',
     minimum: 1,
     maximum: 2147483647,

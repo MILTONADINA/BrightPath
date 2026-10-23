@@ -55,7 +55,7 @@ abstract class CreateBookDto
 
   /// Year of publication
   @BuiltValueField(wireName: r'publication_year')
-  num? get publicationYear;
+  int? get publicationYear;
 
   /// Book edition
   @BuiltValueField(wireName: r'edition')
@@ -75,11 +75,11 @@ abstract class CreateBookDto
 
   /// Total number of copies
   @BuiltValueField(wireName: r'total_copies')
-  num? get totalCopies;
+  int? get totalCopies;
 
   /// Number of available copies
   @BuiltValueField(wireName: r'available_copies')
-  num? get availableCopies;
+  int? get availableCopies;
 
   /// Shelf/location identifier
   @BuiltValueField(wireName: r'shelf_location')
@@ -175,7 +175,7 @@ class _$CreateBookDtoSerializer implements PrimitiveSerializer<CreateBookDto> {
       yield r'publication_year';
       yield serializers.serialize(
         object.publicationYear,
-        specifiedType: const FullType(num),
+        specifiedType: const FullType(int),
       );
     }
     if (object.edition != null) {
@@ -208,14 +208,14 @@ class _$CreateBookDtoSerializer implements PrimitiveSerializer<CreateBookDto> {
       yield r'total_copies';
       yield serializers.serialize(
         object.totalCopies,
-        specifiedType: const FullType(num),
+        specifiedType: const FullType(int),
       );
     }
     if (object.availableCopies != null) {
       yield r'available_copies';
       yield serializers.serialize(
         object.availableCopies,
-        specifiedType: const FullType(num),
+        specifiedType: const FullType(int),
       );
     }
     if (object.shelfLocation != null) {
@@ -332,8 +332,8 @@ class _$CreateBookDtoSerializer implements PrimitiveSerializer<CreateBookDto> {
         case r'publication_year':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.publicationYear = valueDes;
           break;
         case r'edition':
@@ -367,15 +367,15 @@ class _$CreateBookDtoSerializer implements PrimitiveSerializer<CreateBookDto> {
         case r'total_copies':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.totalCopies = valueDes;
           break;
         case r'available_copies':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.availableCopies = valueDes;
           break;
         case r'shelf_location':

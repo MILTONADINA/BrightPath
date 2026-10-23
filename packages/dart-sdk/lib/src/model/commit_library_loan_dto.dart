@@ -46,7 +46,7 @@ abstract class CommitLibraryLoanDto
 
   /// Custody version the (possibly offline) claimant saw
   @BuiltValueField(wireName: r'expected_version')
-  num? get expectedVersion;
+  int? get expectedVersion;
 
   CommitLibraryLoanDto._();
 
@@ -113,7 +113,7 @@ class _$CommitLibraryLoanDtoSerializer
       yield r'expected_version';
       yield serializers.serialize(
         object.expectedVersion,
-        specifiedType: const FullType(num),
+        specifiedType: const FullType(int),
       );
     }
   }
@@ -188,8 +188,8 @@ class _$CommitLibraryLoanDtoSerializer
         case r'expected_version':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.expectedVersion = valueDes;
           break;
         default:

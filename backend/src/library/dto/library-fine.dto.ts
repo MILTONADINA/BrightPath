@@ -25,6 +25,7 @@ export class AssessLibraryFineDto extends LibraryIntentDto {
   source_id!: string;
 
   @ApiProperty({
+    type: 'integer',
     description: 'Exact integer minor units of `currency`',
     minimum: 1,
     maximum: 2000000000,

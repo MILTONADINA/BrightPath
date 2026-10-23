@@ -35,3 +35,23 @@ export function IsRealCalendarDay(
       validator: { validate: isRealCalendarDay },
     });
 }
+
+/** Validates that the date part of an ISO 8601 date or date-time names a real day. */
+export function IsRealIsoDatePart(
+  options?: ValidationOptions,
+): PropertyDecorator {
+  return (target, propertyKey) =>
+    registerDecorator({
+      name: 'isRealIsoDatePart',
+      target: target.constructor,
+      propertyName: String(propertyKey),
+      options: {
+        message: `${String(propertyKey)} must name a real calendar day`,
+        ...options,
+      },
+      validator: {
+        validate: (value: unknown) =>
+          typeof value === 'string' && isRealCalendarDay(value.slice(0, 10)),
+      },
+    });
+}

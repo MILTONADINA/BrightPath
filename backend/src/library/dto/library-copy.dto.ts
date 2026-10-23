@@ -15,6 +15,7 @@ import {
   LibraryIntentDto,
   LIBRARY_COPY_CONDITIONS,
 } from './library-intent.dto';
+import { IsRealIsoDatePart } from './library-calendar-day.validator';
 
 export class RegisterLibraryCopyDto extends LibraryIntentDto {
   @ApiPropertyOptional({ format: 'uuid' })
@@ -50,6 +51,7 @@ export class RegisterLibraryCopyDto extends LibraryIntentDto {
 
 export class RetireLibraryCopyDto extends LibraryIntentDto {
   @ApiProperty({
+    type: 'integer',
     description: 'The copy custody version this retirement saw',
     minimum: 1,
     maximum: 2147483647,
@@ -85,7 +87,7 @@ export class RegisterLibraryLicenceDto extends LibraryIntentDto {
   @MaxLength(200)
   entitlement_ref!: string;
 
-  @ApiProperty({ minimum: 1, maximum: 100000 })
+  @ApiProperty({ type: 'integer', minimum: 1, maximum: 100000 })
   @IsInt()
   @Min(1)
   @Max(100000)
@@ -93,11 +95,13 @@ export class RegisterLibraryLicenceDto extends LibraryIntentDto {
 
   @ApiProperty({ format: 'date-time' })
   @IsDateString()
+  @IsRealIsoDatePart()
   expires_at!: string;
 }
 
 export class ChangeLibraryLicenceDto extends LibraryIntentDto {
   @ApiProperty({
+    type: 'integer',
     description: 'The licence version this change saw',
     minimum: 1,
     maximum: 2147483647,
@@ -114,7 +118,7 @@ export class ChangeLibraryLicenceDto extends LibraryIntentDto {
   @MaxLength(200)
   entitlement_ref?: string;
 
-  @ApiPropertyOptional({ minimum: 1, maximum: 100000 })
+  @ApiPropertyOptional({ type: 'integer', minimum: 1, maximum: 100000 })
   @IsOptional()
   @IsInt()
   @Min(1)
@@ -124,5 +128,6 @@ export class ChangeLibraryLicenceDto extends LibraryIntentDto {
   @ApiPropertyOptional({ format: 'date-time' })
   @IsOptional()
   @IsDateString()
+  @IsRealIsoDatePart()
   expires_at?: string;
 }

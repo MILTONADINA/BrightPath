@@ -1,10 +1,5 @@
 import { Controller, Get, Post, Body, Req, UseGuards } from '@nestjs/common';
-import {
-  ApiTags,
-  ApiOperation,
-  ApiBearerAuth,
-  ApiResponse,
-} from '@nestjs/swagger';
+import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { StatsService } from './stats.service';
 import { AttendanceSummaryService } from './attendance-summary.service';
 import { TrackOnboardingEventDto } from '../organization/dto/track-onboarding-event.dto';
@@ -16,12 +11,16 @@ import { CurrentUser } from '../auth/current-user.decorator';
 import { AuthUser } from '../auth/authenticated-request.interface';
 import { analyticsAccessContext } from './analytics-access-scope.helper';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
-import { AnalyticsRevenueByMethodResponse } from './analytics-money-responses.swagger';
+import {
+  AnalyticsRevenueByMethodResponse,
+  ApiAnalyticsEngagement,
+} from './analytics-money-responses.swagger';
+import { requireTenantId } from '../common/require-tenant-id';
 import { ApiAssessmentUnavailable } from '../assessments/assessment-delete-responses.decorator';
 
-/** Attendance, finance, top performers, engagement and class comparisons. */
-@ApiTags('Analytics')
-@ApiBearerAuth('supabase-jwt')
+// Analytics Engagement Controller (split from AnalyticsMetricsController):
+// attendance, finance, top performers, engagement and class comparisons.
+@ApiAnalyticsEngagement()
 @Controller('analytics')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AnalyticsEngagementController {
@@ -29,11 +28,8 @@ export class AnalyticsEngagementController {
     private readonly statsService: StatsService,
     private readonly attendanceSummaryService: AttendanceSummaryService,
   ) {}
-
   @Get('attendance/summary')
-  @ApiOperation({
-    summary: 'Tenant attendance summary cards + weekly trend',
-  })
+  @ApiOperation({ summary: 'Tenant attendance summary cards + weekly trend' })
   @ApiResponse({ status: 200, description: 'Success' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(
@@ -51,7 +47,6 @@ export class AnalyticsEngagementController {
       analyticsAccessContext(req),
     );
   }
-
   @Get('attendance/by-class')
   @ApiOperation({ summary: 'Get attendance by class' })
   @ApiResponse({ status: 200, description: 'Success' })
@@ -62,7 +57,7 @@ export class AnalyticsEngagementController {
     @Req() req: RoleScopedRequest,
   ) {
     return this.statsService.getAttendanceByClass(
-      user.tenant_id ?? '',
+      requireTenantId(user.tenant_id),
       analyticsAccessContext(req),
     );
   }
@@ -76,7 +71,7 @@ export class AnalyticsEngagementController {
     @Req() req: RoleScopedRequest,
   ) {
     return this.statsService.getRevenueByPaymentMethod(
-      user.tenant_id ?? '',
+      requireTenantId(user.tenant_id),
       analyticsAccessContext(req),
     );
   }
@@ -91,7 +86,7 @@ export class AnalyticsEngagementController {
     @Req() req: RoleScopedRequest,
   ) {
     return this.statsService.getTopPerformers(
-      user.tenant_id ?? '',
+      requireTenantId(user.tenant_id),
       analyticsAccessContext(req),
     );
   }
@@ -110,7 +105,9 @@ export class AnalyticsEngagementController {
       req.organizationScope,
       'Tenant-wide authority is required for tenant engagement metrics',
     );
-    return this.statsService.fetchEngagementMetrics(user.tenant_id ?? '');
+    return this.statsService.fetchEngagementMetrics(
+      requireTenantId(user.tenant_id),
+    );
   }
 
   @Post('onboarding/events')

@@ -13,6 +13,8 @@ import {
   ApiOperation,
   ApiBearerAuth,
   ApiParam,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
 import { GatewayConfigDto } from './dto/gateway-config.dto';
@@ -21,6 +23,7 @@ import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { MobileMoneyEntitlementGuard } from './mobile-money-entitlement.guard';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
+import { requireActorId } from '../common/require-actor-id';
 
 const ADMIN_FIN = [UserRole.ADMIN, UserRole.FINANCE];
 const tenantArg = (req: RoleScopedRequest): string[] =>
@@ -48,6 +51,8 @@ const GATEWAY_PROVIDERS = [
  */
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('finance/settings/gateways')
 @UseGuards(SupabaseGuard, RolesGuard, MobileMoneyEntitlementGuard)
 export class FinanceGatewayConfigController {
@@ -58,7 +63,7 @@ export class FinanceGatewayConfigController {
       req.organizationScope,
       'A tenant-wide finance role is required to administer payment gateways',
     );
-    return req.user?.sub ?? '';
+    return requireActorId(req.user?.sub);
   }
 
   private provider(raw: string): string {

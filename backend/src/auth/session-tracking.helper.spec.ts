@@ -1,6 +1,7 @@
 import { Logger } from '@nestjs/common';
 import {
   isSessionRevoked,
+  recordSuccessfulLogin,
   recordUserSession,
   revokeAllUserSessions,
   sessionIdFromPayload,
@@ -322,6 +323,53 @@ describe('session tracking', () => {
       expect(
         String((prisma.$executeRaw.mock.calls[0][0] as { sql: unknown }).sql),
       ).toContain('pg_advisory_xact_lock');
+    });
+  });
+
+  describe('recordSuccessfulLogin', () => {
+    const security = {
+      recordLoginAttempt: jest.fn().mockResolvedValue(undefined),
+      logSecurityEvent: jest.fn().mockResolvedValue(undefined),
+    };
+    const servicePrototype: PrismaService = Object.create(
+      PrismaService.prototype,
+    );
+    const call = (tenantId?: string) =>
+      recordSuccessfulLogin(
+        { prisma: Object.assign(servicePrototype, prisma), logger, security },
+        {
+          userId: 'u-1',
+          tenantId,
+          ip: '10.0.0.1',
+          userAgent: 'UA',
+          sessionId: 'sess-1',
+        },
+      );
+
+    beforeEach(() => jest.clearAllMocks());
+
+    it('records the tenant audit event when a tenant exists', async () => {
+      await call('t-1');
+      expect(security.logSecurityEvent).toHaveBeenCalledWith(
+        expect.objectContaining({ tenant_id: 't-1', user_id: 'u-1' }),
+      );
+    });
+
+    it('a tenant-less (global) actor still records login + session but never a tenant audit event', async () => {
+      await call(undefined);
+      expect(security.recordLoginAttempt).toHaveBeenCalledWith(
+        'u-1',
+        '10.0.0.1',
+        true,
+        undefined,
+      );
+      expect(prisma.user_sessions.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: null,
+          session_token: 'sess-1',
+        }),
+      });
+      expect(security.logSecurityEvent).not.toHaveBeenCalled();
     });
   });
 });

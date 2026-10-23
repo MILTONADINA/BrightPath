@@ -12,7 +12,13 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { FinancePlatformInvoicesService } from './finance-platform-invoices.service';
 import { PlatformInvoicesQueryDto } from './dto/platform-invoices-query.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -23,6 +29,7 @@ import { FinancePlatformInvoiceActionsService } from './finance-platform-invoice
 import { PlatformSubscriptionInvoiceUpdateDto } from './dto/platform-subscription-invoice-update.dto';
 import { requireSubscriptionInvoiceResendKey } from './subscription-invoice-resend.helper';
 import { FinancePlatformInvoiceListResponse } from './finance-platform-invoices.swagger';
+import { requireActorId } from '../common/require-actor-id';
 
 /**
  * The PLATFORM billing console's invoice read. Separate controller (and
@@ -32,6 +39,8 @@ import { FinancePlatformInvoiceListResponse } from './finance-platform-invoices.
  */
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('finance/platform')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinancePlatformInvoicesController {
@@ -41,7 +50,7 @@ export class FinancePlatformInvoicesController {
   ) {}
 
   private sub(req: Request): string {
-    return req.user?.sub ?? '';
+    return requireActorId(req.user?.sub);
   }
 
   @Get('subscription-invoices')

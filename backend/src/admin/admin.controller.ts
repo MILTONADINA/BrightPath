@@ -13,12 +13,15 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { CurrentUser } from '../auth/current-user.decorator';
+import { requireTenantId } from '../common/require-tenant-id';
 
 /**
  * Admin Controller
@@ -26,6 +29,8 @@ import { CurrentUser } from '../auth/current-user.decorator';
  */
 @ApiTags('Admin')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('admin')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AdminController {
@@ -50,12 +55,9 @@ export class AdminController {
     try {
       // req.user is populated by SupabaseStrategy.validate, which returns the
       // tenant under the snake_case `tenant_id` key (NOT camelCase). When the
-      // token carries no tenant, scope to nothing rather than querying '' so a
+      // token carries no tenant, refuse (403) rather than querying '' so a
       // misconfigured token can't silently read cross-tenant or empty data.
-      const tenantId = user.tenant_id ?? '';
-      if (!tenantId) {
-        return [];
-      }
+      const tenantId = requireTenantId(user.tenant_id);
       // Clamp the client-supplied limit to a safe range (1-100) to prevent
       // unbounded result sets. Falls back to 10 when absent or unparseable.
       const parsed = limit ? parseInt(limit, 10) : 10;
@@ -110,10 +112,7 @@ export class AdminController {
     // req.user carries the tenant as snake_case `tenant_id` (see
     // SupabaseStrategy.validate). Refuse an empty tenant so a misconfigured
     // token can't issue a destructive delete scoped to `tenant_id: ''`.
-    const tenantId = user.tenant_id ?? '';
-    if (!tenantId) {
-      throw new ForbiddenException('No tenant context for test data cleanup');
-    }
+    const tenantId = requireTenantId(user.tenant_id);
     try {
       // Delete test data in reverse dependency order.
       // Intentional HARD delete (not BDB-3 soft delete): this is the

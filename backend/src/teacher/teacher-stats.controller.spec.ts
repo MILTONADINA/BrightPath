@@ -131,7 +131,7 @@ describe('TeacherStatsController', () => {
     expect(mockResolver.assertCrossTeacherScope).not.toHaveBeenCalled();
   });
 
-  it('falls back to JWT tenant_id then empty tenant when none on request', async () => {
+  it('refuses with 403 when the JWT carries no tenant_id', async () => {
     mockResolver.isSameStaff.mockResolvedValue(true);
     mockService.getAssignmentStats.mockResolvedValue({});
 
@@ -139,12 +139,11 @@ describe('TeacherStatsController', () => {
       user: { sub: 'user-1' },
       userRoles: [APP_ROLES.TEACHER],
     } as AuthenticatedRequest;
-
-    await controller.getAssignmentStats('teacher-7', req);
-
-    expect(mockService.getAssignmentStats).toHaveBeenCalledWith(
-      'teacher-7',
-      '',
-    );
+    await expect(
+      Promise.resolve().then(() =>
+        controller.getAssignmentStats('teacher-7', req),
+      ),
+    ).rejects.toThrow(ForbiddenException);
+    expect(mockService.getAssignmentStats).not.toHaveBeenCalled();
   });
 });

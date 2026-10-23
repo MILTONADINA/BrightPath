@@ -1,3 +1,5 @@
+import { CommMessagesQueryDto } from './dto/comm-messages.dto';
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { CommunicationMessagesReadController } from './communication-messages-read.controller';
 import { CommunicationService } from './communication.service';
@@ -92,14 +94,12 @@ describe('CommunicationMessagesReadController', () => {
       );
     });
 
-    it('should fall back to empty strings when tenant_id/sub/userId absent', async () => {
+    it('should refuse with 403 and never call the service when tenant_id/sub/userId absent', async () => {
       const req = { user: {} } as unknown as AuthenticatedRequest;
-      await controller.getMessages(req, {} as any);
-      expect(mockCommunicationService.getMessages).toHaveBeenCalledWith(
-        '',
-        '',
-        expect.anything(),
-      );
+      await expect(
+        (async () => controller.getMessages(req, new CommMessagesQueryDto()))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockCommunicationService.getMessages).not.toHaveBeenCalled();
     });
   });
 
@@ -139,14 +139,12 @@ describe('CommunicationMessagesReadController', () => {
       );
     });
 
-    it('should fall back to empty strings when tenant_id/sub/userId absent', async () => {
+    it('should refuse with 403 and never call the service when tenant_id/sub/userId absent', async () => {
       const req = { user: {} } as unknown as AuthenticatedRequest;
-      await controller.getMessage(req, 'm3');
-      expect(mockCommunicationService.getMessage).toHaveBeenCalledWith(
-        'm3',
-        '',
-        '',
-      );
+      await expect(
+        (async () => controller.getMessage(req, 'm3'))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockCommunicationService.getMessage).not.toHaveBeenCalled();
     });
   });
 });

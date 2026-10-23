@@ -2,6 +2,8 @@ import { ForbiddenException } from '@nestjs/common';
 import { Request } from 'express';
 import { AuditService } from '../audit/audit.service';
 import { UserRole } from '../auth/roles.decorator';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 /** Roles allowed to administer communication config (settings/permissions/approvals). */
 export const COMM_ADMIN_ROLES = [
@@ -43,8 +45,8 @@ export function auditComm(
   id?: string,
 ): void {
   audit.log({
-    tenantId: req.user?.tenant_id ?? '',
-    userId: req.user?.sub ?? '',
+    tenantId: requireTenantId(req.user?.tenant_id),
+    userId: requireActorId(req.user?.sub),
     action,
     resourceType,
     resourceId: id,

@@ -1,3 +1,8 @@
+import { CheckConflictDto } from './dto/timetable.dto';
+import { CheckSlotConflictsDto } from './dto/timetable.dto';
+import { AvailableSlotsQueryDto } from './dto/timetable.dto';
+import { AssignTeacherDto } from './dto/timetable.dto';
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { TimetableEntriesController } from './timetable-entries.controller';
 import { TimetableService } from './timetable.service';
@@ -166,103 +171,146 @@ describe('TimetableEntriesController', () => {
   // Branch coverage — null/undefined tenant_id
   // =========================================================================
   describe('branch: getTeacherSchedule with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('should refuse the request and not call the service', async () => {
       getSvc().getTeacherSchedule = jest.fn().mockResolvedValue({});
-      await controller.getTeacherSchedule('t1', noTenantReq());
-      expect(getSvc().getTeacherSchedule).toHaveBeenCalledWith('t1', '', 'u1');
+      await expect(
+        Promise.resolve().then(() =>
+          controller.getTeacherSchedule('t1', noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().getTeacherSchedule).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: getClassSchedule with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('should refuse the request and not call the service', async () => {
       getSvc().getClassSchedule = jest.fn().mockResolvedValue({});
-      await controller.getClassSchedule('cs1', noTenantReq());
-      expect(getSvc().getClassSchedule).toHaveBeenCalledWith('cs1', '', 'u1');
+      await expect(
+        Promise.resolve().then(() =>
+          controller.getClassSchedule('cs1', noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().getClassSchedule).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: checkConflict with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('should refuse the request and not call the service', async () => {
       getSvc().checkConflicts = jest
         .fn()
         .mockResolvedValue({ hasConflict: false });
-      await controller.checkConflict({} as any, noTenantReq());
-      expect(getSvc().checkConflicts).toHaveBeenCalledWith('', {}, 'u1');
+      await expect(
+        Promise.resolve().then(() =>
+          controller.checkConflict(new CheckConflictDto(), noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().checkConflicts).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: checkSlotConflicts with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('should refuse the request and not call the service', async () => {
       getSvc().checkConflicts = jest
         .fn()
         .mockResolvedValue({ hasConflict: false });
-      await controller.checkSlotConflicts(
-        {
-          class_section_id: 'cs1',
-          teacher_id: 't1',
-          day_of_week: 1,
-          start_time: '08:00',
-          end_time: '09:00',
-        } as any,
-        noTenantReq(),
-      );
-      expect(getSvc().checkConflicts).toHaveBeenCalledWith(
-        '',
-        expect.any(Object),
-        'u1',
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.checkSlotConflicts(
+            Object.assign(new CheckSlotConflictsDto(), {
+              class_section_id: 'cs1',
+              teacher_id: 't1',
+              day_of_week: 1,
+              start_time: '08:00',
+              end_time: '09:00',
+            }),
+            noTenantReq(),
+          ),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().checkConflicts).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: getAvailableSlots with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('should refuse the request and not call the service', async () => {
       getSvc().getAvailableSlots = jest.fn().mockResolvedValue([]);
-      await controller.getAvailableSlots({} as any, noTenantReq());
-      expect(getSvc().getAvailableSlots).toHaveBeenCalledWith('', {}, 'u1');
+      await expect(
+        Promise.resolve().then(() =>
+          controller.getAvailableSlots(
+            new AvailableSlotsQueryDto(),
+            noTenantReq(),
+          ),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().getAvailableSlots).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: assignTeacher with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('should refuse the request and not call the service', async () => {
       getSvc().assignTeacher = jest.fn().mockResolvedValue({});
-      await controller.assignTeacher({} as any, noTenantReq());
-      expect(getSvc().assignTeacher).toHaveBeenCalledWith('', {}, 'u1');
+      await expect(
+        Promise.resolve().then(() =>
+          controller.assignTeacher(new AssignTeacherDto(), noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().assignTeacher).not.toHaveBeenCalled();
     });
   });
 
   // =========================================================================
   // Branch coverage — req.user undefined
   // =========================================================================
-  it('getTeacherSchedule with undefined req.user', () => {
+  it('getTeacherSchedule with undefined req.user', async () => {
     getSvc().getTeacherSchedule = jest.fn().mockResolvedValue({});
-    controller.getTeacherSchedule('t1', reqNoUser());
-    expect(getSvc().getTeacherSchedule).toHaveBeenCalledWith('t1', '', '');
+    await expect(
+      Promise.resolve().then(() =>
+        controller.getTeacherSchedule('t1', reqNoUser()),
+      ),
+    ).rejects.toThrow(ForbiddenException);
+    expect(getSvc().getTeacherSchedule).not.toHaveBeenCalled();
   });
 
-  it('getClassSchedule with undefined req.user', () => {
+  it('getClassSchedule with undefined req.user', async () => {
     getSvc().getClassSchedule = jest.fn().mockResolvedValue({});
-    controller.getClassSchedule('cs1', reqNoUser());
-    expect(getSvc().getClassSchedule).toHaveBeenCalledWith('cs1', '', '');
+    await expect(
+      Promise.resolve().then(() =>
+        controller.getClassSchedule('cs1', reqNoUser()),
+      ),
+    ).rejects.toThrow(ForbiddenException);
+    expect(getSvc().getClassSchedule).not.toHaveBeenCalled();
   });
 
-  it('checkConflict with undefined req.user', () => {
+  it('checkConflict with undefined req.user', async () => {
     getSvc().checkConflicts = jest
       .fn()
       .mockResolvedValue({ hasConflict: false });
-    controller.checkConflict({} as any, reqNoUser());
-    expect(getSvc().checkConflicts).toHaveBeenCalledWith('', {}, '');
+    await expect(
+      Promise.resolve().then(() =>
+        controller.checkConflict(new CheckConflictDto(), reqNoUser()),
+      ),
+    ).rejects.toThrow(ForbiddenException);
+    expect(getSvc().checkConflicts).not.toHaveBeenCalled();
   });
 
-  it('getAvailableSlots with undefined req.user', () => {
+  it('getAvailableSlots with undefined req.user', async () => {
     getSvc().getAvailableSlots = jest.fn().mockResolvedValue([]);
-    controller.getAvailableSlots({} as any, reqNoUser());
-    expect(getSvc().getAvailableSlots).toHaveBeenCalledWith('', {}, '');
+    await expect(
+      Promise.resolve().then(() =>
+        controller.getAvailableSlots(new AvailableSlotsQueryDto(), reqNoUser()),
+      ),
+    ).rejects.toThrow(ForbiddenException);
+    expect(getSvc().getAvailableSlots).not.toHaveBeenCalled();
   });
 
-  it('assignTeacher with undefined req.user', () => {
+  it('assignTeacher with undefined req.user', async () => {
     getSvc().assignTeacher = jest.fn().mockResolvedValue({});
-    controller.assignTeacher({} as any, reqNoUser());
-    expect(getSvc().assignTeacher).toHaveBeenCalledWith('', {}, '');
+    await expect(
+      Promise.resolve().then(() =>
+        controller.assignTeacher(new AssignTeacherDto(), reqNoUser()),
+      ),
+    ).rejects.toThrow(ForbiddenException);
+    expect(getSvc().assignTeacher).not.toHaveBeenCalled();
   });
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========

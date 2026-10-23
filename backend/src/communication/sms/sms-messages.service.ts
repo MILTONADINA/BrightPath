@@ -23,7 +23,7 @@ export interface SmsMessageView {
   status: SmsStatus;
   sent_at?: string;
   template_id?: string;
-  sent_by: string;
+  sent_by?: string;
   created_at: string;
   updated_at: string;
 }
@@ -134,7 +134,7 @@ export class SmsMessagesService {
       status: SmsMessagesService.status(r),
       sent_at: r.sent_at?.toISOString(),
       template_id: r.template_id ?? undefined,
-      sent_by: r.initiated_by ?? '',
+      sent_by: r.initiated_by ?? undefined,
       created_at: (r.created_at ?? new Date(0)).toISOString(),
       updated_at: (r.updated_at ?? new Date(0)).toISOString(),
     }));

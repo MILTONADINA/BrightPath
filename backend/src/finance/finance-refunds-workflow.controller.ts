@@ -7,7 +7,6 @@ import {
   UseGuards,
   Request,
   ParseUUIDPipe,
-  BadRequestException,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import {
@@ -15,6 +14,8 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { RefundsService } from './refunds.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -22,9 +23,12 @@ import { RolesGuard } from '../auth/roles.guard';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ApproveRefundDto } from './dto/approve-refund.dto';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('finance')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinanceRefundsWorkflowController {
@@ -42,8 +46,7 @@ export class FinanceRefundsWorkflowController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() _dto: ApproveRefundDto,
   ) {
-    const tenantId = req.user.tenant_id ?? '';
-    if (!tenantId) throw new BadRequestException('Tenant not found');
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.refundsService.approve(
       id,
       tenantId,
@@ -63,8 +66,7 @@ export class FinanceRefundsWorkflowController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: ApproveRefundDto,
   ) {
-    const tenantId = req.user.tenant_id ?? '';
-    if (!tenantId) throw new BadRequestException('Tenant not found');
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.refundsService.reject(
       id,
       tenantId,
@@ -85,8 +87,7 @@ export class FinanceRefundsWorkflowController {
     @Request() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    const tenantId = req.user.tenant_id ?? '';
-    if (!tenantId) throw new BadRequestException('Tenant not found');
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.refundsService.process(
       id,
       tenantId,
@@ -104,8 +105,7 @@ export class FinanceRefundsWorkflowController {
     @Request() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    const tenantId = req.user.tenant_id ?? '';
-    if (!tenantId) throw new BadRequestException('Tenant not found');
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.refundsService.softDelete(
       id,
       tenantId,

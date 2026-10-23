@@ -14,6 +14,8 @@ import {
   ApiOperation,
   ApiBearerAuth,
   ApiQuery,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { FinanceSubscriptionsService } from './finance-subscriptions.service';
@@ -24,7 +26,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { PlatformInvoicesQueryDto } from './dto/platform-invoices-query.dto';
-
+import { requireActorId } from '../common/require-actor-id';
 const BILLING_ROLES = [
   UserRole.ADMIN,
   UserRole.OWNER,
@@ -35,6 +37,8 @@ const BILLING_ROLES = [
 /** Tenant subscription reads plus guarded global catalog aliases. */
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('finance')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinanceSubscriptionsController {
@@ -43,9 +47,8 @@ export class FinanceSubscriptionsController {
     private readonly catalog: FinanceSubscriptionCatalogService,
     private readonly pdf: FinancePdfService,
   ) {}
-
   private sub(req: Request): string {
-    return req.user?.sub ?? '';
+    return requireActorId(req.user?.sub);
   }
   @Get('subscription-invoices')
   @Roles(...BILLING_ROLES)

@@ -9,7 +9,6 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
-  BadRequestException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -17,6 +16,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { DisciplinaryService } from './disciplinary.service';
@@ -30,9 +31,12 @@ import {
   UpdateHearingDto,
   RecordHearingOutcomeDto,
 } from './dto/disciplinary.dto';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Disciplinary')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('disciplinary')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class DisciplinaryHearingsController {
@@ -44,8 +48,7 @@ export class DisciplinaryHearingsController {
   @ApiOperation({ summary: 'Schedule a disciplinary hearing' })
   @ApiResponse({ status: 201, description: 'Hearing scheduled' })
   scheduleHearing(@Body() data: CreateHearingDto, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.disciplinaryService.scheduleHearing({
       ...data,
       tenant_id: tenantId,
@@ -60,7 +63,7 @@ export class DisciplinaryHearingsController {
     @Req() req: Request,
     @Query() query: DisciplinaryHearingsQueryDto = {},
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.disciplinaryService.findHearings(tenantId, {
       incidentId: query.incidentId,
       studentId: query.studentId,
@@ -81,7 +84,7 @@ export class DisciplinaryHearingsController {
     @Body() data: UpdateHearingDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.disciplinaryService.updateHearing(id, tenantId, data);
   }
 
@@ -95,7 +98,7 @@ export class DisciplinaryHearingsController {
     @Body() data: RecordHearingOutcomeDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.disciplinaryService.recordHearingOutcome(id, tenantId, data);
   }
 }

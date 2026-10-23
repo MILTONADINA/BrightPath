@@ -1,3 +1,5 @@
+import { requestFixture } from '../../test/request-fixture';
+import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { FinancePaymentsExtraController } from './finance-payments-extra.controller';
 import { FinancePaymentsExtraService } from './finance-payments-extra.service';
@@ -144,14 +146,14 @@ describe('FinancePaymentsExtraController', () => {
     expect(payments.update.mock.calls[0][2]).not.toHaveProperty('payment_date');
   });
 
-  it('falls back to empty sub when JWT has none', async () => {
-    await controller.unreconciledPayments({
-      user: {},
-    } as unknown as RoleScopedRequest);
-    expect(payments.findUnmatched).toHaveBeenCalledWith(
-      '',
-      { limit: 100, after: undefined },
-      undefined,
-    );
+  it('refuses with 401 when the JWT has no sub', async () => {
+    await expect(async () =>
+      controller.unreconciledPayments(
+        requestFixture({
+          user: {},
+        }),
+      ),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(payments.findUnmatched).not.toHaveBeenCalled();
   });
 });

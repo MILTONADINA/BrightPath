@@ -8,7 +8,13 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { Request } from 'express';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { SecurityService } from './security.service';
 import { Security2faService } from './security-2fa.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -17,8 +23,10 @@ import { SkipRoles } from '../auth/skip-roles.decorator';
 import { Verify2faDto } from './dto/security-extras.dto';
 import { AllowWithoutMfa } from '../auth/allow-without-mfa.decorator';
 import * as Mfa from '../auth/mfa-proof.decorator';
+import { requireActorId } from '../common/require-actor-id';
 
-const sub = (req: Request) => (req.user as { sub?: string })?.sub ?? '';
+const sub = (req: Request) =>
+  requireActorId((req.user as { sub?: string })?.sub);
 
 /**
  * Self-service two-factor convenience routes. The portal's account-security
@@ -29,6 +37,8 @@ const sub = (req: Request) => (req.user as { sub?: string })?.sub ?? '';
  */
 @ApiTags('Security')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('security')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class Security2faController {

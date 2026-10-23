@@ -3,7 +3,12 @@ import { UserRole } from '../auth/roles.decorator';
 import { type AssessmentReadCaller } from '../assessments/assessment-read.helper';
 
 import { applyDecorators } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiForbiddenResponse,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
 import { ApiAssessmentUnavailable } from '../assessments/assessment-delete-responses.decorator';
 
 export { ApiAssessmentUpdate } from '../assessments/assessment-delete-responses.decorator';
@@ -14,6 +19,8 @@ export const ApiGradesAssessments = () =>
     ApiTags('Grade Assessments'),
     ApiBearerAuth('supabase-jwt'),
     ApiAssessmentUnavailable(),
+    ApiUnauthorizedResponse({ description: 'Unauthorized' }),
+    ApiForbiddenResponse({ description: 'Forbidden' }),
   );
 
 export const GRADES_ASSESSMENT_READ_ROLES = [

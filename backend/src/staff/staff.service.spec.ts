@@ -685,6 +685,13 @@ describe('StaffService', () => {
       expect(result.contract).toBe(5);
     });
 
+    it('refuses an organization scope with no actor instead of coercing to an empty id', async () => {
+      await expect(
+        service.getStats('tenant-1', 'org-1', undefined),
+      ).rejects.toThrow('Authenticated actor required');
+      expect(mockPrismaService.organizations.findFirst).not.toHaveBeenCalled();
+    });
+
     it('authorizes an organization against the actor before scoped counts', async () => {
       mockPrismaService.organizations.findFirst.mockResolvedValue({
         id: 'org-1',

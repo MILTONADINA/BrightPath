@@ -15,6 +15,8 @@ import {
   ApiOperation,
   ApiBearerAuth,
   ApiParam,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
 import { FinanceGatewaysService } from './finance-gateways.service';
@@ -30,12 +32,14 @@ import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { RequireMobileMoney } from './mobile-money-entitlement.guard';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
-
+import { requireActorId } from '../common/require-actor-id';
 const ADMIN_FIN = [UserRole.ADMIN, UserRole.FINANCE];
 const tenantArg = (req: RoleScopedRequest): string[] =>
   req.tenantId === undefined ? [] : [req.tenantId];
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('finance')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinanceGatewaySettingsController {
@@ -43,13 +47,12 @@ export class FinanceGatewaySettingsController {
     private readonly gateways: FinanceGatewaySettingsService,
     private readonly gatewayRows: FinanceGatewaysService,
   ) {}
-
   private sub(req: RoleScopedRequest): string {
     assertTenantWideOrganizationScope(
       req.organizationScope,
       'A tenant-wide finance role is required to administer payment gateways',
     );
-    return req.user?.sub ?? '';
+    return requireActorId(req.user?.sub);
   }
   @Get('settings/mpesa')
   @RequireMobileMoney()
@@ -79,14 +82,12 @@ export class FinanceGatewaySettingsController {
   testMpesa(@Req() req: RoleScopedRequest) {
     return this.gateways.test(this.sub(req), 'mpesa', ...tenantArg(req));
   }
-
   @Get('settings/stripe')
   @Roles(...ADMIN_FIN)
   @ApiOperation({ summary: 'Get Stripe gateway settings' })
   getStripe(@Req() req: RoleScopedRequest) {
     return this.gateways.get(this.sub(req), 'stripe', ...tenantArg(req));
   }
-
   @Post('settings/stripe')
   @Roles(...ADMIN_FIN)
   @ApiOperation({ summary: 'Upsert Stripe gateway settings' })
@@ -98,7 +99,6 @@ export class FinanceGatewaySettingsController {
       ...tenantArg(req),
     );
   }
-
   @Post('settings/stripe/test')
   // SG-29/BDB-13: read-style POST (connection probe, no resource created).
   @HttpCode(HttpStatus.OK)

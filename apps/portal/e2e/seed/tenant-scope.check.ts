@@ -77,3 +77,17 @@ describe('the mirror-row query never yields an empty line for a NULL tenant', ()
     assert.match(mirrorUserTenantSql(USER), new RegExp(`coalesce\\(tenant_id::text, '${NULL_TENANT}'\\)`));
   });
 });
+
+describe('the foreign-tenant guard can also pin the organization to the tenant', () => {
+  const ORG = '9b8a7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d';
+  it('raises when the organization is not one of the tenant, before anything is written', () => {
+    const sql = foreignTenantGuardSql(USER, TENANT, ORG);
+    assert.match(sql, new RegExp(`not exists \\(select 1 from organizations where id = '${ORG}' and tenant_id = '${TENANT}'\\)`));
+    assert.match(sql, /organization does not belong to this tenant/);
+  });
+  it('adds no organization clause for a tenant-wide row, and rejects a non-UUID organization', () => {
+    assert.doesNotMatch(foreignTenantGuardSql(USER, TENANT, null), /from organizations/);
+    assert.doesNotMatch(foreignTenantGuardSql(USER, TENANT), /from organizations/);
+    assert.throws(() => foreignTenantGuardSql(USER, TENANT, "x'; --"), /not a UUID/);
+  });
+});

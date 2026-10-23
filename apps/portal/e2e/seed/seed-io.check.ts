@@ -152,6 +152,11 @@ describe('ids read back from the database are UUIDs before they reach a URL or a
     assert.throws(() => firstId('stored year id', [['']]), /stored year id is not a UUID/);
     assert.throws(() => firstId('x', [["1'; drop table profiles; --"]]), /not a UUID/);
   });
+  it('ensureAuthUser refuses a CREATED id that is not a UUID, before it is returned', async () => {
+    await withFetch([{ status: 200, body: { id: "1'; drop table profiles; --" } }], async () => {
+      await assert.rejects(ensureAuthUser(ENV, 'a@e2e.brightpath.test', 'pw', () => undefined), /created auth user id is not a UUID/);
+    });
+  });
   it('ensureAuthUser refuses a looked-up id that is not a UUID before it builds the PUT url', async () => {
     await withFetch([{ status: 422, body: {} }], async (calls) => {
       await assert.rejects(ensureAuthUser(ENV, 'a@e2e.brightpath.test', 'pw', () => '../../admin/users'), /stored auth user id is not a UUID/);

@@ -109,7 +109,7 @@ export async function ensureMember(
   const userId = requireUuid(`auth user id of ${a.role}`, await ensureAuthUser(env, a.email, a.password));
   sql(env, `
     begin;
-    ${foreignTenantGuardSql(userId, tenantId)}
+    ${foreignTenantGuardSql(userId, tenantId, orgId)}
     insert into profiles (id, tenant_id, school_id, organization_id, full_name, email, status, onboarding_complete, must_change_password)
     values (${q(userId)}, ${q(tenantId)}, ${org}, ${org}, ${q(fullName)}, ${q(a.email)}, 'active', true, false)
     on conflict (id) do update set tenant_id = excluded.tenant_id, school_id = excluded.school_id,

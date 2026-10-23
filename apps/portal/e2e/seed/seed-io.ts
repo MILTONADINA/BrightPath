@@ -108,7 +108,8 @@ export async function ensureAuthUser(
     method: 'POST',
     body: JSON.stringify({ email, password, email_confirm: true }),
   });
-  if (created.status === 200 && typeof created.body.id === 'string') return created.body.id;
+  // GoTrue's answer reaches SQL literals and URL paths later: it is validated like a stored id.
+  if (created.status === 200 && typeof created.body.id === 'string') return requireUuid('created auth user id', created.body.id);
   const found = lookupId(email);
   if (!found) throw new Error(`Could not create auth user (HTTP ${created.status}).`);
   // The id goes into a URL path below: a lookup result that is not a UUID must not reach it.

@@ -18,14 +18,31 @@ test.describe('write paths succeed with a valid body and clean up', () => {
   let api: APIRequestContext;
   let admin: string;
   let finance: string;
+  let teacher: string;
+  let principal: string;
 
   test.beforeAll(async () => {
     api = await pwRequest.newContext();
     admin = await tokenFor(api, acct('A', 'admin'));
     finance = await tokenFor(api, acct('A', 'finance'));
+    teacher = await tokenFor(api, acct('A', 'teacher'));
+    principal = await tokenFor(api, acct('A', 'principal'));
   });
   test.afterAll(async () => {
     await api?.dispose();
+  });
+
+  const classBody = (name: string) => ({
+    name, organization_id: s1().orgId, academic_year_id: tenant().academicYearId, grade_level_id: s1().gradeLevelId, capacity: 40,
+  });
+  const guardianBody = () => ({
+    first_name: 'Write', last_name: 'Guardian', phone_primary: `+2547${Math.floor(Math.random() * 1e8).toString().padStart(8, '0')}`,
+    email: `e2e.guardian.${unique()}@e2e.brightpath.test`,
+  });
+  const invoiceBody = (number: string) => ({
+    invoice_number: number, student_id: s1().studentId, academic_year_id: tenant().academicYearId,
+    issue_date: '2026-01-05', due_date: '2026-03-31',
+    subtotal: '100.00', total_amount: '100.00', items: [{ description: 'E2E write test', amount: '100.00' }],
   });
 
   const studentBody = (admissionNumber: string) => ({
@@ -51,9 +68,7 @@ test.describe('write paths succeed with a valid body and clean up', () => {
   test('[allowed] admin POST /classes creates a class that can be read, and DELETE /classes/:id removes it', async () => {
     await withCleanup(async (defer) => {
       const name = `W${unique()}`;
-      const id = createdId(await call(api, admin, 'POST', '/classes', {
-        name, organization_id: s1().orgId, academic_year_id: tenant().academicYearId, grade_level_id: s1().gradeLevelId, capacity: 40,
-      }), 'create class');
+      const id = createdId(await call(api, admin, 'POST', '/classes', classBody(name)), 'create class');
       defer('delete class', () => removeOk(admin, `/classes/${id}`, 'delete class'));
       const read = await call(api, admin, 'GET', `/classes/${id}`);
       expect(read.status, read.text.slice(0, 200)).toBe(200);
@@ -88,10 +103,7 @@ test.describe('write paths succeed with a valid body and clean up', () => {
     await withCleanup(async (defer) => {
       const studentId = createdId(await call(api, admin, 'POST', '/students', studentBody(`E2E-W-${unique()}`)), 'create student');
       defer('delete student', () => removeOk(admin, `/students/${studentId}`, 'delete student'));
-      const guardianId = createdId(await call(api, admin, 'POST', '/guardians', {
-        first_name: 'Write', last_name: 'Guardian', phone_primary: `+2547${Math.floor(Math.random() * 1e8).toString().padStart(8, '0')}`,
-        email: `e2e.guardian.${unique()}@e2e.brightpath.test`,
-      }), 'create guardian');
+      const guardianId = createdId(await call(api, admin, 'POST', '/guardians', guardianBody()), 'create guardian');
       defer('delete guardian', () => removeOk(admin, `/guardians/${guardianId}`, 'delete guardian'));
       const link = await call(api, admin, 'POST', '/guardians/link', { student_id: studentId, guardian_id: guardianId, relationship: 'mother' });
       expect2xx(link, 'link guardian');
@@ -102,16 +114,60 @@ test.describe('write paths succeed with a valid body and clean up', () => {
   test('[allowed] finance POST /finance/invoices creates an invoice that can be read, and cancelling it cleans up', async () => {
     await withCleanup(async (defer) => {
       const number = `E2E-INV-W-${unique()}`;
-      const id = createdId(await call(api, finance, 'POST', '/finance/invoices', {
-        invoice_number: number, student_id: s1().studentId, academic_year_id: tenant().academicYearId,
-        issue_date: '2026-01-05', due_date: '2026-03-31',
-        subtotal: '100.00', total_amount: '100.00', items: [{ description: 'E2E write test', amount: '100.00' }],
-      }), 'create invoice');
+      const id = createdId(await call(api, finance, 'POST', '/finance/invoices', invoiceBody(number)), 'create invoice');
       defer('cancel invoice', async () => {
         const cancelled = await call(api, finance, 'POST', `/finance/invoices/${id}/cancel`);
         expect2xx(cancelled, 'cancel invoice');
       });
       const read = await call(api, finance, 'GET', `/finance/invoices/${id}`);
+      expect(read.status, read.text.slice(0, 200)).toBe(200);
+      expect(read.text).toContain(number);
+    });
+  });
+
+  // The remaining permitted callers of matrix.ts (which proves only their role gate with an empty body).
+  test('[allowed] teacher POST /students creates a student that admin can read, and admin deletes it', async () => {
+    await withCleanup(async (defer) => {
+      const admission = `E2E-W-${unique()}`;
+      const id = createdId(await call(api, teacher, 'POST', '/students', studentBody(admission)), 'teacher create student');
+      defer('delete student', () => removeOk(admin, `/students/${id}`, 'delete student'));
+      const read = await call(api, admin, 'GET', `/students/${id}`);
+      expect(read.status, read.text.slice(0, 200)).toBe(200);
+      expect(read.text).toContain(admission);
+    });
+  });
+
+  test('[allowed] principal POST /classes creates a class that can be read, and DELETE /classes/:id removes it', async () => {
+    await withCleanup(async (defer) => {
+      const name = `P${unique()}`;
+      const id = createdId(await call(api, principal, 'POST', '/classes', classBody(name)), 'principal create class');
+      defer('delete class', () => removeOk(principal, `/classes/${id}`, 'delete class'));
+      const read = await call(api, principal, 'GET', `/classes/${id}`);
+      expect(read.status, read.text.slice(0, 200)).toBe(200);
+      expect(read.text).toContain(name);
+    });
+  });
+
+  test('[allowed] principal POST /guardians/link links a guardian to a student, and unlinking removes both', async () => {
+    await withCleanup(async (defer) => {
+      const studentId = createdId(await call(api, admin, 'POST', '/students', studentBody(`E2E-W-${unique()}`)), 'create student');
+      defer('delete student', () => removeOk(admin, `/students/${studentId}`, 'delete student'));
+      const guardianId = createdId(await call(api, admin, 'POST', '/guardians', guardianBody()), 'create guardian');
+      defer('delete guardian', () => removeOk(admin, `/guardians/${guardianId}`, 'delete guardian'));
+      const link = await call(api, principal, 'POST', '/guardians/link', { student_id: studentId, guardian_id: guardianId, relationship: 'father' });
+      expect2xx(link, 'principal link guardian');
+      defer('unlink guardian', () => removeOk(admin, `/guardians/link/${studentId}/${guardianId}`, 'unlink guardian'));
+    });
+  });
+
+  test('[allowed] admin POST /finance/invoices creates an invoice that can be read, and cancelling it cleans up', async () => {
+    await withCleanup(async (defer) => {
+      const number = `E2E-INV-WA-${unique()}`;
+      const id = createdId(await call(api, admin, 'POST', '/finance/invoices', invoiceBody(number)), 'admin create invoice');
+      defer('cancel invoice', async () => {
+        expect2xx(await call(api, finance, 'POST', `/finance/invoices/${id}/cancel`), 'cancel invoice');
+      });
+      const read = await call(api, admin, 'GET', `/finance/invoices/${id}`);
       expect(read.status, read.text.slice(0, 200)).toBe(200);
       expect(read.text).toContain(number);
     });

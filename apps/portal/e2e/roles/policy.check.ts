@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { BUGS, toleranceFor, unexplainedErrors } from './bugs.ts';
 import { TEST_ROLES } from '../seed/accounts.ts';
-import { ENDPOINTS, ISOLATION_TARGETS, LIST_LEAK_ENDPOINTS } from './matrix.ts';
+import { ENDPOINTS, ISOLATION_TARGETS, ISOLATION_WRITES, LIST_LEAK_ENDPOINTS } from './matrix.ts';
 import {
   ISOLATION_READ_ROLES,
   ISOLATION_WRITE_ROLES,
@@ -165,5 +165,15 @@ describe('the cross-tenant checks cover invoices, not only students, classes and
     const list = ENDPOINTS.find((e) => e.id === 'invoice-list');
     assert.deepEqual(list?.roles, ['admin', 'finance']);
     assert.equal(list?.path(), '/finance/invoices');
+  });
+});
+
+describe('cross-tenant writes cover invoices, and the real tenant write is undone', () => {
+  it('PATCHes a foreign invoice only as the roles that pass the invoice write gate', () => {
+    assert.deepEqual([...ISOLATION_WRITE_ROLES.invoice], ['admin', 'finance']);
+    assert.ok(ISOLATION_WRITES.some((t) => t.kind === 'invoice' && t.path('X') === '/finance/invoices/X'));
+  });
+  it('gives the session-settings write (a real tenant write for the owner) a restore step', () => {
+    assert.equal(typeof sessionSettings.restore, 'function');
   });
 });

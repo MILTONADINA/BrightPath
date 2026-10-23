@@ -15,6 +15,8 @@ export type Endpoint = {
   body?: unknown;
   /** The `@Roles(...)` allowlist of the handler; anything else is a role-gate 403. */
   roles: TestRole[];
+  /** Snapshot taken before the call; the returned function undoes a real write the call makes. */
+  restore?: () => () => void;
   /** On the allowlist but refused INSIDE the handler by a scope helper (403). */
   scopeRefused?: TestRole[];
   /** Status an authorised caller gets (200 reads, 400 empty-body writes, 404 for the random id). */
@@ -54,9 +56,10 @@ export const ISOLATION_READ_ROLES: Record<Kind, readonly TestRole[]> = {
   school: TEST_ROLES, // @SkipRoles on GET /organization/schools/:id/basic
   invoice: ['admin', 'finance'], // @Roles on GET /finance/invoices/:id (BURSAR is not a tested role)
 };
-export const ISOLATION_WRITE_ROLES: Record<Exclude<Kind, 'school' | 'invoice'>, readonly TestRole[]> = {
+export const ISOLATION_WRITE_ROLES: Record<Exclude<Kind, 'school'>, readonly TestRole[]> = {
   student: ['admin'], // @Roles on PATCH /students/:id
   class: ['admin', 'principal'], // CLASSES_WRITE_ROLES
+  invoice: ['admin', 'finance'], // @Roles on PATCH /finance/invoices/:id (BURSAR is not a tested role)
 };
 
 export type IsolationExpectation = 'allow' | 'refuse';

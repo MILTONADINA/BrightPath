@@ -8,9 +8,11 @@ import {
   ISOLATION_READ_ROLES, ISOLATION_WRITE_ROLES, endpointExpectation, isRefusalStatus, isolationExpectation, permittedMeaning,
 } from './policy';
 import {
-  acct, assertRouteRenders, call, loginViaPortal, logoutAndAssertCleared, observeRoute, tokenFor, trackConsoleErrors,
-  type RouteSpec,
+  acct, assertRouteRenders, call, getData, getLocal, loginViaPortal, logoutAndAssertCleared, observeRoute, tokenFor,
+  trackConsoleErrors, type RouteSpec,
 } from './support';
+import { sql } from '../seed/seed-io';
+import { overdueFromRow, ownOverdueSql, parseOverdue } from './overdue';
 
 export type RoleConfig = {
   role: TestRole;
@@ -99,7 +101,13 @@ export function defineRoleSuite(cfg: RoleConfig): void {
         ? `[allowed] API ${ep.method} ${ep.id} ${permittedMeaning(ep)}`
         : `[refused] API ${ep.method} ${ep.id} is refused by the backend (403, ${want.reason})`;
       test(title, async () => {
-        const res = await call(api, tokens.A, ep.method, ep.path(), ep.body);
+        const undo = ep.restore?.();
+        let res: Awaited<ReturnType<typeof call>>;
+        try {
+          res = await call(api, tokens.A, ep.method, ep.path(), ep.body);
+        } finally {
+          undo?.(); // a real write of the matrix is put back, whatever the answer was
+        }
         pinBug(`${role}:api:${ep.id}`, res);
         expect(res.status, res.text.slice(0, 200)).toBe(want.status);
       });
@@ -192,6 +200,22 @@ export function defineRoleSuite(cfg: RoleConfig): void {
           for (const marker of leakMarkers(callerTenant)) expect(res.text).not.toContain(marker);
         });
       }
+    }
+
+    for (const callerTenant of TENANTS) {
+      const overdue = ENDPOINTS.find((e) => e.id === 'overdue-fees');
+      if (!overdue?.roles.includes(role)) continue;
+      test(`[isolation] ${callerTenant === 'A' ? '' : 'tenant B caller: '}GET /finance/overdue-fees aggregates only the caller's own school`, async () => {
+        const res = await call(api, tokens[callerTenant], 'GET', overdue.path());
+        expect(res.status, res.text.slice(0, 200)).toBe(200);
+        const got = parseOverdue(res.text);
+        expect(got, `unexpected overdue-fees body ${res.text.slice(0, 200)}`).toBeDefined();
+        const tenant = getData().tenants[callerTenant];
+        const want = overdueFromRow(sql(getLocal(), ownOverdueSql(tenant.id, tenant.schools.s1.orgId))[0]);
+        // The seed gives every school one past-due pending invoice, so an empty own school proves nothing.
+        expect(want.count, 'the caller\'s own school must have an overdue invoice').toBeGreaterThan(0);
+        expect(got, 'a tenant-wide or cross-tenant aggregate would be larger').toEqual(want);
+      });
     }
 
     test('[session] logout clears the session and Back shows no protected data', async () => {

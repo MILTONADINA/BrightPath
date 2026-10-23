@@ -1,8 +1,10 @@
 import type { SchoolRefs, TenantKey, TestRole } from '../seed/accounts';
 import { teacherName } from '../seed/names';
 import { foreignScopes, relativeLabel, SCOPE_LABEL, type Endpoint, type Kind } from './policy';
-import { getData } from './support';
+import { getData, getLocal } from './support';
 import type { Account } from '../seed/accounts';
+import { sql } from '../seed/seed-io';
+import { readSessionSettingsSql, restoreSessionSettingsSql } from './restore';
 
 /**
  * Backend endpoint matrix. `roles` is derived from the `@Roles(...)` decorator
@@ -38,11 +40,17 @@ export const ENDPOINTS: Endpoint[] = [
   // @Roles admits ADMIN, PRINCIPAL and OWNER, but the handler then calls
   // assertTenantWideOrganizationScope, which refuses the school-scoped admin and
   // principal. A valid body is sent so they are refused by that helper rather
-  // than by validation. The owner call is a REAL tenant-wide write: it sets the
-  // E2E tenant A session timeout to 480 minutes (local seed tenant only).
+  // than by validation. The owner call is a REAL tenant-wide write (local seed
+  // tenant A only); `restore` puts the settings row back as it was.
   {
     id: 'session-settings', method: 'PATCH', path: () => '/auth/session-settings',
     body: { session_timeout_minutes: 480 },
+    restore: () => {
+      const local = getLocal();
+      const tenantId = getData().tenants.A.id;
+      const before = sql(local, readSessionSettingsSql(tenantId))[0]?.[0];
+      return () => { sql(local, restoreSessionSettingsSql(tenantId, before)); };
+    },
     roles: ['admin', 'principal', 'owner'], scopeRefused: ['admin', 'principal'], okStatus: 200,
   },
   { id: 'guardian-link', method: 'POST', path: () => '/guardians/link', body: {}, roles: ['admin', 'principal'], okStatus: 400 },
@@ -78,7 +86,7 @@ export type OwnMarkers = { all: string[]; any: string[] };
  * records of the caller's school, so a list that returns one record, or drops
  * a same-school sibling, fails. A teacher teaches only the primary class, so its
  * class list is expected to carry that one. Staff lists carry the school-1
- * teacher the seed provisioned through POST /staff.
+ * teacher the seed provisioned through POST /staff: BOTH its email and its name.
  */
 export function ownMarkers(callerTenant: TenantKey, listPath: (typeof LIST_LEAK_ENDPOINTS)[number], role: TestRole): OwnMarkers {
   const own = refsOf(callerTenant, 's1');
@@ -87,13 +95,14 @@ export function ownMarkers(callerTenant: TenantKey, listPath: (typeof LIST_LEAK_
   if (listPath === '/finance/invoices') return { all: [own.invoiceNumber], any: [] };
   const teacher: Account | undefined = getData().accounts.find((a) => a.tenant === callerTenant && a.role === 'teacher');
   if (!teacher) throw new Error(`No seeded teacher for tenant ${callerTenant}.`);
-  return { all: [], any: [teacher.userId, teacher.email, teacherName(callerTenant)] };
+  return { all: [teacher.email, teacherName(callerTenant)], any: [] };
 }
 
 /** Cross-scope writes: `{}` is a no-op update, so a refused call changes nothing. */
-export const ISOLATION_WRITES: { kind: 'student' | 'class'; path: (id: string) => string }[] = [
+export const ISOLATION_WRITES: { kind: Exclude<Kind, 'school'>; path: (id: string) => string }[] = [
   { kind: 'student', path: (id) => `/students/${id}` },
   { kind: 'class', path: (id) => `/classes/${id}` },
+  { kind: 'invoice', path: (id) => `/finance/invoices/${id}` },
 ];
 
 /** List endpoints must not carry foreign rows. */

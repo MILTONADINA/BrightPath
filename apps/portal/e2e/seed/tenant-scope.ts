@@ -23,10 +23,15 @@ export function assertE2eEmail(email: string): string {
  * staff, student, guardian or public.users row of another tenant. The Auth user
  * is global, so this runs before the seed deletes one.
  */
-export function foreignTenantGuardSql(userId: string, tenantId: string): string {
+export function foreignTenantGuardSql(userId: string, tenantId: string, orgId: string | null = null): string {
   const user = q(requireUuid('user id', userId));
   const tenant = q(requireUuid('tenant id', tenantId));
-  return `do $guard$ begin
+  // An organization written into profiles.school_id / user_roles.organization_id must belong to the tenant.
+  const org = orgId === null ? '' : `
+      if not exists (select 1 from organizations where id = ${q(requireUuid('organization id', orgId))} and tenant_id = ${tenant}) then
+        raise exception 'organization does not belong to this tenant';
+      end if;`;
+  return `do $guard$ begin${org}
       if exists (select 1 from profiles where id = ${user} and tenant_id is not null and tenant_id <> ${tenant}) then
         raise exception 'profile already belongs to another tenant';
       end if;
@@ -79,7 +84,9 @@ export function mirrorUserTenantSql(userId: string): string {
 /**
  * Why the public.users mirror row cannot be used for this tenant, or null when
  * it can. `undefined` is no row at all; NULL_TENANT is the marker the query
- * selects for a NULL tenant_id (a bare NULL would print as an empty line that parseRows drops, so the query selects a marker instead). It is a different fault from a row of another tenant.
+ * selects for a NULL tenant_id (a bare NULL would print as an empty line that
+ * parseRows drops, so the query selects a marker instead). It is a different
+ * fault from a row of another tenant.
  */
 export function mirrorTenantProblem(mirrorTenant: string | undefined, tenantId: string, key: string): string | null {
   if (mirrorTenant === tenantId) return null;

@@ -71,6 +71,9 @@ import 'package:brightpath_api/src/model/assign_teacher_dto.dart';
 import 'package:brightpath_api/src/model/assign_tertiary_invigilator_dto.dart';
 import 'package:brightpath_api/src/model/assign_user_role_dto.dart';
 import 'package:brightpath_api/src/model/assignment_file_uploads_controller_upload_assignment_file201_response.dart';
+import 'package:brightpath_api/src/model/assignment_list_item_dto.dart';
+import 'package:brightpath_api/src/model/assignment_list_meta_dto.dart';
+import 'package:brightpath_api/src/model/assignment_list_response_dto.dart';
 import 'package:brightpath_api/src/model/attendance_report_response_dto.dart';
 import 'package:brightpath_api/src/model/attendance_student_stat_dto.dart';
 import 'package:brightpath_api/src/model/auth_controller_get_current_user_roles200_response.dart';
@@ -1041,6 +1044,9 @@ part 'serializers.g.dart';
   AssignTertiaryInvigilatorDto,
   AssignUserRoleDto,
   AssignmentFileUploadsControllerUploadAssignmentFile201Response,
+  AssignmentListItemDto,
+  AssignmentListMetaDto,
+  AssignmentListResponseDto,
   AttendanceReportResponseDto,
   AttendanceStudentStatDto,
   AuthControllerGetCurrentUserRoles200Response,

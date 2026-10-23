@@ -10,6 +10,7 @@ import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/assignment_file_uploads_controller_upload_assignment_file201_response.dart';
+import 'package:brightpath_api/src/model/assignment_list_response_dto.dart';
 import 'package:brightpath_api/src/model/create_assignment_dto.dart';
 import 'package:brightpath_api/src/model/create_assignment_reminders_dto.dart';
 import 'package:brightpath_api/src/model/create_submission_dto.dart';
@@ -31,6 +32,7 @@ class AssignmentsApi {
   ///
   /// Parameters:
   /// * [assignmentId]
+  /// * [idempotencyKey] - Stable key per logical operation (8-128 chars); a replay returns the first response without repeating the effect
   /// * [file]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -46,6 +48,7 @@ class AssignmentsApi {
   >
   assignmentFileUploadsControllerUploadAssignmentFile({
     required String assignmentId,
+    required String idempotencyKey,
     required MultipartFile file,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -66,7 +69,10 @@ class AssignmentsApi {
     );
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        r'Idempotency-Key': idempotencyKey,
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
           {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
@@ -141,6 +147,7 @@ class AssignmentsApi {
   ///
   /// Parameters:
   /// * [submissionId]
+  /// * [idempotencyKey] - Stable key per logical operation (8-128 chars); a replay returns the first response without repeating the effect
   /// * [file]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -156,6 +163,7 @@ class AssignmentsApi {
   >
   assignmentFileUploadsControllerUploadSubmissionFile({
     required String submissionId,
+    required String idempotencyKey,
     required MultipartFile file,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -177,7 +185,10 @@ class AssignmentsApi {
         );
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        r'Idempotency-Key': idempotencyKey,
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
           {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
@@ -420,6 +431,7 @@ class AssignmentsApi {
   ///
   /// Parameters:
   /// * [id]
+  /// * [idempotencyKey] - Stable key per logical operation (8-128 chars); a replay returns the first response without repeating the effect
   /// * [createAssignmentRemindersDto]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -432,6 +444,7 @@ class AssignmentsApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> assignmentRemindersControllerCreateReminders({
     required String id,
+    required String idempotencyKey,
     required CreateAssignmentRemindersDto createAssignmentRemindersDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -448,7 +461,10 @@ class AssignmentsApi {
     );
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        r'Idempotency-Key': idempotencyKey,
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
           {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
@@ -1436,9 +1452,9 @@ class AssignmentsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AssignmentListResponseDto] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> assignmentsControllerFindAll({
+  Future<Response<AssignmentListResponseDto>> assignmentsControllerFindAll({
     String? courseId,
     String? classId,
     String? termId,
@@ -1513,7 +1529,36 @@ class AssignmentsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AssignmentListResponseDto? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(AssignmentListResponseDto),
+            ) as AssignmentListResponseDto;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AssignmentListResponseDto>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// List one linked child&#39;s published assignments

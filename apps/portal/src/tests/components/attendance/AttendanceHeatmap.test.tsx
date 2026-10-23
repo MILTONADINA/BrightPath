@@ -195,4 +195,37 @@ describe('AttendanceHeatmap', () => {
     expect(titleFor(days[2])).toMatch(/: absent$/);
     expect(titleFor(days[3])).toMatch(/: present$/);
   });
+
+  it('class-wide precedence is present > half_day > late > excused > absent', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-08-22T12:00:00.000Z'));
+    const cases: Array<{ statuses: string[]; expected: string }> = [
+      { statuses: ['half_day', 'late', 'present'], expected: 'present' },
+      { statuses: ['late', 'half_day', 'excused'], expected: 'half_day' },
+      { statuses: ['excused', 'late', 'absent'], expected: 'late' },
+      { statuses: ['absent', 'excused'], expected: 'excused' },
+      { statuses: ['absent', 'absent'], expected: 'absent' },
+    ];
+    const days: Date[] = [];
+    const d = recentWeekday();
+    for (let n = 0; n < cases.length; n++) {
+      days.push(new Date(d));
+      d.setDate(d.getDate() - 1);
+      while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() - 1);
+    }
+    wire.records = cases.map((c, i) => ({
+      id: `p${i}`,
+      class_id: 'c1',
+      date: `${localDateLabel(days[i])!}T00:00:00.000Z`,
+      created_at: days[i].toISOString(),
+      updated_at: days[i].toISOString(),
+      attendance_entries: c.statuses.map((status, k) => ({ id: `p${i}-${k}`, student_id: `s${k}`, status })),
+    }));
+    const { container } = wrap(<AttendanceHeatmap classId="c1" />);
+    const titles = Array.from(container.querySelectorAll('[title]')).map((n) => n.getAttribute('title') ?? '');
+    cases.forEach((c, i) => {
+      const t = titles.find((x) => x.startsWith(days[i].toLocaleDateString() + ':'));
+      expect(t).toMatch(new RegExp(`: ${c.expected}$`));
+    });
+  });
 });

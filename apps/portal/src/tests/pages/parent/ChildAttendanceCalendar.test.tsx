@@ -150,4 +150,23 @@ describe('ChildAttendanceCalendar', () => {
     );
     expect(getByText('Half day')).toBeTruthy();
   });
+
+  it('paints every legend dot with a resolvable theme colour, Half day distinct', () => {
+    const { getByText } = wrap(
+      <ChildAttendanceCalendar
+        selectedMonth={selectedMonth}
+        calendarDays={calendarDays}
+        attendanceRecords={[]}
+        isLoading={false}
+      />
+    );
+    const dotColour = (label: string) => {
+      const dot = getByText(label).previousElementSibling;
+      expect(dot).not.toBeNull();
+      return getComputedStyle(dot as Element).backgroundColor;
+    };
+    const colours = ['Present', 'Absent', 'Late', 'Excused', 'Half day'].map(dotColour);
+    colours.forEach((c) => expect(['', 'transparent', 'rgba(0, 0, 0, 0)']).not.toContain(c));
+    expect(new Set(colours).size).toBe(colours.length);
+  });
 });

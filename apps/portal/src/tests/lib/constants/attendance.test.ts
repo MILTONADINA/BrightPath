@@ -10,7 +10,7 @@ describe('ATTENDANCE_STATUSES', () => {
     expect(ATTENDANCE_STATUSES).toHaveLength(5);
   });
 
-  it('contains present, absent, late, and excused', () => {
+  it('contains present, absent, late, excused, and half_day', () => {
     const values = ATTENDANCE_STATUSES.map((s) => s.value);
     expect(values).toContain('present');
     expect(values).toContain('absent');

@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { DocumentsUploadService } from './documents-upload.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { FilesScanService } from '../files/files-scan.service';
@@ -67,7 +71,17 @@ describe('DocumentsUploadService', () => {
       profiles: {
         findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }),
       },
-      students: { findFirst: jest.fn().mockResolvedValue({ id: 's1' }) },
+      students: {
+        findFirst: jest.fn().mockResolvedValue({ organization_id: 'org-a' }),
+      },
+      classes: { findFirst: jest.fn() },
+      subjects: { findFirst: jest.fn() },
+      lms_assignments: { findFirst: jest.fn() },
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+      },
       documents: {
         create: jest.fn().mockResolvedValue(documentRow()),
         findFirst: jest.fn(),
@@ -239,9 +253,82 @@ describe('DocumentsUploadService', () => {
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(prisma.students.findFirst).toHaveBeenCalledWith({
         where: { id: RELATED_ID, tenant_id: 't1' },
-        select: { id: true },
+        select: { organization_id: true },
       });
       expect(prisma.documents.create).not.toHaveBeenCalled();
+    });
+
+    it("rejects another school's student for a one-school caller", async () => {
+      prisma.user_roles.findMany.mockResolvedValue([
+        { role: 'hod', organization_id: 'org-b' },
+      ]);
+      await expect(
+        service.create('u1', 't1', {
+          ...dto,
+          related_entity_type: 'student',
+          related_entity_id: RELATED_ID,
+        }),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(prisma.documents.create).not.toHaveBeenCalled();
+    });
+
+    it("rejects another school's assignment (via its class) for a one-school caller", async () => {
+      prisma.user_roles.findMany.mockResolvedValue([
+        { role: 'registrar', organization_id: 'org-b' },
+      ]);
+      prisma.lms_assignments.findFirst.mockResolvedValue({
+        classes: { organization_id: 'org-a' },
+        subjects: null,
+      });
+      await expect(
+        service.create('u1', 't1', {
+          ...dto,
+          related_entity_type: 'assignment',
+          related_entity_id: RELATED_ID,
+        }),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it("rejects another school's subject (via its department)", async () => {
+      prisma.user_roles.findMany.mockResolvedValue([
+        { role: 'hod', organization_id: 'org-b' },
+      ]);
+      prisma.subjects.findFirst.mockResolvedValue({
+        departments: { organization_id: 'org-a' },
+      });
+      await expect(
+        service.create('u1', 't1', {
+          ...dto,
+          related_entity_type: 'subject',
+          related_entity_id: RELATED_ID,
+        }),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it('does not let an unrelated role row donate the school', async () => {
+      prisma.user_roles.findMany.mockResolvedValue([
+        { role: 'student', organization_id: 'org-a' },
+      ]);
+      await expect(
+        service.create('u1', 't1', {
+          ...dto,
+          related_entity_type: 'student',
+          related_entity_id: RELATED_ID,
+        }),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it('allows a class in the caller school', async () => {
+      prisma.user_roles.findMany.mockResolvedValue([
+        { role: 'hod', organization_id: 'org-a' },
+      ]);
+      prisma.classes.findFirst.mockResolvedValue({ organization_id: 'org-a' });
+      await service.create('u1', 't1', {
+        ...dto,
+        related_entity_type: 'class',
+        related_entity_id: RELATED_ID,
+      });
+      expect(prisma.documents.create).toHaveBeenCalled();
     });
 
     it('stores the label when the record is in the tenant', async () => {

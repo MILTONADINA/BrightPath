@@ -70,7 +70,7 @@ export interface ScanDeps {
 export class ScanUnavailableError extends Error {}
 
 export type ScanOutcome =
-  | { kind: 'usable' }
+  | { kind: 'usable'; adoptedEtag?: string }
   | { kind: 'rejected'; reason: string; bytesPresent: boolean }
   | { kind: 'unavailable'; reason: string };
 
@@ -152,6 +152,35 @@ export async function verifyExactObject(
 }
 
 /**
+ * A row written by the pre-lifecycle writer (between the expand migration and
+ * the code deploy) has no recorded eTag, so there is nothing to compare. It is
+ * not a substitution: pin the object currently at the path as the one being
+ * inspected, provided its size still equals the confirmed size. The eTag is
+ * persisted only together with a usable verdict (see settleScan).
+ */
+async function pinLegacyObject(
+  client: ScanStorageClient,
+  bucket: string,
+  record: ScanRecord,
+): Promise<
+  | { status: 'pinned'; etag: string }
+  | { status: 'missing' | 'substituted' | 'unavailable' }
+> {
+  const slash = record.path.lastIndexOf('/');
+  const name = record.path.substring(slash + 1);
+  const { data, error } = await client.storage
+    .from(bucket)
+    .list(record.path.substring(0, slash), { search: name, limit: 1 });
+  if (error || !Array.isArray(data)) return { status: 'unavailable' };
+  const meta = data.find((e) => e.name === name)?.metadata;
+  if (!data.some((e) => e.name === name)) return { status: 'missing' };
+  if (!meta?.eTag || meta.size !== Number(record.size_bytes)) {
+    return { status: 'substituted' };
+  }
+  return { status: 'pinned', etag: meta.eTag };
+}
+
+/**
  * Read at most FILE_SCAN_INSPECT_BYTES of the object through a server-minted
  * short-lived capability. The reader is capped regardless of whether the
  * provider honours the Range header, and aborted on timeout.
@@ -228,7 +257,15 @@ export async function inspectClaimedFile(
   } catch {
     return { kind: 'rejected', reason: 'unsafe-path', bytesPresent: false };
   }
-  const identity = await verifyExactObject(deps.client, deps.bucket, record);
+  let adoptedEtag: string | undefined;
+  let identity: Awaited<ReturnType<typeof verifyExactObject>>;
+  if (record.object_etag) {
+    identity = await verifyExactObject(deps.client, deps.bucket, record);
+  } else {
+    const pinned = await pinLegacyObject(deps.client, deps.bucket, record);
+    identity = pinned.status === 'pinned' ? 'match' : pinned.status;
+    if (pinned.status === 'pinned') adoptedEtag = pinned.etag;
+  }
   if (identity === 'unavailable') {
     return { kind: 'unavailable', reason: 'storage-listing-unavailable' };
   }
@@ -255,7 +292,9 @@ export async function inspectClaimedFile(
     return { kind: 'unavailable', reason: (error as Error).message };
   }
   const verdict = inspectObjectBytes(bytes, record.mime_type);
-  if (verdict.verdict === 'clean') return { kind: 'usable' };
+  if (verdict.verdict === 'clean') {
+    return adoptedEtag ? { kind: 'usable', adoptedEtag } : { kind: 'usable' };
+  }
   return { kind: 'rejected', reason: verdict.reason, bytesPresent: true };
 }
 
@@ -280,11 +319,17 @@ export async function settleScan(
     });
   }
   if (outcome.kind === 'usable') {
-    return applySettle(deps, record, {
-      ingest_state: FileIngestState.USABLE,
-      scanned_at: now,
-      scan_policy_version: FILE_SCAN_POLICY_VERSION,
-    });
+    return applySettle(
+      deps,
+      record,
+      {
+        ingest_state: FileIngestState.USABLE,
+        scanned_at: now,
+        scan_policy_version: FILE_SCAN_POLICY_VERSION,
+        ...(outcome.adoptedEtag ? { object_etag: outcome.adoptedEtag } : {}),
+      },
+      Boolean(outcome.adoptedEtag),
+    );
   }
   let bytesRemoved = !outcome.bytesPresent;
   if (outcome.bytesPresent) {
@@ -321,13 +366,17 @@ async function applySettle(
     scanned_at?: Date;
     scan_policy_version?: string;
     rejection_reason?: string;
+    object_etag?: string;
   },
+  requireNullEtag = false,
 ): Promise<FileIngestState> {
   const applied = await deps.prisma.file_records.updateMany({
     where: {
       id: record.id,
       tenant_id: record.tenant_id,
       ingest_state: FileIngestState.SCAN_PENDING,
+      // An adopted eTag may only land on a row that still has none.
+      ...(requireNullEtag ? { object_etag: null } : {}),
     },
     data,
   });

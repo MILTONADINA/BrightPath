@@ -37,7 +37,7 @@ export class DocumentsUploadService {
     tenantId: string,
     dto: CreateDocumentDto,
   ): Promise<DocumentDto> {
-    await assertDocumentRelatedEntity(this.prisma, tenantId, dto);
+    await assertDocumentRelatedEntity(this.prisma, tenantId, userId, dto);
     const created = await createWithBoundFile(this.prisma, this.scan, {
       req: {
         fileId: dto.file_id,

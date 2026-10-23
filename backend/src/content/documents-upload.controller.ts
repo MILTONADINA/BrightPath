@@ -20,20 +20,12 @@ import { DocumentsUploadService } from './documents-upload.service';
 import { CreateDocumentDto } from './dto/create-document.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
+import { DOCUMENT_WRITE_ROLES } from './documents-write.roles';
 import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { DocumentResponseDto } from './dto/document-response.dto';
-
-const WRITE_ROLES = [
-  UserRole.ADMIN,
-  UserRole.SCHOOL_ADMIN,
-  UserRole.PRINCIPAL,
-  UserRole.OWNER,
-  UserRole.HOD,
-  UserRole.REGISTRAR,
-] as const;
 
 /**
  * DocumentsUploadController — Document-Manager create (INV-STORAGE-006).
@@ -53,7 +45,7 @@ export class DocumentsUploadController {
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  @Roles(...WRITE_ROLES)
+  @Roles(...DOCUMENT_WRITE_ROLES)
   @ApiOperation({ summary: 'Create a document from an uploaded file' })
   @ApiCreatedResponse({ type: DocumentResponseDto })
   @ApiResponse({ status: 400, description: 'Validation failed' })

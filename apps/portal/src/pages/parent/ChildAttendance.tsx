@@ -88,7 +88,9 @@ const ChildAttendance = () => {
     const absent = attendanceRecords.filter(r => r.status === "absent").length;
     const late = attendanceRecords.filter(r => r.status === "late").length;
     const excused = attendanceRecords.filter(r => r.status === "excused").length;
-    const total = present + absent + late + excused;
+    const halfDay = attendanceRecords.filter(r => r.status === "half_day").length;
+    // Backend rate denominator counts every recorded status, half_day included.
+    const total = present + absent + late + excused + halfDay;
     // `(present + late) / total` here disagreed with the backend's
     // `present / total`, so the same child's attendance read one percentage on
     // the parent dashboard and a higher one on this page.

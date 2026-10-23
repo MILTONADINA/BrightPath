@@ -10,7 +10,7 @@ import {
 import { Calendar } from "@/components/ui/calendar";
 import { Badge } from "@/components/ui/badge";
 import { useQuery } from "@tanstack/react-query";
-import { backendApi } from "@/lib/api/backendApi";
+import { fetchAllStudentAttendanceRows } from "@/lib/api/student-portal/attendance-pages";
 import { format } from "date-fns";
 import { ATTENDANCE_STATUS_VALUES } from "@/lib/constants/attendance";
 import { ErrorState } from "@/components/shared/ErrorState";
@@ -38,26 +38,19 @@ export function AttendanceCalendar({ studentId }: AttendanceCalendarProps) {
       );
 
       // Per-student daily attendance lives on the dedicated student-records
-      // route (returns `attendance` rows with `date` + `status`). The generic
-      // /attendance/records list is a per-class roster header and rejects
-      // student_id/start_date/end_date (forbidNonWhitelisted → 400).
-      const { data } = await backendApi.get(
-        `/attendance/student/${studentId}/records`,
-        {
-          params: {
-            fromDate: format(startOfMonth, "yyyy-MM-dd"),
-            toDate: format(endOfMonth, "yyyy-MM-dd"),
-          },
-        }
+      // route, which returns the paged envelope; walk every page so a month
+      // is not capped at the default 25 rows.
+      const records = await fetchAllStudentAttendanceRows<{ date?: string; status: string }>(
+        studentId!,
+        format(startOfMonth, "yyyy-MM-dd"),
+        format(endOfMonth, "yyyy-MM-dd")
       );
-
-      const records = Array.isArray(data) ? data : (data?.data ?? []);
       return records.reduce(
         (
           acc: Record<string, string>,
-          record: { attendance_sessions?: { date: string }; date?: string; status: string }
+          record: { date?: string; status: string }
         ) => {
-          const date = record.attendance_sessions?.date || record.date || "";
+          const date = record.date || "";
           if (!date) return acc;
           acc[date] = record.status;
           return acc;

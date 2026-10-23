@@ -32,6 +32,9 @@ vi.mock('@/hooks/useStudents', () => ({
 import StudentAttendance from '@/pages/student/StudentAttendance';
 import ChildAttendance from '@/pages/parent/ChildAttendance';
 import { studentPortalService } from '@/lib/api/student-portal';
+import { fetchStudentAttendance } from '@/lib/api/students/dashboard';
+import { fetchStudentAttendanceRecords } from '@/lib/api/students/pages';
+import { fetchChildAttendanceForMonth } from '@/lib/api/parent/fees';
 
 const monthDay = (d: number) => {
   const now = new Date();
@@ -71,17 +74,79 @@ describe('attendance pages parse the real paged-envelope response (BUG-05)', () 
   });
 
   it('walks every page so a month over the 25-row default is not truncated', async () => {
-    const page1 = Array.from({ length: 100 }, (_, i) => ({ status: 'present', date: monthDay(1) + `#${i}` }));
+    // 100 distinct, valid dates (the page size) so the fixture is real data.
+    const page1 = Array.from({ length: 100 }, (_, i) => ({
+      status: 'present',
+      date: new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10),
+    }));
     const page2 = [{ status: 'absent', date: monthDay(3) }];
     mockBackend((_url, { params }) =>
       params.page === 1 ? envelope(page1, 1, true, 101) : envelope(page2, 2, false, 101)
     );
     const rows = await studentPortalService.getAttendanceRecords('stu-1', 't1', '2026-10-01', '2026-10-31');
     expect(rows).toHaveLength(101);
-    expect(get).toHaveBeenCalledWith(
-      '/attendance/student/stu-1/records',
-      expect.objectContaining({ params: expect.objectContaining({ page: 2, limit: 100 }) })
+    expect(get).toHaveBeenCalledTimes(2);
+    expect(get).toHaveBeenNthCalledWith(1, '/attendance/student/stu-1/records', {
+      params: { fromDate: '2026-10-01', toDate: '2026-10-31', page: 1, limit: 100 },
+    });
+    expect(get).toHaveBeenNthCalledWith(2, '/attendance/student/stu-1/records', {
+      params: { fromDate: '2026-10-01', toDate: '2026-10-31', page: 2, limit: 100 },
+    });
+  });
+
+  it('fails loudly when the envelope omits its page metadata', async () => {
+    mockBackend(() => ({ data: { data: [{ status: 'present', date: monthDay(2) }] } }));
+    await expect(
+      studentPortalService.getAttendanceRecords('stu-1', 't1', '2026-10-01', '2026-10-31')
+    ).rejects.toThrow(/omitted authoritative page metadata/);
+  });
+
+  it('fails loudly when the response has no row array', async () => {
+    mockBackend(() => ({ data: { data: { not: 'rows' }, meta: { hasMore: false } } }));
+    await expect(
+      studentPortalService.getAttendanceRecords('stu-1', 't1', '2026-10-01', '2026-10-31')
+    ).rejects.toThrow('Student attendance pagination omitted its row array');
+  });
+
+  it('fails loudly when meta claims more rows but the page is empty', async () => {
+    mockBackend(() => envelope([], 1, true, 5));
+    await expect(
+      studentPortalService.getAttendanceRecords('stu-1', 't1', '2026-10-01', '2026-10-31')
+    ).rejects.toThrow(/claimed more rows but returned an empty page/);
+    expect(get).toHaveBeenCalledTimes(1);
+  });
+
+  it('every sibling caller of the records endpoint parses the envelope and sends page+limit', async () => {
+    const rows = [{ status: 'present', date: '2026-10-02' }];
+    mockBackend(() => envelope(rows, 1, false, 1));
+    await expect(fetchStudentAttendance('stu-1', '2026-10-01', '2026-10-31')).resolves.toEqual(rows);
+    await expect(
+      fetchStudentAttendanceRecords('stu-1', 't1', '2026-10-01', '2026-10-31')
+    ).resolves.toEqual(rows);
+    await expect(
+      fetchChildAttendanceForMonth('stu-1', 't1', '2026-10-01', '2026-10-31')
+    ).resolves.toEqual(rows);
+    expect(get).toHaveBeenCalledTimes(3);
+    for (const call of get.mock.calls) {
+      expect(call[1]).toEqual({
+        params: { fromDate: '2026-10-01', toDate: '2026-10-31', page: 1, limit: 100 },
+      });
+    }
+  });
+
+  it('student page counts half_day in the rate denominator, as the backend does', async () => {
+    mockBackend(() =>
+      envelope(
+        [
+          { status: 'present', date: monthDay(1) },
+          { status: 'half_day', date: monthDay(2) },
+        ],
+        1, false, 2
+      )
     );
+    renderPage(<StudentAttendance />);
+    await waitFor(() => expect(screen.getByText('Attendance Rate')).toBeTruthy());
+    expect(screen.getByText('50%')).toBeTruthy();
   });
 
   it('student page renders the stats from an enveloped response instead of crashing', async () => {

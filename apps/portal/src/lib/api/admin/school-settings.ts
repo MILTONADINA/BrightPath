@@ -5,6 +5,7 @@
 import axios from 'axios';
 import { backendApi } from '../backendApi';
 import { fetchAllRows } from '../pagination';
+import { isSchoolScopedRefusal } from '../communication/tenant-wide-refusal';
 
 /** Return a fallback when the backend responds 404 (endpoint not implemented). */
 function nullOn404<T>(error: unknown, fallback: T): T {
@@ -99,22 +100,19 @@ export async function fetchTermsForAcademicYear(academicYearId: string) {
 /**
  * Fetch communication settings for tenant
  */
-export async function fetchCommunicationSettings(tenantId: string): Promise<CommunicationSettings | null> {
+export async function fetchCommunicationSettings(_tenantId: string): Promise<CommunicationSettings | null> {
     // A 402 (subscription gate) means the communications add-on is not on this
     // tenant's plan — degrade to null so the tab shows defaults, not an error.
-    // A 403 is the backend's deliberate answer for a SCHOOL-scoped admin: these
-    // are tenant-global settings and GET /communication/settings requires a
-    // tenant-wide grant (ADR-006; assertTenantWideOrganizationScope). It is a
-    // permanent verdict, not a fault - rethrowing it made react-query retry the
-    // same refused request and left the page in an error state.
+    // GET /communication/settings requires a tenant-wide grant (ADR-006), so a
+    // school-scoped admin gets a deliberate 403 whose message says so; that one
+    // refusal degrades to defaults. Any other 403 (role denial, missing tenant
+    // context) is a real fault and is rethrown. The tenant comes from the JWT.
     try {
-        const { data } = await backendApi.get('/communication/settings', {
-            params: { tenantId }
-        });
+        const { data } = await backendApi.get('/communication/settings');
         return data ?? null;
     } catch (error) {
         const status = axios.isAxiosError(error) ? error.response?.status : undefined;
-        if (status === 402 || status === 403 || status === 404) {
+        if (status === 402 || status === 404 || isSchoolScopedRefusal(error)) {
             return null;
         }
         throw error;

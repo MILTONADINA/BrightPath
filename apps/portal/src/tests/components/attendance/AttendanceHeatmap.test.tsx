@@ -160,4 +160,39 @@ describe('AttendanceHeatmap', () => {
     expect(half).not.toBe(colour('unknown_status')); // default branch (grey.300)
     expect(half).not.toBe(colour('late')); // warning.main
   });
+
+  it('class-wide view paints a day by its attending statuses instead of absent', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-08-22T12:00:00.000Z'));
+    const days: Date[] = [];
+    const d = recentWeekday();
+    for (let n = 0; n < 4; n++) {
+      days.push(new Date(d));
+      d.setDate(d.getDate() - 1);
+      while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() - 1);
+    }
+    const rec = (id: string, day: Date, statuses: string[]) => ({
+      id,
+      class_id: 'c1',
+      date: `${localDateLabel(day)!}T00:00:00.000Z`,
+      created_at: day.toISOString(),
+      updated_at: day.toISOString(),
+      attendance_entries: statuses.map((status, k) => ({ id: `${id}-${k}`, student_id: `s${k}`, status })),
+    });
+    wire.records = [
+      rec('a', days[0], ['half_day', 'half_day']),
+      rec('b', days[1], ['late', 'absent']),
+      rec('c', days[2], ['absent', 'absent']),
+      rec('d', days[3], ['present', 'absent']),
+    ];
+    const { container } = wrap(<AttendanceHeatmap classId="c1" />);
+    const titleFor = (day: Date) =>
+      Array.from(container.querySelectorAll('[title]'))
+        .map((n) => n.getAttribute('title') ?? '')
+        .find((t) => t.startsWith(day.toLocaleDateString() + ':'));
+    expect(titleFor(days[0])).toMatch(/: half_day$/);
+    expect(titleFor(days[1])).toMatch(/: late$/);
+    expect(titleFor(days[2])).toMatch(/: absent$/);
+    expect(titleFor(days[3])).toMatch(/: present$/);
+  });
 });

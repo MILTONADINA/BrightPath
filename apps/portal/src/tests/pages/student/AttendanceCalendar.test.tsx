@@ -118,4 +118,15 @@ describe('AttendanceCalendar', () => {
     expect(getByText('Present')).toBeTruthy();
     expect(getByText('Absent')).toBeTruthy();
   });
+
+  it('lists Half day in the legend even when there are no records', () => {
+    const { getByText } = wrap(
+      <AttendanceCalendar
+        selectedMonth={selectedMonth}
+        calendarDays={calendarDays}
+        attendanceRecords={[]}
+      />
+    );
+    expect(getByText('Half day')).toBeTruthy();
+  });
 });

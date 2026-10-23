@@ -9,12 +9,19 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const { get, calendarProps } = vi.hoisted(() => ({
   get: vi.fn(),
-  calendarProps: { current: undefined as undefined | { modifiers: Record<string, (d: Date) => boolean> } },
+  calendarProps: {
+    current: undefined as
+      | undefined
+      | { modifiers: Record<string, (d: Date) => boolean>; modifiersClassNames: Record<string, string> },
+  },
 }));
 
 vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: { get } }));
 vi.mock('@/components/ui/calendar', () => ({
-  Calendar: (props: { modifiers: Record<string, (d: Date) => boolean> }) => {
+  Calendar: (props: {
+    modifiers: Record<string, (d: Date) => boolean>;
+    modifiersClassNames: Record<string, string>;
+  }) => {
     calendarProps.current = props;
     return <div data-testid="calendar" />;
   },
@@ -88,5 +95,10 @@ describe('AttendanceCalendar paging', () => {
     expect(calendarProps.current?.modifiers.halfDay(day(4))).toBe(false);
     expect(calendarProps.current?.modifiers.present(day(3))).toBe(false);
     expect(screen.getByText('Half day')).toBeTruthy();
+    // Every modifier needs a class, and half-day must be styled distinctly from late.
+    const classes = calendarProps.current?.modifiersClassNames ?? {};
+    expect(classes.halfDay).toBeTruthy();
+    expect(classes.halfDay).not.toBe(classes.late);
+    expect(classes.halfDay).not.toBe(classes.present);
   });
 });

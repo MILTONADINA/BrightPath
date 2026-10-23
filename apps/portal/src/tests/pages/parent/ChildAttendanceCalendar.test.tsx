@@ -138,4 +138,16 @@ describe('ChildAttendanceCalendar', () => {
     expect(badges[0].textContent).toBe('Half day');
     expect(queryByText('half_day')).toBeNull();
   });
+
+  it('lists Half day in the legend even when there are no records', () => {
+    const { getByText } = wrap(
+      <ChildAttendanceCalendar
+        selectedMonth={selectedMonth}
+        calendarDays={calendarDays}
+        attendanceRecords={[]}
+        isLoading={false}
+      />
+    );
+    expect(getByText('Half day')).toBeTruthy();
+  });
 });

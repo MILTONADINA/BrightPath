@@ -78,4 +78,17 @@ describe('half_day rendering', () => {
     await waitFor(() => expect(container.textContent).toContain('Half day'));
     expect(container.textContent).not.toContain('half_day');
   });
+
+  it('student page gives half_day the secondary badge variant, not outline', async () => {
+    mockBackend(() => envelope(rows, 1, false, 2));
+    const { container } = renderPage(<StudentAttendance />);
+    await waitFor(() => expect(container.textContent).toContain('Half day'));
+    // The calendar grid also renders an outlined "Half day" chip; the record list's
+    // chip is the one wired through attendanceBadgeVariant.
+    const chips = Array.from(container.querySelectorAll('.MuiChip-root')).filter(
+      (n) => n.textContent === 'Half day',
+    );
+    expect(chips.length).toBeGreaterThan(0);
+    expect(chips.some((n) => n.className.includes('MuiChip-colorSecondary'))).toBe(true);
+  });
 });

@@ -98,4 +98,14 @@ describe('ChildAttendanceDetailList', () => {
     err.mockRestore();
     expect(keyWarnings).toHaveLength(0);
   });
+
+  it('maps half_day to the secondary badge variant and excused to outline', () => {
+    const records: AttendanceRecord[] = [
+      { date: '2026-03-02', status: 'half_day' },
+      { date: '2026-03-03', status: 'excused' },
+    ];
+    const { getAllByTestId } = wrap(<ChildAttendanceDetailList attendanceRecords={records} isLoading={false} />);
+    const badges = getAllByTestId('badge');
+    expect(badges.map((b) => b.getAttribute('variant'))).toEqual(['secondary', 'outline']);
+  });
 });

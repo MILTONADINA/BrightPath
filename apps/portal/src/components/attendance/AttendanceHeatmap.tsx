@@ -19,6 +19,14 @@ import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { tenantTodayAsLocalDate } from "@/lib/date/calendar-day-value";
 import { ErrorState } from "@/components/shared/ErrorState";
 
+// Class-wide day summary: the first status here that any entry has wins.
+const CLASS_DAY_PRECEDENCE: AttendanceStatus[] = [
+  ATTENDANCE_STATUS_VALUES.PRESENT,
+  ATTENDANCE_STATUS_VALUES.HALF_DAY,
+  ATTENDANCE_STATUS_VALUES.LATE,
+  ATTENDANCE_STATUS_VALUES.EXCUSED,
+];
+
 interface AttendanceHeatmapProps {
   studentId?: string;
   classId?: string;
@@ -70,12 +78,15 @@ export function AttendanceHeatmap({ studentId, classId }: AttendanceHeatmapProps
           attendanceMap.set(dateKey, entry.status as AttendanceStatus);
         }
       } else if (!studentId) {
-        // If no studentId, use overall class attendance (count present vs absent)
-        // For simplicity, mark as present if any student was present
-        const hasPresent = record.attendance_entries?.some(
-          (e) => e.status === 'present'
+        // No studentId: summarise the class day by the best attending status
+        // present in the entries; only a day with none attending is absent.
+        const statuses = new Set<string>(
+          (record.attendance_entries ?? []).map((e) => e.status)
         );
-        attendanceMap.set(dateKey, hasPresent ? 'present' : 'absent');
+        const dayStatus =
+          CLASS_DAY_PRECEDENCE.find((s) => statuses.has(s)) ??
+          ATTENDANCE_STATUS_VALUES.ABSENT;
+        attendanceMap.set(dateKey, dayStatus);
       }
     });
 

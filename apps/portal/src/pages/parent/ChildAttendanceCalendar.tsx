@@ -105,6 +105,10 @@ export function ChildAttendanceCalendar({
                 <Box sx={{ width: '12px', height: '12px', borderRadius: '9999px', bgcolor: 'blue.500' }} />
                 <Box component="span" sx={{ fontSize: '0.875rem' }}>Excused</Box>
               </Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                <Box sx={{ width: '12px', height: '12px', borderRadius: '9999px', bgcolor: 'orange.500' }} />
+                <Box component="span" sx={{ fontSize: '0.875rem' }}>Half day</Box>
+              </Box>
             </Box>
           </>
         )}

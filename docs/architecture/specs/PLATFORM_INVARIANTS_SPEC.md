@@ -5756,11 +5756,30 @@ provider callback (currently `mpesa-webhook`, Daraja STK Push).
    row's tenant. No log row's tenant is ever resolved from the callback's own
    CheckoutRequestID, and the raw body is retained for the error record only
    after the provider has confirmed the callback.
-4. `MPESA_WEBHOOK_SECRET` is MANDATORY: unset answers 503 and a missing or
-   wrong value answers 403, before the allowlist and before any other work.
-   It is compared with the shared constant-time helper, never with an
-   equality operator, and the first NON-EMPTY of `?s=`, `?secret=` and the
-   trailing path segment is the presented value.
+   A Daraja answer that contradicts the callback stays a PERMANENT 403 (CTO
+   ruling R-M2, 2026-10-22): making it retryable would let a forged callback
+   be retried. The callback is dropped and never retried; a genuine payment
+   whose callback was refused is NOT settled by the webhook. The backend STK
+   status path (`FinancialMpesaStatusService.checkMpesaStatus`) treats a
+   status-only success as an observation and does not credit it, so such a
+   payment is recovered by a finance user's manual reconcile
+   (`POST payments/:id/reconcile`) against the `webhook_logs` record; whether
+   an automatic reconciliation path must exist is an OPEN owner item, not
+   something this clause claims.
+   OPEN (not a CTO acceptance): `settleFeePayment` still returns
+   `deferred-non-creditable` for a success without a receipt string, and
+   `extractMetadata` requires a non-empty `MpesaReceiptNumber` as part of the
+   Daraja success shape. That is a payload well-formedness check, not an
+   authority, but the round-3 ruling (no credit decision may depend on the
+   receipt) has not been ruled to cover it; the decision is the CTO's.
+4. `MPESA_WEBHOOK_SECRET` is MANDATORY and MUST be at least 32 characters
+   (CTO ruling R-M1, 2026-10-22): an unset secret or one shorter than 32
+   characters answers 503 before any other processing, and a missing or wrong
+   presented value answers 403, before the allowlist and before any other
+   work. It is compared with the shared constant-time helper, never with an
+   equality operator. The first NON-EMPTY of `?s=`, `?secret=` and, when the
+   path has two or more segments, the LAST path segment is the presented
+   value (a single-segment path never supplies one).
 5. The permitted source ranges MUST come from operator configuration in CIDR
    syntax (`MPESA_CALLBACK_ALLOWED_CIDRS`), never from a literal in source.
    Validation is REPORT-ONLY at startup (the function logs the reason and
@@ -5773,8 +5792,9 @@ provider callback (currently `mpesa-webhook`, Daraja STK Push).
    ranges such as `0.0.0.0/1,128.0.0.0/1`) MUST be refused as allow-all.
    Independently of that, the list MUST be refused when any prefix is shorter
    than /16, any range touches non-public space (this-network, private,
-   CGNAT, loopback, link-local, IETF assignments, benchmarking, multicast and
-   reserved) or the union exceeds 2^20 addresses. The list is IPv4 only: an
+   CGNAT, loopback, link-local, IETF assignments, documentation ranges
+   192.0.2.0/24, 198.51.100.0/24 and 203.0.113.0/24, benchmarking, multicast
+   and reserved) or the union exceeds 2^20 addresses. The list is IPv4 only: an
    IPv6 or IPv4-mapped IPv6 client is denied.
 6. The client address is read from `x-forwarded-for` (the only pattern
    Supabase documents) under these rules: join all header values, split on
@@ -5824,7 +5844,10 @@ authorizing a reference repair; a re-query outage, credential refusal or
 non-confirmation; a rejection or outage
 record carrying the callback body or a tenant derived from unauthenticated
 input; a non-constant-time secret comparison, or the secret treated as
-optional.
+optional; a secret shorter than 32 characters being accepted; a Daraja answer
+that contradicts the callback being answered with a retryable status instead of
+the permanent 403; a rejection record written with a null tenant when the
+durable alias already supplied the reservation's tenant.
 
 **Why:** Hard-coded provider IPs go stale, forcing an emergency deploy or
 dropping real payments, and `X-Forwarded-For` is attacker-influenced, so the

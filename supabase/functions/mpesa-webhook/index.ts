@@ -192,6 +192,9 @@ function resolveClients(
 
 // `readEnv` is injectable so the gates are testable without env permissions;
 // serve() below never passes it, so production always reads Deno.env.
+/** CTO ruling R-M1: minimum MPESA_WEBHOOK_SECRET length (characters). */
+export const MIN_WEBHOOK_SECRET_LENGTH = 32;
+
 export const handleMpesaWebhook = async (
   req: Request,
   readEnv: EnvReader = defaultEnv,
@@ -201,7 +204,7 @@ export const handleMpesaWebhook = async (
   // Daraja does not cryptographically sign its callbacks, so the IP allowlist
   // below is not sufficient on its own (there is no signature to verify). We additionally require a
   // shared secret that only Safaricom config knows, embedded in the callback
-  // URL path/query (e.g. .../mpesa-webhook?s=<random-32B>, or as the trailing
+  // URL path/query (e.g. .../mpesa-webhook?s=<random-32+ chars>, or as the trailing
   // path segment). The secret is read from MPESA_WEBHOOK_SECRET. If the env
   // var is unset we fail closed — never accept an unverified callback.
   //
@@ -211,10 +214,12 @@ export const handleMpesaWebhook = async (
   //
   // Nothing in this repository relies on a platform-level network restriction
   // for this function; do not assume one exists.
+  // CTO ruling R-M1: the secret must be at least MIN_WEBHOOK_SECRET_LENGTH
+  // characters. A shorter or unset secret answers 503 before any processing.
   const webhookSecret = readEnv("MPESA_WEBHOOK_SECRET");
-  if (!webhookSecret) {
+  if (!webhookSecret || webhookSecret.length < MIN_WEBHOOK_SECRET_LENGTH) {
     console.error(
-      "[M-Pesa Webhook] MPESA_WEBHOOK_SECRET not configured — rejecting all requests",
+      `[M-Pesa Webhook] MPESA_WEBHOOK_SECRET unset or shorter than ${MIN_WEBHOOK_SECRET_LENGTH} characters — rejecting all requests`,
     );
     return new Response(
       JSON.stringify({ error: "Webhook secret not configured" }),
@@ -440,6 +445,10 @@ export const handleMpesaWebhook = async (
     // reservation, so it never triggers the repair write (the binding below
     // then treats the unrepaired reference as unowned and records it durably).
     const amountlessSuccess = ResultCode === 0 && facts.amount === null;
+    // Tenant of the exact local reservation a rejected repair was checked
+    // against; the durable alias already proved it, so the rejection record
+    // is attributed to it instead of being written with a null tenant.
+    let rejectedReservationTenantId: string | null = null;
     try {
       const repair = amountlessSuccess
         ? "skipped"
@@ -449,12 +458,15 @@ export const handleMpesaWebhook = async (
           // The repair write runs before the local binding below, so the same
           // amount/currency rule is applied to the reservation row first: a
           // confirmed callback with the wrong amount repairs nothing.
-          acceptLocalReservation: (row) =>
-            row.currency === undefined || row.currency === null ||
-              row.currency === "KES"
+          acceptLocalReservation: (row) => {
+            const accepted = row.currency === undefined ||
+                row.currency === null || row.currency === "KES"
               ? !(ResultCode === 0 && facts.amount !== null) ||
                 authenticatedAmountVerdict(row.amount, facts.amount) === "match"
-              : false,
+              : false;
+            if (!accepted) rejectedReservationTenantId = row.tenant_id ?? null;
+            return accepted;
+          },
           readAlias: () =>
             supabase
               .from("webhook_logs")
@@ -506,7 +518,7 @@ export const handleMpesaWebhook = async (
           clientIP,
           "local_binding_mismatch",
           reason,
-          null,
+          rejectedReservationTenantId,
         );
         if (!recorded) return recordUnavailableResponse();
         return new Response(

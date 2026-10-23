@@ -39,6 +39,10 @@ A = "supabase/functions/_shared/source-ip-allowlist.ts"
 # id, file, text that must occur `count` times, replacement
 MUTANTS = [
     ("requery-skipped", H, 'if (verification.kind !== "confirmed") {', "if (false) {", 1),
+    ("rejected-repair-tenant-dropped", H, "          reason,\n          rejectedReservationTenantId,\n", "          reason,\n          null,\n", 1),
+    ("documentation-range-allowed", A, '  ["192.0.2.0", 24], // documentation (TEST-NET-1)\n', "", 1),
+    ("prefix-zero-mask-raw-shift", A, "return prefix === 0 ? 0 : (0xffffffff << (32 - prefix)) >>> 0;", "return (0xffffffff << (32 - prefix)) >>> 0;", 1),
+    ("secret-floor-removed", H, "webhookSecret.length < MIN_WEBHOOK_SECRET_LENGTH", "false", 1),
     ("secret-plain-equality", H, "dependencies.secretEquals ?? timingSafeEqual", "((a: string, b: string) => a === b)", 1),
     ("xff-leftmost-token", A, "chain[chain.length - hops]", "chain[0]", 1),
     ("hop-cap-removed", A, "return hops <= MAX_TRUSTED_HOPS ? hops : null;", "return hops;", 1),

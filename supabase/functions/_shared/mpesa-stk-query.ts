@@ -265,7 +265,10 @@ export async function queryDarajaStkStatus(
   // that is reported as an operator problem; a forged callback simply never
   // gets credited (docs/ops/RUNBOOKS/MPESA_ALLOWLIST_ROTATION.md).
   if (!res.ok) {
-    if (res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429) {
+    if (
+      res.status >= 400 && res.status < 500 && res.status !== 408 &&
+      res.status !== 429
+    ) {
       throw new MpesaQueryConfigError(
         `M-Pesa status query rejected (HTTP ${res.status}); check shortcode, passkey and MPESA_ENVIRONMENT`,
       );

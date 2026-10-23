@@ -70,6 +70,14 @@ export function parseIpv4(text: string): number | null {
 }
 
 const PREFIX = /^(0|[1-9]\d?)$/;
+
+/**
+ * Network mask for a prefix length. JS shifts count modulo 32, so a naive
+ * `0xffffffff << (32 - 0)` yields a /32 mask for /0; a /0 mask is 0.
+ */
+export function prefixMask(prefix: number): number {
+  return prefix === 0 ? 0 : (0xffffffff << (32 - prefix)) >>> 0;
+}
 const ALL_IPV4 = 0x100000000;
 /** Shortest prefix accepted: a /16 is 65,536 addresses. */
 export const MIN_PREFIX_LENGTH = 16;
@@ -85,8 +93,11 @@ const NON_PUBLIC: readonly (readonly [string, number])[] = [
   ["169.254.0.0", 16], // link-local
   ["172.16.0.0", 12], // private
   ["192.0.0.0", 24], // IETF protocol assignments
+  ["192.0.2.0", 24], // documentation (TEST-NET-1)
   ["192.168.0.0", 16], // private
   ["198.18.0.0", 15], // benchmarking
+  ["198.51.100.0", 24], // documentation (TEST-NET-2)
+  ["203.0.113.0", 24], // documentation (TEST-NET-3)
   ["224.0.0.0", 3], // multicast and reserved (224/4, 240/4)
 ];
 
@@ -98,7 +109,7 @@ function touchesNonPublic(c: Ipv4Cidr): boolean {
   const [start, end] = rangeOf(c);
   return NON_PUBLIC.some(([text, prefix]) => {
     const base = parseIpv4(text) as number;
-    const last = base + (~((0xffffffff << (32 - prefix)) >>> 0) >>> 0);
+    const last = base + (~prefixMask(prefix) >>> 0);
     return start <= last && end >= base;
   });
 }
@@ -160,7 +171,7 @@ function parseCidr(entry: string): Ipv4Cidr | null {
     if (prefix > 32) return null;
     // A /0 never reaches here: parseAllowlistConfig refuses it as allow-all.
   }
-  const mask = (0xffffffff << (32 - prefix)) >>> 0;
+  const mask = prefixMask(prefix);
   // Host bits set in a network address are an operator typo; refuse rather
   // than silently widen or narrow the allowed range.
   if (((address & mask) >>> 0) !== address) return null;

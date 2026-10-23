@@ -27,16 +27,20 @@ validation (the test command at the end) is always allowed.
 - Breadth guard (also 503, same code): the parser refuses a prefix shorter than
   /16, any range touching non-public space (this-network 0/8, private 10/8,
   172.16/12 and 192.168/16, CGNAT 100.64/10, loopback, link-local, IETF
-  192.0.0/24, benchmarking 198.18/15, multicast and reserved 224/3), and a list
+  192.0.0/24, documentation 192.0.2/24, 198.51.100/24 and 203.0.113/24, benchmarking 198.18/15, multicast and reserved 224/3), and a list
   whose union exceeds 2^20 addresses. These guards cannot be overridden by
   configuration; a legitimate Safaricom range outside them is the only thing
   the list can express.
 - IPv6 and IPv4-mapped IPv6 clients (`::ffff:a.b.c.d`) are always denied (403):
   the list is IPv4 only and does not unwrap mapped addresses.
+- `MPESA_WEBHOOK_SECRET` (not part of rotation but checked first): at least 32
+  characters; a shorter or unset value answers 503 `Webhook secret not
+  configured` for every callback.
 - `MPESA_CALLBACK_TRUSTED_HOPS`: optional integer 1..8 (default 1). Invalid
   answers the same 503.
 - Client IP is read from `x-forwarded-for`: the entry HOPS from the right.
-  Entries to the left are client-supplied and ignored. Supabase does not
+  Entries to the left are client-supplied and are never selected; but an EMPTY
+  entry anywhere in the chain (`a,,b`) denies the request outright. Supabase does not
   document this header as unforgeable, hence defence in depth only.
 
 ## Rotating
@@ -47,7 +51,9 @@ validation (the test command at the end) is always allowed.
    `MPESA_CALLBACK_ALLOWED_CIDRS` through the owner-authorised, release-admitted
    secret procedure (see "Release authority first"). Do not run ad-hoc CLI or
    dashboard secret commands outside that procedure.
-3. Redeploy or wait for instance recycle. Watch logs for
+3. No code deploy is needed: the function re-reads the environment on every
+   request, so the new value applies once the platform has propagated the
+   secret change. (Only the startup log line is emitted at boot.) Watch logs for
    `Accepted request from IP` with a new-range address and no
    `REJECTED — unauthorized source IP` for Safaricom traffic.
 4. Once Safaricom confirms the old ranges are retired, remove them the same way.

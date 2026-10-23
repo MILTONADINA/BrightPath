@@ -49,27 +49,27 @@ retryable failure when durable truth is unavailable.
 - STK Push result (success/failure)
 
 **Security** (INV-SEC-036):
-- Mandatory path/query shared secret (`MPESA_WEBHOOK_SECRET`), compared in constant time, checked first.
+- Mandatory shared secret (`MPESA_WEBHOOK_SECRET`, at least 32 characters), compared in constant time, checked first. It is read from the first non-empty of `?s=`, `?secret=` and the last URL path segment (only when the path has two or more segments).
 - Authentication: before any state change the function re-queries Daraja's STK Push Query with server-held credentials and acts only if the answer matches the callback (CheckoutRequestID, MerchantRequestID when returned, ResultCode). The documented query response carries no amount, receipt or phone (the code compares an `Amount` only if Daraja ever returns one), so the callback is then bound to the stored payment (tenant, currency KES, and for a success callback the exact stored amount). A reference found in both `payments` and `subscription_payments` is refused (retryable). The callback's `MpesaReceiptNumber` is written to the payment row (`receipt_number`) only AFTER the claim, which follows the re-query and local binding. It is reference data for reconciliation and display, never an authority: no credit or idempotency decision depends on it. A replay of an already settled payment writes nothing to `payments`, including the receipt (`receipt_number` is `NOT NULL` and minted at creation, so there is no unset value to heal). The confirmed body is also kept in `webhook_logs`.
-- Defence in depth only, not authentication: config-driven source IP allowlist (`MPESA_CALLBACK_ALLOWED_CIDRS`, read from `x-forwarded-for`, optional `MPESA_CALLBACK_TRUSTED_HOPS`). IPv4 only: an IPv6 or IPv4-mapped IPv6 client is denied (403). The list itself is refused (503) if it has a prefix shorter than /16, touches private/loopback/link-local/CGNAT/multicast/reserved space, or covers more than 2^20 addresses. Daraja callbacks carry no signature, so none is verified.
+- Defence in depth only, not authentication: config-driven source IP allowlist (`MPESA_CALLBACK_ALLOWED_CIDRS`, read from `x-forwarded-for`, optional `MPESA_CALLBACK_TRUSTED_HOPS`). IPv4 only: an IPv6 or IPv4-mapped IPv6 client is denied (403). The list itself is refused (503) if it has a prefix shorter than /16, touches private/loopback/link-local/CGNAT/documentation/multicast/reserved space, or covers more than 2^20 addresses. Daraja callbacks carry no signature, so none is verified.
 
 **Responses**, in the order the gates run:
 
 | Status | Body | Meaning |
 |---|---|---|
-| 503 | `{"error":"Webhook secret not configured"}` | `MPESA_WEBHOOK_SECRET` unset |
+| 503 | `{"error":"Webhook secret not configured"}` | `MPESA_WEBHOOK_SECRET` unset or shorter than 32 characters |
 | 403 | `{"error":"Forbidden"}` | secret missing or wrong |
 | 503 | `{"error":"Source allowlist not configured","code":"MPESA_ALLOWLIST_NOT_CONFIGURED"}` | allowlist or hop count unusable (unset, empty, malformed, allow-all) |
 | 403 | `{"error":"Forbidden"}` | source IP not in the allowlist |
 | 405 | `{"error":"Method Not Allowed"}` | not POST |
 | 503 | `{"ResultCode":1,"ResultDesc":"Server not configured"}` | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` or `BACKEND_URL` missing |
 | 400 | `{"error":"Bad Request"}` | invalid JSON or payload shape |
-| 503 | `{"ResultCode":1,"ResultDesc":"Payment status could not be verified; retry"}` | Daraja re-query outage, credential refusal (401/403), ANY other 4xx (may be our own shortcode/passkey/base URL), an unset or unrecognised `MPESA_ENVIRONMENT`, unusable answer, "still processing" (4999), or an unexpected error before the provider confirmed the callback; nothing credited, nothing ACKed |
-| 403 | `{"error":"Callback not confirmed by provider"}` | Daraja answered and contradicted the callback; no state change. A durable record is written first; if it cannot be written the answer is the 503 below instead |
+| 503 | `{"ResultCode":1,"ResultDesc":"Payment status could not be verified; retry"}` | Daraja re-query outage, credential refusal (401/403), any other 4xx except 408 and 429 (which are retryable outages in their own right; a 4xx may be our own shortcode/passkey/base URL), an unset or unrecognised `MPESA_ENVIRONMENT`, unusable answer, "still processing" (4999), or an unexpected error before the provider confirmed the callback; nothing credited, nothing ACKed |
+| 403 | `{"error":"Callback not confirmed by provider"}` | Daraja answered and contradicted the callback; permanent (CTO ruling R-M2: never retryable, so a forged callback cannot be retried; a genuine payment whose callback was refused is recovered by manual reconcile, see INV-SEC-036); no state change. A durable record is written first; if it cannot be written the answer is the 503 below instead |
 | 403 | `{"error":"Callback does not match the stored payment"}` | callback amount or currency differs from the stored payment, or the stored payment has no tenant; no state change. Same durable-record-first rule. The `webhook_logs` row (`local_binding_mismatch`) is the only trace: there is no automatic quarantine, so reconcile these by hand (owner decision pending) |
 | 503 | `{"ResultCode":1,"ResultDesc":"Rejection could not be recorded; retry"}` | a 403 above could not be recorded durably; retry so the callback is not lost |
-| 500 | `{"ResultCode":1,"ResultDesc":"Retry settlement"}` or `"Server error"` | settlement or recovery write failed, reference-handoff repair failed, the local binding lookup failed or matched more than one payment, or an idempotency lookup failed; retryable, nothing is ACKed |
-| 200 | `{"ResultCode":0,"ResultDesc":"Success"}` | processed, OR a confirmed callback that matches no stored payment (recorded as unowned in `webhook_logs`, nothing credited) |
+| 500 | `{"ResultCode":1,"ResultDesc":"Retry settlement"}` or `"Server error"` | settlement or recovery write failed, a confirmed SUCCESS callback matches no stored payment (`has no owned local settlement target`; retryable, never dropped), reference-handoff repair failed, the local binding lookup failed or matched more than one payment, or an idempotency lookup failed; retryable, nothing is ACKed |
+| 200 | `{"ResultCode":0,"ResultDesc":"Success"}` | processed, OR a confirmed NON-success callback (failure/cancel) that matches no stored payment (recorded as unowned in `webhook_logs`, nothing credited) |
 | 200 | `{"ResultCode":0,"ResultDesc":"Already processed"}` | idempotent duplicate or settled replay; nothing changed |
 | 200 | `{"ResultCode":0,"ResultDesc":"Review required","needs_review":true}` | replay of a payment whose settlement is quarantined for manual review |
 | 200 | `{"ResultCode":0,"ResultDesc":"Accepted"}` | an error after the provider confirmed the callback, answered 200 because a durable `webhook_logs` recovery record was written; reconcile from that row |

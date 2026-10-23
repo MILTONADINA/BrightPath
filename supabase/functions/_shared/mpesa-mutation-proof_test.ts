@@ -282,7 +282,7 @@ async function handlerOracle(
   const failed: string[] = [];
   const checkout = "ws_CO_1";
   const vars: Record<string, string> = {
-    MPESA_WEBHOOK_SECRET: "sec",
+    MPESA_WEBHOOK_SECRET: "sec-0123456789-0123456789-abcdef",
     MPESA_CALLBACK_ALLOWED_CIDRS: "196.201.214.200",
     MPESA_CONSUMER_KEY: "k",
     MPESA_CONSUMER_SECRET: "s",
@@ -342,11 +342,14 @@ async function handlerOracle(
       ? vars
       : { ...vars, MPESA_CALLBACK_ALLOWED_CIDRS: options.cidrs };
     const res = await mod.handleMpesaWebhook(
-      new Request("https://x.test/mpesa-webhook?s=sec", {
-        method: "POST",
-        headers: { "x-forwarded-for": options.ip ?? "196.201.214.200" },
-        body: JSON.stringify(callback(amount)),
-      }),
+      new Request(
+        "https://x.test/mpesa-webhook?s=sec-0123456789-0123456789-abcdef",
+        {
+          method: "POST",
+          headers: { "x-forwarded-for": options.ip ?? "196.201.214.200" },
+          body: JSON.stringify(callback(amount)),
+        },
+      ),
       (name: string) => env[name],
       {
         supabase: db.client,

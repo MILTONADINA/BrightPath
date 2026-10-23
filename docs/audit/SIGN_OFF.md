@@ -27,7 +27,7 @@ Independent Phase-C re-verification (clean context) **CONFIRMED every CRITICAL +
 - **F-002 / F-072** OTP self-scoped to `req.user.sub` (live: cross-id → 404).
 - **F-013** role fetch uses `backendApi.defaults.baseURL` (0 relative `/api/v1` in source + built bundle).
 - **F-014** analytics tenant-scoped (live: `active=19`, was cross-tenant 21). **F-015** get-network-usage JWT-verified + platform_admin-gated, fabrication removed.
-- **F-011** payment fns fail-closed (0 simulation). **F-031/F-064** atomic credit RPC / stripe tenant_id. (F-012, the M-Pesa webhook, is NOT listed here: its control is branch work, undeployed, and stays open until deployed and verified; see FINDINGS_REGISTER.)
+- **F-011** payment fns fail-closed (0 simulation). **F-031/F-064** atomic credit RPC / stripe tenant_id. (F-012, the M-Pesa webhook, is NOT listed here: its control is branch work, undeployed, and stays open until deployed and verified; open round-12 items R-M2 (no automatic reconciliation for a callback refused with the permanent 403) and the receipt-presence gate are recorded in FINDINGS_REGISTER.)
 - **F-003/F-004/F-005** assessment-delete guard / CSV guardian link / atomic+idempotent signup. **F-009/F-010** student-details endpoint + 24 dead-nav fixes. **F-006/F-007/F-008** flutter force-update/offline-retry/logout-flush.
 - **F-017** 12 duplicate routes deduped (live: `?limit=99999` → 400). **F-035-auth** auth/** error-returns → exceptions.
 
@@ -46,7 +46,7 @@ F-016/18/19/20/21/22/23/24/25/26/27/28/032/033/034/036/037/038/039/040/041/042/0
 
 **Owner launch gates (deploy/secret/provider — cannot be done from code):**
 1. `supabase functions deploy` the 9 touched edge fns (payments/webhooks/network-usage) — fixes don't take effect until deployed.
-2. Set `MPESA_WEBHOOK_SECRET` env + append it to the Safaricom callback URL (mpesa-webhook fails closed otherwise). Also set `MPESA_CONSUMER_KEY`, `MPESA_CONSUMER_SECRET`, `MPESA_PASSKEY`, `MPESA_SHORTCODE`, `MPESA_ENVIRONMENT` (exactly `sandbox` or `production`) and `BACKEND_URL` on the function: the Daraja status re-query and the canonical settlement call need them, and without them every callback is a retryable 503 with nothing credited.
+2. Set `MPESA_WEBHOOK_SECRET` env (at least 32 characters; shorter answers 503) + append it to the Safaricom callback URL (mpesa-webhook fails closed otherwise). Also set `MPESA_CONSUMER_KEY`, `MPESA_CONSUMER_SECRET`, `MPESA_PASSKEY`, `MPESA_SHORTCODE`, `MPESA_ENVIRONMENT` (exactly `sandbox` or `production`) and `BACKEND_URL` on the function: the Daraja status re-query and the canonical settlement call need them, and without them every callback is a retryable 503 with nothing credited.
 3. Set `MPESA_CALLBACK_ALLOWED_CIDRS` (Safaricom source ranges, no default; unset => every callback 503) and capture the header evidence as described in the "Header evidence capture" section of `docs/ops/RUNBOOKS/MPESA_ALLOWLIST_ROTATION.md`.
 4. Enable the Supabase project **network IP allowlist** for mpesa-webhook (launch gate: the in-function allowlist reads `x-forwarded-for`, which is not proven unforgeable, and is not authentication).
 5. Confirm **Legacy JWT API keys = Disabled** in the Supabase dashboard (the old leaked service_role key; orphan on-disk copies already deleted).

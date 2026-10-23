@@ -5,6 +5,7 @@ import {
   isIpAllowed,
   parseAllowlistConfig,
   parseTrustedHops,
+  prefixMask,
   safeLogTail,
   safeLogValue,
   startupReport,
@@ -187,7 +188,7 @@ Deno.test("library edge cases: leading zeros, whitespace, mapped IPv6, /0", () =
 function env(vars: Record<string, string>) {
   return (name: string) => vars[name];
 }
-const SECRET = "s3cret-value";
+const SECRET = "s3cret-value-0123456789-abcdefghij";
 const CALLBACK_URL = `https://x.test/mpesa-webhook?s=${SECRET}`;
 function call(
   headers: Record<string, string>,
@@ -315,7 +316,10 @@ Deno.test("non-canonical prefix lengths are malformed like non-canonical octets"
       `${raw} must fail as malformed, got ${JSON.stringify(parsed)}`,
     );
   }
-  assert(parseAllowlistConfig("196.201.0.0/16, 196.202.1.1/32").ok, "canonical ok");
+  assert(
+    parseAllowlistConfig("196.201.0.0/16, 196.202.1.1/32").ok,
+    "canonical ok",
+  );
 });
 
 Deno.test("a selected non-IPv4 XFF entry denies, however the chain is shaped", () => {
@@ -389,12 +393,17 @@ Deno.test("startup report names the setting that is actually invalid", () => {
       !hops.includes("MPESA_CALLBACK_ALLOWED_CIDRS"),
     `bad hop count must blame the hop setting: ${String(hops)}`,
   );
-  for (const raw of [undefined, "", "bogus", "0.0.0.0/0", "0.0.0.0/1,128.0.0.0/1"]) {
+  for (
+    const raw of [undefined, "", "bogus", "0.0.0.0/0", "0.0.0.0/1,128.0.0.0/1"]
+  ) {
     const report = startupReport(raw, "0");
     assert(
-      typeof report === "string" && report.includes("MPESA_CALLBACK_ALLOWED_CIDRS") &&
+      typeof report === "string" &&
+        report.includes("MPESA_CALLBACK_ALLOWED_CIDRS") &&
         !report.includes("MPESA_CALLBACK_TRUSTED_HOPS invalid"),
-      `bad allowlist ${String(raw)} must blame the allowlist: ${String(report)}`,
+      `bad allowlist ${String(raw)} must blame the allowlist: ${
+        String(report)
+      }`,
     );
   }
   const bad = startupReport("196.201.214.200, 1.2.3.4/24");
@@ -415,4 +424,56 @@ Deno.test("safeLogValue and safeLogTail count code points, so astral text is not
   assert(safeLogValue(astral) === astral, "64 code points fit exactly");
   assert(safeLogTail(`x${astral}`) === `...${astral}`, "tail keeps the end");
   assert(safeLogValue(`${astral}z`) === `${astral}...`, "bounded by points");
+});
+
+Deno.test("handler: MPESA_WEBHOOK_SECRET shorter than 32 characters => 503 before any processing (R-M1)", async () => {
+  const hdr = { [CLIENT_IP_HEADER]: "196.201.214.200" };
+  const short = "a".repeat(31);
+  assert(short.length === 31, "fixture is 31 characters");
+  const refused = await handleMpesaWebhook(
+    new Request(`https://x.test/mpesa-webhook?s=${short}`, {
+      method: "GET",
+      headers: hdr,
+    }),
+    env({ MPESA_WEBHOOK_SECRET: short, MPESA_CALLBACK_ALLOWED_CIDRS: CONFIG }),
+  );
+  assert(refused.status === 503, `31 chars must 503, got ${refused.status}`);
+  assert(
+    (await refused.json()).error === "Webhook secret not configured",
+    "secret-floor refusal body",
+  );
+  const exact = "b".repeat(32);
+  const accepted = await handleMpesaWebhook(
+    new Request(`https://x.test/mpesa-webhook?s=${exact}`, {
+      method: "GET",
+      headers: hdr,
+    }),
+    env({ MPESA_WEBHOOK_SECRET: exact, MPESA_CALLBACK_ALLOWED_CIDRS: CONFIG }),
+  );
+  assert(
+    accepted.status === 405,
+    `32 chars passes the secret gate, got ${accepted.status}`,
+  );
+});
+
+Deno.test("documentation ranges (RFC 5737 TEST-NET-1/2/3) are refused as non-public", () => {
+  for (
+    const entry of [
+      "192.0.2.0/24",
+      "198.51.100.0/24",
+      "203.0.113.0/24",
+      "203.0.113.9",
+    ]
+  ) {
+    const parsed = parseAllowlistConfig(entry);
+    assert(!parsed.ok, `${entry} must be refused`);
+  }
+  assert(parseAllowlistConfig("196.201.214.200").ok, "public address stays ok");
+});
+
+Deno.test("prefixMask(0) is the empty mask, not the /32 mask a raw shift gives", () => {
+  assert(prefixMask(0) === 0, "/0 mask is 0");
+  assert(prefixMask(32) === 0xffffffff, "/32 mask");
+  assert(prefixMask(16) === 0xffff0000, "/16 mask");
+  assert(prefixMask(1) === 0x80000000, "/1 mask");
 });

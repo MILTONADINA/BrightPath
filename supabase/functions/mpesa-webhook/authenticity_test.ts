@@ -26,7 +26,7 @@ import {
   type Timeline,
 } from "./test-support.ts";
 
-const SECRET = "s3cret-value";
+const SECRET = "s3cret-value-0123456789-abcdefghij";
 const CHECKOUT = "ws_CO_260720261200001234567890";
 const TENANT = "tenant-a";
 const ALLOWED_IP = "196.201.214.200";
@@ -455,6 +455,18 @@ Deno.test("reference repair is a state change: it runs only after verification a
     ok.timeline.indexOf("verify") <
       ok.timeline.indexOf("update:subscription_payments"),
   );
+});
+
+Deno.test("a rejected reference repair is a 403 recorded under the aliased reservation's tenant, never a null tenant", async () => {
+  const run = await drive(
+    body(0, 999),
+    confirms(),
+    { subscription_payments: [unmappedSub()], webhook_logs: [aliasLog()] },
+    HINTED_URL,
+  );
+  assertEquals(run.res.status, 403);
+  assertEquals(run.db.writesTo("subscription_payments").length, 0);
+  assertOneScopedRecord(run, TENANT, "local_binding_mismatch");
 });
 
 Deno.test("a callback-URL hint with no durable alias cannot repair a reservation", async () => {

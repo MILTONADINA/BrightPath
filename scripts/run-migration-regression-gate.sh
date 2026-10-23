@@ -148,7 +148,7 @@ if [ "$postgres_selftest_status" -eq 0 ]; then
   postgres_status=$?
 fi
 
-# INV-VERIFY-001/002/014 (BPA-LIBRARY): the library operations spec is a no-op
+# INV-VERIFY-002 and INV-VERIFY-013 (BPA-LIBRARY): the library operations spec is a no-op
 # under plain jest, so the real-PostgreSQL proof runs here, in its own disposable
 # container, under test-count floors owned by the proof runner.
 library_selftest_output=$(bash \

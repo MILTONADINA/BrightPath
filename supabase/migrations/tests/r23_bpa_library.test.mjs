@@ -52,6 +52,20 @@ const selectClosedMigration = await readFile(
   'utf8',
 );
 
+const r37Migration = await readFile(
+  join(here, '..', '20261022120000_library_review_r37_hardening.sql'),
+  'utf8',
+);
+
+// The wave-D shared_resources table the R37 migration reconciles.
+const sharedResourcesDdl = `
+  CREATE TABLE public.shared_resources (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
+    school_id uuid, organization_id uuid, title text NOT NULL,
+    is_published boolean NOT NULL DEFAULT false, deleted_at timestamptz
+  );`;
+
 const ids = {
   tenantKes: '20000000-0000-4000-8000-000000000001',
   tenantUgx: '20000000-0000-4000-8000-000000000002',
@@ -134,6 +148,7 @@ async function baseSchema({ defaultAcl = true } = {}) {
       fulfilled_date timestamptz, notes text,
       created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now()
     );
+    ${sharedResourcesDdl}
   `);
   return db;
 }
@@ -992,4 +1007,136 @@ test('R23 follow-up: no tenant-only SELECT policy on a legacy library table surv
   const reads = [...live].filter(([, readable]) => readable).map(([key]) => key);
   assert.deepEqual(reads, [], 'a legacy library table kept a policy that lets a browser role read it');
   assert.ok(files.includes('20261019150000_library_legacy_select_closed.sql'));
+});
+
+test('R37 shared_resources: the two school columns are reconciled and can no longer disagree or be set on one column only', async () => {
+  const db = await baseSchema();
+  try {
+    await seedLegacy(db);
+    await db.exec(`
+      INSERT INTO public.shared_resources (id, tenant_id, school_id, organization_id, title) VALUES
+        ('${uuid(51)}', '${ids.tenantKes}', '${ids.schoolA}', NULL, 'legacy school_id only'),
+        ('${uuid(52)}', '${ids.tenantKes}', NULL, '${ids.schoolB}', 'organization_id only'),
+        ('${uuid(53)}', '${ids.tenantKes}', NULL, NULL, 'tenant-wide');`);
+    await db.exec(migration);
+    await db.exec(r37Migration);
+    await db.exec(r37Migration); // re-runnable
+    assert.deepEqual(
+      await rows(db, `SELECT id::text, school_id::text AS s, organization_id::text AS o FROM public.shared_resources ORDER BY id`),
+      [
+        { id: uuid(51), s: ids.schoolA, o: ids.schoolA },
+        { id: uuid(52), s: ids.schoolB, o: ids.schoolB },
+        { id: uuid(53), s: null, o: null },
+      ],
+    );
+    assert.equal(
+      await code(db, `INSERT INTO public.shared_resources (tenant_id, school_id, title) VALUES ('${ids.tenantKes}', '${ids.schoolA}', 'x')`),
+      '23514',
+    );
+    assert.equal(
+      await code(db, `INSERT INTO public.shared_resources (tenant_id, school_id, organization_id, title) VALUES ('${ids.tenantKes}', '${ids.schoolA}', '${ids.schoolB}', 'x')`),
+      '23514',
+    );
+  } finally {
+    await db.close();
+  }
+});
+
+test('R37 library_intents: service_role may settle an intent but cannot rewrite its identity, even as the table owner', async () => {
+  const db = await migrated();
+  try {
+    await db.exec(r37Migration);
+    const key = `tenant_id = '${ids.tenantKes}' AND intent_id = '${uuid(61)}'`;
+    await db.exec(`
+      INSERT INTO public.library_intents (tenant_id, organization_id, intent_id, operation, actor_id, digest)
+      VALUES ('${ids.tenantKes}', '${ids.schoolA}', '${uuid(61)}', 'LOAN', '${ids.user}', '${'a'.repeat(64)}')`);
+    await db.exec(`SET ROLE service_role`);
+    assert.equal(
+      await code(db, `UPDATE public.library_intents SET outcome = 'OK', reason = NULL, updated_at = now() WHERE ${key}`),
+      null,
+    );
+    for (const column of ['operation', 'actor_id', 'digest']) {
+      const value = column === 'digest' ? `'${'b'.repeat(64)}'` : column === 'actor_id' ? `'${ids.user2}'` : `'RETURN'`;
+      assert.notEqual(
+        await code(db, `UPDATE public.library_intents SET ${column} = ${value} WHERE ${key}`),
+        null,
+        column,
+      );
+    }
+    await db.exec(`RESET ROLE`);
+    // The trigger holds for a role that does hold the table privilege.
+    assert.equal(
+      await code(db, `UPDATE public.library_intents SET digest = '${'c'.repeat(64)}' WHERE ${key}`),
+      '23514',
+    );
+  } finally {
+    await db.close();
+  }
+});
+
+test('R37 legacy holds always carry their school, including an insert that omits it', async () => {
+  const db = await migrated();
+  try {
+    await db.exec(r37Migration);
+    await db.exec(`
+      INSERT INTO public.library_reservations (id, tenant_id, book_id, student_id, expiry_date)
+      VALUES ('${uuid(71)}', '${ids.tenantKes}', '${ids.bookKes}', '${ids.student}', '2026-12-02')`);
+    assert.deepEqual(
+      await rows(db, `SELECT organization_id::text FROM public.library_reservations WHERE id = '${uuid(71)}'`),
+      [{ organization_id: ids.schoolA }],
+    );
+    // A title in another tenant resolves no school: the hold is refused, not stored unscoped.
+    assert.equal(
+      await code(db, `INSERT INTO public.library_reservations (tenant_id, book_id, student_id, expiry_date) VALUES ('${ids.tenantUgx}', '${ids.bookKes}', '${ids.student}', '2026-12-02')`),
+      '23514',
+    );
+  } finally {
+    await db.close();
+  }
+});
+
+test('R37 cutover delta backfill closes returned loans, opens loans lent in the legacy window, quarantines the rest and is idempotent', async () => {
+  const db = await migrated();
+  try {
+    await db.exec(r37Migration);
+    // After the one-shot backfill: three generated copies (one ON_LOAN for borrowing 1).
+    await db.exec(`
+      UPDATE public.library_borrowings SET returned_date = '2026-04-20' WHERE id = '${uuid(1)}';
+      INSERT INTO public.library_borrowings
+        (id, tenant_id, book_id, borrower_type, borrower_id, borrowed_date, due_date, returned_date, issued_by)
+      VALUES
+        ('${uuid(81)}', '${ids.tenantKes}', '${ids.bookKes}', 'student', '${ids.student}', '2026-05-01', '2026-05-15', NULL, '${ids.user}'),
+        ('${uuid(82)}', '${ids.tenantKes}', '${ids.bookKes}', 'staff', '${ids.user2}', '2026-05-02', '2026-05-16', NULL, '${ids.user}'),
+        ('${uuid(83)}', '${ids.tenantKes}', '${ids.bookKes}', 'student', '${ids.student}', '2026-05-03', '2026-05-17', NULL, '${ids.user}'),
+        ('${uuid(84)}', '${ids.tenantKes}', '${ids.bookKes}', 'student', '${ids.student}', '2026-05-04', '2026-05-18', NULL, '${ids.user}');`);
+    const first = (await rows(db, `SELECT * FROM public.library_cutover_delta_backfill('${ids.tenantKes}')`))[0];
+    // borrowing 1 returned -> its loan closes and frees a copy; 81, 82 and 83 take the three free copies; 84 has none.
+    assert.deepEqual(first, { loans_closed: 1, loans_opened: 3, quarantined: 1 });
+    assert.deepEqual(
+      await rows(db, `SELECT legacy_borrowing_id::text AS id, returned_at IS NULL AS open FROM public.library_loans WHERE tenant_id = '${ids.tenantKes}' ORDER BY 1`),
+      [
+        { id: uuid(1), open: false },
+        { id: uuid(81), open: true },
+        { id: uuid(82), open: true },
+        { id: uuid(83), open: true },
+      ],
+    );
+    assert.deepEqual(
+      (await rows(db, `SELECT custody_state FROM public.library_copies WHERE title_id = '${ids.bookKes}' ORDER BY copy_identifier`)).map((c) => c.custody_state).sort(),
+      ['ON_LOAN', 'ON_LOAN', 'ON_LOAN'],
+    );
+    assert.deepEqual(
+      await rows(db, `SELECT reason FROM public.library_backfill_quarantine WHERE source_id = '${uuid(84)}'`),
+      [{ reason: 'no_available_copy' }],
+    );
+    const second = (await rows(db, `SELECT * FROM public.library_cutover_delta_backfill('${ids.tenantKes}')`))[0];
+    assert.deepEqual(second, { loans_closed: 0, loans_opened: 0, quarantined: 0 });
+    // Only the service role may run it.
+    assert.equal(
+      (await rows(db, `SELECT has_function_privilege('authenticated', 'public.library_cutover_delta_backfill(uuid)', 'EXECUTE') AS a, has_function_privilege('service_role', 'public.library_cutover_delta_backfill(uuid)', 'EXECUTE') AS s`))[0].a,
+      false,
+    );
+  } finally {
+    await db.close();
+  }
 });

@@ -100,7 +100,12 @@ describe('shared-resource writes repeat the authorized tenant and school', () =>
     await service.publish('res-1', 'u1', TENANT);
     expect(prisma.shared_resources.update).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: 'res-1', tenant_id: TENANT, organization_id: SCHOOL_A },
+        where: {
+          id: 'res-1',
+          tenant_id: TENANT,
+          organization_id: SCHOOL_A,
+          deleted_at: null,
+        },
       }),
     );
   });
@@ -113,7 +118,12 @@ describe('shared-resource writes repeat the authorized tenant and school', () =>
     await service.publish('res-1', 'u1', TENANT);
     expect(prisma.shared_resources.update).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: 'res-1', tenant_id: TENANT, organization_id: null },
+        where: {
+          id: 'res-1',
+          tenant_id: TENANT,
+          organization_id: null,
+          deleted_at: null,
+        },
       }),
     );
   });

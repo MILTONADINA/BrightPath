@@ -366,6 +366,29 @@ describe('LibraryResourcesService', () => {
       expect(prisma.shared_resources.create).not.toHaveBeenCalled();
     });
 
+    it('treats an empty organization_id as tenant-wide in the authority check AND the stored columns', async () => {
+      prisma.shared_resources.create.mockResolvedValue({ id: 'new5' });
+      prisma.user_roles.findMany.mockResolvedValue([
+        { role: 'teacher', organization_id: 'org1' },
+      ]);
+      // A school-scoped caller is refused tenant-wide content; '' must not slip past.
+      await expect(
+        service.create(
+          { title: 'X', is_published: false, organization_id: '' },
+          'u1',
+          't1',
+        ),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      prisma.user_roles.findMany.mockResolvedValue([{ role: 'admin' }]);
+      await service.create(
+        { title: 'X', is_published: false, organization_id: '' },
+        'u1',
+        't1',
+      );
+      const data = prisma.shared_resources.create.mock.calls[0][0].data;
+      expect([data.school_id, data.organization_id]).toEqual([null, null]);
+    });
+
     it('rejects an organization_id outside the caller tenant', async () => {
       prisma.organizations.findFirst.mockResolvedValue(null);
       await expect(
@@ -457,12 +480,34 @@ describe('LibraryResourcesService', () => {
         select: { id: true, created_by: true, organization_id: true },
       });
       expect(prisma.shared_resources.update).toHaveBeenCalledWith({
-        where: { id: 'res1', tenant_id: 't1', organization_id: null },
+        where: {
+          id: 'res1',
+          tenant_id: 't1',
+          organization_id: null,
+          deleted_at: null,
+        },
         data: expect.objectContaining({
           is_published: true,
           published_at: expect.any(Date),
         }),
       });
+    });
+
+    it('does not publish a resource soft-deleted after the authorizing read', async () => {
+      prisma.shared_resources.findFirst.mockResolvedValue({
+        id: 'res1',
+        created_by: 'u1',
+        organization_id: null,
+      });
+      prisma.shared_resources.update.mockImplementation(
+        async ({ where }: any) => {
+          if (where.deleted_at !== null) return { id: 'res1' };
+          throw new Error('Record to update not found.');
+        },
+      );
+      await expect(service.publish('res1', 'u1', 't1')).rejects.toThrow(
+        'Record to update not found.',
+      );
     });
 
     it('throws 404 for a resource outside the caller tenant', async () => {

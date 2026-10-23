@@ -23,7 +23,7 @@ export class LibraryBookResponseDto {
   @ApiProperty({ type: String, nullable: true })
   publisher!: string | null;
 
-  @ApiProperty({ type: Number, nullable: true })
+  @ApiProperty({ type: 'integer', nullable: true })
   publication_year!: number | null;
 
   @ApiProperty({ type: String, nullable: true })
@@ -173,7 +173,7 @@ export class LibraryFineResponseDto {
   })
   amount!: string;
 
-  @ApiProperty({ type: Number, nullable: true })
+  @ApiProperty({ type: 'integer', nullable: true })
   days_overdue!: number | null;
 
   @ApiProperty({ type: String, nullable: true })

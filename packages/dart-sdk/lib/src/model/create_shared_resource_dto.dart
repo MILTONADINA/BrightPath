@@ -20,7 +20,7 @@ part 'create_shared_resource_dto.g.dart';
 /// * [filePaths] - Relative storage object paths for attached files (no leading slash, no \".\" or \"..\" segments, no backslashes or control characters)
 /// * [tags] - Search tags
 /// * [isPublished] - Publish immediately
-/// * [organizationId] - Owning organization
+/// * [organizationId] - Owning organization. Omitting it creates tenant-wide content, which only a tenant-wide role may do: a school-scoped caller that omits it receives 403.
 @BuiltValue()
 abstract class CreateSharedResourceDto
     implements Built<CreateSharedResourceDto, CreateSharedResourceDtoBuilder> {
@@ -52,7 +52,7 @@ abstract class CreateSharedResourceDto
   @BuiltValueField(wireName: r'is_published')
   bool? get isPublished;
 
-  /// Owning organization
+  /// Owning organization. Omitting it creates tenant-wide content, which only a tenant-wide role may do: a school-scoped caller that omits it receives 403.
   @BuiltValueField(wireName: r'organization_id')
   String? get organizationId;
 

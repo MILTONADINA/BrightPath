@@ -26,6 +26,26 @@ describe('PaginationQueryDto', () => {
     expect(bad.find((e) => e.property === 'page')).toBeDefined();
   });
 
+  it.each([
+    ['limit', '5abc'],
+    ['limit', '1e1'],
+    ['limit', ' 5'],
+    ['limit', '5.5'],
+    ['page', '3x'],
+    ['page', '0x10'],
+  ])('rejects the non-integer query string %s=%s', async (field, value) => {
+    const errors = await validate(
+      plainToInstance(PaginationQueryDto, { [field]: value }),
+    );
+    expect(errors.find((e) => e.property === field)).toBeDefined();
+  });
+
+  it('accepts plain digit query strings for limit and page', async () => {
+    const dto = plainToInstance(PaginationQueryDto, { limit: '5', page: '2' });
+    expect(await validate(dto)).toHaveLength(0);
+    expect([dto.limit, dto.page]).toEqual([5, 2]);
+  });
+
   it('should fail with invalid sort format', async () => {
     const dto = plainToInstance(PaginationQueryDto, { sort: 'bad_format' });
     const errors = await validate(dto);

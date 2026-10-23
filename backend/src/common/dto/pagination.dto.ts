@@ -10,6 +10,16 @@ import {
 import { Transform } from 'class-transformer';
 
 /**
+ * Query strings are text: `5abc` must not be read as 5. Only a plain run of
+ * digits becomes a number; anything else is left as-is so `@IsInt()` rejects it.
+ */
+function strictQueryInt(value: unknown): unknown {
+  return typeof value === 'string' && /^\d+$/.test(value)
+    ? Number.parseInt(value, 10)
+    : value;
+}
+
+/**
  * Shared pagination query DTO (Batch 2.0)
  *
  * Usage in controllers:
@@ -31,7 +41,7 @@ export class PaginationQueryDto {
   @IsInt()
   @Min(1)
   @Max(100)
-  @Transform(({ value }) => parseInt(String(value), 10))
+  @Transform(({ value }) => strictQueryInt(value))
   limit?: number = 25;
 
   @ApiPropertyOptional({
@@ -62,7 +72,7 @@ export class PaginationQueryDto {
   // R65: cap page so a huge value can't emit an unbounded SQL OFFSET
   // (skip = (page-1)*limit) → a full sorted scan on every offset-paginated list.
   @Max(100000)
-  @Transform(({ value }) => parseInt(String(value), 10))
+  @Transform(({ value }) => strictQueryInt(value))
   page?: number;
 
   @ApiPropertyOptional({

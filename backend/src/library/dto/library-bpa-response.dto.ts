@@ -29,7 +29,7 @@ export class LibraryTitleResponseDto {
   @ApiProperty({ type: String, nullable: true })
   publisher!: string | null;
 
-  @ApiProperty({ type: Number, nullable: true })
+  @ApiProperty({ type: 'integer', nullable: true })
   publication_year!: number | null;
 
   @ApiProperty({ type: String, nullable: true })
@@ -266,7 +266,7 @@ export class LibraryLossVersionResponseDto {
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
   reviewed_by!: string | null;
 
-  @ApiProperty({ type: Number, nullable: true })
+  @ApiProperty({ type: 'integer', nullable: true })
   supersedes_version!: number | null;
 }
 

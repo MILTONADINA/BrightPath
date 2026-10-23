@@ -337,6 +337,17 @@ has switched on the `library.custody` flag; the custody loan/return routes
 (`POST /library/loans`, `POST /library/loans/:id/return`) are refused until it is
 switched on, so exactly one circulation system is writable per tenant.
 
+**Cutover step (required before the flag flips).** The first backfill copied the legacy
+borrowings once, so anything lent or returned through the legacy routes afterwards has
+no matching `library_loans` row. Immediately before switching `library.custody` on for
+a tenant, run `SELECT * FROM public.library_cutover_delta_backfill('<tenant uuid>')`
+as `service_role` (migration `20261022120000_library_review_r37_hardening.sql`). It is
+idempotent: it closes loans whose legacy borrowing was returned, opens loans (and marks
+a free generated copy `ON_LOAN`) for open legacy borrowings that have none, and
+quarantines what it cannot place (`no_available_copy`, `borrower_type_unsupported`,
+`title_unresolved`) in `library_backfill_quarantine`. Re-run it until it returns
+`0, 0, 0`, review the quarantine, then flip the flag.
+
 **Loss correction and custody.** A loss review changes custody only through the same
 compare-and-set every transition uses. A `LOST` report corrected to `DAMAGED` with no
 open loan appends a `CORRECTION` transition `LOST -> AVAILABLE` (a mistaken report on a

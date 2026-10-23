@@ -237,4 +237,24 @@ describe('BPA-LIBRARY OpenAPI contract', () => {
       pattern: '^[A-Za-z]{3}$',
     });
   });
+
+  it('documents the tenant-wide 403 of the shared-resource create and types book numbers as integers', () => {
+    const create = spec.paths['/api/v1/library/resources'].post;
+    expect(create.responses['403'].description).toMatch(/organization_id/);
+    const schemas = spec.components.schemas;
+    expect(
+      schemas.CreateSharedResourceDto.properties.organization_id.description,
+    ).toMatch(/403/);
+    for (const [dto, field] of [
+      ['LibraryBookResponseDto', 'publication_year'],
+      ['LibraryFineResponseDto', 'days_overdue'],
+      ['LibraryTitleResponseDto', 'publication_year'],
+    ]) {
+      expect([dto, field, schemas[dto]?.properties?.[field]?.type]).toEqual([
+        dto,
+        field,
+        'integer',
+      ]);
+    }
+  });
 });

@@ -43,6 +43,12 @@ describe('CreateSharedResourceDto', () => {
     expect(errors.map((e) => e.property)).toContain('school_id');
   });
 
+  it('rejects an empty title', async () => {
+    const dto = plainToInstance(CreateSharedResourceDto, { title: '' });
+    const errors = await validate(dto);
+    expect(errors.map((e) => e.property)).toContain('title');
+  });
+
   it('rejects a missing title', async () => {
     const dto = plainToInstance(CreateSharedResourceDto, {
       resource_type: 'x',

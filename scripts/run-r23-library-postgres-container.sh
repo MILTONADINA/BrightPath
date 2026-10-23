@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # BPA-LIBRARY (feature 23): the real-PostgreSQL proof as a default-gate step.
 #
-# INV-VERIFY-001/002/014: the library operations spec
+# INV-VERIFY-002 (a floor-bound proof must run something) and INV-VERIFY-013: the library operations spec
 # (backend/src/library/library-operations.postgres.integration.spec.ts) is a
 # no-op under plain `jest` because it needs a server it owns; before this runner
 # nothing in the default battery executed it, so it could rot unseen. This runner

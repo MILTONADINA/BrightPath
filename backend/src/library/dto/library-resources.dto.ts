@@ -2,6 +2,7 @@ import { LibraryPageQueryDto } from './library-list-query.dto';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsString,
+  IsNotEmpty,
   IsOptional,
   IsUUID,
   IsEnum,
@@ -89,6 +90,7 @@ export class GrantResourcePermissionDto {
 export class CreateSharedResourceDto {
   @ApiProperty({ description: 'Resource title', maxLength: 200 })
   @IsString()
+  @IsNotEmpty()
   @MaxLength(200)
   title!: string;
 
@@ -152,7 +154,11 @@ export class CreateSharedResourceDto {
   @IsBoolean()
   is_published?: boolean;
 
-  @ApiPropertyOptional({ description: 'Owning organization', format: 'uuid' })
+  @ApiPropertyOptional({
+    description:
+      'Owning organization. Omitting it creates tenant-wide content, which only a tenant-wide role may do: a school-scoped caller that omits it receives 403.',
+    format: 'uuid',
+  })
   @IsOptional()
   @IsUUID()
   organization_id?: string;

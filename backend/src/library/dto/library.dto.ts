@@ -197,6 +197,7 @@ export class UpdateBookDto {
   @ApiPropertyOptional({ description: 'Book title', maxLength: 500 })
   @IsOptional()
   @IsString()
+  @IsNotEmpty()
   @MaxLength(500)
   title?: string;
 
@@ -239,6 +240,7 @@ export class UpdateBookDto {
   @ApiPropertyOptional({ description: 'Book category', maxLength: 50 })
   @IsOptional()
   @IsString()
+  @IsNotEmpty()
   @MaxLength(50)
   category?: string;
 

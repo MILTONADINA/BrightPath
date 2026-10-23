@@ -35,9 +35,9 @@ readonly MIGRATIONS_DIR="supabase/migrations"
 # is queued and replayed in timestamp order.
 readonly APPLIED_LEDGER_END="20260726140338"
 readonly PGLITE_TEST="supabase/migrations/tests/r23_bpa_library.test.mjs"
-readonly PGLITE_FLOOR=11
+readonly PGLITE_FLOOR=25
 readonly JEST_SPEC="src/library/library-operations.postgres.integration.spec.ts"
-readonly JEST_FLOOR=20
+readonly JEST_FLOOR=23
 # Queued migrations whose preflight needs hosted-Supabase state (or a hosted-only
 # column shape) a disposable server does not have. None touches a library table, a
 # user_roles column or the library code paths. Each is tolerated ONLY while it fails

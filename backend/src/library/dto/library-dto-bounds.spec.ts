@@ -430,3 +430,16 @@ describe('CommitLibraryLoanDto.due_on is a real calendar day', () => {
     },
   );
 });
+
+describe('UpdateBookDto required-when-present strings', () => {
+  it.each(['title', 'category'])('rejects an empty %s', async (field) => {
+    const dto = plainToInstance(UpdateBookDto, { [field]: '' });
+    const errors = await validate(dto);
+    expect(errors.map((e) => e.property)).toContain(field);
+  });
+
+  it('still accepts an update that omits both', async () => {
+    const dto = plainToInstance(UpdateBookDto, { author: 'A. Author' });
+    expect(await validate(dto)).toHaveLength(0);
+  });
+});

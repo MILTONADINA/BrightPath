@@ -24,6 +24,7 @@ import {
   LIBRARY_CAPABILITY_ROLES,
   LIBRARY_THROTTLE,
 } from './library-organization-scope.helper';
+import { SharedResourceResponseDto } from './dto/library-resource-response.dto';
 import {
   LibraryReturnResponseDto,
   LibraryStatsResponseDto,
@@ -67,6 +68,18 @@ export function LibraryOperation(
     status === 'created'
       ? ApiCreatedResponse({ type })
       : ApiOkResponse({ type }),
+  );
+}
+
+/** Create a shared resource; documents the tenant-wide 403 for a school-scoped caller. */
+export function LibrarySharedResourceCreate(): MethodDecorator {
+  return applyDecorators(
+    LibraryOperation('Create a shared resource', SharedResourceResponseDto),
+    ApiForbiddenResponse({
+      description:
+        'No authority for this operation in the school; also returned when a school-scoped caller omits organization_id, because only a tenant-wide role may create a tenant-wide resource',
+      type: LibraryErrorResponseDto,
+    }),
   );
 }
 

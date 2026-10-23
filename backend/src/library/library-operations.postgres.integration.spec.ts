@@ -466,13 +466,34 @@ describePg(
           'library_losses',
           'library_fine_obligations',
           'library_fine_appeals',
-          'library_intents',
         ];
         for (const table of mutable) {
           expect([table, await verbs(table)]).toEqual([
             table,
             ['SELECT', 'INSERT', 'UPDATE'],
           ]);
+        }
+        // The intent ledger is settle-only: UPDATE is column-level, so the
+        // table-level verbs are SELECT and INSERT and only the four settling
+        // columns are updatable — never operation, actor_id or digest.
+        expect(await verbs('library_intents')).toEqual(['SELECT', 'INSERT']);
+        const updatable = async (column: string) =>
+          (
+            await q(
+              `SELECT has_column_privilege('service_role', 'public.library_intents', $1, 'UPDATE') AS granted`,
+              [column],
+            )
+          ).rows[0].granted;
+        for (const column of [
+          'outcome',
+          'result_ref',
+          'reason',
+          'updated_at',
+        ]) {
+          expect([column, await updatable(column)]).toEqual([column, true]);
+        }
+        for (const column of ['operation', 'actor_id', 'digest', 'intent_id']) {
+          expect([column, await updatable(column)]).toEqual([column, false]);
         }
         for (const table of [
           'library_custody_transitions',

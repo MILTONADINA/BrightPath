@@ -37910,7 +37910,7 @@
             }
           },
           "403": {
-            "description": "No authority for this operation in the school",
+            "description": "No authority for this operation in the school; also returned when a school-scoped caller omits organization_id, because only a tenant-wide role may create a tenant-wide resource",
             "content": {
               "application/json": {
                 "schema": {
@@ -94935,7 +94935,7 @@
             "nullable": true
           },
           "publication_year": {
-            "type": "number",
+            "type": "integer",
             "nullable": true
           },
           "edition": {
@@ -95280,7 +95280,7 @@
             "nullable": true
           },
           "publication_year": {
-            "type": "number",
+            "type": "integer",
             "nullable": true
           },
           "edition": {
@@ -96063,7 +96063,7 @@
             "nullable": true
           },
           "publication_year": {
-            "type": "number",
+            "type": "integer",
             "nullable": true
           },
           "edition": {
@@ -96333,7 +96333,7 @@
             "description": "Exact decimal fine amount; never a JSON number"
           },
           "days_overdue": {
-            "type": "number",
+            "type": "integer",
             "nullable": true
           },
           "status": {
@@ -96741,7 +96741,7 @@
             "nullable": true
           },
           "supersedes_version": {
-            "type": "number",
+            "type": "integer",
             "nullable": true
           }
         },
@@ -96972,7 +96972,7 @@
           },
           "organization_id": {
             "type": "string",
-            "description": "Owning organization",
+            "description": "Owning organization. Omitting it creates tenant-wide content, which only a tenant-wide role may do: a school-scoped caller that omits it receives 403.",
             "format": "uuid"
           }
         },

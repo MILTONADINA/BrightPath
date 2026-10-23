@@ -49,7 +49,7 @@ abstract class LibraryTitleListItemDto
   String? get publisher;
 
   @BuiltValueField(wireName: r'publication_year')
-  num? get publicationYear;
+  int? get publicationYear;
 
   @BuiltValueField(wireName: r'edition')
   String? get edition;
@@ -148,7 +148,7 @@ class _$LibraryTitleListItemDtoSerializer
         ? null
         : serializers.serialize(
             object.publicationYear,
-            specifiedType: const FullType.nullable(num),
+            specifiedType: const FullType.nullable(int),
           );
     yield r'edition';
     yield object.edition == null
@@ -269,8 +269,8 @@ class _$LibraryTitleListItemDtoSerializer
         case r'publication_year':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(num),
-          ) as num?;
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
           if (valueDes == null) continue;
           result.publicationYear = valueDes;
           break;

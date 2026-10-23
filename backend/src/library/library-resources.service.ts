@@ -56,14 +56,15 @@ export class LibraryResourcesService {
 
   /** Create a shared resource owned by the caller's tenant. */
   async create(dto: CreateSharedResourceDto, userId: string, tenantId: string) {
+    const organizationId = dto.organization_id || null;
     await assertOrganizationInTenant(
       this.prisma,
       tenantId,
-      dto.organization_id,
+      organizationId ?? undefined,
       userId,
       ['admin', 'principal', 'owner', 'hod', 'teacher'],
     );
-    if (!dto.organization_id) {
+    if (organizationId === null) {
       await assertMayCreateTenantWideResource(this.prisma, tenantId, userId);
     }
 
@@ -78,8 +79,8 @@ export class LibraryResourcesService {
     return this.prisma.shared_resources.create({
       data: {
         tenant_id: tenantId,
-        school_id: dto.organization_id ?? null,
-        organization_id: dto.organization_id ?? null,
+        school_id: organizationId,
+        organization_id: organizationId,
         resource_type: dto.resource_type ?? null,
         title: dto.title,
         description: dto.description ?? null,
@@ -107,6 +108,7 @@ export class LibraryResourcesService {
         id: resourceId,
         tenant_id: tenantId,
         organization_id: resource.organization_id,
+        deleted_at: null, // not soft-deleted since the authorizing read
       },
       data: {
         is_published: true,

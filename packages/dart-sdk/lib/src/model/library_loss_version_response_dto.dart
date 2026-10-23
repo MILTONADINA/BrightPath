@@ -42,7 +42,7 @@ abstract class LibraryLossVersionResponseDto
   String? get reviewedBy;
 
   @BuiltValueField(wireName: r'supersedes_version')
-  num? get supersedesVersion;
+  int? get supersedesVersion;
 
   LibraryLossVersionResponseDto._();
 
@@ -106,7 +106,7 @@ class _$LibraryLossVersionResponseDtoSerializer
         ? null
         : serializers.serialize(
             object.supersedesVersion,
-            specifiedType: const FullType.nullable(num),
+            specifiedType: const FullType.nullable(int),
           );
   }
 
@@ -176,8 +176,8 @@ class _$LibraryLossVersionResponseDtoSerializer
         case r'supersedes_version':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(num),
-          ) as num?;
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
           if (valueDes == null) continue;
           result.supersedesVersion = valueDes;
           break;

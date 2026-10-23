@@ -22,6 +22,7 @@ import {
   LibraryApi,
   LibraryOperation,
   LibraryResourceNotFound,
+  LibrarySharedResourceCreate,
 } from './library-money.swagger';
 import { LibraryResourcesService } from './library-resources.service';
 import {
@@ -69,7 +70,7 @@ export class LibraryResourcesController {
   @Post()
   @HttpCode(HttpStatus.CREATED)
   @Roles(...RESOURCE_MANAGERS)
-  @LibraryOperation('Create a shared resource', SharedResourceResponseDto)
+  @LibrarySharedResourceCreate()
   create(
     @Body() dto: CreateSharedResourceDto,
     @Req() req: AuthenticatedRequest,

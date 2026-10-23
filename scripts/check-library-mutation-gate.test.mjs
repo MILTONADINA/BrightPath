@@ -93,6 +93,7 @@ test('the clauses the library gate scripts cite are the ones the spec names for 
     'library-mutation-catalogue.py',
     'library-mutation-proof.mjs',
     'run-r23-library-postgres-proof.sh',
+    'run-r23-library-postgres-container.sh',
   ]) {
     const text = readFileSync(new URL(`./${file}`, import.meta.url), 'utf8');
     for (const id of new Set(text.match(/INV-[A-Z]+-\d{3}/g) ?? [])) {
@@ -100,3 +101,28 @@ test('the clauses the library gate scripts cite are the ones the spec names for 
     }
   }
 });
+
+test('the clause the regression gate cites for its library step is one the spec names for gate [62]', () => {
+  const spec = readFileSync(
+    new URL('../docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md', import.meta.url),
+    'utf8',
+  );
+  const gate = readFileSync(
+    new URL('./run-migration-regression-gate.sh', import.meta.url),
+    'utf8',
+  );
+  const comment = gate.match(/# (INV-[^\n]*?) \(BPA-LIBRARY\):[^\n]*/);
+  assert.ok(comment, 'the library step must carry its (BPA-LIBRARY) clause comment');
+  const ids = comment[1].match(/INV-[A-Z]+-\d{3}/g) ?? [];
+  assert.ok(ids.length > 0, `no full clause id in "${comment[1]}"`);
+  for (const id of ids) {
+    const start = spec.indexOf(`### ${id} `);
+    assert.notEqual(start, -1, `${id} must exist`);
+    const next = spec.indexOf('\n### ', start + 1);
+    assert.ok(
+      spec.slice(start, next === -1 ? undefined : next).includes('`[62]`'),
+      `run-migration-regression-gate.sh cites ${id}, which the spec does not name for gate [62]`,
+    );
+  }
+});
+

@@ -50,7 +50,7 @@ abstract class LibraryFineResponseDto
   String get amount;
 
   @BuiltValueField(wireName: r'days_overdue')
-  num? get daysOverdue;
+  int? get daysOverdue;
 
   @BuiltValueField(wireName: r'status')
   String? get status;
@@ -141,7 +141,7 @@ class _$LibraryFineResponseDtoSerializer
         ? null
         : serializers.serialize(
             object.daysOverdue,
-            specifiedType: const FullType.nullable(num),
+            specifiedType: const FullType.nullable(int),
           );
     yield r'status';
     yield object.status == null
@@ -267,8 +267,8 @@ class _$LibraryFineResponseDtoSerializer
         case r'days_overdue':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(num),
-          ) as num?;
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
           if (valueDes == null) continue;
           result.daysOverdue = valueDes;
           break;

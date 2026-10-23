@@ -4,12 +4,14 @@ import { applyParentConsentBatch } from './parents-consent-batch.helper';
 describe('applyParentConsentBatch', () => {
   const guardianFindFirst = jest.fn();
   const lock = jest.fn();
+  const queryRaw = jest.fn();
   const updateMany = jest.fn();
   const create = jest.fn();
   const consentFindFirst = jest.fn();
   const tx = {
     guardians: { findFirst: guardianFindFirst },
     $executeRaw: lock,
+    $queryRaw: queryRaw,
     parental_consents: { updateMany, create, findFirst: consentFindFirst },
   };
   const transaction = jest.fn((callback: (client: typeof tx) => unknown) =>
@@ -78,6 +80,8 @@ describe('applyParentConsentBatch', () => {
       }),
     );
     expect(lock).toHaveBeenCalledTimes(2);
+    // INV-CONC-037: the void lock must never be issued through $queryRaw.
+    expect(queryRaw).not.toHaveBeenCalled();
     expect(updateMany).toHaveBeenCalledTimes(2);
     expect(create).toHaveBeenCalledTimes(1);
     expect(result).toEqual([

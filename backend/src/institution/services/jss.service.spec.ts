@@ -326,6 +326,11 @@ describe('JssService', () => {
         2,
       );
       expect(mockPrisma.$executeRaw).toHaveBeenCalled();
+      // INV-CONC-037: a void lock function must never go through $queryRaw.
+      const queryRawSql = mockPrisma.$queryRaw.mock.calls.map((call) =>
+        Array.from(call[0] ?? []).join(' '),
+      );
+      expect(queryRawSql.join(' ')).not.toContain('pg_advisory');
       const lockQuery = mockPrisma.$executeRaw.mock.calls.at(-1)?.[0];
       expect(Array.from(lockQuery ?? []).join(' ')).toContain(
         'pg_advisory_xact_lock',

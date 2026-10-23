@@ -4621,7 +4621,11 @@ whitespace or SQL comments) and names `pg_advisory_xact_lock`,
 `pg_notify` or `pg_sleep`/`pg_sleep_for`/`pg_sleep_until` before its closing
 quote, in any projection or qualification, passed directly to
 `$queryRaw`/`$queryRawUnsafe` (as a template, string, `Prisma.sql` or
-`Prisma.raw`). A statement that begins with `WITH` (the CTE form) is not
+`Prisma.raw`). Gate `[8]` prints `SKIP: semgrep not installed` and does not
+evaluate the rule when Semgrep is absent from the local machine, so a local run
+without Semgrep is not enforcement evidence for this clause; the CI Semgrep
+install and the fail-closed gate `[30]` canary are. A statement that begins with
+`WITH` (the CTE form) is not
 matched; that
 closed list is the mechanically enforced scope of "any other void-returning
 function". The real PostgreSQL proof in

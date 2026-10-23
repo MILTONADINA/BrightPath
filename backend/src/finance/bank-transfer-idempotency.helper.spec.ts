@@ -39,6 +39,7 @@ function concurrentPrisma() {
   const rows: StoredPayment[] = [];
   const lockTails = new Map<string, Promise<void>>();
   let sequence = 0;
+  const queryRawCalls: unknown[] = [];
 
   const acquire = async (key: string): Promise<() => void> => {
     const prior = lockTails.get(key) ?? Promise.resolve();
@@ -58,6 +59,11 @@ function concurrentPrisma() {
     $transaction: jest.fn(async (callback: (tx: unknown) => unknown) => {
       let release: (() => void) | undefined;
       const tx = {
+        // INV-CONC-037: the void lock must not be read through $queryRaw.
+        $queryRaw: jest.fn(async (query: unknown) => {
+          queryRawCalls.push(query);
+          return [];
+        }),
         $executeRaw: jest.fn(async (query: { values: unknown[] }) => {
           release = await acquire(String(query.values[0]));
           return 1;
@@ -107,12 +113,16 @@ function concurrentPrisma() {
       }
     }),
   };
-  return { prisma: prisma as unknown as PrismaService, rows };
+  return {
+    prisma: prisma as unknown as PrismaService,
+    rows,
+    queryRawCalls,
+  };
 }
 
 describe('createOrReplayBankTransfer applied-schema serialization', () => {
   it('returns one winning row to two concurrent identical submissions', async () => {
-    const { prisma, rows } = concurrentPrisma();
+    const { prisma, rows, queryRawCalls } = concurrentPrisma();
 
     const [first, replay] = await Promise.all([
       createOrReplayBankTransfer(prisma, args('BANK-REF-1')),
@@ -121,6 +131,7 @@ describe('createOrReplayBankTransfer applied-schema serialization', () => {
 
     expect(first).toEqual(replay);
     expect(rows).toHaveLength(1);
+    expect(queryRawCalls).toHaveLength(0);
   });
 
   it('rejects reuse of a reference with a conflicting money identity', async () => {

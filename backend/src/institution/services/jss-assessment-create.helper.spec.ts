@@ -3,7 +3,7 @@ import { createAssessmentSerialized } from './jss-assessment-create.helper';
 /**
  * Behavioural fake for the slice of Prisma this helper touches.
  *
- * `$transaction` hands the callback a client whose `$queryRaw` behaves like
+ * `$transaction` hands the callback a client whose `$executeRaw` behaves like
  * `pg_advisory_xact_lock`: it BLOCKS while another transaction holds the lock
  * and is released when that transaction exits. `findFirst` snapshots the table
  * before its simulated round-trip, so two callers that both read before either
@@ -14,7 +14,7 @@ function makeFakePrisma(
   opts: { timezone?: string; onFindFirst?: () => void } = {},
 ) {
   const rows: Array<Record<string, any>> = [];
-  const calls = { tenants: 0, lock: 0, findFirst: 0, create: 0 };
+  const calls = { tenants: 0, lock: 0, queryRaw: 0, findFirst: 0, create: 0 };
   let locked = false;
   const waiters: Array<() => void> = [];
 
@@ -50,7 +50,11 @@ function makeFakePrisma(
       },
     },
     jss_practical_assessments: assessments,
-    $queryRaw: async () => [],
+    // INV-CONC-037: the void lock must never be issued through $queryRaw.
+    $queryRaw: async () => {
+      calls.queryRaw++;
+      return [];
+    },
     $transaction: async (cb: (tx: any) => Promise<unknown>) => {
       let held = false;
       const tx = {
@@ -129,6 +133,7 @@ describe('createAssessmentSerialized', () => {
 
       expect(order).toEqual(['begin', 'lock', 'read']);
       expect(calls.lock).toBe(1);
+      expect(calls.queryRaw).toBe(0);
     });
   });
 

@@ -276,7 +276,7 @@ describe('ADR-005 BFF credential custody', () => {
     expect(() => crypto.encrypt(tokens, null as never)).toThrow(refused);
   });
 
-  it('refuses unavailable, duplicate, incorrectly sized or shared key material', () => {
+  it('INV-SEC-035: refuses unavailable, duplicate, incorrectly sized or shared key material', () => {
     for (const versions of [
       [],
       [first, first],

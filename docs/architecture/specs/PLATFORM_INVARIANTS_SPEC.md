@@ -5643,23 +5643,27 @@ The actual lifetimes are an owner decision recorded in
 idle 3600 s, absolute 43200 s, provisional, calibrated on staging) and stay
 owner-supplied environment values with no code default; ADR-005 Decision item 4 requires idle/absolute
 expiry but carries no lifetime values. This clause fixes validation limits only
-and they never refuse a value the record permits: idle at least 60 seconds (a
-sanity floor; the record's rail has none), absolute at most 90 days (7776000 s)
+and they never refuse a value the record permits, except the 60 s idle sanity
+floor (the record's rail has none): idle at least 60 seconds, absolute at most 90 days (7776000 s)
 and idle not above absolute (the record's rail is idle <= absolute <= 90 days;
 its login, refresh and provider-timeout rails are not configured here), plain decimal seconds without leading
 zeros, at most 8 key versions, ids of 1-32 `[A-Za-z0-9]` characters unique
 case-insensitively with no empty list entry, an active key version that equals
 a listed id exactly (case-sensitive, although uniqueness is not), and keys of 32 bytes in canonical
 base64url, with every handle and encryption key across all versions distinct.
-`BFF_WEB_SESSION_ENABLED` is itself the operator kill switch, as the approved
-feature specs and the owner-decision record define it: setting it to `false` (or
+`BFF_WEB_SESSION_ENABLED` is itself the operator kill switch, as the draft
+feature specs (`**Status:** Draft`, line 6 of each) and the owner-decision record define it: setting it to `false` (or
 leaving it unset) disables the cookie path without touching existing
 authentication (Bearer validation), and with it off the backend MUST boot without key or lifetime
 variables, even when they are empty or malformed. There is no second switch; the enable flag alone decides. Empty-string values of every
 BFF variable MUST pass the startup schema while the path is off. Secrets
 MUST be referenced by variable name; the loader decodes them at boot only to
 validate shape and distinctness, later slices read values by name at use, and
-they MUST never appear in logs, errors or serialised config. Only two limits
+they MUST never appear in log lines, error messages or the serialised config
+object. The one exception is Joi's own `ValidationError`, whose `_original` and
+`details[].context.value` echo the whole input (Joi-inherent); the loader never
+logs or serialises that object, and @nestjs/config throws only its `.message`,
+which names variables only. Only two limits
 are shared with the credential custody helper, the key size (`BFF_KEY_BYTES`)
 and the version count (`BFF_MAX_KEY_VERSIONS`), both imported so they cannot
 drift. The key-id pattern is NOT shared: the loader accepts `[A-Za-z0-9]{1,32}`

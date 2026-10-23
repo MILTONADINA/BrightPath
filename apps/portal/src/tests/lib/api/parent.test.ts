@@ -5,6 +5,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { AxiosHeaders } from 'axios';
 
 vi.mock('@/lib/api/backendApi', () => ({
   backendApi: {
@@ -496,7 +497,13 @@ describe('Parent API', () => {
   describe('fetchChildAttendanceForMonth', () => {
     it('should fetch attendance for a month', async () => {
       const records = [{ id: 'a-1', date: '2025-01-15', status: 'present' }];
-      mockGet.mockResolvedValue({ data: { data: records, meta: { total: 1, page: 1, limit: 100, hasMore: false } } } as any);
+      mockGet.mockResolvedValue({
+        data: { data: records, meta: { total: 1, page: 1, limit: 100, hasMore: false } },
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        config: { headers: new AxiosHeaders() },
+      });
 
       const result = await fetchChildAttendanceForMonth('stu-1', 'tenant-1', '2025-01-01', '2025-01-31');
 

@@ -8,6 +8,7 @@ import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import CancelIcon from "@mui/icons-material/Cancel";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ErrorIcon from "@mui/icons-material/Error";
+import TimelapseIcon from "@mui/icons-material/Timelapse";
 import type { AttendanceStatus } from "@/lib/api/student-portal";
 
 export function getStatusIcon(status: AttendanceStatus) {
@@ -20,7 +21,20 @@ export function getStatusIcon(status: AttendanceStatus) {
       return <AccessTimeIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />;
     case "excused":
       return <ErrorIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />;
+    case "half_day":
+      return <TimelapseIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />;
     default:
       return null;
   }
+}
+
+export function attendanceStatusLabel(status: AttendanceStatus): string {
+  return status === "half_day" ? "Half day" : status;
+}
+
+export function attendanceBadgeVariant(status: AttendanceStatus) {
+  if (status === "present") return "default";
+  if (status === "absent") return "destructive";
+  if (status === "late" || status === "half_day") return "secondary";
+  return "outline";
 }

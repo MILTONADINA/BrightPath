@@ -79,6 +79,9 @@ export function AttendanceCalendar({ studentId }: AttendanceCalendarProps) {
           <Badge sx={{ color: 'primary.main', bgcolor: 'primary.light', borderColor: 'primary.main' }}>
             Excused
           </Badge>
+          <Badge sx={{ color: 'warning.dark', bgcolor: 'warning.light', borderColor: 'warning.dark' }}>
+            Half day
+          </Badge>
         </Box>
       </CardHeader>
       <CardContent>
@@ -112,12 +115,19 @@ export function AttendanceCalendar({ studentId }: AttendanceCalendarProps) {
                 attendanceData?.[dateStr] === ATTENDANCE_STATUS_VALUES.LATE
               );
             },
+            halfDay: (day) => {
+              const dateStr = format(day, "yyyy-MM-dd");
+              return (
+                attendanceData?.[dateStr] === ATTENDANCE_STATUS_VALUES.HALF_DAY
+              );
+            },
           }}
           modifiersClassNames={{
 
             present: "bg-success/20",
             absent: "bg-destructive/20",
             late: "bg-warning/20",
+            halfDay: "bg-warning/10",
           }}
         />}
       </CardContent>

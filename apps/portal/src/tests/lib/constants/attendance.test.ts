@@ -6,8 +6,8 @@ import {
 import type { AttendanceStatus } from '@/lib/constants/attendance';
 
 describe('ATTENDANCE_STATUSES', () => {
-  it('contains exactly four statuses', () => {
-    expect(ATTENDANCE_STATUSES).toHaveLength(4);
+  it('contains exactly five statuses', () => {
+    expect(ATTENDANCE_STATUSES).toHaveLength(5);
   });
 
   it('contains present, absent, late, and excused', () => {
@@ -16,6 +16,7 @@ describe('ATTENDANCE_STATUSES', () => {
     expect(values).toContain('absent');
     expect(values).toContain('late');
     expect(values).toContain('excused');
+    expect(values).toContain('half_day');
   });
 
   it('every status has a non-empty label', () => {

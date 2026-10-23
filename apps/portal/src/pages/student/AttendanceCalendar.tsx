@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import type { AttendanceRecord } from "@/lib/api/student-portal";
 import { format, isWeekend } from "date-fns";
 import Box from "@mui/material/Box";
-import { getStatusIcon } from "./AttendanceCalendar.helpers";
+import { attendanceStatusLabel, getStatusIcon } from "./AttendanceCalendar.helpers";
 import { dbDateLabel, localDateLabel } from "@/lib/db-calendar-date";
 
 interface AttendanceCalendarProps {
@@ -68,7 +68,7 @@ export function AttendanceCalendar({
                     <Badge
                       variant="outline"
                     >
-                      {attendance.status}
+                      {attendanceStatusLabel(attendance.status)}
                     </Badge>
                   </Box>
                 )}

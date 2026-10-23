@@ -120,6 +120,8 @@ export function AttendanceHeatmap({ studentId, classId }: AttendanceHeatmapProps
         return { bgcolor: 'error.main', '&:hover': { bgcolor: 'error.dark' } };
       case ATTENDANCE_STATUS_VALUES.LATE:
         return { bgcolor: 'warning.main', '&:hover': { bgcolor: 'warning.dark' } };
+      case ATTENDANCE_STATUS_VALUES.HALF_DAY:
+        return { bgcolor: 'warning.light', '&:hover': { bgcolor: 'warning.main' } };
       case "none":
         return { bgcolor: 'action.hover', '&:hover': { bgcolor: 'action.selected' } };
       default:

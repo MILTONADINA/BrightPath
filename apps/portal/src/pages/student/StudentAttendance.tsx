@@ -22,7 +22,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { studentPortalService } from "@/lib/api/student-portal";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval } from "date-fns";
 import { AttendanceCalendar } from "./AttendanceCalendar";
-import { getStatusIcon } from "./AttendanceCalendar.helpers";
+import { attendanceBadgeVariant, attendanceStatusLabel, getStatusIcon } from "./AttendanceCalendar.helpers";
 import {
   Select,
   SelectContent,
@@ -271,14 +271,8 @@ const StudentAttendance = () => {
                       {formatDbDate(record.date, "EEEE, MMMM d, yyyy")}
                     </Box>
                   </Box>
-                  <Badge
-                    variant={
-                      record.status === "present" ? "default" :
-                      record.status === "absent" ? "destructive" :
-                      record.status === "late" ? "secondary" : "outline"
-                    }
-                  >
-                    {record.status}
+                  <Badge variant={attendanceBadgeVariant(record.status)}>
+                    {attendanceStatusLabel(record.status)}
                   </Badge>
                 </Box>
               ))}

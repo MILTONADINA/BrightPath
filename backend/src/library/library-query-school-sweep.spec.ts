@@ -72,9 +72,12 @@ describe('own-fine lookup carries the borrower school', () => {
 });
 
 describe('shared-resource writes repeat the authorized tenant and school', () => {
-  function build(resourceOrg: string | null) {
+  function build(
+    resourceOrg: string | null,
+    roleRows: { role: string; organization_id: string | null }[] = [],
+  ) {
     const prisma = {
-      user_roles: { findMany: jest.fn().mockResolvedValue([]) },
+      user_roles: { findMany: jest.fn().mockResolvedValue(roleRows) },
       shared_resources: {
         findFirst: jest.fn().mockResolvedValue({
           id: 'res-1',
@@ -103,7 +106,10 @@ describe('shared-resource writes repeat the authorized tenant and school', () =>
   });
 
   it('publish of a tenant-wide (no school) resource pins organization_id to null', async () => {
-    const { prisma, service } = build(null);
+    // A tenant-wide author who created the resource may publish it.
+    const { prisma, service } = build(null, [
+      { role: 'teacher', organization_id: null },
+    ]);
     await service.publish('res-1', 'u1', TENANT);
     expect(prisma.shared_resources.update).toHaveBeenCalledWith(
       expect.objectContaining({

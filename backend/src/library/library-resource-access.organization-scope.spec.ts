@@ -1,5 +1,6 @@
-import { NotFoundException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import {
+  assertMayCreateTenantWideResource,
   assertResourceManageable,
   assertResourceReadable,
   buildResourceListWhere,
@@ -217,6 +218,69 @@ describe('shared-resource access — organization scope', () => {
         userId: 'u1',
       }),
     ).rejects.toThrow(NotFoundException);
+  });
+
+  it('does not let a school-scoped manager publish or grant on a no-school resource, even their own', async () => {
+    const draft = {
+      id: 'draft-none',
+      organization_id: null,
+      is_published: false,
+    };
+    for (const created_by of ['school-a-teacher', 'u1']) {
+      const prisma = makePrisma(
+        [{ role: 'principal', organization_id: 'school-a' }],
+        [{ ...draft, created_by }],
+      );
+      await expect(
+        assertResourceManageable(prisma, {
+          resourceId: 'draft-none',
+          tenantId: 't1',
+          userId: 'u1',
+        }),
+      ).rejects.toThrow(NotFoundException);
+    }
+  });
+
+  it('still lets a tenant-wide manager, or a tenant-wide creator, manage a no-school resource', async () => {
+    for (const [role, created_by] of [
+      ['principal', 'someone-else'],
+      ['teacher', 'u1'],
+    ]) {
+      const prisma = makePrisma(
+        [{ role }],
+        [
+          {
+            id: 'draft-none',
+            organization_id: null,
+            is_published: false,
+            created_by,
+          },
+        ],
+      );
+      await expect(
+        assertResourceManageable(prisma, {
+          resourceId: 'draft-none',
+          tenantId: 't1',
+          userId: 'u1',
+        }),
+      ).resolves.toBeUndefined();
+    }
+  });
+
+  it('refuses to create a no-school resource for a school-scoped caller', async () => {
+    const schoolScoped = makePrisma([
+      { role: 'teacher', organization_id: 'school-a' },
+    ]);
+    await expect(
+      assertMayCreateTenantWideResource(schoolScoped, 't1', 'u1'),
+    ).rejects.toThrow(ForbiddenException);
+    await expect(
+      assertMayCreateTenantWideResource(
+        makePrisma([{ role: 'teacher' }]),
+        't1',
+        'u1',
+      ),
+    ).resolves.toBeUndefined();
   });
 
   it('still admits a tenant-wide manager to a no-school draft', async () => {

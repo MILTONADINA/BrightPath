@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { LibraryResourcesService } from './library-resources.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ResourceAccessLevel } from './dto/library-resources.dto';
@@ -354,6 +354,16 @@ describe('LibraryResourcesService', () => {
       expect(
         prisma.shared_resources.create.mock.calls[0][0].data.school_id,
       ).toBe('org1');
+    });
+
+    it('refuses a no-school create from a school-scoped caller', async () => {
+      prisma.user_roles.findMany.mockResolvedValue([
+        { role: 'teacher', organization_id: 'org1' },
+      ]);
+      await expect(
+        service.create({ title: 'X', is_published: false }, 'u1', 't1'),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(prisma.shared_resources.create).not.toHaveBeenCalled();
     });
 
     it('rejects an organization_id outside the caller tenant', async () => {

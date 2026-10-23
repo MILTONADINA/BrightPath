@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
 import {
   assertResourceManageable,
+  assertMayCreateTenantWideResource,
   assertResourceReadable,
   resolveManageableResource,
   buildResourceListWhere,
@@ -62,6 +63,9 @@ export class LibraryResourcesService {
       userId,
       ['admin', 'principal', 'owner', 'hod', 'teacher'],
     );
+    if (!dto.organization_id) {
+      await assertMayCreateTenantWideResource(this.prisma, tenantId, userId);
+    }
 
     // shared_resources has no tags/file_paths columns; fold them into content
     // JSON so the list mapping can read them back (matches the client shape).

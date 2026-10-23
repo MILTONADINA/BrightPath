@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   APP_ROLES,
@@ -367,11 +367,28 @@ export async function resolveManageableResource(
     organization_id: resource.organization_id ?? null,
   };
 
+  const manager = libraryManagerScope(rows);
+
+  // A NULL-school resource is tenant-wide content. The `organization_id IS NULL`
+  // arm of organizationRecordScopeWhere lets a school-scoped caller FIND it, but
+  // finding is not managing: only a tenant-wide library manager, or a tenant-wide
+  // author who created it, may publish it or change who can read it.
+  if (resource.organization_id === null) {
+    const authorScope = scopeFromRoleRows(
+      roleRowsAuthorizingCapabilities(rows, RESOURCE_AUTHOR_ROLES),
+    );
+    const isTenantWideCreator =
+      authorScope.tenantWide &&
+      resource.created_by !== null &&
+      resource.created_by === params.userId;
+    if (manager.tenantWide || isTenantWideCreator) return authorized;
+    throw new NotFoundException('Shared resource not found');
+  }
+
   if (resource.created_by && resource.created_by === params.userId) {
     return authorized;
   }
 
-  const manager = libraryManagerScope(rows);
   if (manager.tenantWide) return authorized;
   if (
     await resourceIsInManagedSchool(
@@ -385,4 +402,25 @@ export async function resolveManageableResource(
   }
 
   throw new NotFoundException('Shared resource not found');
+}
+
+/**
+ * A resource stored without a school is tenant-wide content, so only a
+ * tenant-wide author may create one. A school-scoped caller must name the
+ * school the resource belongs to.
+ */
+export async function assertMayCreateTenantWideResource(
+  prisma: PrismaService,
+  tenantId: string,
+  userId: string,
+): Promise<void> {
+  const rows = await resolveActorRoleRows(prisma, tenantId, userId);
+  const scope = scopeFromRoleRows(
+    roleRowsAuthorizingCapabilities(rows, RESOURCE_AUTHOR_ROLES),
+  );
+  if (!scope.tenantWide) {
+    throw new ForbiddenException(
+      'organization_id is required for a school-scoped caller; only a tenant-wide role may create a tenant-wide resource',
+    );
+  }
 }

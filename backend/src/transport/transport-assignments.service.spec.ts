@@ -200,6 +200,20 @@ describe('TransportAssignmentsService', () => {
       jest.useRealTimers();
     });
 
+    it('fails closed on an empty-string stopId instead of skipping stop validation', async () => {
+      ok();
+      mockPrismaService.route_stops.findFirst.mockResolvedValue(null);
+      await expect(
+        service.assignStudentToRoute(
+          { studentId: 's1', routeId: 'r1', stopId: '', tenantId: 'tenant-1' },
+          'actor-1',
+        ),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(
+        mockPrismaService.transport_assignments.create,
+      ).not.toHaveBeenCalled();
+    });
+
     it('skips stop validation and defaults optional stop_id (stopId branch false)', async () => {
       mockPrismaService.students.findFirst.mockResolvedValue({ id: 's1' });
       mockPrismaService.transport_routes.findFirst.mockResolvedValue({

@@ -1942,7 +1942,31 @@ lowering the ceiling to match).
 **Falsified by:** a migration that creates a `public` table and never enables
 RLS on it; a table with RLS enabled and no policy that is not baselined; a
 tenant-less table absent from the catalogue; a catalogue entry for a table that
-has `tenant_id`, is unknown, or has no reason.
+has `tenant_id`, is unknown, or has no reason;
+a `DROP FUNCTION` or `DROP ROUTINE` (with or without `CASCADE`) of a protected
+function; `ALTER TABLE <view> SET (security_invoker = false)` or `RESET
+(security_invoker)`; a `CREATE OR REPLACE`, `ALTER`, rename or `DROP` of a
+function that an earlier migration's policy calls; a control-plane catalogue
+whose size or content differs from `ALLOWLIST_SIZE` / `ALLOWLIST_SHA256`.
+
+**Closed contract (CTO ruling R-E, 2026-10-22):** The lint is defence in depth
+against honest mistakes in reviewed migrations, not an analyser of adversarial
+SQL, and is judged against exactly these four items; valid SQL outside them is a
+follow-up note, not a defect. (1) It fails closed on what it cannot analyse:
+`EXECUTE` of anything but one plain literal or a `format()` template, `SELECT ...
+INTO <table>` inside a function body or `EXECUTE` text, and dynamic or
+function-body DDL on policies, RLS, renames or schemas are refused; literal DDL
+in `DO` and function bodies is replayed as the statement it runs. There is no
+per-file annotation mechanism: the only exemptions are the frozen file + sha256
+legacy lists, which is stricter than an annotation. (2) A new or replaced view,
+and `ALTER VIEW` or `ALTER TABLE` on a view, is refused unless it is declared
+`security_invoker = true`; `false`, `RESET` or absent is refused. (3) Protected
+functions are `get_user_tenant_id`, the hardcoded authority functions, and every
+function called by a `CREATE POLICY` in an earlier migration of the replayed
+chain; creating or replacing, altering (including `SET search_path`), renaming
+onto, or dropping one is refused outside the legacy lists. (4) `DROP tenant_id`
+with or without the `COLUMN` keyword is replayed. Each item has a rejected
+fixture and an accepted control in `scripts/check-migration-rls.test.mjs`.
 
 **Why:** Backend Prisma uses `service_role` and bypasses RLS, so RLS is the only
 protection for every other role. A table added without it is readable and

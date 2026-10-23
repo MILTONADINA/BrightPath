@@ -23,6 +23,10 @@ import {
   DYNAMIC_DDL_LEGACY_SIZE,
   privilegeDdl,
   privilegeProblems,
+  policyFunctionNames,
+  allowlistPinProblems,
+  ALLOWLIST_SIZE,
+  ALLOWLIST_SHA256,
   TENANT_RESOLVER_LEGACY,
   TENANT_RESOLVER_LEGACY_SIZE,
   replayChain,
@@ -842,4 +846,81 @@ test('round 39 (finding 5): DROP tenant_id without the COLUMN keyword is replaye
   }
   assert.ok(!problems(`${create} ALTER TABLE public.dt DROP CONSTRAINT tenant_id_fkey;`).includes('dt:unclassified-no-tenant-id'));
   assert.ok(dynamicProtectionDdl("CREATE FUNCTION public.f() RETURNS void LANGUAGE plpgsql AS $f$ BEGIN ALTER TABLE public.t DROP tenant_id CASCADE; END $f$;").length > 0);
+});
+
+test('round 41 (finding 1): DROP FUNCTION / DROP ROUTINE of a protected function is refused, a harmless drop is not', () => {
+  for (const sql of [
+    'DROP FUNCTION public.get_user_tenant_id();',
+    'DROP FUNCTION IF EXISTS public.get_user_tenant_id() CASCADE;',
+    'DROP FUNCTION public.is_platform_admin();',
+    'DROP ROUTINE public.is_org_admin();',
+    'DROP FUNCTION app_private.can_admin_organization(uuid);',
+    'DROP FUNCTION public.other(), public.user_has_role(text);',
+    'DROP FUNCTION "public"."is_platform_admin"();',
+    "DO $$ BEGIN DROP FUNCTION public.get_user_tenant_id() CASCADE; END $$;",
+    "DO $$ BEGIN EXECUTE 'DROP FUNCTION public.is_platform_admin()'; END $$;",
+    'CREATE FUNCTION public.f() RETURNS void LANGUAGE plpgsql AS $f$ BEGIN DROP FUNCTION public.get_user_tenant_id(); END $f$;',
+  ]) assert.ok(refusedBy(sql, 'DROP FUNCTION of a policy-relied-on function'), sql);
+  for (const sql of [
+    'DROP FUNCTION public.set_updated_at();',
+    'DROP FUNCTION IF EXISTS public.other_helper(uuid) CASCADE;',
+    'DROP FUNCTION public.not_is_platform_admin();',
+  ]) assert.ok(!refusedBy(sql, 'DROP FUNCTION of a policy-relied-on function'), sql);
+});
+
+test('round 41 (finding 2): ALTER TABLE on a view cannot turn security_invoker off', () => {
+  for (const sql of [
+    'ALTER TABLE public.v SET (security_invoker=false);',
+    'ALTER TABLE public.v RESET (security_invoker);',
+    'ALTER TABLE IF EXISTS ONLY public.v SET (security_invoker = off);',
+    'ALTER TABLE public.v SET (security_barrier = true, security_invoker = false);',
+    "DO $$ BEGIN EXECUTE 'ALTER TABLE public.v SET (security_invoker = false)'; END $$;",
+  ]) assert.ok(refusedBy(sql, 'security_invoker'), sql);
+  for (const sql of [
+    'ALTER TABLE public.v SET (security_invoker = true);',
+    "ALTER TABLE public.v SET (security_invoker = 'on');",
+    'ALTER TABLE public.t SET (fillfactor = 70);',
+    'ALTER TABLE public.t ENABLE ROW LEVEL SECURITY;',
+  ]) assert.ok(!refusedBy(sql, 'security_invoker'), sql);
+});
+
+test('round 41 (finding 3): every function a replayed policy calls is protected from later redefinition, ALTER and DROP', () => {
+  const policy = { name: '20260101000000_a.sql', sql: 'CREATE FUNCTION app_private.my_gate(uuid) RETURNS boolean LANGUAGE sql AS $$ SELECT true $$;\nCREATE POLICY p ON public.t USING (app_private.my_gate(org_id));' };
+  assert.ok(policyFunctionNames(policy.sql).has('my_gate'));
+  assert.ok(!policyFunctionNames(policy.sql).has('using'));
+  // Creating the helper in the same migration as its first policy is not a redefinition.
+  const refusals = (files) => privilegeProblems(files, {}, {}, {}).filter((p) => p.includes('unrecognised construct')).join('\n');
+  assert.equal(refusals([policy]), '');
+  const later = (sql) => refusals([policy, { name: '20260102000000_b.sql', sql }]);
+  for (const sql of [
+    'CREATE OR REPLACE FUNCTION app_private.my_gate(uuid) RETURNS boolean LANGUAGE sql AS $$ SELECT true $$;',
+    'ALTER FUNCTION app_private.my_gate(uuid) SET search_path = evil;',
+    'ALTER FUNCTION app_private.my_gate(uuid) RENAME TO old_gate;',
+    'DROP FUNCTION IF EXISTS app_private.my_gate(uuid) CASCADE;',
+  ]) assert.match(later(sql), /unrecognised construct/, sql);
+  for (const sql of [
+    'ALTER FUNCTION app_private.my_gate(uuid) STABLE;',
+    'DROP FUNCTION app_private.unrelated(uuid);',
+    'CREATE FUNCTION app_private.fresh_helper() RETURNS boolean LANGUAGE sql AS $$ SELECT true $$;',
+  ]) assert.equal(later(sql), '', sql);
+  // The real chain: app_private.is_active_org_member is used by r122 policies and was not on the hardcoded list.
+  const files = migrationFiles();
+  const names = new Set(files.flatMap((f) => [...policyFunctionNames(f.sql)]));
+  assert.ok(names.has('is_active_org_member'));
+  const tail = { name: '29990101000000_x.sql', sql: 'CREATE OR REPLACE FUNCTION app_private.is_active_org_member(uuid) RETURNS boolean LANGUAGE sql AS $$ SELECT true $$;' };
+  assert.match(privilegeProblems([...files, tail]).join('\n'), /29990101000000_x\.sql: unrecognised construct/);
+  assert.deepEqual(privilegeProblems(files), []);
+});
+
+test('round 41 (finding 4): the control-plane catalogue is content-addressed and pinned in size', () => {
+  const entries = JSON.parse(readFileSync('scripts/migration-rls-control-plane-allowlist.json', 'utf8')).entries;
+  assert.equal(entries.length, ALLOWLIST_SIZE);
+  assert.match(ALLOWLIST_SHA256, /^[0-9a-f]{64}$/);
+  assert.deepEqual(allowlistPinProblems(entries), []);
+  const grown = [...entries, { table: 'new_tenantless', class: 'GLOBAL_REFERENCE', reason: 'x'.repeat(30) }];
+  assert.equal(allowlistPinProblems(grown).length, 2);
+  const reworded = entries.map((e, i) => (i === 0 ? { ...e, reason: `${e.reason} (edited)` } : e));
+  assert.equal(allowlistPinProblems(reworded).length, 1);
+  const swapped = entries.map((e, i) => (i === 0 ? { ...e, table: 'other_table' } : e));
+  assert.equal(allowlistPinProblems(swapped).length, 1);
 });

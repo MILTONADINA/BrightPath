@@ -28,7 +28,7 @@
  *   node scripts/check-migration-rls.mjs --migrations-dir <scratch copy>
  */
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -36,6 +36,10 @@ const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const MIGRATIONS_DIR = 'supabase/migrations';
 const ALLOWLIST_FILE = 'scripts/migration-rls-control-plane-allowlist.json';
 const BASELINE_FILE = 'scripts/migration-rls-baseline.json';
+// The control-plane catalogue is content-addressed like the legacy lists: a new tenant-less table cannot be exempted by adding
+// an entry alone. Changing the catalogue means changing this size and hash in the same reviewed diff.
+export const ALLOWLIST_SIZE = 46;
+export const ALLOWLIST_SHA256 = '4ce83e4c3aca132be74d7f82f99679cb7f9cc7ab914e8191e6d5b5c8302a2d3d';
 const MIN_MIGRATIONS = 150;
 const MIN_PUBLIC_TABLES = 300;
 // The baseline may only shrink: lower this when entries are fixed, never raise.
@@ -1586,28 +1590,48 @@ const AUTHORITY_FN_NAMES = 'is_platform_admin|is_org_admin|user_org_ids|user_has
 // A statement may start after `BEGIN`, `THEN` or a label inside a body, so shapes search for their keywords instead of anchoring at the piece start.
 const AT_START = String.raw`(?<![\w$."])`;
 const RESOLVER_REDEFINE = new RegExp(`${AT_START}create\\s+(?:or\\s+replace\\s+)?function\\s+(?:"?public"?\\s*\\.\\s*)?"?get_user_tenant_id"?\\s*\\(`, 'i');
-const AUTHORITY_REDEFINE = new RegExp(`${AT_START}create\\s+(?:or\\s+replace\\s+)?(?:function|procedure)\\s+(?:"?\\w+"?\\s*\\.\\s*)?"?(?:${AUTHORITY_FN_NAMES})"?\\s*\\(`, 'i');
 const AUTHORITY_REDEFINE_LABEL = 'redefinition of an authority function a policy relies on';
+const ALTER_FN_LABEL = 'ALTER FUNCTION of a policy-relied-on function other than a volatility marker, or a RENAME onto its name';
+const DROP_FN_LABEL = 'DROP FUNCTION of a policy-relied-on function (CASCADE also drops the policies that call it)';
 const GUARDED_FN = `(?:${AUTHORITY_FN_NAMES}|get_user_tenant_id)`;
-const ALTER_GUARDED_FN = new RegExp(`${AT_START}alter\\s+(?:function|procedure|routine)\\s+(?:"?\\w+"?\\s*\\.\\s*)?"?${GUARDED_FN}"?\\s*(?:\\([^)]*\\))?\\s*([\\s\\S]*)$`, 'i');
-const RENAME_ONTO_GUARDED_FN = new RegExp(`${AT_START}alter\\s+(?:function|procedure|routine)\\b[\\s\\S]*?\\brename\\s+to\\s+"?${GUARDED_FN}"?\\s*$`, 'i');
-/** Only a volatility marker leaves a guarded function's result unchanged; every other ALTER (search_path, SECURITY, RENAME, SCHEMA...) is refused. */
-function alterAuthorityFunction(text) {
-  const code = blankStrings(text);
-  if (RENAME_ONTO_GUARDED_FN.test(code)) return true;
-  const guarded = ALTER_GUARDED_FN.exec(code);
-  return guarded !== null && !/^(?:stable|volatile|immutable)\s*$/i.test(guarded[1].trim());
+/**
+ * Redefine / ALTER / DROP shapes for a closed set of function names. `redefineNames` are the names whose CREATE is refused;
+ * `guardedNames` (those plus the tenant resolver) are the names whose ALTER, RENAME-onto and DROP are refused.
+ */
+function functionGuards(redefineNames, guardedNames) {
+  const redefine = new RegExp(`${AT_START}create\\s+(?:or\\s+replace\\s+)?(?:function|procedure)\\s+(?:"?\\w+"?\\s*\\.\\s*)?"?(?:${redefineNames})"?\\s*\\(`, 'i');
+  const alter = new RegExp(`${AT_START}alter\\s+(?:function|procedure|routine)\\s+(?:"?\\w+"?\\s*\\.\\s*)?"?${guardedNames}"?\\s*(?:\\([^)]*\\))?\\s*([\\s\\S]*)$`, 'i');
+  const renameOnto = new RegExp(`${AT_START}alter\\s+(?:function|procedure|routine)\\b[\\s\\S]*?\\brename\\s+to\\s+"?${guardedNames}"?\\s*$`, 'i');
+  const drop = new RegExp(`${AT_START}drop\\s+(?:function|procedure|routine)\\s+(?:if\\s+exists\\s+)?([\\s\\S]*)$`, 'i');
+  const dropItem = new RegExp(`(?:^|,)\\s*(?:"?\\w+"?\\s*\\.\\s*)?"?${guardedNames}"?\\s*(?=\\(|,|$|cascade\\b|restrict\\b)`, 'i');
+  return {
+    redefine: (text) => redefine.test(blankStrings(text)),
+    /** Only a volatility marker leaves a guarded function's result unchanged; every other ALTER (search_path, SECURITY, RENAME, SCHEMA...) is refused. */
+    alter(text) {
+      const code = blankStrings(text);
+      if (renameOnto.test(code)) return true;
+      const guarded = alter.exec(code);
+      return guarded !== null && !/^(?:stable|volatile|immutable)\s*$/i.test(guarded[1].trim());
+    },
+    drop(text) {
+      const dropped = drop.exec(blankStrings(text));
+      return dropped !== null && dropItem.test(dropped[1].trim());
+    },
+  };
 }
+const AUTHORITY_GUARDS = functionGuards(AUTHORITY_FN_NAMES, GUARDED_FN);
 const TEMP_VIEW = /(?<![\w$."])create\s+(?:or\s+replace\s+)?(?:global\s+|local\s+)?(?:temp|temporary)\s+(?:recursive\s+)?view\b/i;
 const VIEW_WITH = new RegExp(`${AT_START}create\\s+(?:or\\s+replace\\s+)?(?:recursive\\s+)?view\\s+${QNAME}\\s*(?:\\([^)]*\\)\\s*)?with\\s*\\(([^)]*)\\)\\s*as\\b`, 'i');
 const ALTER_VIEW = /(?<![\w$."])alter\s+view\b/i;
-const ALTER_VIEW_INVOKER = new RegExp(`${AT_START}alter\\s+view\\s+(?:if\\s+exists\\s+)?${QNAME}\\s+set\\s*\\(\\s*security_invoker\\s*(?:=\\s*(?:true|on|1)\\s*)?\\)\\s*$`, 'i');
+// ALTER TABLE accepts a view's reloptions too: Postgres runs `ALTER TABLE v SET (security_invoker = false)` on a view.
+const ALTER_TABLE_INVOKER_OPTION = /(?<![\w$."])alter\s+table\b[\s\S]*?\b(?:set|reset)\s*\([^)]*\bsecurity_invoker\b/i;
+const ALTER_VIEW_INVOKER = new RegExp(`${AT_START}alter\\s+(?:view|table)\\s+(?:if\\s+exists\\s+)?(?:only\\s+)?${QNAME}\\s+set\\s*\\(\\s*security_invoker\\s*(?:=\\s*(?:true|on|1)\\s*)?\\)\\s*$`, 'i');
 const INVOKER_OPTION = /^security_invoker\s*(?:=\s*(?:true|on|1)\s*)?$/i;
 /** A plain view is refused unless it is created or altered with security_invoker = true: otherwise it runs as its owner and reads tenant tables unscoped. Session-local TEMP views are not shared. */
 function unsafeView(text) {
   const code = blankStrings(text);
   if (TEMP_VIEW.test(code)) return false;
-  if (ALTER_VIEW.test(code)) return !ALTER_VIEW_INVOKER.test(text.replace(/'(true|on|1)'/gi, '$1'));
+  if (ALTER_VIEW.test(code) || ALTER_TABLE_INVOKER_OPTION.test(code)) return !ALTER_VIEW_INVOKER.test(text.replace(/'(true|on|1)'/gi, '$1'));
   if (!/(?<![\w$."])create\s+(?:or\s+replace\s+)?(?:recursive\s+)?view\b/i.test(code)) return false;
   // Quoted option values (`'true'`) were blanked: read the options from the original text.
   const opts = VIEW_WITH.exec(text.replace(/'(true|on|1)'/gi, '$1').replace(/\s+/g, ' '));
@@ -1625,8 +1649,9 @@ const PRIVILEGE_SHAPES = [
   ['ALTER ... OWNER TO', /\balter\s+(?!default\b)[^;]*?\bowner\s+to\b/i],
   ['CREATE MATERIALIZED VIEW (cannot carry RLS)', /\bcreate\s+materialized\s+view\b/i],
   ['redefinition of get_user_tenant_id()', (text) => RESOLVER_REDEFINE.test(blankStrings(text))],
-  [AUTHORITY_REDEFINE_LABEL, (text) => AUTHORITY_REDEFINE.test(blankStrings(text))],
-  ['ALTER FUNCTION of a policy-relied-on function other than a volatility marker, or a RENAME onto its name', alterAuthorityFunction],
+  [AUTHORITY_REDEFINE_LABEL, AUTHORITY_GUARDS.redefine],
+  [ALTER_FN_LABEL, AUTHORITY_GUARDS.alter],
+  [DROP_FN_LABEL, AUTHORITY_GUARDS.drop],
   ['CREATE/ALTER VIEW without security_invoker = true (a view runs as its owner and bypasses RLS)', unsafeView],
 ];
 export const TENANT_RESOLVER_LEGACY = Object.freeze({
@@ -1741,13 +1766,35 @@ const UNREADABLE = [
 ];
 const SEARCH_PATH_SET = /^\s*set\s+(?:local\s+|session\s+)?search_path\b/i;
 
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// Words that precede a `(` in a policy without being a function call.
+const NOT_A_CALL = new Set(['using', 'check', 'in', 'exists', 'any', 'all', 'some', 'select', 'and', 'or', 'not', 'case', 'when', 'then', 'else', 'array', 'values', 'from', 'where', 'on', 'as', 'to', 'for', 'over', 'filter', 'row', 'cast', 'with', 'by', 'join', 'limit', 'distinct', 'between', 'is', 'like', 'ilike', 'union', 'intersect', 'except']);
+/** Names (lower-case, schema dropped) of every function a CREATE POLICY in `sql` calls, however deeply nested: these are RLS-critical. */
+export function policyFunctionNames(sql) {
+  const names = new Set();
+  for (const piece of allPieces(sql)) {
+    if (!/^\s*create\s+policy\b/i.test(piece)) continue;
+    for (const call of blankStrings(piece).matchAll(/(?:"((?:[^"]|"")+)"|([A-Za-z_\u0080-\uFFFF][\w$\u0080-\uFFFF]*))\s*\(/g)) {
+      const name = (call[1] ? call[1].replace(/""/g, '"') : call[2].toLowerCase());
+      if (!NOT_A_CALL.has(name) && /^[a-z_][a-z0-9_$]*$/.test(name)) names.add(name);
+    }
+  }
+  return names;
+}
+
 /** Labels of privilege-widening or unreadable statements in `sql`: top level, DO bodies, function bodies and EXECUTE text alike. */
-export function privilegeDdl(sql) {
+export function privilegeDdl(sql, derivedNames = []) {
   const found = [];
+  const derived = derivedNames.length > 0 ? functionGuards(derivedNames.map(escapeRegExp).join('|'), `(?:${derivedNames.map(escapeRegExp).join('|')})`) : null;
   const stripped = stripComments(sql);
   for (const [label, re] of UNREADABLE) if (re.test(stripped)) found.push(label);
   for (const piece of allPieces(sql)) {
     for (const [label, shape] of PRIVILEGE_SHAPES) if (typeof shape === 'function' ? shape(piece.trim()) : shape.test(piece.trim())) found.push(label);
+    if (derived !== null) {
+      if (derived.redefine(piece.trim())) found.push(AUTHORITY_REDEFINE_LABEL);
+      if (derived.alter(piece.trim())) found.push(ALTER_FN_LABEL);
+      if (derived.drop(piece.trim())) found.push(DROP_FN_LABEL);
+    }
     const shape = privilegeShapeProblem(piece);
     if (shape !== null) found.push(shape);
     if (SEARCH_PATH_SET.test(blankStrings(piece.trim()))) found.push('SET search_path outside a function header');
@@ -1813,14 +1860,17 @@ export function legacyStaleProblems(files, legacy, labelPrefix, name, size, need
 
 export function privilegeProblems(files, resolverLegacy = TENANT_RESOLVER_LEGACY, privilegeLegacy = PRIVILEGE_LEGACY, authorityLegacy = AUTHORITY_FN_LEGACY) {
   const problems = [];
+  // Every function an earlier migration's policy calls is RLS-critical for the later ones, whether or not the hardcoded list names it.
+  const relied = new Set();
   for (const { name, sql } of files) {
     const hash = sha256(sql);
-    for (const label of privilegeDdl(sql)) {
+    for (const label of privilegeDdl(sql, [...relied])) {
       if (label.startsWith(RESOLVER_LABEL) && resolverLegacy[name] === hash) continue;
       if (label.startsWith(GRANT_LABEL) && privilegeLegacy[name] === hash) continue;
       if (label === AUTHORITY_REDEFINE_LABEL && authorityLegacy[name] === hash) continue;
       problems.push(`${name}: unrecognised construct (${label}); rewrite in a supported form or add an allowlisted shape with a test`);
     }
+    for (const fn of policyFunctionNames(sql)) if (fn !== 'get_user_tenant_id') relied.add(fn); // the resolver has its own label and legacy list
     for (const label of nonPublicTableDdl(sql)) {
       problems.push(`${name}: unrecognised construct (${label}); rewrite in a supported form or add an allowlisted shape with a test`);
     }
@@ -1857,6 +1907,14 @@ export function evaluateChain(files, allowlist, baseline, legacy = DYNAMIC_DDL_L
   return { problems, tables, violations };
 }
 
+/** The catalogue entries (canonical JSON) must match the pinned size and sha256. */
+export function allowlistPinProblems(entries, size = ALLOWLIST_SIZE, hash = ALLOWLIST_SHA256) {
+  const problems = [];
+  if (entries.length !== size) problems.push(`control-plane allowlist has ${entries.length} entries, pinned size is ${size} (ALLOWLIST_SIZE)`);
+  if (sha256(JSON.stringify(entries)) !== hash) problems.push('control-plane allowlist content does not match ALLOWLIST_SHA256: a new or changed exemption needs a reviewed pin update');
+  return problems;
+}
+
 /** The ceiling is pinned to the baseline size, so it can neither float up nor lag behind a shrink. */
 export function ceilingProblems(baselineLength, ceiling = BASELINE_CEILING) {
   if (baselineLength > ceiling) return [`baseline has ${baselineLength} entries, above its ceiling ${ceiling}`];
@@ -1884,6 +1942,7 @@ function main() {
   const allowlist = loadJson(ALLOWLIST_FILE).entries;
   const baseline = loadJson(BASELINE_FILE).entries;
   const { problems, tables, violations } = evaluateChain(files, allowlist, baseline);
+  problems.push(...allowlistPinProblems(allowlist));
   if (problems.length > 0) {
     console.error('FAIL: migration RLS lint');
     for (const p of problems) console.error(`  ${p}`);
@@ -1894,4 +1953,4 @@ function main() {
       `${allowlist.length} control-plane exemptions, ${violations.length} baselined violations`);
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) main();

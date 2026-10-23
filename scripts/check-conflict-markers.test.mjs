@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
 import {
@@ -71,4 +73,28 @@ test('a marker run followed by a tab is still a marker', () => {
   assert.notEqual(findConflictMarker(['a', '<'.repeat(7) + '\tHEAD', 'b'].join('\n')), null);
   assert.notEqual(findConflictMarker(['a', '>'.repeat(7) + '\tx', 'b'].join('\n')), null);
   assert.equal(findConflictMarker(['<'.repeat(7) + 'x', MID, '>'.repeat(7) + 'x'].join('\n')), null);
+});
+
+test('the CLI exits 1 with a CONFLICT and a FAIL line when the tree holds a marker, and exits 0 once it is removed', () => {
+  // The scan root is the script's parent directory and the scan has a text-file floor, so run it in a throwaway
+  // local clone of this repository (which has HEAD and enough files) with the current script copied in.
+  const here = dirname(fileURLToPath(import.meta.url));
+  const dir = mkdtempSync(join(process.env.TMPDIR || tmpdir(), 'conflict-cli-'));
+  const clone = join(dir, 'clone');
+  const run = () => spawnSync('node', [join(clone, 'scripts', 'check-conflict-markers.mjs')], { cwd: clone, encoding: 'utf8', maxBuffer: 1 << 26 });
+  try {
+    execFileSync('git', ['clone', '-q', '--local', join(here, '..'), clone], { stdio: 'ignore' });
+    copyFileSync(join(here, 'check-conflict-markers.mjs'), join(clone, 'scripts', 'check-conflict-markers.mjs'));
+    writeFileSync(join(clone, 'planted-marker.txt'), triple);
+    const bad = run();
+    assert.equal(bad.status, 1, JSON.stringify([bad.stderr, bad.stdout, bad.error?.message]));
+    assert.match(bad.stderr, /CONFLICT: planted-marker\.txt:1-5/);
+    assert.match(bad.stderr, /FAIL: \d+ merge-conflict marker finding\(s\)\./);
+    rmSync(join(clone, 'planted-marker.txt'));
+    const clean = run();
+    assert.equal(clean.status, 0, clean.stderr);
+    assert.match(clean.stdout, /^PASS: no conflict markers/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

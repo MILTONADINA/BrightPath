@@ -1,6 +1,7 @@
 import { chmodSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { requireUuid } from './seed-io';
 
 /**
  * Roles covered by the per-role suite. `seeder` is infrastructure only (a
@@ -29,6 +30,14 @@ export type Account = {
   password: string;
   userId: string;
 };
+
+/** An account whose Auth user does not exist yet: it has no id to misuse. */
+export type NewAccount = Omit<Account, 'userId'>;
+
+/** The only way to obtain an Account: the id must be a real UUID, never ''. */
+export function bindAccount(account: NewAccount, userId: string): Account {
+  return { ...account, userId: requireUuid(`user id of ${account.key}`, userId) };
+}
 
 export type SchoolRefs = {
   orgId: string;
@@ -63,6 +72,7 @@ export function readAccounts(): AccountsFile {
 }
 
 export function writeAccounts(file: AccountsFile): void {
+  for (const a of file.accounts) requireUuid(`user id of ${a.key}`, a.userId);
   writeFileSync(ACCOUNTS_PATH, JSON.stringify(file, null, 2));
   chmodSync(ACCOUNTS_PATH, 0o600);
 }

@@ -1,4 +1,4 @@
-import type { Account, SchoolKey, SchoolRefs, TenantKey, TenantRefs } from './accounts';
+import type { NewAccount, SchoolKey, SchoolRefs, TenantKey, TenantRefs } from './accounts';
 import type { LocalEnv } from './local-env';
 import { api, dataOf, gotrue, q, signIn, sql } from './seed-io';
 import { ensureMember, mkAccount } from './seed-people';
@@ -32,7 +32,7 @@ export async function ensureYear(env: LocalEnv, tenantId: string, seederToken: s
 export async function ensureStaffAccount(
   env: LocalEnv,
   adminToken: string,
-  acct: Account,
+  acct: NewAccount,
   tenantId: string,
   orgId: string,
   fullName: string,
@@ -47,7 +47,8 @@ export async function ensureStaffAccount(
       await gotrue(env, `/auth/v1/admin/users/${userId}`, { method: 'DELETE' });
       userId = undefined;
     }
-    sql(env, `delete from security_audit_events where metadata->>'normalized_email' = ${q(acct.email.toLowerCase())};`);
+    // Tenant-scoped: only this tenant's audit rows for this account are cleared.
+    sql(env, `delete from security_audit_events where tenant_id = ${q(tenantId)} and metadata->>'normalized_email' = ${q(acct.email.toLowerCase())};`);
   }
   if (!userId) {
     const r = await api(env, adminToken, 'POST', '/staff', {
@@ -80,8 +81,8 @@ type SchoolSeed = {
   adminToken: string;
   seederToken: string;
   teacherUserId?: string;
-  studentAccount?: { acct: Account; userId: string };
-  parent?: { acct: Account; userId: string };
+  studentAccount?: { acct: NewAccount; userId: string };
+  parent?: { acct: NewAccount; userId: string };
 };
 
 async function ensureClass(x: SchoolSeed): Promise<{ classId: string; gradeLevelId: string }> {
@@ -153,7 +154,7 @@ async function ensureStudent(x: SchoolSeed, classId: string, gradeLevelId: strin
 }
 
 /** Guardian row is tenant-wide (seeder); the account link is a bootstrap column write. */
-async function linkParent(x: SchoolSeed, studentId: string, parent: { acct: Account; userId: string }) {
+async function linkParent(x: SchoolSeed, studentId: string, parent: { acct: NewAccount; userId: string }) {
   const linked = one(x.env, `select sg.id from student_guardians sg join guardians g on g.id = sg.guardian_id where sg.student_id = ${q(studentId)} and g.user_id = ${q(parent.userId)}`);
   if (linked) return;
   let guardianId = one(x.env, `select id from guardians where tenant_id = ${q(x.tenantId)} and email = ${q(parent.acct.email)}`);
@@ -164,7 +165,7 @@ async function linkParent(x: SchoolSeed, studentId: string, parent: { acct: Acco
     guardianId = must('guardian', r).id as string;
   }
   sql(x.env, `insert into public.users (id, tenant_id, email, first_name, last_name)
-    values (${q(parent.userId)}, ${q(x.tenantId)}, ${q(parent.acct.email)}, 'Parent', ${q(`E2E${x.t}`)}) on conflict (id) do nothing;
+    values (${q(parent.userId)}, ${q(x.tenantId)}, ${q(parent.acct.email)}, 'Parent', ${q(`E2E${x.t}`)}) on conflict do nothing;
     update guardians set user_id = ${q(parent.userId)} where id = ${q(guardianId)};`);
   must('guardian link', await api(x.env, x.adminToken, 'POST', '/guardians/link', {
     student_id: studentId, guardian_id: guardianId, relationship: 'mother',

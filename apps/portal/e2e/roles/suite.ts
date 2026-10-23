@@ -1,45 +1,74 @@
 import { test, expect, request as pwRequest, type APIRequestContext, type Page } from '@playwright/test';
-import type { TestRole } from '../seed/accounts';
-import { BUGS } from './bugs';
-import { ENDPOINTS, ISOLATION_TARGETS, LIST_LEAK_ENDPOINTS, foreignResources, leakMarkers } from './matrix';
+import type { TenantKey, TestRole } from '../seed/accounts';
+import { BUGS, type Observed } from './bugs';
+import { ENDPOINTS, ISOLATION_TARGETS, ISOLATION_WRITES, LIST_LEAK_ENDPOINTS, foreignResources, leakMarkers } from './matrix';
 import {
-  acct, call, expectRouteRenders, loginViaPortal, logoutAndAssertCleared, tokenFor, trackConsoleErrors, type RouteSpec,
+  ISOLATION_READ_ROLES, ISOLATION_WRITE_ROLES, endpointExpectation, isRefusalStatus, isolationExpectation,
+} from './policy';
+import {
+  acct, assertRouteRenders, call, loginViaPortal, logoutAndAssertCleared, observeRoute, tokenFor, trackConsoleErrors,
+  type RouteSpec,
 } from './support';
 
 export type RoleConfig = {
   role: TestRole;
   /** UI routes the role must reach and see data on. */
   allowed: RouteSpec[];
-  /** UI routes that belong to other roles; the portal must send this role away. */
+  /** UI routes that belong to other roles; the portal must send this role to one of its own routes. */
   uiRefused: string[];
   /** Extra backend calls: `oneOf` are the acceptable statuses. */
-  extraApi?: { id: string; method: 'POST' | 'GET'; path: () => string; body?: unknown; oneOf: number[] }[];
+  extraApi?: { id: string; method: 'POST' | 'GET'; path: () => string; body?: () => unknown; oneOf: number[] }[];
 };
 
-const markBug = (key: string) => {
+/** Headline of each protected page; its absence proves the refused role saw none of it. */
+const PROTECTED_HEADINGS: Record<string, RegExp> = {
+  '/admin/dashboard': /Admin Dashboard/,
+  '/finance/dashboard': /Finance Dashboard/,
+  '/principal/dashboard': /Principal Dashboard/,
+  '/teacher/home': /Teacher Dashboard/,
+};
+
+const TENANTS: TenantKey[] = ['A', 'B'];
+
+/**
+ * Pin a known product bug (CTO ruling R1) from inside the test, after the
+ * outcome is observed: the pin applies only when the observation IS the
+ * documented symptom, so any other failure (500, 401, timeout, other leak)
+ * stays red instead of counting as "expected fail".
+ */
+const pinBug = (key: string, observed: Observed, marker?: string): void => {
   const bug = BUGS[key];
-  if (bug) test.fail(true, `${bug.id}: ${bug.title}`);
+  if (bug) test.fail(bug.symptom(observed, marker), `${bug.id}: ${bug.title}`);
+};
+
+const parsedData = (text: string): unknown => {
+  try {
+    return (JSON.parse(text) as { data?: unknown }).data ?? null;
+  } catch {
+    return text; // a non-JSON body is not a clean refusal
+  }
 };
 
 /**
  * One describe block per role. Tests are tagged [allowed] [refused]
  * [isolation] [session] so the coverage table can be computed from the
  * reporter output. Logout is last because it destroys the shared session.
+ * Tenant A and tenant B accounts of the role both act as callers.
  */
 export function defineRoleSuite(cfg: RoleConfig): void {
-  const account = acct('A', cfg.role);
-  test.describe(`role ${cfg.role}`, () => {
+  const role = cfg.role;
+  test.describe(`role ${role}`, () => {
     let api: APIRequestContext;
-    let token: string;
+    let tokens: Record<TenantKey, string>;
     let page: Page;
     let errors: string[];
 
     test.beforeAll(async ({ browser }) => {
       api = await pwRequest.newContext();
-      token = await tokenFor(api, account);
+      tokens = { A: await tokenFor(api, acct('A', role)), B: await tokenFor(api, acct('B', role)) };
       page = await browser.newPage();
       errors = trackConsoleErrors(page);
-      await loginViaPortal(page, account);
+      await loginViaPortal(page, acct('A', role));
     });
     test.afterAll(async () => {
       await page?.close();
@@ -48,75 +77,104 @@ export function defineRoleSuite(cfg: RoleConfig): void {
 
     for (const route of cfg.allowed) {
       test(`[allowed] ${route.path} renders data without errors`, async () => {
-        markBug(`${cfg.role}:ui:${route.path}`);
-        await expectRouteRenders(page, errors, route);
+        const observed = await observeRoute(page, errors, route);
+        pinBug(`${role}:ui:${route.path}`, observed);
+        await assertRouteRenders(page, observed, route);
       });
     }
 
     for (const ep of ENDPOINTS) {
-      const permitted = ep.roles.includes(cfg.role);
-      if (permitted) {
-        test(`[allowed] API ${ep.method} ${ep.id} returns ${ep.okStatus}`, async () => {
-          markBug(`${cfg.role}:api:${ep.id}`);
-          const res = await call(api, token, ep.method, ep.path(), ep.body);
-          expect(res.status, res.text.slice(0, 200)).toBe(ep.okStatus);
-        });
-      } else {
-        test(`[refused] API ${ep.method} ${ep.id} is refused by the backend (403)`, async () => {
-          markBug(`${cfg.role}:api:${ep.id}`);
-          const res = await call(api, token, ep.method, ep.path(), ep.body);
-          expect(res.status, res.text.slice(0, 200)).toBe(403);
-        });
-      }
+      const want = endpointExpectation(ep, role);
+      const permitted = want.reason === 'permitted';
+      const title = permitted
+        ? `[allowed] API ${ep.method} ${ep.id} returns ${want.status}`
+        : `[refused] API ${ep.method} ${ep.id} is refused by the backend (403, ${want.reason})`;
+      test(title, async () => {
+        const res = await call(api, tokens.A, ep.method, ep.path(), permitted ? ep.okBody ?? ep.body : ep.body);
+        pinBug(`${role}:api:${ep.id}`, res);
+        expect(res.status, res.text.slice(0, 200)).toBe(want.status);
+      });
     }
 
     for (const extra of cfg.extraApi ?? []) {
       test(`[allowed] API ${extra.method} ${extra.id} succeeds (${extra.oneOf.join('/')})`, async () => {
-        markBug(`${cfg.role}:api:${extra.id}`);
-        const res = await call(api, token, extra.method, extra.path(), extra.body);
+        const res = await call(api, tokens.A, extra.method, extra.path(), extra.body?.());
+        pinBug(`${role}:api:${extra.id}`, res);
         expect(extra.oneOf, res.text.slice(0, 200)).toContain(res.status);
       });
     }
 
+    const homes = [...cfg.allowed.map((r) => r.path), '/'];
     for (const path of cfg.uiRefused) {
-      test(`[refused] UI ${path} sends ${cfg.role} away`, async () => {
-        markBug(`${cfg.role}:uirefused:${path}`);
+      test(`[refused] UI ${path} sends ${role} to one of its own routes`, async () => {
         await page.goto(path, { waitUntil: 'domcontentloaded' });
-        // The RBAC redirect fires after capability loading, so poll for it.
+        // The RBAC redirect fires after capability loading, so poll for it. The
+        // destination must be a route this role owns (or the landing page), not
+        // an error page and not another role's data.
         await expect
-          .poll(() => new URL(page.url()).pathname, { timeout: 40_000, message: `${cfg.role} stayed on ${path}` })
-          .not.toBe(path);
+          .poll(() => homes.includes(new URL(page.url()).pathname.replace(/(.)\/$/, '$1')), {
+            timeout: 40_000,
+            message: `${role} on ${path} ended at ${page.url()}; expected one of ${homes.join(', ')}`,
+          })
+          .toBe(true);
+        await expect(page.getByText('Something went wrong')).toHaveCount(0);
+        const heading = PROTECTED_HEADINGS[path];
+        if (heading) await expect(page.locator('body')).not.toContainText(heading);
       });
     }
 
-    for (const target of ISOLATION_TARGETS) {
-      for (const foreign of foreignResources(target.kind)) {
-        test(`[isolation] ${target.kind} of ${foreign.label} is refused (403/404, no data)`, async () => {
-          markBug(`${cfg.role}:iso:${target.kind}:${foreign.label}`);
-          const res = await call(api, token, 'GET', target.path(foreign.id));
-          expect([403, 404], `${res.status} ${res.text.slice(0, 160)}`).toContain(res.status);
-          // Error envelopes echo the requested path (the id), so only `data` is inspected.
-          const payload = JSON.stringify((JSON.parse(res.text) as { data?: unknown }).data ?? null);
-          expect(payload, 'a refused call must carry no data').toBe('null');
-          expect(payload).not.toContain(foreign.marker);
+    for (const callerTenant of TENANTS) {
+      const who = callerTenant === 'A' ? '' : 'tenant B caller: ';
+      for (const target of ISOLATION_TARGETS) {
+        // Only roles that pass the handler's role gate: otherwise the 403 comes
+        // from the role gate and the tenant/school predicate is never exercised.
+        if (!ISOLATION_READ_ROLES[target.kind].includes(role)) continue;
+        for (const foreign of foreignResources(target.kind, callerTenant)) {
+          const want = isolationExpectation(role, callerTenant, foreign.tenant);
+          const title = want === 'allow'
+            ? `[isolation] ${who}${target.kind} of ${foreign.label} is readable (tenant-wide role, own tenant)`
+            : `[isolation] ${who}${target.kind} of ${foreign.label} is refused (403/404, no data)`;
+          test(title, async () => {
+            const res = await call(api, tokens[callerTenant], 'GET', target.path(foreign.id));
+            pinBug(`${role}:iso:${target.kind}:${foreign.pinLabel}`, res, foreign.marker);
+            if (want === 'allow') {
+              expect(res.status, res.text.slice(0, 160)).toBe(200);
+              expect(res.text).toContain(foreign.marker);
+              return;
+            }
+            expect(isRefusalStatus(res.status), `${res.status} ${res.text.slice(0, 160)}`).toBe(true);
+            // Error envelopes echo the requested path (the id), so only `data` is inspected.
+            const payload = JSON.stringify(parsedData(res.text));
+            expect(payload, 'a refused call must carry no data').toBe('null');
+            expect(payload).not.toContain(foreign.marker);
+          });
+        }
+      }
+
+      for (const target of ISOLATION_WRITES) {
+        if (!ISOLATION_WRITE_ROLES[target.kind].includes(role)) continue;
+        for (const foreign of foreignResources(target.kind, callerTenant)) {
+          test(`[isolation] ${who}PATCH ${target.kind} of ${foreign.label} is refused (403/404)`, async () => {
+            const res = await call(api, tokens[callerTenant], 'PATCH', target.path(foreign.id), {});
+            expect(isRefusalStatus(res.status), `${res.status} ${res.text.slice(0, 160)}`).toBe(true);
+          });
+        }
+      }
+
+      for (const listPath of LIST_LEAK_ENDPOINTS) {
+        const ep = ENDPOINTS.find((e) => e.method === 'GET' && e.path() === listPath);
+        if (!ep?.roles.includes(role)) continue;
+        test(`[isolation] ${who}GET ${listPath} lists no foreign-school or foreign-tenant rows`, async () => {
+          const res = await call(api, tokens[callerTenant], 'GET', `${listPath}?limit=100`);
+          pinBug(`${role}:iso:list:${listPath}`, res);
+          expect(res.status).toBe(200);
+          for (const marker of leakMarkers(callerTenant)) expect(res.text).not.toContain(marker);
         });
       }
     }
 
-    for (const listPath of LIST_LEAK_ENDPOINTS) {
-      const ep = ENDPOINTS.find((e) => e.method === 'GET' && e.path() === listPath);
-      if (!ep?.roles.includes(cfg.role)) continue;
-      test(`[isolation] GET ${listPath} lists no foreign-school or foreign-tenant rows`, async () => {
-        markBug(`${cfg.role}:iso:list:${listPath}`);
-        const res = await call(api, token, 'GET', `${listPath}?limit=100`);
-        expect(res.status).toBe(200);
-        for (const marker of leakMarkers()) expect(res.text).not.toContain(marker);
-      });
-    }
-
     test('[session] logout clears the session and Back shows no protected data', async () => {
-      markBug(`${cfg.role}:session:logout`);
-      await logoutAndAssertCleared(page, cfg.allowed[0].path);
+      await logoutAndAssertCleared(page, cfg.allowed[0].path, cfg.allowed[0].text);
     });
   });
 }

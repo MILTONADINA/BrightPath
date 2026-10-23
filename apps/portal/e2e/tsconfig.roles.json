@@ -1,0 +1,5 @@
+{
+  "extends": "../tsconfig.e2e.json",
+  "compilerOptions": { "baseUrl": ".." },
+  "include": ["./**/*.ts", "../playwright.roles.config.ts", "../playwright.config.ts"]
+}

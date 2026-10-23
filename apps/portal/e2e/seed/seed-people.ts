@@ -1,6 +1,6 @@
-import type { Account, SchoolKey, TenantKey, TenantRefs, TestRole } from './accounts';
+import type { Account, NewAccount, SchoolKey, TenantKey, TenantRefs, TestRole } from './accounts';
 import type { LocalEnv } from './local-env';
-import { api, dataOf, ensureAuthUser, newPassword, q, signIn, sql } from './seed-io';
+import { api, dataOf, ensureAuthUser, newPassword, q, requireUuid, signIn, sql, uuidOrNull } from './seed-io';
 
 /** Roles written to user_roles per account (bootstrap rows, not an API). */
 const ROLE_ROWS: Record<TestRole | 'seeder' | 'seeder2', string[]> = {
@@ -48,35 +48,48 @@ export function ensureSubscription(env: LocalEnv, tenantId: string): void {
     update tenant_subscription set status = 'active', current_period_end = now() + interval '365 days' where tenant_id = ${q(tenantId)};`);
 }
 
-/** Two leaf schools under the group root. No API creates schools: bootstrap SQL. */
+/**
+ * Two leaf schools under the group root. No API creates schools: bootstrap SQL.
+ * Looked up by the globally unique code (organizations.code / schools.code),
+ * not by name, so a re-run finds its own rows and a code owned by another
+ * tenant is an error instead of a unique-violation halfway through the seed.
+ */
 export function ensureSchools(env: LocalEnv, t: TenantKey, tenantId: string, rootOrgId: string) {
+  requireUuid('tenant id', tenantId);
+  requireUuid('root organization id', rootOrgId);
   const out = {} as Record<SchoolKey, { orgId: string; schoolId: string }>;
   for (const [i, key] of (['s1', 's2'] as SchoolKey[]).entries()) {
     const name = `E2E ${t} School ${i + 1}`;
-    const existing = sql(env, `select o.id, s.id from organizations o join schools s on s.organization_id = o.id where o.tenant_id = ${q(tenantId)} and o.name = ${q(name)}`);
+    const code = `E2E${t}${i + 1}`;
+    const existing = sql(env, `select o.id, s.id, o.tenant_id from organizations o join schools s on s.organization_id = o.id where o.code = ${q(code)}`);
     if (existing[0]) {
+      if (existing[0][2] !== tenantId) throw new Error(`School code ${code} already belongs to another tenant; refusing to reuse it.`);
       out[key] = { orgId: existing[0][0], schoolId: existing[0][1] };
       continue;
     }
+    // One statement, one result row: no multi-statement output to parse.
     const rows = sql(env, `
-      begin;
       with o as (
         insert into organizations (tenant_id, name, type, parent_organization_id, code)
-        values (${q(tenantId)}, ${q(name)}, 'school', ${q(rootOrgId)}, ${q(`E2E${t}${i + 1}`)})
+        values (${q(tenantId)}, ${q(name)}, 'school', ${q(rootOrgId)}, ${q(code)})
         returning id
       ), s as (
         insert into schools (tenant_id, organization_id, name, type, code)
-        select ${q(tenantId)}, o.id, ${q(name)}, 'secondary', ${q(`E2E${t}${i + 1}`)} from o returning id, organization_id
+        select ${q(tenantId)}, o.id, ${q(name)}, 'secondary', ${q(code)} from o returning id, organization_id
       )
-      select organization_id, id from s;
-      commit;`);
-    const row = rows.find((r) => r.length === 2 && /^[0-9a-f-]{36}$/.test(r[0]));
-    if (!row) throw new Error(`Could not create school ${name}.`);
-    out[key] = { orgId: row[0], schoolId: row[1] };
+      select organization_id, id from s;`);
+    if (rows.length !== 1) throw new Error(`Could not create school ${name}.`);
+    out[key] = { orgId: requireUuid('school organization id', rows[0][0]), schoolId: requireUuid('school id', rows[0][1]) };
   }
   return out;
 }
 
+/**
+ * Auth user + profile + role rows. `orgId === null` is the only way to write a
+ * tenant-wide row. An existing profile of ANOTHER tenant is an error: the
+ * upsert never moves a profile between tenants, and the role rows of a user are
+ * only replaced once the tenant matches.
+ */
 export async function ensureMember(
   env: LocalEnv,
   a: Pick<Account, 'role' | 'email' | 'password'>,
@@ -84,15 +97,22 @@ export async function ensureMember(
   orgId: string | null,
   fullName: string,
 ): Promise<string> {
+  requireUuid('tenant id', tenantId);
+  const org = uuidOrNull('organization id', orgId);
   const userId = await ensureAuthUser(env, a.email, a.password);
   sql(env, `
     begin;
+    do $guard$ begin
+      if exists (select 1 from profiles where id = ${q(userId)} and tenant_id is not null and tenant_id <> ${q(tenantId)}) then
+        raise exception 'profile already belongs to another tenant';
+      end if;
+    end $guard$;
     insert into profiles (id, tenant_id, school_id, organization_id, full_name, email, status, onboarding_complete, must_change_password)
-    values (${q(userId)}, ${q(tenantId)}, ${orgId ? q(orgId) : 'null'}, ${orgId ? q(orgId) : 'null'}, ${q(fullName)}, ${q(a.email)}, 'active', true, false)
+    values (${q(userId)}, ${q(tenantId)}, ${org}, ${org}, ${q(fullName)}, ${q(a.email)}, 'active', true, false)
     on conflict (id) do update set tenant_id = excluded.tenant_id, school_id = excluded.school_id,
       organization_id = excluded.organization_id, status = 'active', onboarding_complete = true, must_change_password = false;
     delete from user_roles where user_id = ${q(userId)};
-    ${ROLE_ROWS[a.role as TestRole | 'seeder' | 'seeder2'].map((r) => `insert into user_roles (user_id, tenant_id, organization_id, role) values (${q(userId)}, ${q(tenantId)}, ${orgId ? q(orgId) : 'null'}, ${q(r)});`).join('\n    ')}
+    ${ROLE_ROWS[a.role as TestRole | 'seeder' | 'seeder2'].map((r) => `insert into user_roles (user_id, tenant_id, organization_id, role) values (${q(userId)}, ${q(tenantId)}, ${org}, ${q(r)});`).join('\n    ')}
     commit;`);
   return userId;
 }
@@ -101,8 +121,9 @@ export function emailFor(t: TenantKey, role: string): string {
   return `e2e.${role}.${t.toLowerCase()}@e2e.brightpath.test`;
 }
 
-export function mkAccount(t: TenantKey, role: TestRole | 'seeder' | 'seeder2', school: SchoolKey | null, userId = ''): Account {
-  return { key: `${t}.${role}`, role, tenant: t, school, email: emailFor(t, role), password: newPassword(), userId };
+/** No user id yet: bindAccount() adds it once the Auth user exists. */
+export function mkAccount(t: TenantKey, role: TestRole | 'seeder' | 'seeder2', school: SchoolKey | null): NewAccount {
+  return { key: `${t}.${role}`, role, tenant: t, school, email: emailFor(t, role), password: newPassword() };
 }
 
 export type { TenantRefs };

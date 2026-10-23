@@ -1,0 +1,78 @@
+import { TEST_ROLES, type SchoolKey, type TenantKey, type TestRole } from '../seed/accounts';
+
+/**
+ * Pure expectation rules for the per-role suite (no I/O, so policy.check.ts can
+ * prove them). The matrix owns WHAT is called; this file owns what outcome the
+ * contract demands, and for which reason.
+ */
+export const TENANT_WIDE_ROLES: readonly TestRole[] = ['owner'];
+
+export type Endpoint = {
+  id: string;
+  method: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  path: () => string;
+  /** Body for refused calls (and for allowed calls unless okBody is set). */
+  body?: unknown;
+  okBody?: unknown;
+  /** The `@Roles(...)` allowlist of the handler; anything else is a role-gate 403. */
+  roles: TestRole[];
+  /** On the allowlist but refused INSIDE the handler by a scope helper (403). */
+  scopeRefused?: TestRole[];
+  /** Status an authorised caller gets (200 reads, 400 empty-body writes, 404 for the random id). */
+  okStatus: number;
+};
+
+export type EndpointExpectation = { status: number; reason: 'role-gate' | 'scope-helper' | 'permitted' };
+
+export function endpointExpectation(ep: Endpoint, role: TestRole): EndpointExpectation {
+  if (!ep.roles.includes(role)) return { status: 403, reason: 'role-gate' };
+  if (ep.scopeRefused?.includes(role)) return { status: 403, reason: 'scope-helper' };
+  return { status: ep.okStatus, reason: 'permitted' };
+}
+
+export type Kind = 'student' | 'class' | 'school';
+
+/**
+ * Roles that PASS the handler's role gate for the kind. An isolation test only
+ * exists for these: a role that the gate refuses never reaches the tenant or
+ * school predicate, so its 403 would prove nothing about isolation.
+ */
+export const ISOLATION_READ_ROLES: Record<Kind, readonly TestRole[]> = {
+  student: ['admin', 'teacher', 'parent'], // @Roles on GET /students/:id
+  class: ['admin', 'teacher', 'principal'], // CLASSES_READ_ROLES
+  school: TEST_ROLES, // @SkipRoles on GET /organization/schools/:id/basic
+};
+export const ISOLATION_WRITE_ROLES: Record<Exclude<Kind, 'school'>, readonly TestRole[]> = {
+  student: ['admin'], // @Roles on PATCH /students/:id
+  class: ['admin', 'principal'], // CLASSES_WRITE_ROLES
+};
+
+export type IsolationExpectation = 'allow' | 'refuse';
+
+/** A tenant-wide role may read inside its own tenant; every cross-tenant call is refused. */
+export function isolationExpectation(role: TestRole, callerTenant: TenantKey, foreignTenant: TenantKey): IsolationExpectation {
+  return TENANT_WIDE_ROLES.includes(role) && callerTenant === foreignTenant ? 'allow' : 'refuse';
+}
+
+export type Scope = { tenant: TenantKey; school: SchoolKey };
+export const SCOPE_LABEL = (s: Scope): string => `tenant ${s.tenant} school ${s.school === 's1' ? 1 : 2}`;
+
+/**
+ * The scope as the caller sees it: its own tenant is always "A", the other
+ * "B". Known-bug pins are keyed by this relation, so a tenant B caller's
+ * sibling-school read maps to the same bug as a tenant A caller's.
+ */
+export const relativeLabel = (s: Scope, callerTenant: TenantKey): string =>
+  SCOPE_LABEL({ tenant: s.tenant === callerTenant ? 'A' : 'B', school: s.school });
+
+/** Every scope except the caller's own (tenant X, school 1). */
+export function foreignScopes(callerTenant: TenantKey): Scope[] {
+  const all: Scope[] = [
+    { tenant: 'A', school: 's1' }, { tenant: 'A', school: 's2' },
+    { tenant: 'B', school: 's1' }, { tenant: 'B', school: 's2' },
+  ];
+  return all.filter((s) => !(s.tenant === callerTenant && s.school === 's1'));
+}
+
+/** Refusal statuses an isolation check accepts. */
+export const isRefusalStatus = (status: number): boolean => status === 403 || status === 404;

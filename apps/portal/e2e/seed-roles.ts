@@ -10,29 +10,30 @@
  * and the guardian -> Auth-user link.
  */
 import { pathToFileURL } from 'node:url';
-import { writeAccounts, type Account, type AccountsFile, type TenantKey, type TenantRefs } from './seed/accounts';
+import { bindAccount, writeAccounts, type Account, type AccountsFile, type TenantKey, type TenantRefs } from './seed/accounts';
+import { assertBackendUsesLocalStack } from './seed/backend-guard';
 import { assertLocalHost, resolveLocalEnv, type LocalEnv } from './seed/local-env';
 import { seedSchool, ensureStaffAccount, ensureYear } from './seed/seed-data';
 import { ensureAuthUser, signIn } from './seed/seed-io';
 import { ensureMember, ensureSchools, ensureSubscription, ensureTenant, mkAccount } from './seed/seed-people';
 
 async function seedTenant(env: LocalEnv, t: TenantKey, accounts: Account[]): Promise<TenantRefs> {
-  const owner = mkAccount(t, 'owner', null);
-  owner.userId = await ensureAuthUser(env, owner.email, owner.password);
+  const ownerDraft = mkAccount(t, 'owner', null);
+  const owner = bindAccount(ownerDraft, await ensureAuthUser(env, ownerDraft.email, ownerDraft.password));
   const tenant = await ensureTenant(env, t, owner);
   ensureSubscription(env, tenant.id);
   const schools = ensureSchools(env, t, tenant.id, tenant.rootOrgId);
 
-  const seeder = mkAccount(t, 'seeder', null);
-  const seeder2 = mkAccount(t, 'seeder2', 's2');
-  const admin = mkAccount(t, 'admin', 's1');
-  const parent = mkAccount(t, 'parent', 's1');
-  const student = mkAccount(t, 'student', 's1');
-  seeder.userId = await ensureMember(env, seeder, tenant.id, null, `E2E Seeder ${t}`);
-  seeder2.userId = await ensureMember(env, seeder2, tenant.id, schools.s2.orgId, `E2E School 2 Admin ${t}`);
-  admin.userId = await ensureMember(env, admin, tenant.id, schools.s1.orgId, `E2E Admin ${t}`);
-  parent.userId = await ensureMember(env, parent, tenant.id, schools.s1.orgId, `E2E Parent ${t}`);
-  student.userId = await ensureMember(env, student, tenant.id, schools.s1.orgId, `E2E Student ${t}`);
+  const member = async (role: 'seeder' | 'seeder2' | 'admin' | 'parent' | 'student', school: 's1' | 's2' | null, name: string) => {
+    const draft = mkAccount(t, role, school);
+    const orgId = school === null ? null : schools[school].orgId;
+    return bindAccount(draft, await ensureMember(env, draft, tenant.id, orgId, `${name} ${t}`));
+  };
+  const seeder = await member('seeder', null, 'E2E Seeder');
+  const seeder2 = await member('seeder2', 's2', 'E2E School 2 Admin');
+  const admin = await member('admin', 's1', 'E2E Admin');
+  const parent = await member('parent', 's1', 'E2E Parent');
+  const student = await member('student', 's1', 'E2E Student');
 
   const tokens = {
     seeder: await signIn(env, seeder.email, seeder.password),
@@ -41,14 +42,14 @@ async function seedTenant(env: LocalEnv, t: TenantKey, accounts: Account[]): Pro
   };
   const yearId = await ensureYear(env, tenant.id, tokens.seeder);
 
-  const teacher = mkAccount(t, 'teacher', 's1');
-  const principal = mkAccount(t, 'principal', 's1');
-  const finance = mkAccount(t, 'finance', 's1');
   const s1 = schools.s1.orgId;
-  teacher.userId = await ensureStaffAccount(env, tokens.admin, teacher, tenant.id, s1, `E2E Teacher ${t}`, 'teacher');
+  const teacherDraft = mkAccount(t, 'teacher', 's1');
+  const financeDraft = mkAccount(t, 'finance', 's1');
+  const teacher = bindAccount(teacherDraft, await ensureStaffAccount(env, tokens.admin, teacherDraft, tenant.id, s1, `E2E Teacher ${t}`, 'teacher'));
   // A school admin cannot grant a role above its own (403), so the principal is a bootstrap row.
-  principal.userId = await ensureMember(env, principal, tenant.id, s1, `E2E Principal ${t}`);
-  finance.userId = await ensureStaffAccount(env, tokens.admin, finance, tenant.id, s1, `E2E Finance ${t}`, 'finance');
+  const principalDraft = mkAccount(t, 'principal', 's1');
+  const principal = bindAccount(principalDraft, await ensureMember(env, principalDraft, tenant.id, s1, `E2E Principal ${t}`));
+  const finance = bindAccount(financeDraft, await ensureStaffAccount(env, tokens.admin, financeDraft, tenant.id, s1, `E2E Finance ${t}`, 'finance'));
 
   const s1Refs = await seedSchool(env, t, 's1', tenant, schools.s1, yearId, { admin: tokens.admin, seeder: tokens.seeder }, {
     teacherUserId: teacher.userId,
@@ -66,6 +67,8 @@ export async function seedRoles(): Promise<void> {
   assertLocalHost('Database', env.dbUrl);
   const health = await fetch(`${env.backendUrl}/api/v1/health`).catch(() => null);
   if (!health?.ok) throw new Error(`Local backend is not reachable at ${env.backendUrl}; start it first.`);
+  // Most seed data is written through the backend, so prove it is wired to the local stack first.
+  await assertBackendUsesLocalStack(env);
 
   const accounts: Account[] = [];
   const A = await seedTenant(env, 'A', accounts);

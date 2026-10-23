@@ -1,13 +1,28 @@
 import { defineConfig, devices } from '@playwright/test';
-import { resolveLocalEnv } from './e2e/seed/local-env';
+import { resolveLocalEnv, type LocalEnv } from './e2e/seed/local-env';
 
 /**
  * Per-role end-to-end suite. LOCAL ONLY: the portal dev server is pointed at
  * the local Supabase stack and proxies /api to the local backend, and
  * resolveLocalEnv() refuses any host that is not 127.0.0.1 or localhost.
  * Run it through `pnpm run e2e:roles`, which seeds before Playwright starts.
+ *
+ * `--list` only enumerates tests: it must work without the stack, so it gets
+ * inert placeholders instead of a stack lookup. No test runs in that mode.
  */
-const local = resolveLocalEnv();
+const listOnly = process.argv.includes('--list');
+const PLACEHOLDER: LocalEnv = {
+  apiUrl: 'http://127.0.0.1:54321',
+  dbUrl: 'postgresql://127.0.0.1:54322/postgres',
+  backendUrl: 'http://127.0.0.1:3000',
+  portalUrl: 'http://localhost:8080',
+  anonKey: 'list-only',
+  serviceKey: 'list-only',
+  publishableKey: 'list-only',
+};
+const local = listOnly ? PLACEHOLDER : resolveLocalEnv();
+// The dev server must listen where the tests expect it (APP_URL), not on a fixed port.
+const portalPort = Number(new URL(local.portalUrl).port) || 80;
 
 export default defineConfig({
   testDir: './e2e/roles',
@@ -23,8 +38,8 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   webServer: {
-    command: 'pnpm dev',
-    port: 8080,
+    command: `pnpm dev --port ${portalPort} --strictPort`,
+    port: portalPort,
     timeout: 90_000,
     // Never attach to an unknown server: it could be wired to a hosted project.
     reuseExistingServer: false,

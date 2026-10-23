@@ -588,9 +588,9 @@ void main() {
       expect(lines.join('\n'), isNot(contains('Jane')));
     });
 
-    test('captureMessage logs the level, never the text', () async {
-      await SentryService.captureMessage('Grade for Jane');
-      expect(lines.join('\n'), isNot(contains('Jane')));
+    test('captureMessage logs the level only', () async {
+      await SentryService.captureMessage(level: SentryLevel.warning);
+      expect(lines.join('\n'), contains('warning'));
       expect(lines, isNotEmpty);
     });
 

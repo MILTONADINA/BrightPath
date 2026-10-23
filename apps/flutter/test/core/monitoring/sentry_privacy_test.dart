@@ -16,8 +16,12 @@ String _lib(String name) =>
 const _tenant = '0b9f6a3e-5c1d-4e7a-9f20-3d8a1c6b7e42';
 const _uid = '7c1e2d4f-8a3b-4c5d-9e6f-1a2b3c4d5e6f';
 
+// Any assignment of these flags whose value is not a bare `false` (so `true`,
+// `(true)`, a variable or an expression all match). Behaviour is proved by the
+// option tests below and by the Semgrep rule; this is only a quick text check.
 final _leakEnabled = RegExp(
-  r'(attachScreenshot|attachViewHierarchy|sendDefaultPii)\s*=\s*true',
+  r'(attachScreenshot|attachViewHierarchy|sendDefaultPii)\s*(\?\?)?=(?!=)'
+  r'(?!\s*false\s*[;,)])\s*\S',
 );
 
 SentryEvent _leakyEvent({Object? throwable}) => SentryEvent(
@@ -164,7 +168,10 @@ void main() {
   });
 
   group('configureSentryOptions (init wiring)', () {
-    SentryFlutterOptions configured({required bool dropAll, String env = 'x'}) {
+    SentryFlutterOptions configured({
+      required bool dropAll,
+      String env = 'development',
+    }) {
       final options = SentryFlutterOptions()
         ..attachScreenshot = true
         ..sendDefaultPii = true;
@@ -188,6 +195,12 @@ void main() {
       expect(o.environment, 'production');
       expect(o.tracesSampleRate, 0.2);
       expect(configured(dropAll: false).tracesSampleRate, 1.0);
+      // An unrecognised or misspelt name is treated as production.
+      for (final env in ['Production', 'prod', 'x', '']) {
+        final o = configured(dropAll: false, env: env);
+        expect(o.tracesSampleRate, 0.2, reason: env);
+        expect(o.debug, isFalse, reason: env);
+      }
     });
 
     test('tracing flags and debug logging are explicit', () {
@@ -478,7 +491,7 @@ void main() {
           configureSentryOptions(
             o,
             dsn: 'https://k@o.ingest/1',
-            environment: 'x',
+            environment: 'development',
             dropAll: false,
           );
           o.transport = transport;

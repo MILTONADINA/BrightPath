@@ -2,9 +2,6 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 
 import 'sentry_scrub_fields.dart';
 
-/// User-data keys that are non-personal triage dimensions (FLT-9).
-const Set<String> sentryAllowedUserDataKeys = {'tenant_id', 'roles'};
-
 /// Role tokens of the backend `APP_ROLES` (INV-SEC-038). A role survives only
 /// if it is on this closed list, so a name in a role slot cannot be sent.
 /// Keep in step with `backend/src/auth/app-roles.ts`.
@@ -74,7 +71,8 @@ const Set<String> sentryAllowedRoles = {
 };
 
 /// Allow-listed user triage data: tenant id + comma-joined roles (FLT-9).
-/// A tenant id must be a UUID and every role must be on
+/// A tenant id must be a UUID (stored lower-case, so one tenant is one value
+/// whatever case it arrived in) and every role must be on
 /// [sentryAllowedRoles]; anything else is treated as absent.
 Map<String, dynamic>? buildSentryUserData({
   String? tenantId,
@@ -84,7 +82,7 @@ Map<String, dynamic>? buildSentryUserData({
       .where((r) => sentryAllowedRoles.contains(r))
       .toSet();
   final data = <String, dynamic>{
-    if (isSentryUuid(tenantId)) 'tenant_id': tenantId,
+    if (isSentryUuid(tenantId)) 'tenant_id': tenantId!.toLowerCase(),
     if (cleanRoles.isNotEmpty) 'roles': cleanRoles.join(','),
   };
   return data.isEmpty ? null : data;
@@ -92,7 +90,8 @@ Map<String, dynamic>? buildSentryUserData({
 
 /// Builds the only user Sentry may see: opaque [id] plus allow-listed triage
 /// data. The id must be a UUID (the auth provider's user id); a null, empty or
-/// any other value (an e-mail, a name) means no user (returns null).
+/// any other value (an e-mail, a name) means no user (returns null). The id is
+/// lower-cased, so one user is one id whatever case it arrived in.
 SentryUser? buildSentryUser({
   String? id,
   String? tenantId,
@@ -100,7 +99,7 @@ SentryUser? buildSentryUser({
 }) {
   if (!isSentryUuid(id)) return null;
   return SentryUser(
-    id: id,
+    id: id!.toLowerCase(),
     data: buildSentryUserData(tenantId: tenantId, roles: roles),
   );
 }

@@ -104,20 +104,20 @@ class SentryService {
     );
   }
 
-  /// Records a non-fatal message (info / warning level).
-  static Future<void> captureMessage(
-    String message, {
+  /// Records a non-fatal event at [level]. It takes no message text: the
+  /// message is never sent (INV-SEC-038), so the API cannot be handed one.
+  /// Only [extras] on the closed key set of `sentryExtraRules` reach Sentry.
+  static Future<void> captureMessage({
     SentryLevel level = SentryLevel.info,
     Map<String, dynamic>? extras,
   }) async {
     if (!_initialised) {
-      // The message text is not logged: it can hold personal data.
-      debugPrint('[SentryService] captureMessage ($level)');
+      debugPrint('[SentryService] captureMessage (${level.name})');
       return;
     }
 
     await Sentry.captureMessage(
-      message,
+      'app_message',
       level: level,
       withScope: (Scope scope) {
         if (extras != null && extras.isNotEmpty) {
@@ -127,20 +127,18 @@ class SentryService {
     );
   }
 
-  /// Adds a manual breadcrumb for tracing user flows.
+  /// Adds a navigation/lifecycle breadcrumb: [category] and [level] only.
+  /// Breadcrumb message and data are never sent (INV-SEC-038), so the API
+  /// does not accept them.
   static void addBreadcrumb({
-    required String message,
     String? category,
-    Map<String, dynamic>? data,
     SentryLevel level = SentryLevel.info,
   }) {
     if (!_initialised) return;
 
     Sentry.addBreadcrumb(
       Breadcrumb(
-        message: message,
         category: category,
-        data: data ?? {},
         level: level,
         timestamp: DateTime.now().toUtc(),
       ),

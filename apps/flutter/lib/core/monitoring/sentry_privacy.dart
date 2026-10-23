@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
 import 'sentry_scrub.dart';
@@ -17,9 +18,12 @@ export 'sentry_user.dart';
 /// native crash handling, native scope sync (user, tags, contexts, extras and
 /// breadcrumbs mirrored to the native layer) and native breadcrumbs all send
 /// events that never pass the Dart scrubbers, so they stay off until a
-/// native-side scrub is designed. `attachViewHierarchy` is marked experimental in the SDK, so
-/// a typed assignment would need a lint suppression this repo does not allow;
-/// it is set through a dynamic reference instead (the tests read it back).
+/// native-side scrub is designed. `attachViewHierarchy` is marked experimental
+/// in the SDK, so a typed assignment would need a lint suppression this repo
+/// does not allow; it is set through a dynamic reference instead (the tests
+/// read it back). If an SDK upgrade removes that member the assignment is
+/// skipped rather than aborting start-up: the SDK default is `false`, a test
+/// pins that default, and the envelope scrub removes every attachment anyway.
 void applySentryPrivacyOptions(SentryFlutterOptions options) {
   options.attachScreenshot = false;
   options.sendDefaultPii = false;
@@ -27,8 +31,30 @@ void applySentryPrivacyOptions(SentryFlutterOptions options) {
   options.enableNdkScopeSync = false;
   options.enableNativeCrashHandling = false;
   options.enableAutoNativeBreadcrumbs = false;
-  final dynamic loose = options;
-  loose.attachViewHierarchy = false;
+  try {
+    final dynamic loose = options;
+    loose.attachViewHierarchy = false;
+  } on NoSuchMethodError {
+    // Member removed by the SDK: nothing left to switch off.
+  }
+}
+
+/// Removes every attachment from [hint] (screenshot, view hierarchy and any
+/// other file). Attachments are not part of the event, so the event scrub
+/// cannot reach them; the envelope scrub removes the ones that come from the
+/// scope instead.
+void clearSentryHintAttachments(Hint hint) {
+  hint.attachments.clear();
+  hint.screenshot = null;
+  hint.viewHierarchy = null;
+}
+
+/// A failed scrub drops the item; the type (never the text) of the error is
+/// logged, so an SDK change that breaks the scrub is not a silent blind spot.
+T? _failedClosed<T>(Object error) {
+  debugPrint('[SentryService] scrub failed, item dropped: '
+      '${sentryLogLabel(error)}');
+  return null;
 }
 
 /// Pre-send filter: drops everything when [dropAll] (debug/profile builds),
@@ -53,8 +79,8 @@ SentryEvent? filterSentryEvent(
     return event is SentryTransaction
         ? scrubSentryTransaction(event)
         : scrub(event);
-  } catch (_) {
-    return null;
+  } catch (e) {
+    return _failedClosed(e);
   }
 }
 
@@ -67,8 +93,8 @@ Breadcrumb? filterSentryBreadcrumb(
   if (dropAll || b == null) return null;
   try {
     return scrubSentryBreadcrumb(b);
-  } catch (_) {
-    return null;
+  } catch (e) {
+    return _failedClosed(e);
   }
 }
 
@@ -81,7 +107,7 @@ SentryTransaction? filterSentryTransaction(
   if (dropAll) return null;
   try {
     return scrub(t);
-  } catch (_) {
-    return null;
+  } catch (e) {
+    return _failedClosed(e);
   }
 }

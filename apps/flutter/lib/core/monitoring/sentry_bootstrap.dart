@@ -40,9 +40,18 @@ String sentryInitMessage(SentryInitState state) {
       return '[SentryService] No SENTRY_DSN configured — crash reporting '
           'disabled (debug). Set --dart-define=SENTRY_DSN=... to enable.';
     case SentryInitState.enabled:
-      return '[SentryService] Sentry enabled.';
+      return '[SentryService] Sentry enabled (Dart errors only: native '
+          'crashes are NOT reported, enableNativeCrashHandling is off).';
   }
 }
+
+/// Environments that sample every transaction and log verbosely; anything
+/// else (including a misspelt `production`) is treated as production.
+const Set<String> sentryNonProductionEnvironments = {
+  'development',
+  'staging',
+  'test',
+};
 
 /// Applies every option Sentry runs with. Extracted from the init call so the
 /// wiring (privacy options, scrub hook, debug drop) is unit-testable.
@@ -54,19 +63,23 @@ void configureSentryOptions(
 }) {
   options.dsn = dsn;
   options.environment = environment;
-  // Sample 20 % of transactions in production, 100 % in dev/staging.
-  options.tracesSampleRate = environment == 'production' ? 0.2 : 1.0;
+  // Sample 100 % of transactions only in the closed set of non-production
+  // environments; production and any unrecognised name get 20 %.
+  final nonProduction = sentryNonProductionEnvironments.contains(environment);
+  options.tracesSampleRate = nonProduction ? 1.0 : 0.2;
   // No screenshots / view tree / default PII (INV-SEC-038).
   applySentryPrivacyOptions(options);
   options.enableAutoPerformanceTracing = true;
   options.enableUserInteractionTracing = true;
   // Verbose SDK logging only outside production.
-  options.debug = environment != 'production';
+  options.debug = nonProduction;
   // The envelope header is written after beforeSend*; reduce it in the
   // transport (INV-SEC-038).
   options.addIntegration(EnvelopeScrubIntegration());
-  options.beforeSend =
-      (SentryEvent e, Hint h) => filterSentryEvent(e, dropAll: dropAll);
+  options.beforeSend = (SentryEvent e, Hint h) {
+    clearSentryHintAttachments(h);
+    return filterSentryEvent(e, dropAll: dropAll);
+  };
   // Breadcrumbs are attached to events by the SDK itself; reduce them at
   // the source as well (INV-SEC-038).
   options.beforeBreadcrumb =

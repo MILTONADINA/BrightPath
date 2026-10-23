@@ -8,9 +8,15 @@ import 'sentry_scrub_trace.dart';
 /// options after `beforeSend*` ran, so it carries the raw transaction name.
 /// Only the transport sees the finished envelope, so it is reduced there.
 
+/// Item types written by the SDK (`SentryItemType` is not exported).
+const Set<String> _sentTypes = {'event', 'transaction'};
+
 /// Returns [e] with a header rebuilt from an allow-list: event id, DSN and SDK
-/// name/version; the trace header keeps only validated values. The items are
-/// reused as they are (they were scrubbed by `beforeSend*`).
+/// name/version; the trace header keeps only validated values. Only `event`
+/// and `transaction` items are kept, and those are reused as they are (they
+/// were scrubbed by `beforeSend*`). Every other item, above all an attachment
+/// (a screenshot, a view hierarchy or a scope attachment, none of which any
+/// hook sees), is removed.
 ///
 /// The header class is not part of the SDK's public API, so the new header is
 /// obtained from the public [SentryEnvelope.fromEvent] factory, which builds
@@ -39,7 +45,7 @@ SentryEnvelope scrubSentryEnvelope(SentryEnvelope e) {
     ..sentAt = h.sentAt;
   return SentryEnvelope(
     header,
-    e.items,
+    e.items.where((i) => _sentTypes.contains(i.header.type)).toList(),
     containsUnhandledException: e.containsUnhandledException,
   );
 }
@@ -63,6 +69,7 @@ class ScrubbingTransport implements Transport {
     } catch (_) {
       return null;
     }
+    if (scrubbed.items.isEmpty) return null;
     return inner.send(scrubbed);
   }
 }

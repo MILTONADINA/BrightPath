@@ -34,9 +34,12 @@ Future<void> _startApplication() async {
   // Sentry installs its own handlers inside SentryFlutter.init, but we layer
   // ours on top so that local logging and Sentry reporting both fire.
   FlutterError.onError = (FlutterErrorDetails details) {
-    FlutterError.presentError(details);
+    // presentError prints the full exception text to the device log, which
+    // is not private: release builds log the type only (INV-SEC-038).
     if (kReleaseMode) {
       debugPrint('Flutter error: ${sentryLogLabel(details.exception)}');
+    } else {
+      FlutterError.presentError(details);
     }
     // Forward to Sentry (no-op when Sentry is not initialised)
     SentryService.captureException(

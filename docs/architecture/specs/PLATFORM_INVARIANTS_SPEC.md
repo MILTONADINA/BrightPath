@@ -5632,98 +5632,99 @@ this clause gates. Any other surface (portal, marketing, native platform SDKs)
 MUST get its own clause and gate before it enables crash, error or performance
 telemetry; this clause does not cover it.
 
-**Normative:** Telemetry MUST NOT attach screenshots or view hierarchies and
-MUST NOT enable provider default-PII collection. Every error event MUST pass
-an allow-list pre-send scrub (`scrubSentryEvent`, applied by `beforeSend`) and
-every performance transaction MUST pass `scrubSentryTransaction` (applied by
-`beforeSendTransaction`, which keeps the `SentryTransaction` type; a
-transaction reaching `beforeSend` is routed to the same scrub). The scrub
-builds a new event containing only: an opaque user id that is a UUID (any other
-value, such as an email, means no user) plus a tenant id that is
-a UUID and roles drawn from the closed `APP_ROLES` vocabulary (no email,
-username, name, IP address, segment, geo or other user data, and no tenant or
-role value outside those forms);
-tags whose key and value are both on a closed list (screen names from the
-router, SDK origin/environment values, `handled`); the `trace`, `os`, `app`,
-`runtimes` and `device` contexts rebuilt field by field without free text
-(device name, raw OS and runtime descriptions, view names, trace data), and an
-`extras` context limited to fixed keys whose values come from closed sets or
-bounded numbers (reason codes, HTTP method, status, counts, an exception type
-name); transaction names whose segments are replaced by `:id` unless they are
-router segments on a closed list, and any other non-route-safe name redacted;
-exception types, module and mechanism type (each validated to an identifier
-shape) with stack traces rebuilt from an allow-list (frames without variables,
-source context, absolute paths, registers, `lang` outside a closed set or the
-SDK `unknown` pass-through map; a file name survives only as a `package:`/`dart:`
-URI or a bare name; function, module, package and address fields survive only
-in code-identifier or hex shape) and exception values emptied; the SDK name and
-version only; debug images without name, code-file or debug-file paths; thread ids and stack traces without names; breadcrumb category,
-level, type and time, where category and type are on closed lists (an
-arbitrary string is dropped); `release`, `dist`, `environment`, `platform` and
-event `type`, which survive only in the exact shape the SDK writes them
-(`logger` is dropped). Request, server name, message, culprit, `fingerprint`, `modules`, free-form
-event extra and every other context (including `culture` and
-`flutter_error_details`) are absent. A transaction additionally loses its
-child spans, its tracer data (`extra`), request and server name, and the
-free-form data of its trace context, without mutating the live tracer; its
-`sdk` is reduced to name and version, its measurements to SDK-written names
-with numeric values, and its transaction-info source to the SDK's closed set.
-The envelope header (`trace.transaction`, `release`, `environment`) is written
-by the SDK after `beforeSend*` ran, so a `ScrubbingTransport`, installed by
-`EnvelopeScrubIntegration`, rebuilds it from the same allow-list before send and
-drops an envelope it cannot scrub. Breadcrumbs are reduced at the source by
-`beforeBreadcrumb` as well. Native scope sync, native crash handling and native
-breadcrumbs MUST stay disabled, because those events never pass a Dart hook; the
-log output of the capture helpers and the global error handlers carries the
-exception type only, never its text or a message. If
-anything in the pre-send filter throws, including a throwable's `toString()`,
-the event MUST be dropped, never sent unscrubbed. Navigation auto-transactions
-MUST stay disabled, because the SDK attaches raw route arguments to them; the
-app constructs a `SentryNavigatorObserver` only inside `sentry_bootstrap.dart`
-(`sentryNavigatorObserver`, reached through `navigatorObserverFor`), which the
-Semgrep rule `brightpath-no-raw-sentry-navigator-observer` enforces; a test
-proves the service getter yields an observer without auto-transactions; any
-other mention of the class name, including `.new` and a typedef alias, is
-flagged. Native crash reporting is therefore off until a native-layer scrub
-exists. A missing telemetry DSN MUST
-resolve to an explicit state: disabled in debug builds, and in release builds
-a distinct state (`disabledMissingDsnRelease`) whose message is passed to the
-start-up log sink. The default sink is `debugPrint`, which does not reach the
-fleet in a release build, so the clause guarantees only the state and the
-message passed to the sink, asserted by test through an injected sink.
-Fleet-level visibility of a release build without a DSN is a release-profile
-gate, not provided by this clause.
+**Normative:**
 
-**Falsified by:** `attachScreenshot`, `attachViewHierarchy` or
-`sendDefaultPii` being assigned anything but a literal `false` in
-`apps/flutter/lib` (any assignment, `??=`, cascade, constructor or variable
-form, by the Semgrep rule); an event or transaction leaving the device with a
-user email, name, username, IP, geo or segment, a request URL, an exception
-message, a device name, a span description, tracer data, a server name, or a
-tag/extra value outside its closed set; a pre-send failure that sends the
-event; a release build without a DSN reaching the same state as debug, or the
-state or its message not reaching the sink; navigation auto-transactions
-being enabled; or `beforeSend` / `beforeSendTransaction` not being installed
-by the init path; a native channel (`enableScopeSync`, `enableNdkScopeSync`,
-`enableNativeCrashHandling`, `enableAutoNativeBreadcrumbs`) being enabled; a
-raw transaction name, release or environment in an envelope header; or an
-exception or message text in the device log.
+1. No visual data. Telemetry MUST NOT attach screenshots or view hierarchies
+   and MUST NOT enable provider default-PII collection. Hint attachments are
+   cleared in `beforeSend`, and the envelope scrub removes every item that is
+   not an `event` or a `transaction` (scope attachments included).
+2. Allow-list, not deny-list. Every error event passes `scrubSentryEvent`
+   (`beforeSend`) and every transaction passes `scrubSentryTransaction`
+   (`beforeSendTransaction`, which keeps the `SentryTransaction` type). The
+   scrub builds a new event; anything not named is absent.
+3. What survives: a user id that is a UUID (lower-cased; any other value means
+   no user) with a UUID tenant id and roles from the closed `APP_ROLES`
+   vocabulary; tags whose key and value are on closed lists; the `trace`, `os`,
+   `app`, `runtimes` and `device` contexts rebuilt field by field, with every
+   string value checked against the shape the SDK writes (no space-separated
+   free text and no `@`, so an e-mail address or a name is dropped) and an
+   `extras` context of fixed keys with closed or bounded values; route-safe
+   transaction names with unknown segments replaced by `:id`; exception types,
+   modules, mechanism types, frames (no variables or paths), thread ids and
+   debug images (no paths) in identifier or hex shape; breadcrumb category,
+   level, type and time from closed lists; and `release`, `dist`,
+   `environment`, `platform` and `type` in their SDK shape.
+4. What never survives: request, server name, message, exception values,
+   culprit, `fingerprint`, `modules`, `logger`, event `extra`, thread names,
+   debug-image paths, `culture`, `flutter_error_details`, and for a transaction
+   its child spans, tracer data and trace-context data.
+5. Envelope header. The SDK writes it after `beforeSend*`, so
+   `ScrubbingTransport` (installed by `EnvelopeScrubIntegration`, which runs
+   after the SDK has built its transport) rebuilds it from the same allow-list
+   and drops an envelope it cannot scrub.
+6. Fail closed. If the pre-send filter throws, the event is dropped and the
+   error type is logged. Native scope sync, native crash handling and native
+   breadcrumbs MUST stay disabled, because those events never pass a Dart
+   hook; the start-up log for an enabled Sentry says native crashes are not
+   reported. Log output of the capture helpers and global error handlers
+   carries the exception type only. `captureMessage` and `addBreadcrumb` accept
+   no message text or breadcrumb data.
+7. Navigation auto-transactions MUST stay disabled. A `SentryNavigatorObserver`
+   is constructed only in `sentry_bootstrap.dart`.
+8. A missing DSN MUST resolve to an explicit state: disabled in debug builds;
+   in release builds a distinct state (`disabledMissingDsnRelease`) whose
+   message is passed to the start-up log sink. The default sink is
+   `debugPrint`, so the clause guarantees the state and the message passed to
+   the sink (asserted through an injected sink). Fleet-level visibility of a
+   release build without a DSN is a release-profile gate, not this clause.
 
-**Why:** Screens show child records; a screenshot or view tree sent to a third
-party discloses them, and missing configuration must not hide a blind fleet.
+**Limit:** a free-form name that has an identifier shape (an exception type or
+a function name, a device `model` of up to three words) is kept; the scrub
+cannot tell it from a code identifier.
+
+**Falsified by:** any of the following leaving the device, in an event, a
+transaction, an envelope header, an attachment or the device log: a
+screenshot, a view hierarchy or any attachment; a user email, name, username,
+IP, geo or segment, or a user id that is not a UUID; a context string value
+that is not in its SDK shape (a `brand`, `app_name`, `origin`, runtime or OS
+text carrying a name or an e-mail address); a request URL, exception or
+message text, device name, thread name, `logger`, `modules`, `fingerprint`,
+stack-frame variables or paths, or debug-image paths; a span, span
+description, tracer data or `extra`; a server name; a tag or extra value
+outside its closed set; a raw transaction name, release or environment in an
+envelope header. Also: `attachScreenshot`, `attachViewHierarchy` or
+`sendDefaultPii` assigned anything but a literal `false` in `apps/flutter/lib`;
+a pre-send failure that sends the event; a native channel
+(`enableScopeSync`, `enableNdkScopeSync`, `enableNativeCrashHandling`,
+`enableAutoNativeBreadcrumbs`) enabled; navigation auto-transactions enabled;
+`beforeSend` / `beforeSendTransaction` or the envelope scrub not installed by
+the init path; a release build without a DSN reaching the same state as debug,
+or its message not reaching the sink; and `sentryAllowedRoles` differing from
+the backend `APP_ROLES`.
+
+**Why:** Screens show child records, so a screenshot, a view tree, an
+attachment or any personal string in a label slot, sent to a third party,
+discloses them. Missing configuration must not hide a blind fleet, and a
+scrub that checks keys but not values, or that the SDK silently replaces, only
+looks safe.
 
 **Enforced by:** `apps/flutter/test/core/monitoring/sentry_privacy_test.dart`
 (scrub, options, init wiring, DSN states, navigation observer),
 `apps/flutter/test/core/monitoring/sentry_scrub_labels_test.dart` (native
 channels, breadcrumb hook, stack-trace allow-list, label fields, transactions,
 envelope header, log output),
+`apps/flutter/test/core/monitoring/sentry_scrub_fields_test.dart` (fields the
+event scrub used to copy through unchanged),
+`apps/flutter/test/core/monitoring/sentry_telemetry_hardening_test.dart`
+(context string values, attachments, the real SDK ordering for error events,
+header fields, id form, backend role parity),
+`apps/flutter/test/core/monitoring/sentry_service_test.dart` (uninitialised
+service),
 `apps/flutter/test/core/monitoring/sentry_call_sites_test.dart` (what the app
-call sites put on the wire) and the Semgrep rule
+call sites put on the wire) and the Semgrep rules
 `brightpath-no-flutter-telemetry-leak-options` and
 `brightpath-no-raw-sentry-navigator-observer` (fixtures and mutation proofs in
-`scripts/test_brightpath_semgrep_rules.py`, including a `//` inside a string
-literal, an escaped quote, a raw string and a block comment, none of which may
-hide a violation).
+`scripts/test_brightpath_semgrep_rules.py`).
 
 ## INV-VERIFY — the integrity of the checks themselves
 

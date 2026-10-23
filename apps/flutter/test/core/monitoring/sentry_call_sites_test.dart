@@ -78,11 +78,10 @@ void main() {
     }
   });
 
-  test('captureMessage: message text and free text extras stay off the wire',
+  test('captureMessage: has no text, free text extras stay off the wire',
       () async {
     final wire = await _startSentry();
     await SentryService.captureMessage(
-      'Grade for Jane Student failed',
       level: SentryLevel.warning,
       extras: {
         'url': 'https://api.x/students/123',
@@ -97,19 +96,14 @@ void main() {
     }
   });
 
-  test('addBreadcrumb: message, data and free-text labels stay off the wire',
-      () async {
+  test('addBreadcrumb: free-text labels stay off the wire', () async {
     final wire = await _startSentry();
-    SentryService.addBreadcrumb(
-      message: 'Opened Jane Student',
-      category: 'jane@x.com',
-      data: {'student': 'Jane', 'url': 'https://api.x/students/123'},
-    );
-    SentryService.addBreadcrumb(message: 'Tapped Jane', category: 'ui.click');
+    SentryService.addBreadcrumb(category: 'jane@x.com');
+    SentryService.addBreadcrumb(category: 'ui.click');
     await SentryService.captureException(StateError('boom'));
     expect(wire.bodies, isNotEmpty);
     expect(wire.all, contains('"category":"ui.click"'));
-    for (final leak in ['Jane', 'jane@x.com', 'api.x', 'Opened', 'Tapped']) {
+    for (final leak in ['Jane', 'jane@x.com', 'api.x']) {
       expect(wire.all, isNot(contains(leak)), reason: leak);
     }
   });

@@ -1,7 +1,11 @@
-import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/monitoring/sentry_service.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
 
-/// SentryService tests.
+const _tenant = '0b9f6a3e-5c1d-4e7a-9f20-3d8a1c6b7e42';
+const _uid = '7c1e2d4f-8a3b-4c5d-9e6f-1a2b3c4d5e6f';
+
+/// SentryService tests (INV-SEC-038).
 ///
 /// The real Sentry SDK requires a live DSN and platform channels that are
 /// unavailable in a headless test runner.  We therefore test the observable
@@ -9,9 +13,6 @@ import 'package:brightpath/core/monitoring/sentry_service.dart';
 ///   - isInitialised returns false before init (no DSN in test mode)
 ///   - all convenience methods degrade gracefully when uninitialised
 ///   - navigatorObserver returns a non-null observer in all code paths
-const _tenant = '0b9f6a3e-5c1d-4e7a-9f20-3d8a1c6b7e42';
-const _uid = '7c1e2d4f-8a3b-4c5d-9e6f-1a2b3c4d5e6f';
-
 void main() {
   group('SentryService — uninitialised (no DSN)', () {
     test('isInitialised is false when no DSN is configured', () {
@@ -63,7 +64,7 @@ void main() {
     test('captureMessage completes without throwing when uninitialised',
         () async {
       await expectLater(
-        SentryService.captureMessage('info message'),
+        SentryService.captureMessage(),
         completes,
       );
     });
@@ -71,7 +72,6 @@ void main() {
     test('captureMessage with extras completes without throwing', () async {
       await expectLater(
         SentryService.captureMessage(
-          'warning message',
           extras: {'tenant': 'school-001'},
         ),
         completes,
@@ -80,17 +80,16 @@ void main() {
 
     test('addBreadcrumb is a no-op when uninitialised — does not throw', () {
       expect(
-        () => SentryService.addBreadcrumb(message: 'user tapped button'),
+        () => SentryService.addBreadcrumb(category: 'user'),
         returnsNormally,
       );
     });
 
-    test('addBreadcrumb with category and data does not throw', () {
+    test('addBreadcrumb with category and level does not throw', () {
       expect(
         () => SentryService.addBreadcrumb(
-          message: 'navigation',
-          category: 'ui',
-          data: {'route': '/grades'},
+          category: 'ui.click',
+          level: SentryLevel.warning,
         ),
         returnsNormally,
       );

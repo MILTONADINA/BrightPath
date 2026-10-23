@@ -61,6 +61,7 @@ import {
 } from '@/hooks/useDataTools';
 import { backendApi } from '@/lib/backend-api';
 import { logImportExecution } from '@/lib/api/data-ops';
+import { logAuditEvent } from '@/lib/audit/auditLogger';
 
 const wrapper = ({ children }: { children: React.ReactNode }) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -206,6 +207,23 @@ describe('useDataTools', () => {
       expect.any(Array),
       expect.objectContaining({ tenantDay: '2026-08-22' }),
     );
+  });
+
+  // INV-CONTRACT-035 recorded decision: a client-run import has no server job,
+  // so it is absent from GET /admin/import-history. It is NOT silent: the only
+  // trace is this client-reported security event, which cannot attest an outcome.
+  it.each([
+    ['staff', useStaffImport, 'staff.bulk_imported'],
+    ['students', useStudentsImport, 'students.bulk_imported'],
+  ] as const)('%s import leaves exactly the client-reported audit event, no history row', async (_name, useHook, action) => {
+    const { result } = renderHook(() => useHook(), { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync([{ admission_number: 'A-1' }]);
+    });
+    expect(logAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({ action, tenantId: 't1' }),
+    );
+    expect(logImportExecution).not.toHaveBeenCalled();
   });
 
   it.each([

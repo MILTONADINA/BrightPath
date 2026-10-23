@@ -33,10 +33,10 @@ abstract class ImportHistoryEntryDto
   String get id;
 
   @BuiltValueField(wireName: r'tenant_id')
-  JsonObject? get tenantId;
+  String? get tenantId;
 
   @BuiltValueField(wireName: r'user_id')
-  JsonObject? get userId;
+  String? get userId;
 
   @BuiltValueField(wireName: r'action')
   String get action;
@@ -45,7 +45,7 @@ abstract class ImportHistoryEntryDto
   String get resourceType;
 
   @BuiltValueField(wireName: r'resource_id')
-  JsonObject? get resourceId;
+  String? get resourceId;
 
   /// import_type, file_name, records_total, records_success, records_failed
   @BuiltValueField(wireName: r'changes')
@@ -109,14 +109,14 @@ class _$ImportHistoryEntryDtoSerializer
         ? null
         : serializers.serialize(
             object.tenantId,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'user_id';
     yield object.userId == null
         ? null
         : serializers.serialize(
             object.userId,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'action';
     yield serializers.serialize(
@@ -133,7 +133,7 @@ class _$ImportHistoryEntryDtoSerializer
         ? null
         : serializers.serialize(
             object.resourceId,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'changes';
     yield object.changes == null
@@ -220,16 +220,16 @@ class _$ImportHistoryEntryDtoSerializer
         case r'tenant_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.tenantId = valueDes;
           break;
         case r'user_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.userId = valueDes;
           break;
@@ -250,8 +250,8 @@ class _$ImportHistoryEntryDtoSerializer
         case r'resource_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.resourceId = valueDes;
           break;

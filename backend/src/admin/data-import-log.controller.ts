@@ -8,7 +8,6 @@ import {
   HttpStatus,
   ForbiddenException,
   NotFoundException,
-  UnprocessableEntityException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -16,20 +15,23 @@ import {
   ApiResponse,
   ApiBearerAuth,
 } from '@nestjs/swagger';
-import { Request } from 'express';
+import type { Request } from 'express';
 import { ImportLogDto } from './dto/import-log.dto';
 import { ImportHistoryEntryDto } from './dto/import-history-response.dto';
 import {
   IMPORT_AUDIT_ACTION_PREFIX,
   IMPORT_AUDIT_RESOURCE_TYPE,
 } from './import-history-page.helper';
-import { createImportAuditOnce } from './import-audit-write.helper';
+import {
+  canonicalImportOutcome,
+  createImportAuditOnce,
+} from './import-audit-write.helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
+import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { QUEUE_NAMES } from '../queues/queue.constants';
-import { importAuditFromPayload } from '../queues/import-job-result';
 
 /**
  * Records the outcome of a bulk import (staff/students) as an audit_logs row so
@@ -63,11 +65,17 @@ export class DataImportLogController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({
     status: 403,
-    description: 'Forbidden - role, or the token carries no tenant or user',
+    description:
+      'Forbidden - role, no tenant-wide authority, or the token carries no tenant or user',
   })
   @ApiResponse({
     status: 404,
     description: 'No completed import job of this caller exists in the tenant',
+  })
+  @ApiResponse({
+    status: 409,
+    description:
+      'A unique violation left no recoverable row for this job; retry the request',
   })
   @ApiResponse({
     status: 422,
@@ -75,10 +83,12 @@ export class DataImportLogController {
   })
   @ApiResponse({
     status: 500,
-    description:
-      'Audit write failed, or a unique violation left no recoverable row',
+    description: 'Audit write failed',
   })
-  async logImport(@Body() dto: ImportLogDto, @Req() req: Request) {
+  async logImport(
+    @Body() dto: ImportLogDto,
+    @Req() req: Request & RoleScopedRequest,
+  ) {
     const caller = req.user as { sub?: string; tenant_id?: string } | undefined;
     const tenantId = caller?.tenant_id;
     const userId = caller?.sub;
@@ -87,6 +97,12 @@ export class DataImportLogController {
     if (!tenantId || !userId) {
       throw new ForbiddenException('No tenant or user context');
     }
+    // GET /admin/import-history is tenant-wide only (audit_logs has no school
+    // column), so recording a row only tenant-wide admins can read is refused.
+    assertTenantWideOrganizationScope(
+      req.organizationScope,
+      'Tenant-wide authority is required to record an import',
+    );
     // The enqueuer (payload.userId, see PgQueueService.processImport) is the
     // only principal who may attest the job: another admin of the same tenant,
     // or of another school, cannot claim an import they did not run.
@@ -101,15 +117,7 @@ export class DataImportLogController {
       select: { id: true, payload: true },
     });
     if (!job) throw new NotFoundException('Completed import job not found');
-    let canonical: ReturnType<typeof importAuditFromPayload>;
-    try {
-      canonical = importAuditFromPayload(job.payload);
-    } catch (error) {
-      throw new UnprocessableEntityException(
-        'Completed import job has no valid server result',
-        { cause: error },
-      );
-    }
+    const canonical = canonicalImportOutcome(job.payload);
     const { success, failed } = canonical.result;
     // INV-CONTRACT-035: AuditService.record() would rewrite this to
     // 'client.reported' (client telemetry), hiding it from import-history.

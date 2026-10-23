@@ -67,7 +67,9 @@ export function useStaffImport() {
 
       // The backend records import history only from a completed server job
       // (POST /data/import/log { job_id }); a client-run import has no job and
-      // never authors its own outcome.
+      // never authors its own outcome. Recorded gap (INV-CONTRACT-035): this
+      // import is absent from GET /admin/import-history; its only trace is the
+      // client-reported security event below.
 
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "staff.bulk_imported", entityType: "staff_import", details: { total: data.length, success: result.success, failed: result.failed } });
       return result;

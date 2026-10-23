@@ -3534,17 +3534,35 @@ tenant-wide only, so a school-scoped role row is refused with a 403. A producer
 of such a row MUST be idempotent per source record (a unique index, with the
 unique violation returning the row already recorded), MUST bind the source
 record to the attesting caller, and MUST refuse an identity-less token with a
-403 rather than coerce it to an empty string.
+403 rather than coerce it to an empty string. The producer MUST require the same
+tenant-wide scope as its reader (a school-scoped caller is refused with a 403),
+and a unique violation whose winning row cannot be read back is a retryable 409,
+never a raw 500.
 
 **Falsified by:** `POST /data/import/log` storing `client.reported` while
 `GET /admin/import-history` filters `action` containing `import`, so every
 logged import is invisible.
 
+**Recorded gap (decision pending with the product owner):** the portal's
+DataTools imports (`useStaffImport`, `useStudentsImport`) run in the browser and
+create no server job, so they write no import-history row and
+`GET /admin/import-history` never lists them. Their only trace is the
+client-reported security event `staff.bulk_imported` / `students.bulk_imported`
+(`logAuditEvent`), which cannot attest an outcome. The gap is stated to the
+admin on the page and pinned by `useDataTools.test.ts` (the event is emitted and
+`logImportExecution` is never called) and `DataTools.test.tsx`. Routing those
+imports through the durable bulk-import job, and having that job write the
+audit row, is the open owner decision; until it is made, no client-authored
+history row may be introduced to hide the gap. Index
+`uq_audit_logs_import_job` is proven against a real engine by
+`supabase/migrations/tests/fx_admin_audit_logs_import_job_unique.test.mjs`
+(gate `[17]`).
+
 **Why:** the pair was individually tested against mocks that never met, so a
 completed import returned `[]` from its own history.
 
 **Enforced by:** `backend/src/admin/data-import-log.controller.spec.ts` and
-`backend/src/admin/admin.controller.spec.ts` (backend compile at gate `[6]`);
+`backend/src/admin/admin.controller.spec.ts` (executed by gate `[6b]`; gate `[6]` compiles the backend);
 portal consumer coverage in `apps/portal/src/tests/hooks/useDataTools.test.ts`,
 `apps/portal/src/tests/pages/admin/DataToolsPage.test.tsx` and
 `apps/portal/src/tests/pages/admin/DataTools.test.tsx` (gate `[21]`);

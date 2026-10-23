@@ -78,7 +78,7 @@ export default function DataTools() {
             <TaskAltIcon sx={{ height: 20, width: 20 }} />
             Recent Imports
           </CardTitle>
-          <CardDescription>Track your data import operations</CardDescription>
+          <CardDescription>Track server-recorded import jobs. Imports run directly from this page are not recorded here.</CardDescription>
         </CardHeader>
         <CardContent>
           {/* INV-TRUTH-001: query failure precedes the genuine "No imports" state. */}

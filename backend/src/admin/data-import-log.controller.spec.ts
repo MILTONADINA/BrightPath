@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   HttpException,
   NotFoundException,
@@ -53,9 +54,13 @@ describe('DataImportLogController', () => {
     throw new Error('expected the call to reject');
   };
 
-  const mockReq = (user?: Record<string, unknown>) =>
+  const mockReq = (
+    user?: Record<string, unknown>,
+    organizationScope: unknown = { tenantWide: true, organizationIds: [] },
+  ) =>
     ({
       user: user ?? { sub: 'user-1', tenant_id: 'tenant-1' },
+      organizationScope,
       ip: '10.0.0.2',
       headers: { 'user-agent': 'jest' },
     }) as any;
@@ -205,6 +210,26 @@ describe('DataImportLogController', () => {
     expect(mockPrisma.audit_logs.create).not.toHaveBeenCalled();
   });
 
+  // The read route (GET /admin/import-history) is tenant-wide only, so the
+  // write route must be too: a school-scoped admin may not mint a row that only
+  // tenant-wide admins can read.
+  it.each([
+    ['a school-scoped admin', { tenantWide: false, organizationIds: ['s1'] }],
+    ['a caller with no resolved scope', null],
+  ])('refuses %s with 403 before any lookup or write', async (_n, scope) => {
+    const error = await thrown(
+      controller.logImport(dto, mockReq(undefined, scope)),
+    );
+    expect(error).toBeInstanceOf(ForbiddenException);
+    expect(error.getStatus()).toBe(403);
+    expect(error.getResponse()).toMatchObject({
+      statusCode: 403,
+      message: 'Tenant-wide authority is required to record an import',
+    });
+    expect(mockPrisma.job_queue.findFirst).not.toHaveBeenCalled();
+    expect(mockPrisma.audit_logs.create).not.toHaveBeenCalled();
+  });
+
   it.each([
     ['no user', undefined],
     ['no tenant', { sub: 'user-1' }],
@@ -271,15 +296,16 @@ describe('DataImportLogController', () => {
       expect(mockPrisma.audit_logs.findFirst).not.toHaveBeenCalled();
     });
 
-    it('rethrows the violation when the winning row cannot be found', async () => {
+    it('answers 409 (not a raw 500) when the winning row cannot be found', async () => {
       const violation = uniqueViolation();
       mockPrisma.job_queue.findFirst.mockResolvedValue(completedJob);
       mockPrisma.audit_logs.create.mockRejectedValue(violation);
       mockPrisma.audit_logs.findFirst.mockResolvedValue(null);
 
-      await expect(controller.logImport(dto, mockReq())).rejects.toBe(
-        violation,
-      );
+      const error = await thrown(controller.logImport(dto, mockReq()));
+      expect(error).toBeInstanceOf(ConflictException);
+      expect(error.getStatus()).toBe(409);
+      expect(error.cause).toBe(violation);
     });
   });
 
@@ -294,6 +320,7 @@ describe('DataImportLogController', () => {
       '401',
       '403',
       '404',
+      '409',
       '422',
       '500',
     ]);

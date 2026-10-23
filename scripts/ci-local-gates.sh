@@ -346,6 +346,21 @@ else echo "PASS"; fi
 node_test_floor 'backend build artifact completeness' scripts/backend-build-artifact.test.mjs 6
 [ $? -ne 0 ] && fail=1
 
+hr; echo "[6b] Admin import-history producer/reader specs execute."
+echo "     INV-CONTRACT-035: gate [6] only compiles; jest is transpile-only, so"
+echo "     the producer/reader pair, the tenant-wide scope guards, the cursor"
+echo "     and the idempotency recovery are proven only by running these specs."
+ADMIN_SPEC_OUT=$( cd backend && ./node_modules/.bin/jest src/admin 2>&1 )
+ADMIN_SPEC_STATUS=$?
+ADMIN_SPEC_TESTS=$(printf '%s\n' "$ADMIN_SPEC_OUT" \
+  | awk '/^Tests:/ {for (i = 1; i <= NF; i++) if ($i == "passed,") print $(i - 1)}' | tail -1)
+ADMIN_SPEC_TESTS=${ADMIN_SPEC_TESTS:-0}
+if [ "$ADMIN_SPEC_STATUS" -ne 0 ] || [ "$ADMIN_SPEC_TESTS" -lt 61 ]; then
+  echo "FAIL: backend/src/admin specs (exit $ADMIN_SPEC_STATUS, $ADMIN_SPEC_TESTS passed; floor 61):"
+  echo "$ADMIN_SPEC_OUT" | tail -25
+  fail=1
+else echo "PASS ($ADMIN_SPEC_TESTS admin specs)"; fi
+
 hr; echo "[7] Security overrides agree between package.json (pnpm 9, what CI uses)"
 echo "    and pnpm-workspace.yaml (pnpm 10+). Drift here silently downgrades"
 echo "    CVE pins the moment 'packageManager' is bumped."

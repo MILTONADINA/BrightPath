@@ -143,6 +143,33 @@ describe('DataTools', () => {
     expect(loadMore).toHaveBeenCalledTimes(1);
   });
 
+  const importRow = (overrides: Partial<ImportHistoryRow>): ImportHistoryRow => ({
+    id: 'audit-1', job_id: 'job-1', file_name: 'term1.csv', import_type: 'students',
+    records_total: 10, records_success: 8, records_failed: 2, status: 'completed',
+    started_at: '2026-10-19T10:00:00.000Z', ...overrides,
+  });
+
+  // The details endpoint is keyed by the server job id, not the audit row id.
+  it('opens details with the job id (never the audit row id) and disables the button without one', () => {
+    importQuery.current = {
+      ...emptyImports(),
+      data: [importRow({ id: 'audit-1', job_id: 'job-1' }), importRow({ id: 'audit-2', job_id: null })],
+    };
+    wrap(<DataTools />);
+    expect(screen.queryByTestId('importdetailsdialog')).toBeNull();
+    const [withJob, withoutJob] = screen.getAllByText('View Details').map((el) => el.closest('[data-testid="button"]') as HTMLElement);
+    expect(withJob).not.toHaveAttribute('disabled');
+    expect(withoutJob).toHaveAttribute('disabled');
+    fireEvent.click(withJob);
+    expect(screen.getByTestId('importdetailsdialog')).toHaveAttribute('importid', 'job-1');
+  });
+
+  // INV-CONTRACT-035: imports run from this page leave no import-history row.
+  it('tells the admin that imports run from this page are not listed in the history', () => {
+    wrap(<DataTools />);
+    expect(screen.getByText(/Imports run directly from this page are not recorded here/)).toBeInTheDocument();
+  });
+
   it('renders and retries a health-check rejection instead of a blank report', () => {
     const refetch = vi.fn();
     healthQuery.current = { ...emptyHealth(), error: new Error('health outage'), refetch };

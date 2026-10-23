@@ -358,6 +358,7 @@ describe('AdminController', () => {
       } as any);
       await writer.logImport({ job_id: jobId }, {
         user: { sub: 'user-1', tenant_id: 'tenant-1' },
+        organizationScope: tenantWide,
         headers: {},
       } as any);
       prisma.audit_logs = fakeAuditLogs(store);

@@ -8,7 +8,7 @@ export 'sentry_scrub.dart';
 export 'sentry_scrub_transaction.dart';
 export 'sentry_user.dart';
 
-/// Telemetry privacy for Sentry (INV-SEC-038). The app renders student and
+/// Telemetry privacy for Sentry (INV-SEC-042). The app renders student and
 /// child data, so nothing visual or personal may leave the device. The
 /// pre-send scrub itself lives in `sentry_scrub.dart` (events, transactions)
 /// and `sentry_user.dart` (user).
@@ -35,7 +35,9 @@ void applySentryPrivacyOptions(SentryFlutterOptions options) {
     final dynamic loose = options;
     loose.attachViewHierarchy = false;
   } on NoSuchMethodError {
-    // Member removed by the SDK: nothing left to switch off.
+    // Member removed by the SDK: nothing left to switch off, but say so.
+    debugPrint('[SentryService] attachViewHierarchy missing from the SDK; '
+        'privacy options need review (INV-SEC-042)');
   }
 }
 

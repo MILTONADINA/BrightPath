@@ -7,7 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
-/// INV-SEC-038: free-text label fields, stack-trace allow-list, native
+/// INV-SEC-042: free-text label fields, stack-trace allow-list, native
 /// channels, transactions and log output.
 const _uid = '7c1e2d4f-8a3b-4c5d-9e6f-1a2b3c4d5e6f';
 const _tenant = '0b9f6a3e-5c1d-4e7a-9f20-3d8a1c6b7e42';

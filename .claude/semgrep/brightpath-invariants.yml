@@ -670,7 +670,7 @@ rules:
     languages: [dart]
     severity: ERROR
     message: >
-      INV-SEC-038: Flutter telemetry must not attach screenshots or view
+      INV-SEC-042: Flutter telemetry must not attach screenshots or view
       hierarchies or enable default PII; the app renders student data.
     paths:
       include: ["apps/flutter/lib"]
@@ -691,7 +691,7 @@ rules:
     languages: [dart]
     severity: ERROR
     message: >
-      INV-SEC-038: reference SentryNavigatorObserver only in
+      INV-SEC-042: reference SentryNavigatorObserver only in
       sentry_bootstrap.dart (sentryNavigatorObserver); the default observer
       starts auto-transactions that carry raw route arguments. Any other
       mention (constructor, `.new` tear-off, typedef alias) is flagged.

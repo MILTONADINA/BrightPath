@@ -2,7 +2,7 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 
 import 'sentry_scrub_fields.dart';
 
-/// Stack-trace, exception and thread scrubbing (INV-SEC-038): frame
+/// Stack-trace, exception and thread scrubbing (INV-SEC-042): frame
 /// variables, exception values, mechanism data and thread names are dropped;
 /// frame paths, SDK extras and debug-image paths are reduced.
 

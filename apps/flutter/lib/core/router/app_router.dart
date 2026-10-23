@@ -23,6 +23,7 @@ import '../../features/security/screens/security_log_screen.dart';
 import 'auth_compliance_routes.dart';
 export '../responsive/desktop_shell.dart' show AppShell;
 import 'app_router_redirect.dart';
+import '../monitoring/sentry_service.dart';
 export 'app_router_redirect.dart'
     show matchesRoute, redirectForAuthState, roleGuards;
 
@@ -39,6 +40,8 @@ final routerProvider = Provider<GoRouter>((ref) {
 
   return GoRouter(
     initialLocation: '/login',
+    // Breadcrumb-only observer; a no-op when Sentry is not active.
+    observers: [SentryService.navigatorObserver],
     refreshListenable: refresh,
     redirect: (context, state) {
       // Read the CURRENT auth state at redirect time (the router is stable).

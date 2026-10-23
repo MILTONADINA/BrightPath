@@ -5,7 +5,7 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 const _tenant = '0b9f6a3e-5c1d-4e7a-9f20-3d8a1c6b7e42';
 const _uid = '7c1e2d4f-8a3b-4c5d-9e6f-1a2b3c4d5e6f';
 
-/// SentryService tests (INV-SEC-038).
+/// SentryService tests (INV-SEC-042).
 ///
 /// The real Sentry SDK requires a live DSN and platform channels that are
 /// unavailable in a headless test runner.  We therefore test the observable

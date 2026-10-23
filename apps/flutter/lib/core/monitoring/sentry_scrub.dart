@@ -9,7 +9,7 @@ export 'sentry_scrub_contexts.dart';
 export 'sentry_scrub_envelope.dart';
 export 'sentry_scrub_fields.dart';
 
-/// Event-level pre-send scrub (INV-SEC-038). The output is built from
+/// Event-level pre-send scrub (INV-SEC-042). The output is built from
 /// allow-lists: anything not named here is absent from the sent event.
 
 /// Closed value sets for the tag keys. A free-form token cannot be told from
@@ -114,7 +114,7 @@ Map<String, String>? scrubSentryTags(Map<String, String>? tags) => {
           t.key: t.value,
     };
 
-/// Removes personal data from [event] (INV-SEC-038). Builds a new event so
+/// Removes personal data from [event] (INV-SEC-042). Builds a new event so
 /// fields without a `copyWith` null-out path (request, serverName, message,
 /// extra, culprit) are genuinely absent. Kept: ids, timestamps, level,
 /// release/environment, sanitised transaction name, allow-listed tags and

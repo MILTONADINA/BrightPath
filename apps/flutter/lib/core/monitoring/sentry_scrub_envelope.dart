@@ -3,7 +3,7 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 import 'sentry_scrub.dart';
 import 'sentry_scrub_trace.dart';
 
-/// Envelope-header scrubbing (INV-SEC-038). The SDK writes the trace header
+/// Envelope-header scrubbing (INV-SEC-042). The SDK writes the trace header
 /// (`trace.transaction`, `release`, `environment`) from the live tracer and
 /// options after `beforeSend*` ran, so it carries the raw transaction name.
 /// Only the transport sees the finished envelope, so it is reduced there.

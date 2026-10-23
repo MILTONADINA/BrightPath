@@ -82,7 +82,7 @@ class SyncQueuePersistence {
       decoded = jsonDecode(data);
     } catch (e, st) {
       // A torn current write must not erase the last durable generation.
-      await _quarantine(data, 'top-level JSON unparseable: $e');
+      await _quarantine(data, 'top-level JSON unparseable: ${e.runtimeType}');
       await _capture(
         StateError('[SyncQueue] corrupt queue blob reset'),
         stackTrace: st,

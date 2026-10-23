@@ -105,7 +105,7 @@ class SentryService {
   }
 
   /// Records a non-fatal event at [level]. It takes no message text: the
-  /// message is never sent (INV-SEC-038), so the API cannot be handed one.
+  /// message is never sent (INV-SEC-042), so the API cannot be handed one.
   /// Only [extras] on the closed key set of `sentryExtraRules` reach Sentry.
   static Future<void> captureMessage({
     SentryLevel level = SentryLevel.info,
@@ -128,7 +128,7 @@ class SentryService {
   }
 
   /// Adds a navigation/lifecycle breadcrumb: [category] and [level] only.
-  /// Breadcrumb message and data are never sent (INV-SEC-038), so the API
+  /// Breadcrumb message and data are never sent (INV-SEC-042), so the API
   /// does not accept them.
   static void addBreadcrumb({
     String? category,
@@ -155,7 +155,7 @@ class SentryService {
 
   /// Sets the authenticated user context so that Sentry events are
   /// correlated to a user: opaque [id] plus tenant id and roles only
-  /// (INV-SEC-038). Call with no id on sign-out.
+  /// (INV-SEC-042). Call with no id on sign-out.
   static void setUser({
     String? id,
     String? tenantId,
@@ -166,8 +166,8 @@ class SentryService {
     configureScope((Scope scope) => scope.setUser(user));
   }
 
-  /// Returns a [NavigatorObserver] recording navigation breadcrumbs and
-  /// spans. Safe before [init] — uninitialised returns a no-op observer.
+  /// Returns a [NavigatorObserver] recording navigation breadcrumbs only
+  /// (auto-transactions are off); mounted on the app router. Safe before [init] — uninitialised returns a no-op observer.
   static NavigatorObserver get navigatorObserver => navigatorObserverFor(
         active: _initialised || _dsn.isNotEmpty,
         hub: navigatorHub,

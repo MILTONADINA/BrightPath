@@ -7,7 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
-/// INV-SEC-038: context string values, attachments, the real SDK ordering of
+/// INV-SEC-042: context string values, attachments, the real SDK ordering of
 /// the envelope scrub, header fields, user-id form and role-list parity.
 const _uid = '7C1E2D4F-8A3B-4C5D-9E6F-1A2B3C4D5E6F';
 const _tenant = '0B9F6A3E-5C1D-4E7A-9F20-3D8A1C6B7E42';

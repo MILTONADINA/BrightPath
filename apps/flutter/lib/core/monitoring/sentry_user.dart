@@ -2,7 +2,7 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 
 import 'sentry_scrub_fields.dart';
 
-/// Role tokens of the backend `APP_ROLES` (INV-SEC-038). A role survives only
+/// Role tokens of the backend `APP_ROLES` (INV-SEC-042). A role survives only
 /// if it is on this closed list, so a name in a role slot cannot be sent.
 /// Keep in step with `backend/src/auth/app-roles.ts`.
 const Set<String> sentryAllowedRoles = {

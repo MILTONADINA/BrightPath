@@ -5624,7 +5624,7 @@ without explicit binding risks algorithm confusion or attacker-driven fetches.
 `backend/src/auth/supabase.strategy.spec.ts`.
 
 
-### INV-SEC-038 — Client telemetry MUST NOT carry visual or personal data
+### INV-SEC-042 — Client telemetry MUST NOT carry visual or personal data
 
 **Applies to:** the Flutter Sentry channel (`apps/flutter/lib`), which renders
 student, guardian and staff data. It is the only client-side telemetry channel

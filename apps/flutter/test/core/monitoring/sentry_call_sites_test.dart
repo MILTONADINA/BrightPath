@@ -10,7 +10,7 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 
 import '../../helpers/fake_secure_storage.dart';
 
-/// INV-SEC-038: what the real app call sites hand to Sentry is scrubbed, as
+/// INV-SEC-042: what the real app call sites hand to Sentry is scrubbed, as
 /// observed on the wire (the envelope the transport receives).
 class _Wire implements Transport {
   final List<String> bodies = [];

@@ -1,6 +1,6 @@
 import 'package:sentry_flutter/sentry_flutter.dart';
 
-/// Validators for the short "label" fields of an event (INV-SEC-038). Each
+/// Validators for the short "label" fields of an event (INV-SEC-042). Each
 /// returns the value only when it has the exact shape the SDK itself writes;
 /// anything else is absent from the sent event, so an app- or user-supplied
 /// string such as an e-mail address cannot ride in a label slot.

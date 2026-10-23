@@ -2,7 +2,7 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 
 import 'sentry_scrub.dart';
 
-/// Context scrubbing (INV-SEC-038): contexts are rebuilt field by field.
+/// Context scrubbing (INV-SEC-042): contexts are rebuilt field by field.
 
 /// Context keys kept after being rebuilt field by field (SDK-generated,
 /// non-personal). `device` drops the user-set name, `app` the view names and
@@ -23,7 +23,7 @@ Map<String, dynamic> _scrubExtras(Map<dynamic, dynamic> raw) => {
           x.key as String: x.value,
     };
 
-// Context values are checked as well as context keys (INV-SEC-038): an SDK
+// Context values are checked as well as context keys (INV-SEC-042): an SDK
 // field such as `brand` or `app_name` is not personal by name, but the string
 // in it is whatever the platform or app put there. None of these shapes allows
 // a space or an `@`, so an e-mail address or a "First Last" name is dropped.

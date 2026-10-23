@@ -6,7 +6,7 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 
 import 'sentry_privacy.dart';
 
-/// Why Sentry is, or is not, active (INV-SEC-038). Resolved once at start-up
+/// Why Sentry is, or is not, active (INV-SEC-042). Resolved once at start-up
 /// and logged through the injected sink.
 enum SentryInitState {
   /// No DSN, debug/profile build: expected during development.
@@ -67,32 +67,32 @@ void configureSentryOptions(
   // environments; production and any unrecognised name get 20 %.
   final nonProduction = sentryNonProductionEnvironments.contains(environment);
   options.tracesSampleRate = nonProduction ? 1.0 : 0.2;
-  // No screenshots / view tree / default PII (INV-SEC-038).
+  // No screenshots / view tree / default PII (INV-SEC-042).
   applySentryPrivacyOptions(options);
   options.enableAutoPerformanceTracing = true;
   options.enableUserInteractionTracing = true;
   // Verbose SDK logging only outside production.
   options.debug = nonProduction;
   // The envelope header is written after beforeSend*; reduce it in the
-  // transport (INV-SEC-038).
+  // transport (INV-SEC-042).
   options.addIntegration(EnvelopeScrubIntegration());
   options.beforeSend = (SentryEvent e, Hint h) {
     clearSentryHintAttachments(h);
     return filterSentryEvent(e, dropAll: dropAll);
   };
   // Breadcrumbs are attached to events by the SDK itself; reduce them at
-  // the source as well (INV-SEC-038).
+  // the source as well (INV-SEC-042).
   options.beforeBreadcrumb =
       (Breadcrumb? b, Hint h) => filterSentryBreadcrumb(b, dropAll: dropAll);
   // Without this a transaction falls through to beforeSend, whose plain-event
-  // result the SDK then casts to SentryTransaction (INV-SEC-038).
+  // result the SDK then casts to SentryTransaction (INV-SEC-042).
   options.beforeSendTransaction =
       (SentryTransaction t) => filterSentryTransaction(t, dropAll: dropAll);
 }
 
 /// Navigation observer that records breadcrumbs only. Auto-transactions attach
 /// raw route arguments (ids, query data) to the transaction, so they stay off
-/// (INV-SEC-038). [hub] is injectable for tests.
+/// (INV-SEC-042). [hub] is injectable for tests.
 SentryNavigatorObserver sentryNavigatorObserver({Hub? hub}) =>
     SentryNavigatorObserver(hub: hub, enableAutoTransactions: false);
 

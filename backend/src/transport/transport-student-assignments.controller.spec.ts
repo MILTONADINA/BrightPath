@@ -155,6 +155,7 @@ describe('TransportStudentAssignmentsController', () => {
       });
       expect(mockTransportService.findStudentAssignments).toHaveBeenCalledWith(
         'tenant-1',
+        'user-1',
         {
           routeId: 'r1',
           studentId: 's1',
@@ -162,7 +163,6 @@ describe('TransportStudentAssignmentsController', () => {
           page: 2,
           limit: 10,
         },
-        'user-1',
       );
     });
 
@@ -172,8 +172,8 @@ describe('TransportStudentAssignmentsController', () => {
       });
       expect(mockTransportService.findStudentAssignments).toHaveBeenCalledWith(
         'tenant-1',
-        expect.objectContaining({ active: false }),
         'user-1',
+        expect.objectContaining({ active: false }),
       );
     });
 
@@ -181,8 +181,8 @@ describe('TransportStudentAssignmentsController', () => {
       controller.findAssignments(mockReq(), {});
       expect(mockTransportService.findStudentAssignments).toHaveBeenCalledWith(
         'tenant-1',
-        expect.objectContaining({ active: undefined }),
         'user-1',
+        expect.objectContaining({ active: undefined }),
       );
     });
 

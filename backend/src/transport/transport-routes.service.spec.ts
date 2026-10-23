@@ -3,6 +3,7 @@ import {
   BadRequestException,
   NotFoundException,
   ConflictException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { TransportRoutesService } from './transport-routes.service';
@@ -232,7 +233,12 @@ describe('TransportRoutesService', () => {
       mockPrismaService.transport_routes.findFirst.mockResolvedValue({
         id: 'r1',
       });
-      const result = await service.findRouteById('r1', 'tenant-1');
+      const result = await service.findRouteById(
+        'r1',
+        'tenant-1',
+        true,
+        'actor-1',
+      );
       // The route plus whether a version is published (here: version 1).
       expect(result).toEqual({
         id: 'r1',
@@ -243,7 +249,7 @@ describe('TransportRoutesService', () => {
     it('404s when the route is not in the tenant', async () => {
       mockPrismaService.transport_routes.findFirst.mockResolvedValue(null);
       await expect(
-        service.findRouteById('r1', 'tenant-1'),
+        service.findRouteById('r1', 'tenant-1', true, 'actor-1'),
       ).rejects.toBeInstanceOf(NotFoundException);
     });
 
@@ -253,7 +259,7 @@ describe('TransportRoutesService', () => {
       mockPrismaService.transport_routes.findFirst.mockResolvedValue({
         id: 'r1',
       });
-      await service.findRouteById('r1', 'tenant-1', false);
+      await service.findRouteById('r1', 'tenant-1', false, 'actor-1');
       const arg = mockPrismaService.transport_routes.findFirst.mock.calls[0][0];
       expect(arg.include.transport_assignments).toBeUndefined();
       expect(arg.include.route_stops).toBeDefined();
@@ -263,7 +269,7 @@ describe('TransportRoutesService', () => {
       mockPrismaService.transport_routes.findFirst.mockResolvedValue({
         id: 'r1',
       });
-      await service.findRouteById('r1', 'tenant-1', true);
+      await service.findRouteById('r1', 'tenant-1', true, 'actor-1');
       const arg = mockPrismaService.transport_routes.findFirst.mock.calls[0][0];
       expect(arg.include.transport_assignments).toBeDefined();
     });
@@ -272,7 +278,7 @@ describe('TransportRoutesService', () => {
       mockPrismaService.transport_routes.findFirst.mockResolvedValue({
         id: 'r1',
       });
-      await service.findRouteById('r1', 'tenant-1', true);
+      await service.findRouteById('r1', 'tenant-1', true, 'actor-1');
       const arg = mockPrismaService.transport_routes.findFirst.mock.calls[0][0];
       expect(arg.include.transport_assignments.where).toEqual({
         is_active: true,
@@ -287,15 +293,37 @@ describe('TransportRoutesService', () => {
         id: 'r1',
       });
       mockPrismaService.transport_routes.update.mockResolvedValue({ id: 'r1' });
-      await service.updateRoute('r1', 'tenant-1', { route_name: 'B' } as never);
+      await service.updateRoute(
+        'r1',
+        'tenant-1',
+        { route_name: 'B' } as never,
+        'actor-1',
+      );
       const arg = mockPrismaService.transport_routes.update.mock.calls[0][0];
       expect(arg.data.updated_at).toBeInstanceOf(Date);
+      // The write itself carries the tenant predicate, not only the earlier read.
+      expect(arg.where).toEqual({ id: 'r1', tenant_id: 'tenant-1' });
+    });
+
+    it('refuses a call that carries no actor instead of substituting a sentinel id', async () => {
+      mockPrismaService.transport_routes.findFirst.mockResolvedValue({
+        id: 'r1',
+      });
+      await expect(
+        service.updateRoute(
+          'r1',
+          'tenant-1',
+          { route_name: 'B' } as never,
+          undefined as never,
+        ),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockPrismaService.transport_routes.update).not.toHaveBeenCalled();
     });
 
     it('propagates the 404 from the ownership check', async () => {
       mockPrismaService.transport_routes.findFirst.mockResolvedValue(null);
       await expect(
-        service.updateRoute('r1', 'tenant-1', {} as never),
+        service.updateRoute('r1', 'tenant-1', {} as never, 'actor-1'),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(mockPrismaService.transport_routes.update).not.toHaveBeenCalled();
     });
@@ -310,7 +338,7 @@ describe('TransportRoutesService', () => {
       mockPrismaService.transport_routes.deleteMany.mockResolvedValue({
         count: 1,
       });
-      await service.deleteRoute('r1', 'tenant-1');
+      await service.deleteRoute('r1', 'tenant-1', 'actor-1');
       expect(
         mockPrismaService.transport_routes.deleteMany,
       ).toHaveBeenCalledWith({ where: { id: 'r1', tenant_id: 'tenant-1' } });
@@ -319,7 +347,7 @@ describe('TransportRoutesService', () => {
     it('propagates the 404 from the ownership check', async () => {
       mockPrismaService.transport_routes.findFirst.mockResolvedValue(null);
       await expect(
-        service.deleteRoute('r1', 'tenant-1'),
+        service.deleteRoute('r1', 'tenant-1', 'actor-1'),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(
         mockPrismaService.transport_routes.deleteMany,
@@ -333,7 +361,7 @@ describe('TransportRoutesService', () => {
       });
       mockPrismaService.transport_assignments.count.mockResolvedValue(5);
       await expect(
-        service.deleteRoute('r1', 'tenant-1'),
+        service.deleteRoute('r1', 'tenant-1', 'actor-1'),
       ).rejects.toBeInstanceOf(ConflictException);
       expect(
         mockPrismaService.transport_assignments.count,
@@ -352,9 +380,14 @@ describe('TransportRoutesService', () => {
         id: 'r1',
       });
       mockPrismaService.route_stops.create.mockResolvedValue({ id: 'st1' });
-      await service.addRouteStop('r1', 'tenant-1', {
-        stop_name: 'Stop A',
-      } as never);
+      await service.addRouteStop(
+        'r1',
+        'tenant-1',
+        {
+          stop_name: 'Stop A',
+        } as never,
+        'actor-1',
+      );
       const arg = mockPrismaService.route_stops.create.mock.calls[0][0];
       expect(arg.data.route_id).toBe('r1');
       expect(arg.data.tenant_id).toBe('tenant-1');
@@ -368,10 +401,15 @@ describe('TransportRoutesService', () => {
         _max: { stop_order: 4 },
       });
       mockPrismaService.route_stops.create.mockResolvedValue({ id: 'st1' });
-      await service.addRouteStop('r1', 'tenant-1', {
-        stop_name: 'Stop B',
-        stop_order: 99, // client value must be ignored
-      } as never);
+      await service.addRouteStop(
+        'r1',
+        'tenant-1',
+        {
+          stop_name: 'Stop B',
+          stop_order: 99, // client value must be ignored
+        } as never,
+        'actor-1',
+      );
       const arg = mockPrismaService.route_stops.create.mock.calls[0][0];
       expect(arg.data.stop_order).toBe(5); // 4 + 1, not the client's 99
     });
@@ -384,11 +422,16 @@ describe('TransportRoutesService', () => {
         id: 'r1',
       });
       mockPrismaService.route_stops.create.mockResolvedValue({ id: 'st1' });
-      await service.addRouteStop('r1', 'tenant-1', {
-        stop_name: 'Stop A',
-        pickup_time: '07:15',
-        dropoff_time: '07:45',
-      } as never);
+      await service.addRouteStop(
+        'r1',
+        'tenant-1',
+        {
+          stop_name: 'Stop A',
+          pickup_time: '07:15',
+          dropoff_time: '07:45',
+        } as never,
+        'actor-1',
+      );
       const arg = mockPrismaService.route_stops.create.mock.calls[0][0];
       expect(arg.data.pickup_time).toBeInstanceOf(Date);
       expect(arg.data.pickup_time.toISOString()).toBe(
@@ -405,9 +448,14 @@ describe('TransportRoutesService', () => {
         id: 'r1',
       });
       mockPrismaService.route_stops.create.mockResolvedValue({ id: 'st1' });
-      await service.addRouteStop('r1', 'tenant-1', {
-        stop_name: 'Stop A',
-      } as never);
+      await service.addRouteStop(
+        'r1',
+        'tenant-1',
+        {
+          stop_name: 'Stop A',
+        } as never,
+        'actor-1',
+      );
       const arg = mockPrismaService.route_stops.create.mock.calls[0][0];
       expect(arg.data.pickup_time).toBeUndefined();
       expect(arg.data.dropoff_time).toBeUndefined();
@@ -416,7 +464,7 @@ describe('TransportRoutesService', () => {
     it('404s when the route is not in the tenant', async () => {
       mockPrismaService.transport_routes.findFirst.mockResolvedValue(null);
       await expect(
-        service.addRouteStop('r1', 'tenant-1', {} as never),
+        service.addRouteStop('r1', 'tenant-1', {} as never, 'actor-1'),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(mockPrismaService.route_stops.create).not.toHaveBeenCalled();
     });
@@ -426,11 +474,16 @@ describe('TransportRoutesService', () => {
     it('updates the stop when it resolves through the tenant relation', async () => {
       mockPrismaService.route_stops.findFirst.mockResolvedValue({ id: 'st1' });
       mockPrismaService.route_stops.update.mockResolvedValue({ id: 'st1' });
-      await service.updateRouteStop('st1', 'tenant-1', {
-        stop_name: 'B',
-      } as never);
+      await service.updateRouteStop(
+        'st1',
+        'tenant-1',
+        {
+          stop_name: 'B',
+        } as never,
+        'actor-1',
+      );
       expect(mockPrismaService.route_stops.update).toHaveBeenCalledWith({
-        where: { id: 'st1' },
+        where: { id: 'st1', transport_routes: { tenant_id: 'tenant-1' } },
         data: { stop_name: 'B' },
       });
     });
@@ -439,10 +492,15 @@ describe('TransportRoutesService', () => {
     it('converts supplied HH:mm times to Dates on update', async () => {
       mockPrismaService.route_stops.findFirst.mockResolvedValue({ id: 'st1' });
       mockPrismaService.route_stops.update.mockResolvedValue({ id: 'st1' });
-      await service.updateRouteStop('st1', 'tenant-1', {
-        pickup_time: '08:00',
-        dropoff_time: '08:30',
-      } as never);
+      await service.updateRouteStop(
+        'st1',
+        'tenant-1',
+        {
+          pickup_time: '08:00',
+          dropoff_time: '08:30',
+        } as never,
+        'actor-1',
+      );
       const arg = mockPrismaService.route_stops.update.mock.calls[0][0];
       expect(arg.data.pickup_time).toBeInstanceOf(Date);
       expect(arg.data.pickup_time.toISOString()).toBe(
@@ -457,9 +515,14 @@ describe('TransportRoutesService', () => {
     it('does not touch time fields when they are not supplied on update', async () => {
       mockPrismaService.route_stops.findFirst.mockResolvedValue({ id: 'st1' });
       mockPrismaService.route_stops.update.mockResolvedValue({ id: 'st1' });
-      await service.updateRouteStop('st1', 'tenant-1', {
-        stop_order: 3,
-      } as never);
+      await service.updateRouteStop(
+        'st1',
+        'tenant-1',
+        {
+          stop_order: 3,
+        } as never,
+        'actor-1',
+      );
       const arg = mockPrismaService.route_stops.update.mock.calls[0][0];
       expect(arg.data).toEqual({ stop_order: 3 });
       expect('pickup_time' in arg.data).toBe(false);
@@ -469,7 +532,7 @@ describe('TransportRoutesService', () => {
     it('404s when the stop is not in the tenant', async () => {
       mockPrismaService.route_stops.findFirst.mockResolvedValue(null);
       await expect(
-        service.updateRouteStop('st1', 'tenant-1', {} as never),
+        service.updateRouteStop('st1', 'tenant-1', {} as never, 'actor-1'),
       ).rejects.toBeInstanceOf(NotFoundException);
     });
   });
@@ -480,7 +543,7 @@ describe('TransportRoutesService', () => {
       // Explicit: an unreferenced stop is still hard-deletable (data-entry fix).
       mockPrismaService.transport_assignments.count.mockResolvedValue(0);
       mockPrismaService.route_stops.deleteMany.mockResolvedValue({ count: 1 });
-      await service.deleteRouteStop('st1', 'tenant-1');
+      await service.deleteRouteStop('st1', 'tenant-1', 'actor-1');
       expect(mockPrismaService.route_stops.deleteMany).toHaveBeenCalledWith({
         where: { id: 'st1', tenant_id: 'tenant-1' },
       });
@@ -489,7 +552,7 @@ describe('TransportRoutesService', () => {
     it('404s when the stop is not in the tenant', async () => {
       mockPrismaService.route_stops.findFirst.mockResolvedValue(null);
       await expect(
-        service.deleteRouteStop('st1', 'tenant-1'),
+        service.deleteRouteStop('st1', 'tenant-1', 'actor-1'),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(mockPrismaService.route_stops.deleteMany).not.toHaveBeenCalled();
     });
@@ -504,7 +567,7 @@ describe('TransportRoutesService', () => {
         .mockResolvedValueOnce(4)
         .mockResolvedValueOnce(3);
       await expect(
-        service.deleteRouteStop('st1', 'tenant-1'),
+        service.deleteRouteStop('st1', 'tenant-1', 'actor-1'),
       ).rejects.toBeInstanceOf(ConflictException);
       expect(mockPrismaService.route_stops.deleteMany).not.toHaveBeenCalled();
     });
@@ -514,9 +577,9 @@ describe('TransportRoutesService', () => {
       mockPrismaService.transport_assignments.count
         .mockResolvedValueOnce(4)
         .mockResolvedValueOnce(3);
-      await expect(service.deleteRouteStop('st1', 'tenant-1')).rejects.toThrow(
-        /4 student transport assignment\(s\)/,
-      );
+      await expect(
+        service.deleteRouteStop('st1', 'tenant-1', 'actor-1'),
+      ).rejects.toThrow(/4 student transport assignment\(s\)/);
       // Both counts are tenant-scoped on the stop (Prisma bypasses RLS).
       expect(
         mockPrismaService.transport_assignments.count,
@@ -537,9 +600,9 @@ describe('TransportRoutesService', () => {
       mockPrismaService.transport_assignments.count
         .mockResolvedValueOnce(2)
         .mockResolvedValueOnce(0);
-      await expect(service.deleteRouteStop('st1', 'tenant-1')).rejects.toThrow(
-        /0 still active, 2 historical/,
-      );
+      await expect(
+        service.deleteRouteStop('st1', 'tenant-1', 'actor-1'),
+      ).rejects.toThrow(/0 still active, 2 historical/);
       expect(mockPrismaService.route_stops.deleteMany).not.toHaveBeenCalled();
     });
   });
@@ -552,6 +615,7 @@ describe('TransportRoutesService', () => {
           'r1',
           [{ stopId: 'st1', order: 1 }],
           'tenant-1',
+          'actor-1',
         ),
       ).rejects.toBeInstanceOf(NotFoundException);
     });
@@ -568,6 +632,7 @@ describe('TransportRoutesService', () => {
           { stopId: 'st2', order: 1 },
         ],
         'tenant-1',
+        'actor-1',
       );
       expect(result).toEqual({ count: 2 });
       // Two passes × two stops = 4 scoped updateMany calls. Pass 1 parks the

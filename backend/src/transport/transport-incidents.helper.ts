@@ -1,5 +1,6 @@
 import { NotFoundException } from '@nestjs/common';
 import { Prisma, type transport_incidents } from '@prisma/client';
+import { isUUID } from 'class-validator';
 import { PrismaService } from '../prisma/prisma.service';
 import { requireAppliedSchema } from '../common/pending-schema.helper';
 import { UserRole } from '../auth/roles.decorator';
@@ -193,7 +194,9 @@ export function decodeCursor(
     const c = 'c' in value ? value.c : undefined;
     const i = 'i' in value ? value.i : undefined;
     const capturedAt = new Date(typeof c === 'string' ? c : Number.NaN);
-    return typeof i === 'string' && !Number.isNaN(capturedAt.getTime())
+    return typeof i === 'string' &&
+      isUUID(i) &&
+      !Number.isNaN(capturedAt.getTime())
       ? { capturedAt, id: i }
       : null;
   } catch {

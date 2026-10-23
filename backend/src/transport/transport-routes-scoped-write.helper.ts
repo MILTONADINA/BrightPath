@@ -81,7 +81,7 @@ export async function updateTransportRouteForActor(
     TRANSPORT_WRITE_ROLES,
   );
   return prisma.transport_routes.update({
-    where: { id },
+    where: { id, tenant_id: tenantId },
     data: { ...data, updated_at: new Date() },
   });
 }
@@ -159,7 +159,7 @@ export async function updateTransportRouteStopForActor(
   if (!stop) throw new NotFoundException('Route stop not found');
   const { pickup_time, dropoff_time, ...rest } = data;
   return prisma.route_stops.update({
-    where: { id },
+    where: { id, transport_routes: { tenant_id: tenantId } },
     data: {
       ...rest,
       ...(pickup_time !== undefined && {

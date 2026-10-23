@@ -112,6 +112,7 @@ export class TransportStudentAssignmentsController {
     const { routeId, studentId, active, page, limit } = query;
     return this.transportService.findStudentAssignments(
       tenantId,
+      requireActorId(req.user?.sub),
       {
         routeId,
         studentId,
@@ -122,7 +123,6 @@ export class TransportStudentAssignmentsController {
         page,
         limit,
       },
-      requireActorId(req.user?.sub),
     );
   }
 

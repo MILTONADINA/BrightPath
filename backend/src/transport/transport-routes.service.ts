@@ -8,7 +8,6 @@ import {
   type RouteListQuery,
 } from './transport-routes-read.helper';
 import { TransportCursorQueryDto } from './dto/transport-cursor-query.dto';
-import { MISSING_TRANSPORT_ACTOR } from './transport-read-organization-scope.helper';
 import {
   listRouteVersions,
   publishRouteVersion,
@@ -66,7 +65,7 @@ export class TransportRoutesService {
     id: string,
     tenantId: string,
     includeRoster = true,
-    actorUserId = MISSING_TRANSPORT_ACTOR,
+    actorUserId: string,
     capabilityRoles?: readonly string[],
   ) {
     return findTransportRouteForActor(
@@ -83,7 +82,7 @@ export class TransportRoutesService {
     id: string,
     tenantId: string,
     data: Prisma.transport_routesUncheckedUpdateInput,
-    actorUserId = MISSING_TRANSPORT_ACTOR,
+    actorUserId: string,
   ) {
     return updateTransportRouteForActor(
       this.prisma,
@@ -94,11 +93,7 @@ export class TransportRoutesService {
     );
   }
 
-  async deleteRoute(
-    id: string,
-    tenantId: string,
-    actorUserId = MISSING_TRANSPORT_ACTOR,
-  ) {
+  async deleteRoute(id: string, tenantId: string, actorUserId: string) {
     return deleteTransportRouteForActor(this.prisma, id, tenantId, actorUserId);
   }
 
@@ -136,7 +131,7 @@ export class TransportRoutesService {
       Prisma.route_stopsUncheckedCreateInput,
       'route_id' | 'tenant_id'
     >,
-    actorUserId = MISSING_TRANSPORT_ACTOR,
+    actorUserId: string,
   ) {
     return addTransportRouteStopForActor(
       this.prisma,
@@ -151,7 +146,7 @@ export class TransportRoutesService {
     id: string,
     tenantId: string,
     data: Prisma.route_stopsUncheckedUpdateInput,
-    actorUserId = MISSING_TRANSPORT_ACTOR,
+    actorUserId: string,
   ) {
     return updateTransportRouteStopForActor(
       this.prisma,
@@ -162,11 +157,7 @@ export class TransportRoutesService {
     );
   }
 
-  async deleteRouteStop(
-    id: string,
-    tenantId: string,
-    actorUserId = MISSING_TRANSPORT_ACTOR,
-  ) {
+  async deleteRouteStop(id: string, tenantId: string, actorUserId: string) {
     return deleteTransportRouteStopForActor(
       this.prisma,
       id,
@@ -179,7 +170,7 @@ export class TransportRoutesService {
     routeId: string,
     stopOrders: { stopId: string; order: number }[],
     tenantId: string,
-    actorUserId = MISSING_TRANSPORT_ACTOR,
+    actorUserId: string,
   ) {
     return reorderTransportRouteStopsForActor(
       this.prisma,

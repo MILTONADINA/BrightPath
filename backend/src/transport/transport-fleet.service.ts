@@ -8,7 +8,6 @@ import {
   findAllTransportDrivers,
   findAllTransportVehicles,
 } from './transport-fleet-read.helper';
-import { MISSING_TRANSPORT_ACTOR } from './transport-read-organization-scope.helper';
 import {
   createVehicleWithEvidence,
   getVehicleRecordsView,
@@ -64,7 +63,7 @@ export class TransportFleetService {
   async findVehicleById(
     id: string,
     tenantId: string,
-    actorUserId = MISSING_TRANSPORT_ACTOR,
+    actorUserId: string,
     capabilityRoles?: readonly string[],
   ) {
     return findTransportVehicleForActor(
@@ -79,7 +78,7 @@ export class TransportFleetService {
     id: string,
     tenantId: string,
     data: Prisma.transport_vehiclesUncheckedUpdateInput,
-    actorUserId = MISSING_TRANSPORT_ACTOR,
+    actorUserId: string,
   ) {
     return updateTransportVehicleForActor(
       this.prisma,
@@ -90,11 +89,7 @@ export class TransportFleetService {
     );
   }
 
-  async deleteVehicle(
-    id: string,
-    tenantId: string,
-    actorUserId = MISSING_TRANSPORT_ACTOR,
-  ) {
+  async deleteVehicle(id: string, tenantId: string, actorUserId: string) {
     return deleteTransportVehicleForActor(
       this.prisma,
       id,
@@ -141,7 +136,7 @@ export class TransportFleetService {
   async findDriverById(
     id: string,
     tenantId: string,
-    actorUserId = MISSING_TRANSPORT_ACTOR,
+    actorUserId: string,
     capabilityRoles?: readonly string[],
   ) {
     return findTransportDriverForActor(
@@ -157,7 +152,7 @@ export class TransportFleetService {
     id: string,
     tenantId: string,
     data: Prisma.transport_driversUncheckedUpdateInput,
-    actorUserId = MISSING_TRANSPORT_ACTOR,
+    actorUserId: string,
   ) {
     return updateTransportDriverForActor(
       this.prisma,
@@ -168,11 +163,7 @@ export class TransportFleetService {
     );
   }
 
-  async deleteDriver(
-    id: string,
-    tenantId: string,
-    actorUserId = MISSING_TRANSPORT_ACTOR,
-  ) {
+  async deleteDriver(id: string, tenantId: string, actorUserId: string) {
     return deleteTransportDriverForActor(
       this.prisma,
       id,

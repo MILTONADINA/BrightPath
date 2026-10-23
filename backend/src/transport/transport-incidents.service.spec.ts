@@ -398,6 +398,19 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
     expect(db.transport_incidents.findMany).toHaveBeenCalledTimes(3);
   });
 
+  it('ignores a cursor whose id is not a UUID instead of feeding it to the query', async () => {
+    const db = makeDb();
+    const service = serviceFor(db);
+    db.transport_incidents.findMany.mockResolvedValue([]);
+    const forged = JSON.stringify({ c: '2026-10-12T07:00:00.000Z', i: "x'--" });
+    await service.list('u-officer', {
+      after: Buffer.from(forged, 'utf8').toString('base64url'),
+    });
+    expect(
+      db.transport_incidents.findMany.mock.calls[0][0].where.OR,
+    ).toBeUndefined();
+  });
+
   it('lists minimum fields only, officers by school and drivers by their own reports', async () => {
     const db = makeDb();
     const service = serviceFor(db);

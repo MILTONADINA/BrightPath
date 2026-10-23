@@ -77,7 +77,9 @@ describe('TransportFleetService (vehicle delete guard)', () => {
       count: 1,
     });
 
-    await expect(service.deleteVehicle('v1', 'tenant-1')).resolves.toEqual({
+    await expect(
+      service.deleteVehicle('v1', 'tenant-1', 'actor-1'),
+    ).resolves.toEqual({
       count: 1,
     });
     expect(
@@ -88,7 +90,7 @@ describe('TransportFleetService (vehicle delete guard)', () => {
   it('404s (and never counts or deletes) when the vehicle is not in the tenant', async () => {
     mockPrismaService.transport_vehicles.findFirst.mockResolvedValue(null);
     await expect(
-      service.deleteVehicle('v1', 'tenant-1'),
+      service.deleteVehicle('v1', 'tenant-1', 'actor-1'),
     ).rejects.toBeInstanceOf(NotFoundException);
     expect(mockPrismaService.fuel_logs.count).not.toHaveBeenCalled();
     expect(
@@ -105,7 +107,7 @@ describe('TransportFleetService (vehicle delete guard)', () => {
     mockPrismaService.transport_trips.count.mockResolvedValue(0);
 
     await expect(
-      service.deleteVehicle('v1', 'tenant-1'),
+      service.deleteVehicle('v1', 'tenant-1', 'actor-1'),
     ).rejects.toBeInstanceOf(ConflictException);
     expect(
       mockPrismaService.transport_vehicles.deleteMany,
@@ -120,9 +122,9 @@ describe('TransportFleetService (vehicle delete guard)', () => {
     mockPrismaService.fuel_logs.count.mockResolvedValue(0);
     mockPrismaService.transport_trips.count.mockResolvedValue(7);
 
-    await expect(service.deleteVehicle('v1', 'tenant-1')).rejects.toThrow(
-      /7 trip record\(s\)/,
-    );
+    await expect(
+      service.deleteVehicle('v1', 'tenant-1', 'actor-1'),
+    ).rejects.toThrow(/7 trip record\(s\)/);
     expect(
       mockPrismaService.transport_vehicles.deleteMany,
     ).not.toHaveBeenCalled();
@@ -137,9 +139,9 @@ describe('TransportFleetService (vehicle delete guard)', () => {
     mockPrismaService.transport_trips.count.mockResolvedValue(0);
     mockPrismaService.transport_vehicle_evidence.count.mockResolvedValueOnce(2);
 
-    await expect(service.deleteVehicle('v1', 'tenant-1')).rejects.toThrow(
-      /2 safety evidence record\(s\)/,
-    );
+    await expect(
+      service.deleteVehicle('v1', 'tenant-1', 'actor-1'),
+    ).rejects.toThrow(/2 safety evidence record\(s\)/);
     expect(
       mockPrismaService.transport_vehicles.deleteMany,
     ).not.toHaveBeenCalled();
@@ -153,9 +155,9 @@ describe('TransportFleetService (vehicle delete guard)', () => {
     mockPrismaService.fuel_logs.count.mockResolvedValue(3);
     mockPrismaService.transport_trips.count.mockResolvedValue(5);
 
-    await expect(service.deleteVehicle('v1', 'tenant-1')).rejects.toThrow(
-      /3 fuel log\(s\) and 5 trip record\(s\)/,
-    );
+    await expect(
+      service.deleteVehicle('v1', 'tenant-1', 'actor-1'),
+    ).rejects.toThrow(/3 fuel log\(s\) and 5 trip record\(s\)/);
     // Prisma runs as service_role and bypasses RLS: tenant_id must be in the
     // WHERE of every dependency count, not just the vehicle lookup.
     expect(mockPrismaService.fuel_logs.count).toHaveBeenCalledWith({
@@ -174,7 +176,7 @@ describe('TransportFleetService (vehicle delete guard)', () => {
       id: 'v1',
     });
     await service.findAllVehicles('tenant-1', 'actor-1');
-    await service.findVehicleById('v1', 'tenant-1');
+    await service.findVehicleById('v1', 'tenant-1', 'actor-1');
 
     const listSelect =
       mockPrismaService.transport_vehicles.findMany.mock.calls[0][0].include
@@ -315,7 +317,11 @@ describe('TransportFleetService (vehicle delete guard)', () => {
         next_service_due: new Date('2026-07-01T00:00:00.000Z'),
       });
 
-      const vehicle = await service.findVehicleById('v1', 'tenant-1');
+      const vehicle = await service.findVehicleById(
+        'v1',
+        'tenant-1',
+        'actor-1',
+      );
 
       expect(vehicle.service_due).toBe(true);
     });

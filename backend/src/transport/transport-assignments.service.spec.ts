@@ -99,11 +99,14 @@ describe('TransportAssignmentsService', () => {
     it('throws when student is not in the caller tenant', async () => {
       mockPrismaService.students.findFirst.mockResolvedValue(null);
       await expect(
-        service.assignStudentToRoute({
-          studentId: 's1',
-          routeId: 'r1',
-          tenantId: 'tenant-1',
-        }),
+        service.assignStudentToRoute(
+          {
+            studentId: 's1',
+            routeId: 'r1',
+            tenantId: 'tenant-1',
+          },
+          'actor-1',
+        ),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(
         mockPrismaService.transport_assignments.create,
@@ -121,11 +124,14 @@ describe('TransportAssignmentsService', () => {
         null,
       );
       const refused = await service
-        .assignStudentToRoute({
-          studentId: 's1',
-          routeId: 'r1',
-          tenantId: 'tenant-1',
-        })
+        .assignStudentToRoute(
+          {
+            studentId: 's1',
+            routeId: 'r1',
+            tenantId: 'tenant-1',
+          },
+          'actor-1',
+        )
         .catch((error: unknown) => error);
       expect(refused).toBeInstanceOf(ConflictException);
       expect((refused as ConflictException).getResponse()).toMatchObject({
@@ -148,11 +154,14 @@ describe('TransportAssignmentsService', () => {
       mockPrismaService.students.findFirst.mockResolvedValue({ id: 's1' });
       mockPrismaService.transport_routes.findFirst.mockResolvedValue(null);
       await expect(
-        service.assignStudentToRoute({
-          studentId: 's1',
-          routeId: 'r1',
-          tenantId: 'tenant-1',
-        }),
+        service.assignStudentToRoute(
+          {
+            studentId: 's1',
+            routeId: 'r1',
+            tenantId: 'tenant-1',
+          },
+          'actor-1',
+        ),
       ).rejects.toBeInstanceOf(NotFoundException);
     });
 
@@ -170,12 +179,15 @@ describe('TransportAssignmentsService', () => {
       });
       jest.useFakeTimers().setSystemTime(new Date('2026-06-15T23:30:00.000Z'));
 
-      await service.assignStudentToRoute({
-        studentId: 's1',
-        routeId: 'r1',
-        stopId: 'st1',
-        tenantId: 'tenant-1',
-      });
+      await service.assignStudentToRoute(
+        {
+          studentId: 's1',
+          routeId: 'r1',
+          stopId: 'st1',
+          tenantId: 'tenant-1',
+        },
+        'actor-1',
+      );
 
       expect(mockPrismaService.route_stops.findFirst).toHaveBeenCalled();
       const arg =
@@ -201,11 +213,14 @@ describe('TransportAssignmentsService', () => {
         id: 'a1',
       });
 
-      await service.assignStudentToRoute({
-        studentId: 's1',
-        routeId: 'r1',
-        tenantId: 'tenant-1',
-      });
+      await service.assignStudentToRoute(
+        {
+          studentId: 's1',
+          routeId: 'r1',
+          tenantId: 'tenant-1',
+        },
+        'actor-1',
+      );
 
       expect(mockPrismaService.route_stops.findFirst).not.toHaveBeenCalled();
       const arg =
@@ -224,11 +239,14 @@ describe('TransportAssignmentsService', () => {
       // No current academic_year row -> required FK cannot be resolved.
       mockPrismaService.academic_years.findFirst.mockResolvedValue(null);
       await expect(
-        service.assignStudentToRoute({
-          studentId: 's1',
-          routeId: 'r1',
-          tenantId: 'tenant-1',
-        }),
+        service.assignStudentToRoute(
+          {
+            studentId: 's1',
+            routeId: 'r1',
+            tenantId: 'tenant-1',
+          },
+          'actor-1',
+        ),
       ).rejects.toBeInstanceOf(BadRequestException);
       expect(
         mockPrismaService.transport_assignments.create,
@@ -241,12 +259,15 @@ describe('TransportAssignmentsService', () => {
         id: 'existing',
       });
       await expect(
-        service.assignStudentToRoute({
-          studentId: 's1',
-          routeId: 'r1',
-          stopId: 'st1',
-          tenantId: 'tenant-1',
-        }),
+        service.assignStudentToRoute(
+          {
+            studentId: 's1',
+            routeId: 'r1',
+            stopId: 'st1',
+            tenantId: 'tenant-1',
+          },
+          'actor-1',
+        ),
       ).rejects.toBeInstanceOf(BadRequestException);
       expect(
         mockPrismaService.transport_assignments.create,
@@ -263,12 +284,15 @@ describe('TransportAssignmentsService', () => {
         timezone: 'Africa/Nairobi',
       });
 
-      await service.assignStudentToRoute({
-        studentId: 's1',
-        routeId: 'r1',
-        stopId: 'st1',
-        tenantId: 'tenant-1',
-      });
+      await service.assignStudentToRoute(
+        {
+          studentId: 's1',
+          routeId: 'r1',
+          stopId: 'st1',
+          tenantId: 'tenant-1',
+        },
+        'actor-1',
+      );
 
       expect(mockPrismaService.$transaction).toHaveBeenCalledWith(
         expect.any(Function),
@@ -294,12 +318,15 @@ describe('TransportAssignmentsService', () => {
       );
 
       await expect(
-        service.assignStudentToRoute({
-          studentId: 's1',
-          routeId: 'r1',
-          stopId: 'st1',
-          tenantId: 'tenant-1',
-        }),
+        service.assignStudentToRoute(
+          {
+            studentId: 's1',
+            routeId: 'r1',
+            stopId: 'st1',
+            tenantId: 'tenant-1',
+          },
+          'actor-1',
+        ),
       ).resolves.toEqual({ id: 'a1' });
       expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(2);
     });
@@ -330,11 +357,14 @@ describe('TransportAssignmentsService', () => {
         .mockRejectedValueOnce(commitTimeConflict())
         .mockRejectedValueOnce(commitTimeConflict());
       await expect(
-        service.assignStudentToRoute({
-          studentId: 's1',
-          routeId: 'r1',
-          tenantId: 'tenant-1',
-        }),
+        service.assignStudentToRoute(
+          {
+            studentId: 's1',
+            routeId: 'r1',
+            tenantId: 'tenant-1',
+          },
+          'actor-1',
+        ),
       ).resolves.toEqual({ id: 'a1' });
       expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(3);
     });
@@ -343,11 +373,14 @@ describe('TransportAssignmentsService', () => {
       ok();
       mockPrismaService.$transaction.mockRejectedValue(commitTimeConflict());
       const refused: any = await service
-        .assignStudentToRoute({
-          studentId: 's1',
-          routeId: 'r1',
-          tenantId: 'tenant-1',
-        })
+        .assignStudentToRoute(
+          {
+            studentId: 's1',
+            routeId: 'r1',
+            tenantId: 'tenant-1',
+          },
+          'actor-1',
+        )
         .catch((e: unknown) => e);
       expect(refused).toBeInstanceOf(ConflictException);
       mockPrismaService.$transaction.mockReset();
@@ -404,12 +437,15 @@ describe('TransportAssignmentsService', () => {
       );
 
       await expect(
-        service.assignStudentToRoute({
-          studentId: 's1',
-          routeId: 'r1',
-          stopId: 'st1',
-          tenantId: 'tenant-1',
-        }),
+        service.assignStudentToRoute(
+          {
+            studentId: 's1',
+            routeId: 'r1',
+            stopId: 'st1',
+            tenantId: 'tenant-1',
+          },
+          'actor-1',
+        ),
       ).rejects.toBeInstanceOf(BadRequestException);
     });
 
@@ -424,12 +460,15 @@ describe('TransportAssignmentsService', () => {
       );
 
       await expect(
-        service.assignStudentToRoute({
-          studentId: 's1',
-          routeId: 'r1',
-          stopId: 'st1',
-          tenantId: 'tenant-1',
-        }),
+        service.assignStudentToRoute(
+          {
+            studentId: 's1',
+            routeId: 'r1',
+            stopId: 'st1',
+            tenantId: 'tenant-1',
+          },
+          'actor-1',
+        ),
       ).rejects.toThrow('db down');
       expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
     });
@@ -449,12 +488,15 @@ describe('TransportAssignmentsService', () => {
         .mockRejectedValueOnce(conflict);
 
       await expect(
-        service.assignStudentToRoute({
-          studentId: 's1',
-          routeId: 'r1',
-          stopId: 'st1',
-          tenantId: 'tenant-1',
-        }),
+        service.assignStudentToRoute(
+          {
+            studentId: 's1',
+            routeId: 'r1',
+            stopId: 'st1',
+            tenantId: 'tenant-1',
+          },
+          'actor-1',
+        ),
       ).rejects.toBeInstanceOf(ConflictException);
       expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(3);
     });
@@ -477,11 +519,14 @@ describe('TransportAssignmentsService', () => {
       });
 
       await expect(
-        service.assignStudentToRoute({
-          studentId: 's1',
-          routeId: 'r1',
-          tenantId: 'tenant-1',
-        }),
+        service.assignStudentToRoute(
+          {
+            studentId: 's1',
+            routeId: 'r1',
+            tenantId: 'tenant-1',
+          },
+          'actor-1',
+        ),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(
         mockPrismaService.transport_assignments.create,
@@ -514,12 +559,15 @@ describe('TransportAssignmentsService', () => {
       });
 
       await expect(
-        service.assignStudentToRoute({
-          studentId: 's1',
-          routeId: 'r1',
-          stopId: 'st1',
-          tenantId: 'tenant-1',
-        }),
+        service.assignStudentToRoute(
+          {
+            studentId: 's1',
+            routeId: 'r1',
+            stopId: 'st1',
+            tenantId: 'tenant-1',
+          },
+          'actor-1',
+        ),
       ).rejects.toBeInstanceOf(BadRequestException);
       expect(
         mockPrismaService.transport_assignments.create,
@@ -547,12 +595,15 @@ describe('TransportAssignmentsService', () => {
         timezone: 'Africa/Nairobi',
       });
 
-      await service.assignStudentToRoute({
-        studentId: 's1',
-        routeId: 'r1',
-        stopId: 'st1',
-        tenantId: 'tenant-1',
-      });
+      await service.assignStudentToRoute(
+        {
+          studentId: 's1',
+          routeId: 'r1',
+          stopId: 'st1',
+          tenantId: 'tenant-1',
+        },
+        'actor-1',
+      );
 
       expect(mockPrismaService.transport_assignments.create).toHaveBeenCalled();
     });
@@ -573,12 +624,15 @@ describe('TransportAssignmentsService', () => {
         timezone: 'Africa/Nairobi',
       });
 
-      await service.assignStudentToRoute({
-        studentId: 's1',
-        routeId: 'r1',
-        stopId: 'st1',
-        tenantId: 'tenant-1',
-      });
+      await service.assignStudentToRoute(
+        {
+          studentId: 's1',
+          routeId: 'r1',
+          stopId: 'st1',
+          tenantId: 'tenant-1',
+        },
+        'actor-1',
+      );
 
       expect(mockPrismaService.transport_assignments.create).toHaveBeenCalled();
     });
@@ -588,8 +642,20 @@ describe('TransportAssignmentsService', () => {
     it('404s when the assignment is not in the caller tenant', async () => {
       mockPrismaService.transport_assignments.findFirst.mockResolvedValue(null);
       await expect(
-        service.removeStudentFromRoute('a1', 'tenant-1'),
+        service.removeStudentFromRoute('a1', 'tenant-1', 'actor-1'),
       ).rejects.toBeInstanceOf(NotFoundException);
+      expect(
+        mockPrismaService.transport_assignments.update,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('refuses a call that carries no actor instead of substituting a sentinel id', async () => {
+      mockPrismaService.transport_assignments.findFirst.mockResolvedValue({
+        id: 'a1',
+      });
+      await expect(
+        service.removeStudentFromRoute('a1', 'tenant-1', undefined as never),
+      ).rejects.toBeInstanceOf(ForbiddenException);
       expect(
         mockPrismaService.transport_assignments.update,
       ).not.toHaveBeenCalled();
@@ -610,9 +676,10 @@ describe('TransportAssignmentsService', () => {
         timezone: 'Africa/Nairobi',
       });
       jest.useFakeTimers().setSystemTime(new Date('2026-06-15T23:30:00.000Z'));
-      await service.removeStudentFromRoute('a1', 'tenant-1');
+      await service.removeStudentFromRoute('a1', 'tenant-1', 'actor-1');
       const arg =
         mockPrismaService.transport_assignments.update.mock.calls[0][0];
+      expect(arg.where).toEqual({ id: 'a1', tenant_id: 'tenant-1' });
       expect(arg.data.is_active).toBe(false);
       expect(arg.data.end_date).toBe('2026-06-16');
       jest.useRealTimers();
@@ -622,7 +689,7 @@ describe('TransportAssignmentsService', () => {
   describe('findStudentAssignments', () => {
     it('defaults the live roster to active, non-deleted students', async () => {
       mockPrismaService.transport_assignments.findMany.mockResolvedValue([]);
-      await service.findStudentAssignments('tenant-1');
+      await service.findStudentAssignments('tenant-1', 'actor-1');
       const arg =
         mockPrismaService.transport_assignments.findMany.mock.calls[0][0];
       expect(arg.where).toEqual({
@@ -639,10 +706,14 @@ describe('TransportAssignmentsService', () => {
       const rows = [{ id: 'a1' }, { id: 'a2' }];
       mockPrismaService.transport_assignments.findMany.mockResolvedValue(rows);
       mockPrismaService.transport_assignments.count.mockResolvedValue(7);
-      const result = await service.findStudentAssignments('tenant-1', {
-        page: 2,
-        limit: 2,
-      });
+      const result = await service.findStudentAssignments(
+        'tenant-1',
+        'actor-1',
+        {
+          page: 2,
+          limit: 2,
+        },
+      );
       const arg =
         mockPrismaService.transport_assignments.findMany.mock.calls[0][0];
       expect(arg.take).toBe(2);
@@ -656,9 +727,13 @@ describe('TransportAssignmentsService', () => {
     it('clamps the page size to 100 even if a caller bypasses the DTO', async () => {
       mockPrismaService.transport_assignments.findMany.mockResolvedValue([]);
       mockPrismaService.transport_assignments.count.mockResolvedValue(0);
-      const result = await service.findStudentAssignments('tenant-1', {
-        limit: 5000,
-      });
+      const result = await service.findStudentAssignments(
+        'tenant-1',
+        'actor-1',
+        {
+          limit: 5000,
+        },
+      );
       const arg =
         mockPrismaService.transport_assignments.findMany.mock.calls[0][0];
       expect(arg.take).toBe(100);
@@ -667,7 +742,7 @@ describe('TransportAssignmentsService', () => {
 
     it('applies routeId, studentId and active=false filters', async () => {
       mockPrismaService.transport_assignments.findMany.mockResolvedValue([]);
-      await service.findStudentAssignments('tenant-1', {
+      await service.findStudentAssignments('tenant-1', 'actor-1', {
         routeId: 'r1',
         studentId: 's1',
         active: false,
@@ -686,7 +761,9 @@ describe('TransportAssignmentsService', () => {
 
     it('applies active=true filter', async () => {
       mockPrismaService.transport_assignments.findMany.mockResolvedValue([]);
-      await service.findStudentAssignments('tenant-1', { active: true });
+      await service.findStudentAssignments('tenant-1', 'actor-1', {
+        active: true,
+      });
       const arg =
         mockPrismaService.transport_assignments.findMany.mock.calls[0][0];
       expect(arg.where.is_active).toBe(true);
@@ -694,7 +771,7 @@ describe('TransportAssignmentsService', () => {
 
     it('PII clamp: projects identity fields only, never banned student columns', async () => {
       mockPrismaService.transport_assignments.findMany.mockResolvedValue([]);
-      await service.findStudentAssignments('tenant-1');
+      await service.findStudentAssignments('tenant-1', 'actor-1');
       const arg =
         mockPrismaService.transport_assignments.findMany.mock.calls[0][0];
       expect(arg.include.students).toEqual({ select: STUDENT_IDENTITY_SELECT });
@@ -713,11 +790,14 @@ describe('TransportAssignmentsService', () => {
     it('throws when driver is not in the caller tenant', async () => {
       mockPrismaService.transport_drivers.findFirst.mockResolvedValue(null);
       await expect(
-        service.assignDriverToVehicle({
-          driverId: 'd1',
-          vehicleId: 'v1',
-          tenantId: 'tenant-1',
-        }),
+        service.assignDriverToVehicle(
+          {
+            driverId: 'd1',
+            vehicleId: 'v1',
+            tenantId: 'tenant-1',
+          },
+          'actor-1',
+        ),
       ).rejects.toBeInstanceOf(NotFoundException);
     });
 
@@ -727,11 +807,14 @@ describe('TransportAssignmentsService', () => {
       });
       mockPrismaService.transport_vehicles.findFirst.mockResolvedValue(null);
       await expect(
-        service.assignDriverToVehicle({
-          driverId: 'd1',
-          vehicleId: 'v1',
-          tenantId: 'tenant-1',
-        }),
+        service.assignDriverToVehicle(
+          {
+            driverId: 'd1',
+            vehicleId: 'v1',
+            tenantId: 'tenant-1',
+          },
+          'actor-1',
+        ),
       ).rejects.toBeInstanceOf(NotFoundException);
     });
 
@@ -757,11 +840,14 @@ describe('TransportAssignmentsService', () => {
       });
       jest.useFakeTimers().setSystemTime(new Date('2026-06-15T23:30:00.000Z'));
 
-      const result = await service.assignDriverToVehicle({
-        driverId: 'd1',
-        vehicleId: 'v1',
-        tenantId: 'tenant-1',
-      });
+      const result = await service.assignDriverToVehicle(
+        {
+          driverId: 'd1',
+          vehicleId: 'v1',
+          tenantId: 'tenant-1',
+        },
+        'actor-1',
+      );
 
       expect(
         mockPrismaService.driver_vehicle_assignments.updateMany,
@@ -803,11 +889,14 @@ describe('TransportAssignmentsService', () => {
       });
 
       await expect(
-        service.assignDriverToVehicle({
-          driverId: 'd1',
-          vehicleId: 'v1',
-          tenantId: 'tenant-1',
-        }),
+        service.assignDriverToVehicle(
+          {
+            driverId: 'd1',
+            vehicleId: 'v1',
+            tenantId: 'tenant-1',
+          },
+          'actor-1',
+        ),
       ).resolves.toEqual({ id: 'dva-concurrent' });
       expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(2);
       expect(
@@ -822,7 +911,7 @@ describe('TransportAssignmentsService', () => {
         null,
       );
       await expect(
-        service.endDriverAssignment('dva1', 'tenant-1'),
+        service.endDriverAssignment('dva1', 'tenant-1', 'actor-1'),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(
         mockPrismaService.driver_vehicle_assignments.update,
@@ -842,9 +931,10 @@ describe('TransportAssignmentsService', () => {
         timezone: 'Africa/Nairobi',
       });
       jest.useFakeTimers().setSystemTime(new Date('2026-06-15T23:30:00.000Z'));
-      await service.endDriverAssignment('dva1', 'tenant-1');
+      await service.endDriverAssignment('dva1', 'tenant-1', 'actor-1');
       const arg =
         mockPrismaService.driver_vehicle_assignments.update.mock.calls[0][0];
+      expect(arg.where).toEqual({ id: 'dva1', tenant_id: 'tenant-1' });
       expect(arg.data.end_date).toBe('2026-06-16');
       jest.useRealTimers();
     });

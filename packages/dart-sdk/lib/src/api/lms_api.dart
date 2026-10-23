@@ -221,6 +221,8 @@ class LMSApi {
   ///
   /// Parameters:
   /// * [classId]
+  /// * [page] - 1-based page
+  /// * [limit] - Page size, 1-100 (default 100)
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -232,6 +234,8 @@ class LMSApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> lmsControllerGetMaterialsDetailed({
     String? classId,
+    String? page,
+    String? limit,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -257,6 +261,18 @@ class LMSApi {
         r'classId': encodeQueryParameter(
           _serializers,
           classId,
+          const FullType(String),
+        ),
+      if (page != null)
+        r'page': encodeQueryParameter(
+          _serializers,
+          page,
+          const FullType(String),
+        ),
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
           const FullType(String),
         ),
     };

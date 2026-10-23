@@ -13,7 +13,7 @@ part 'create_message_dto.g.dart';
 ///
 /// Properties:
 /// * [conversationId] - Conversation this message belongs to
-/// * [content] - Message content (text body). May be an empty string only when an attachmentUrl is present (e.g. image-only messages); otherwise required.
+/// * [content] - Message content (text body). Required unless an attachmentUrl or attachmentFileId is present (e.g. image-only messages), in which case it may be omitted or empty.
 /// * [attachmentFileId] - Opaque id of a confirmed chat_attachment file (from POST /files/confirm) uploaded by the sender. Preferred over attachmentUrl.
 /// * [contentType] - Content type of the message
 /// * [attachmentUrl] - Transitional: the signed read URL returned by GET /files/:id for a chat_attachment the sender confirmed. Any other URL is rejected.
@@ -26,9 +26,9 @@ abstract class CreateMessageDto
   @BuiltValueField(wireName: r'conversationId')
   String get conversationId;
 
-  /// Message content (text body). May be an empty string only when an attachmentUrl is present (e.g. image-only messages); otherwise required.
+  /// Message content (text body). Required unless an attachmentUrl or attachmentFileId is present (e.g. image-only messages), in which case it may be omitted or empty.
   @BuiltValueField(wireName: r'content')
-  String get content;
+  String? get content;
 
   /// Opaque id of a confirmed chat_attachment file (from POST /files/confirm) uploaded by the sender. Preferred over attachmentUrl.
   @BuiltValueField(wireName: r'attachmentFileId')
@@ -83,11 +83,13 @@ class _$CreateMessageDtoSerializer
       object.conversationId,
       specifiedType: const FullType(String),
     );
-    yield r'content';
-    yield serializers.serialize(
-      object.content,
-      specifiedType: const FullType(String),
-    );
+    if (object.content != null) {
+      yield r'content';
+      yield serializers.serialize(
+        object.content,
+        specifiedType: const FullType(String),
+      );
+    }
     if (object.attachmentFileId != null) {
       yield r'attachmentFileId';
       yield serializers.serialize(

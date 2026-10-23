@@ -1678,6 +1678,8 @@ class AcademicApi {
   ///
   /// Parameters:
   /// * [classId] - Class section UUID
+  /// * [page] - 1-based page
+  /// * [limit] - Page size, 1-100 (default 100)
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -1689,6 +1691,8 @@ class AcademicApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> courseMaterialsControllerByClass({
     required String classId,
+    String? page,
+    String? limit,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1715,6 +1719,18 @@ class AcademicApi {
         classId,
         const FullType(String),
       ),
+      if (page != null)
+        r'page': encodeQueryParameter(
+          _serializers,
+          page,
+          const FullType(String),
+        ),
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(String),
+        ),
     };
 
     final _response = await _dio.request<Object>(
@@ -1734,6 +1750,8 @@ class AcademicApi {
   ///
   /// Parameters:
   /// * [courseIds] - Comma-separated list of course UUIDs
+  /// * [page] - 1-based page
+  /// * [limit] - Page size, 1-100 (default 100)
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -1745,6 +1763,8 @@ class AcademicApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> courseMaterialsControllerByCourses({
     required String courseIds,
+    String? page,
+    String? limit,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1771,6 +1791,18 @@ class AcademicApi {
         courseIds,
         const FullType(String),
       ),
+      if (page != null)
+        r'page': encodeQueryParameter(
+          _serializers,
+          page,
+          const FullType(String),
+        ),
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(String),
+        ),
     };
 
     final _response = await _dio.request<Object>(

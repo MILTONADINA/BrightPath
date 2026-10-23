@@ -5679,9 +5679,12 @@ record and are this slice's choice. The key list and active id implement
 ADR-005 Decision item 3 (key custody: versioned keys, rotation by overlap, new
 sessions use the active version only). `features/feature-42-web-native-credentials.md`
 (lines 293, 325) and `features/feature-05-auth-ceremonies.md` (line 376) define
-`BFF_WEB_SESSION_ENABLED` as the kill switch. This clause agrees with them on the name and on
-Bearer validation being untouched. Feature-42 line 325 also says disabling revokes BFF rows and
-cookies; this slice revokes nothing, and that revocation is deferred to a later slice. Validated lifetimes are in seconds
+`BFF_WEB_SESSION_ENABLED` as the kill switch. This clause matches them only on the name and
+on Bearer validation being untouched. It does not yet satisfy feature-42 line 325, which also
+requires that disabling revokes BFF rows and cookies: in this slice, disabling only turns
+cookie auth off, because this slice creates no sessions and so has nothing to revoke. The
+revocation of BFF rows and cookies on disable is required by feature-42 line 325 and lands
+with the session-store slice, not with this activation config. Validated lifetimes are in seconds
 (`BffLifetimeSeconds`); the lifecycle helper's millisecond policy is a different
 type, and a later slice MUST convert explicitly and supply its login and
 refresh attempt windows (not configured here).

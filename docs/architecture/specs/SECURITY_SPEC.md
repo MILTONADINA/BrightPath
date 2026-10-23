@@ -161,9 +161,11 @@ The additive server-side custody/transition implementation contract is
 tests do not authorize cookie-auth activation or close the joined web journey.
 The activation config (`INV-SEC-035` in `PLATFORM_INVARIANTS_SPEC.md`) uses
 `BFF_WEB_SESSION_ENABLED` as both the enable flag and the operator kill switch
-(false or unset disables cookie auth, Bearer is untouched). The feature specs agree on the
-name and on Bearer being untouched; the revocation of rows and cookies they describe on
-disable is deferred to a later slice.
+(false or unset disables cookie auth, Bearer is untouched). The feature specs match this on
+the name and on Bearer being untouched only. Disabling in the activation config turns cookie
+auth off and nothing more, because it creates no sessions and so has nothing to revoke.
+Feature-42 line 325 also requires that disabling revokes BFF rows and cookies; that
+requirement is not met by the activation config and lands with the session-store slice.
 
 ### 1.4 Input Sanitization
 

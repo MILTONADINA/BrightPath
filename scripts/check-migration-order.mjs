@@ -4,7 +4,8 @@
  * after the newest migration at the merge base.
  *
  * Rules (all violations are printed with the file name; any violation exits 1):
- *   1. every file in supabase/migrations/ is named YYYYMMDDHHMMSS_snake.sql
+ *   1. every file in supabase/migrations/ at HEAD (read with git ls-tree, never the working
+ *      tree: an untracked or ignored file is not present) is named YYYYMMDDHHMMSS_snake.sql
  *      (only README.md and sub-directories such as tests/ are exempt; a
  *      X.SQL or x.sql.bak is flagged, not skipped), and is a regular file: a
  *      symlink is flagged on the working-tree side and counted as present on
@@ -24,12 +25,13 @@
  *
  * Usage:
  *   node scripts/check-migration-order.mjs [--base <rev>]
+ * Any other argument is rejected (exit 2).
  * --base defaults to origin/dev, falling back to dev. An unresolvable base or
  * an empty migrations directory fails closed (exit 2), never passes. So does a
  * merge-base listing that has migration files but none with a parseable name.
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, realpathSync } from 'node:fs';
+import { realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -108,6 +110,12 @@ export function checkMigrationOrder({ current, baseNames, nonRegular = [] }) {
 }
 
 function main(argv) {
+  // Only `--base <rev>` is accepted: a typo such as `--bsae x` must not silently select the default base.
+  const unknown = argv.filter((a, k) => !(a === '--base' || (k > 0 && argv[k - 1] === '--base')));
+  if (unknown.length > 0) {
+    console.error(`check-migration-order: unknown argument ${unknown.join(' ')}`);
+    return 2;
+  }
   const i = argv.indexOf('--base');
   const requested = i >= 0 ? argv[i + 1] : undefined;
   if (i >= 0 && !requested) {
@@ -126,22 +134,27 @@ function main(argv) {
     console.error('check-migration-order: no merge base between base and HEAD (shallow clone?)');
     return 2;
   }
-  if (!existsSync(DIR)) {
+  // Both sides come from git objects (HEAD and the merge base), never the working tree, so an
+  // untracked or ignored file cannot count as present. -z prints raw, unquoted names, so a file
+  // with a non-ASCII or otherwise malformed name is still seen: rule 3 requires a base file to
+  // survive by exact name (it cannot be tracked by version).
+  const listTree = (rev) =>
+    git(['ls-tree', '-z', rev, `${DIR}/`])
+      .split('\0')
+      .map((l) => /^(\d+) (\w+) [0-9a-f]+\t(.*)$/s.exec(l))
+      .filter((m) => m && m[2] !== 'tree')
+      .map((m) => ({ mode: m[1], name: m[3].slice(DIR.length + 1) }));
+  try {
+    git(['cat-file', '-e', `HEAD:${DIR}`]);
+  } catch {
     console.error(`check-migration-order: ${DIR} missing`);
     return 2;
   }
-  const entries = readdirSync(DIR, { withFileTypes: true }).filter((e) => !e.isDirectory());
+  const entries = listTree('HEAD');
   const current = migrationFiles(entries.map((e) => e.name));
   // README.md is exempt only as a regular file: a symlinked README.md is flagged like any other.
-  const nonRegular = entries.filter((e) => !e.isFile()).map((e) => e.name);
-  // -z prints raw, unquoted names, so a base file with a non-ASCII or otherwise malformed name is
-  // still seen: rule 3 requires it to survive by exact name (it cannot be tracked by version).
-  const baseNames = migrationFiles(
-    git(['ls-tree', '-z', mergeBase, `${DIR}/`])
-      .split('\0')
-      .filter((l) => /^\d+ blob /.test(l))
-      .map((l) => l.slice(l.indexOf('\t') + 1).slice(DIR.length + 1)),
-  );
+  const nonRegular = entries.filter((e) => e.mode !== '100644' && e.mode !== '100755').map((e) => e.name);
+  const baseNames = migrationFiles(listTree(mergeBase).map((e) => e.name));
   if (current.length === 0) {
     console.error('check-migration-order: scanned 0 migrations; refusing to pass');
     return 2;

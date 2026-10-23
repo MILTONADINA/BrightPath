@@ -236,7 +236,7 @@ EXPECTED_REQUIRED_JOB_DIGESTS = {
     "sast-semgrep": "a4b26451ff74bd64a2c73053cea4f4df2b494d4b63092137f0e8fcc38d4b0c55",
     "Secret & Credential Scanning": "59ac17e90f2a947872aa92358caca34de29ea595984b3fedfc419853fdbfb487",
     "Scan for secrets": "7edcb950695e2ea1645f4bbfc3c1291db31877b5a918483ba863aeec1edf6f63",
-    "Enforcement machinery": "5e117eb3e2292b24d90cb26962bf42428ce1f853e809f5e6c430e732ef0bd768",
+    "Enforcement machinery": "991cbf9dd398fc23c4a39cb190c4ce2fbe654036666aebbc5d62cc282dd0ef4d",
     "PR specification contract": "a140fda55e826bfd858fe381bf1fbdd8f51d9a26ffa9290996918b2b34839b13",
 }
 TRUSTED_PR_WORKFLOW_DIGEST = (

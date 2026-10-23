@@ -46,8 +46,19 @@ function add(dir, name) {
   writeFileSync(join(dir, 'supabase/migrations', name), 'select 2;\n');
 }
 
+/** Runs the gate on the state as committed: it reads HEAD, so the fixture's edits are committed first. */
 function run(dir) {
-  const r = spawnSync(process.execPath, [GATE, '--base', 'main'], { cwd: dir, env: cleanEnv(), encoding: 'utf8' });
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-q', '--allow-empty', '-m', 'change');
+  return runUncommitted(dir);
+}
+
+function runUncommitted(dir, ...args) {
+  const r = spawnSync(process.execPath, [GATE, ...(args.length ? args : ['--base', 'main'])], {
+    cwd: dir,
+    env: cleanEnv(),
+    encoding: 'utf8',
+  });
   return { code: r.status, out: `${r.stdout}${r.stderr}` };
 }
 
@@ -369,6 +380,27 @@ test('a missing migrations directory fails closed', () => {
   assert.match(r.out, /supabase\/migrations missing/);
 });
 
+test('an unknown argument fails closed instead of selecting the default base', () => {
+  const dir = fixture(BASE);
+  for (const args of [['--bsae', 'main'], ['--base', 'main', '--extra'], ['main'], ['--base=main']]) {
+    const r = runUncommitted(dir, ...args);
+    assert.equal(r.code, 2, `${args.join(' ')}: ${r.out}`);
+    assert.match(r.out, /unknown argument/);
+  }
+});
+
+test('an untracked or ignored file is not counted as present at HEAD', () => {
+  const dir = fixture(BASE);
+  writeFileSync(join(dir, '.gitignore'), 'supabase/migrations/20261019000000_ignored.sql\n');
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-q', '-m', 'ignore rule');
+  add(dir, '20261019000000_ignored.sql');
+  add(dir, '20260906000000_untracked_old.sql');
+  const r = runUncommitted(dir);
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /PASS \(2 migrations, 0 added vs merge base/);
+});
+
 test('--base without a value fails closed', () => {
   const dir = fixture(BASE);
   const r = spawnSync(process.execPath, [GATE, '--base'], { cwd: dir, env: cleanEnv(), encoding: 'utf8' });
@@ -531,6 +563,8 @@ test('the gate runs when started through a symlink to it (realpath branch of isM
   add(dir, '20261019000000_later.sql');
   const link = join(scratch(), 'gate-link.mjs');
   symlinkSync(GATE, link);
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-q', '-m', 'change');
   const r = spawnSync(process.execPath, [link, '--base', 'main'], { cwd: dir, env: cleanEnv(), encoding: 'utf8' });
   assert.equal(r.status, 0, `${r.stdout}${r.stderr}`);
   assert.match(r.stdout, /PASS \(3 migrations/);

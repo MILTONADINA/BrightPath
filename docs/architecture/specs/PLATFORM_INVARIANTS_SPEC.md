@@ -9181,11 +9181,11 @@ of order on environments that already passed it. No gate caught either case.
 (duplicate, older, equal, correct addition, renames, re-versioning and deletion of a base
 migration, deletion of a base file with a malformed or non-ASCII name, malformed names including `.SQL`, `.bak` and `.txt`, unresolvable base,
 missing directory, a merge-base listing that parses to nothing, structurally valid
-far-future and calendar-invalid versions passing, `--base` without a value, default `origin/dev`-then-`dev` fallback,
+far-future and calendar-invalid versions passing, `--base` without a value, unknown arguments rejected, untracked or ignored files not counted (both sides read from git objects), default `origin/dev`-then-`dev` fallback,
 merge base older than the base tip),
-wired as gate [61] of `scripts/ci-local-gates.sh` (floor 42), as a step of the required
+wired as gate [61] of `scripts/ci-local-gates.sh` (floor 45), as a step of the required
 `Enforcement machinery` job in `.github/workflows/gate-integrity.yml`, and as a proof run
-in `.github/workflows/workflow-guard-tests.yml` (`run_proof scripts/check-migration-order.test.mjs 42`).
+in `.github/workflows/workflow-guard-tests.yml` (`run_proof scripts/check-migration-order.test.mjs 45`).
 
 ## Enforcement debt
 

@@ -5060,6 +5060,7 @@
 "backend/src/transport/transport-driver-scope.helper.ts",
 "backend/src/transport/transport-driver-staff.guard.ts",
 "backend/src/transport/transport-drivers.controller.ts",
+"backend/src/transport/transport-embedded-cap.ts",
 "backend/src/transport/transport-escalation.helper.ts",
 "backend/src/transport/transport-facade-helper.ts",
 "backend/src/transport/transport-fleet-read.helper.ts",

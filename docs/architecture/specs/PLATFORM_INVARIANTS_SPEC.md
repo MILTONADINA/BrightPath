@@ -1968,6 +1968,21 @@ onto, or dropping one is refused outside the legacy lists. (4) `DROP tenant_id`
 with or without the `COLUMN` keyword is replayed. Each item has a rejected
 fixture and an accepted control in `scripts/check-migration-rls.test.mjs`.
 
+**Narrowing of R-E item 1 (stated, not hidden):** the lint does not require a
+per-file allowlist annotation and does not reject every `CREATE`, `ALTER`,
+`DROP` or `GRANT` inside a function or `DO` body. It rejects the bodies it
+cannot read (a non-literal `EXECUTE`, a `format()` whose placeholder is fed by a
+variable and whose text is function, view, rule or schema DDL, `SELECT ...
+INTO <table>`, `CREATE TABLE`, protection-removing DDL) and replays or guards
+literal DDL, so a literal `ALTER TABLE ... ADD COLUMN`, `CREATE INDEX` or
+`CREATE TRIGGER` in a body is accepted because it cannot change RLS posture. A
+`format()` whose arguments are all literals is expanded and judged as the
+statement it spells. Protected functions are protected from the first
+`CREATE POLICY` or `ALTER POLICY` that calls them, within the same file as well
+as in later files. `DROP SCHEMA`, `DROP OWNED`, `CREATE RULE` and a `.sql`
+file whose name is not `YYYYMMDDHHMMSS_description.sql` are refused. A view's
+`security_invoker` option is read from the statement header, never from its body.
+
 **Why:** Backend Prisma uses `service_role` and bypasses RLS, so RLS is the only
 protection for every other role. A table added without it is readable and
 writable through PostgREST by any authenticated user across tenants, and nothing

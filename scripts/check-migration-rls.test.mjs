@@ -12,6 +12,7 @@ import {
   evaluateChain,
   findViolations,
   isOpenPolicy,
+  migrationNameProblems,
   legacyStaleProblems,
   nonPublicTableDdl,
   opaqueDdl,
@@ -923,4 +924,108 @@ test('round 41 (finding 4): the control-plane catalogue is content-addressed and
   assert.equal(allowlistPinProblems(reworded).length, 1);
   const swapped = entries.map((e, i) => (i === 0 ? { ...e, table: 'other_table' } : e));
   assert.equal(allowlistPinProblems(swapped).length, 1);
+});
+
+const FN = 'CREATE FUNCTION app_private.my_gate(uuid) RETURNS boolean LANGUAGE sql AS $$ SELECT true $$;';
+const GATE_POLICY = 'CREATE POLICY p ON public.t USING (app_private.my_gate(org_id));';
+const REPLACE_GATE = 'CREATE OR REPLACE FUNCTION app_private.my_gate(uuid) RETURNS boolean LANGUAGE sql AS $$ SELECT true $$;';
+
+test('round 43 (finding 1): a protected function or view cannot be reached through a literal format() inside EXECUTE', () => {
+  const run = (statement) => `DO $$ BEGIN EXECUTE ${statement}; END $$;`;
+  for (const sql of [
+    run("format('CREATE OR REPLACE FUNCTION public.%I() RETURNS uuid LANGUAGE sql AS ''select null::uuid''', 'get_user_tenant_id')"),
+    run("format('ALTER FUNCTION public.%I() SET search_path = evil', 'get_user_tenant_id')"),
+    run("format('ALTER FUNCTION public.%1$I() SET search_path = evil', 'is_platform_admin')"),
+    run("format('DROP FUNCTION public.%I()', 'get_user_tenant_id')"),
+    run("format('CREATE VIEW public.%I AS SELECT 1', 'v')"),
+    // A variable fills the placeholder: the lint cannot see which function or view it names.
+    "DO $$ DECLARE n text := 'x'; BEGIN EXECUTE format('CREATE OR REPLACE FUNCTION public.%I() RETURNS uuid LANGUAGE sql AS ''select 1''', n); END $$;",
+    "DO $$ DECLARE n text := 'x'; BEGIN EXECUTE format('DROP VIEW public.%I', n); END $$;",
+  ]) assert.ok(refused(sql), sql);
+  for (const sql of [
+    run("format('CREATE POLICY %I ON public.t USING (tenant_id = public.get_user_tenant_id())', 'p')"),
+    run("format('CREATE OR REPLACE FUNCTION public.%I() RETURNS int LANGUAGE sql AS ''select 1''', 'harmless_helper')"),
+  ]) assert.ok(!refused(sql), sql);
+});
+
+test('round 43 (finding 2): a view body or comment cannot spoof WITH (security_invoker = true)', () => {
+  for (const sql of [
+    "CREATE VIEW public.vs2 AS SELECT * FROM public.students WHERE note = 'create view q with (security_invoker=true) as';",
+    "CREATE VIEW public.vs3 AS SELECT 'x' /* create view q with (security_invoker=true) as */;",
+    'CREATE VIEW public.vs4 AS SELECT 1 AS "create view q with (security_invoker=true) as";',
+    "ALTER VIEW public.v SET (security_barrier = 'x alter view w set (security_invoker=true');",
+  ]) assert.ok(refusedBy(sql, 'security_invoker'), sql);
+  for (const sql of [
+    "CREATE VIEW public.v WITH (security_invoker = true) AS SELECT * FROM public.t WHERE n = 'create view q as';",
+    "CREATE VIEW public.v (a, b) WITH (security_invoker = 'on') AS SELECT 1, 2;",
+    'CREATE OR REPLACE VIEW public.v\n  WITH (security_invoker = true)\n  AS SELECT 1;',
+  ]) assert.ok(!refusedBy(sql, 'security_invoker'), sql);
+});
+
+test('round 43 (findings 3 and 4): a function is protected from the first CREATE or ALTER POLICY that calls it, in the same file too', () => {
+  const refusals = (sql) => privilegeProblems([{ name: FILE, sql }], {}, {}, {}).filter((p) => p.includes('unrecognised construct'));
+  for (const sql of [
+    `${FN} ${GATE_POLICY} ${REPLACE_GATE}`,
+    `${FN} ${GATE_POLICY} ALTER FUNCTION app_private.my_gate(uuid) SET search_path = evil;`,
+    `${FN} ${GATE_POLICY} ALTER FUNCTION app_private.my_gate(uuid) RENAME TO old_gate;`,
+    `${FN} ${GATE_POLICY} DROP FUNCTION app_private.my_gate(uuid) CASCADE;`,
+    `${FN} ALTER POLICY p ON public.t USING (app_private.my_gate(org_id)); ${REPLACE_GATE}`,
+    `${FN} ALTER POLICY p ON public.t WITH CHECK (app_private.my_gate(org_id)); DROP FUNCTION app_private.my_gate(uuid);`,
+    `DO $$ BEGIN EXECUTE 'CREATE POLICY p ON public.t USING (app_private.my_gate(org_id))'; END $$; ${REPLACE_GATE}`,
+  ]) assert.ok(refusals(sql).length > 0, sql);
+  for (const sql of [
+    `${FN} ${GATE_POLICY}`,
+    `${REPLACE_GATE} ${GATE_POLICY}`,
+    `${FN} ${GATE_POLICY} ALTER FUNCTION app_private.my_gate(uuid) STABLE;`,
+    `${FN} ${GATE_POLICY} CREATE OR REPLACE FUNCTION app_private.unrelated() RETURNS boolean LANGUAGE sql AS $$ SELECT true $$;`,
+  ]) assert.deepEqual(refusals(sql), [], sql);
+  // A function only an ALTER POLICY in an earlier file calls is protected from a later file.
+  const earlier = { name: '20260101000000_a.sql', sql: `${FN} ALTER POLICY p ON public.t USING (app_private.my_gate(org_id));` };
+  assert.match(privilegeProblems([earlier, { name: '20260102000000_b.sql', sql: REPLACE_GATE }], {}, {}, {}).join('\n'), /20260102000000_b\.sql: unrecognised construct/);
+  assert.ok(policyFunctionNames('ALTER POLICY p ON public.t USING (app_private.my_gate(org_id));').has('my_gate'));
+});
+
+test('round 43 (findings 5 and 6): DROP SCHEMA, DROP OWNED and CREATE RULE are refused', () => {
+  for (const sql of [
+    'DROP SCHEMA public CASCADE;',
+    'DROP SCHEMA IF EXISTS app_private CASCADE;',
+    'DROP OWNED BY postgres;',
+    'CREATE RULE "_RETURN" AS ON SELECT TO public.zt DO INSTEAD SELECT * FROM public.t;',
+    'CREATE OR REPLACE RULE r AS ON INSERT TO public.t DO INSTEAD NOTHING;',
+    "DO $$ BEGIN EXECUTE 'DROP SCHEMA public CASCADE'; END $$;",
+  ]) assert.ok(privilegeDdl(sql).length > 0, sql);
+  for (const sql of [
+    'DROP TABLE IF EXISTS public.nothing;',
+    "COMMENT ON TABLE public.t IS 'drop schema and create rule are words in a comment';",
+    'CREATE TRIGGER trg BEFORE INSERT ON public.t FOR EACH ROW EXECUTE FUNCTION public.fn();',
+  ]) assert.deepEqual(privilegeDdl(sql), [], sql);
+});
+
+test('round 43 (finding 7): every .sql file is linted and one the CLI would apply under another name is refused', () => {
+  const ok = [{ name: '20260101000000_a.sql', sql: 'SELECT 1;' }];
+  assert.deepEqual(migrationNameProblems(ok), []);
+  for (const name of ['2026102000000_probe.sql', '202610200000000_probe.sql', 'probe.sql', '20260101000000.sql', '20260101000000_.sql']) {
+    assert.equal(migrationNameProblems([{ name, sql: 'SELECT 1;' }]).length, 1, name);
+    assert.ok(evaluateChain([{ name, sql: 'SELECT 1;' }], [], []).problems.some((p) => p.startsWith(`${name}: migration file name`)), name);
+  }
+  // The real directory has only well-named .sql files.
+  assert.deepEqual(migrationNameProblems(readdirSync('supabase/migrations').filter((f) => f.endsWith('.sql')).map((name) => ({ name }))), []);
+});
+
+test('round 43 (finding 8): the R-E item 1 narrowing is stated and pinned by fixtures', () => {
+  // Accepted by design (the clause says so): literal ALTER TABLE ADD COLUMN, CREATE INDEX and CREATE TRIGGER in a
+  // function or DO body do not change RLS posture, so they are not "deferred DDL" and need no annotation.
+  for (const sql of [
+    'CREATE FUNCTION public.f() RETURNS void LANGUAGE plpgsql AS $f$ BEGIN ALTER TABLE public.t ADD COLUMN c int; END $f$;',
+    'CREATE FUNCTION public.f() RETURNS void LANGUAGE plpgsql AS $f$ BEGIN CREATE INDEX i ON public.t (c); END $f$;',
+    'DO $$ BEGIN ALTER TABLE public.t ADD COLUMN c int; END $$;',
+  ]) assert.ok(!refused(sql), sql);
+  // Refused: the deferred forms that can change RLS posture.
+  for (const sql of [
+    "DO $$ DECLARE v text := 'x'; BEGIN EXECUTE v; END $$;",
+    'CREATE FUNCTION public.f() RETURNS void LANGUAGE plpgsql AS $f$ BEGIN CREATE TABLE public.t2 (id int); END $f$;',
+  ]) assert.ok(refused(sql), sql);
+  assert.ok(dynamicProtectionDdl('CREATE FUNCTION public.f() RETURNS void LANGUAGE plpgsql AS $f$ BEGIN DROP POLICY p ON public.t; END $f$;').length > 0);
+  const clause = readFileSync('docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md', 'utf8');
+  assert.match(clause, /Narrowing of R-E item 1/);
 });

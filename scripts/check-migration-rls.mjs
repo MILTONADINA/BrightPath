@@ -958,6 +958,31 @@ const FORMAT_OPERAND = new RegExp(String.raw`^\s*format\s*\(\s*(e?'(?:[^']|'')*'
 const FORMAT_OPENER = /^\s*(?:revoke|grant|drop\s+policy|create\s+policy|alter\s+policy)\b/i;
 const CREATE_NEXT = /^create\s+(?:or\s+replace\s+)?(?:policy|(?:unique\s+)?index|trigger|function|schema|extension|type|view|sequence|role)\b/i;
 
+const PROTECTED_OBJECT_DDL = /\b(?:create|alter|drop)\s+(?:or\s+replace\s+)?(?:recursive\s+)?(?:function|procedure|routine|view|rule|schema|owned)\b/i;
+const FORMAT_LITERAL_ARG = /^(?:e?'((?:[^']|'')*)'|(-?\d+(?:\.\d+)?))$/i;
+
+/**
+ * `format(template, args)` with every placeholder replaced by its literal argument, or null when an argument is not a
+ * plain literal (a variable, a call) or a placeholder cannot be matched to one. `%I`/`%L` quoting is not applied: the
+ * guards accept quoted and bare names alike, so the expansion only has to put the real name where the placeholder was.
+ */
+function expandFormat(template, argsText) {
+  const args = topLevelItems(foldConcat(argsText)).map((a) => a.trim()).filter((a) => a !== '');
+  const values = args.map((a) => {
+    const lit = FORMAT_LITERAL_ARG.exec(a);
+    return lit === null ? null : (lit[1] !== undefined ? lit[1].replace(/''/g, "'") : lit[2]);
+  });
+  let next = 0;
+  let failed = false;
+  const out = template.replace(/%(?:(\d+)\$)?([ILs%])/g, (all, position, kind) => {
+    if (kind === '%') return '%';
+    const at = position === undefined ? next++ : Number(position) - 1;
+    if (values[at] === undefined || values[at] === null) { failed = true; return all; }
+    return values[at];
+  });
+  return failed ? null : out;
+}
+
 /**
  * The one dynamic shape the lint understands: `format('<literal>', args)` whose
  * literal never starts a table (every CREATE is followed by an allowlisted
@@ -969,6 +994,9 @@ function safeFormatOperand(operand) {
   if (!m) return false;
   const lit = m[2] ? m[1].slice(m[2].length, -m[2].length) : m[1].replace(/^e/i, '').slice(1, -1).replace(/''/g, "'");
   if (!readableLiteral(!m[2] && /^e/i.test(m[1]), lit)) return false;
+  // Protected-object DDL (functions, views, rules, schemas) must be fully literal once expanded: the guards then read
+  // the real statement. A placeholder fed by a variable could name a protected function or view the lint cannot see.
+  if (PROTECTED_OBJECT_DDL.test(lit) && expandFormat(lit, m[3] ?? '') === null) return false;
   // %s splices raw text. With a variable argument the template must open with a literal protection-narrowing or
   // policy keyword, never a placeholder: `format('%s %s public.t', a, b)` is whatever the variables spell.
   const literalArgs = topLevelItems(foldConcat(m[3] ?? '')).every((a) => /^(?:e?'(?:[^']|'')*'|-?\d+(?:\.\d+)?)$/i.test(a));
@@ -1328,7 +1356,9 @@ function readMigrations() {
   const flag = process.argv.indexOf('--migrations-dir');
   const dir = flag === -1 ? join(REPO_ROOT, MIGRATIONS_DIR) : resolve(process.argv[flag + 1]);
   return readdirSync(dir)
-    .filter((f) => /^\d{14}_.+\.sql$/.test(f))
+    // Every .sql file is read, not only well-named ones: the Supabase CLI applies `^([0-9]+)_(.*)\.sql$`, so a name that
+    // is not 14 digits would otherwise run unlinted. evaluateChain reports the badly named ones.
+    .filter((f) => f.endsWith('.sql'))
     .map((f) => ({ name: f, sql: readFileSync(join(dir, f), 'utf8') }));
 }
 
@@ -1621,20 +1651,26 @@ function functionGuards(redefineNames, guardedNames) {
 }
 const AUTHORITY_GUARDS = functionGuards(AUTHORITY_FN_NAMES, GUARDED_FN);
 const TEMP_VIEW = /(?<![\w$."])create\s+(?:or\s+replace\s+)?(?:global\s+|local\s+)?(?:temp|temporary)\s+(?:recursive\s+)?view\b/i;
-const VIEW_WITH = new RegExp(`${AT_START}create\\s+(?:or\\s+replace\\s+)?(?:recursive\\s+)?view\\s+${QNAME}\\s*(?:\\([^)]*\\)\\s*)?with\\s*\\(([^)]*)\\)\\s*as\\b`, 'i');
+const VIEW_WITH_HEAD = new RegExp(`^create\\s+(?:or\\s+replace\\s+)?(?:recursive\\s+)?view\\s+${QNAME}\\s*(?:\\([^)]*\\)\\s*)?with\\s*\\(([^)]*)\\)\\s*as\\b`, 'i');
 const ALTER_VIEW = /(?<![\w$."])alter\s+view\b/i;
 // ALTER TABLE accepts a view's reloptions too: Postgres runs `ALTER TABLE v SET (security_invoker = false)` on a view.
 const ALTER_TABLE_INVOKER_OPTION = /(?<![\w$."])alter\s+table\b[\s\S]*?\b(?:set|reset)\s*\([^)]*\bsecurity_invoker\b/i;
-const ALTER_VIEW_INVOKER = new RegExp(`${AT_START}alter\\s+(?:view|table)\\s+(?:if\\s+exists\\s+)?(?:only\\s+)?${QNAME}\\s+set\\s*\\(\\s*security_invoker\\s*(?:=\\s*(?:true|on|1)\\s*)?\\)\\s*$`, 'i');
+const ALTER_VIEW_INVOKER_HEAD = new RegExp(`^alter\\s+(?:view|table)\\s+(?:if\\s+exists\\s+)?(?:only\\s+)?${QNAME}\\s+set\\s*\\(\\s*security_invoker\\s*(?:=\\s*(?:true|on|1)\\s*)?\\)\\s*$`, 'i');
 const INVOKER_OPTION = /^security_invoker\s*(?:=\s*(?:true|on|1)\s*)?$/i;
 /** A plain view is refused unless it is created or altered with security_invoker = true: otherwise it runs as its owner and reads tenant tables unscoped. Session-local TEMP views are not shared. */
 function unsafeView(text) {
   const code = blankStrings(text);
   if (TEMP_VIEW.test(code)) return false;
-  if (ALTER_VIEW.test(code) || ALTER_TABLE_INVOKER_OPTION.test(code)) return !ALTER_VIEW_INVOKER.test(text.replace(/'(true|on|1)'/gi, '$1'));
-  if (!/(?<![\w$."])create\s+(?:or\s+replace\s+)?(?:recursive\s+)?view\b/i.test(code)) return false;
-  // Quoted option values (`'true'`) were blanked: read the options from the original text.
-  const opts = VIEW_WITH.exec(text.replace(/'(true|on|1)'/gi, '$1').replace(/\s+/g, ' '));
+  // Offsets come from the same-length mask, so the option list is read from the statement's own header (anchored at
+  // the keyword), never from a string or comment in the view body that spells `with (security_invoker = true)`.
+  const unquoteOptions = (from) => from.replace(/'(true|on|1)'/gi, '$1');
+  const alterAt = /(?<![\w$."])alter\s+(?:view|table)\b/i.exec(maskQuoted(text));
+  if (ALTER_VIEW.test(code) || ALTER_TABLE_INVOKER_OPTION.test(code)) {
+    return !(alterAt !== null && ALTER_VIEW_INVOKER_HEAD.test(unquoteOptions(text.slice(alterAt.index)).replace(/\s+/g, ' ')));
+  }
+  const createAt = /(?<![\w$."])create\s+(?:or\s+replace\s+)?(?:recursive\s+)?view\b/i.exec(maskQuoted(text));
+  if (createAt === null) return false;
+  const opts = VIEW_WITH_HEAD.exec(unquoteOptions(text.slice(createAt.index)).replace(/\s+/g, ' '));
   if (!opts) return true;
   const named = opts[1].split(',').map((o) => o.trim()).filter((o) => /^security_invoker\b/i.test(o));
   return named.length === 0 || named.some((o) => !INVOKER_OPTION.test(o));
@@ -1648,6 +1684,8 @@ const PRIVILEGE_SHAPES = [
   ['NO FORCE ROW LEVEL SECURITY', /\bno\s+force\s+row\s+level\s+security\b/i],
   ['ALTER ... OWNER TO', /\balter\s+(?!default\b)[^;]*?\bowner\s+to\b/i],
   ['CREATE MATERIALIZED VIEW (cannot carry RLS)', /\bcreate\s+materialized\s+view\b/i],
+  ['DROP SCHEMA or DROP OWNED (CASCADE removes every function and policy in it)', (text) => /(?<![\w$."])drop\s+(?:schema|owned)\b/i.test(blankStrings(text))],
+  ['CREATE RULE (an ON SELECT "_RETURN" rule turns a table into an unscoped view)', (text) => /(?<![\w$."])create\s+(?:or\s+replace\s+)?rule\b/i.test(blankStrings(text))],
   ['redefinition of get_user_tenant_id()', (text) => RESOLVER_REDEFINE.test(blankStrings(text))],
   [AUTHORITY_REDEFINE_LABEL, AUTHORITY_GUARDS.redefine],
   [ALTER_FN_LABEL, AUTHORITY_GUARDS.alter],
@@ -1687,7 +1725,8 @@ function executedText(piece) {
   if (plain) return plain[2] !== undefined ? plain[2].replace(/''/g, "'") : plain[4];
   const format = FORMAT_OPERAND.exec(operand);
   if (!format) return null;
-  return format[2] ? format[1].slice(format[2].length, -format[2].length) : format[1].replace(/^e/i, '').slice(1, -1).replace(/''/g, "'");
+  const template = format[2] ? format[1].slice(format[2].length, -format[2].length) : format[1].replace(/^e/i, '').slice(1, -1).replace(/''/g, "'");
+  return expandFormat(template, format[3] ?? '') ?? template;
 }
 
 /**
@@ -1769,23 +1808,35 @@ const SEARCH_PATH_SET = /^\s*set\s+(?:local\s+|session\s+)?search_path\b/i;
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // Words that precede a `(` in a policy without being a function call.
 const NOT_A_CALL = new Set(['using', 'check', 'in', 'exists', 'any', 'all', 'some', 'select', 'and', 'or', 'not', 'case', 'when', 'then', 'else', 'array', 'values', 'from', 'where', 'on', 'as', 'to', 'for', 'over', 'filter', 'row', 'cast', 'with', 'by', 'join', 'limit', 'distinct', 'between', 'is', 'like', 'ilike', 'union', 'intersect', 'except']);
-/** Names (lower-case, schema dropped) of every function a CREATE POLICY in `sql` calls, however deeply nested: these are RLS-critical. */
-export function policyFunctionNames(sql) {
-  const names = new Set();
-  for (const piece of allPieces(sql)) {
-    if (!/^\s*create\s+policy\b/i.test(piece)) continue;
-    for (const call of blankStrings(piece).matchAll(/(?:"((?:[^"]|"")+)"|([A-Za-z_\u0080-\uFFFF][\w$\u0080-\uFFFF]*))\s*\(/g)) {
-      const name = (call[1] ? call[1].replace(/""/g, '"') : call[2].toLowerCase());
-      if (!NOT_A_CALL.has(name) && /^[a-z_][a-z0-9_$]*$/.test(name)) names.add(name);
-    }
+const POLICY_PIECE = /^\s*(?:create|alter)\s+policy\b/i;
+/** Names (lower-case, schema dropped) of the functions one CREATE/ALTER POLICY piece calls, however deeply nested. */
+function policyPieceNames(piece, names = new Set()) {
+  if (!POLICY_PIECE.test(piece)) return names;
+  for (const call of blankStrings(piece).matchAll(/(?:"((?:[^"]|"")+)"|([A-Za-z_\u0080-\uFFFF][\w$\u0080-\uFFFF]*))\s*\(/g)) {
+    const name = (call[1] ? call[1].replace(/""/g, '"') : call[2].toLowerCase());
+    if (!NOT_A_CALL.has(name) && /^[a-z_][a-z0-9_$]*$/.test(name)) names.add(name);
   }
   return names;
 }
 
-/** Labels of privilege-widening or unreadable statements in `sql`: top level, DO bodies, function bodies and EXECUTE text alike. */
+/** Names of every function a CREATE or ALTER POLICY in `sql` calls: these are RLS-critical. */
+export function policyFunctionNames(sql) {
+  const names = new Set();
+  for (const piece of allPieces(sql)) policyPieceNames(piece, names);
+  return names;
+}
+
+const guardsFor = (names) => functionGuards(names.map(escapeRegExp).join('|'), `(?:${names.map(escapeRegExp).join('|')})`);
+
+/**
+ * Labels of privilege-widening or unreadable statements in `sql`: top level, DO bodies, function bodies and EXECUTE
+ * text alike. A function becomes protected from the first policy that calls it onwards, in this file too: pieces are
+ * read in order, so a helper created before its policy is fine and one replaced, altered or dropped after it is not.
+ */
 export function privilegeDdl(sql, derivedNames = []) {
   const found = [];
-  const derived = derivedNames.length > 0 ? functionGuards(derivedNames.map(escapeRegExp).join('|'), `(?:${derivedNames.map(escapeRegExp).join('|')})`) : null;
+  const relied = new Set(derivedNames);
+  let derived = derivedNames.length > 0 ? guardsFor([...relied]) : null;
   const stripped = stripComments(sql);
   for (const [label, re] of UNREADABLE) if (re.test(stripped)) found.push(label);
   for (const piece of allPieces(sql)) {
@@ -1798,6 +1849,9 @@ export function privilegeDdl(sql, derivedNames = []) {
     const shape = privilegeShapeProblem(piece);
     if (shape !== null) found.push(shape);
     if (SEARCH_PATH_SET.test(blankStrings(piece.trim()))) found.push('SET search_path outside a function header');
+    const before = relied.size;
+    for (const name of policyPieceNames(piece)) if (name !== 'get_user_tenant_id') relied.add(name);
+    if (relied.size !== before) derived = guardsFor([...relied]);
   }
   return [...new Set(found)];
 }
@@ -1881,11 +1935,18 @@ export function privilegeProblems(files, resolverLegacy = TENANT_RESOLVER_LEGACY
   return problems;
 }
 
+/** A migration the Supabase CLI would apply must be linted: every .sql file is named `YYYYMMDDHHMMSS_description.sql`. */
+export function migrationNameProblems(files) {
+  return files.filter(({ name }) => !/^\d{14}_.+\.sql$/.test(name))
+    .map(({ name }) => `${name}: migration file name is not YYYYMMDDHHMMSS_description.sql (the CLI applies any ^[0-9]+_.*\.sql$ file)`);
+}
+
 export function evaluateChain(files, allowlist, baseline, legacy = DYNAMIC_DDL_LEGACY, grandfathered = {}) {
   const problems = [];
   if (files.length < MIN_MIGRATIONS) {
     problems.push(`scanned only ${files.length} migrations (expected >= ${MIN_MIGRATIONS})`);
   }
+  problems.push(...migrationNameProblems(files));
   const tables = replayChain(files);
   if (tables.size < MIN_PUBLIC_TABLES) {
     problems.push(`replayed only ${tables.size} public tables (expected >= ${MIN_PUBLIC_TABLES})`);

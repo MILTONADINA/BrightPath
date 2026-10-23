@@ -274,8 +274,16 @@ function compareSchema(ctx, oldRaw, newRaw, mode, where, visited) {
     }
   }
 
+  const constrains = (s) => s !== null && typeof s === "object" && Object.keys(s).length > 0;
   if (o.items !== undefined) {
     compareSchema(ctx, o.items, n.items, mode, `${where}/items`, visited);
+  } else if (mode === "request" && constrains(n.items)) {
+    // Elements of a previously untyped request array are now validated: released clients may send others.
+    ctx.findings.push({ kind: "changed-constraint", where: `${where}/items`, detail: "items schema added to a previously untyped request array" });
+  }
+  if (mode === "request" && !constrains(o.additionalProperties) && o.additionalProperties !== false && constrains(n.additionalProperties)) {
+    // Open (`true` or absent) extra properties became typed: released clients may send values the new schema rejects.
+    ctx.findings.push({ kind: "changed-constraint", where: `${where}/additionalProperties`, detail: "additionalProperties tightened from open to a typed schema" });
   }
   if (o.additionalProperties && typeof o.additionalProperties === "object") {
     compareSchema(

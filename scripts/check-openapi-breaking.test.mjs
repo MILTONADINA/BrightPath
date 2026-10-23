@@ -129,3 +129,36 @@ test('webhooks, callbacks and unreferenced component schemas are compared', () =
     { ...base, components: { schemas: {} }, paths: { '/a': { get: op } } }), ['removed-callback']);
   assert.deepEqual(kindsOf(base, { ...base, components: { schemas: {} } }), ['removed-schema']);
 });
+
+test('round 43 (finding 9): request additionalProperties tightened from open (true or absent) to a typed schema is refused', () => {
+  for (const open of [{ additionalProperties: true }, {}]) {
+    const next = schema({ additionalProperties: { type: 'string' } });
+    assert.deepEqual(kinds(schema(open), next), ['changed-constraint']);
+  }
+  // Controls: unchanged open, a still-open `{}`, and the same tightening on a response are not request breaks.
+  assert.deepEqual(kinds(schema({ additionalProperties: true }), schema({ additionalProperties: true })), []);
+  assert.deepEqual(kinds(schema({ additionalProperties: true }), schema({ additionalProperties: {} })), []);
+  const released = schema({});
+  const next = schema({});
+  next.components.schemas.Out.additionalProperties = { type: 'string' };
+  assert.deepEqual(kinds(released, next), []);
+});
+
+test('round 43 (finding 10): an items schema added to a previously untyped request array is refused', () => {
+  const released = schema({});
+  released.components.schemas.In.properties.a = { type: 'array' };
+  const next = structuredClone(released);
+  next.components.schemas.In.properties.a.items = { type: 'string' };
+  assert.deepEqual(kinds(released, next), ['changed-constraint']);
+  // Controls: an unchanged untyped array, and an empty `items: {}` (still open), are not breaks.
+  assert.deepEqual(kinds(released, structuredClone(released)), []);
+  const open = structuredClone(released);
+  open.components.schemas.In.properties.a.items = {};
+  assert.deepEqual(kinds(released, open), []);
+  // On a response, adding items strengthens the contract.
+  const out = structuredClone(released);
+  out.components.schemas.Out.properties.list = { type: 'array' };
+  const outNext = structuredClone(out);
+  outNext.components.schemas.Out.properties.list.items = { type: 'string' };
+  assert.deepEqual(kinds(out, outNext), []);
+});

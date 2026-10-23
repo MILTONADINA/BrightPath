@@ -38,10 +38,26 @@ gh secret set KEY_ALIAS         < <(printf 'brightpath')
 `flutter-release.yml` decodes `KEYSTORE_BASE64` to `android/brightpath-release.jks`
 and writes `android/key.properties` from the other three — already implemented.
 (The non-keystore release secrets — `API_BASE_URL`, `SUPABASE_URL`,
-`SUPABASE_ANON_KEY`, `SENTRY_DSN` — were set on 2026-06-10 and the release
-workflow's preflight will confirm them.)
+`SUPABASE_ANON_KEY`, `SENTRY_DSN` — confirm each is set with `gh secret list`; the
+release workflow's preflight fails the run if any is missing, including `SENTRY_DSN`.)
 
 ## 3. Produce the signed release artifacts
+
+**Today this fails at the `release-guard` job on purpose:**
+`docs/architecture/native-release-profile-approval.json` does not exist yet
+(INV-VERIFY-063), so a `v1.0.0` tag stops before signing. The file may only be
+added through a reviewed PR, after the session-custody ADR is accepted. It is a
+JSON object with exactly these required fields (extra keys are ignored):
+
+- `status` — `"approved"`
+- `session_custody_adr` — the approving ADR id, form `ADR-NNN`
+- `session_custody_adr_status` — `"accepted"`
+- `approved_by` — the approver (no edge whitespace or control characters)
+- `approval_date` — `YYYY-MM-DD`, from 2026-01-01 up to today (UTC)
+- `release_profile` — `"native-android-production"`, the profile the workflow
+  publishes (`NATIVE_RELEASE_PROFILE` in `flutter-release.yml`)
+
+It must be a regular UTF-8 file (no BOM, no symlink, no duplicate keys).
 
 Tag a release — once `docs/architecture/native-release-profile-approval.json`
 is merged (INV-VERIFY-063; the `release-guard` job fails the run before signing
@@ -77,7 +93,11 @@ DEBUG APK on every push to prove the app compiles — verified 2026-06-10, run
 Deferred until Apple Developer Program enrolment (miltonadina@gmail.com). When
 ready: create the App Store Connect record + signing certs + provisioning
 profile + the `aps-environment` push entitlement, then
-`flutter build ipa --release` (config in `ios/` is ready: bundle id + team set,
+`flutter build ipa --release --obfuscate --split-debug-info=build/debug-info`
+(keep the debug-info directory; there is no CI iOS release workflow, so run
+`bash scripts/check-native-release-approval.sh` with
+`NATIVE_RELEASE_PROFILE=native-android-production` first and do not publish if
+it fails; an iOS profile id needs an owner decision) (config in `ios/` is ready: bundle id + team set,
 deployment target iOS 13).
 
 ## 6. On-device E2E + low-end / 3G load (needs your hardware)

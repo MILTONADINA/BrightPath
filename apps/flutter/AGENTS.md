@@ -25,6 +25,10 @@ Publishing a signed release is gated fail-closed (INV-VERIFY-063) on a valid
 `docs/architecture/native-release-profile-approval.json`, validated by
 `scripts/check-native-release-approval.sh`; a missing, empty or partial file
 blocks `.github/workflows/flutter-release.yml` before signing or upload.
+Required fields: `status` `"approved"`, `session_custody_adr` (`ADR-NNN`),
+`session_custody_adr_status` `"accepted"`, `approved_by`, `approval_date`
+(`YYYY-MM-DD`, 2026-01-01 to today UTC) and `release_profile` equal to the
+workflow's `NATIVE_RELEASE_PROFILE` (`native-android-production`).
 
 ## Offline and release controls
 

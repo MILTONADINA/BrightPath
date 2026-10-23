@@ -1119,6 +1119,8 @@ EXPECTED_BUILD_STEPS = [
     },
     {"name": "Install dependencies", "run": "flutter pub get"},
     {"name": "Generate code (Drift, Freezed, Riverpod)", "run": "dart run build_runner build"},
+    {"name": "Run tests", "run": "flutter test --no-pub"},
+    "preflight",
     {
         "name": "Decode keystore",
         "run": 'echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > android/app/brightpath-release.jks',
@@ -1132,8 +1134,6 @@ EXPECTED_BUILD_STEPS = [
         "keyPassword=${{ secrets.KEY_PASSWORD }}\n"
         "EOF",
     },
-    {"name": "Run tests", "run": "flutter test --no-pub"},
-    "preflight",
     "aab",
     "apk",
     {
@@ -1142,6 +1142,7 @@ EXPECTED_BUILD_STEPS = [
             "name": "brightpath-release-debug-info",
             "path": "apps/flutter/build/debug-info",
             "if-no-files-found": "error",
+            "retention-days": "90",
         },
     },
     {
@@ -1206,6 +1207,7 @@ def release_issues(text: str) -> list[str]:
         {"uses": "actions/checkout@v4"},
         {
             "name": "Require approved native release profile",
+            "env": {"NATIVE_RELEASE_PROFILE": "native-android-production"},
             "run": "bash scripts/check-native-release-approval.sh",
         },
     ]:
@@ -1251,10 +1253,23 @@ def release_issues(text: str) -> list[str]:
         issues.append("preflight step name changed")
     if aab.get("name") != "Build AAB (Play Store)" or apk.get("name") != "Build APK (sideloading)":
         issues.append("build step names changed")
+    if preflight.get("env") != {
+        name: "${{ secrets." + name + " }}" for name in RELEASE_SECRETS
+    }:
+        issues.append("preflight env must map exactly the four release secrets")
+    for label, build_step in (("AAB", aab), ("APK", apk)):
+        if set(build_step) != {"name", "run"}:
+            issues.append(f"{label} build step must have only name and run (no env/shell override)")
     issues += preflight_issues(preflight)
     issues += build_issues(aab, "appbundle")
     issues += build_issues(apk, "apk")
     return issues
+
+
+GATE_BANNER = (
+    'hr; echo "[22] Flutter workflow trigger and failure-propagation guards '
+    '(INV-VERIFY-063 native release approval)."'
+)
 
 
 def wiring_issues(gates: str, guard_workflow: str) -> list[str]:
@@ -1267,7 +1282,7 @@ def wiring_issues(gates: str, guard_workflow: str) -> list[str]:
     else:
         i = calls[0]
         before = [l for l in lines[:i] if l.strip() and not l.lstrip().startswith("#")]
-        if not before or not before[-1].startswith('hr; echo "[22] Flutter workflow'):
+        if not before or before[-1] != GATE_BANNER:
             issues.append("ci-local-gates.sh gate [22] must announce the guard test")
         if i + 1 >= len(lines) or lines[i + 1] != "[ $? -ne 0 ] && fail=1":
             issues.append("ci-local-gates.sh must propagate guard test failure into fail=1")
@@ -1278,6 +1293,13 @@ def wiring_issues(gates: str, guard_workflow: str) -> list[str]:
     if not isinstance(document, dict):
         return issues + ["workflow-guard-tests.yml is not a mapping"]
     triggers = document.get("on") if isinstance(document.get("on"), dict) else {}
+    if set(triggers) != {"push", "pull_request", "workflow_dispatch"}:
+        issues.append("workflow-guard-tests.yml must trigger on exactly push, pull_request, workflow_dispatch")
+    push, pull = triggers.get("push"), triggers.get("pull_request")
+    if not isinstance(push, dict) or set(push) != {"branches", "paths"} or push.get("branches") != ["main"]:
+        issues.append("workflow-guard-tests.yml push must have only branches [main] and paths")
+    if not isinstance(pull, dict) or set(pull) != {"paths"}:
+        issues.append("workflow-guard-tests.yml pull_request must have only paths (no branches/paths-ignore/types)")
     for event in ("push", "pull_request"):
         paths = (triggers.get(event) or {}).get("paths") if isinstance(triggers.get(event), dict) else None
         for needle in (
@@ -1291,6 +1313,8 @@ def wiring_issues(gates: str, guard_workflow: str) -> list[str]:
     job = (document.get("jobs") or {}).get("workflow-guards")
     if not isinstance(job, dict) or "if" in job or job.get("continue-on-error", False) is not False:
         return issues + ["workflow-guards job must exist with no job-level if/continue-on-error"]
+    if set(job) != {"runs-on", "timeout-minutes", "steps"}:
+        issues.append("workflow-guards job must have only runs-on, timeout-minutes and steps (no needs/strategy/env)")
     runs = [
         s for s in job.get("steps", [])
         if isinstance(s, dict) and "test-flutter-workflow-guards.sh" in str(s.get("run", ""))
@@ -1371,6 +1395,13 @@ release_mutants = [
     ("AAB environment not production", environment_define, "--dart-define=SENTRY_ENVIRONMENT=staging\n", "first"),
     ("approval step extra command", "run: bash scripts/check-native-release-approval.sh", "run: bash scripts/check-native-release-approval.sh || true", "first"),
     ("APK drops SENTRY_DSN define", sentry_define, "", "last"),
+    ("guard drops profile env", "        env:\n          NATIVE_RELEASE_PROFILE: native-android-production\n", "", "first"),
+    ("guard profile id changed", "NATIVE_RELEASE_PROFILE: native-android-production", "NATIVE_RELEASE_PROFILE: other", "first"),
+    ("debug symbols lose retention", "          retention-days: 90\n", "", "first"),
+    ("AAB step gains env", "      - name: Build AAB (Play Store)\n", "      - name: Build AAB (Play Store)\n        env:\n          PATH: /nonexistent\n", "first"),
+    ("APK step gains env", "      - name: Build APK (sideloading)\n", "      - name: Build APK (sideloading)\n        env:\n          FLUTTER_ROOT: /x\n", "first"),
+    ("preflight env drops a secret", "          API_BASE_URL: ${{ secrets.API_BASE_URL }}\n", "", "first"),
+    ("keystore decoded before preflight", "      - name: Run tests\n", "      - name: Decode keystore\n        run: echo \"${{ secrets.KEYSTORE_BASE64 }}\" | base64 --decode > android/app/brightpath-release.jks\n\n      - name: Run tests\n", "first"),
 ]
 for label, old, new, where in release_mutants:
     if where == "append":
@@ -1385,13 +1416,17 @@ for label, old, new, where in release_mutants:
         failures.append(f"flutter-release.yml guard accepts mutant: {label}")
 
 approval_script = root / "scripts/check-native-release-approval.sh"
+import datetime
+
+PROFILE = "native-android-production"
+today = datetime.datetime.now(datetime.timezone.utc).date()
 approved = {
     "status": "approved",
-    "session_custody_adr": "ADR-X",
+    "session_custody_adr": "ADR-010",
     "session_custody_adr_status": "accepted",
     "approved_by": "owner",
-    "approval_date": "2026-10-19",
-    "release_profile": "profile-1",
+    "approval_date": today.isoformat(),
+    "release_profile": PROFILE,
 }
 cases = [
     ("missing file", None, False),
@@ -1425,33 +1460,106 @@ cases = [
     ("no release profile", json.dumps({k: v for k, v in approved.items() if k != "release_profile"}), False),
     ("blank release profile", json.dumps(approved | {"release_profile": "  "}), False),
     ("non-string release profile", json.dumps(approved | {"release_profile": 7}), False),
-    ("duplicate status key last wins", '{"status": "pending", "session_custody_adr": "ADR-X", "session_custody_adr_status": "accepted", "approved_by": "owner", "approval_date": "2026-10-19", "release_profile": "profile-1", "status": "approved"}', False),
+    ("duplicate status key last wins", '{"status": "pending", "session_custody_adr": "ADR-010", "session_custody_adr_status": "accepted", "approved_by": "owner", "approval_date": "' + today.isoformat() + '", "release_profile": "native-android-production", "status": "approved"}', False),
     ("duplicate harmless key", json.dumps(approved).replace("}", ', "approved_by": "owner"}'), False),
     ("NaN extra value", json.dumps(approved | {"extra": float("nan")}), False),
     ("Infinity extra value", json.dumps(approved | {"extra": float("inf")}), False),
     ("-Infinity extra value", json.dumps(approved | {"extra": float("-inf")}), False),
     ("trailing garbage", json.dumps(approved) + " x", False),
+    ("non-string approver", json.dumps(approved | {"approved_by": 7}), False),
+    ("blank approver", json.dumps(approved | {"approved_by": "  "}), False),
+    ("non-string adr", json.dumps(approved | {"session_custody_adr": 9}), False),
+    ("adr id not ADR-NNN", json.dumps(approved | {"session_custody_adr": "ADR-X"}), False),
+    ("non-string adr status", json.dumps(approved | {"session_custody_adr_status": True}), False),
+    ("non-string status", json.dumps(approved | {"status": True}), False),
+    ("other release profile", json.dumps(approved | {"release_profile": "profile-1"}), False),
+    ("release profile padded", json.dumps(approved | {"release_profile": PROFILE + " "}), False),
+    ("approver edge whitespace", json.dumps(approved | {"approved_by": " owner"}), False),
+    ("approver control character", json.dumps(approved | {"approved_by": "own\u0007er"}), False),
+    ("approver embedded newline", json.dumps(approved | {"approved_by": "own\ner"}), False),
+    ("adr control character", json.dumps(approved | {"session_custody_adr": "ADR-010\u0000"}), False),
+    ("future date", json.dumps(approved | {"approval_date": (today + datetime.timedelta(days=1)).isoformat()}), False),
+    ("far future date", json.dumps(approved | {"approval_date": "2099-01-01"}), False),
+    ("year one date", json.dumps(approved | {"approval_date": "0001-01-01"}), False),
+    ("date before the ruling year", json.dumps(approved | {"approval_date": "2025-12-31"}), False),
+    ("utf-8 BOM", b"\xef\xbb\xbf" + json.dumps(approved).encode(), False),
+    ("non-UTF8 bytes", json.dumps(approved).encode().replace(b"owner", b"own\xe9r"), False),
     ("approved", json.dumps(approved), True),
+    ("approved on the 2026-01-01 floor", json.dumps(approved | {"approval_date": "2026-01-01"}), True),
 ]
 for label, content, should_pass in cases:
     with tempfile.TemporaryDirectory(prefix="brightpath-release-approval-") as temp:
         docs = Path(temp) / "docs/architecture"
         docs.mkdir(parents=True)
-        if content is not None:
+        if isinstance(content, bytes):
+            (docs / "native-release-profile-approval.json").write_bytes(content)
+        elif content is not None:
             (docs / "native-release-profile-approval.json").write_text(content)
         result = subprocess.run(
             ["/bin/bash", str(approval_script), temp],
             capture_output=True,
             text=True,
+            env=os.environ | {"NATIVE_RELEASE_PROFILE": PROFILE},
         )
         if (result.returncode == 0) != should_pass:
             failures.append(
                 f"check-native-release-approval.sh: case '{label}' returned {result.returncode}"
             )
+
+
+def run_approval(*args, profile=PROFILE, cwd=None):
+    env = {k: v for k, v in os.environ.items() if k != "NATIVE_RELEASE_PROFILE"}
+    if profile is not None:
+        env["NATIVE_RELEASE_PROFILE"] = profile
+    return subprocess.run(
+        ["/bin/bash", *args], capture_output=True, text=True, env=env, cwd=cwd
+    ).returncode
+
+
+# Path-shape and environment cases the content matrix cannot express.
+with tempfile.TemporaryDirectory(prefix="brightpath-release-approval-") as temp:
+    base = Path(temp)
+    docs = base / "docs/architecture"
+    docs.mkdir(parents=True)
+    target = docs / "native-release-profile-approval.json"
+    real = base / "elsewhere.json"
+    real.write_text(json.dumps(approved))
+    target.symlink_to(real)
+    if run_approval(str(approval_script), temp) == 0:
+        failures.append("check-native-release-approval.sh: symlinked approval file passes")
+    target.unlink()
+    target.mkdir()
+    if run_approval(str(approval_script), temp) == 0:
+        failures.append("check-native-release-approval.sh: directory at the approval path passes")
+    directory_message = subprocess.run(
+        ["/bin/bash", str(approval_script), temp], capture_output=True, text=True,
+        env=os.environ | {"NATIVE_RELEASE_PROFILE": PROFILE},
+    ).stdout
+    if "directory" not in directory_message:
+        failures.append("check-native-release-approval.sh: directory case does not say directory")
+    target.rmdir()
+    target.write_text(json.dumps(approved))
+    if run_approval(str(approval_script), temp, profile=None) == 0:
+        failures.append("check-native-release-approval.sh: passes without NATIVE_RELEASE_PROFILE")
+    if run_approval(str(approval_script), temp, profile="other-profile") == 0:
+        failures.append("check-native-release-approval.sh: passes for a different workflow profile")
+
+# The default root (no argument, as CI calls it) must be the repo the script lives in.
+with tempfile.TemporaryDirectory(prefix="brightpath-release-approval-root-") as temp:
+    base = Path(temp)
+    (base / "scripts").mkdir()
+    (base / "docs/architecture").mkdir(parents=True)
+    copy = base / "scripts/check-native-release-approval.sh"
+    copy.write_text(approval_script.read_text())
+    with tempfile.TemporaryDirectory(prefix="brightpath-release-approval-cwd-") as elsewhere:
+        if run_approval(str(copy), cwd=elsewhere) == 0:
+            failures.append("check-native-release-approval.sh: default root passes with no approval file")
+        (base / "docs/architecture/native-release-profile-approval.json").write_text(json.dumps(approved))
+        if run_approval(str(copy), cwd=elsewhere) != 0:
+            failures.append("check-native-release-approval.sh: default root does not resolve to the script's repo")
+
 if (root / "docs/architecture/native-release-profile-approval.json").exists():
-    approved_now = subprocess.run(
-        ["/bin/bash", str(approval_script), str(root)], capture_output=True
-    ).returncode == 0
+    approved_now = run_approval(str(approval_script), str(root)) == 0
     if not approved_now:
         failures.append("native-release-profile-approval.json exists but is not a valid approval")
 
@@ -1472,6 +1580,15 @@ wiring_mutants = [
     ("CI step continue-on-error", "ci", "      - name: Flutter workflow contracts\n", "      - name: Flutter workflow contracts\n        continue-on-error: true\n", "first"),
     ("CI step conditional", "ci", "      - name: Flutter workflow contracts\n", "      - name: Flutter workflow contracts\n        if: false\n", "first"),
     ("CI job conditional", "ci", "  workflow-guards:\n", "  workflow-guards:\n    if: false\n", "first"),
+    ("CI push branch filter nonexistent", "ci", "    branches: [main]\n", "    branches: [nonexistent]\n", "first"),
+    ("CI push paths-ignore added", "ci", "    branches: [main]\n", "    branches: [main]\n    paths-ignore: ['scripts/**']\n", "first"),
+    ("CI pull_request paths-ignore added", "ci", "  pull_request:\n", "  pull_request:\n    paths-ignore: ['scripts/**']\n", "first"),
+    ("CI pull_request types closed", "ci", "  pull_request:\n", "  pull_request:\n    types: [closed]\n", "first"),
+    ("CI pull_request branch filter", "ci", "  pull_request:\n", "  pull_request:\n    branches: [nonexistent]\n", "first"),
+    ("CI job needs another job", "ci", "  workflow-guards:\n", "  workflow-guards:\n    needs: nothing\n", "first"),
+    ("CI job gains strategy", "ci", "  workflow-guards:\n", "  workflow-guards:\n    strategy:\n      matrix:\n        x: [1]\n", "first"),
+    ("gate banner reworded", "gates", "native release approval).\"", "native release approval) \"", "first"),
+    ("gate banner gains a suffix", "gates", "native release approval).\"\n", "native release approval). extra\"\n", "first"),
     ("CI push path JSON dropped", "ci", "      - 'docs/architecture/native-release-profile-approval.json'\n", "", "first"),
     ("CI pull_request path JSON dropped", "ci", "      - 'docs/architecture/native-release-profile-approval.json'\n", "", "last"),
     ("CI push path script dropped", "ci", "      - 'scripts/check-native-release-approval.sh'\n", "", "first"),

@@ -9110,8 +9110,12 @@ and every job that decodes a keystore, signs, builds a release or uploads an art
 MUST `needs:` it. The guard passes only when
 `docs/architecture/native-release-profile-approval.json` exists, parses, and has
 `status` exactly `approved`, `session_custody_adr_status` exactly `accepted`, a valid
-ISO `approval_date` (YYYY-MM-DD), and non-empty string `session_custody_adr` (the
-approving ADR id), `approved_by` and `release_profile`; a missing, empty, partial or
+`approval_date` (YYYY-MM-DD, from 2026-01-01 to today UTC), a `session_custody_adr`
+of the form `ADR-NNN` (the approving ADR id), and non-empty `approved_by` and
+`release_profile` strings without edge whitespace or control characters, where
+`release_profile` equals the `NATIVE_RELEASE_PROFILE` the guard step sets for the
+profile the workflow publishes; the file MUST be a regular UTF-8 file (not a symlink
+or directory, no BOM); a missing, empty, partial or
 malformed file, a file with duplicate JSON keys, or one containing `NaN`/`Infinity`
 fails. Every step of the publishing job MUST be unconditional except the tag-gated
 release upload, and `scripts/test-flutter-workflow-guards.sh` MUST stay wired into
@@ -9137,11 +9141,16 @@ tolerates a missing directory.
 approval script against a missing/empty/partial/malformed/pending/approved matrix
 (one case per required field, including ADR status, date and release profile), checks
 that every job other than `release-guard` lists it in `needs:`, and runs the real
-preflight step with and without `SENTRY_DSN`.
+preflight step with and without `SENTRY_DSN`, executes the script through its default
+root, symlink, directory, wrong/unset profile, BOM and non-UTF8 cases, and requires
+the `workflow-guard-tests.yml` triggers to be exactly `push` on `main` with paths,
+`pull_request` with paths only, and `workflow_dispatch`.
 
 **Limits:** The approval file records a human decision; the guard checks its shape,
 not the truth of the ADR it names. Semantic review of the ADR stays under
-`docs/architecture/MASTERPIECE_WORKFLOW.md`. The file is deliberately absent, so the
+`docs/architecture/MASTERPIECE_WORKFLOW.md`. The ADR id is not resolved to an ADR
+file and the approval is not bound to a tag, commit or expiry; both are owner
+decisions. The file is deliberately absent, so the
 release workflow fails at the guard until the owner adds it.
 
 ### INV-DATA-001 — Committed migrations MUST rebuild the full schema from an empty database and cover the Prisma schema (forward drift)

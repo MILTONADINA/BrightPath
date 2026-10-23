@@ -35,6 +35,8 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Require approved native release profile
+        env:
+          NATIVE_RELEASE_PROFILE: native-android-production
         run: bash scripts/check-native-release-approval.sh
 
   build-android:
@@ -68,21 +70,6 @@ jobs:
       - name: Generate code (Drift, Freezed, Riverpod)
         run: dart run build_runner build
 
-      - name: Decode keystore
-        # Gradle resolves storeFile from the :app module, so placing the file in
-        # android/ makes every tagged release fail before producing artifacts.
-        run: |
-          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > android/app/brightpath-release.jks
-
-      - name: Create key.properties
-        run: |
-          cat > android/key.properties << EOF
-          storeFile=brightpath-release.jks
-          storePassword=${{ secrets.KEYSTORE_PASSWORD }}
-          keyAlias=${{ secrets.KEY_ALIAS }}
-          keyPassword=${{ secrets.KEY_PASSWORD }}
-          EOF
-
       - name: Run tests
         run: flutter test --no-pub
 
@@ -110,6 +97,21 @@ jobs:
           fi
           exit $missing
 
+      - name: Decode keystore
+        # Gradle resolves storeFile from the :app module, so placing the file in
+        # android/ makes every tagged release fail before producing artifacts.
+        run: |
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > android/app/brightpath-release.jks
+
+      - name: Create key.properties
+        run: |
+          cat > android/key.properties << EOF
+          storeFile=brightpath-release.jks
+          storePassword=${{ secrets.KEYSTORE_PASSWORD }}
+          keyAlias=${{ secrets.KEY_ALIAS }}
+          keyPassword=${{ secrets.KEY_PASSWORD }}
+          EOF
+
       - name: Build AAB (Play Store)
         run: |
           flutter build appbundle --release \
@@ -136,6 +138,7 @@ jobs:
           name: brightpath-release-debug-info
           path: apps/flutter/build/debug-info
           if-no-files-found: error
+          retention-days: 90
 
       - name: Upload AAB artifact
         uses: actions/upload-artifact@v4

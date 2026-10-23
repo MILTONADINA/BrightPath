@@ -31,6 +31,7 @@ const followUpMigrations = await Promise.all(
   [
     '20261020000200_transport_assignment_intent_consent.sql',
     '20261020000300_transport_vehicle_evidence_no_cascade.sql',
+    '20261023000100_transport_evidence_history_and_guards.sql',
   ].map((file) =>
     readFile(resolve(process.env.MIGRATIONS_DIR ?? join(here, '..'), file), 'utf8'),
   ),
@@ -131,8 +132,9 @@ async function seat(status = 'assigned', { tenant = ids.tenantA, school = ids.sc
   await db.query(
     `INSERT INTO public.transport_trip_assignments
        (tenant_id, organization_id, trip_id, student_id, consent_ref, status,
-        intent_id, created_by)
-     VALUES ($1, $2, $3, $4, 'consent', $5, gen_random_uuid(), $6)`,
+        intent_id, created_by, ended_at)
+     VALUES ($1, $2, $3, $4, 'consent', $5::varchar, gen_random_uuid(), $6,
+             CASE WHEN $5::varchar = 'assigned' THEN NULL ELSE now() END)`,
     [tenant, school, trip, student, status, ids.officer],
   );
   return student;
@@ -705,6 +707,172 @@ test('a vehicle with safety evidence cannot be deleted (evidence FK is NO ACTION
   assert.equal(kept.rows[0].n, 1);
 });
 
+test('vehicle evidence is retained: it moves only under a new intent, is recorded in full and is never deleted', async () => {
+  const vehicle = ids.vehicleA1;
+  const base = [ids.tenantA, ids.schoolA1, vehicle, ids.officer];
+  const intents = [uuid(9, next()), uuid(9, next())];
+  const write = (kind, reference, intent) =>
+    db.query(
+      `INSERT INTO public.transport_vehicle_evidence
+         (tenant_id, organization_id, vehicle_id, recorded_by, kind, reference, intent_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      [...base, kind, reference, intent],
+    );
+  const change = (reference, intent) =>
+    db.query(
+      `UPDATE public.transport_vehicle_evidence
+       SET reference = $1, intent_id = $2, updated_at = now()
+       WHERE vehicle_id = $3 AND kind = 'inspection'`,
+      [reference, intent, vehicle],
+    );
+  assert.equal(await code(write('inspection', 'cert-1', intents[0])), 'OK');
+  assert.equal(await code(change('cert-2', intents[1])), 'OK');
+  assert.equal(
+    await code(change('cert-1', intents[0])),
+    '23505',
+    'a late replay of the first intent cannot revert the evidence',
+  );
+  assert.equal(
+    await code(change('cert-3', intents[1])),
+    '23514',
+    'a change must carry a new intent',
+  );
+  assert.equal(
+    await code(
+      db.query(
+        `UPDATE public.transport_vehicle_evidence SET kind = 'other'
+         WHERE vehicle_id = $1 AND kind = 'inspection'`,
+        [vehicle],
+      ),
+    ),
+    '23514',
+    'the identity of the evidence cannot change',
+  );
+  assert.equal(
+    await code(
+      db.query(
+        `DELETE FROM public.transport_vehicle_evidence WHERE vehicle_id = $1 AND kind = 'inspection'`,
+        [vehicle],
+      ),
+    ),
+    '23514',
+    'retained evidence cannot be deleted',
+  );
+  const live = await db.query(
+    `SELECT reference FROM public.transport_vehicle_evidence
+     WHERE vehicle_id = $1 AND kind = 'inspection'`,
+    [vehicle],
+  );
+  assert.deepEqual(live.rows, [{ reference: 'cert-2' }]);
+  const history = await db.query(
+    `SELECT reference FROM public.transport_vehicle_evidence_history
+     WHERE vehicle_id = $1 AND kind = 'inspection' ORDER BY recorded_at, reference`,
+    [vehicle],
+  );
+  assert.deepEqual(history.rows, [{ reference: 'cert-1' }, { reference: 'cert-2' }]);
+  for (const statement of ['UPDATE', 'DELETE']) {
+    const sql =
+      statement === 'UPDATE'
+        ? `UPDATE public.transport_vehicle_evidence_history SET reference = 'x' WHERE vehicle_id = $1`
+        : `DELETE FROM public.transport_vehicle_evidence_history WHERE vehicle_id = $1`;
+    assert.equal(await code(db.query(sql, [vehicle])), '23514', `history ${statement}`);
+  }
+});
+
+test('evidence constraints: blank reference, bad kind, foreign school and the retention purge opt-in', async () => {
+  const insert = (organization, kind, reference) =>
+    db.query(
+      `INSERT INTO public.transport_vehicle_evidence
+         (tenant_id, organization_id, vehicle_id, recorded_by, kind, reference)
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [ids.tenantA, organization, ids.vehicleA1, ids.officer, kind, reference],
+    );
+  assert.equal(await code(insert(ids.schoolA1, 'permit', '   ')), '23514');
+  assert.equal(await code(insert(ids.schoolA1, 'Bad Kind', 'ref')), '23514');
+  assert.equal(await code(insert(ids.schoolA2, 'permit', 'ref')), '23503', 'another school');
+  assert.equal(await code(insert(ids.schoolA1, 'permit', 'ref')), 'OK');
+  assert.equal(await code(insert(ids.schoolA1, 'permit', 'ref-2')), '23505', 'one row per vehicle and kind');
+  await db.exec(`BEGIN; SET LOCAL brightpath.transport_retention_purge = 'on';`);
+  assert.equal(
+    await code(db.query(`DELETE FROM public.transport_vehicle_evidence WHERE kind = 'permit'`)),
+    'OK',
+  );
+  await db.exec('COMMIT');
+});
+
+test('a handover authority is unique per grant and can only be revoked', async () => {
+  const student = await seat();
+  const grant = (recipient = 'guardian-1', from = '2026-10-01T00:00:00Z') =>
+    db.query(
+      `INSERT INTO public.transport_handover_authorities
+         (tenant_id, organization_id, student_id, recipient_ref, valid_from, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [ids.tenantA, ids.schoolA1, student, recipient, from, ids.officer],
+    );
+  assert.equal(await code(grant()), 'OK');
+  assert.equal(await code(grant()), '23505', 'the same grant twice');
+  assert.equal(await code(grant('guardian-2')), 'OK');
+  const edit = (set) =>
+    db.query(
+      `UPDATE public.transport_handover_authorities SET ${set}
+       WHERE student_id = $1 AND recipient_ref = 'guardian-1'`,
+      [student],
+    );
+  assert.equal(await code(edit(`recipient_ref = 'someone-else'`)), '23514', 'edit');
+  assert.equal(await code(edit(`valid_to = '2099-01-01T00:00:00Z'`)), '23514', 'extend');
+  assert.equal(await code(edit(`revoked_at = now()`)), 'OK', 'revoke');
+  assert.equal(await code(edit(`revoked_at = NULL`)), '23514', 'un-revoke');
+  assert.equal(
+    await code(
+      db.query(`DELETE FROM public.transport_handover_authorities WHERE student_id = $1`, [student]),
+    ),
+    '23514',
+    'delete',
+  );
+});
+
+test('a seat is open exactly while it has no end time, and its identity is fixed', async () => {
+  const student = await seat();
+  const update = (set) =>
+    db.query(
+      `UPDATE public.transport_trip_assignments SET ${set} WHERE student_id = $1`,
+      [student],
+    );
+  assert.equal(await code(update(`status = 'ended'`)), '23514', 'ended without an end time');
+  assert.equal(await code(update(`ended_at = now()`)), '23514', 'an end time on an open seat');
+  assert.equal(await code(update(`trip_id = '${ids.tripB}'`)), '23514', 'moved to another trip');
+  assert.equal(await code(update(`intent_id = gen_random_uuid()`)), '23514', 'new intent');
+  assert.equal(await code(update(`status = 'ended', ended_at = now()`)), 'OK');
+  assert.equal(await code(update(`status = 'assigned', ended_at = NULL`)), 'OK', 're-seat');
+});
+
+test('a vehicle with trips cannot change school; assignment intents keep a school and a real consent', async () => {
+  assert.equal(
+    await code(
+      db.query(`UPDATE public.transport_vehicles SET organization_id = $1 WHERE id = $2`, [
+        ids.schoolA2,
+        ids.vehicleA1,
+      ]),
+    ),
+    '23514',
+  );
+  const student = await seat();
+  const seatRow = await db.query(
+    `SELECT id FROM public.transport_trip_assignments WHERE student_id = $1`,
+    [student],
+  );
+  const intent = (organization, consent) =>
+    db.query(
+      `INSERT INTO public.transport_trip_assignment_intents
+         (tenant_id, organization_id, assignment_id, intent_id, consent_ref)
+       VALUES ($1, $2, $3, gen_random_uuid(), $4)`,
+      [ids.tenantA, organization, seatRow.rows[0].id, consent],
+    );
+  assert.equal(await code(intent(ids.schoolA1, '   ')), '23514', 'blank consent');
+  assert.equal(await code(intent(ids.schoolA2, 'c')), '23503', 'a different school');
+  assert.equal(await code(intent(ids.schoolA1, 'c')), 'OK');
+});
+
 test('transport migrations sort after dev newest and keep their relative order', async () => {
   const dir = resolve(process.env.MIGRATIONS_DIR ?? join(here, '..'));
   const files = (await readdir(dir)).filter((f) => /^\d{14}_.+\.sql$/.test(f)).sort();
@@ -712,6 +880,7 @@ test('transport migrations sort after dev newest and keep their relative order',
     '20261020000100_bpa_transport.sql',
     '20261020000200_transport_assignment_intent_consent.sql',
     '20261020000300_transport_vehicle_evidence_no_cascade.sql',
+    '20261023000100_transport_evidence_history_and_guards.sql',
   ];
   const devNewest = '20261018020000_assessment_soft_delete.sql';
   assert.ok(files.includes(devNewest), devNewest);

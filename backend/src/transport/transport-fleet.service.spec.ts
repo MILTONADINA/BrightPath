@@ -1,9 +1,14 @@
 import { UpdateVehicleDto } from './dto/transport.dto';
 import { Test, TestingModule } from '@nestjs/testing';
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { TransportFleetService } from './transport-fleet.service';
 import { TransportAssignmentsService } from './transport-assignments.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { evidenceIntentId } from './transport-vehicle-records.helper';
 import {
   VEHICLE_RECORDS_LABEL,
   containsAssuranceClaim,
@@ -352,8 +357,15 @@ describe('BPA-TRANSPORT D3', () => {
     reference,
   });
 
+  const INTENT_A = '00000000-0000-4000-8000-0000000003a1';
+  const INTENT_B = '00000000-0000-4000-8000-0000000003b2';
+  const INTENT_C = '00000000-0000-4000-8000-0000000003c3';
+
   function makeDb() {
     const evidenceRows: Row[] = [];
+    // The database appends a history row for every evidence insert/update and
+    // refuses a reused (tenant, intent): the trigger and unique key, modelled.
+    const historyRows: Row[] = [];
     const settings: { value: Row | null } = { value: null };
     const vehicle: Row = {
       id: 'veh-1',
@@ -369,6 +381,7 @@ describe('BPA-TRANSPORT D3', () => {
     const assignments: Row[] = [];
     const db: any = {
       evidenceRows,
+      historyRows,
       settings,
       vehicle,
       assignments,
@@ -414,6 +427,17 @@ describe('BPA-TRANSPORT D3', () => {
         }),
         upsert: jest.fn(async ({ where, create, update }: Row) => {
           const key = where.tenant_id_vehicle_id_kind;
+          const next = { ...create, ...update };
+          if (historyRows.some((h) => h.intent_id === next.intent_id)) {
+            throw new Error('unique violation: evidence intent reused');
+          }
+          historyRows.push({
+            tenant_id: key.tenant_id,
+            organization_id: create.organization_id,
+            vehicle_id: key.vehicle_id,
+            kind: key.kind,
+            intent_id: next.intent_id,
+          });
           const hit = evidenceRows.find(
             (r) =>
               r.tenant_id === key.tenant_id &&
@@ -424,6 +448,17 @@ describe('BPA-TRANSPORT D3', () => {
           const row = { ...create };
           evidenceRows.push(row);
           return row;
+        }),
+      },
+      transport_vehicle_evidence_history: {
+        findUnique: jest.fn(async ({ where }: Row) => {
+          const key = where.tenant_id_intent_id;
+          return (
+            historyRows.find(
+              (h) =>
+                h.tenant_id === key.tenant_id && h.intent_id === key.intent_id,
+            ) ?? null
+          );
         }),
       },
       tenant_settings: {
@@ -566,6 +601,7 @@ describe('BPA-TRANSPORT D3', () => {
         vehicle_registration: 'KDA 002B',
         vehicle_type: 'bus',
         capacity: 30,
+        intent_id: INTENT_A,
         evidence: [
           {
             kind: 'capacity',
@@ -616,6 +652,7 @@ describe('BPA-TRANSPORT D3', () => {
     });
     // Updating the capacity evidence to a lapsed date makes the records stale.
     const evidenceUpdate: UpdateVehicleDto = {
+      intent_id: INTENT_B,
       evidence: [
         {
           kind: 'capacity',
@@ -694,32 +731,101 @@ describe('BPA-TRANSPORT D3', () => {
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 
-  it('a replayed identical evidence write keeps its recorder; a changed one re-stamps', async () => {
-    const db = makeDb();
-    const fleet = fleetFor(db);
-    const dto: UpdateVehicleDto = {
-      evidence: [
-        {
-          kind: 'insurance',
-          expires_at: future(60).toISOString(),
-          reference: 'policy-1',
-        },
-      ],
-    };
-    await fleet.updateVehicle('veh-1', TENANT, dto, 'u-admin');
-    await fleet.updateVehicle('veh-1', TENANT, dto, 'u-replayer');
-    expect(db.transport_vehicle_evidence.upsert).toHaveBeenCalledTimes(1);
-    expect(db.evidenceRows[0].recorded_by).toBe('u-admin');
-    await fleet.updateVehicle(
-      'veh-1',
-      TENANT,
-      { evidence: [{ ...dto.evidence![0], reference: 'policy-2' }] },
-      'u-replayer',
-    );
-    expect(db.transport_vehicle_evidence.upsert).toHaveBeenCalledTimes(2);
-    expect(db.evidenceRows[0]).toMatchObject({
-      reference: 'policy-2',
-      recorded_by: 'u-replayer',
+  describe('evidence writes carry a durable intent', () => {
+    const insurance = (reference: string): UpdateVehicleDto['evidence'] => [
+      { kind: 'insurance', expires_at: future(60).toISOString(), reference },
+    ];
+
+    it('a replay of an applied intent changes nothing, even after newer evidence replaced it', async () => {
+      const db = makeDb();
+      const fleet = fleetFor(db);
+      const first = { intent_id: INTENT_A, evidence: insurance('policy-1') };
+      await fleet.updateVehicle('veh-1', TENANT, first, 'u-admin');
+      await fleet.updateVehicle('veh-1', TENANT, first, 'u-replayer');
+      expect(db.transport_vehicle_evidence.upsert).toHaveBeenCalledTimes(1);
+      await fleet.updateVehicle(
+        'veh-1',
+        TENANT,
+        { intent_id: INTENT_B, evidence: insurance('policy-2') },
+        'u-replayer',
+      );
+      expect(db.evidenceRows[0]).toMatchObject({
+        reference: 'policy-2',
+        recorded_by: 'u-replayer',
+      });
+      // The first request arrives late, after the second was applied.
+      await fleet.updateVehicle('veh-1', TENANT, first, 'u-admin');
+      expect(db.transport_vehicle_evidence.upsert).toHaveBeenCalledTimes(2);
+      expect(db.evidenceRows[0].reference).toBe('policy-2');
+    });
+
+    it('an identical value under a new intent is recorded but keeps its recorder', async () => {
+      const db = makeDb();
+      const fleet = fleetFor(db);
+      const evidence = insurance('policy-1');
+      await fleet.updateVehicle(
+        'veh-1',
+        TENANT,
+        { intent_id: INTENT_A, evidence },
+        'u-admin',
+      );
+      await fleet.updateVehicle(
+        'veh-1',
+        TENANT,
+        { intent_id: INTENT_C, evidence },
+        'u-replayer',
+      );
+      expect(db.transport_vehicle_evidence.upsert).toHaveBeenCalledTimes(2);
+      expect(db.evidenceRows[0].recorded_by).toBe('u-admin');
+      expect(db.historyRows).toHaveLength(2);
+    });
+
+    it('refuses evidence with no intent (400) and an intent already used by another vehicle (409)', async () => {
+      const db = makeDb();
+      const fleet = fleetFor(db);
+      await expect(
+        fleet.updateVehicle(
+          'veh-1',
+          TENANT,
+          { evidence: insurance('p') },
+          'u-admin',
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      db.historyRows.push({
+        tenant_id: TENANT,
+        organization_id: ORG,
+        vehicle_id: 'veh-other',
+        kind: 'insurance',
+        intent_id: evidenceIntentId(INTENT_A, 'insurance'),
+      });
+      await expect(
+        fleet.updateVehicle(
+          'veh-1',
+          TENANT,
+          { intent_id: INTENT_A, evidence: insurance('p') },
+          'u-admin',
+        ),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(db.transport_vehicle_evidence.upsert).not.toHaveBeenCalled();
+    });
+
+    it('a replayed create returns the registered vehicle instead of registering another', async () => {
+      const db = makeDb();
+      const fleet = fleetFor(db);
+      const create = {
+        tenant_id: TENANT,
+        organization_id: ORG,
+        vehicle_registration: 'KDA 001A',
+        vehicle_type: 'bus',
+        capacity: 30,
+        intent_id: INTENT_A,
+        evidence: insurance('policy-1'),
+      };
+      await fleet.createVehicle(create, 'u-admin');
+      const replay: any = await fleet.createVehicle(create, 'u-admin');
+      expect(db.transport_vehicles.create).toHaveBeenCalledTimes(1);
+      expect(replay.id).toBe('veh-1');
+      expect(db.transport_vehicle_evidence.upsert).toHaveBeenCalledTimes(1);
     });
   });
 

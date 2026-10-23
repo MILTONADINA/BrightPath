@@ -142,7 +142,8 @@ export class TransportRouteDetailResponseDto extends TransportRouteRowDto {
   route_stops!: TransportRouteStopRowDto[];
   @ApiPropertyOptional({
     type: () => [TransportRosterAssignmentDto],
-    description: 'Present only for staff and only once a version is published',
+    description:
+      'Present only for staff and only once a version is published. At most the first 100 rows, oldest first; GET /transport/assignments pages the whole roster.',
   })
   transport_assignments?: TransportRosterAssignmentDto[];
   @ApiProperty({ type: () => TransportPublicationDto })

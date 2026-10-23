@@ -118,6 +118,7 @@ describe('TransportRoutesService', () => {
       const arg = mockPrismaService.transport_routes.findMany.mock.calls[0][0];
       expect(arg.where).toEqual({ tenant_id: 'tenant-1' });
       expect(arg.take).toBe(101);
+      expect(arg.include.route_stops.take).toBe(100);
     });
 
     it('applies vehicleRegistration and active=true filters', async () => {
@@ -274,6 +275,20 @@ describe('TransportRoutesService', () => {
       expect(arg.include.transport_assignments).toBeDefined();
     });
 
+    it('bounds the embedded stops and roster at the 100-item list cap', async () => {
+      mockPrismaService.transport_routes.findFirst.mockResolvedValue({
+        id: 'r1',
+      });
+      await service.findRouteById('r1', 'tenant-1', true, 'actor-1');
+      const arg = mockPrismaService.transport_routes.findFirst.mock.calls[0][0];
+      expect(arg.include.route_stops.take).toBe(100);
+      expect(arg.include.transport_assignments.take).toBe(100);
+      expect(arg.include.transport_assignments.orderBy).toEqual([
+        { created_at: 'asc' },
+        { id: 'asc' },
+      ]);
+    });
+
     it('the staff roster includes only active, non-deleted students', async () => {
       mockPrismaService.transport_routes.findFirst.mockResolvedValue({
         id: 'r1',
@@ -325,6 +340,7 @@ describe('TransportRoutesService', () => {
     it('updates after asserting tenant ownership', async () => {
       mockPrismaService.transport_routes.findFirst.mockResolvedValue({
         id: 'r1',
+        organization_id: 'org-1',
       });
       mockPrismaService.transport_routes.update.mockResolvedValue({ id: 'r1' });
       await service.updateRoute(
@@ -335,8 +351,12 @@ describe('TransportRoutesService', () => {
       );
       const arg = mockPrismaService.transport_routes.update.mock.calls[0][0];
       expect(arg.data.updated_at).toBeInstanceOf(Date);
-      // The write itself carries the tenant predicate, not only the earlier read.
-      expect(arg.where).toEqual({ id: 'r1', tenant_id: 'tenant-1' });
+      // The write itself carries the tenant AND school predicate, not only the earlier read.
+      expect(arg.where).toEqual({
+        id: 'r1',
+        tenant_id: 'tenant-1',
+        organization_id: 'org-1',
+      });
     });
 
     it('refuses a call that carries no actor instead of substituting a sentinel id', async () => {
@@ -506,7 +526,10 @@ describe('TransportRoutesService', () => {
 
   describe('updateRouteStop', () => {
     it('updates the stop when it resolves through the tenant relation', async () => {
-      mockPrismaService.route_stops.findFirst.mockResolvedValue({ id: 'st1' });
+      mockPrismaService.route_stops.findFirst.mockResolvedValue({
+        id: 'st1',
+        transport_routes: { organization_id: 'org-1' },
+      });
       mockPrismaService.route_stops.update.mockResolvedValue({ id: 'st1' });
       await service.updateRouteStop(
         'st1',
@@ -524,7 +547,10 @@ describe('TransportRoutesService', () => {
 
     // R73: a bare "HH:mm" on update must also be converted to a Date.
     it('converts supplied HH:mm times to Dates on update', async () => {
-      mockPrismaService.route_stops.findFirst.mockResolvedValue({ id: 'st1' });
+      mockPrismaService.route_stops.findFirst.mockResolvedValue({
+        id: 'st1',
+        transport_routes: { organization_id: 'org-1' },
+      });
       mockPrismaService.route_stops.update.mockResolvedValue({ id: 'st1' });
       await service.updateRouteStop(
         'st1',
@@ -547,7 +573,10 @@ describe('TransportRoutesService', () => {
     });
 
     it('does not touch time fields when they are not supplied on update', async () => {
-      mockPrismaService.route_stops.findFirst.mockResolvedValue({ id: 'st1' });
+      mockPrismaService.route_stops.findFirst.mockResolvedValue({
+        id: 'st1',
+        transport_routes: { organization_id: 'org-1' },
+      });
       mockPrismaService.route_stops.update.mockResolvedValue({ id: 'st1' });
       await service.updateRouteStop(
         'st1',
@@ -573,13 +602,20 @@ describe('TransportRoutesService', () => {
 
   describe('deleteRouteStop', () => {
     it('deletes the stop when it resolves through the tenant relation and nothing references it', async () => {
-      mockPrismaService.route_stops.findFirst.mockResolvedValue({ id: 'st1' });
+      mockPrismaService.route_stops.findFirst.mockResolvedValue({
+        id: 'st1',
+        transport_routes: { organization_id: 'org-1' },
+      });
       // Explicit: an unreferenced stop is still hard-deletable (data-entry fix).
       mockPrismaService.transport_assignments.count.mockResolvedValue(0);
       mockPrismaService.route_stops.deleteMany.mockResolvedValue({ count: 1 });
       await service.deleteRouteStop('st1', 'tenant-1', 'actor-1');
       expect(mockPrismaService.route_stops.deleteMany).toHaveBeenCalledWith({
-        where: { id: 'st1', tenant_id: 'tenant-1' },
+        where: {
+          id: 'st1',
+          tenant_id: 'tenant-1',
+          transport_routes: { organization_id: 'org-1' },
+        },
       });
     });
 
@@ -595,7 +631,10 @@ describe('TransportRoutesService', () => {
     // an unguarded delete blanks the boarding point of every rider on the stop
     // instead of failing, which is unrecoverable.
     it('409s instead of SET-NULLing the boarding point of assigned students', async () => {
-      mockPrismaService.route_stops.findFirst.mockResolvedValue({ id: 'st1' });
+      mockPrismaService.route_stops.findFirst.mockResolvedValue({
+        id: 'st1',
+        transport_routes: { organization_id: 'org-1' },
+      });
       // total = 4, active = 3 (the guard issues the unfiltered count first).
       mockPrismaService.transport_assignments.count
         .mockResolvedValueOnce(4)
@@ -607,7 +646,10 @@ describe('TransportRoutesService', () => {
     });
 
     it('reports the affected rider counts (active vs historical) in the 409', async () => {
-      mockPrismaService.route_stops.findFirst.mockResolvedValue({ id: 'st1' });
+      mockPrismaService.route_stops.findFirst.mockResolvedValue({
+        id: 'st1',
+        transport_routes: { organization_id: 'org-1' },
+      });
       mockPrismaService.transport_assignments.count
         .mockResolvedValueOnce(4)
         .mockResolvedValueOnce(3);
@@ -630,7 +672,10 @@ describe('TransportRoutesService', () => {
     // History-only case: every rider has moved on, but the record of where they
     // boarded is exactly what SET NULL would erase — still refused.
     it('409s when only ENDED assignments reference the stop', async () => {
-      mockPrismaService.route_stops.findFirst.mockResolvedValue({ id: 'st1' });
+      mockPrismaService.route_stops.findFirst.mockResolvedValue({
+        id: 'st1',
+        transport_routes: { organization_id: 'org-1' },
+      });
       mockPrismaService.transport_assignments.count
         .mockResolvedValueOnce(2)
         .mockResolvedValueOnce(0);

@@ -40,6 +40,10 @@ function makeDb() {
     'u-officer-other': [
       { role: 'transport_officer', organization_id: 'org-other' },
     ],
+    'u-officer-driver': [
+      { role: 'transport_officer', organization_id: ORG },
+      { role: 'driver', organization_id: 'org-other' },
+    ],
   };
   const db: any = {
     incidents,
@@ -482,6 +486,24 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
     // Unrelated users see nothing at all.
     await expect(service.list(as('u-nobody'), {})).resolves.toMatchObject({
       data: [],
+    });
+  });
+
+  it('an officer of one school who drives for another sees both: that school and their own reports', async () => {
+    const db = makeDb();
+    const service = serviceFor(db);
+    db.transport_incidents.findMany.mockResolvedValue([]);
+    await service.list(as('u-officer-driver'), {});
+    expect(db.transport_incidents.findMany.mock.calls[0][0].where).toEqual({
+      tenant_id: TENANT,
+      AND: [
+        {
+          OR: [
+            { organization_id: { in: [ORG] } },
+            { recorded_by: 'u-officer-driver' },
+          ],
+        },
+      ],
     });
   });
 

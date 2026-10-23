@@ -672,7 +672,8 @@ which has no `organization_id`, so one row governs `records_complete` for every
 school in the tenant. Evidence rows themselves stay school-scoped. A per-school
 policy requires a schema change and an explicit product decision (LB-07 school
 policy) and is not implied by this clause; until that decision is recorded this
-scope is the specified behaviour, not an approved product ruling.
+clause describes the implemented behaviour only; it is not an approved product
+ruling and does not specify the tenant-wide scope as the intended product.
 
 `API-TRANSPORT-POLICY-AC-001` — Gate for `API-TRANSPORT-POLICY-001`:
 `backend/src/transport/transport-vehicle-records-policy.spec.ts` proves the

@@ -11,7 +11,7 @@ import {
 import {
   createVehicleWithEvidence,
   getVehicleRecordsView,
-  type VehicleEvidenceInput,
+  type VehicleEvidenceWrite,
 } from './transport.helper';
 import {
   deleteTransportDriverForActor,
@@ -26,9 +26,7 @@ export class TransportFleetService {
   constructor(private prisma: PrismaService) {}
   /** Register a vehicle with its safety evidence; the result reports records. */
   async createVehicle(
-    data: Prisma.transport_vehiclesUncheckedCreateInput & {
-      evidence?: VehicleEvidenceInput[];
-    },
+    data: Prisma.transport_vehiclesUncheckedCreateInput & VehicleEvidenceWrite,
     actorUserId: string,
   ) {
     await assertOrganizationInTenant(
@@ -77,7 +75,7 @@ export class TransportFleetService {
   async updateVehicle(
     id: string,
     tenantId: string,
-    data: Prisma.transport_vehiclesUncheckedUpdateInput,
+    data: Prisma.transport_vehiclesUncheckedUpdateInput & VehicleEvidenceWrite,
     actorUserId: string,
   ) {
     return updateTransportVehicleForActor(

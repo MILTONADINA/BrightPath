@@ -239,13 +239,19 @@ export async function listIncidents(
   if (!isOfficer && !isDriver)
     return { data: [], meta: { limit, nextCursor: null } };
   const cursor = decodeCursor(query.after);
+  // Both grants apply: an officer of one school who drives for another sees
+  // that school's reports AND the reports they filed themselves.
+  const grants: Prisma.transport_incidentsWhereInput[] = [
+    ...(isOfficer ? [transportOrganizationWhere(officer)] : []),
+    ...(isDriver ? [{ recorded_by: userId }] : []),
+  ];
+  const visibility: Prisma.transport_incidentsWhereInput =
+    grants.length === 1 ? grants[0] : { AND: [{ OR: grants }] };
   return requireAppliedSchema(...TRANSPORT_SCHEMA, async () => {
     const rows = await prisma.transport_incidents.findMany({
       where: {
         tenant_id: tenantId,
-        ...(isOfficer
-          ? transportOrganizationWhere(officer)
-          : { recorded_by: userId }),
+        ...visibility,
         ...(cursor && {
           OR: [
             { captured_at: { lt: cursor.capturedAt } },

@@ -2460,6 +2460,7 @@ describe('BPA-TRANSPORT D5', () => {
         'recorded_by',
         'created_at',
         'updated_at',
+        'intent_id',
       ],
       transport_trip_assignments: [
         'id',
@@ -2486,6 +2487,7 @@ describe('BPA-TRANSPORT D5', () => {
         'revoked_at',
         'created_by',
         'created_at',
+        'intent_id',
       ],
       transport_custody_events: [
         'id',

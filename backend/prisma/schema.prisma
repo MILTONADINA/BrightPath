@@ -5680,9 +5680,29 @@ model transport_vehicle_evidence {
   recorded_by     String    @db.Uuid
   created_at      DateTime  @default(now()) @db.Timestamptz(6)
   updated_at      DateTime  @default(now()) @db.Timestamptz(6)
+  intent_id       String    @default(dbgenerated("gen_random_uuid()")) @db.Uuid
 
   @@unique([tenant_id, vehicle_id, kind], map: "transport_vehicle_evidence_vehicle_kind_key")
   @@index([tenant_id, organization_id, vehicle_id], map: "transport_vehicle_evidence_vehicle_idx")
+  @@schema("public")
+}
+
+/// BPA-TRANSPORT: append-only record of every evidence write; a reused client intent is refused, so a late replay cannot revert newer evidence.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model transport_vehicle_evidence_history {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  vehicle_id      String    @db.Uuid
+  kind            String    @db.VarChar(40)
+  expires_at      DateTime? @db.Timestamptz(6)
+  reference       String    @db.VarChar(255)
+  recorded_by     String    @db.Uuid
+  intent_id       String    @db.Uuid
+  recorded_at     DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "transport_vehicle_evidence_history_intent_key")
+  @@index([tenant_id, organization_id, vehicle_id, kind, recorded_at(sort: Desc)], map: "transport_vehicle_evidence_history_vehicle_idx")
   @@schema("public")
 }
 
@@ -5739,7 +5759,10 @@ model transport_handover_authorities {
   revoked_at      DateTime? @db.Timestamptz(6)
   created_by      String    @db.Uuid
   created_at      DateTime  @default(now()) @db.Timestamptz(6)
+  intent_id       String    @default(dbgenerated("gen_random_uuid()")) @db.Uuid
 
+  @@unique([tenant_id, intent_id], map: "transport_handover_authorities_intent_key")
+  @@unique([tenant_id, organization_id, student_id, recipient_ref, valid_from], map: "transport_handover_authorities_grant_key")
   @@index([tenant_id, organization_id, student_id, recipient_ref], map: "transport_handover_authorities_student_idx")
   @@schema("public")
 }

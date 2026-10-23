@@ -96,6 +96,25 @@ describe('TransportAssignmentsService', () => {
       });
     };
 
+    it("locks the student in the ROUTE's school, not on tenant alone", async () => {
+      ok();
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        id: 's1',
+        organization_id: 'org-route',
+      });
+      mockPrismaService.transport_routes.findFirst.mockResolvedValue({
+        id: 'r1',
+        organization_id: 'org-route',
+      });
+      await service.assignStudentToRoute(
+        { studentId: 's1', routeId: 'r1', tenantId: 'tenant-1' },
+        'actor-1',
+      );
+      const lock = mockPrismaService.$queryRaw.mock.calls[0][0];
+      expect(lock.sql).toContain('organization_id =');
+      expect(lock.values).toContain('org-route');
+    });
+
     it('throws when student is not in the caller tenant', async () => {
       mockPrismaService.students.findFirst.mockResolvedValue(null);
       await expect(

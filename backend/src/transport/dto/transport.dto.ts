@@ -159,6 +159,15 @@ export class CreateVehicleDto {
   @MaxLength(2000)
   notes?: string;
 
+  @ApiPropertyOptional({
+    description:
+      'Client-minted id of this write. Required when evidence is sent: a replay of an intent that was already applied changes nothing, even after newer evidence replaced it.',
+    format: 'uuid',
+  })
+  @IsOptional()
+  @IsUUID()
+  intent_id?: string;
+
   @ApiPropertyOptional(EVIDENCE_PROPERTY_DOC)
   @ValidateIf((o: CreateVehicleDto) => o.evidence !== undefined)
   @IsArray()
@@ -241,6 +250,15 @@ export class UpdateVehicleDto {
   @IsString()
   @MaxLength(2000)
   notes?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Client-minted id of this write. Required when evidence is sent: a replay of an intent that was already applied changes nothing, even after newer evidence replaced it.',
+    format: 'uuid',
+  })
+  @IsOptional()
+  @IsUUID()
+  intent_id?: string;
 
   @ApiPropertyOptional(EVIDENCE_PROPERTY_DOC)
   @ValidateIf((o: UpdateVehicleDto) => o.evidence !== undefined)

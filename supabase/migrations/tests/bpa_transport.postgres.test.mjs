@@ -33,6 +33,7 @@ const followUpMigrations = await Promise.all(
   [
     '20261020000200_transport_assignment_intent_consent.sql',
     '20261020000300_transport_vehicle_evidence_no_cascade.sql',
+    '20261023000100_transport_evidence_history_and_guards.sql',
   ].map((file) =>
     readFile(resolve(process.env.MIGRATIONS_DIR ?? join(here, '..'), file), 'utf8'),
   ),

@@ -32,7 +32,7 @@ describe('locked transport delete callbacks', () => {
     const prisma = lockedPrisma(tx);
 
     await expect(
-      deleteVehicleLocked(prisma as never, 'vehicle-a', 'tenant-a'),
+      deleteVehicleLocked(prisma as never, 'vehicle-a', 'tenant-a', 'org-a'),
     ).resolves.toEqual({ count: 1 });
     expect(tx.fuel_logs.count).toHaveBeenCalledWith({
       where: { vehicle_id: 'vehicle-a', tenant_id: 'tenant-a' },
@@ -41,7 +41,11 @@ describe('locked transport delete callbacks', () => {
       where: { vehicle_id: 'vehicle-a', tenant_id: 'tenant-a' },
     });
     expect(tx.transport_vehicles.deleteMany).toHaveBeenCalledWith({
-      where: { id: 'vehicle-a', tenant_id: 'tenant-a' },
+      where: {
+        id: 'vehicle-a',
+        tenant_id: 'tenant-a',
+        organization_id: 'org-a',
+      },
     });
   });
 
@@ -60,7 +64,7 @@ describe('locked transport delete callbacks', () => {
     const prisma = lockedPrisma(tx);
 
     await expect(
-      deleteRouteLocked(prisma as never, 'route-a', 'tenant-a'),
+      deleteRouteLocked(prisma as never, 'route-a', 'tenant-a', 'org-a'),
     ).resolves.toEqual({ count: 1 });
     expect(tx.transport_route_versions.count).toHaveBeenCalledWith({
       where: { route_id: 'route-a', tenant_id: 'tenant-a' },
@@ -70,7 +74,7 @@ describe('locked transport delete callbacks', () => {
     });
     expect(tx.$queryRaw).toHaveBeenCalledTimes(2);
     expect(tx.transport_routes.deleteMany).toHaveBeenCalledWith({
-      where: { id: 'route-a', tenant_id: 'tenant-a' },
+      where: { id: 'route-a', tenant_id: 'tenant-a', organization_id: 'org-a' },
     });
   });
 
@@ -86,7 +90,12 @@ describe('locked transport delete callbacks', () => {
     };
 
     await expect(
-      deleteRouteLocked(lockedPrisma(tx) as never, 'route-a', 'tenant-a'),
+      deleteRouteLocked(
+        lockedPrisma(tx) as never,
+        'route-a',
+        'tenant-a',
+        'org-a',
+      ),
     ).rejects.toThrow(ConflictException);
     expect(tx.transport_routes.deleteMany).not.toHaveBeenCalled();
   });
@@ -100,11 +109,15 @@ describe('locked transport delete callbacks', () => {
     const prisma = lockedPrisma(tx);
 
     await expect(
-      deleteRouteStopLocked(prisma as never, 'stop-a', 'tenant-a'),
+      deleteRouteStopLocked(prisma as never, 'stop-a', 'tenant-a', 'org-a'),
     ).resolves.toEqual({ count: 1 });
     expect(tx.transport_assignments.count).toHaveBeenCalledTimes(2);
     expect(tx.route_stops.deleteMany).toHaveBeenCalledWith({
-      where: { id: 'stop-a', tenant_id: 'tenant-a' },
+      where: {
+        id: 'stop-a',
+        tenant_id: 'tenant-a',
+        transport_routes: { organization_id: 'org-a' },
+      },
     });
   });
 
@@ -120,7 +133,7 @@ describe('locked transport delete callbacks', () => {
     const prisma = lockedPrisma(tx);
 
     await expect(
-      deleteDriverLocked(prisma as never, 'driver-a', 'tenant-a'),
+      deleteDriverLocked(prisma as never, 'driver-a', 'tenant-a', 'org-a'),
     ).resolves.toEqual({ count: 1 });
     expect(tx.transport_trips.count).toHaveBeenCalledWith({
       where: { driver_id: 'driver-a', tenant_id: 'tenant-a' },
@@ -129,7 +142,11 @@ describe('locked transport delete callbacks', () => {
       where: { driver_id: 'driver-a', tenant_id: 'tenant-a' },
     });
     expect(tx.transport_drivers.deleteMany).toHaveBeenCalledWith({
-      where: { id: 'driver-a', tenant_id: 'tenant-a' },
+      where: {
+        id: 'driver-a',
+        tenant_id: 'tenant-a',
+        organization_id: 'org-a',
+      },
     });
   });
 
@@ -138,16 +155,16 @@ describe('locked transport delete callbacks', () => {
       lockedPrisma({ $queryRaw: jest.fn().mockResolvedValue([]) }) as never;
 
     await expect(
-      deleteVehicleLocked(missing(), 'vehicle-a', 'tenant-a'),
+      deleteVehicleLocked(missing(), 'vehicle-a', 'tenant-a', 'org-a'),
     ).rejects.toEqual(new NotFoundException('Vehicle not found'));
     await expect(
-      deleteRouteLocked(missing(), 'route-a', 'tenant-a'),
+      deleteRouteLocked(missing(), 'route-a', 'tenant-a', 'org-a'),
     ).rejects.toEqual(new NotFoundException('Route not found'));
     await expect(
-      deleteRouteStopLocked(missing(), 'stop-a', 'tenant-a'),
+      deleteRouteStopLocked(missing(), 'stop-a', 'tenant-a', 'org-a'),
     ).rejects.toEqual(new NotFoundException('Route stop not found'));
     await expect(
-      deleteDriverLocked(missing(), 'driver-a', 'tenant-a'),
+      deleteDriverLocked(missing(), 'driver-a', 'tenant-a', 'org-a'),
     ).rejects.toEqual(new NotFoundException('Driver not found'));
   });
 
@@ -167,7 +184,12 @@ describe('locked transport delete callbacks', () => {
       transport_routes: { deleteMany: jest.fn() },
     };
     await expect(
-      deleteRouteLocked(lockedPrisma(tx) as never, 'route-a', 'tenant-a'),
+      deleteRouteLocked(
+        lockedPrisma(tx) as never,
+        'route-a',
+        'tenant-a',
+        'org-a',
+      ),
     ).rejects.toThrow(ServiceUnavailableException);
     expect(tx.transport_routes.deleteMany).not.toHaveBeenCalled();
   });

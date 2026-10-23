@@ -179,6 +179,14 @@ export async function createStudentAssignmentGuarded(
     tenantId: string;
   },
 ) {
+  // The student is locked in the ROUTE'S school: a same-tenant student of
+  // another school is never the learner this write was authorised for.
+  const route = await tx.transport_routes.findFirst({
+    where: { id: data.routeId, tenant_id: data.tenantId },
+    select: { organization_id: true },
+  });
+  if (!route) throw new NotFoundException('Route not found');
+
   // Repeat the live-student check inside the serializable transaction. If a
   // withdrawal commits after the service's preflight guard, its deactivation
   // sweep has already run; creating afterward would leave a hidden active row
@@ -187,6 +195,7 @@ export async function createStudentAssignmentGuarded(
     SELECT id FROM public.students
     WHERE id = ${data.studentId}::uuid
       AND tenant_id = ${data.tenantId}::uuid
+      AND organization_id = ${route.organization_id}::uuid
       AND deleted_at IS NULL
       AND current_status NOT IN ('withdrawn', 'graduated', 'transferred')
     FOR UPDATE

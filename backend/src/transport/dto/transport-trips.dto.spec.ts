@@ -79,20 +79,20 @@ describe('CreateTripDto', () => {
     expect(errors.some((e) => e.property === 'status')).toBe(true);
   });
 
-  it('accepts an empty-string route_id/driver_id (portal "no selection") → undefined', async () => {
-    // The Schedule Trip dialog sends route_id:"" when no route is picked; the
-    // transform maps "" -> undefined so @IsUUID does not 400 the request.
-    const dto = plainToInstance(CreateTripDto, {
-      intent_id: UUID,
-      vehicle_id: UUID,
-      trip_date: '2026-07-14',
-      route_id: '',
-      driver_id: '',
-    });
-    expect(await validate(dto)).toHaveLength(0);
-    expect(dto.route_id).toBeUndefined();
-    expect(dto.driver_id).toBeUndefined();
-  });
+  it.each(['route_id', 'driver_id'])(
+    'rejects an empty-string %s exactly as UpdateTripDto does',
+    async (field) => {
+      const dto = plainToInstance(CreateTripDto, {
+        intent_id: UUID,
+        vehicle_id: UUID,
+        trip_date: '2026-07-14',
+        [field]: '',
+      });
+      expect(dto[field as 'route_id' | 'driver_id']).toBe('');
+      const errors = await validate(dto);
+      expect(errors.some((e) => e.property === field)).toBe(true);
+    },
+  );
 });
 
 describe('UpdateTripDto', () => {

@@ -6,18 +6,13 @@ import {
   ApiProperty,
   ApiPropertyOptional,
 } from '@nestjs/swagger';
-import { Transform, Type } from 'class-transformer';
+import { Type } from 'class-transformer';
 
-// The portal sends "" for an unselected optional UUID (e.g. no route/driver
-// picked). Map "" -> undefined so @IsOptional skips validation instead of
-// @IsUUID rejecting it with a 400.
 // The database CHECKs reject btrim(x) = '' on reference columns; a whitespace-only
 // string must answer 400 here, not a 500 from the CHECK.
 const NOT_BLANK = /\S/;
 const NOT_BLANK_MSG = '$property must not be blank';
 
-const emptyToUndefined = ({ value }: { value: unknown }) =>
-  value === '' ? undefined : value;
 import {
   IsBoolean,
   IsString,
@@ -64,13 +59,11 @@ export class CreateTripDto {
 
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()
-  @Transform(emptyToUndefined)
   @IsUUID()
   route_id?: string;
 
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()
-  @Transform(emptyToUndefined)
   @IsUUID()
   driver_id?: string;
 

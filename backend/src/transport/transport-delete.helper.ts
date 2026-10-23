@@ -48,6 +48,7 @@ export function deleteVehicleLocked(
   prisma: PrismaService,
   id: string,
   tenantId: string,
+  organizationId: string,
 ) {
   return deleteParentWithLockedGuard(
     prisma,
@@ -58,7 +59,7 @@ export function deleteVehicleLocked(
     async (tx) => {
       await assertVehicleHasNoHistory(guardClient(tx), id, tenantId);
       return tx.transport_vehicles.deleteMany({
-        where: { id, tenant_id: tenantId },
+        where: { id, tenant_id: tenantId, organization_id: organizationId },
       });
     },
   );
@@ -92,6 +93,7 @@ export function deleteRouteLocked(
   prisma: PrismaService,
   id: string,
   tenantId: string,
+  organizationId: string,
 ) {
   return deleteParentWithLockedGuard(
     prisma,
@@ -103,7 +105,7 @@ export function deleteRouteLocked(
       await assertRouteHasNoAssignments(guardClient(tx), id, tenantId);
       await assertRouteHasNoPublishedVersions(tx, id, tenantId);
       return tx.transport_routes.deleteMany({
-        where: { id, tenant_id: tenantId },
+        where: { id, tenant_id: tenantId, organization_id: organizationId },
       });
     },
   );
@@ -124,6 +126,7 @@ export function deleteRouteStopLocked(
   prisma: PrismaService,
   id: string,
   tenantId: string,
+  organizationId: string,
 ) {
   return deleteParentWithLockedGuard(
     prisma,
@@ -134,7 +137,11 @@ export function deleteRouteStopLocked(
     async (tx) => {
       await assertStopHasNoAssignments(guardClient(tx), id, tenantId);
       return tx.route_stops.deleteMany({
-        where: { id, tenant_id: tenantId },
+        where: {
+          id,
+          tenant_id: tenantId,
+          transport_routes: { organization_id: organizationId },
+        },
       });
     },
   );
@@ -154,6 +161,7 @@ export function deleteDriverLocked(
   prisma: PrismaService,
   driverId: string,
   tenantId: string,
+  organizationId: string,
 ): Promise<Prisma.BatchPayload> {
   return deleteParentWithLockedGuard(
     prisma,
@@ -164,7 +172,11 @@ export function deleteDriverLocked(
     async (tx) => {
       await assertDriverHasNoHistory(tx, driverId, tenantId);
       return tx.transport_drivers.deleteMany({
-        where: { id: driverId, tenant_id: tenantId },
+        where: {
+          id: driverId,
+          tenant_id: tenantId,
+          organization_id: organizationId,
+        },
       });
     },
   );

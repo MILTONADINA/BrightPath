@@ -8,7 +8,7 @@ import {
 import { DRIVER_SUMMARY_SELECT } from './transport-fleet-read.helper';
 import {
   updateVehicleWithEvidence,
-  type VehicleEvidenceInput,
+  type VehicleEvidenceWrite,
 } from './transport.helper';
 import {
   TRANSPORT_DRIVER_LIST_ROLES,
@@ -56,9 +56,7 @@ export async function updateTransportVehicleForActor(
   prisma: PrismaService,
   id: string,
   tenantId: string,
-  data: Prisma.transport_vehiclesUncheckedUpdateInput & {
-    evidence?: VehicleEvidenceInput[];
-  },
+  data: Prisma.transport_vehiclesUncheckedUpdateInput & VehicleEvidenceWrite,
   actorUserId: string,
 ) {
   const vehicle = await findTransportVehicleForActor(
@@ -82,14 +80,14 @@ export async function deleteTransportVehicleForActor(
   tenantId: string,
   actorUserId: string,
 ) {
-  await findTransportVehicleForActor(
+  const vehicle = await findTransportVehicleForActor(
     prisma,
     id,
     tenantId,
     actorUserId,
     TRANSPORT_WRITE_ROLES,
   );
-  return deleteVehicleLocked(prisma, id, tenantId);
+  return deleteVehicleLocked(prisma, id, tenantId, vehicle.organization_id);
 }
 
 export async function findTransportDriverForActor(
@@ -122,7 +120,7 @@ export async function updateTransportDriverForActor(
   data: Prisma.transport_driversUncheckedUpdateInput,
   actorUserId: string,
 ) {
-  await findTransportDriverForActor(
+  const driver = await findTransportDriverForActor(
     prisma,
     id,
     tenantId,
@@ -130,7 +128,7 @@ export async function updateTransportDriverForActor(
     TRANSPORT_WRITE_ROLES,
   );
   return prisma.transport_drivers.update({
-    where: { id, tenant_id: tenantId },
+    where: { id, tenant_id: tenantId, organization_id: driver.organization_id },
     data: {
       ...data,
       ...(data.license_expiry !== undefined && {
@@ -147,12 +145,12 @@ export async function deleteTransportDriverForActor(
   tenantId: string,
   actorUserId: string,
 ) {
-  await findTransportDriverForActor(
+  const driver = await findTransportDriverForActor(
     prisma,
     id,
     tenantId,
     actorUserId,
     TRANSPORT_WRITE_ROLES,
   );
-  return deleteDriverLocked(prisma, id, tenantId);
+  return deleteDriverLocked(prisma, id, tenantId, driver.organization_id);
 }

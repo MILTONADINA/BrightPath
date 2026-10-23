@@ -95618,6 +95618,11 @@
             "description": "Notes",
             "maxLength": 2000
           },
+          "intent_id": {
+            "type": "string",
+            "description": "Client-minted id of this write. Required when evidence is sent: a replay of an intent that was already applied changes nothing, even after newer evidence replaced it.",
+            "format": "uuid"
+          },
           "evidence": {
             "description": "Safety evidence to record with the vehicle. The response reports records_complete / records_incomplete, computed against the school policy; the product never claims a vehicle is safe or fit.",
             "maxItems": 20,
@@ -96218,6 +96223,11 @@
             "type": "string",
             "description": "Notes",
             "maxLength": 2000
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client-minted id of this write. Required when evidence is sent: a replay of an intent that was already applied changes nothing, even after newer evidence replaced it.",
+            "format": "uuid"
           },
           "evidence": {
             "description": "Safety evidence to record with the vehicle. The response reports records_complete / records_incomplete, computed against the school policy; the product never claims a vehicle is safe or fit.",
@@ -97206,7 +97216,7 @@
             }
           },
           "transport_assignments": {
-            "description": "Present only for staff and only once a version is published",
+            "description": "Present only for staff and only once a version is published. At most the first 100 rows, oldest first; GET /transport/assignments pages the whole roster.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/TransportRosterAssignmentDto"

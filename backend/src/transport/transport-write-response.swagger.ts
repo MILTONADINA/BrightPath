@@ -1,5 +1,5 @@
 import { TransportErrorResponseDto } from './dto/transport-error-response.dto';
-import { applyDecorators, Type } from '@nestjs/common';
+import { applyDecorators, HttpCode, Type } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiTags,
@@ -78,6 +78,7 @@ export const TransportDriverAssignmentResponse = (
   description: string,
 ): MethodDecorator =>
   applyDecorators(
+    HttpCode(status),
     ApiResponse({
       status,
       description,
@@ -111,6 +112,7 @@ export const TransportRemoveAssignmentResponse = (): MethodDecorator =>
 /** POST /transport/trip-assignments/:id/end: refused while the learner is on board. */
 export const TransportEndSeatResponse = (): MethodDecorator =>
   applyDecorators(
+    HttpCode(200),
     ApiOkResponse({ type: EndTripAssignmentResponseDto }),
     TransportValidationResponse(),
     TransportNotFoundResponse('Assignment'),

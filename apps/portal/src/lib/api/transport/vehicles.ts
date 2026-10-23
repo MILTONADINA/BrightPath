@@ -72,7 +72,12 @@ export async function fetchTodayTrips(_tenantId?: string): Promise<TransportTrip
 export type TransportTripDraft = Omit<TransportTrip, 'id' | 'tenant_id' | 'created_at' | 'updated_at' | 'vehicle' | 'route'>;
 /** `intent_id` makes the create durably idempotent: a retry of the same submission returns the committed trip. */
 export type CreateTransportTripInput = TransportTripDraft & { intent_id: string };
-export async function createTransportTrip(_tenantId: string, input: CreateTransportTripInput): Promise<TransportTrip> { const { data } = await backendApi.post<TransportTrip>('/transport/trips', input); return data; }
+/** The form's "nothing picked" is ""; the backend takes an absent key, never a blank UUID. */
+function withoutBlankReferences(input: CreateTransportTripInput): CreateTransportTripInput {
+  const { route_id, driver_id, ...rest } = input;
+  return { ...rest, ...(route_id ? { route_id } : {}), ...(driver_id ? { driver_id } : {}) };
+}
+export async function createTransportTrip(_tenantId: string, input: CreateTransportTripInput): Promise<TransportTrip> { const { data } = await backendApi.post<TransportTrip>('/transport/trips', withoutBlankReferences(input)); return data; }
 /** PATCH body: the backend rejects `route_id: null` (400), so the route can be changed but not cleared. */
 export type TransportTripUpdate = Partial<Omit<TransportTrip, 'route_id'>> & { route_id?: string };
 export async function updateTransportTrip(tripId: string, updates: TransportTripUpdate): Promise<TransportTrip> { const { data } = await backendApi.patch<TransportTrip>(`/transport/trips/${tripId}`, updates); return data; }

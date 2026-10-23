@@ -1,4 +1,9 @@
-import { NotFoundException } from '@nestjs/common';
+import { createHash } from 'node:crypto';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { requireAppliedSchema } from '../common/pending-schema.helper';
@@ -197,15 +202,56 @@ export interface VehicleEvidenceInput {
   reference: string;
 }
 
-/** Upsert by (tenant, vehicle, kind), skipping an unchanged row; the vehicle's school is the row's school. */
+/** The evidence a vehicle write carries, and the client intent that makes it replay-safe. */
+export interface VehicleEvidenceWrite {
+  evidence?: VehicleEvidenceInput[];
+  intent_id?: string;
+}
+
+/** One intent per (request intent, kind), as a uuid: each evidence row has its own durable intent. */
+export function evidenceIntentId(requestIntent: string, kind: string): string {
+  const hex = createHash('sha256')
+    .update(`${requestIntent}:${kind}`)
+    .digest('hex');
+  const variant = ((parseInt(hex[16], 16) & 0x3) | 0x8).toString(16);
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-5${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
+const intentReused = () =>
+  new ConflictException('intent_id was already used for another request');
+
+/** The history row a (tenant, evidence intent) already holds, if any. */
+function appliedEvidenceIntent(db: Db, tenantId: string, intent: string) {
+  return db.transport_vehicle_evidence_history.findUnique({
+    where: { tenant_id_intent_id: { tenant_id: tenantId, intent_id: intent } },
+    select: { vehicle_id: true, organization_id: true },
+  });
+}
+
+/**
+ * Write evidence by (tenant, vehicle, kind) under the request's intent. Each
+ * row's intent is recorded in the append-only history by the database, so a
+ * replay of an intent that was already applied changes nothing, even after
+ * newer evidence replaced it; the vehicle's school is the row's school.
+ */
 export function upsertVehicleEvidence(
   db: Db,
   ctx: TransportContext,
   vehicle: { id: string; organization_id: string },
   items: readonly VehicleEvidenceInput[],
+  intentId?: string,
 ): Promise<void> {
+  if (items.length > 0 && !intentId) {
+    throw new BadRequestException('intent_id is required with evidence');
+  }
   return requireAppliedSchema(...TRANSPORT_SCHEMA, async () => {
     for (const item of items) {
+      const intent = evidenceIntentId(intentId ?? '', item.kind);
+      const applied = await appliedEvidenceIntent(db, ctx.tenantId, intent);
+      if (applied) {
+        if (applied.vehicle_id !== vehicle.id) throw intentReused();
+        continue;
+      }
       const expiresAt = item.expires_at ? new Date(item.expires_at) : null;
       const where = {
         tenant_id_vehicle_id_kind: {
@@ -218,15 +264,12 @@ export function upsertVehicleEvidence(
         where,
         select: { reference: true, expires_at: true },
       });
-      // A replayed identical write changes nothing: it must not re-stamp
-      // recorded_by with whoever replays it.
-      if (
+      // An identical value under a new intent is recorded but keeps its
+      // author: it must not re-stamp recorded_by with whoever resends it.
+      const unchanged =
         current?.reference === item.reference &&
         (current.expires_at?.getTime() ?? null) ===
-          (expiresAt?.getTime() ?? null)
-      ) {
-        continue;
-      }
+          (expiresAt?.getTime() ?? null);
       await db.transport_vehicle_evidence.upsert({
         where,
         create: {
@@ -237,11 +280,13 @@ export function upsertVehicleEvidence(
           expires_at: expiresAt,
           reference: item.reference,
           recorded_by: ctx.userId,
+          intent_id: intent,
         },
         update: {
           expires_at: expiresAt,
           reference: item.reference,
-          recorded_by: ctx.userId,
+          ...(unchanged ? {} : { recorded_by: ctx.userId }),
+          intent_id: intent,
           updated_at: new Date(),
         },
       });
@@ -249,17 +294,53 @@ export function upsertVehicleEvidence(
   });
 }
 
+/** A create whose evidence intent was already applied returns that vehicle instead of registering another. */
+async function replayedCreate(
+  tx: Db,
+  ctx: TransportContext,
+  data: Prisma.transport_vehiclesUncheckedCreateInput,
+  items: readonly VehicleEvidenceInput[],
+  intentId?: string,
+) {
+  if (!intentId || items.length === 0) return null;
+  const applied = await appliedEvidenceIntent(
+    tx,
+    ctx.tenantId,
+    evidenceIntentId(intentId, items[0].kind),
+  );
+  if (!applied) return null;
+  const vehicle = await tx.transport_vehicles.findFirst({
+    where: {
+      id: applied.vehicle_id,
+      tenant_id: ctx.tenantId,
+      organization_id: data.organization_id,
+      vehicle_registration: data.vehicle_registration,
+    },
+  });
+  if (!vehicle) throw intentReused();
+  return {
+    ...vehicle,
+    records: await vehicleRecordsFor(tx, ctx.tenantId, vehicle),
+  };
+}
+
 /** Register a vehicle with its evidence in one transaction and report records. */
 export async function createVehicleWithEvidence(
   prisma: PrismaService,
-  data: Prisma.transport_vehiclesUncheckedCreateInput & {
-    evidence?: VehicleEvidenceInput[];
-  },
+  data: Prisma.transport_vehiclesUncheckedCreateInput & VehicleEvidenceWrite,
   actorUserId: string,
 ) {
-  const { evidence = [], ...vehicleData } = data;
+  const { evidence = [], intent_id: intentId, ...vehicleData } = data;
   const ctx = { tenantId: vehicleData.tenant_id, userId: actorUserId };
   return prisma.$transaction(async (tx) => {
+    const replayed = await replayedCreate(
+      tx,
+      ctx,
+      vehicleData,
+      evidence,
+      intentId,
+    );
+    if (replayed) return replayed;
     const vehicle = await tx.transport_vehicles.create({
       data: {
         ...vehicleData,
@@ -267,7 +348,7 @@ export async function createVehicleWithEvidence(
         insurance_expiry: toDateOnly(vehicleData.insurance_expiry),
       },
     });
-    await upsertVehicleEvidence(tx, ctx, vehicle, evidence);
+    await upsertVehicleEvidence(tx, ctx, vehicle, evidence, intentId);
     await auditTransport(
       tx,
       ctx,
@@ -287,11 +368,9 @@ export async function updateVehicleWithEvidence(
   prisma: PrismaService,
   ctx: TransportContext,
   vehicle: { id: string; organization_id: string },
-  data: Prisma.transport_vehiclesUncheckedUpdateInput & {
-    evidence?: VehicleEvidenceInput[];
-  },
+  data: Prisma.transport_vehiclesUncheckedUpdateInput & VehicleEvidenceWrite,
 ) {
-  const { evidence = [], ...vehicleData } = data;
+  const { evidence = [], intent_id: intentId, ...vehicleData } = data;
   return prisma.$transaction(async (tx) => {
     const updated = await tx.transport_vehicles.update({
       where: {
@@ -305,7 +384,7 @@ export async function updateVehicleWithEvidence(
         updated_at: new Date(),
       },
     });
-    await upsertVehicleEvidence(tx, ctx, vehicle, evidence);
+    await upsertVehicleEvidence(tx, ctx, vehicle, evidence, intentId);
     await auditTransport(
       tx,
       ctx,

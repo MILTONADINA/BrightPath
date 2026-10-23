@@ -9,6 +9,7 @@ import {
   decodeCreatedAtCursor,
   toCursorPage,
 } from '../common/keyset-pagination.helper';
+import { TRANSPORT_EMBEDDED_MAX } from './transport-embedded-cap';
 import { TransportCursorQueryDto } from './dto/transport-cursor-query.dto';
 
 export type RouteListQuery = TransportCursorQueryDto & {
@@ -18,7 +19,10 @@ export type RouteListQuery = TransportCursorQueryDto & {
 };
 
 const ROUTE_INCLUDE = {
-  route_stops: { orderBy: { stop_order: 'asc' as const } },
+  route_stops: {
+    orderBy: { stop_order: 'asc' as const },
+    take: TRANSPORT_EMBEDDED_MAX,
+  },
   _count: {
     select: {
       transport_assignments: {

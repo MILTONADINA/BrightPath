@@ -3,16 +3,14 @@ import { TransportFuelController } from './transport-fuel.controller';
 import { TransportFuelService } from './transport-fuel.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { transportRequest } from '../../test/fixtures/transport-request';
 
 describe('TransportFuelController', () => {
   let controller: TransportFuelController;
 
   const svc = { list: jest.fn(), create: jest.fn() };
   const req = (sub = 'user-1') =>
-    ({
-      user: { sub, tenant_id: 'tenant-1' },
-    }) as unknown as AuthenticatedRequest;
+    transportRequest({ user: { sub, tenant_id: 'tenant-1' } });
   const actor = (userId: string) => ({ tenantId: 'tenant-1', userId });
 
   beforeEach(async () => {

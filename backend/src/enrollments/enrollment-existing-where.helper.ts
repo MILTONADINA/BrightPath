@@ -1,5 +1,6 @@
 import type { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { enrollmentStatusWhere } from '../students/enrollment-status';
 import { studentRelationScope } from '../common/student-relation-scope.helper';
 
 /**
@@ -25,7 +26,9 @@ export function existingEnrollmentWhere(
     student_id: studentId,
     class_section_id: classSectionId,
     academic_year_id: academicYearId,
-    status: Array.isArray(status) ? { in: status } : status,
+    status: Array.isArray(status)
+      ? { in: status }
+      : enrollmentStatusWhere(status),
     tenant_id: tenantId,
     ...(scope ? studentRelationScope(tenantId, scope) : {}),
   };

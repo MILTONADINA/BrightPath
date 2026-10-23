@@ -129,7 +129,10 @@ export class StudentsProfileService {
         },
       },
     });
-    await enforceParentChildAccess(this.prisma, student, tenantId, caller);
+    if (
+      !(await enforceParentChildAccess(this.prisma, student, tenantId, caller))
+    )
+      return null;
     return student;
   }
 
@@ -166,7 +169,10 @@ export class StudentsProfileService {
         },
       },
     });
-    await enforceParentChildAccess(this.prisma, student, tenantId, caller);
+    if (
+      !(await enforceParentChildAccess(this.prisma, student, tenantId, caller))
+    )
+      return null;
     return student;
   }
 
@@ -184,7 +190,10 @@ export class StudentsProfileService {
       },
       select: { id: true, organization_id: true },
     });
-    await enforceParentChildAccess(this.prisma, student, tenantId, caller);
+    if (
+      !(await enforceParentChildAccess(this.prisma, student, tenantId, caller))
+    )
+      return null;
     return student ? { id: student.id } : null;
   }
 }

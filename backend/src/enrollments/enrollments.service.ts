@@ -93,7 +93,7 @@ export class EnrollmentsService {
     studentId: string,
     classSectionId: string,
     academicYearId: string,
-    status = 'enrolled',
+    status?: string,
   ) {
     return this.querySvc.checkExistingInScope(
       tenantId,

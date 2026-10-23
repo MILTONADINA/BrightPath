@@ -29,7 +29,10 @@ import {
   EnrollmentStatsQueryDto,
 } from './dto/enrollment-read-queries.dto';
 import { PageWindowQueryDto } from '../common/dto/page-window.dto';
-import { ApiSchoolScopeResponses } from '../common/decorators/api-student-scope-responses.decorator';
+import {
+  ApiForbiddenRole,
+  ApiSchoolScopeResponses,
+} from '../common/decorators/api-student-scope-responses.decorator';
 
 @ApiTags('Enrollments')
 @ApiBearerAuth('supabase-jwt')
@@ -41,12 +44,9 @@ export class EnrollmentsController {
   @Get()
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'List all enrollments with optional filters' })
-  @ApiResponse({
-    status: 200,
-    description: 'Enrollments returned successfully',
-  })
+  @ApiResponse({ status: 200, description: 'Enrollments returned' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
+  @ApiForbiddenRole()
   async findAll(
     @Req() req: RoleScopedRequest,
     @Query() query: ListEnrollmentsQueryDto,
@@ -64,11 +64,9 @@ export class EnrollmentsController {
   @Get('stats')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Get enrollment statistics' })
-  @ApiResponse({
-    status: 200,
-    description: 'Enrollment statistics returned successfully',
-  })
+  @ApiResponse({ status: 200, description: 'Enrollment statistics returned' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiForbiddenRole()
   async getStats(
     @Req() req: RoleScopedRequest,
     @Query() query: EnrollmentStatsQueryDto,

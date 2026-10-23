@@ -21,6 +21,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { ApiForbiddenRole } from '../common/decorators/api-student-scope-responses.decorator';
 import {
   ImportStudentRecordDto,
   AssignStudentClassDto,
@@ -61,6 +62,7 @@ export class StudentsEnrollOpsController {
   @ApiOperation({ summary: 'Assign a student (by profile id) to a class' })
   @ApiParam({ name: 'id', description: 'Profile id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Student assigned to class' })
+  @ApiForbiddenRole()
   @ApiResponse({ status: 404, description: 'Student or class not found' })
   assignClass(
     @Param('id', ParseUUIDPipe) profileId: string,

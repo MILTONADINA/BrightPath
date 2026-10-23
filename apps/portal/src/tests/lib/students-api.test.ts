@@ -299,9 +299,21 @@ describe('Students API', () => {
       mockGet.mockResolvedValue({ data: [{ id: 'cs1' }] } as never);
       const result = await fetchCounselingSessions('s1', 'c1');
       expect(mockGet).toHaveBeenCalledWith('/students/counseling/sessions', {
-        params: { studentId: 's1', counselorId: 'c1' },
+        params: { studentId: 's1', counselorId: 'c1', page: 1, limit: 100 },
       });
       expect(result).toEqual([{ id: 'cs1' }]);
+    });
+
+    it('reads every page, not just the first 100 sessions', async () => {
+      const full = Array.from({ length: 100 }, (_, i) => ({ id: `a${i}` }));
+      mockGet
+        .mockResolvedValueOnce({ data: full } as never)
+        .mockResolvedValueOnce({ data: [{ id: 'last' }] } as never);
+      const result = await fetchCounselingSessions('s1', 'c1');
+      expect(result).toHaveLength(101);
+      expect(mockGet).toHaveBeenNthCalledWith(2, '/students/counseling/sessions', {
+        params: { studentId: 's1', counselorId: 'c1', page: 2, limit: 100 },
+      });
     });
   });
 

@@ -1,5 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
+import { IsIn, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
+import { ENROLLMENT_STATUS_FILTER_VALUES } from '../../students/enrollment-status';
 import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 
 /**
@@ -26,9 +27,13 @@ export class ListEnrollmentsQueryDto extends PaginationQueryDto {
   @IsUUID()
   academicYearId?: string;
 
-  @ApiPropertyOptional({ description: 'Filter by enrollment status' })
+  @ApiPropertyOptional({
+    description: 'Filter by enrollment status',
+    enum: ENROLLMENT_STATUS_FILTER_VALUES,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(50)
+  @IsIn(ENROLLMENT_STATUS_FILTER_VALUES)
   status?: string;
 }

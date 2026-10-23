@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { type PageWindow, pageWindow } from '../common/dto/page-window.dto';
+import { enrollmentStatusWhere } from '../students/enrollment-status';
 import { studentRelationScope } from '../common/student-relation-scope.helper';
 
 /**
@@ -26,7 +27,7 @@ export class StudentEnrollmentsCompatService {
     };
     if (filters?.classSectionId)
       where.class_section_id = filters.classSectionId;
-    if (filters?.status) where.status = filters.status;
+    if (filters?.status) where.status = enrollmentStatusWhere(filters.status);
 
     return this.prisma.student_enrollments.findMany({
       where,

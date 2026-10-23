@@ -1,4 +1,3 @@
-import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import type { Prisma } from '@prisma/client';
 import type {
@@ -43,17 +42,21 @@ export function callerStudentScopeWhere(
 /**
  * For PARENT callers, verify the resolved student is one of their children.
  * Staff short-circuit inside validateParentChildAccess, but a teacher still
- * needs a teaching relationship with the student (INV-TENANCY-013); out of
- * relationship is a 404. Skipped when no caller context is supplied (internal
- * callers) or the student was not found.
+ * needs a teaching relationship with the student (INV-TENANCY-013).
+ *
+ * Returns false when the teacher is out of relationship. The by-profile routes
+ * answer "no student record for this profile" with 200 null (clients rely on
+ * it), so the caller maps false to that SAME null: a teacher cannot tell an
+ * untaught student from a missing or sibling-school one. Skipped (true) when no
+ * caller context is supplied (internal callers) or the student was not found.
  */
 export async function enforceParentChildAccess(
   prisma: PrismaService,
   student: { id: string; organization_id: string } | null | undefined,
   tenantId: string,
   caller?: CallerContext,
-): Promise<void> {
-  if (!caller || !student) return;
+): Promise<boolean> {
+  if (!caller || !student) return true;
   await validateParentChildAccess(
     prisma,
     caller.userId,
@@ -61,8 +64,8 @@ export async function enforceParentChildAccess(
     caller.roles,
     tenantId,
   );
-  if (isLearnerOnly(caller.roles)) return;
-  const related = await studentReadRelationshipHolds(
+  if (isLearnerOnly(caller.roles)) return true;
+  return studentReadRelationshipHolds(
     prisma,
     {
       tenantId,
@@ -71,5 +74,4 @@ export async function enforceParentChildAccess(
     },
     student,
   );
-  if (!related) throw new NotFoundException('Student not found');
 }

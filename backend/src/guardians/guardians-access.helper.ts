@@ -291,6 +291,8 @@ async function teacherHoldsSection(
           tenant_id: tenantId,
           organization_id: organizationId,
           is_active: true,
+          // A stale timetable of a closed year grants nothing (fail closed).
+          academic_years: { is: { tenant_id: tenantId, is_current: true } },
         },
       },
     },
@@ -302,8 +304,10 @@ async function teacherHoldsSection(
 /**
  * The same teaching relationship, asked of a class SECTION (roster reads): the
  * actor is a live staff member of the school and is the section's class
- * teacher or holds a timetable assignment in it. No academic-year condition -
- * a section belongs to one school and one class.
+ * teacher or holds a timetable assignment in it, and the section belongs to the
+ * CURRENT academic year. Like `teacherTeachesStudent` this fails closed: a
+ * section of a past year (or of no year) - whose roster holds withdrawn and
+ * completed enrollments - grants a teacher nothing.
  */
 export async function teacherTeachesSection(
   prisma: PrismaService,
@@ -329,6 +333,7 @@ export async function teacherTeachesSection(
       classes: {
         is: { tenant_id: tenantId, organization_id: organizationId },
       },
+      academic_years: { is: { tenant_id: tenantId, is_current: true } },
     },
     select: { id: true, class_teacher_id: true },
   });

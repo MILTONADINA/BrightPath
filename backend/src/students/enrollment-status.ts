@@ -42,3 +42,16 @@ export const ENROLLMENT_STATUS_FILTER_VALUES = [
   'withdrawn',
   'transferred',
 ] as const;
+
+/**
+ * Prisma `status` predicate for a caller-supplied status. Either spelling of
+ * "currently enrolled" expands to the transitional set so legacy un-backfilled
+ * `'active'` rows are not dropped; any other status keeps its exact match.
+ */
+export function enrollmentStatusWhere(
+  status: string,
+): { in: string[] } | string {
+  return ENROLLED_STATUSES.includes(status)
+    ? { in: [...ENROLLED_STATUSES] }
+    : status;
+}

@@ -11,6 +11,7 @@ import { StudentsService } from './students.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { requireRequestUserId } from '../common/guards/request-user-id';
 
 @ApiTags('Students')
 @ApiBearerAuth('supabase-jwt')
@@ -35,7 +36,7 @@ export class StudentsByProfileController {
       profileId,
       req.user?.tenant_id ?? '',
       {
-        userId: req.user?.sub ?? '',
+        userId: requireRequestUserId(req),
         roles: req.authorizedRoles ?? [],
         organizationScope: req.organizationScope,
         authorizedRoleRows: req.authorizedRoleRows,
@@ -56,7 +57,7 @@ export class StudentsByProfileController {
       profileId,
       req.user?.tenant_id ?? '',
       {
-        userId: req.user?.sub ?? '',
+        userId: requireRequestUserId(req),
         roles: req.authorizedRoles ?? [],
         organizationScope: req.organizationScope,
         authorizedRoleRows: req.authorizedRoleRows,
@@ -79,7 +80,7 @@ export class StudentsByProfileController {
       profileId,
       req.user?.tenant_id ?? '',
       {
-        userId: req.user?.sub ?? '',
+        userId: requireRequestUserId(req),
         roles: req.authorizedRoles ?? [],
         organizationScope: req.organizationScope,
         authorizedRoleRows: req.authorizedRoleRows,

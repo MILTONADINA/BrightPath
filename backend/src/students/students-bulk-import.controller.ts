@@ -29,7 +29,10 @@ export class StudentsBulkImportController {
   @UseGuards(FeatureEntitlementGuard)
   @RequireEntitlement('bulk_operations')
   @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Bulk import students' })
+  @ApiOperation({
+    summary: 'Bulk import students',
+    operationId: 'StudentsProfileController_bulkImportStudents',
+  })
   @ApiResponse({ status: 201, description: 'Students imported' })
   @ApiResponse({ status: 400, description: 'Invalid import payload' })
   @ApiForbiddenRole()

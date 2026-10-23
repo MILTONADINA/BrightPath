@@ -8,6 +8,7 @@ import {
   Matches,
 } from 'class-validator';
 import { Transform } from 'class-transformer';
+import { queryInt } from './query-int.transform';
 
 /**
  * Shared pagination query DTO (Batch 2.0)
@@ -30,7 +31,7 @@ export class PaginationQueryDto {
   @IsInt()
   @Min(1)
   @Max(100)
-  @Transform(({ value }) => parseInt(String(value), 10))
+  @Transform(({ value }) => queryInt(value))
   limit?: number = 25;
 
   @ApiPropertyOptional({
@@ -59,7 +60,7 @@ export class PaginationQueryDto {
   // R65: cap page so a huge value can't emit an unbounded SQL OFFSET
   // (skip = (page-1)*limit) → a full sorted scan on every offset-paginated list.
   @Max(100000)
-  @Transform(({ value }) => parseInt(String(value), 10))
+  @Transform(({ value }) => queryInt(value))
   page?: number;
 
   @ApiPropertyOptional({

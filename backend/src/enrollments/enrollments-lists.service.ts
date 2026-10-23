@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import { enrollmentStatusWhere } from '../students/enrollment-status';
 import type { EnrollmentFilters } from './enrollment-filters';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { studentRelationScope } from '../common/student-relation-scope.helper';
@@ -27,9 +27,7 @@ export class EnrollmentsListsService {
   // roster (breaking report-card generation). Explicit non-enrolled statuses
   // ('withdrawn'|'transferred'|'completed') keep their exact filter.
   private statusWhere(status: string): { in: string[] } | string {
-    return ENROLLED_STATUSES.includes(status)
-      ? { in: ENROLLED_STATUSES }
-      : status;
+    return enrollmentStatusWhere(status);
   }
 
   async findAll(
@@ -52,11 +50,7 @@ export class EnrollmentsListsService {
       where.academic_year_id = filters.academicYearId;
     // A caller asking for "enrolled" means currently-enrolled — expand to the
     // transitional set so legacy un-backfilled 'active' rows aren't dropped.
-    if (filters?.status)
-      where.status =
-        filters.status === 'enrolled'
-          ? { in: [...ENROLLED_STATUSES] }
-          : filters.status;
+    if (filters?.status) where.status = enrollmentStatusWhere(filters.status);
 
     const [data, total] = await Promise.all([
       this.prisma.student_enrollments.findMany({

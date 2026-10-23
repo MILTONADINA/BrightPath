@@ -1,6 +1,7 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsInt, IsOptional, Max, Min } from 'class-validator';
 import { Transform } from 'class-transformer';
+import { queryInt } from './query-int.transform';
 
 export const PAGE_WINDOW_DEFAULT_LIMIT = 100;
 export const PAGE_WINDOW_MAX_LIMIT = 100;
@@ -24,7 +25,7 @@ export class PageWindowQueryDto {
   @IsInt()
   @Min(1)
   @Max(PAGE_WINDOW_MAX_LIMIT)
-  @Transform(({ value }) => parseInt(String(value), 10))
+  @Transform(({ value }) => queryInt(value))
   limit?: number;
 
   @ApiPropertyOptional({
@@ -36,7 +37,7 @@ export class PageWindowQueryDto {
   @IsInt()
   @Min(1)
   @Max(100000)
-  @Transform(({ value }) => parseInt(String(value), 10))
+  @Transform(({ value }) => queryInt(value))
   page?: number;
 }
 

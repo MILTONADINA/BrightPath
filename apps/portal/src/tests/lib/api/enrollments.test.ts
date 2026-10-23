@@ -101,20 +101,44 @@ describe('enrollments API', () => {
   it('fetchEnrollmentsByStudent calls correct endpoint', async () => {
     mockGet.mockResolvedValueOnce({ data: [] } as any);
     await fetchEnrollmentsByStudent('s1');
-    expect(mockGet).toHaveBeenCalledWith('/enrollments/student/s1');
+    expect(mockGet).toHaveBeenCalledWith('/enrollments/student/s1', {
+      params: { page: 1, limit: 100 },
+    });
   });
 
   it('fetchClassEnrollments defaults status to active', async () => {
     mockGet.mockResolvedValueOnce({ data: [] } as any);
     await fetchClassEnrollments('cs1');
-    expect(mockGet).toHaveBeenCalledWith('/enrollments/class/cs1', { params: { status: 'active' } });
+    expect(mockGet).toHaveBeenCalledWith('/enrollments/class/cs1', {
+      params: { status: 'active', page: 1, limit: 100 },
+    });
   });
 
   it('fetchStudentEnrollmentsWithDetails calls detailed endpoint', async () => {
     mockGet.mockResolvedValueOnce({ data: [{ id: 'e1' }] } as any);
     const result = await fetchStudentEnrollmentsWithDetails('s1');
-    expect(mockGet).toHaveBeenCalledWith('/enrollments/student/s1/detailed');
+    expect(mockGet).toHaveBeenCalledWith('/enrollments/student/s1/detailed', {
+      params: { page: 1, limit: 100 },
+    });
     expect(result).toEqual([{ id: 'e1' }]);
+  });
+
+  // The plain-array routes are page-windowed (max 100): a full page means
+  // "request page + 1", so a 130-row result is never cut off at 100.
+  it.each([
+    ['fetchEnrollmentsByStudent', () => fetchEnrollmentsByStudent('s1'), '/enrollments/student/s1'],
+    ['fetchClassEnrollments', () => fetchClassEnrollments('cs1'), '/enrollments/class/cs1'],
+    ['fetchStudentEnrollmentsWithDetails', () => fetchStudentEnrollmentsWithDetails('s1'), '/enrollments/student/s1/detailed'],
+  ])('%s reads every page, not just the first 100 rows', async (_name, call, url) => {
+    const full = Array.from({ length: 100 }, (_, i) => ({ id: `e${i}` }));
+    const tail = Array.from({ length: 30 }, (_, i) => ({ id: `t${i}` }));
+    mockGet.mockResolvedValueOnce({ data: full } as any).mockResolvedValueOnce({ data: tail } as any);
+    const result = await call();
+    expect(result).toHaveLength(130);
+    expect(mockGet).toHaveBeenCalledTimes(2);
+    expect(mockGet).toHaveBeenNthCalledWith(2, url, expect.objectContaining({
+      params: expect.objectContaining({ page: 2, limit: 100 }),
+    }));
   });
 
   // The roster now walks the PAGINATING /enrollments endpoint: the legacy

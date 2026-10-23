@@ -1,3 +1,4 @@
+import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { StudentsByProfileController } from './students-by-profile.controller';
 import { StudentsService } from './students.service';
@@ -75,6 +76,21 @@ describe('StudentsByProfileController', () => {
       });
     }
   });
+
+  it.each([
+    ['getByProfile'],
+    ['getByProfileWithEnrollments'],
+    ['getStudentIdByProfile'],
+  ] as const)(
+    '%s: a request with no identity is a 401, never a query with an empty user id',
+    (method) => {
+      const anonymous = { user: { tenant_id: 'tenant-1' } } as any;
+      expect(() => controller[method]('profile-1', anonymous)).toThrow(
+        UnauthorizedException,
+      );
+      expect(mockStudentsService[method]).not.toHaveBeenCalled();
+    },
+  );
 
   describe('@Roles metadata', () => {
     it('getByProfile allows STUDENT (own-profile read) plus ADMIN/TEACHER/PARENT', () => {

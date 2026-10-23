@@ -1,6 +1,11 @@
 import { NotFoundException } from '@nestjs/common';
 import type { PrismaService } from '../prisma/prisma.service';
+import { matches, type Row } from '../common/testing/in-memory-where';
 import { findScopedClass } from './class-scoped-read.helper';
+import {
+  removeScopedClass,
+  updateScopedClass,
+} from './class-scoped-write.helper';
 import {
   assertClassInOrganizationScope,
   assertClassSectionInOrganizationScope,
@@ -10,19 +15,6 @@ import {
  * INV-TENANCY-013 / BUG-01. The fake evaluates the WHERE the helper sends, so
  * dropping the tenant or school predicate lets the foreign row through.
  */
-type Row = Record<string, unknown>;
-function matches(row: Row, where: Row): boolean {
-  return Object.entries(where).every(([key, cond]) => {
-    const value = row[key];
-    if (cond && typeof cond === 'object') {
-      const c = cond as Row;
-      if ('in' in c) return (c.in as unknown[]).includes(value);
-      if ('is' in c) return value != null && matches(value as Row, c.is as Row);
-      return value != null && matches(value as Row, c);
-    }
-    return value === cond;
-  });
-}
 const table = (rows: Row[]) => ({
   findFirst: jest.fn(
     async ({ where }: { where: Row }) =>
@@ -172,5 +164,56 @@ describe('assertClassSectionInOrganizationScope (class reads)', () => {
         tenantWide,
       ),
     ).rejects.toThrow(NotFoundException);
+  });
+});
+
+describe('class writes carry the school predicate (finding 12: no 403 oracle)', () => {
+  const writePrisma = {
+    ...prisma,
+    classes: {
+      ...prisma.classes,
+      update: jest.fn(),
+    },
+    class_sections: { updateMany: jest.fn() },
+    $transaction: jest.fn(),
+  } as unknown as PrismaService;
+
+  it('update of a sibling-school class is a 404, identical to a missing one', async () => {
+    const sibling = await updateScopedClass(
+      writePrisma,
+      'class-s2',
+      'tenant-a',
+      { name: 'x' },
+      school1,
+    ).catch((e: Error) => e);
+    const missing = await updateScopedClass(
+      writePrisma,
+      'class-none',
+      'tenant-a',
+      { name: 'x' },
+      school1,
+    ).catch((e: Error) => e);
+    expect(sibling).toBeInstanceOf(NotFoundException);
+    expect((sibling as Error).message).toBe((missing as Error).message);
+    expect(writePrisma.classes.update).not.toHaveBeenCalled();
+  });
+
+  it('removal of a sibling-school class is a 404 and deletes nothing', async () => {
+    await expect(
+      removeScopedClass(writePrisma, 'class-s2', 'tenant-a', school1),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(writePrisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('re-pointing an own class at a sibling school is still a 403', async () => {
+    await expect(
+      updateScopedClass(
+        writePrisma,
+        'class-s1',
+        'tenant-a',
+        { organization_id: 'school-2' },
+        school1,
+      ),
+    ).rejects.toThrow(/not scoped to the class school/i);
   });
 });

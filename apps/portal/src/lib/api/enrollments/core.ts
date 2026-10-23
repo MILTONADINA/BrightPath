@@ -3,7 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
-import { fetchAllNumberedRows } from '../pagination';
+import { fetchAllNumberedRows, fetchAllWindowedRows } from '../pagination';
 import {
   summarizeBulkOutcomes,
   type BulkOperationResult,
@@ -88,15 +88,21 @@ export async function fetchAllTenantEnrollments(
 }
 
 export async function fetchEnrollmentsByStudent(studentId: string): Promise<Enrollment[]> {
-  const { data } = await backendApi.get<Enrollment[]>(`/enrollments/student/${studentId}`); return data;
+  return fetchAllWindowedRows<Enrollment>((page, limit) =>
+    backendApi.get<Enrollment[]>(`/enrollments/student/${studentId}`, { params: { page, limit } }),
+  );
 }
 
 export async function fetchClassEnrollments(classSectionId: string, status: Enrollment['status'] = 'active'): Promise<Enrollment[]> {
-  const { data } = await backendApi.get<Enrollment[]>(`/enrollments/class/${classSectionId}`, { params: { status } }); return data;
+  return fetchAllWindowedRows<Enrollment>((page, limit) =>
+    backendApi.get<Enrollment[]>(`/enrollments/class/${classSectionId}`, { params: { status, page, limit } }),
+  );
 }
 
 export async function fetchStudentEnrollmentsWithDetails(studentId: string, _tenantId?: string): Promise<Enrollment[]> {
-  const { data } = await backendApi.get<Enrollment[]>(`/enrollments/student/${studentId}/detailed`); return data;
+  return fetchAllWindowedRows<Enrollment>((page, limit) =>
+    backendApi.get<Enrollment[]>(`/enrollments/student/${studentId}/detailed`, { params: { page, limit } }),
+  );
 }
 
 /**

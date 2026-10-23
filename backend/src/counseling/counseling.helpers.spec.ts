@@ -8,6 +8,7 @@ import {
   toWelfareResponse,
   assertSessionExists,
   assertStudentInTenant,
+  assertStudentInSchoolScope,
   assertStaffInTenant,
   composeSession,
   SessionRow,
@@ -199,6 +200,38 @@ describe('counseling.helpers', () => {
       await expect(
         assertStudentInTenant(prisma, 't-1', 'foreign'),
       ).rejects.toBeInstanceOf(NotFoundException);
+    });
+  });
+
+  describe('assertStudentInSchoolScope (INV-TENANCY-013, scope required)', () => {
+    const scope = { tenantWide: false, organizationIds: ['school-1'] };
+
+    it('sends tenant, soft-delete AND school predicates in one query', async () => {
+      const findFirst = jest.fn().mockResolvedValue({ id: 'stu-1' });
+      const prisma = { students: { findFirst } } as unknown as PrismaService;
+      await expect(
+        assertStudentInSchoolScope(prisma, 't-1', 'stu-1', scope),
+      ).resolves.toBeUndefined();
+      expect(findFirst.mock.calls[0][0].where).toEqual({
+        id: 'stu-1',
+        tenant_id: 't-1',
+        deleted_at: null,
+        organization_id: { in: ['school-1'] },
+      });
+    });
+
+    it('a scope with no school matches nothing (fail closed)', async () => {
+      const findFirst = jest.fn().mockResolvedValue(null);
+      const prisma = { students: { findFirst } } as unknown as PrismaService;
+      await expect(
+        assertStudentInSchoolScope(prisma, 't-1', 'stu-1', {
+          tenantWide: false,
+          organizationIds: [],
+        }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(findFirst.mock.calls[0][0].where.organization_id).toEqual({
+        in: [],
+      });
     });
   });
 

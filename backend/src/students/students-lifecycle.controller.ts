@@ -21,7 +21,12 @@ import {
 } from '../common/guards/school-scoped-resource.guards';
 import { ApiStudentScopeResponses } from '../common/decorators/api-student-scope-responses.decorator';
 
-/** Student record update / status / delete (split from StudentsController). */
+/**
+ * Student record update / status / delete (split from StudentsController).
+ * operationIds keep the `StudentsController_` names the published contract and
+ * the response-schema ratchet baseline already use; the split must not rename
+ * generated client methods.
+ */
 @ApiTags('Students')
 @ApiBearerAuth('supabase-jwt')
 @Controller('students')
@@ -31,7 +36,10 @@ export class StudentsLifecycleController {
 
   @Patch(':id')
   @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Update a student record' })
+  @ApiOperation({
+    summary: 'Update a student record',
+    operationId: 'StudentsController_update',
+  })
   @ApiStudentScopeResponses('Student updated')
   update(
     @Param('id', ParseUUIDPipe) id: string,
@@ -49,7 +57,10 @@ export class StudentsLifecycleController {
   @Patch(':id/status')
   @Roles(UserRole.ADMIN)
   @UseGuards(StudentSchoolScopeGuard)
-  @ApiOperation({ summary: 'Update a student status' })
+  @ApiOperation({
+    summary: 'Update a student status',
+    operationId: 'StudentsController_updateStatus',
+  })
   @ApiStudentScopeResponses('Student status updated')
   updateStatus(
     @Param('id', ParseUUIDPipe) id: string,
@@ -62,7 +73,10 @@ export class StudentsLifecycleController {
   @Delete(':id')
   @Roles(UserRole.ADMIN)
   @UseGuards(StudentSchoolScopeGuard)
-  @ApiOperation({ summary: 'Delete a student record' })
+  @ApiOperation({
+    summary: 'Delete a student record',
+    operationId: 'StudentsController_remove',
+  })
   @ApiStudentScopeResponses('Student deleted')
   remove(
     @Param('id', ParseUUIDPipe) id: string,

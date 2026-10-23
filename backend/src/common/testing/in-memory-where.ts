@@ -5,13 +5,17 @@
  *
  * Supports the operators the school-scope predicates use: equality (incl.
  * null), `in`, `gte`, `is` (to-one relation), nested relation objects, `some`
- * (to-many relation), `AND` and `OR`. An unknown operator throws rather than
- * silently matching, so the fake cannot hide a predicate it does not model.
+ * (to-many relation), `AND` and `OR`. A Prisma operator it does not model
+ * (`contains`, `lt`, `notIn`, `none`, `every`, a top-level `NOT`, ...) throws
+ * rather than silently matching, so the fake cannot hide a predicate it does
+ * not model.
  *
  * Fidelity with Prisma/SQL, pinned by in-memory-where.spec.ts:
  * - a key whose value is `undefined` is NOT a filter (Prisma drops it);
  * - a column missing from a fixture row reads as NULL, so `{ deleted_at: null }`
  *   matches a row that never set it;
+ * - an operator whose value is `undefined` (`{ in: undefined }`) is not a
+ *   filter either, exactly like an undefined column value;
  * - `not: v` is `<> v`, which SQL never satisfies for a NULL column;
  *   `not: null` is `IS NOT NULL`.
  */
@@ -19,16 +23,44 @@ export type Row = Record<string, unknown>;
 
 const OPERATORS = new Set(['in', 'gte', 'is', 'some', 'not']);
 
+/** Real Prisma filters this fake does not evaluate; naming one must fail loudly. */
+const UNMODELLED = new Set([
+  'NOT',
+  'contains',
+  'startsWith',
+  'endsWith',
+  'lt',
+  'lte',
+  'gt',
+  'notIn',
+  'none',
+  'every',
+  'equals',
+  'isNot',
+  'mode',
+]);
+
 export function matches(row: Row, where: Row): boolean {
   return Object.entries(where).every(([key, cond]) => {
     if (cond === undefined) return true;
     if (key === 'AND') return (cond as Row[]).every((c) => matches(row, c));
     if (key === 'OR') return (cond as Row[]).some((c) => matches(row, c));
+    if (UNMODELLED.has(key)) throw new Error(`Unsupported operator ${key}`);
     const value = row[key] ?? null;
     if (cond === null || typeof cond !== 'object' || cond instanceof Date) {
       return value === cond;
     }
-    const c = cond as Row;
+    const c = Object.fromEntries(
+      Object.entries(cond as Row).filter(([, v]) => v !== undefined),
+    );
+    // `{ in: undefined }` and friends: every operator dropped, so no filter.
+    if (Object.keys(c).length === 0 && Object.keys(cond as Row).length > 0) {
+      return true;
+    }
+    const unmodelled = Object.keys(c).find((name) => UNMODELLED.has(name));
+    if (unmodelled) {
+      throw new Error(`Unsupported operator ${unmodelled} on ${key}`);
+    }
     const operators = Object.keys(c).filter((name) => OPERATORS.has(name));
     if (operators.length === 0) {
       return value != null && matches(value as Row, c);

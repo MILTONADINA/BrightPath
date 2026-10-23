@@ -6,7 +6,7 @@ import {
 } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import {
-  assertStudentInTenant,
+  assertStudentInSchoolScope,
   toDateOnly,
 } from '../counseling/counseling.helpers';
 
@@ -50,7 +50,7 @@ export async function buildCounselingSessionData(
   scope: ActorOrganizationScope,
 ): Promise<Prisma.counseling_sessionsUncheckedCreateInput> {
   // INV-TENANCY-013: the body's student_id must be in the caller's school.
-  await assertStudentInTenant(prisma, tenantId, data.student_id, scope);
+  await assertStudentInSchoolScope(prisma, tenantId, data.student_id, scope);
   // The counselor must be on staff of one of the caller's schools too: a
   // tenant-only check would attach a sibling school's staff to the session.
   if (data.counselor_id)

@@ -82,6 +82,24 @@ describe('StudentEnrollmentsCompatController + Service', () => {
     });
   });
 
+  // Finding 13: a legacy `active` row is a currently-enrolled row.
+  it.each(['enrolled', 'active'])(
+    'status=%s matches both enrolled spellings (legacy `active` rows)',
+    async (status) => {
+      mockPrisma.student_enrollments.findMany.mockResolvedValue([]);
+      await controller.list(req, { status });
+      const arg = mockPrisma.student_enrollments.findMany.mock.calls[0][0];
+      expect(arg.where.status).toEqual({ in: ['active', 'enrolled'] });
+    },
+  );
+
+  it('status=withdrawn stays an exact match', async () => {
+    mockPrisma.student_enrollments.findMany.mockResolvedValue([]);
+    await controller.list(req, { status: 'withdrawn' });
+    const arg = mockPrisma.student_enrollments.findMany.mock.calls[0][0];
+    expect(arg.where.status).toBe('withdrawn');
+  });
+
   // Finding 4: no silent truncation - the window is part of the contract.
   it('reads the first page with a take of at most 100 (never 1000)', async () => {
     mockPrisma.student_enrollments.findMany.mockResolvedValue([]);

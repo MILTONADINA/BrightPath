@@ -463,7 +463,7 @@ describe('StudentsProfileService — school scope on by-profile reads', () => {
     ['getByProfileWithEnrollments'],
     ['getStudentIdByProfile'],
   ] as const)(
-    '%s: a school-1 teacher who does not teach the student gets 404',
+    '%s: a school-1 teacher who does not teach the student gets the same null as a missing student',
     async (m) => {
       const module = await Test.createTestingModule({
         providers: [
@@ -490,9 +490,9 @@ describe('StudentsProfileService — school scope on by-profile reads', () => {
         ],
       }).compile();
       const untaught = module.get(StudentsProfileService);
-      await expect(untaught[m]('p-1', tenant, school1Teacher)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        untaught[m]('p-1', tenant, school1Teacher),
+      ).resolves.toBeNull();
     },
   );
 

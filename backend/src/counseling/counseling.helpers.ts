@@ -87,14 +87,32 @@ export async function assertStudentInTenant(
   prisma: PrismaService,
   tenantId: string,
   studentId: string,
-  scope?: ActorOrganizationScope,
+): Promise<void> {
+  const found = await prisma.students.findFirst({
+    where: { id: studentId, tenant_id: tenantId, deleted_at: null },
+    select: { id: true },
+  });
+  if (!found) throw new NotFoundException(`Student ${studentId} not found`);
+}
+
+/**
+ * INV-TENANCY-013: `assertStudentInTenant` plus the caller's school predicate.
+ * `scope` is required and has no tenant-only fallback - a separate function,
+ * not an optional argument, so a school-scoped caller cannot drop the school
+ * predicate by omitting it.
+ */
+export async function assertStudentInSchoolScope(
+  prisma: PrismaService,
+  tenantId: string,
+  studentId: string,
+  scope: ActorOrganizationScope,
 ): Promise<void> {
   const found = await prisma.students.findFirst({
     where: {
       id: studentId,
       tenant_id: tenantId,
       deleted_at: null,
-      ...(scope ? requiredOrganizationRecordScopeWhere(scope) : {}),
+      ...requiredOrganizationRecordScopeWhere(scope),
     },
     select: { id: true },
   });

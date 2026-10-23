@@ -28,6 +28,13 @@ const enrollment = (id: string, tenant: string, organization_id: string) => ({
   students: { tenant_id: tenant, organization_id },
 });
 const rows: Row[] = [
+  // Legacy un-backfilled row: the same state as 'enrolled', spelled 'active'.
+  {
+    ...enrollment('legacy', A, S1),
+    status: 'active',
+    student_id: 'stu-legacy',
+  },
+  { ...enrollment('gone', A, S1), status: 'withdrawn', student_id: 'stu-gone' },
   enrollment('own', A, S1),
   enrollment('sibling', A, S2),
   enrollment('foreign', 'tenant-b', 'school-b'),
@@ -105,5 +112,43 @@ describe('GET /enrollments/check is school-scoped (INV-TENANCY-013)', () => {
       query.checkExisting(A, 'stu-sibling', 'sec-1', 'year-1'),
     ).resolves.toMatchObject({ id: 'sibling' });
     expect(findFirst.mock.calls[0][0].where).not.toHaveProperty('students');
+  });
+
+  describe('legacy `active` rows (finding 13)', () => {
+    it('the default status finds a legacy `active` enrollment', async () => {
+      await expect(check('stu-legacy')).resolves.toMatchObject({
+        id: 'legacy',
+      });
+    });
+
+    it.each(['enrolled', 'active'])(
+      'an explicit status=%s finds the legacy row too',
+      async (status) => {
+        await expect(
+          service.checkExisting(
+            A,
+            school1,
+            'stu-legacy',
+            'sec-1',
+            'year-1',
+            status,
+          ),
+        ).resolves.toMatchObject({ id: 'legacy' });
+      },
+    );
+
+    it('a withdrawn enrollment is not "currently enrolled"', async () => {
+      await expect(check('stu-gone')).resolves.toBeNull();
+      await expect(
+        service.checkExisting(
+          A,
+          school1,
+          'stu-gone',
+          'sec-1',
+          'year-1',
+          'withdrawn',
+        ),
+      ).resolves.toMatchObject({ id: 'gone' });
+    });
   });
 });

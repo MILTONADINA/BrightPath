@@ -1,21 +1,15 @@
 import type { PrismaService } from '../prisma/prisma.service';
-import { loadSchoolBasic } from './organization-school-basic.helper';
+import { matches, type Row } from '../common/testing/in-memory-where';
+import { ROLE_HIERARCHY } from '../auth/app-roles';
+import {
+  loadSchoolBasic,
+  schoolBasicRoleRows,
+} from './organization-school-basic.helper';
 
 /**
  * INV-TENANCY-013 / BUG-03. The fake evaluates the WHERE sent to Prisma, so a
  * missing school predicate returns the sibling school (the reproduced leak).
  */
-type Row = Record<string, unknown>;
-function matches(row: Row, where: Row): boolean {
-  return Object.entries(where).every(([key, cond]) => {
-    if (key === 'AND') return (cond as Row[]).every((c) => matches(row, c));
-    const value = row[key];
-    if (cond && typeof cond === 'object') {
-      return (cond as { in: unknown[] }).in.includes(value);
-    }
-    return value === cond;
-  });
-}
 const orgs: Row[] = [
   { id: 'school-1', tenant_id: 'tenant-a', name: 'One', settings: null },
   { id: 'school-2', tenant_id: 'tenant-a', name: 'Two', settings: null },
@@ -70,5 +64,35 @@ describe('loadSchoolBasic (GET /organization/schools/:id/basic)', () => {
         organizationIds: [],
       }),
     ).resolves.toBeNull();
+  });
+});
+
+describe('schoolBasicRoleRows level boundaries (tenant-wide levels 10-49)', () => {
+  const nullOrg = (role: string) => [{ role, organization_id: null }];
+
+  it.each([
+    ['owner', 10],
+    ['academic_advisor', 48],
+  ])('keeps a school-less %s row (level %i, inside 10-49)', (role, level) => {
+    expect(ROLE_HIERARCHY[role]).toBe(level);
+    expect(schoolBasicRoleRows(nullOrg(role))).toHaveLength(1);
+  });
+
+  it.each([
+    ['platform_admin', 5],
+    ['librarian', 50],
+  ])('drops a school-less %s row (level %i, outside 10-49)', (role, level) => {
+    expect(ROLE_HIERARCHY[role]).toBe(level);
+    expect(schoolBasicRoleRows(nullOrg(role))).toHaveLength(0);
+  });
+
+  it('always keeps a school-bound row, whatever its role', () => {
+    expect(
+      schoolBasicRoleRows([{ role: 'parent', organization_id: 'school-1' }]),
+    ).toHaveLength(1);
+  });
+
+  it('drops a school-less row whose role does not normalize', () => {
+    expect(schoolBasicRoleRows(nullOrg('not-a-role'))).toHaveLength(0);
   });
 });

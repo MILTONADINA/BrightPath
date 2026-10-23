@@ -1,4 +1,8 @@
-import { ExecutionContext, NotFoundException } from '@nestjs/common';
+import {
+  ExecutionContext,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import type { PrismaService } from '../../prisma/prisma.service';
 import { matches, type Row } from '../testing/in-memory-where';
 import {
@@ -32,6 +36,9 @@ const Q_FOREIGN = Q(3);
 const Q_TAUGHT = Q(4);
 const Q_UNTAUGHT = Q(5);
 const Q_DELETED = Q(6);
+
+const CURRENT_YEAR = { tenant_id: A, is_current: true };
+const PAST_YEAR = { tenant_id: A, is_current: false };
 
 const prisma = {
   students: table(
@@ -72,7 +79,24 @@ const prisma = {
       tenant_id: A,
       class_section_id: 'sec-timetabled',
       teacher_id: 'staff-1',
-      timetables: { tenant_id: A, organization_id: S1, is_active: true },
+      timetables: {
+        tenant_id: A,
+        organization_id: S1,
+        is_active: true,
+        academic_years: CURRENT_YEAR,
+      },
+    },
+    // A timetable of a closed year: it must grant a teacher nothing.
+    {
+      tenant_id: A,
+      class_section_id: 'sec-stale-timetable',
+      teacher_id: 'staff-1',
+      timetables: {
+        tenant_id: A,
+        organization_id: S1,
+        is_active: true,
+        academic_years: PAST_YEAR,
+      },
     },
   ]),
   class_sections: table([
@@ -97,18 +121,44 @@ const prisma = {
       tenant_id: A,
       class_teacher_id: 'staff-1',
       classes: { tenant_id: A, organization_id: S1 },
+      academic_years: CURRENT_YEAR,
+    },
+    // Permanent class_teacher_id on a section of a closed year.
+    {
+      id: 'sec-past-year',
+      tenant_id: A,
+      class_teacher_id: 'staff-1',
+      classes: { tenant_id: A, organization_id: S1 },
+      academic_years: PAST_YEAR,
+    },
+    // Section that belongs to no academic year at all.
+    {
+      id: 'sec-no-year',
+      tenant_id: A,
+      class_teacher_id: 'staff-1',
+      classes: { tenant_id: A, organization_id: S1 },
+      academic_years: null,
+    },
+    {
+      id: 'sec-stale-timetable',
+      tenant_id: A,
+      class_teacher_id: 'staff-other',
+      classes: { tenant_id: A, organization_id: S1 },
+      academic_years: CURRENT_YEAR,
     },
     {
       id: 'sec-timetabled',
       tenant_id: A,
       class_teacher_id: 'staff-other',
       classes: { tenant_id: A, organization_id: S1 },
+      academic_years: CURRENT_YEAR,
     },
     {
       id: 'sec-other',
       tenant_id: A,
       class_teacher_id: 'staff-other',
       classes: { tenant_id: A, organization_id: S1 },
+      academic_years: CURRENT_YEAR,
     },
   ]),
   student_enrollments: table([
@@ -421,6 +471,28 @@ describe('school scoped resource guards (INV-TENANCY-013)', () => {
       ).rejects.toThrow(NotFoundException);
     });
 
+    it.each([
+      [
+        'a class teacher of a section of a closed academic year',
+        'sec-past-year',
+      ],
+      ['a class teacher of a section with no academic year', 'sec-no-year'],
+      [
+        'a teacher whose only timetable is of a closed year',
+        'sec-stale-timetable',
+      ],
+    ])('404s %s (is_current fail-closed, finding 10)', async (_label, id) => {
+      await expect(sectionGuard.canActivate(section(id))).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+
+    it('a school-wide admin still reads a section of a closed year', async () => {
+      await expect(
+        sectionGuard.canActivate(section('sec-past-year', ['admin'])),
+      ).resolves.toBe(true);
+    });
+
     it('404s a teacher with no staff record in the school', async () => {
       await expect(
         sectionGuard.canActivate(section('sec-own', ['teacher'], 'nobody')),
@@ -481,5 +553,37 @@ describe('school scoped resource guards (INV-TENANCY-013)', () => {
         NotFoundException,
       );
     });
+  });
+});
+
+describe('guards refuse a request with no identity (finding 12)', () => {
+  const noSub = (params: Record<string, string>) => {
+    const req = request(A, school1, params, ['teacher']);
+    req.user = { tenant_id: A };
+    return ctx(req);
+  };
+
+  it('StudentSchoolScopeGuard answers 401, not a query for user ""', async () => {
+    await expect(
+      new StudentSchoolScopeGuard(prisma).canActivate(
+        noSub({ id: 'stu-taught' }),
+      ),
+    ).rejects.toThrow(UnauthorizedException);
+  });
+
+  it('ClassSectionSchoolScopeGuard answers 401', async () => {
+    await expect(
+      new ClassSectionSchoolScopeGuard(prisma).canActivate(
+        noSub({ classSectionId: 'sec-own' }),
+      ),
+    ).rejects.toThrow(UnauthorizedException);
+  });
+
+  it('EnrollmentSchoolScopeGuard answers 401', async () => {
+    await expect(
+      new EnrollmentSchoolScopeGuard(prisma).canActivate(
+        noSub({ id: 'enr-s1' }),
+      ),
+    ).rejects.toThrow(UnauthorizedException);
   });
 });

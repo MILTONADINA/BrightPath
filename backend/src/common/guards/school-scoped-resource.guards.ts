@@ -9,6 +9,7 @@ import type { Prisma } from '@prisma/client';
 import type { RoleScopedRequest } from '../../auth/roles.guard';
 import { isLearnerOnly } from '../../grades/grades-learner-visibility.helper';
 import { PrismaService } from '../../prisma/prisma.service';
+import { requireRequestUserId } from './request-user-id';
 import {
   type ActorOrganizationScope,
   requiredOrganizationRecordScopeWhere,
@@ -60,6 +61,10 @@ export function studentReadScopeWhere(req: {
   return requiredOrganizationRecordScopeWhere(requestSchoolScope(req));
 }
 
+// @Injectable on the base is load-bearing: the subclasses declare no
+// constructor, so Nest reads PrismaService from THIS class's emitted
+// `design:paramtypes`. Without it every guarded route gets `prisma === undefined`.
+@Injectable()
 abstract class SchoolScopedResourceGuard implements CanActivate {
   protected readonly logger = new Logger(this.constructor.name);
 
@@ -139,7 +144,7 @@ export class StudentSchoolScopeGuard extends SchoolScopedResourceGuard {
       this.prisma,
       {
         tenantId,
-        userId: req.user?.sub ?? '',
+        userId: requireRequestUserId(req),
         authorizedRoleRows: req.authorizedRoleRows,
       },
       row,
@@ -179,7 +184,7 @@ export class ClassSectionSchoolScopeGuard extends SchoolScopedResourceGuard {
       this.prisma,
       {
         tenantId,
-        userId: req.user?.sub ?? '',
+        userId: requireRequestUserId(req),
         authorizedRoleRows: req.authorizedRoleRows,
       },
       { id: row.id, organization_id: row.classes.organization_id },
@@ -219,7 +224,7 @@ export class EnrollmentSchoolScopeGuard extends SchoolScopedResourceGuard {
       this.prisma,
       {
         tenantId,
-        userId: req.user?.sub ?? '',
+        userId: requireRequestUserId(req),
         authorizedRoleRows: req.authorizedRoleRows,
       },
       row.students,

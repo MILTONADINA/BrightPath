@@ -74,6 +74,7 @@ export class StudentsController {
   @Get('stats')
   @Roles(...STUDENT_STATS_ROLES)
   @ApiOperation({ summary: 'Get student statistics' })
+  @ApiResponse({ status: 200, description: 'Student statistics returned' })
   @ApiForbiddenRole()
   getStats(@Request() req: RoleScopedRequest) {
     return this.studentsService.getStats(req.user.sub, req);
@@ -82,6 +83,7 @@ export class StudentsController {
   @Get('count')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Count students (optionally by enrollment status)' })
+  @ApiResponse({ status: 200, description: 'Student count returned' })
   @ApiForbiddenRole()
   countStudents(
     @Request() req: RoleScopedRequest,

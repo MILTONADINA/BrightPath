@@ -101,6 +101,7 @@ describe('guardian capability-paired organization boundary', () => {
             tenant_id: TENANT,
             organization_id: SCHOOL_B,
             is_active: true,
+            academic_years: { is: { tenant_id: TENANT, is_current: true } },
           },
         },
       }),

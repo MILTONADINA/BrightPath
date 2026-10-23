@@ -87,8 +87,22 @@ describe('assignments OpenAPI error contract', () => {
   });
 
   it.each([
+    'AssignmentFileUploadsController.uploadAssignmentFile',
+    'AssignmentFileUploadsController.uploadSubmissionFile',
+  ])('%s declares the 413 multer enforces', (label) => {
+    const route = routes.find((r) => r.label === label);
+    expect(route).toBeDefined();
+    expect(declared((route as (typeof routes)[number]).handler)).toContain(
+      '413',
+    );
+  });
+
+  it.each([
     'AssignmentSubmissionsController.submit',
     'AssignmentSubmissionsController.saveDraft',
+    'AssignmentSubmissionsController.grade',
+    'AssignmentSubmissionsController.returnSubmission',
+    'AssignmentsAdminController.remove',
   ])('%s declares the 409 its helper throws', (label) => {
     const route = routes.find((r) => r.label === label);
     expect(route).toBeDefined();

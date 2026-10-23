@@ -127,6 +127,10 @@ export class AssignmentsAdminController {
   @ApiResponse({ status: 200, description: 'Assignment deleted successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
+  @ApiResponse({
+    status: 409,
+    description: 'Conflict - student submissions reference the assignment',
+  })
   @ApiResponse({ status: 404, description: 'Assignment not found' })
   remove(
     @Param('id', ParseUUIDPipe) id: string,

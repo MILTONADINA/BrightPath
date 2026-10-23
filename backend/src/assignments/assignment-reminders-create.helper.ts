@@ -7,7 +7,7 @@ import { CreateAssignmentReminderDto } from './dto/create-assignment-reminder.dt
 export const MAX_REMINDERS_PER_ASSIGNMENT = 100;
 
 /**
- * INV-TRUTH-004 + INV-CONC-001/030: listReminders returns one capped page, so
+ * INV-TRUTH-030 (bound at write time) + INV-TRUTH-004 + INV-CONC-001/030: listReminders returns one capped page, so
  * the per-assignment rule count is bounded at write time. The bound is
  * arbitrated by the database: the parent assignment row is locked
  * (tenant-predicated) in the same transaction that counts and inserts, so two

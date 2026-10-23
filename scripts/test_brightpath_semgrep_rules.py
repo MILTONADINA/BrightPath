@@ -161,6 +161,20 @@ export function decodeFinanceValue(value: string) {
 }
 """
 
+ASSIGNMENT_PRINCIPAL_FIXTURE = """\
+export function coerced(req: any) {
+  const userId = req.user?.sub ?? '';
+  const tenantId = req.user?.tenant_id ?? "";
+  return { userId, tenantId };
+}
+export function failClosed(req: any) {
+  const userId = req.user?.sub;
+  if (!userId) throw new Error('401');
+  const roles = req.userRoles ?? [];
+  return { userId, roles };
+}
+"""
+
 
 def run_fixture(config: str) -> list[dict]:
     with tempfile.TemporaryDirectory(prefix="brightpath-semgrep-rules-") as directory:
@@ -185,6 +199,7 @@ def run_fixture(config: str) -> list[dict]:
             "apps/portal/src/types/database.types.ts": GENERATED_DATABASE_FIXTURE,
             "supabase/functions/probe/invoice-amounts.ts": MONEY_CONTEXT_FIXTURE,
             "supabase/functions/tax-report/index.ts": FINANCE_CONTEXT_FIXTURE,
+            "backend/src/assignments/probe-principal.controller.ts": ASSIGNMENT_PRINCIPAL_FIXTURE,
         }
         for relative, source in fixtures.items():
             path = root / relative
@@ -290,6 +305,10 @@ def behavior_failures(config: str) -> list[str]:
         "brightpath-no-success-false-200-in-controllers": {
             ("backend/src/probe.service.ts", 3),
         },
+        "brightpath-no-empty-principal-coercion": {
+            ("backend/src/assignments/probe-principal.controller.ts", 2),
+            ("backend/src/assignments/probe-principal.controller.ts", 3),
+        },
     }
     for rule, required in expected.items():
         missing = required - found.get(rule, set())
@@ -329,6 +348,10 @@ def behavior_failures(config: str) -> list[str]:
         "brightpath-no-money-arithmetic-after-display-conversion": {
             ("apps/portal/src/components/forms/MoneyAlias.tsx", 16),
         },
+        "brightpath-no-empty-principal-coercion": {
+            ("backend/src/assignments/probe-principal.controller.ts", 7),
+            ("backend/src/assignments/probe-principal.controller.ts", 9),
+        },
     }
     for rule, rejected in forbidden.items():
         bad = rejected & found.get(rule, set())
@@ -367,6 +390,16 @@ def main() -> int:
             '        - "**/pages/hod/DepartmentDelegations.tsx"',
             '        - "**/pages/hod/DepartmentDelegations.tsx"\n'
             '        - "**/pages/primary/HomeworkTracker.tsx"',
+            1,
+        ),
+        "empty principal coercion detector removed": config.replace(
+            "  - id: brightpath-no-empty-principal-coercion",
+            "  - id: brightpath-disabled-empty-principal-coercion",
+            1,
+        ),
+        "empty principal coercion surface removed": config.replace(
+            'include: ["backend/src/assignments"]',
+            'include: ["backend/src/disabled-assignments"]',
             1,
         ),
         "service IDOR detector removed": config.replace(

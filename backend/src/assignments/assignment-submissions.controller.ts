@@ -91,7 +91,7 @@ export class AssignmentSubmissionsController {
 
   @Post('submissions/:id/grade')
   @Roles(...ASSIGNMENT_GRADER_ROLES)
-  @ApiAssignmentErrors(400, 401, 403)
+  @ApiAssignmentErrors(400, 401, 403, 409)
   @ApiOperation({ summary: 'Grade an assignment submission' })
   @ApiResponse({ status: 201, description: 'Submission graded' })
   @ApiResponse({ status: 404, description: 'Submission not found' })
@@ -112,7 +112,7 @@ export class AssignmentSubmissionsController {
 
   @Patch('submissions/:id/return')
   @Roles(...ASSIGNMENT_GRADER_ROLES)
-  @ApiAssignmentErrors(400, 401, 403)
+  @ApiAssignmentErrors(400, 401, 403, 409)
   @ApiOperation({ summary: 'Return a graded submission to the student' })
   @ApiResponse({ status: 200, description: 'Submission returned' })
   @ApiResponse({ status: 404, description: 'Submission not found' })

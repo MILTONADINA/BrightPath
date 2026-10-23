@@ -140,6 +140,17 @@ describe('AssignmentSubmissionsController', () => {
     expect(result.status).toBe('returned');
   });
 
+  it('returnSubmission rejects with 401 when the principal is absent', () => {
+    expect(() =>
+      controller.returnSubmission(
+        'sub-1',
+        { feedback: 'Redo' },
+        {} as AuthenticatedRequest,
+      ),
+    ).toThrow(UnauthorizedException);
+    expect(service.returnToStudent).not.toHaveBeenCalled();
+  });
+
   it('grade rejects with 401 when the principal is absent', () => {
     expect(() =>
       controller.grade('sub-1', { score: 1 }, {} as AuthenticatedRequest),

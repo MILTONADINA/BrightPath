@@ -91,11 +91,17 @@ export async function updateScopedAssignment(
     subject_id: dto.subject_id,
     term_id: dto.term_id,
   });
-  if (dto.class_section_id !== undefined) {
+  // Any change of the (class, subject) destination is re-authorized: a subject-only
+  // PATCH must not let a HOD/teacher move work into a subject they do not head or teach.
+  if (dto.class_section_id !== undefined || dto.subject_id !== undefined) {
+    const destinationClassId =
+      dto.class_section_id !== undefined
+        ? (dto.class_section_id ?? null)
+        : existing.class_id;
     const targetRoles = await resolveAssignmentEffectiveRoles(
       prisma,
       tenantId,
-      dto.class_section_id ?? null,
+      destinationClassId,
       userId,
       roles ?? [],
       ASSIGNMENT_MUTATE_ROLES,
@@ -109,8 +115,11 @@ export async function updateScopedAssignment(
       tenantId,
       assignment: {
         created_by: existing.created_by,
-        class_id: dto.class_section_id,
-        subject_id: dto.subject_id ?? existing.subject_id,
+        class_id: destinationClassId,
+        subject_id:
+          dto.subject_id !== undefined
+            ? (dto.subject_id ?? null)
+            : existing.subject_id,
       },
       userId,
       roles: targetRoles,

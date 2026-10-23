@@ -916,6 +916,35 @@ renamed or deleted. Wording outside the vocabulary passes this gate.
 
 ---
 
+### INV-TRUTH-030 — A per-parent collection read through one capped page MUST be bounded at write time
+
+**Applies to:** backend endpoints that create child rows of a parent and a read
+endpoint that lists those children through one capped page
+
+**Normative:** When the list read of a parent's children returns a single page
+of at most N rows without a cursor, the number of live children per parent MUST
+be bounded by N at write time, so that the list is complete (INV-TRUTH-004,
+INV-TRUTH-006). The create path MUST count the live children and insert in the
+same transaction that locks the tenant-predicated parent row (INV-CONC-030), and
+MUST reject a request that would exceed N with a typed 409 documented in OpenAPI.
+A bound that is checked in a separate read, or only in the list endpoint, MUST
+NOT be treated as enforcing completeness.
+
+**Falsified by:** a POST that lets an assignment exceed 100 reminder rules while
+`listReminders` takes 100, so the rules beyond the first page are neither shown
+nor editable; or a cap check that runs outside the lock transaction so two
+concurrent POSTs both pass the count.
+
+**Why:** Round 1 of the assignments audit found `listReminders` capped at 100
+while `POST /assignments/:id/reminders` accepted any number, hiding the excess
+rules from the only read path.
+
+**Enforced by:** `backend/src/assignments/assignment-reminders.service.spec.ts`
+(cap tests, mutation-proven by removing the count check and by changing `>` to
+`>=`), which exercises the create helper in `assignment-reminders-create.helper.ts`.
+Retry deduplication of the same POST is a separate, owner-decided gap recorded in
+the open exception ASSIGNMENT_REMINDERS_IDEMPOTENCY_EXCEPTION under `docs/audit`.
+
 ## INV-MONEY — amounts, currencies, provider units
 
 ### INV-MONEY-001 — Money MUST be rendered with the currency it is in
@@ -4342,7 +4371,9 @@ student/staff seat and create a new parent relationship after the selected child
 had been soft-deleted.
 
 **Enforced by:** `backend/src/entitlements/tenant-seat-quota.helper.spec.ts`,
-`backend/src/students/students.service.spec.ts`, and behavioral and mutation
+`backend/src/students/students.service.spec.ts`,
+`backend/src/assignments/assignment-reminders.service.spec.ts` (the reminder cap
+is counted and inserted under the locked parent assignment), and behavioral and mutation
 coverage in `backend/src/guardians/guardian-import.service.spec.ts` and
 `backend/src/boarding/boarding-warden.service.spec.ts`. Migration-first legacy
 boarding writes are covered by the stale-preflight and trigger-lock proof in
@@ -5653,7 +5684,13 @@ object-level ownership check, the path failed open while every test stayed green
 `backend/src/assignments/assignments-admin.controller.spec.ts`,
 `backend/src/assignments/assignment-tenant-guard.spec.ts`, and
 `backend/src/assignments/assignment-submissions-scope.helper.spec.ts`, each
-mutation-proven by reverting its guard and watching the spec fail.
+mutation-proven by reverting its guard and watching the spec fail. The Semgrep
+rule `brightpath-no-empty-principal-coercion` in
+`.claude/semgrep/brightpath-invariants.yml` (gate `[8]`) rejects `req.user?.sub ?? ''` and the
+`tenant_id` form under `backend/src/assignments`; its canary and mutation proofs
+are in `scripts/test_brightpath_semgrep_rules.py`. Other backend modules still
+contain the coercion; extending the rule's surface is gated on retiring that
+debt because the Semgrep baseline is a hard zero.
 
 ## INV-VERIFY — the integrity of the checks themselves
 

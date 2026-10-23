@@ -665,3 +665,21 @@ rules:
       include: ["apps/portal/src"]
       exclude: ["**/*.test.*", "**/*.spec.*", "**/tests/**"]
     pattern: addDays(new Date(), ...)
+
+  - id: brightpath-no-empty-principal-coercion
+    languages: [ts]
+    severity: ERROR
+    message: >
+      INV-SEC-027: the acting user id and tenant id come from the verified JWT
+      and must be non-empty. Coercing an absent `sub` / `tenant_id` to '' lets an
+      empty principal reach a service, where an ownership check keyed on it can
+      be skipped. Use requireAssignmentPrincipal / requireAssignmentUserId
+      (backend/src/assignments/assignment-request-principal.ts) to raise 401.
+    paths:
+      include: ["backend/src/assignments"]
+      exclude: ["*.spec.ts", "*.test.ts"]
+    pattern-either:
+      - pattern: $REQ.user?.sub ?? ''
+      - pattern: $REQ.user?.sub ?? ""
+      - pattern: $REQ.user?.tenant_id ?? ''
+      - pattern: $REQ.user?.tenant_id ?? ""

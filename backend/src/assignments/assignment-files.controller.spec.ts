@@ -66,6 +66,17 @@ describe('AssignmentFilesController', () => {
     expect(service.removeAssignmentFile).not.toHaveBeenCalled();
   });
 
+  it('removeSubmissionFile and removeReminder reject with 401 when the JWT user is absent', () => {
+    expect(() =>
+      controller.removeSubmissionFile('s1', {} as AuthenticatedRequest),
+    ).toThrow(UnauthorizedException);
+    expect(() =>
+      controller.removeReminder('r1', {} as AuthenticatedRequest),
+    ).toThrow(UnauthorizedException);
+    expect(service.removeSubmissionFile).not.toHaveBeenCalled();
+    expect(service.removeReminder).not.toHaveBeenCalled();
+  });
+
   it('threads undefined roles for reminder delete when absent', async () => {
     service.removeReminder.mockResolvedValue({ id: 'r1', deleted: true });
     await controller.removeReminder('r1', { user: { sub: 'u1' } } as any);

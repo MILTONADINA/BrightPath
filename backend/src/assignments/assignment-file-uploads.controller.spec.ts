@@ -75,4 +75,11 @@ describe('AssignmentFileUploadsController', () => {
     ).toThrow(UnauthorizedException);
     expect(service.uploadAssignmentFile).not.toHaveBeenCalled();
   });
+
+  it('uploadSubmissionFile rejects with 401 and never calls the service when the JWT has no subject', () => {
+    expect(() =>
+      controller.uploadSubmissionFile('sub1', file, {} as AuthenticatedRequest),
+    ).toThrow(UnauthorizedException);
+    expect(service.uploadSubmissionFile).not.toHaveBeenCalled();
+  });
 });

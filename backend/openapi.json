@@ -49219,6 +49219,9 @@
           "404": {
             "description": "Assignment not found"
           },
+          "409": {
+            "description": "Conflict - student submissions reference the assignment"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -49588,6 +49591,9 @@
           "404": {
             "description": "Assignment not found"
           },
+          "413": {
+            "description": "Payload too large"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -49680,6 +49686,9 @@
           },
           "404": {
             "description": "Submission not found"
+          },
+          "413": {
+            "description": "Payload too large"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -49893,6 +49902,9 @@
           "404": {
             "description": "Submission not found"
           },
+          "409": {
+            "description": "Conflict - submission already graded or changed concurrently"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -49946,6 +49958,9 @@
           },
           "404": {
             "description": "Submission not found"
+          },
+          "409": {
+            "description": "Conflict - submission already graded or changed concurrently"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"

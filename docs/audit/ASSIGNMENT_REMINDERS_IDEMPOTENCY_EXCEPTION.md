@@ -1,7 +1,12 @@
-# Recorded exception: POST /assignments/:id/reminders has no durable idempotency
+# Recorded exception: assignment effectful writes without durable idempotency
 
-Status: OPEN, owner decision required. Recorded 2026-10-20 on branch
-`fix/audit-assignments-20261019` (round-3 review finding 6).
+Status: OPEN, owner decision required. NOT approved: no owner has accepted this
+exception, and it is not registered as `UNENFORCED` spec debt because the
+specification ratchet (`scripts/check-spec-traceability.mjs`) refuses new
+`UNENFORCED` members; it stays a visible open item referenced from
+`INV-TRUTH-030` and `backend/src/assignments/assignment-reminders-create.helper.ts`.
+Recorded 2026-10-20 on branch `fix/audit-assignments-20261019` (round-3 review
+finding 6, extended by round-4 review finding 6).
 
 ## What is not done
 
@@ -10,6 +15,15 @@ inserts one `assignment_reminders` row per submitted rule. It has no idempotency
 key and `assignment_reminders` has no natural-key unique index. A client retry
 after a lost response therefore inserts duplicate rules, and each duplicate
 counts toward the 100-rule per-assignment cap (409 once exceeded).
+
+## Same gap: file uploads
+
+`POST /assignments/:assignmentId/files` and `POST /assignments/submissions/:submissionId/files`
+(`backend/src/assignments/assignment-file-uploads.service.ts`) write the object
+bytes to Storage and then insert the `assignment_files` / submission-file row.
+They carry no idempotency key and have no natural-key unique index, so a retry
+after a lost response stores the bytes and the row again. They are effectful in
+the same sense as the reminder POST and fall under the same owner decision.
 
 ## What is in place
 
@@ -32,6 +46,7 @@ not yet declared).
 
 ## Decision needed
 
-1. Pick the idempotency contract (key header or natural key).
+1. Pick the idempotency contract (key header or natural key), for the reminder
+   POST and for the two upload POSTs.
 2. Ship the migration and the Prisma schema change, then add a replay test
    against a real Postgres.

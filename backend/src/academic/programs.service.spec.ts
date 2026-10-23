@@ -299,13 +299,18 @@ describe('ProgramsService', () => {
 
     // R98: the update path mirrors the create-path R42-02 org-FK invariant.
     it('should validate an in-tenant organization_id on update', async () => {
-      mockPrismaService.programs.findFirst.mockResolvedValue({ id: 'prog-1' });
+      // The program's CURRENT organization: the update is scoped to it (existing.organization_id),
+      // distinct from the new in-tenant organization the request moves it to.
+      const ORG = '22222222-2222-4222-8222-222222222222';
       mockPrismaService.organizations.findFirst.mockResolvedValue({
         id: '11111111-1111-4111-8111-111111111111',
       });
       mockPrismaService.programs.update.mockResolvedValue({ id: 'prog-1' });
       mockPrismaService.programs.updateMany.mockResolvedValue({ count: 1 });
-      mockPrismaService.programs.findFirst.mockResolvedValue({ id: 'prog-1' });
+      mockPrismaService.programs.findFirst.mockResolvedValue({
+        id: 'prog-1',
+        organization_id: ORG,
+      });
       await service.update(
         'prog-1',
         'tenant-1',
@@ -321,7 +326,11 @@ describe('ProgramsService', () => {
       );
       expect(mockPrismaService.programs.update).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'prog-1', tenant_id: 'tenant-1' },
+          where: {
+            id: 'prog-1',
+            tenant_id: 'tenant-1',
+            organization_id: ORG,
+          },
         }),
       );
     });

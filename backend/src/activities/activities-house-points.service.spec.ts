@@ -12,6 +12,7 @@ describe('ActivitiesHousePointsService — idempotency guard', () => {
     students: { findFirst: jest.fn() },
     user_roles: { findMany: jest.fn() },
     academic_years: { findFirst: jest.fn() },
+    tenants: { findUnique: jest.fn() },
     house_points: {
       findFirst: jest.fn(),
       create: jest.fn(),
@@ -41,6 +42,9 @@ describe('ActivitiesHousePointsService — idempotency guard', () => {
     mockPrisma.houses.findFirst.mockResolvedValue({ id: 'h1' });
     mockPrisma.students.findFirst.mockResolvedValue({ id: 's1' });
     mockPrisma.academic_years.findFirst.mockResolvedValue(null);
+    mockPrisma.tenants.findUnique.mockResolvedValue({
+      timezone: 'Africa/Nairobi',
+    });
     mockPrisma.user_roles.findMany.mockResolvedValue([
       { role: 'admin', organization_id: null },
     ]);
@@ -155,5 +159,47 @@ describe('ActivitiesHousePointsService — idempotency guard', () => {
     expect(
       mockPrisma.house_points.create.mock.calls[0][0].data.academic_year_id,
     ).toBe('y-x');
+  });
+
+  describe('year lookup for an award without awarded_date', () => {
+    afterEach(() => jest.useRealTimers());
+
+    const awardAt = async (now: string) => {
+      jest.useFakeTimers({ now: new Date(now) });
+      mockPrisma.house_points.findFirst.mockResolvedValue(null);
+      mockPrisma.house_points.create.mockResolvedValue({ id: 'hp' });
+      await service.awardHousePoints({ ...baseAward });
+      return mockPrisma.academic_years.findFirst.mock.calls[0][0].where;
+    };
+
+    it('uses the date-only day so the last day of the year still matches', async () => {
+      const where = await awardAt('2026-12-10T10:00:00.000Z');
+      // end_date is a @db.Date (midnight): an instant at 10:00 would miss it.
+      expect(where.end_date.gte).toEqual(new Date('2026-12-10T00:00:00.000Z'));
+      expect(where.start_date.lte).toEqual(
+        new Date('2026-12-10T00:00:00.000Z'),
+      );
+    });
+
+    it('uses the tenant-local day, not the UTC day', async () => {
+      // 22:30Z on 10 Dec is already 11 Dec in Africa/Nairobi (UTC+3).
+      const where = await awardAt('2026-12-10T22:30:00.000Z');
+      expect(where.end_date.gte).toEqual(new Date('2026-12-11T00:00:00.000Z'));
+      expect(
+        mockPrisma.house_points.create.mock.calls[0][0].data.awarded_date,
+      ).toEqual(new Date('2026-12-11T00:00:00.000Z'));
+    });
+
+    it('truncates a supplied date-time to its calendar day', async () => {
+      mockPrisma.house_points.findFirst.mockResolvedValue(null);
+      mockPrisma.house_points.create.mockResolvedValue({ id: 'hp' });
+      await service.awardHousePoints({
+        ...baseAward,
+        awarded_date: '2026-12-10T15:00:00.000Z',
+      });
+      expect(
+        mockPrisma.academic_years.findFirst.mock.calls[0][0].where.end_date.gte,
+      ).toEqual(new Date('2026-12-10T00:00:00.000Z'));
+    });
   });
 });

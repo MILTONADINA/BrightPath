@@ -32,6 +32,8 @@ export default function DataTools() {
     error: importsError,
     refetch: refetchImports,
     hasMore: hasMoreImports,
+    loadMore: loadMoreImports,
+    isFetchingNextPage: loadingMoreImports,
   } = useImportHistory();
   const { data: healthChecks, isLoading: healthLoading, error: healthError, refetch: refetchHealth } = useDataHealthChecks();
   const staffImportMutation = useStaffImport();
@@ -142,6 +144,9 @@ export default function DataTools() {
               {hasMoreImports && (
                 <Box sx={{ p: 1.5, textAlign: 'center', color: 'text.secondary', typography: 'body2' }}>
                   Showing the {recentImports.length} most recent imports; older imports exist.
+                  <Button variant="outline" size="sm" disabled={loadingMoreImports} onClick={() => { void loadMoreImports(); }}>
+                    Load older imports
+                  </Button>
                 </Box>
               )}
             </Box>

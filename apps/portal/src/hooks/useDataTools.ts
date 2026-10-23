@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { backendApi } from "@/lib/backend-api";
 import { useAuth } from "@/contexts/AuthContext";
 import { runHealthChecks } from "@/lib/data-health";
@@ -13,28 +13,35 @@ import { toImportHistoryPage, type ImportHistoryPage } from "@/lib/api/import-hi
 
 const IMPORT_HISTORY_LIMIT = 10;
 
-const EMPTY_IMPORT_PAGE: ImportHistoryPage = { rows: [], hasMore: false, total: 0 };
+const EMPTY_IMPORT_PAGE: ImportHistoryPage = { rows: [], hasMore: false, nextCursor: null, total: 0 };
 
 export function useImportHistory() {
   const { profile } = useAuth();
-  const query = useQuery({
+  const query = useInfiniteQuery({
     queryKey: ["import-history", profile?.tenant_id],
-    queryFn: async (): Promise<ImportHistoryPage> => {
+    initialPageParam: null as string | null,
+    queryFn: async ({ pageParam }): Promise<ImportHistoryPage> => {
       if (!profile?.tenant_id) return EMPTY_IMPORT_PAGE;
       // INV-TRUTH-001: a transport/database failure is not proof that no
       // imports have ever run. Preserve the rejection for every renderer.
-      // Keyset page (INV-CONTRACT-035): rows are audit_logs rows, mapped once
-      // into the table's shape; `hasMore` says older imports exist.
-      const response = await backendApi.get(`/admin/import-history?limit=${IMPORT_HISTORY_LIMIT}`);
+      // Keyset pages (INV-CONTRACT-035): rows are audit_logs rows, mapped once
+      // into the table's shape; `after` is the previous page's opaque
+      // `nextCursor`, so imports older than the newest page stay reachable.
+      const after = pageParam ? `&after=${encodeURIComponent(pageParam)}` : "";
+      const response = await backendApi.get(`/admin/import-history?limit=${IMPORT_HISTORY_LIMIT}${after}`);
       return toImportHistoryPage(response);
     },
+    getNextPageParam: (last) => (last.hasMore ? last.nextCursor : null),
     enabled: !!profile?.tenant_id,
   });
+  const pages = query.data?.pages;
+  const lastPage = pages?.[pages.length - 1];
   return {
     ...query,
-    data: query.data?.rows,
-    hasMore: query.data?.hasMore ?? false,
-    total: query.data?.total ?? null,
+    data: pages?.flatMap((page) => page.rows),
+    hasMore: query.hasNextPage,
+    total: lastPage?.total ?? null,
+    loadMore: query.fetchNextPage,
   };
 }
 

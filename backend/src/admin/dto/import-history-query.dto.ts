@@ -30,7 +30,7 @@ export class ImportHistoryQueryDto {
   @Max(100)
   // Strict: only a plain digit string is coerced. `parseInt` accepted `5abc`
   // and `1.9` as 5 and 1; anything else stays a string and fails @IsInt (400).
-  @Transform(({ value }) =>
+  @Transform(({ value }: { value: unknown }): unknown =>
     typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : value,
   )
   limit?: number = 25;

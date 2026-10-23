@@ -142,6 +142,28 @@ describe('useDataTools', () => {
     expect(result.current.total).toBe(57);
   });
 
+  it('useImportHistory follows meta.nextCursor so imports older than the first page are reachable', async () => {
+    vi.mocked(backendApi.get)
+      .mockResolvedValueOnce({
+        data: [auditRow],
+        meta: { total: 2, limit: 10, hasMore: true, nextCursor: 'cursor/2+x' },
+      })
+      .mockResolvedValueOnce({
+        data: [{ ...auditRow, id: 'audit-0', resource_id: 'job-0' }],
+        meta: { total: 2, limit: 10, hasMore: false, nextCursor: null },
+      });
+    const { result } = renderHook(() => useImportHistory(), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.hasMore).toBe(true);
+    await act(async () => { await result.current.loadMore(); });
+    await waitFor(() => expect(result.current.data).toHaveLength(2));
+    expect(result.current.data!.map((row) => row.id)).toEqual(['audit-1', 'audit-0']);
+    expect(result.current.hasMore).toBe(false);
+    expect(backendApi.get).toHaveBeenLastCalledWith(
+      `/admin/import-history?limit=10&after=${encodeURIComponent('cursor/2+x')}`,
+    );
+  });
+
   it('useImportHistory rejects a malformed row instead of rendering undefined cells', async () => {
     vi.mocked(backendApi.get).mockResolvedValueOnce({ data: [{ action: 'import_staff' }] });
     const { result } = renderHook(() => useImportHistory(), { wrapper });

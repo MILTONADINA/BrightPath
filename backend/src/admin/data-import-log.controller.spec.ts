@@ -271,6 +271,7 @@ describe('DataImportLogController', () => {
       '403',
       '404',
       '422',
+      '500',
     ]);
   });
 

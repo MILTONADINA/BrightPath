@@ -12,6 +12,8 @@ import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { format } from 'date-fns';
+import type { ImportHistoryRow } from '@/lib/api/import-history';
+import type { HealthCheck } from '@/lib/data-health';
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -22,9 +24,11 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
+interface ToolQuery<T> { data: T[] | undefined; error: Error | null; refetch: () => void }
+
 const tools = vi.hoisted(() => ({
-  history: {} as any,
-  checks: {} as any,
+  history: { data: undefined, error: null, refetch: () => undefined } as ToolQuery<ImportHistoryRow>,
+  checks: { data: undefined, error: null, refetch: () => undefined } as ToolQuery<HealthCheck>,
 }));
 
 vi.mock('@/hooks/useDataTools', () => ({
@@ -44,24 +48,30 @@ const wrap = (ui: React.ReactElement) => render(
   </QueryClientProvider>
 );
 
-const CHECKS = [
-  { id: 'h1', check_name: 'Orphan enrolments', status: 'passed', message: 'None found' },
-  { id: 'h2', check_name: 'Duplicate admission numbers', status: 'failed', message: '3 duplicates' },
-  { id: 'h3', check_name: 'Missing guardians', status: 'ok', message: null },
-  { id: 'h4', check_name: 'Stale fee balances', status: 'error', message: 'Recompute required' },
-  { id: 'h5', check_name: 'Unmapped subjects', status: 'warning', message: '1 unmapped' },
+const noCount = () => Promise.resolve(0);
+const check = (id: string, title: string, status: HealthCheck['status'], description: string): HealthCheck => ({
+  id, title, description, status, count: 0, query: noCount,
+});
+
+const CHECKS: HealthCheck[] = [
+  check('h1', 'Orphan enrolments', 'clean', 'None found'),
+  check('h2', 'Duplicate admission numbers', 'critical', '3 duplicates'),
+  check('h3', 'Missing guardians', 'clean', ''),
+  check('h4', 'Stale fee balances', 'critical', 'Recompute required'),
+  check('h5', 'Unmapped subjects', 'warning', '1 unmapped'),
 ];
 
-const HISTORY = [
+// The real hook row shape (ImportHistoryRow): `started_at`, never `created_at`.
+const HISTORY: ImportHistoryRow[] = [
   {
-    id: 'i1', import_type: 'students', file_name: 'term1-students.csv',
+    id: 'i1', job_id: 'job-1', import_type: 'students', file_name: 'term1-students.csv',
     records_total: 120, records_success: 118, records_failed: 2,
-    created_at: '2026-02-10T09:30:00.000Z', status: 'completed',
+    started_at: '2026-02-10T09:30:00.000Z', status: 'completed',
   },
   {
-    id: 'i2', import_type: 'staff', file_name: 'staff.csv',
+    id: 'i2', job_id: 'job-2', import_type: 'staff', file_name: 'staff.csv',
     records_total: 20, records_success: 20, records_failed: 0,
-    created_at: '2026-02-11T14:05:00.000Z', status: 'completed',
+    started_at: '2026-02-11T14:05:00.000Z', status: 'completed',
   },
 ];
 
@@ -89,7 +99,7 @@ describe('DataToolsPage', () => {
   it('classifies health checks into passed and failed counts', () => {
     wrap(<DataToolsPage />);
     expect(statCard('Imports')).toContain('2');
-    // passed + ok count as passed; failed + error count as issues; warning is neither.
+    // clean counts as passed; critical counts as issues; warning is neither.
     expect(statCard('Passed')).toContain('2');
     expect(statCard('Issues')).toContain('2');
     expect(screen.getByText('5 checks')).toBeTruthy();
@@ -99,8 +109,8 @@ describe('DataToolsPage', () => {
     wrap(<DataToolsPage />);
     const dup = screen.getByText('Duplicate admission numbers').closest('tr') as HTMLElement;
     expect(within(dup).getByText('3 duplicates')).toBeTruthy();
-    expect(within(dup).getByText('failed')).toBeTruthy();
-    // A check with no message renders a dash, not an empty cell.
+    expect(within(dup).getByText('critical')).toBeTruthy();
+    // A check with no description renders a dash, not an empty cell.
     const missing = screen.getByText('Missing guardians').closest('tr') as HTMLElement;
     expect(within(missing).getByText('-')).toBeTruthy();
   });

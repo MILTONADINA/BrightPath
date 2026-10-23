@@ -65,6 +65,7 @@ export class AdminController {
     status: 403,
     description: 'Forbidden - no tenant context or not tenant-wide authority',
   })
+  @ApiResponse({ status: 500, description: 'Import history read failed' })
   @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PLATFORM_ADMIN)
   async getImportHistory(
     @CurrentUser() user: { userId?: string; tenant_id?: string },

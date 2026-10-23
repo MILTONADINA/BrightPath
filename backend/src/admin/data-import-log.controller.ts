@@ -73,6 +73,11 @@ export class DataImportLogController {
     status: 422,
     description: 'The completed job carries no valid server result',
   })
+  @ApiResponse({
+    status: 500,
+    description:
+      'Audit write failed, or a unique violation left no recoverable row',
+  })
   async logImport(@Body() dto: ImportLogDto, @Req() req: Request) {
     const caller = req.user as { sub?: string; tenant_id?: string } | undefined;
     const tenantId = caller?.tenant_id;

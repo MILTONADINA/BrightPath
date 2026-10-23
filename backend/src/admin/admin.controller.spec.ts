@@ -70,6 +70,7 @@ const cursorFor = (id: string) =>
 describe('AdminController', () => {
   let controller: AdminController;
   let prisma: any;
+  let loggerError: jest.SpyInstance;
 
   // req.user is populated by SupabaseStrategy.validate, which returns the
   // tenant under the snake_case `tenant_id` key (matches the real shape).
@@ -108,9 +109,8 @@ describe('AdminController', () => {
 
     controller = module.get<AdminController>(AdminController);
     prisma = module.get(PrismaService);
-    jest.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
-    jest
-      .spyOn((controller as any).logger, 'error')
+    loggerError = jest
+      .spyOn(Logger.prototype, 'error')
       .mockImplementation(() => {});
   });
 
@@ -244,7 +244,7 @@ describe('AdminController', () => {
       await expect(
         controller.getImportHistory(mockUser, reqWith(tenantWide), query()),
       ).rejects.toBe(databaseFailure);
-      expect((controller as any).logger.error).toHaveBeenCalledWith(
+      expect(loggerError).toHaveBeenCalledWith(
         'getImportHistory failed',
         'DB error',
       );
@@ -500,6 +500,7 @@ describe('AdminController', () => {
         '400',
         '401',
         '403',
+        '500',
       ]);
       expect(codes(AdminController.prototype.cleanupTestData)).toEqual([
         '200',

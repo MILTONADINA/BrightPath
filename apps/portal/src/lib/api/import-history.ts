@@ -25,6 +25,8 @@ export interface ImportHistoryRow {
 export interface ImportHistoryPage {
   rows: ImportHistoryRow[];
   hasMore: boolean;
+  /** Opaque `meta.nextCursor`; send it back as `after` for the next page. */
+  nextCursor: string | null;
   total: number | null;
 }
 
@@ -77,6 +79,7 @@ export function toImportHistoryPage(response: unknown): ImportHistoryPage {
   return {
     rows: response.data.map(toImportHistoryRow),
     hasMore: meta.hasMore === true,
+    nextCursor: typeof meta.nextCursor === 'string' ? meta.nextCursor : null,
     total: typeof meta.total === 'number' ? meta.total : null,
   };
 }

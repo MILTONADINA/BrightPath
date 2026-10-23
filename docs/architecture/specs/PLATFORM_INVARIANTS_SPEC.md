@@ -3544,7 +3544,12 @@ logged import is invisible.
 completed import returned `[]` from its own history.
 
 **Enforced by:** `backend/src/admin/data-import-log.controller.spec.ts` and
-`backend/src/admin/admin.controller.spec.ts`.
+`backend/src/admin/admin.controller.spec.ts` (backend compile at gate `[6]`);
+portal consumer coverage in `apps/portal/src/tests/hooks/useDataTools.test.ts`,
+`apps/portal/src/tests/pages/admin/DataToolsPage.test.tsx` and
+`apps/portal/src/tests/pages/admin/DataTools.test.tsx` (gate `[21]`);
+deterministic OpenAPI regeneration at gate `[26]` and generated Dart contract
+parity at gate `[27]`.
 
 ## INV-CONC — two writers, one truth
 

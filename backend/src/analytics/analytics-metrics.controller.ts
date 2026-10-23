@@ -119,16 +119,15 @@ export class AnalyticsMetricsController {
   @ApiOperation({ summary: 'Get student enrollment statistics' })
   @ApiResponse({ status: 200, description: 'Success' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Role or tenant not permitted' })
   @Roles(UserRole.ADMIN)
-  async getStudentEnrollmentStats(
-    @CurrentUser() user: { userId: string; tenant_id?: string },
-    @Req() req: RoleScopedRequest,
-  ) {
+  async getStudentEnrollmentStats(@Req() req: RoleScopedRequest) {
     // Tenant-scoped: a school ADMIN sees only their own tenant's enrollment
     // counts, never the platform-wide aggregate (audit F-014).
+    const context = analyticsAccessContext(req);
     return this.statsService.getStudentEnrollmentStats(
-      user.tenant_id ?? '',
-      analyticsAccessContext(req),
+      context.tenantId,
+      context,
     );
   }
 
@@ -136,11 +135,12 @@ export class AnalyticsMetricsController {
   @ApiOperation({ summary: 'Get onboarding funnel data' })
   @ApiResponse({ status: 200, description: 'Success' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Role or tenant not permitted' })
   @Roles(UserRole.ADMIN)
-  async getOnboardingFunnelData(
-    @CurrentUser() user: { userId: string; tenant_id?: string },
-  ) {
+  async getOnboardingFunnelData(@Req() req: RoleScopedRequest) {
     // Tenant-scoped (audit F-014).
-    return this.statsService.getOnboardingFunnelData(user.tenant_id ?? '');
+    return this.statsService.getOnboardingFunnelData(
+      analyticsAccessContext(req).tenantId,
+    );
   }
 }

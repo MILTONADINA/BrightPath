@@ -10,6 +10,7 @@ import { ActivityFeedQueryDto } from './dto/activity-feed-query.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { requireTenantId } from '../common/require-tenant-id.helper';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
 
 @ApiTags('Analytics')
@@ -25,6 +26,7 @@ export class AnalyticsActivityController {
   })
   @ApiResponse({ status: 200, description: 'List of activity-feed items' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Role or tenant not permitted' })
   // Tenant-wide audit feed surfaces raw before/after `changes` blobs (PII /
   // financial / security mutations across the whole tenant). Restricted to
   // school leadership only. Teachers get their own actions via the separate
@@ -39,7 +41,7 @@ export class AnalyticsActivityController {
       'Tenant-wide authority is required for the audit activity feed',
     );
     return this.activityFeedService.getTenantFeed(
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
       query.limit ?? 20,
       query.offset ?? 0,
       query.search,

@@ -38,6 +38,7 @@ export class AnalyticsEngagementController {
   })
   @ApiResponse({ status: 200, description: 'Success' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Role or tenant not permitted' })
   @Roles(
     UserRole.ADMIN,
     UserRole.PRINCIPAL,
@@ -58,28 +59,23 @@ export class AnalyticsEngagementController {
   @ApiOperation({ summary: 'Get attendance by class' })
   @ApiResponse({ status: 200, description: 'Success' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Role or tenant not permitted' })
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
-  async getAttendanceByClass(
-    @CurrentUser() user: { userId: string; tenant_id?: string },
-    @Req() req: RoleScopedRequest,
-  ) {
-    return this.statsService.getAttendanceByClass(
-      user.tenant_id ?? '',
-      analyticsAccessContext(req),
-    );
+  async getAttendanceByClass(@Req() req: RoleScopedRequest) {
+    const context = analyticsAccessContext(req);
+    return this.statsService.getAttendanceByClass(context.tenantId, context);
   }
 
   @Get('finance/revenue-by-method')
   @AnalyticsRevenueByMethodResponse()
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Role or tenant not permitted' })
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
-  async getRevenueByPaymentMethod(
-    @CurrentUser() user: { userId: string; tenant_id?: string },
-    @Req() req: RoleScopedRequest,
-  ) {
+  async getRevenueByPaymentMethod(@Req() req: RoleScopedRequest) {
+    const context = analyticsAccessContext(req);
     return this.statsService.getRevenueByPaymentMethod(
-      user.tenant_id ?? '',
-      analyticsAccessContext(req),
+      context.tenantId,
+      context,
     );
   }
 
@@ -87,32 +83,28 @@ export class AnalyticsEngagementController {
   @ApiOperation({ summary: 'Get top-performing students' })
   @ApiResponse({ status: 200, description: 'Success' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Role or tenant not permitted' })
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
-  async getTopPerformers(
-    @CurrentUser() user: { userId: string; tenant_id?: string },
-    @Req() req: RoleScopedRequest,
-  ) {
-    return this.statsService.getTopPerformers(
-      user.tenant_id ?? '',
-      analyticsAccessContext(req),
-    );
+  async getTopPerformers(@Req() req: RoleScopedRequest) {
+    const context = analyticsAccessContext(req);
+    return this.statsService.getTopPerformers(context.tenantId, context);
   }
 
   @Get('engagement/metrics')
   @ApiOperation({ summary: 'Fetch engagement metrics' })
   @ApiResponse({ status: 200, description: 'Success' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Role or tenant not permitted' })
   @Roles(UserRole.ADMIN)
-  async fetchEngagementMetrics(
-    @CurrentUser() user: { userId: string; tenant_id?: string },
-    @Req() req: RoleScopedRequest,
-  ) {
+  async fetchEngagementMetrics(@Req() req: RoleScopedRequest) {
     // Tenant-scoped: per-school engagement, not platform-wide (audit F-014).
     assertTenantWideOrganizationScope(
       req.organizationScope,
       'Tenant-wide authority is required for tenant engagement metrics',
     );
-    return this.statsService.fetchEngagementMetrics(user.tenant_id ?? '');
+    return this.statsService.fetchEngagementMetrics(
+      analyticsAccessContext(req).tenantId,
+    );
   }
 
   @Post('onboarding/events')
@@ -137,6 +129,7 @@ export class AnalyticsEngagementController {
   @ApiOperation({ summary: 'Get class-level performance comparisons' })
   @ApiResponse({ status: 200, description: 'Success' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Role or tenant not permitted' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.SCHOOL_ADMIN)
   async getClassComparisons(
     @CurrentUser() user: { userId: string },

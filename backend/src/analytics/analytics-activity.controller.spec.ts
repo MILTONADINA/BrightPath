@@ -119,6 +119,18 @@ describe('AnalyticsActivityController', () => {
     expect(mockService.getTenantFeed).not.toHaveBeenCalled();
   });
 
+  it('fails closed with 403 when the JWT carries no tenant', async () => {
+    const noTenantReq = {
+      user: { sub: 'user-1' },
+      organizationScope: { tenantWide: true, organizationIds: [] },
+    } as never;
+
+    await expect(controller.getActivityFeed({}, noTenantReq)).rejects.toThrow(
+      'Tenant context required',
+    );
+    expect(mockService.getTenantFeed).not.toHaveBeenCalled();
+  });
+
   it('restricts the tenant-wide feed to leadership (excludes TEACHER)', () => {
     const roles = new Reflector().get<string[]>(
       ROLES_KEY,

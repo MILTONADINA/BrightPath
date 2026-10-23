@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ExecutionContext } from '@nestjs/common';
+import { ExecutionContext, ForbiddenException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { AnalyticsMetricsController } from './analytics-metrics.controller';
 import { AnalyticsPlatformMetricsController } from './analytics-platform-metrics.controller';
@@ -211,26 +211,37 @@ describe('AnalyticsMetricsController', () => {
 
   it('getStudentEnrollmentStats should call service', async () => {
     mockStatsService.getStudentEnrollmentStats.mockResolvedValue({});
-    await controller.getStudentEnrollmentStats(
-      {
-        userId: 'u1',
-        tenant_id: 't1',
-      } as any,
-      req,
-    );
+    await controller.getStudentEnrollmentStats(req);
     expect(mockStatsService.getStudentEnrollmentStats).toHaveBeenCalledWith(
-      't1',
+      'tenant-1',
       analyticsContext,
     );
   });
 
+  describe('missing tenant fails closed with 403, never an empty tenant', () => {
+    const noTenantReq = { ...req, user: { sub: 'user-1' } };
+
+    it.each([
+      ['getStudentEnrollmentStats', 'getStudentEnrollmentStats'],
+      ['getOnboardingFunnelData', 'getOnboardingFunnelData'],
+      ['getAttendanceByClass', 'getAttendanceByClass'],
+      ['getRevenueByPaymentMethod', 'getRevenueByPaymentMethod'],
+      ['getTopPerformers', 'getTopPerformers'],
+      ['fetchEngagementMetrics', 'fetchEngagementMetrics'],
+    ] as const)('%s', async (method, serviceMethod) => {
+      await expect(controller[method](noTenantReq)).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(mockStatsService[serviceMethod]).not.toHaveBeenCalled();
+    });
+  });
+
   it('getOnboardingFunnelData should call service', async () => {
     mockStatsService.getOnboardingFunnelData.mockResolvedValue({});
-    await controller.getOnboardingFunnelData({
-      userId: 'u1',
-      tenant_id: 't1',
-    } as any);
-    expect(mockStatsService.getOnboardingFunnelData).toHaveBeenCalled();
+    await controller.getOnboardingFunnelData(req);
+    expect(mockStatsService.getOnboardingFunnelData).toHaveBeenCalledWith(
+      'tenant-1',
+    );
   });
 
   it('getAttendanceSummary delegates to AttendanceSummaryService scoped by userId', async () => {
@@ -266,7 +277,7 @@ describe('AnalyticsMetricsController', () => {
 
   it('getAttendanceByClass should call service with tenant_id', async () => {
     mockStatsService.getAttendanceByClass.mockResolvedValue([]);
-    await controller.getAttendanceByClass(mockUser, req);
+    await controller.getAttendanceByClass(req);
     expect(mockStatsService.getAttendanceByClass).toHaveBeenCalledWith(
       'tenant-1',
       analyticsContext,
@@ -275,7 +286,7 @@ describe('AnalyticsMetricsController', () => {
 
   it('getRevenueByPaymentMethod should call service', async () => {
     mockStatsService.getRevenueByPaymentMethod.mockResolvedValue([]);
-    await controller.getRevenueByPaymentMethod(mockUser, req);
+    await controller.getRevenueByPaymentMethod(req);
     expect(mockStatsService.getRevenueByPaymentMethod).toHaveBeenCalledWith(
       'tenant-1',
       analyticsContext,
@@ -284,7 +295,7 @@ describe('AnalyticsMetricsController', () => {
 
   it('getTopPerformers should call service', async () => {
     mockStatsService.getTopPerformers.mockResolvedValue([]);
-    await controller.getTopPerformers(mockUser, req);
+    await controller.getTopPerformers(req);
     expect(mockStatsService.getTopPerformers).toHaveBeenCalledWith(
       'tenant-1',
       analyticsContext,
@@ -293,14 +304,10 @@ describe('AnalyticsMetricsController', () => {
 
   it('fetchEngagementMetrics should call service', async () => {
     mockStatsService.fetchEngagementMetrics.mockResolvedValue({});
-    await controller.fetchEngagementMetrics(
-      {
-        userId: 'u1',
-        tenant_id: 't1',
-      } as any,
-      req,
+    await controller.fetchEngagementMetrics(req);
+    expect(mockStatsService.fetchEngagementMetrics).toHaveBeenCalledWith(
+      'tenant-1',
     );
-    expect(mockStatsService.fetchEngagementMetrics).toHaveBeenCalled();
   });
 
   it('trackOnboardingEvent binds the JWT caller to the portal contract', () => {

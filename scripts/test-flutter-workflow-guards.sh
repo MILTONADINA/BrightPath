@@ -1474,7 +1474,13 @@ cases = [
     ("non-string status", json.dumps(approved | {"status": True}), False),
     ("other release profile", json.dumps(approved | {"release_profile": "profile-1"}), False),
     ("release profile padded", json.dumps(approved | {"release_profile": PROFILE + " "}), False),
+    ("release profile case differs", json.dumps(approved | {"release_profile": PROFILE.upper()}), False),
+    ("release profile prefix plus suffix", json.dumps(approved | {"release_profile": PROFILE + "-x"}), False),
     ("approver edge whitespace", json.dumps(approved | {"approved_by": " owner"}), False),
+    ("approver trailing whitespace", json.dumps(approved | {"approved_by": "owner "}), False),
+    ("approver private-use character", json.dumps(approved | {"approved_by": "own\ue000er"}), False),
+    ("approver unassigned character", json.dumps(approved | {"approved_by": "own\u0378er"}), False),
+    ("approver lone surrogate", json.dumps(approved | {"approved_by": "own\ud800er"}), False),
     ("approver control character", json.dumps(approved | {"approved_by": "own\u0007er"}), False),
     ("approver embedded newline", json.dumps(approved | {"approved_by": "own\ner"}), False),
     ("adr control character", json.dumps(approved | {"session_custody_adr": "ADR-010\u0000"}), False),
@@ -1493,6 +1499,7 @@ cases = [
     ("adr non-ascii digits", json.dumps(approved | {"session_custody_adr": "ADR-０１０"}), False),
     ("status trailing-padded approved", json.dumps(approved | {"status": "approved "}), False),
     ("approved", json.dumps(approved), True),
+    ("approver with embedded space", json.dumps(approved | {"approved_by": "Jane Doe"}), True),
     ("approved on the 2026-01-01 floor", json.dumps(approved | {"approval_date": "2026-01-01"}), True),
 ]
 for label, content, should_pass in cases:

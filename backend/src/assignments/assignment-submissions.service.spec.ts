@@ -539,6 +539,76 @@ describe('AssignmentSubmissionsService', () => {
   });
 
   describe('grade', () => {
+    describe('graded_at on retries', () => {
+      const GRADED_AT = new Date('2026-08-16T09:00:00.000Z');
+      const gradedRow = (over: Record<string, unknown> = {}) => ({
+        ...submissionWith({}),
+        status: 'graded',
+        score: new Prisma.Decimal(90),
+        feedback: 'Good',
+        graded_by: 'owner-teacher',
+        graded_at: GRADED_AT,
+        letter_grade: null,
+        ...over,
+      });
+      const lastData = () =>
+        prisma.assignment_submissions.updateMany.mock.calls[0][0].data;
+
+      beforeEach(() => {
+        prisma.assignment_submissions.update.mockResolvedValue({ id: SUB_ID });
+      });
+
+      it('keeps graded_at when an identical grade is replayed', async () => {
+        prisma.assignment_submissions.findFirst.mockResolvedValue(gradedRow());
+        await service.grade(
+          SUB_ID,
+          TENANT,
+          { score: 90, feedback: 'Good' },
+          'owner-teacher',
+          ['teacher'],
+        );
+        expect(lastData()).not.toHaveProperty('graded_at');
+      });
+
+      it('stamps a new graded_at when the score changes', async () => {
+        prisma.assignment_submissions.findFirst.mockResolvedValue(gradedRow());
+        await service.grade(
+          SUB_ID,
+          TENANT,
+          { score: 80, feedback: 'Good' },
+          'owner-teacher',
+          ['teacher'],
+        );
+        expect(lastData().graded_at).toBeInstanceOf(Date);
+      });
+
+      it('keeps graded_at when an identical return is replayed', async () => {
+        prisma.assignment_submissions.findFirst.mockResolvedValue(
+          gradedRow({ status: 'returned' }),
+        );
+        await service.returnToStudent(
+          SUB_ID,
+          TENANT,
+          { feedback: 'Good' },
+          'owner-teacher',
+          ['teacher'],
+        );
+        expect(lastData()).not.toHaveProperty('graded_at');
+      });
+
+      it('stamps graded_at on the first return of a graded submission', async () => {
+        prisma.assignment_submissions.findFirst.mockResolvedValue(gradedRow());
+        await service.returnToStudent(
+          SUB_ID,
+          TENANT,
+          { feedback: 'Good' },
+          'owner-teacher',
+          ['teacher'],
+        );
+        expect(lastData().graded_at).toBeInstanceOf(Date);
+      });
+    });
+
     it('persists score/feedback/graded_by and sets status=graded', async () => {
       prisma.assignment_submissions.findFirst.mockResolvedValue(
         submissionWith({}),

@@ -235,6 +235,50 @@ describe('AssignmentFilesService', () => {
     });
   });
 
+  describe('concurrently removed rows are not reported as deleted', () => {
+    it('404s when the assignment file row vanished before the delete', async () => {
+      prisma.assignment_files.findFirst.mockResolvedValue({
+        id: 'f1',
+        assignment_id: 'a1',
+        file_path: ASSIGNMENT_OBJECT,
+      });
+      prisma.lms_assignments.findFirst.mockResolvedValue({ created_by: 'u1' });
+      prisma.assignment_files.deleteMany.mockResolvedValue({ count: 0 });
+      await expect(service.removeAssignmentFile('f1', 'u1')).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+
+    it('404s when the submission file row vanished before the delete', async () => {
+      prisma.submission_files.findFirst.mockResolvedValue({
+        id: 's1',
+        submission_id: 'sub1',
+        file_path: SUBMISSION_OBJECT,
+      });
+      prisma.students.findFirst.mockResolvedValue({ id: 'stu1' });
+      prisma.assignment_submissions.findFirst.mockResolvedValue({
+        student_id: 'stu1',
+        status: 'submitted',
+      });
+      prisma.submission_files.deleteMany.mockResolvedValue({ count: 0 });
+      await expect(service.removeSubmissionFile('s1', 'u1')).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+
+    it('404s when the reminder was already soft-deleted', async () => {
+      prisma.assignment_reminders.findFirst.mockResolvedValue({
+        id: 'r1',
+        assignment_id: 'a1',
+      });
+      prisma.lms_assignments.findFirst.mockResolvedValue({ created_by: 'u1' });
+      prisma.assignment_reminders.updateMany.mockResolvedValue({ count: 0 });
+      await expect(service.removeReminder('r1', 'u1')).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+  });
+
   describe('removeSubmissionFile (hard delete)', () => {
     it('preserves an admin deleting a graded submission file', async () => {
       prisma.submission_files.findFirst.mockResolvedValue({

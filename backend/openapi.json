@@ -48983,13 +48983,21 @@
             "in": "query",
             "description": "Opaque cursor from the previous page",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Assignments returned successfully"
+            "description": "Assignments returned successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssignmentListResponseDto"
+                }
+              }
+            }
           },
           "400": {
             "description": "Bad request - invalid input"
@@ -49594,6 +49602,9 @@
           "413": {
             "description": "Payload too large"
           },
+          "500": {
+            "description": "Storage or database failure; the stored object is removed"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -49689,6 +49700,9 @@
           },
           "413": {
             "description": "Payload too large"
+          },
+          "500": {
+            "description": "Storage or database failure; the stored object is removed"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -49992,7 +50006,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Submission or null"
+            "description": "Own submission or null"
           },
           "400": {
             "description": "Bad request - invalid input"
@@ -90206,6 +90220,145 @@
             "default": true
           }
         }
+      },
+      "AssignmentListItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "instructions": {
+            "type": "object",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "published",
+              "draft"
+            ]
+          },
+          "is_published": {
+            "type": "boolean"
+          },
+          "course_id": {
+            "type": "object",
+            "format": "uuid",
+            "nullable": true
+          },
+          "subject_id": {
+            "type": "object",
+            "format": "uuid",
+            "nullable": true
+          },
+          "class_id": {
+            "type": "object",
+            "format": "uuid",
+            "nullable": true
+          },
+          "term_id": {
+            "type": "object",
+            "format": "uuid",
+            "nullable": true
+          },
+          "assignment_type": {
+            "type": "object",
+            "nullable": true
+          },
+          "max_score": {
+            "type": "object",
+            "nullable": true,
+            "description": "Decimal(6,2) serialized as a JSON string."
+          },
+          "due_date": {
+            "type": "object",
+            "format": "date-time",
+            "nullable": true
+          },
+          "created_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "title",
+          "description",
+          "status",
+          "is_published",
+          "created_by",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "AssignmentListMetaDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "description": "Rows matching the filters, across all pages."
+          },
+          "limit": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Pass as `after` to fetch the next page; null on the last."
+          }
+        },
+        "required": [
+          "total",
+          "limit",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
+      "AssignmentListResponseDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssignmentListItemDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/AssignmentListMetaDto"
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ]
       },
       "CreateAssignmentDto": {
         "type": "object",

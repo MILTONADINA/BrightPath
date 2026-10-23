@@ -4,7 +4,8 @@ Status: OPEN, owner decision required. NOT approved: no owner has accepted this
 exception, and it is not registered as `UNENFORCED` spec debt because the
 specification ratchet (`scripts/check-spec-traceability.mjs`) refuses new
 `UNENFORCED` members; it stays a visible open item referenced from
-`INV-TRUTH-030` and `backend/src/assignments/assignment-reminders-create.helper.ts`.
+`INV-TRUTH-030` (`docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md`) and
+`backend/src/assignments/assignment-reminders-create.helper.ts`.
 Recorded 2026-10-20 on branch `fix/audit-assignments-20261019` (round-3 review
 finding 6, extended by round-4 review finding 6).
 
@@ -27,6 +28,11 @@ the same sense as the reminder POST and fall under the same owner decision.
 
 ## What is in place
 
+- The assignment-file POST inserts under the same tenant-predicated lock on the
+  parent `lms_assignments` row that the assignment delete holds
+  (`backend/src/assignments/assignment-file-create.helper.ts`), so an upload
+  racing a delete either is purged by it or fails 404 and removes its object.
+  This closes the orphan, not the retry duplicate.
 - The cap is arbitrated by the database: the tenant-predicated parent
   `lms_assignments` row is locked `FOR UPDATE` in the same transaction that
   counts and inserts (INV-CONC-030), so concurrent POSTs cannot overrun 100.

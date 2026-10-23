@@ -95,6 +95,8 @@ describe('assignment-submit.helper', () => {
         where: {
           id: existing.id,
           tenant_id: TENANT,
+          assignment_id: ASG_ID,
+          student_id: STUDENT_ID,
           status: 'submitted',
           updated_at: existing.updated_at,
           graded_at: null,

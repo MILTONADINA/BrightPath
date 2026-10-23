@@ -8,7 +8,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { assertSubmissionFileMutationAllowed } from './assignment-submission-access.helper';
 import { removeAttachmentStorageObject } from './assignment-file-object-delete.helper';
-import { assertCanGradeAssignment } from './assignment-grade-authz';
+import { authorizeAssignmentParent } from './assignment-parent-authz.helper';
+import { requireAffectedRow } from './assignment-affected-row.helper';
 
 /**
  * AssignmentFilesService — soft/hard-delete attachments and reminders bound to
@@ -82,28 +83,25 @@ export class AssignmentFilesService {
     if (!file) {
       throw new NotFoundException('Assignment file not found');
     }
-    const assignment = await this.prisma.lms_assignments.findFirst({
-      where: { id: file.assignment_id, tenant_id: tenantId },
-      select: { created_by: true, class_id: true, subject_id: true },
-    });
-    if (!assignment) {
-      throw new NotFoundException('Assignment not found');
-    }
-    await assertCanGradeAssignment(this.prisma, {
+    await authorizeAssignmentParent(
+      this.prisma,
       tenantId,
-      assignment,
+      file.assignment_id,
       userId,
       roles,
-    });
+    );
     // Bytes first, row second — a public URL outlives the metadata row.
     await this.purgeObject(file.file_path, tenantId, fileId);
-    await this.prisma.assignment_files.deleteMany({
-      where: {
-        id: fileId,
-        tenant_id: tenantId,
-        assignment_id: file.assignment_id,
-      },
-    });
+    await requireAffectedRow(
+      this.prisma.assignment_files.deleteMany({
+        where: {
+          id: fileId,
+          tenant_id: tenantId,
+          assignment_id: file.assignment_id,
+        },
+      }),
+      'Assignment file not found',
+    );
     return { id: fileId, deleted: true };
   }
 
@@ -140,13 +138,16 @@ export class AssignmentFilesService {
 
     // Bytes first, row second — a public URL outlives the metadata row.
     await this.purgeObject(file.file_path, tenantId, fileId);
-    await this.prisma.submission_files.deleteMany({
-      where: {
-        id: fileId,
-        tenant_id: tenantId,
-        submission_id: file.submission_id,
-      },
-    });
+    await requireAffectedRow(
+      this.prisma.submission_files.deleteMany({
+        where: {
+          id: fileId,
+          tenant_id: tenantId,
+          submission_id: file.submission_id,
+        },
+      }),
+      'Submission file not found',
+    );
     return { id: fileId, deleted: true };
   }
 
@@ -172,28 +173,25 @@ export class AssignmentFilesService {
     if (!reminder) {
       throw new NotFoundException('Assignment reminder not found');
     }
-    const assignment = await this.prisma.lms_assignments.findFirst({
-      where: { id: reminder.assignment_id, tenant_id: tenantId },
-      select: { created_by: true, class_id: true, subject_id: true },
-    });
-    if (!assignment) {
-      throw new NotFoundException('Assignment not found');
-    }
-    await assertCanGradeAssignment(this.prisma, {
+    await authorizeAssignmentParent(
+      this.prisma,
       tenantId,
-      assignment,
+      reminder.assignment_id,
       userId,
       roles,
-    });
-    await this.prisma.assignment_reminders.updateMany({
-      where: {
-        id: reminderId,
-        tenant_id: tenantId,
-        assignment_id: reminder.assignment_id,
-        deleted_at: null,
-      },
-      data: { deleted_at: new Date() },
-    });
+    );
+    await requireAffectedRow(
+      this.prisma.assignment_reminders.updateMany({
+        where: {
+          id: reminderId,
+          tenant_id: tenantId,
+          assignment_id: reminder.assignment_id,
+          deleted_at: null,
+        },
+        data: { deleted_at: new Date() },
+      }),
+      'Assignment reminder not found',
+    );
     return { id: reminderId, deleted: true };
   }
 }

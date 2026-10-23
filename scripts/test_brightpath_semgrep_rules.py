@@ -167,6 +167,14 @@ export function coerced(req: any) {
   const tenantId = req.user?.tenant_id ?? "";
   return { userId, tenantId };
 }
+export function coercedOr(req: any) {
+  const userId = req.user.sub || '';
+  const tenantId = req.user?.tenant_id || "";
+  return { userId, tenantId };
+}
+export function coercedStrict(req: any) {
+  return req.user.tenant_id ?? '';
+}
 export function failClosed(req: any) {
   const userId = req.user?.sub;
   if (!userId) throw new Error('401');
@@ -308,6 +316,9 @@ def behavior_failures(config: str) -> list[str]:
         "brightpath-no-empty-principal-coercion": {
             ("backend/src/assignments/probe-principal.controller.ts", 2),
             ("backend/src/assignments/probe-principal.controller.ts", 3),
+            ("backend/src/assignments/probe-principal.controller.ts", 7),
+            ("backend/src/assignments/probe-principal.controller.ts", 8),
+            ("backend/src/assignments/probe-principal.controller.ts", 12),
         },
     }
     for rule, required in expected.items():
@@ -349,8 +360,8 @@ def behavior_failures(config: str) -> list[str]:
             ("apps/portal/src/components/forms/MoneyAlias.tsx", 16),
         },
         "brightpath-no-empty-principal-coercion": {
-            ("backend/src/assignments/probe-principal.controller.ts", 7),
-            ("backend/src/assignments/probe-principal.controller.ts", 9),
+            ("backend/src/assignments/probe-principal.controller.ts", 15),
+            ("backend/src/assignments/probe-principal.controller.ts", 17),
         },
     }
     for rule, rejected in forbidden.items():

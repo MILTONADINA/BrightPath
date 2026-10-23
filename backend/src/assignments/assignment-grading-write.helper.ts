@@ -9,7 +9,39 @@ type SubmissionSnapshot = {
   updated_at: Date;
   submission_text?: string | null;
   submission_notes?: string | null;
+  graded_at?: Date | null;
+  score?: Prisma.Decimal | null;
+  feedback?: string | null;
+  graded_by?: string | null;
+  letter_grade?: string | null;
 };
+
+function sameValue(stored: unknown, next: unknown): boolean {
+  if (next instanceof Prisma.Decimal) {
+    return stored != null && next.equals(stored as Prisma.Decimal.Value);
+  }
+  return (stored ?? null) === (next ?? null);
+}
+
+/**
+ * A retried grade/return that changes nothing keeps the original graded_at: the
+ * timestamp records when the outcome was reached, not when the request was last
+ * replayed. Any changed field (score, feedback, status, grader, letter grade)
+ * stamps a new time.
+ */
+function keepGradedAtWhenUnchanged(
+  snapshot: SubmissionSnapshot,
+  data: Prisma.assignment_submissionsUncheckedUpdateManyInput,
+): Prisma.assignment_submissionsUncheckedUpdateManyInput {
+  if (!snapshot.graded_at || !data.graded_at) return data;
+  const fields = { ...data };
+  delete fields.graded_at;
+  const stored: Record<string, unknown> = { ...snapshot };
+  const unchanged = Object.entries(fields).every(([key, value]) =>
+    sameValue(stored[key], value),
+  );
+  return unchanged ? fields : data;
+}
 
 /** CAS a teacher state transition against the exact content/status they loaded. */
 export async function updateGradingState(
@@ -26,7 +58,10 @@ export async function updateGradingState(
       submission_text: snapshot.submission_text ?? null,
       submission_notes: snapshot.submission_notes ?? null,
     },
-    data: { ...data, updated_at: new Date() },
+    data: {
+      ...keepGradedAtWhenUnchanged(snapshot, data),
+      updated_at: new Date(),
+    },
   });
   if (changed.count !== 1) {
     throw new ConflictException(

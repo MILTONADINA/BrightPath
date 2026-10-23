@@ -274,20 +274,35 @@ describe('assignments API', () => {
   describe('uploadAssignmentFile', () => {
     it('should POST FormData to /assignments/:id/files', async () => {
       const file = new File(['content'], 'test.pdf');
-      mockPost.mockResolvedValue({ data: { id: 'f1', file_name: 'test.pdf' } });
+      const uploaded = {
+        id: 'f1',
+        name: 'test.pdf',
+        url: 'https://cdn.example/test.pdf',
+        type: 'application/pdf',
+        size: 7,
+      };
+      mockPost.mockResolvedValue({ data: uploaded });
       const result = await uploadAssignmentFile('a1', file);
       expect(mockPost).toHaveBeenCalledWith('/assignments/a1/files', expect.any(FormData), {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
-      expect(result.file_name).toBe('test.pdf');
+      expect(result).toEqual(uploaded);
     });
   });
 
   describe('uploadSubmissionFile', () => {
     it('should POST FormData to /assignments/submissions/:id/files', async () => {
       const file = new File(['content'], 'answer.pdf');
-      mockPost.mockResolvedValue({ data: { id: 'f1' } });
-      await uploadSubmissionFile('sub1', file);
+      const uploaded = {
+        id: 'f2',
+        name: 'answer.pdf',
+        url: 'https://cdn.example/answer.pdf',
+        type: 'application/pdf',
+        size: 7,
+      };
+      mockPost.mockResolvedValue({ data: uploaded });
+      const result = await uploadSubmissionFile('sub1', file);
+      expect(result).toEqual(uploaded);
       expect(mockPost).toHaveBeenCalledWith(
         '/assignments/submissions/sub1/files',
         expect.any(FormData),

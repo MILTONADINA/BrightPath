@@ -82,6 +82,8 @@ async function persistStudentSubmission(
     where: {
       id: existing.id,
       tenant_id: tenantId,
+      assignment_id: assignmentId,
+      student_id: studentId,
       status: existing.status,
       updated_at: existing.updated_at,
       graded_at: existing.graded_at,

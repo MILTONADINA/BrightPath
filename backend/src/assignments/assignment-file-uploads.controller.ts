@@ -65,6 +65,10 @@ export class AssignmentFileUploadsController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   @ApiResponse({ status: 413, description: 'Payload too large' })
+  @ApiResponse({
+    status: 500,
+    description: 'Storage or database failure; the stored object is removed',
+  })
   @ApiResponse({ status: 404, description: 'Assignment not found' })
   @ApiOperation({ summary: 'Upload an attachment for an assignment' })
   @ApiParam({ name: 'assignmentId', format: 'uuid' })
@@ -108,6 +112,10 @@ export class AssignmentFileUploadsController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   @ApiResponse({ status: 413, description: 'Payload too large' })
+  @ApiResponse({
+    status: 500,
+    description: 'Storage or database failure; the stored object is removed',
+  })
   @ApiResponse({ status: 404, description: 'Submission not found' })
   @ApiOperation({ summary: 'Upload an attachment for a submission' })
   @ApiParam({ name: 'submissionId', format: 'uuid' })

@@ -11,6 +11,7 @@ import {
   rolesEffectiveInOrganization,
 } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
+import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { assertHodOwnsSubject } from '../grades/hod-department-guard';
 
 export const ASSIGNMENT_READ_CAPABILITY_ROLES = [
@@ -78,6 +79,47 @@ function organizationBranch(organizationId: string | null) {
   return organizationId
     ? { classes: { is: { organization_id: organizationId } } }
     : {};
+}
+
+/**
+ * Learner read branch: only classes the caller is actively enrolled in (resolved
+ * via students.profile_id === JWT sub). Classless assignments never match, so a
+ * NULL organization can no longer widen a student to the whole tenant.
+ */
+function enrolledClassBranch(
+  tenantId: string,
+  userId: string,
+): Prisma.lms_assignmentsWhereInput {
+  // AND keeps this apart from organizationBranch's own `classes` key.
+  return {
+    AND: [
+      {
+        classes: {
+          is: {
+            class_sections: {
+              some: {
+                tenant_id: tenantId,
+                student_enrollments: {
+                  some: {
+                    tenant_id: tenantId,
+                    status: { in: ENROLLED_STATUSES },
+                    deleted_at: null,
+                    students: {
+                      is: {
+                        profile_id: userId,
+                        tenant_id: tenantId,
+                        deleted_at: null,
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    ],
+  };
 }
 
 /**
@@ -162,7 +204,11 @@ export async function assignmentListScopeWhere(
       }
       continue;
     }
-    branches.push({ ...organization, is_published: true });
+    branches.push({
+      ...organization,
+      is_published: true,
+      ...enrolledClassBranch(tenantId, userId),
+    });
   }
   return { OR: branches.length ? branches : [{ id: { in: [] } }] };
 }

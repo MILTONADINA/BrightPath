@@ -188,6 +188,7 @@ describe('assignment scope old-gap contracts', () => {
         title: 'Worksheet',
         course_id: null,
         class_id: null,
+        subject_id: null,
         term_id: null,
         assignment_type: null,
         due_date: null,

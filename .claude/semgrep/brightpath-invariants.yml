@@ -683,3 +683,15 @@ rules:
       - pattern: $REQ.user?.sub ?? ""
       - pattern: $REQ.user?.tenant_id ?? ''
       - pattern: $REQ.user?.tenant_id ?? ""
+      - pattern: $REQ.user.sub ?? ''
+      - pattern: $REQ.user.sub ?? ""
+      - pattern: $REQ.user.tenant_id ?? ''
+      - pattern: $REQ.user.tenant_id ?? ""
+      - pattern: $REQ.user?.sub || ''
+      - pattern: $REQ.user?.sub || ""
+      - pattern: $REQ.user?.tenant_id || ''
+      - pattern: $REQ.user?.tenant_id || ""
+      - pattern: $REQ.user.sub || ''
+      - pattern: $REQ.user.sub || ""
+      - pattern: $REQ.user.tenant_id || ''
+      - pattern: $REQ.user.tenant_id || ""

@@ -106,7 +106,7 @@ async function assertRefOwned(
  * double-submit of the assignment form — without this, an impatient teacher
  * double-clicking "Create" duplicates the LMS assignment (and its grading
  * surface). Look up an existing row by the natural key
- * (tenant_id, course_id, class_id, title, due_date) and let the caller return
+ * (tenant_id, course_id, class_id, subject_id, title, due_date) and let the caller return
  * it instead of inserting a duplicate. Nullable FKs/due_date match as null so a
  * same-titled assignment with no course/class/due-date still dedups. Mirrors
  * findDuplicateAssessment.
@@ -121,6 +121,7 @@ export function findDuplicateAssignment(
     title: string;
     course_id?: string | null;
     class_id?: string | null;
+    subject_id?: string | null;
     term_id?: string | null;
     assignment_type?: string | null;
     due_date?: string | Date | null;
@@ -139,6 +140,7 @@ function assignmentNaturalKeyWhere(key: {
   title: string;
   course_id?: string | null;
   class_id?: string | null;
+  subject_id?: string | null;
   term_id?: string | null;
   assignment_type?: string | null;
   due_date?: string | Date | null;
@@ -148,6 +150,7 @@ function assignmentNaturalKeyWhere(key: {
     title: key.title,
     course_id: key.course_id ?? null,
     class_id: key.class_id ?? null,
+    subject_id: key.subject_id ?? null,
     term_id: key.term_id ?? null,
     assignment_type: key.assignment_type ?? null,
     due_date: key.due_date ?? null,
@@ -198,6 +201,7 @@ export async function dedupeOrCreateAssignment(
     dto.title,
     dto.course_id ?? null,
     dto.class_section_id ?? null,
+    dto.subject_id ?? null,
     dto.term_id,
     dto.assignment_type,
     dto.due_date ?? null,
@@ -209,6 +213,7 @@ export async function dedupeOrCreateAssignment(
         title: dto.title,
         course_id: dto.course_id,
         class_id: dto.class_section_id,
+        subject_id: dto.subject_id,
         term_id: dto.term_id,
         assignment_type: dto.assignment_type,
         due_date: dto.due_date,

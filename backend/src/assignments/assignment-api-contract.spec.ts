@@ -1,6 +1,10 @@
 import { METHOD_METADATA } from '@nestjs/common/constants';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 import { ASSIGNMENT_MANAGER_ROLES } from './assignment-route-roles';
+import { plainToInstance } from 'class-transformer';
+import { validateSync } from 'class-validator';
+import { AssignmentListQueryDto } from './dto/assignment-list-query.dto';
+import { AssignmentListResponseDto } from './dto/assignment-list-response.dto';
 import { UploadedFileDto } from './dto/uploaded-file.dto';
 import { AssignmentFilesController } from './assignment-files.controller';
 import { AssignmentFileUploadsController } from './assignment-file-uploads.controller';
@@ -89,6 +93,38 @@ describe('assignments OpenAPI error contract', () => {
   it.each([
     'AssignmentFileUploadsController.uploadAssignmentFile',
     'AssignmentFileUploadsController.uploadSubmissionFile',
+  ])('%s declares the 500 for storage/database failure', (label) => {
+    const route = routes.find((r) => r.label === label);
+    expect(route).toBeDefined();
+    expect(declared((route as (typeof routes)[number]).handler)).toContain(
+      '500',
+    );
+  });
+
+  it('GET /assignments publishes a typed 200 envelope with the page meta', () => {
+    const route = routes.find(
+      (r) => r.label === 'AssignmentsController.findAll',
+    );
+    expect(route).toBeDefined();
+    const meta = Reflect.getMetadata(
+      API_RESPONSE_KEY,
+      (route as (typeof routes)[number]).handler,
+    ) as Record<string, { type?: unknown }>;
+    expect(meta['200'].type).toBe(AssignmentListResponseDto);
+  });
+
+  it('GET /assignments bounds the `after` cursor length', () => {
+    const dto = plainToInstance(AssignmentListQueryDto, {
+      after: 'x'.repeat(513),
+    });
+    expect(validateSync(dto).map(({ property }) => property)).toContain(
+      'after',
+    );
+  });
+
+  it.each([
+    'AssignmentFileUploadsController.uploadAssignmentFile',
+    'AssignmentFileUploadsController.uploadSubmissionFile',
   ])('%s declares the 413 multer enforces', (label) => {
     const route = routes.find((r) => r.label === label);
     expect(route).toBeDefined();
@@ -103,6 +139,7 @@ describe('assignments OpenAPI error contract', () => {
     'AssignmentSubmissionsController.grade',
     'AssignmentSubmissionsController.returnSubmission',
     'AssignmentsAdminController.remove',
+    'AssignmentRemindersController.createReminders',
   ])('%s declares the 409 its helper throws', (label) => {
     const route = routes.find((r) => r.label === label);
     expect(route).toBeDefined();

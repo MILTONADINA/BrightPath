@@ -206,7 +206,6 @@
     "GET /api/v1/assets/stores/stats 200 AssetsStoresController_getStats",
     "GET /api/v1/assets/stores/transactions 200 AssetsStoresController_listTransactions",
     "GET /api/v1/assets/{id} 200 AssetsController_findOne",
-    "GET /api/v1/assignments 200 AssignmentsController_findAll",
     "GET /api/v1/assignments/parent/{studentId}/children 200 AssignmentsController_findForChild",
     "GET /api/v1/assignments/submissions/student/{studentId} 200 AssignmentSubmissionsReadController_listForStudent",
     "GET /api/v1/assignments/submissions/{id} 200 AssignmentSubmissionsReadController_getOne",

@@ -280,10 +280,40 @@ describe('AssignmentsService', () => {
       await service.create(dto as any, 'tenant-2', 'user-1');
 
       expect(lockKeys()).toEqual([
-        'lms-assignment:["tenant-1","user-1","Homework 1","course-1","class-1","term-1","homework","2025-06-01"]',
-        'lms-assignment:["tenant-1","user-2","Homework 1","course-1","class-1","term-1","homework","2025-06-01"]',
-        'lms-assignment:["tenant-2","user-1","Homework 1","course-1","class-1","term-1","homework","2025-06-01"]',
+        'lms-assignment:["tenant-1","user-1","Homework 1","course-1","class-1",null,"term-1","homework","2025-06-01"]',
+        'lms-assignment:["tenant-1","user-2","Homework 1","course-1","class-1",null,"term-1","homework","2025-06-01"]',
+        'lms-assignment:["tenant-2","user-1","Homework 1","course-1","class-1",null,"term-1","homework","2025-06-01"]',
       ]);
+    });
+
+    it('INV-TENANCY-001: the same title/class/due date for a DIFFERENT subject is not a duplicate', async () => {
+      const dto = {
+        course_id: 'course-1',
+        class_section_id: 'class-1',
+        subject_id: 'subject-math',
+        title: 'Homework 1',
+        due_date: '2025-06-01',
+        total_points: 100,
+        assignment_type: 'homework',
+        term_id: 'term-1',
+      };
+      mockPrismaService.lms_assignments.findFirst.mockResolvedValue(null);
+      mockPrismaService.lms_assignments.create.mockResolvedValue({ id: 'a' });
+      mockPrismaService.$queryRaw.mockClear();
+
+      await service.create(dto as any, 'tenant-1', 'user-1');
+
+      expect(mockPrismaService.lms_assignments.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ subject_id: 'subject-math' }),
+        }),
+      );
+      const keys = mockPrismaService.$queryRaw.mock.calls
+        .flatMap(([sql]) => (sql as { values: unknown[] }).values)
+        .filter(
+          (v) => typeof v === 'string' && v.startsWith('lms-assignment:'),
+        );
+      expect(keys[0]).toContain('"subject-math"');
     });
 
     it('should set created_by to the userId', async () => {
@@ -550,7 +580,24 @@ describe('AssignmentsService', () => {
           where: {
             tenant_id: 'tenant-1',
             is_published: false,
-            OR: [{ is_published: true }],
+            OR: [
+              {
+                is_published: true,
+                AND: [
+                  {
+                    classes: {
+                      is: {
+                        class_sections: {
+                          some: expect.objectContaining({
+                            tenant_id: 'tenant-1',
+                          }),
+                        },
+                      },
+                    },
+                  },
+                ],
+              },
+            ],
           },
         }),
       );

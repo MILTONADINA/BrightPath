@@ -74,6 +74,8 @@ describe('AssignmentFileUploadsService', () => {
           .fn()
           .mockResolvedValue({ department_id: 'dept-science' }),
       },
+      $queryRaw: jest.fn().mockResolvedValue([{ id: 'a1' }]),
+      $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn(prisma)),
       assignment_files: { create: jest.fn() },
       submission_files: { create: jest.fn() },
     };
@@ -374,6 +376,22 @@ describe('AssignmentFileUploadsService', () => {
       await expect(
         service.uploadAssignmentFile('u1', 'a1', makeFile()),
       ).rejects.toThrow('db down');
+      const uploadedPath = upload.mock.calls[0][0] as string;
+      expect(remove).toHaveBeenCalledWith([uploadedPath]);
+    });
+
+    it('locks the parent assignment and 404s (removing the blob) when a delete won the race', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.lms_assignments.findFirst.mockResolvedValue({
+        id: 'a1',
+        created_by: 'u1',
+      });
+      prisma.$queryRaw.mockResolvedValue([]);
+      await expect(
+        service.uploadAssignmentFile('u1', 'a1', makeFile()),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+      expect(prisma.assignment_files.create).not.toHaveBeenCalled();
       const uploadedPath = upload.mock.calls[0][0] as string;
       expect(remove).toHaveBeenCalledWith([uploadedPath]);
     });

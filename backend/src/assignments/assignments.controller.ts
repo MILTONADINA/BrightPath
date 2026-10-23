@@ -19,6 +19,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { RoleScopedRequest } from '../auth/roles.guard';
 import { AssignmentListQueryDto } from './dto/assignment-list-query.dto';
+import { AssignmentListResponseDto } from './dto/assignment-list-response.dto';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { requireAssignmentPrincipal } from './assignment-request-principal';
 
@@ -43,6 +44,7 @@ export class AssignmentsController {
   @ApiResponse({
     status: 200,
     description: 'Assignments returned successfully',
+    type: AssignmentListResponseDto,
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   findAll(

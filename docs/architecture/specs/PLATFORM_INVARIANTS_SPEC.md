@@ -942,8 +942,13 @@ rules from the only read path.
 **Enforced by:** `backend/src/assignments/assignment-reminders.service.spec.ts`
 (cap tests, mutation-proven by removing the count check and by changing `>` to
 `>=`), which exercises the create helper in `assignment-reminders-create.helper.ts`.
-Retry deduplication of the same POST is a separate, owner-decided gap recorded in
-the open exception ASSIGNMENT_REMINDERS_IDEMPOTENCY_EXCEPTION under `docs/audit`.
+Limit of this proof: the spec runs against a mocked Prisma client. It proves the
+call order (tenant-predicated `FOR UPDATE` lock, count and insert on the same
+transaction client) and the typed 409, not that PostgreSQL serializes two
+concurrent POSTs; that serialization rests on the row lock itself and has no
+real-Postgres test yet. Retry deduplication of the same POST is a separate,
+owner-decided gap recorded in the open exception
+docs/audit/ASSIGNMENT_REMINDERS_IDEMPOTENCY_EXCEPTION.md (not a gate).
 
 ## INV-MONEY — amounts, currencies, provider units
 
@@ -5657,8 +5662,10 @@ without explicit binding risks algorithm confusion or attacker-driven fetches.
 
 ### INV-SEC-027 — A missing or empty authenticated principal MUST fail closed before any object-level check
 
-**Applies to:** every backend controller, service and guard helper that receives
-the acting user id or tenant id derived from the verified JWT
+**Applies to:** every controller, service and guard helper under
+`backend/src/assignments` that receives the acting user id or tenant id derived
+from the verified JWT. Other backend modules are outside this clause until their
+own coercions are retired and a clause for them names a gate.
 
 **Normative:** The acting user id (`sub`) and the tenant id MUST come from the
 verified token only (INV-SEC-004) and MUST be non-empty strings before they
@@ -5686,11 +5693,12 @@ object-level ownership check, the path failed open while every test stayed green
 `backend/src/assignments/assignment-submissions-scope.helper.spec.ts`, each
 mutation-proven by reverting its guard and watching the spec fail. The Semgrep
 rule `brightpath-no-empty-principal-coercion` in
-`.claude/semgrep/brightpath-invariants.yml` (gate `[8]`) rejects `req.user?.sub ?? ''` and the
-`tenant_id` form under `backend/src/assignments`; its canary and mutation proofs
-are in `scripts/test_brightpath_semgrep_rules.py`. Other backend modules still
-contain the coercion; extending the rule's surface is gated on retiring that
-debt because the Semgrep baseline is a hard zero.
+`.claude/semgrep/brightpath-invariants.yml` (gate `[8]`) rejects the `?? ''` and
+`|| ''` coercions of `req.user.sub`, `req.user?.sub` and the `tenant_id` forms
+under `backend/src/assignments`; its canary and mutation proofs are in
+`scripts/test_brightpath_semgrep_rules.py`. The rule does not match other
+spellings (a destructured `sub`, a helper default, a non-literal fallback); those
+forms are caught only by the specs above.
 
 ## INV-VERIFY — the integrity of the checks themselves
 

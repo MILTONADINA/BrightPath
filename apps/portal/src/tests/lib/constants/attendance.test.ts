@@ -75,6 +75,10 @@ describe('ATTENDANCE_STATUS_VALUES', () => {
     expect(ATTENDANCE_STATUS_VALUES.EXCUSED).toBe('excused');
   });
 
+  it('HALF_DAY equals "half_day"', () => {
+    expect(ATTENDANCE_STATUS_VALUES.HALF_DAY).toBe('half_day');
+  });
+
   it('values are consistent with ATTENDANCE_STATUSES array', () => {
     const arrayValues = ATTENDANCE_STATUSES.map((s) => s.value);
     const enumValues = Object.values(ATTENDANCE_STATUS_VALUES);

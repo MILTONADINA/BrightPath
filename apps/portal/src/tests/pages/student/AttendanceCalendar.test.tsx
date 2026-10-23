@@ -79,6 +79,23 @@ describe('AttendanceCalendar', () => {
     expect(container).toBeTruthy();
   });
 
+  it('labels a half_day record\'s badge "Half day", not the raw enum', () => {
+    const records = [
+      { id: '1', date: '2025-04-02', status: 'half_day' as const, student_id: 's1' }
+    ];
+    const { getAllByTestId, queryByText } = wrap(
+      <AttendanceCalendar
+        selectedMonth={selectedMonth}
+        calendarDays={calendarDays}
+        attendanceRecords={records}
+      />
+    );
+    const badges = getAllByTestId('badge');
+    expect(badges).toHaveLength(1);
+    expect(badges[0].textContent).toBe('Half day');
+    expect(queryByText('half_day')).toBeNull();
+  });
+
   it('renders with undefined attendanceRecords', () => {
     const { container } = wrap(
       <AttendanceCalendar

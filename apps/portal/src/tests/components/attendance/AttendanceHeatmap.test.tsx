@@ -125,4 +125,39 @@ describe('AttendanceHeatmap', () => {
     expect(getComputedStyle(cells[0]).backgroundColor).not.toBe(getComputedStyle(noData).backgroundColor);
     expect(getByText('Half day')).toBeTruthy();
   });
+
+  it('paints half_day with its own case, not the unknown-status fallback or late', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-08-22T12:00:00.000Z'));
+    const day = recentWeekday();
+    const other = new Date(day);
+    other.setDate(other.getDate() - 1);
+    while (other.getDay() === 0 || other.getDay() === 6) other.setDate(other.getDate() - 1);
+    const other2 = new Date(other);
+    other2.setDate(other2.getDate() - 1);
+    while (other2.getDay() === 0 || other2.getDay() === 6) other2.setDate(other2.getDate() - 1);
+    const rec = (id: string, d: Date, status: string) => ({
+      id,
+      class_id: 'id1',
+      date: `${localDateLabel(d)!}T00:00:00.000Z`,
+      created_at: d.toISOString(),
+      updated_at: d.toISOString(),
+      attendance_entries: [{ id: `e-${id}`, student_id: 'id1', status }],
+    });
+    wire.records = [
+      rec('h', day, 'half_day'),
+      rec('l', other, 'late'),
+      rec('u', other2, 'unknown_status'),
+    ];
+    const { container } = wrap(<AttendanceHeatmap studentId="id1" classId="id1" />);
+    const colour = (suffix: string) => {
+      const cell = container.querySelector(`[title$=": ${suffix}"]`);
+      expect(cell).not.toBeNull();
+      return getComputedStyle(cell as Element).backgroundColor;
+    };
+    const half = colour('half_day');
+    expect(half).not.toBe('');
+    expect(half).not.toBe(colour('unknown_status')); // default branch (grey.300)
+    expect(half).not.toBe(colour('late')); // warning.main
+  });
 });

@@ -40,7 +40,7 @@ const TENANTS: TenantKey[] = ['A', 'B'];
  * documented symptom, so any other failure (500, 401, timeout, other leak)
  * stays red instead of counting as "expected fail".
  */
-const pinBug = (key: string, observed: Observed, marker?: string): void => {
+export const pinBug = (key: string, observed: Observed, marker?: string): void => {
   const bug = BUGS[key];
   if (bug) test.fail(bug.symptom(observed, marker), `${bug.id}: ${bug.title}`);
 };
@@ -183,9 +183,12 @@ export function defineRoleSuite(cfg: RoleConfig): void {
           const res = await call(api, tokens[callerTenant], 'GET', `${listPath}?limit=100`);
           pinBug(`${role}:iso:list:${listPath}`, res);
           expect(res.status).toBe(200);
-          // The caller's own school-1 record must be there, otherwise an empty list passes.
-          const present = ownMarkers(callerTenant, listPath).filter((m) => res.text.includes(m));
-          expect(present, `${listPath} lacks the caller's own school-1 record`).not.toEqual([]);
+          // The caller's own school-1 records must be there, otherwise an empty list passes.
+          const own = ownMarkers(callerTenant, listPath, role);
+          for (const marker of own.all) expect(res.text, `${listPath} lacks the caller's own school-1 record ${marker}`).toContain(marker);
+          if (own.any.length > 0) {
+            expect(own.any.filter((m) => res.text.includes(m)), `${listPath} lacks the caller's own school-1 record`).not.toEqual([]);
+          }
           for (const marker of leakMarkers(callerTenant)) expect(res.text).not.toContain(marker);
         });
       }

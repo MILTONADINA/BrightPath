@@ -41,7 +41,7 @@ export function endpointExpectation(ep: Endpoint, role: TestRole): EndpointExpec
   return { status: ep.okStatus, reason: 'permitted' };
 }
 
-export type Kind = 'student' | 'class' | 'school';
+export type Kind = 'student' | 'class' | 'school' | 'invoice';
 
 /**
  * Roles that PASS the handler's role gate for the kind. An isolation test only
@@ -52,8 +52,9 @@ export const ISOLATION_READ_ROLES: Record<Kind, readonly TestRole[]> = {
   student: ['admin', 'teacher', 'parent'], // @Roles on GET /students/:id
   class: ['admin', 'teacher', 'principal'], // CLASSES_READ_ROLES
   school: TEST_ROLES, // @SkipRoles on GET /organization/schools/:id/basic
+  invoice: ['admin', 'finance'], // @Roles on GET /finance/invoices/:id (BURSAR is not a tested role)
 };
-export const ISOLATION_WRITE_ROLES: Record<Exclude<Kind, 'school'>, readonly TestRole[]> = {
+export const ISOLATION_WRITE_ROLES: Record<Exclude<Kind, 'school' | 'invoice'>, readonly TestRole[]> = {
   student: ['admin'], // @Roles on PATCH /students/:id
   class: ['admin', 'principal'], // CLASSES_WRITE_ROLES
 };

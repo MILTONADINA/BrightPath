@@ -10,8 +10,20 @@ export const learnerFirstName = (t: TenantKey, s: SchoolKey): string => `Learner
 /** Display name the seed gives the school-1 teacher of a tenant; specs and the staff leak check expect it. */
 export const teacherName = (t: TenantKey): string => `E2E Teacher ${t}`;
 
+/** Second student of a school, in the same class: a record of the caller's OWN school that is not the primary one. */
+export const siblingFirstName = (t: TenantKey, s: SchoolKey): string => `Sibling${t}${s}`;
+
+/** Admission number of the n-th seeded student of a school (1 = primary, 2 = same-school sibling). */
+export const admissionNumberOf = (t: TenantKey, s: SchoolKey, n: 1 | 2): string => `E2E-${t}-${s.toUpperCase()}-00${n}`;
+
+/** The invoice the seed creates for a school's primary student; the invoice leak checks look for it. */
+export const invoiceNumberOf = (t: TenantKey, s: SchoolKey): string => `E2E-INV-${t}-${s.toUpperCase()}-001`;
+
 /** Class of a school: unique per tenant and year, so each school has its own. */
 export const className = (s: SchoolKey): string => (s === 's1' ? '1A' : '1B');
+
+/** A second class of the same school (no teacher): a same-school record that is not the primary class. */
+export const siblingClassName = (s: SchoolKey): string => (s === 's1' ? '1C' : '1D');
 
 /** Whole-token match: `1A` must not also match `11A` or `1AB`. */
 export const classNamePattern = (s: SchoolKey): RegExp => new RegExp(`(?<![A-Za-z0-9])${className(s)}(?![A-Za-z0-9])`);

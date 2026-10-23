@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { assertDbName, type LocalEnv } from './local-env';
 import { q, requireUuid, uuidOrNull } from './sql-literal';
 import { assertE2eEmail } from './tenant-scope';
@@ -48,6 +48,16 @@ export function sql(env: LocalEnv, statement: string): string[][] {
 }
 
 /**
+ * First column of the first row as a UUID, or undefined when there is no row.
+ * A row whose value is not a UUID throws: ids read back from the database go
+ * into later SQL literals and URL paths, so they are validated at the source.
+ */
+export function firstId(label: string, rows: string[][]): string | undefined {
+  const value = rows[0]?.[0];
+  return value === undefined ? undefined : requireUuid(label, value);
+}
+
+/**
  * Split `psql -At -F <tab>` output into rows. Only line terminators are
  * stripped: trimming each line would also remove a leading tab and shift every
  * column after an empty first column.
@@ -58,6 +68,16 @@ export function parseRows(out: string): string[][] {
     .map((l) => l.replace(/\r$/, ''))
     .filter((l) => l.length > 0)
     .map((l) => l.split('\t'));
+}
+
+/**
+ * Idempotency-Key for one POST /staff attempt. Without it the backend derives
+ * the key from creator + email, so the failed attempt of an earlier run (a
+ * resolved audit row) would block every retry and the seed would have to
+ * delete audit rows. A fresh key per attempt gets a fresh saga row instead.
+ */
+export function provisioningKey(): string {
+  return `e2e-roles-${randomUUID()}`;
 }
 
 export function newPassword(): string {
@@ -89,8 +109,10 @@ export async function ensureAuthUser(
     body: JSON.stringify({ email, password, email_confirm: true }),
   });
   if (created.status === 200 && typeof created.body.id === 'string') return created.body.id;
-  const existingId = lookupId(email);
-  if (!existingId) throw new Error(`Could not create auth user (HTTP ${created.status}).`);
+  const found = lookupId(email);
+  if (!found) throw new Error(`Could not create auth user (HTTP ${created.status}).`);
+  // The id goes into a URL path below: a lookup result that is not a UUID must not reach it.
+  const existingId = requireUuid('stored auth user id', found);
   const updated = await gotrue(env, `/auth/v1/admin/users/${existingId}`, {
     method: 'PUT',
     body: JSON.stringify({ password, email_confirm: true }),
@@ -119,10 +141,11 @@ export async function api(
   method: string,
   route: string,
   body?: unknown,
+  extraHeaders: Record<string, string> = {},
 ): Promise<ApiResult> {
   const res = await fetch(`${env.backendUrl}/api/v1${route}`, {
     method,
-    headers: { Authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    headers: { Authorization: `Bearer ${token}`, 'content-type': 'application/json', ...extraHeaders },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const text = await res.text();

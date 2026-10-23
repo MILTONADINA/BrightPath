@@ -1,6 +1,7 @@
 import { expect, type APIRequestContext, type BrowserContext, type Page } from '@playwright/test';
 import {
   accountFor,
+  listOnlyAccounts,
   readAccounts,
   type Account,
   type AccountsFile,
@@ -23,7 +24,8 @@ import { unexplainedErrors, type Observed, type Tolerance } from './bugs';
 let cachedLocal: LocalEnv | undefined;
 let cachedData: AccountsFile | undefined;
 export const getLocal = (): LocalEnv => (cachedLocal ??= resolveLocalEnv());
-export const getData = (): AccountsFile => (cachedData ??= readAccounts());
+// `--list` only enumerates tests: no seeded file is needed (or trusted) for that.
+export const getData = (): AccountsFile => (cachedData ??= process.argv.includes('--list') ? listOnlyAccounts() : readAccounts());
 export const acct = (tenant: TenantKey, role: TestRole | 'seeder'): Account => accountFor(getData(), tenant, role);
 
 export async function tokenFor(request: APIRequestContext, account: Account): Promise<string> {
@@ -54,10 +56,11 @@ export async function call(
   method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
   route: string,
   body?: unknown,
+  headers: Record<string, string> = {},
 ): Promise<ApiOutcome> {
   const res = await request.fetch(`${getLocal().backendUrl}/api/v1${route}`, {
     method,
-    headers: { Authorization: `Bearer ${token}` },
+    headers: { Authorization: `Bearer ${token}`, ...headers },
     data: body,
   });
   return { status: res.status(), text: await res.text() };

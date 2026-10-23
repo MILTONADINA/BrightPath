@@ -1,0 +1,167 @@
+import { expect, request as pwRequest, test, type APIRequestContext } from '@playwright/test';
+import { firstId, gotrue, q, sql } from '../seed/seed-io';
+import { releaseIdentitySql } from '../seed/tenant-scope';
+import { pinBug } from './suite';
+import { acct, call, getData, getLocal, tokenFor } from './support';
+import { createdId, expect2xx, unique, withCleanup } from './writes';
+
+/**
+ * Success paths of the write endpoints. matrix.ts sends empty bodies, so it
+ * proves the role gate only; here a VALID body is sent and a 2xx is asserted,
+ * then every record is removed again (newest first, and a failed cleanup fails
+ * the test). Everything runs against the local seed tenant A, school 1.
+ */
+const tenant = () => getData().tenants.A;
+const s1 = () => tenant().schools.s1;
+
+test.describe('write paths succeed with a valid body and clean up', () => {
+  let api: APIRequestContext;
+  let admin: string;
+  let finance: string;
+
+  test.beforeAll(async () => {
+    api = await pwRequest.newContext();
+    admin = await tokenFor(api, acct('A', 'admin'));
+    finance = await tokenFor(api, acct('A', 'finance'));
+  });
+  test.afterAll(async () => {
+    await api?.dispose();
+  });
+
+  const studentBody = (admissionNumber: string) => ({
+    first_name: 'Write', last_name: 'E2E', admission_number: admissionNumber,
+    date_of_birth: '2012-03-04', gender: 'female', enrollment_date: '2026-01-05', organization_id: s1().orgId,
+  });
+
+  const removeOk = async (token: string, route: string, what: string): Promise<void> => {
+    expect2xx(await call(api, token, 'DELETE', route), what);
+  };
+
+  test('[allowed] admin POST /students creates a student that can be read, and DELETE /students/:id removes it', async () => {
+    await withCleanup(async (defer) => {
+      const admission = `E2E-W-${unique()}`;
+      const id = createdId(await call(api, admin, 'POST', '/students', studentBody(admission)), 'create student');
+      defer('delete student', () => removeOk(admin, `/students/${id}`, 'delete student'));
+      const read = await call(api, admin, 'GET', `/students/${id}`);
+      expect(read.status, read.text.slice(0, 200)).toBe(200);
+      expect(read.text).toContain(admission);
+    });
+  });
+
+  test('[allowed] admin POST /classes creates a class that can be read, and DELETE /classes/:id removes it', async () => {
+    await withCleanup(async (defer) => {
+      const name = `W${unique()}`;
+      const id = createdId(await call(api, admin, 'POST', '/classes', {
+        name, organization_id: s1().orgId, academic_year_id: tenant().academicYearId, grade_level_id: s1().gradeLevelId, capacity: 40,
+      }), 'create class');
+      defer('delete class', () => removeOk(admin, `/classes/${id}`, 'delete class'));
+      const read = await call(api, admin, 'GET', `/classes/${id}`);
+      expect(read.status, read.text.slice(0, 200)).toBe(200);
+      expect(read.text).toContain(name);
+    });
+  });
+
+  test('[allowed] admin POST /staff provisions a teacher, and DELETE /staff/:id plus the Auth user clean it up', async () => {
+    const local = getLocal();
+    const email = `e2e.writes.${unique()}@e2e.brightpath.test`;
+    await withCleanup(async (defer) => {
+      // Registered before the call: a half-provisioned account is removed too.
+      defer('remove staff, identity and Auth user', async () => {
+        const userId = firstId('auth user id', sql(local, `select id from auth.users where email = ${q(email)}`));
+        if (!userId) return;
+        const staffId = firstId('staff id', sql(local, `select id from staff where tenant_id = ${q(tenant().id)} and user_id = ${q(userId)}`));
+        if (staffId) await removeOk(admin, `/staff/${staffId}`, 'delete staff');
+        sql(local, releaseIdentitySql(userId, tenant().id));
+        const removed = await gotrue(local, `/auth/v1/admin/users/${userId}`, { method: 'DELETE' });
+        expect([200, 404], `delete Auth user (HTTP ${removed.status})`).toContain(removed.status);
+      });
+      const res = await call(api, admin, 'POST', '/staff', {
+        fullName: 'E2E Writes Teacher', email, role: 'teacher', hireDate: '2026-01-05', organizationId: s1().orgId,
+      }, { 'Idempotency-Key': `e2e-roles-writes-${unique()}` });
+      expect2xx(res, 'create staff');
+      const created = sql(local, `select s.id from staff s join auth.users u on u.id = s.user_id where s.tenant_id = ${q(tenant().id)} and u.email = ${q(email)}`);
+      expect(created.length, 'the staff row of the created account').toBe(1);
+    });
+  });
+
+  test('[allowed] admin POST /guardians/link links a new guardian to a new student, and unlinking removes both', async () => {
+    await withCleanup(async (defer) => {
+      const studentId = createdId(await call(api, admin, 'POST', '/students', studentBody(`E2E-W-${unique()}`)), 'create student');
+      defer('delete student', () => removeOk(admin, `/students/${studentId}`, 'delete student'));
+      const guardianId = createdId(await call(api, admin, 'POST', '/guardians', {
+        first_name: 'Write', last_name: 'Guardian', phone_primary: `+2547${Math.floor(Math.random() * 1e8).toString().padStart(8, '0')}`,
+        email: `e2e.guardian.${unique()}@e2e.brightpath.test`,
+      }), 'create guardian');
+      defer('delete guardian', () => removeOk(admin, `/guardians/${guardianId}`, 'delete guardian'));
+      const link = await call(api, admin, 'POST', '/guardians/link', { student_id: studentId, guardian_id: guardianId, relationship: 'mother' });
+      expect2xx(link, 'link guardian');
+      defer('unlink guardian', () => removeOk(admin, `/guardians/link/${studentId}/${guardianId}`, 'unlink guardian'));
+    });
+  });
+
+  test('[allowed] finance POST /finance/invoices creates an invoice that can be read, and cancelling it cleans up', async () => {
+    await withCleanup(async (defer) => {
+      const number = `E2E-INV-W-${unique()}`;
+      const id = createdId(await call(api, finance, 'POST', '/finance/invoices', {
+        invoice_number: number, student_id: s1().studentId, academic_year_id: tenant().academicYearId,
+        issue_date: '2026-01-05', due_date: '2026-03-31',
+        subtotal: '100.00', total_amount: '100.00', items: [{ description: 'E2E write test', amount: '100.00' }],
+      }), 'create invoice');
+      defer('cancel invoice', async () => {
+        const cancelled = await call(api, finance, 'POST', `/finance/invoices/${id}/cancel`);
+        expect2xx(cancelled, 'cancel invoice');
+      });
+      const read = await call(api, finance, 'GET', `/finance/invoices/${id}`);
+      expect(read.status, read.text.slice(0, 200)).toBe(200);
+      expect(read.text).toContain(number);
+    });
+  });
+
+  test('[allowed] admin POST /academic/enrollment places a student that has no placement (201)', async () => {
+    await withCleanup(async (defer) => {
+      const studentId = createdId(await call(api, admin, 'POST', '/students', studentBody(`E2E-W-${unique()}`)), 'create student');
+      defer('delete student', () => removeOk(admin, `/students/${studentId}`, 'delete student'));
+      const res = await call(api, admin, 'POST', '/academic/enrollment', { student_id: studentId, class_id: s1().classId });
+      pinBug('admin:api:enrollment-create', res);
+      expect(res.status, res.text.slice(0, 200)).toBe(201);
+    });
+  });
+});
+
+/**
+ * The isolation checks only mean something if the SAME school's records are
+ * readable: a backend that refused everything would pass them. The seed gives
+ * every school a second class, a second student and an invoice for this.
+ */
+test.describe('records of the caller\'s own school are readable', () => {
+  let api: APIRequestContext;
+  let admin: string;
+  let finance: string;
+
+  test.beforeAll(async () => {
+    api = await pwRequest.newContext();
+    admin = await tokenFor(api, acct('A', 'admin'));
+    finance = await tokenFor(api, acct('A', 'finance'));
+  });
+  test.afterAll(async () => {
+    await api?.dispose();
+  });
+
+  test('[allowed] admin reads the sibling student of its own school', async () => {
+    const res = await call(api, admin, 'GET', `/students/${s1().siblingStudentId}`);
+    expect(res.status, res.text.slice(0, 200)).toBe(200);
+    expect(res.text).toContain(s1().siblingAdmissionNumber);
+  });
+
+  test('[allowed] admin reads the sibling class of its own school', async () => {
+    const res = await call(api, admin, 'GET', `/classes/${s1().siblingClassId}`);
+    expect(res.status, res.text.slice(0, 200)).toBe(200);
+    expect(res.text).toContain(s1().siblingClassId);
+  });
+
+  test('[allowed] finance reads the seeded invoice of its own school', async () => {
+    const res = await call(api, finance, 'GET', `/finance/invoices/${s1().invoiceId}`);
+    expect(res.status, res.text.slice(0, 200)).toBe(200);
+    expect(res.text).toContain(s1().invoiceNumber);
+  });
+});

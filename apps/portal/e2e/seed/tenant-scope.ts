@@ -79,7 +79,7 @@ export function mirrorUserTenantSql(userId: string): string {
 /**
  * Why the public.users mirror row cannot be used for this tenant, or null when
  * it can. `undefined` is no row at all; NULL_TENANT is the marker the query
- * selects for a NULL tenant_id (psql prints it as an empty line that parseRows drops), which is a different fault from a row of another tenant.
+ * selects for a NULL tenant_id (a bare NULL would print as an empty line that parseRows drops, so the query selects a marker instead). It is a different fault from a row of another tenant.
  */
 export function mirrorTenantProblem(mirrorTenant: string | undefined, tenantId: string, key: string): string | null {
   if (mirrorTenant === tenantId) return null;

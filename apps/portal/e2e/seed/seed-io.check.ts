@@ -6,7 +6,7 @@ import path from 'node:path';
 import { NULL_TENANT, mirrorTenantProblem } from './tenant-scope.ts';
 import { bindAccount, writeSecretFile } from './accounts.ts';
 import type { LocalEnv } from './local-env.ts';
-import { ensureAuthUser, parseRows, psqlArgs, psqlEnv, q, requireUuid, uuidOrNull } from './seed-io.ts';
+import { api, ensureAuthUser, firstId, parseRows, provisioningKey, psqlArgs, psqlEnv, q, requireUuid, uuidOrNull } from './seed-io.ts';
 
 const UUID = '3f2b8c1e-9a4d-4e57-8b21-0c6d5a7e9f10';
 
@@ -46,11 +46,13 @@ const ENV: LocalEnv = {
   portalUrl: 'http://localhost:8080', anonKey: 'anon', serviceKey: 'service', publishableKey: 'pub',
 };
 
-async function withFetch<T>(replies: { status: number; body: unknown }[], run: (calls: { url: string; method?: string }[]) => Promise<T>): Promise<T> {
+type Call = { url: string; method?: string; headers: Record<string, string> };
+
+async function withFetch<T>(replies: { status: number; body: unknown }[], run: (calls: Call[]) => Promise<T>): Promise<T> {
   const original = globalThis.fetch;
-  const calls: { url: string; method?: string }[] = [];
+  const calls: Call[] = [];
   globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
-    calls.push({ url: String(input), method: init?.method });
+    calls.push({ url: String(input), method: init?.method, headers: { ...(init?.headers as Record<string, string> | undefined) } });
     const reply = replies.shift();
     if (!reply) throw new Error('unexpected extra request');
     return new Response(JSON.stringify(reply.body), { status: reply.status });
@@ -140,5 +142,35 @@ describe('a NULL tenant_id survives psql output parsing and gets its own message
     assert.equal(rows[0]?.[0], NULL_TENANT);
     assert.match(mirrorTenantProblem(rows[0]?.[0], UUID, 'A.parent') ?? '', /no tenant_id/);
     assert.equal(parseRows('\n')[0]?.[0], undefined, 'an empty line is dropped, which is why the query selects a marker');
+  });
+});
+
+describe('ids read back from the database are UUIDs before they reach a URL or a SQL literal', () => {
+  it('firstId returns undefined for no row, the id for a UUID, and throws for anything else', () => {
+    assert.equal(firstId('x', []), undefined);
+    assert.equal(firstId('x', [[UUID, 'other']]), UUID);
+    assert.throws(() => firstId('stored year id', [['']]), /stored year id is not a UUID/);
+    assert.throws(() => firstId('x', [["1'; drop table profiles; --"]]), /not a UUID/);
+  });
+  it('ensureAuthUser refuses a looked-up id that is not a UUID before it builds the PUT url', async () => {
+    await withFetch([{ status: 422, body: {} }], async (calls) => {
+      await assert.rejects(ensureAuthUser(ENV, 'a@e2e.brightpath.test', 'pw', () => '../../admin/users'), /stored auth user id is not a UUID/);
+      assert.equal(calls.length, 1, 'only the create attempt was made; no PUT with a hostile path');
+    });
+  });
+});
+
+describe('staff provisioning carries its own Idempotency-Key, so the seed never deletes audit rows', () => {
+  it('provisioningKey is fresh per call', () => {
+    const a = provisioningKey();
+    assert.match(a, /^e2e-roles-[0-9a-f-]{36}$/);
+    assert.notEqual(a, provisioningKey());
+  });
+  it('api forwards extra headers and keeps the bearer token', async () => {
+    await withFetch([{ status: 201, body: {} }], async (calls) => {
+      await api(ENV, 'tok', 'POST', '/staff', {}, { 'Idempotency-Key': 'k-1' });
+      assert.equal(calls[0].headers['Idempotency-Key'], 'k-1');
+      assert.equal(calls[0].headers.Authorization, 'Bearer tok');
+    });
   });
 });

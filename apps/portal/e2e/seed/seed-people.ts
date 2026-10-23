@@ -22,7 +22,7 @@ const FIRST_TENANT_NAME = (t: TenantKey) => `E2E Roles Group ${t}`;
 export async function ensureTenant(env: LocalEnv, t: TenantKey, owner: Account): Promise<{ id: string; rootOrgId: string }> {
   // The endpoint is subscription-gated once a tenant exists, so a re-run
   // resumes from the stored profile instead of calling it again.
-  const known = sql(env, `select p.tenant_id, o.id from profiles p join organizations o on o.tenant_id = p.tenant_id and o.parent_organization_id is null where p.id = ${q(owner.userId)}`);
+  const known = sql(env, `select p.tenant_id, o.id from profiles p join organizations o on o.tenant_id = p.tenant_id and o.parent_organization_id is null where p.id = ${q(requireUuid('owner user id', owner.userId))}`);
   if (known[0]) return { id: requireUuid('stored tenant id', known[0][0]), rootOrgId: requireUuid('stored root organization id', known[0][1]) };
   const token = await signIn(env, owner.email, owner.password);
   const res = await api(env, token, 'POST', '/organization/initialize', {
@@ -42,11 +42,12 @@ export async function ensureTenant(env: LocalEnv, t: TenantKey, owner: Account):
 
 /** Local tenants have no billing relationship; bootstrap an active period. */
 export function ensureSubscription(env: LocalEnv, tenantId: string): void {
+  const tenant = q(requireUuid('tenant id', tenantId));
   sql(env, `
     insert into tenant_subscription (tenant_id, status, current_period_start, current_period_end)
-    select ${q(tenantId)}, 'active', now(), now() + interval '365 days'
-    where not exists (select 1 from tenant_subscription where tenant_id = ${q(tenantId)});
-    update tenant_subscription set status = 'active', current_period_end = now() + interval '365 days' where tenant_id = ${q(tenantId)};`);
+    select ${tenant}, 'active', now(), now() + interval '365 days'
+    where not exists (select 1 from tenant_subscription where tenant_id = ${tenant});
+    update tenant_subscription set status = 'active', current_period_end = now() + interval '365 days' where tenant_id = ${tenant};`);
 }
 
 /**
@@ -70,7 +71,7 @@ export function ensureSchools(env: LocalEnv, t: TenantKey, tenantId: string, roo
       if (orgTenant !== tenantId || schoolTenant !== tenantId || parent !== rootOrgId) {
         throw new Error(`School code ${code} already belongs to another tenant or group root; refusing to reuse it.`);
       }
-      out[key] = { orgId: existing[0][0], schoolId: existing[0][1] };
+      out[key] = { orgId: requireUuid('stored school organization id', existing[0][0]), schoolId: requireUuid('stored school id', existing[0][1]) };
       continue;
     }
     // One statement, one result row: no multi-statement output to parse.

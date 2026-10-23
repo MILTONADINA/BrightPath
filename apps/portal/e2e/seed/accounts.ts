@@ -46,6 +46,13 @@ export type SchoolRefs = {
   studentId: string;
   admissionNumber: string;
   gradeLevelId: string;
+  /** Second class and student of the SAME school, so an own-school record differs from a foreign one. */
+  siblingClassId: string;
+  siblingStudentId: string;
+  siblingAdmissionNumber: string;
+  /** Invoice of the primary student, created through POST /finance/invoices. */
+  invoiceId: string;
+  invoiceNumber: string;
 };
 
 export type TenantRefs = {
@@ -60,6 +67,29 @@ export type AccountsFile = {
   accounts: Account[];
   tenants: Record<TenantKey, TenantRefs>;
 };
+
+/**
+ * Inert stand-in for `playwright test --list`, which only enumerates tests and
+ * must work without the stack or a seeded file (a stale file from an earlier
+ * seed would otherwise stop the listing). Never used when tests run.
+ */
+export function listOnlyAccounts(): AccountsFile {
+  const id = (n: number): string => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+  const school = (base: number): SchoolRefs => ({
+    orgId: id(base), schoolId: id(base + 1), classId: id(base + 2), studentId: id(base + 3), admissionNumber: `list-only-${base}`,
+    gradeLevelId: id(base + 4), siblingClassId: id(base + 5), siblingStudentId: id(base + 6),
+    siblingAdmissionNumber: `list-only-${base}-2`, invoiceId: id(base + 7), invoiceNumber: `list-only-inv-${base}`,
+  });
+  const tenant = (n: number, base: number): TenantRefs => ({
+    id: id(n), rootOrgId: id(n + 1), academicYearId: id(n + 2), schools: { s1: school(base), s2: school(base + 10) },
+  });
+  const roles: Account['role'][] = ['owner', 'seeder', 'seeder2', 'admin', 'principal', 'finance', 'teacher', 'parent', 'student'];
+  const accounts = (['A', 'B'] as const).flatMap((t, ti) => roles.map((role, ri): Account => ({
+    key: `${t}.${role}`, role, tenant: t, school: null, email: `list-only.${role}.${t}@e2e.brightpath.test`, password: 'list-only',
+    userId: id(900 + ti * 20 + ri),
+  })));
+  return { generatedAt: 'list-only', accounts, tenants: { A: tenant(1, 100), B: tenant(4, 200) } };
+}
 
 /** Gitignored: holds generated test passwords for the LOCAL stack only. */
 export const ACCOUNTS_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../.accounts.local.json');
@@ -113,7 +143,9 @@ function assertAccountsFile(json: unknown): asserts json is AccountsFile {
       if (!isObject(school)) throw new Error(`Tenant ${t} school ${s} is missing.`);
       requireUuid(`tenant ${t} ${s} gradeLevelId`, school.gradeLevelId as string);
       nonEmpty(`tenant ${t} ${s} admission number`, school.admissionNumber);
-      for (const field of ['orgId', 'schoolId', 'classId', 'studentId']) {
+      nonEmpty(`tenant ${t} ${s} sibling admission number`, school.siblingAdmissionNumber);
+      nonEmpty(`tenant ${t} ${s} invoice number`, school.invoiceNumber);
+      for (const field of ['orgId', 'schoolId', 'classId', 'studentId', 'siblingClassId', 'siblingStudentId', 'invoiceId']) {
         scopeIds.push(requireUuid(`tenant ${t} ${s} ${field}`, school[field] as string));
       }
     }

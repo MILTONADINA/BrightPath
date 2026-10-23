@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { parseAccounts, type AccountsFile } from './accounts.ts';
+import { listOnlyAccounts, parseAccounts, type AccountsFile } from './accounts.ts';
 import { learnerFirstName } from './names.ts';
 
 const id = (n: number): string => `3f2b8c1e-9a4d-4e57-8b21-${String(n).padStart(12, '0')}`;
@@ -9,6 +9,8 @@ function school(base: number) {
   return {
     orgId: id(base), schoolId: id(base + 1), classId: id(base + 2), studentId: id(base + 3),
     admissionNumber: `E2E-${base}`, gradeLevelId: id(base + 4),
+    siblingClassId: id(base + 5), siblingStudentId: id(base + 6), siblingAdmissionNumber: `E2E-${base}-2`,
+    invoiceId: id(base + 7), invoiceNumber: `E2E-INV-${base}`,
   };
 }
 
@@ -41,6 +43,17 @@ describe('readAccounts validates the file it reads', () => {
   it('rejects an empty admission number, which is also a leak marker', () => {
     assert.throws(() => parse((f) => { f.tenants.A.schools.s1.admissionNumber = ''; }), /admission number is missing/);
   });
+  it('rejects a missing or empty sibling/invoice reference, which would make those leak checks vacuous', () => {
+    for (const field of ['siblingClassId', 'siblingStudentId', 'invoiceId'] as const) {
+      assert.throws(() => parse((f) => { f.tenants.A.schools.s2[field] = ''; }), /not a UUID/, field);
+    }
+    for (const field of ['siblingAdmissionNumber', 'invoiceNumber'] as const) {
+      assert.throws(() => parse((f) => { f.tenants.B.schools.s1[field] = ''; }), /is missing or empty/, field);
+    }
+  });
+  it('rejects a sibling record that reuses the primary record id of its school', () => {
+    assert.throws(() => parse((f) => { f.tenants.A.schools.s1.siblingStudentId = f.tenants.A.schools.s1.studentId; }), /share a record id/);
+  });
   it('rejects tenants A and B with the same id', () => {
     assert.throws(() => parse((f) => { f.tenants.B.id = f.tenants.A.id; }), /same id/);
   });
@@ -58,5 +71,13 @@ describe('the seeded student name is shared by the seed and the admin journey', 
   it('has one definition, and it is not the name nothing ever created', () => {
     assert.equal(learnerFirstName('A', 's1'), 'LearnerAs1');
     assert.notEqual(learnerFirstName('A', 's1'), 'Stu');
+  });
+});
+
+describe('the --list stand-in is a valid accounts file', () => {
+  it('passes the same validation as a real file, so listing never depends on a seeded file', () => {
+    const file = listOnlyAccounts();
+    assert.doesNotThrow(() => parseAccounts(JSON.stringify(file)));
+    assert.equal(file.accounts.length, 18);
   });
 });

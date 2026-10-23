@@ -17,7 +17,10 @@ const cfg: RoleConfig = {
   uiRefused: ['/owner/console', '/teacher/home', '/parent/home'],
   extraApi: [
     {
-      // The student is already placed by the seed, so a working endpoint answers 201 or 409.
+      // The student is already placed by the seed. The service replays an existing
+      // placement (returns the stored row, no 409 branch), so a working endpoint
+      // answers 201 and nothing else is acceptable. A fresh placement is asserted
+      // in writes.spec.ts.
       id: 'enrollment-create',
       method: 'POST',
       path: () => '/academic/enrollment',
@@ -25,7 +28,7 @@ const cfg: RoleConfig = {
         const s1 = getData().tenants.A.schools.s1;
         return { student_id: s1.studentId, class_id: s1.classId };
       },
-      oneOf: [201, 409],
+      oneOf: [201],
     },
   ],
 };

@@ -1,4 +1,4 @@
-import type { SchoolRefs, TenantKey } from '../seed/accounts';
+import type { SchoolRefs, TenantKey, TestRole } from '../seed/accounts';
 import { teacherName } from '../seed/names';
 import { foreignScopes, relativeLabel, SCOPE_LABEL, type Endpoint, type Kind } from './policy';
 import { getData } from './support';
@@ -14,8 +14,8 @@ import type { Account } from '../seed/accounts';
  *
  * `okStatus` 400/404 is what an AUTHORISED caller gets for an empty body or an
  * unknown id. Those entries prove the role gate (a refused role gets 403 instead)
- * and are titled that way; the success path of the same endpoints is exercised by
- * the seed. OpenAPI documents 400 for POST /staff, /students, /classes and
+ * and are titled that way; the success path of the same endpoints is asserted in
+ * writes.spec.ts (valid body, 2xx, cleanup). OpenAPI documents 400 for POST /staff, /students, /classes and
  * /guardians/link, but not for POST /finance/invoices and not the 404 of
  * DELETE /students/:id: a backend documentation gap this test-only branch
  * cannot change.
@@ -56,8 +56,8 @@ const refsOf = (tenant: TenantKey, school: 's1' | 's2'): SchoolRefs => getData()
 export function foreignResources(kind: Kind, callerTenant: TenantKey): Foreign[] {
   return foreignScopes(callerTenant).map((scope) => {
     const s = refsOf(scope.tenant, scope.school);
-    const id = kind === 'student' ? s.studentId : kind === 'class' ? s.classId : s.orgId;
-    const marker = kind === 'student' ? s.admissionNumber : id;
+    const id = { student: s.studentId, class: s.classId, school: s.orgId, invoice: s.invoiceId }[kind];
+    const marker = kind === 'student' ? s.admissionNumber : kind === 'invoice' ? s.invoiceNumber : id;
     return { id, label: SCOPE_LABEL(scope), pinLabel: relativeLabel(scope, callerTenant), marker, tenant: scope.tenant };
   });
 }
@@ -66,21 +66,28 @@ export const ISOLATION_TARGETS: { kind: Kind; path: (id: string) => string }[] =
   { kind: 'student', path: (id) => `/students/${id}` },
   { kind: 'class', path: (id) => `/classes/${id}` },
   { kind: 'school', path: (id) => `/organization/schools/${id}/basic` },
+  { kind: 'invoice', path: (id) => `/finance/invoices/${id}` },
 ];
 
+export type OwnMarkers = { all: string[]; any: string[] };
+
 /**
- * Strings of which at least one MUST appear in the list a school-1 caller of
- * `callerTenant` reads: its own school's record. Without it, an empty list
- * (or a failing filter) would pass the no-leak check. Staff lists carry the
- * school-1 teacher the seed provisioned through POST /staff.
+ * What the list a school-1 caller of `callerTenant` reads MUST carry: every
+ * `all` string and at least one `any` string. Without it, an empty list (or a
+ * failing filter) would pass the no-leak check. Students and classes carry BOTH
+ * records of the caller's school, so a list that returns one record, or drops
+ * a same-school sibling, fails. A teacher teaches only the primary class, so its
+ * class list is expected to carry that one. Staff lists carry the school-1
+ * teacher the seed provisioned through POST /staff.
  */
-export function ownMarkers(callerTenant: TenantKey, listPath: (typeof LIST_LEAK_ENDPOINTS)[number]): string[] {
+export function ownMarkers(callerTenant: TenantKey, listPath: (typeof LIST_LEAK_ENDPOINTS)[number], role: TestRole): OwnMarkers {
   const own = refsOf(callerTenant, 's1');
-  if (listPath === '/students') return [own.admissionNumber];
-  if (listPath === '/classes') return [own.classId];
+  if (listPath === '/students') return { all: [own.admissionNumber, own.siblingAdmissionNumber], any: [] };
+  if (listPath === '/classes') return { all: role === 'teacher' ? [own.classId] : [own.classId, own.siblingClassId], any: [] };
+  if (listPath === '/finance/invoices') return { all: [own.invoiceNumber], any: [] };
   const teacher: Account | undefined = getData().accounts.find((a) => a.tenant === callerTenant && a.role === 'teacher');
   if (!teacher) throw new Error(`No seeded teacher for tenant ${callerTenant}.`);
-  return [teacher.userId, teacher.email, teacherName(callerTenant)];
+  return { all: [], any: [teacher.userId, teacher.email, teacherName(callerTenant)] };
 }
 
 /** Cross-scope writes: `{}` is a no-op update, so a refused call changes nothing. */
@@ -90,7 +97,7 @@ export const ISOLATION_WRITES: { kind: 'student' | 'class'; path: (id: string) =
 ];
 
 /** List endpoints must not carry foreign rows. */
-export const LIST_LEAK_ENDPOINTS = ['/students', '/classes', '/staff'] as const;
+export const LIST_LEAK_ENDPOINTS = ['/students', '/classes', '/staff', '/finance/invoices'] as const;
 
 /**
  * Strings that must never appear in a list a school-1 caller of `callerTenant`
@@ -101,7 +108,10 @@ export const LIST_LEAK_ENDPOINTS = ['/students', '/classes', '/staff'] as const;
 export function leakMarkers(callerTenant: TenantKey): string[] {
   const data = getData();
   const other: TenantKey = callerTenant === 'A' ? 'B' : 'A';
-  const schoolMarkers = (s: SchoolRefs): string[] => [s.admissionNumber, s.classId, s.studentId, s.orgId];
+  const schoolMarkers = (s: SchoolRefs): string[] => [
+    s.admissionNumber, s.classId, s.studentId, s.orgId,
+    s.siblingAdmissionNumber, s.siblingClassId, s.siblingStudentId, s.invoiceId, s.invoiceNumber,
+  ];
   const markers = [
     ...schoolMarkers(refsOf(callerTenant, 's2')),
     ...schoolMarkers(refsOf(other, 's1')),

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { BUGS, toleranceFor, unexplainedErrors } from './bugs.ts';
 import { TEST_ROLES } from '../seed/accounts.ts';
-import { ENDPOINTS } from './matrix.ts';
+import { ENDPOINTS, ISOLATION_TARGETS, LIST_LEAK_ENDPOINTS } from './matrix.ts';
 import {
   ISOLATION_READ_ROLES,
   ISOLATION_WRITE_ROLES,
@@ -154,5 +154,16 @@ describe('a pinned UI bug excuses only what the bug causes', () => {
     assert.equal(toleranceFor(settings, observed), undefined);
     assert.equal(toleranceFor(undefined, observed), undefined);
     assert.deepEqual(unexplainedErrors(observed.errors, undefined), observed.errors);
+  });
+});
+
+describe('the cross-tenant checks cover invoices, not only students, classes and schools', () => {
+  it('reads and lists invoices for exactly the roles that pass the invoice role gate', () => {
+    assert.deepEqual([...ISOLATION_READ_ROLES.invoice], ['admin', 'finance']);
+    assert.ok(ISOLATION_TARGETS.some((t) => t.kind === 'invoice' && t.path('X') === '/finance/invoices/X'));
+    assert.ok(LIST_LEAK_ENDPOINTS.includes('/finance/invoices'));
+    const list = ENDPOINTS.find((e) => e.id === 'invoice-list');
+    assert.deepEqual(list?.roles, ['admin', 'finance']);
+    assert.equal(list?.path(), '/finance/invoices');
   });
 });

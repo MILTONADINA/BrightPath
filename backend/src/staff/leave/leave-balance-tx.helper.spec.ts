@@ -95,6 +95,12 @@ describe('LeaveBalanceTxHelper', () => {
     );
   });
 
+  it('lowercases the uuid parts so a URL id in another case takes the guard\'s lock', () => {
+    expect(
+      new LeaveBalanceTxHelper().lockKey('T1', 'O1', 'AB-CD', 'Annual'),
+    ).toBe('t1:o1:ab-cd:Annual');
+  });
+
   it('takes the transaction-scoped lock before it appends the ledger entry', async () => {
     const order: string[] = [];
     const tx = {
@@ -1267,10 +1273,12 @@ describe('a same-intent twin that wins a race on another constraint (round-8)', 
       reconcileEmergencyLeave(deps(w), T, id, ADMIN_X, intent()),
     ).rejects.toBeInstanceOf(NotFoundException);
     expect(w.rows('staff_leave_requests')).toEqual([]);
-    // the school that took it still can, and files it in its own ledger
-    await reconcileEmergencyLeave(deps(w), T, id, ADMIN, intent());
-    expect(w.rows('staff_leave_requests')[0]).toMatchObject({
-      organization_id: O1,
-    });
+    // the school that took it is authorised, but the database leaf guard
+    // refuses a request under a school the employee has left, so the record is
+    // answered like a missing one (never a failed write) and nothing is filed
+    await expect(
+      reconcileEmergencyLeave(deps(w), T, id, ADMIN, intent()),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(w.rows('staff_leave_requests')).toEqual([]);
   });
 });

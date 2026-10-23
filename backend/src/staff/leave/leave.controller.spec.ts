@@ -464,7 +464,7 @@ describe('r124 LeaveController authorization regressions', () => {
     w.rows('staff_leave_requests').push({
       id,
       tenant_id: T,
-      organization_id: null,
+      organization_id: O1,
       staff_id: S1,
       leave_type: 'annual',
       start_date: new Date('2026-06-01'),

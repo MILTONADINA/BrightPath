@@ -24305,6 +24305,7 @@
             "in": "query",
             "description": "Opaque cursor: the nextCursor of the previous page",
             "schema": {
+              "maxLength": 2048,
               "type": "string"
             }
           }
@@ -24387,6 +24388,7 @@
             "in": "query",
             "description": "Opaque cursor: the nextCursor of the previous page",
             "schema": {
+              "maxLength": 2048,
               "type": "string"
             }
           }

@@ -21,6 +21,7 @@ export class PrincipalApprovalsPageQueryDto {
 
   @ApiPropertyOptional({
     description: 'Opaque cursor: the nextCursor of the previous page',
+    maxLength: 2048,
   })
   @IsOptional()
   @IsString()

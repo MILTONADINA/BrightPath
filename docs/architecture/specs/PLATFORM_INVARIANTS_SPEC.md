@@ -1839,7 +1839,8 @@ lost response causing a second pair; or a migration guessing how to divide
 students/staff/history already mixed under a shared scope; or reconciliation
 returning a school created by different request content under a reused key.
 
-**Staff transfer (SCHOOL-SCOPE-AC-008):** Employment terms, schedules,
+**Staff transfer (no ADR-006 clause; extends the school-confidentiality rule of
+SCHOOL-SCOPE-AC-008, which defines explicit broad scope, not transfers):** Employment terms, schedules,
 timesheets, the leave ledger and payroll inputs recorded for a school are that
 school's confidential records. After a staff transfer they MUST stay under the
 leaf they were written under: version numbers, balances and reads key on

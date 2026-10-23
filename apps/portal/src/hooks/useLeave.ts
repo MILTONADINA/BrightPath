@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { backendApi } from '@/lib/api/backend-api-client';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
+import { describeDecisionFailure } from '@/hooks/useLeaveDecisionMutations';
 import { useLeaveIntent } from '@/hooks/useLeaveIntent';
 import { intentBody } from '@/lib/api/leave-intent';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
@@ -159,9 +160,10 @@ export function useApproveLeave() {
               queryClient.invalidateQueries({ queryKey: ['leave-balance'] }),
             ]);
         },
-        onError: (error: unknown) => {
-            const err = error as ApiError;
-            toast.error(err.response?.data?.message || 'Failed to approve leave');
+        onError: (error: Error) => {
+            // A stale-version 409 keeps every retry failing until the list reloads.
+            void queryClient.invalidateQueries({ queryKey: ['leave-requests'] });
+            toast.error(describeDecisionFailure('approve leave', error));
         },
     });
 }
@@ -201,9 +203,9 @@ export function useRejectLeave() {
             toast.success('Leave request rejected');
             void queryClient.invalidateQueries({ queryKey: ['leave-requests'] });
         },
-        onError: (error: unknown) => {
-            const err = error as ApiError;
-            toast.error(err.response?.data?.message || 'Failed to reject leave');
+        onError: (error: Error) => {
+            void queryClient.invalidateQueries({ queryKey: ['leave-requests'] });
+            toast.error(describeDecisionFailure('reject leave', error));
         },
     });
 }

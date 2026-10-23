@@ -50,6 +50,7 @@ async function versionRowOf(
   const existing = await tx.leave_request_versions.findFirst({
     where: {
       tenant_id: head.tenant_id,
+      organization_id: organizationId,
       leave_request_id: head.id,
       version: head.version,
     },
@@ -178,14 +179,13 @@ export async function decideLeaveRequestTx(
   ledger: LeaveBalanceTxHelper,
   i: DecideInput,
 ) {
-  // The head is read under the authorised leaf (a pre-backfill row with no
-  // school is resolved against its staff member's school below), so a request
-  // in another school is answered exactly like a missing one, before its
-  // version or status can be named.
+  // The head is read on equality with the authorised leaf (a NULL leaf is never
+  // a grant), so a request in another school is answered exactly like a missing
+  // one, before its version or status can be named.
   const where = {
     id: i.requestId,
     tenant_id: i.tenantId,
-    OR: [{ organization_id: i.organizationId }, { organization_id: null }],
+    organization_id: i.organizationId,
   };
   const head = await tx.staff_leave_requests.findFirst({ where });
   if (!head) throw new NotFoundException('Leave request not found');
@@ -257,7 +257,6 @@ export async function decideLeaveRequestTx(
   const moved = await tx.staff_leave_requests.updateMany({
     where: {
       ...where,
-      OR: [{ organization_id: i.organizationId }, { organization_id: null }],
       version: head.version,
       status: LeaveStatus.PENDING,
     },
@@ -385,7 +384,7 @@ export async function cancelLeaveRequestTx(
   const where = {
     id: i.requestId,
     tenant_id: i.tenantId,
-    OR: [{ organization_id: i.organizationId }, { organization_id: null }],
+    organization_id: i.organizationId,
   };
   const head = await tx.staff_leave_requests.findFirst({ where });
   if (!head) throw new NotFoundException('Leave request not found');
@@ -420,7 +419,6 @@ export async function cancelLeaveRequestTx(
   const moved = await tx.staff_leave_requests.updateMany({
     where: {
       ...where,
-      OR: [{ organization_id: i.organizationId }, { organization_id: null }],
       version: head.version,
       status: head.status,
     },
@@ -547,7 +545,7 @@ export async function committedTwin(
     where: {
       id: requestId,
       tenant_id: tenantId,
-      OR: [{ organization_id: organizationId }, { organization_id: null }],
+      organization_id: organizationId,
     },
   });
 }

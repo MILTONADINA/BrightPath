@@ -415,6 +415,45 @@ describe('useStaff Hooks', () => {
     });
   });
 
+  describe('live HR decisions: intent per version and stale-version recovery', () => {
+    const stale = () =>
+      Object.assign(new Error('Request failed with status code 409'), {
+        isAxiosError: true,
+        response: { status: 409, data: { success: false, error: { message: 'stale' } } },
+      });
+
+    it('reuses the intent for a retry of one version and mints another for a new version', async () => {
+      vi.mocked(approveLeaveRequest).mockReset();
+      vi.mocked(approveLeaveRequest)
+        .mockRejectedValueOnce(new Error('timeout'))
+        .mockResolvedValue({ id: 'lr1' } as never);
+      const { result } = renderHook(() => useApproveLeaveRequest(), { wrapper: createWrapper() });
+      await act(async () => { await result.current.mutateAsync({ requestId: 'lr1', version: 4 }).catch(() => undefined); });
+      await act(async () => { await result.current.mutateAsync({ requestId: 'lr1', version: 4 }); });
+      await act(async () => { await result.current.mutateAsync({ requestId: 'lr1', version: 5 }); });
+      const [first, retry, next] = vi.mocked(approveLeaveRequest).mock.calls.map((c) => c[2]);
+      expect(retry).toBe(first);
+      expect(next).not.toBe(first);
+    });
+
+    it.each([
+      ['approve', () => useApproveLeaveRequest(), approveLeaveRequest, { requestId: 'lr1', version: 4 }],
+      ['reject', () => useRejectLeaveRequest(), rejectLeaveRequest, { requestId: 'lr1', version: 4, reason: 'No' }],
+    ] as const)('a stale-version 409 on %s reloads the staff queries and says the request changed', async (_n, hook, api, input) => {
+      const { toast } = await import('sonner');
+      vi.mocked(toast.error).mockClear();
+      vi.mocked(api).mockRejectedValueOnce(stale());
+      const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      const spy = vi.spyOn(qc, 'invalidateQueries');
+      const wrap = ({ children }: { children: React.ReactNode }) =>
+        React.createElement(QueryClientProvider, { client: qc }, children);
+      const { result } = renderHook(() => hook(), { wrapper: wrap });
+      await act(async () => { await (result.current.mutateAsync as (v: unknown) => Promise<unknown>)(input).catch(() => undefined); });
+      expect(spy).toHaveBeenCalled();
+      expect(vi.mocked(toast.error).mock.calls[0][0]).toMatch(/changed since you opened it/);
+    });
+  });
+
   // The department mutations deliberately carry NO client-side requirePermission
   // preflight (see src/tests/w002/departments.w002.test.tsx, which owns that
   // boundary). POST /auth/permissions/check evaluates the RAW user_roles strings

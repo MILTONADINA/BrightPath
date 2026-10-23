@@ -12,7 +12,10 @@ export function describeDecisionFailure(verb: string, err: Error): string {
   if (axios.isAxiosError(err) && err.response?.status === 409) {
     return "This request changed since you opened it. The list has been refreshed; review it again.";
   }
-  return `Failed to ${verb}: ${err.message}`;
+  // The backend answers { success: false, error: { message } }; the axios
+  // message alone would only say "Request failed with status code 4xx".
+  const detail = axios.isAxiosError(err) ? err.response?.data?.error?.message : undefined;
+  return `Failed to ${verb}: ${typeof detail === "string" && detail ? detail : err.message}`;
 }
 
 /**

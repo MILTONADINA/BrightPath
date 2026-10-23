@@ -90,7 +90,7 @@ export async function readProjectedRequest(
     where: {
       id: requestId,
       tenant_id: tenantId,
-      OR: [{ organization_id: organizationId }, { organization_id: null }],
+      organization_id: organizationId,
     },
     include: STAFF_INCLUDE,
   });

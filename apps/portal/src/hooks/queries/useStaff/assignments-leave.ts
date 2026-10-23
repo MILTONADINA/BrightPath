@@ -21,6 +21,7 @@ import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
 import { staffKeys } from './keys';
 import { useLeaveIntent } from '@/hooks/useLeaveIntent';
+import { describeDecisionFailure } from '@/hooks/useLeaveDecisionMutations';
 
 export function useAssignSubject() {
   const queryClient = useQueryClient();
@@ -170,7 +171,8 @@ export function useApproveLeaveRequest() {
       toast.success('Leave request approved');
     },
     onError: (error: Error) => {
-      toast.error(`Failed to approve: ${error.message}`);
+      void queryClient.invalidateQueries({ queryKey: staffKeys.all });
+      toast.error(describeDecisionFailure('approve', error));
     },
   });
 }
@@ -206,7 +208,8 @@ export function useRejectLeaveRequest() {
       toast.success('Leave request rejected');
     },
     onError: (error: Error) => {
-      toast.error(`Failed to reject: ${error.message}`);
+      void queryClient.invalidateQueries({ queryKey: staffKeys.all });
+      toast.error(describeDecisionFailure('reject', error));
     },
   });
 }

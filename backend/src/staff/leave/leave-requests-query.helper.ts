@@ -72,16 +72,13 @@ export function findLeaveRequestsByStaff(
   query: LeaveRequestQueryDto,
   reader: LeaveReader,
 ) {
-  return leaveRequestPage(
-    prisma,
-    {
-      staff_id: staffId,
-      tenant_id: tenantId,
-      organization_id: organizationId,
-    },
-    query,
-    reader,
-  );
+  const where: Prisma.staff_leave_requestsWhereInput = {
+    staff_id: staffId,
+    tenant_id: tenantId,
+    organization_id: organizationId,
+  };
+  if (query.status) where.status = query.status;
+  return leaveRequestPage(prisma, where, query, reader);
 }
 
 /**
@@ -108,12 +105,12 @@ export async function readLeaveEvidence(
       designated_decider_user_id: true,
     },
   });
-  if (!head) throw new NotFoundException('Leave request not found');
+  // A head with no leaf is never a grant: it is answered like a missing one.
+  const leaf = head?.organization_id;
+  if (!head || !leaf) throw new NotFoundException('Leave request not found');
   const requester =
     reader.ownStaffId !== null && head.staff_id === reader.ownStaffId;
-  const managesLeaf =
-    head.organization_id !== null &&
-    scope.leaves.includes(head.organization_id);
+  const managesLeaf = scope.leaves.includes(leaf);
   const designated =
     managesLeaf && head.designated_decider_user_id === reader.userId;
   // A recorded decider is someone who actually decided (approved, partly
@@ -124,6 +121,7 @@ export async function readLeaveEvidence(
       ? await prisma.leave_decisions.findFirst({
           where: {
             tenant_id: tenantId,
+            organization_id: leaf,
             leave_request_id: head.id,
             decided_by: reader.userId,
             decision: { not: 'CANCELLED' },
@@ -135,7 +133,11 @@ export async function readLeaveEvidence(
     throw new NotFoundException('Leave request not found');
   }
   const evidence = await prisma.leave_evidence.findMany({
-    where: { tenant_id: tenantId, leave_request_id: head.id },
+    where: {
+      tenant_id: tenantId,
+      organization_id: leaf,
+      leave_request_id: head.id,
+    },
     select: { category: true, evidence_ref: true, created_at: true },
     take: 10,
   });

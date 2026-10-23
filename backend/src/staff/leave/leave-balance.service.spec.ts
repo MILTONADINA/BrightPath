@@ -262,6 +262,29 @@ describe('LeaveBalanceService', () => {
     expect(second).toEqual({ request_id: first.request_id, replayed: true });
   });
 
+  it('answers a record taken before a transfer like a missing one and writes no request', async () => {
+    const w = createWorld();
+    const record = (await w.balance.recordEmergency(T, ADMIN, {
+      staff_id: S1,
+      leave_type: 'annual',
+      start_date: '2026-08-03',
+      end_date: '2026-08-04',
+      paper_ref: 'PAPER-10',
+      intent_id: intent(),
+    })) as { id: string };
+    const staff = w.rows('staff').find((r) => r.id === S1);
+    if (!staff) throw new Error('seeded staff member missing');
+    staff.organization_id = O2;
+
+    await expect(
+      w.balance.reconcileEmergency(T, record.id, ADMIN, intent()),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(w.rows('staff_leave_requests')).toHaveLength(0);
+    expect(w.rows('manual_emergency_leave_records')[0]).toMatchObject({
+      reconciled_request_id: null,
+    });
+  });
+
   describe('reconciliation behind every balance read (FR-012)', () => {
     afterEach(() => jest.restoreAllMocks());
 

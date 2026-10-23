@@ -89,7 +89,10 @@ export class LeaveBalanceTxHelper {
     staffId: string,
     leaveType: string,
   ): string {
-    return `${tenantId}:${organizationId}:${staffId}:${leaveType}`;
+    // The database guard keys on uuid::text, which is always lowercase; a
+    // caller-supplied id in another case must take the same lock.
+    const id = (value: string) => value.toLowerCase();
+    return `${id(tenantId)}:${id(organizationId)}:${id(staffId)}:${leaveType}`;
   }
 
   async lock(
@@ -659,9 +662,14 @@ export async function reconcileEmergencyLeave(
   // missing answer identically.
   const staff = await deps.prisma.staff.findFirst({
     where: { id: record.staff_id, tenant_id: tenantId, deleted_at: null },
-    select: { id: true },
+    select: { id: true, organization_id: true },
   });
   if (!staff) throw new NotFoundException('Emergency record not found');
+  // A new request is written under the employee's CURRENT school (the database
+  // leaf guard refuses any other). After a transfer the record cannot become a
+  // request: it is answered like a missing one instead of failing in the write.
+  if (staff.organization_id !== record.organization_id)
+    throw new NotFoundException('Emergency record not found');
   await deps.selfStaff.assertScope(
     tenantId,
     actorUserId,

@@ -271,10 +271,17 @@ describe('Approvals', () => {
     const { findByText } = wrap(<Approvals />);
     fireEvent.click(await findByText('Approve'));
     await waitFor(() => expect(toastError).toHaveBeenCalled());
+    // the retry succeeds and the queue reloads with the request at a new version
+    principalPortalService.getPendingLeaveRequests.mockResolvedValue([pendingLeave('leave-5', 4)]);
     fireEvent.click(await findByText('Approve'));
     await waitFor(() => expect(principalPortalService.approveLeaveRequest).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(principalPortalService.getPendingLeaveRequests.mock.calls.length).toBeGreaterThan(2));
+    fireEvent.click(await findByText('Approve'));
+    await waitFor(() => expect(principalPortalService.approveLeaveRequest).toHaveBeenCalledTimes(3));
 
-    const [first, second] = principalPortalService.approveLeaveRequest.mock.calls;
+    const [first, second, third] = principalPortalService.approveLeaveRequest.mock.calls;
     expect(first[3]).toBe(second[3]);
+    expect([first[4], second[4], third[4]]).toEqual([3, 3, 4]);
+    expect(third[3]).not.toBe(first[3]);
   });
 });

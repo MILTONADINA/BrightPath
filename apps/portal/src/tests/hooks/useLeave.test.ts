@@ -220,6 +220,68 @@ describe('live HR decisions carry the reviewed version', () => {
   });
 });
 
+describe('live HR decision failures and intents', () => {
+  const intentOf = (call: unknown[]) => (call[1] as { intent_id: string }).intent_id;
+  const conflict = () =>
+    Object.assign(new Error('Request failed with status code 409'), {
+      isAxiosError: true,
+      response: { status: 409, data: { success: false, error: { message: 'stale' } } },
+    });
+
+  it('reuses the intent for a retry of the same version and mints a new one for a new version', async () => {
+    vi.mocked(backendApi.post).mockReset();
+    vi.mocked(backendApi.post)
+      .mockRejectedValueOnce(new Error('timeout'))
+      .mockRejectedValueOnce(new Error('timeout'))
+      .mockResolvedValue({ data: { id: 'lr1' } });
+    const { result } = renderHook(() => useApproveLeave(), { wrapper });
+    await act(async () => { result.current.mutate({ id: 'lr1', version: 4 }); });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    await act(async () => { result.current.mutate({ id: 'lr1', version: 4 }); });
+    await waitFor(() => expect(vi.mocked(backendApi.post)).toHaveBeenCalledTimes(2));
+    await act(async () => { result.current.mutate({ id: 'lr1', version: 5 }); });
+    await waitFor(() => expect(vi.mocked(backendApi.post)).toHaveBeenCalledTimes(3));
+    const calls = vi.mocked(backendApi.post).mock.calls;
+    expect(intentOf(calls[0])).toBe(intentOf(calls[1]));
+    expect(intentOf(calls[2])).not.toBe(intentOf(calls[0]));
+  });
+
+  it.each([
+    ['approve', () => useApproveLeave(), { id: 'lr1', version: 4 }],
+    ['reject', () => useRejectLeave(), { id: 'lr1', version: 4, reason: 'No' }],
+  ] as const)('a stale-version 409 on %s reloads the list and says the request changed', async (_name, hook, input) => {
+    const { toast } = await import('sonner');
+    vi.mocked(toast.error).mockClear();
+    vi.mocked(backendApi.post).mockReset();
+    vi.mocked(backendApi.post).mockRejectedValueOnce(conflict());
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const spy = vi.spyOn(qc, 'invalidateQueries');
+    const wrap = ({ children }: { children: React.ReactNode }) =>
+      React.createElement(QueryClientProvider, { client: qc }, children);
+    const { result } = renderHook(() => hook(), { wrapper: wrap });
+    await act(async () => { (result.current.mutate as (v: unknown) => void)(input); });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(spy).toHaveBeenCalledWith({ queryKey: ['leave-requests'] });
+    expect(vi.mocked(toast.error).mock.calls[0][0]).toMatch(/changed since you opened it/);
+  });
+
+  it('shows the backend error body message, not the generic transport one', async () => {
+    const { toast } = await import('sonner');
+    vi.mocked(toast.error).mockClear();
+    vi.mocked(backendApi.post).mockReset();
+    vi.mocked(backendApi.post).mockRejectedValueOnce(
+      Object.assign(new Error('Request failed with status code 403'), {
+        isAxiosError: true,
+        response: { status: 403, data: { success: false, error: { message: 'Assigned to another decider' } } },
+      }),
+    );
+    const { result } = renderHook(() => useApproveLeave(), { wrapper });
+    await act(async () => { result.current.mutate({ id: 'lr1', version: 4 }); });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(vi.mocked(toast.error).mock.calls[0][0]).toContain('Assigned to another decider');
+  });
+});
+
 describe('useCancelLeave', () => {
   it('returns mutation object', () => {
     const { result } = renderHook(() => useCancelLeave(), { wrapper });

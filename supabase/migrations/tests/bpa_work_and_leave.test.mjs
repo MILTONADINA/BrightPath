@@ -23,6 +23,7 @@ const FOLLOW_UP = "20261018050100_bpa_staff_employment_status_no_default.sql";
 const SINGLE_CORRECTION = "20261018050200_bpa_time_observation_single_correction.sql";
 const INTEGRITY = "20261018050300_bpa_work_and_leave_integrity.sql";
 const WALLS = "20261018050400_bpa_work_and_leave_walls.sql";
+const SCOPE_FKS = "20261018050500_bpa_work_and_leave_scope_fks.sql";
 
 const T = "aaaaaaaa-0000-0000-0000-000000000001";
 const T2 = "bbbbbbbb-0000-0000-0000-000000000002";
@@ -2010,4 +2011,80 @@ test("#BPA-43 a draft schedule cannot be published once the employee has left it
     await database.exec(`UPDATE public.staff SET organization_id = '${O1}' WHERE id = '${S1}'`);
     await database.exec(publish);
   });
+});
+
+const applyScopeFks = async (database) => {
+  await applyWalls(database);
+  const sql = await readFile(join(migrationsDirectory, SCOPE_FKS), "utf8");
+  await database.exec(sql);
+  await database.exec(sql); // applying it twice is harmless
+};
+
+test("#BPA-43 a term version names a prior, corrected or superseded version of the same employee and leaf only", async () => {
+  await withMigrated(async (database) => {
+    await applyScopeFks(database);
+    const first = term(1, "2026-01-01", "2026-03-31");
+    await database.exec(first.sql);
+    // another employee of the same leaf and tenant
+    await refused(
+      database,
+      term(1, "2026-01-01", "2026-03-31", { staff_id: S2, prior_version_id: first.id }).sql,
+      "23503",
+    );
+    await refused(
+      database,
+      term(1, "2026-01-01", "2026-03-31", { staff_id: S2, corrects_version_id: first.id }).sql,
+      "23503",
+    );
+    // the same employee after a transfer: the new leaf starts its own sequence
+    await database.exec(`UPDATE public.staff SET organization_id = '${O2}' WHERE id = '${S1}'`);
+    await refused(
+      database,
+      term(2, "2026-04-01", null, { organization_id: O2, prior_version_id: first.id }).sql,
+      "23503",
+    );
+    await database.exec(term(1, "2026-04-01", null, { organization_id: O2 }).sql);
+    await database.exec(`UPDATE public.staff SET organization_id = '${O1}' WHERE id = '${S1}'`);
+    // the same employee and leaf is accepted
+    await database.exec(term(2, "2026-04-01", null, { prior_version_id: first.id }).sql);
+  });
+});
+
+test("#BPA-43 a leave decision names a version of its own request, never another request's", async () => {
+  await withMigrated(async (database) => {
+    await applyScopeFks(database);
+    const versionOf = (request) =>
+      scalar(
+        database,
+        `SELECT id FROM public.leave_request_versions WHERE leave_request_id = '${request}' AND version = 1`,
+      );
+    const decision = (request, version) =>
+      insert("leave_decisions", {
+        id: next(),
+        tenant_id: T,
+        organization_id: O1,
+        leave_request_id: request,
+        leave_request_version_id: version,
+        staff_id: S1,
+        decision: "REJECTED",
+        approved_days: 0,
+        requested_by_user_id: U1,
+        decided_by: MGR,
+        intent_id: next(),
+        request_digest: "d",
+      });
+    const v1 = await versionOf(R1);
+    const v2 = await versionOf(R2);
+    assert.ok(v1 && v2 && v1 !== v2);
+    await refused(database, decision(R2, v1), "23503");
+    await database.exec(decision(R1, v1));
+  });
+});
+
+test("#BPA-43 the round-45 scope-FK migration documents its rollback and keeps one key per reference", async () => {
+  const sql = await readFile(join(migrationsDirectory, SCOPE_FKS), "utf8");
+  assert.match(sql, /^-- Rollback \(reversible/m);
+  const repinned = [...sql.matchAll(/wl_repin_fk\('public\.\w+', '(\w+)'/g)].map((m) => m[1]);
+  assert.equal(new Set(repinned).size, repinned.length);
+  assert.equal(repinned.length, 9);
 });

@@ -880,7 +880,7 @@ describe('LeaveService', () => {
       ).rejects.toBeInstanceOf(NotFoundException);
     });
 
-    it('decides a request that predates the migration backfill (no organization, no version row)', async () => {
+    it('never treats a request with no organization as the manager\'s: a NULL leaf is not a grant', async () => {
       const w = createWorld();
       await seed(w);
       w.rows('staff_leave_requests').push({
@@ -897,23 +897,15 @@ describe('LeaveService', () => {
         created_at: new Date(),
       });
 
-      const done = await w.leaveService.decide(
-        actor(HOD),
-        'legacy-1',
-        verdict(),
-      );
-
-      expect(done).toMatchObject({ status: 'approved', version: 2 });
-      expect(w.rows('leave_request_versions').map((v) => v.version)).toEqual([
-        1, 2,
-      ]);
-      // the lazily written snapshot of a still-pending request is authored by
-      // the requester's USER id, never by the staff primary key
-      expect(w.rows('leave_request_versions')[0]).toMatchObject({
+      await expect(
+        w.leaveService.decide(actor(HOD), 'legacy-1', verdict()),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(w.rows('leave_request_versions')).toHaveLength(0);
+      expect(ledger(w, 'DEBIT')).toHaveLength(0);
+      expect(w.rows('staff_leave_requests')[0]).toMatchObject({
+        status: 'pending',
         version: 1,
-        created_by: U1,
       });
-      expect(ledger(w, 'DEBIT')).toHaveLength(1);
     });
   });
 
@@ -1393,7 +1385,7 @@ describe('LeaveService', () => {
       ).rejects.toBeInstanceOf(NotFoundException);
     });
 
-    it('resolves the school of a request that predates the backfill from its staff member', async () => {
+    it('answers a request that predates the backfill (no school) like a missing one', async () => {
       const w = createWorld();
       await seed(w);
       const legacy = (id: string, staffId: string) =>
@@ -1413,10 +1405,14 @@ describe('LeaveService', () => {
       legacy('legacy-1', S1);
       legacy('legacy-orphan', randomUUID());
 
-      // a manager of the staff member's school may cancel it
+      // a NULL leaf is never a grant: not even the staff member's own school's
+      // manager reaches it, and nothing is written
       await expect(
         w.leaveService.cancel(actor(HOD), 'legacy-1', intent()),
-      ).resolves.toMatchObject({ status: 'cancelled' });
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(w.rows('staff_leave_requests')[0]).toMatchObject({
+        status: 'pending',
+      });
       // a request whose staff member no longer exists cannot be decided
       await expect(
         w.leaveService.decide(actor(HQ), 'legacy-orphan', verdict()),
@@ -2267,8 +2263,8 @@ describe('committedTwin (round-8)', () => {
     w.db
       .rows('staff_leave_requests')
       .push(
-        { id: 'request-A', tenant_id: T },
-        { id: 'request-B', tenant_id: T },
+        { id: 'request-A', tenant_id: T, organization_id: O1 },
+        { id: 'request-B', tenant_id: T, organization_id: O1 },
       );
     const deps = {
       prisma: w.prisma as never,
@@ -2325,5 +2321,73 @@ describe('r41 an out-of-scope decide discloses nothing about the request', () =>
         message: 'Leave request not found',
       });
     }
+  });
+});
+
+describe('round-45 leaf predicates on every read of a head row', () => {
+  it('applies the status filter of the per-staff list', async () => {
+    const w = createWorld();
+    await seed(w);
+    const first = (await file(w, U1)) as Row;
+    await w.leaveService.decide(actor(HOD), String(first.id), verdict());
+    await file(w, U1, { start_date: '2026-07-01', end_date: '2026-07-01' });
+
+    const all = await w.leaveService.findByStaff(actor(HOD), S1, {} as never);
+    expect(all.data).toHaveLength(2);
+    const pending = await w.leaveService.findByStaff(actor(HOD), S1, {
+      status: 'pending',
+    } as never);
+    expect(pending.data.map((r) => r.status)).toEqual(['pending']);
+    const approved = await w.leaveService.findByStaff(actor(HOD), S1, {
+      status: 'approved',
+    } as never);
+    expect(approved.data.map((r) => r.status)).toEqual(['approved']);
+  });
+
+  it('never reads another school\'s evidence or decisions for the same request id', async () => {
+    const w = createWorld();
+    await seed(w);
+    const head = (await file(w, U1, {
+      evidence: { category: 'HEALTH', reference: 'CERT-1' },
+      designated_decider_user_id: HOD,
+    })) as Row;
+    w.rows('leave_evidence').push({
+      tenant_id: T,
+      organization_id: O2,
+      leave_request_id: head.id,
+      category: 'OTHER',
+      evidence_ref: 'FOREIGN',
+      created_at: new Date(),
+    });
+    const read = await w.leaveService.readEvidence(actor(U1), String(head.id));
+    expect(read.evidence.map((e) => e.evidence_ref)).toEqual(['CERT-1']);
+
+    // a decision recorded under another school does not make its decider a
+    // recorded decider of this request
+    w.rows('leave_decisions').push({
+      tenant_id: T,
+      organization_id: O2,
+      leave_request_id: head.id,
+      decided_by: ADMIN_X,
+      decision: 'APPROVED',
+    });
+    await refused(
+      () => w.leaveService.readEvidence(actor(ADMIN), String(head.id)),
+      404,
+    );
+  });
+
+  it('does not reuse a version snapshot that sits under another school', async () => {
+    const w = createWorld();
+    await seed(w);
+    const head = (await file(w, U1)) as Row;
+    // the only snapshot of the request sits under another school
+    const versions = w.rows('leave_request_versions');
+    expect(versions).toHaveLength(1);
+    versions[0].organization_id = O2;
+    await expect(
+      w.leaveService.decide(actor(HOD), String(head.id), verdict()),
+    ).rejects.toBeDefined();
+    expect(w.rows('leave_decisions')).toHaveLength(0);
   });
 });

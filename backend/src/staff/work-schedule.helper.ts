@@ -172,11 +172,6 @@ export class WorkScheduleHelper {
         });
         if (!draft) throw this.k.notFound();
         await this.k.assertManages(actor, draft.organization_id, MANAGER_ROLES);
-        // Publishing is forward-looking: a draft of a school the employee has
-        // since left is answered like a missing one.
-        const subject = await this.k.subjectOf(actor, draft.staff_id);
-        if (subject.organization_id !== draft.organization_id)
-          throw this.k.notFound();
         const digest = requestDigest({
           op: 'schedule.publish',
           scheduleId,
@@ -194,6 +189,8 @@ export class WorkScheduleHelper {
           classifyReplay(row.publish_digest, digest);
           return { ...this.apiSchedule(row), replayed: true };
         };
+        // A lost-response retry is answered by what committed, even when the
+        // employee has been transferred since (the replay is leaf-checked).
         const replay = await committed();
         if (replay) return replay;
         const scope = {
@@ -202,6 +199,19 @@ export class WorkScheduleHelper {
         };
         const attempt = () =>
           this.prisma.$transaction(async (tx) => {
+            // Publishing is forward-looking: a draft of a school the employee
+            // has since left is answered like a missing one. Checked inside the
+            // transaction (the database guard serialises it against a transfer).
+            const stillHere = await tx.staff.findFirst({
+              where: {
+                id: draft.staff_id,
+                tenant_id: actor.tenantId,
+                organization_id: draft.organization_id,
+                deleted_at: null,
+              },
+              select: { id: true },
+            });
+            if (!stillHere) throw this.k.notFound();
             const history = await readWorkLeaveSet(
               'work schedule history',
               200,

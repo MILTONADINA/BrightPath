@@ -266,15 +266,29 @@ describe('api/principal', () => {
 
   // ---- approveLeaveRequest ----
 
-  it('approveLeaveRequest posts to /staff/leave/requests/:id/approve', async () => {
-    await approveLeaveRequest('lr1');
-    expect(mockPost).toHaveBeenCalledWith('/staff/leave/requests/lr1/approve', {});
+  it('approveLeaveRequest posts the reviewed version to /staff/leave/requests/:id/decisions', async () => {
+    await approveLeaveRequest('lr1', undefined, undefined, 'intent-1', 4);
+    expect(mockPost).toHaveBeenCalledWith('/staff/leave/requests/lr1/decisions', {
+      decision: 'APPROVED',
+      expected_version: 4,
+      intent_id: 'intent-1',
+    });
   });
 
   // ---- denyLeaveRequest ----
 
-  it('denyLeaveRequest posts to /staff/leave/requests/:id/deny', async () => {
-    await denyLeaveRequest('lr1');
-    expect(mockPost).toHaveBeenCalledWith('/staff/leave/requests/lr1/deny', {});
+  it('denyLeaveRequest posts REJECTED with version and reason to /decisions', async () => {
+    await denyLeaveRequest('lr1', undefined, undefined, '  No cover  ', 'intent-2', 5);
+    expect(mockPost).toHaveBeenCalledWith('/staff/leave/requests/lr1/decisions', {
+      decision: 'REJECTED',
+      expected_version: 5,
+      reason: 'No cover',
+      intent_id: 'intent-2',
+    });
+  });
+
+  it('denyLeaveRequest refuses a blank reason without calling the API', async () => {
+    await expect(denyLeaveRequest('lr1', undefined, undefined, '   ', 'i', 5)).rejects.toThrow('A denial reason is required');
+    expect(mockPost).not.toHaveBeenCalled();
   });
 });

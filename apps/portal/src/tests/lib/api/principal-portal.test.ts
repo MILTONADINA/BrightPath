@@ -452,6 +452,24 @@ describe('api/principal-portal (principalPortalService)', () => {
     });
   });
 
+  it('partiallyApproveLeaveRequest posts PARTIAL with approved_days, version and a trimmed reason', async () => {
+    await principalPortalService.partiallyApproveLeaveRequest('tenant1', 'lr1', 'approver1', '2.5', '  Cover only for two days  ', 'intent-3', 8);
+    expect(mockPost).toHaveBeenCalledWith('/staff/leave/requests/lr1/decisions', {
+      decision: 'PARTIAL',
+      expected_version: 8,
+      approved_days: '2.5',
+      reason: 'Cover only for two days',
+      intent_id: 'intent-3',
+    });
+  });
+
+  it('partiallyApproveLeaveRequest refuses a blank reason', async () => {
+    await expect(
+      principalPortalService.partiallyApproveLeaveRequest('tenant1', 'lr1', 'approver1', '2', '  ', undefined, 1)
+    ).rejects.toThrow('A reason is required for a partial approval');
+    expect(mockPost).not.toHaveBeenCalled();
+  });
+
   it('never reaches the deprecated one-click /approve and /reject aliases', async () => {
     await principalPortalService.approveLeaveRequest('tenant1', 'lr1', 'approver1', undefined, 1);
     await principalPortalService.denyLeaveRequest('tenant1', 'lr1', 'approver1', 'No cover', undefined, 1);

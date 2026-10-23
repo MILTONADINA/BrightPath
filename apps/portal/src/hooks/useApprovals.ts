@@ -90,13 +90,13 @@ export function useApproveLeaveRequest() {
   const intents = useLeaveIntent();
 
   return useMutation({
-    mutationFn: async (requestId: string) => {
+    mutationFn: async ({ requestId, version }: { requestId: string; version: number }) => {
       if (!profile?.tenant_id || !profile?.id) throw new Error("Not authenticated");
 
       await requirePermission(profile.id, "approve", "leave_request", requestId);
 
-      const key = `approve:${requestId}`;
-      const result = await approveLeaveRequest(requestId, profile.tenant_id, profile.id, intents.take(key));
+      const key = `approve:${requestId}:${version}`;
+      const result = await approveLeaveRequest(requestId, profile.tenant_id, profile.id, intents.take(key), version);
       intents.clear(key);
 
       await logAuditEvent({
@@ -128,13 +128,13 @@ export function useDenyLeaveRequest() {
   const intents = useLeaveIntent();
 
   return useMutation({
-    mutationFn: async (requestId: string) => {
+    mutationFn: async ({ requestId, version, reason }: { requestId: string; version: number; reason: string }) => {
       if (!profile?.tenant_id || !profile?.id) throw new Error("Not authenticated");
 
       await requirePermission(profile.id, "deny", "leave_request", requestId);
 
-      const key = `deny:${requestId}`;
-      const result = await denyLeaveRequest(requestId, profile.tenant_id, profile.id, intents.take(key));
+      const key = `deny:${requestId}:${version}:${reason}`;
+      const result = await denyLeaveRequest(requestId, profile.tenant_id, profile.id, reason, intents.take(key), version);
       intents.clear(key);
 
       await logAuditEvent({

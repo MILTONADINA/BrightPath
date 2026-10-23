@@ -61,6 +61,20 @@ Object.assign(principalPortalService, {
     });
   },
 
+  async partiallyApproveLeaveRequest(_tenantId: string, requestId: string, _approverId: string, approvedDays: string, reason: string, intentId: string | undefined, expectedVersion: number): Promise<void> {
+    // PARTIAL grants fewer days than asked for; the backend requires the days
+    // (DAYS format, e.g. "2.00") and the approver's reason.
+    const normalizedReason = reason.trim();
+    if (!normalizedReason) throw new Error('A reason is required for a partial approval');
+    await backendApi.post(`/staff/leave/requests/${requestId}/decisions`, {
+      decision: 'PARTIAL',
+      expected_version: expectedVersion,
+      approved_days: approvedDays,
+      reason: normalizedReason,
+      ...intentBody(intentId),
+    });
+  },
+
   async getRecipientCounts(_tenantId: string): Promise<{ staff: number; students: number; parents: number }> {
     // tenant_id is derived server-side from the JWT — never sent by the client.
     // INV-TRUTH-001: a failed count read must reject, never become three

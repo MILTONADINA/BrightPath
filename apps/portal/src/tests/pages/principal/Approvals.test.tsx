@@ -3,6 +3,7 @@ import { fireEvent, render, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { AxiosError, type AxiosResponse } from 'axios';
 
 const principalPortalService = vi.hoisted(() => ({
   getPendingAssessments: vi.fn(),
@@ -10,6 +11,7 @@ const principalPortalService = vi.hoisted(() => ({
   approveAssessment: vi.fn(),
   approveLeaveRequest: vi.fn(),
   denyLeaveRequest: vi.fn(),
+  partiallyApproveLeaveRequest: vi.fn(),
 }));
 const toastSuccess = vi.hoisted(() => vi.fn());
 const toastError = vi.hoisted(() => vi.fn());
@@ -84,6 +86,12 @@ vi.mock('@/pages/principal/LeaveDenialAction', () => ({
   ),
 }));
 
+vi.mock('@/pages/principal/LeavePartialAction', () => ({
+  LeavePartialAction: ({ onPartial }: { onPartial: (days: string, reason: string) => void }) => (
+    <button onClick={() => onPartial('2.5', 'Cover only for two days')}>Partial with days</button>
+  ),
+}));
+
 import Approvals from '@/pages/principal/Approvals';
 
 const wrap = (ui: React.ReactElement) => {
@@ -101,6 +109,7 @@ describe('Approvals', () => {
     principalPortalService.approveAssessment.mockResolvedValue(undefined);
     principalPortalService.approveLeaveRequest.mockResolvedValue(undefined);
     principalPortalService.denyLeaveRequest.mockResolvedValue(undefined);
+    principalPortalService.partiallyApproveLeaveRequest.mockResolvedValue(undefined);
   });
 
   it('renders without crashing', () => {
@@ -207,5 +216,65 @@ describe('Approvals', () => {
         9,
       );
     });
+  });
+
+  const pendingLeave = (id: string, version: number) => ({
+    id,
+    start_date: '2026-09-01',
+    end_date: '2026-09-03',
+    leave_type: 'annual',
+    reason_category: 'FAMILY',
+    status: 'pending',
+    version,
+    created_at: '2026-08-20T00:00:00.000Z',
+    staff: { profiles: { full_name: 'Jane Lecturer' } },
+  });
+
+  it('sends a PARTIAL decision with approved_days and the reviewed version', async () => {
+    principalPortalService.getPendingLeaveRequests.mockResolvedValue([pendingLeave('leave-3', 11)]);
+
+    const { findByText } = wrap(<Approvals />);
+    fireEvent.click(await findByText('Partial with days'));
+
+    await waitFor(() => {
+      expect(principalPortalService.partiallyApproveLeaveRequest).toHaveBeenCalledWith(
+        't1',
+        'leave-3',
+        'u1',
+        '2.5',
+        'Cover only for two days',
+        expect.any(String),
+        11,
+      );
+    });
+  });
+
+  it('reloads the queue and says why when the version is stale (409)', async () => {
+    principalPortalService.getPendingLeaveRequests.mockResolvedValue([pendingLeave('leave-4', 2)]);
+    principalPortalService.approveLeaveRequest.mockRejectedValue(
+      new AxiosError('conflict', 'ERR_BAD_REQUEST', undefined, undefined, { status: 409 } as AxiosResponse),
+    );
+
+    const { findByText } = wrap(<Approvals />);
+    fireEvent.click(await findByText('Approve'));
+
+    await waitFor(() => {
+      expect(toastError).toHaveBeenCalledWith(expect.stringContaining('changed since you opened it'));
+      expect(principalPortalService.getPendingLeaveRequests).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  it('keeps the decision intent per request version: a retry reuses it, a new version mints another', async () => {
+    principalPortalService.getPendingLeaveRequests.mockResolvedValue([pendingLeave('leave-5', 3)]);
+    principalPortalService.approveLeaveRequest.mockRejectedValueOnce(new Error('timeout'));
+
+    const { findByText } = wrap(<Approvals />);
+    fireEvent.click(await findByText('Approve'));
+    await waitFor(() => expect(toastError).toHaveBeenCalled());
+    fireEvent.click(await findByText('Approve'));
+    await waitFor(() => expect(principalPortalService.approveLeaveRequest).toHaveBeenCalledTimes(2));
+
+    const [first, second] = principalPortalService.approveLeaveRequest.mock.calls;
+    expect(first[3]).toBe(second[3]);
   });
 });

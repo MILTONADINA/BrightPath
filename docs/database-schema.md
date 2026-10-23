@@ -265,6 +265,25 @@ are exercised in-process on PGlite (PostgreSQL compiled to WASM, not a server
 instance) by `supabase/migrations/tests/bpa_work_and_leave.test.mjs` (gate [17]);
 that is not evidence of behaviour on a hosted PostgreSQL.
 
+Two further additive migrations harden it. `20261018050300_bpa_work_and_leave_integrity.sql`:
+`leave_decisions_days_chk` (a grant is positive, a rejection or cancellation
+grants nothing), `leave_balance_ledger_one_entry_per_version_uq` (one entry of
+each type per request version) and the payroll source-once indexes.
+`20261018050400_bpa_work_and_leave_walls.sql` (round 44): a payroll adjustment
+must name an input of the same tenant, leaf, cohort, employee and source kind
+(`payroll_time_inputs_adjusts_scope_fk`) and a source version enters payroll
+once whether as a base input or an adjustment (the 050300 partial indexes are
+replaced by unconditional ones); the current-leaf guard now also covers
+`staff_leave_requests`, `leave_evidence` and ledger entries not tied to a
+request version; a ledger DEBIT/REFUND carries its request version's leave
+type; APPROVED decisions grant the requested days and PARTIAL strictly fewer;
+and a payroll cohort changes only by freezing once. Not done and left open: the
+`NOT VALID` `staff_leave_requests_status_chk` and `staff_leave_requests_scope_fk`
+are not validated, because legacy rows outside the contract exist and
+validating them needs an owner-approved data audit; `staff_leave_requests` has
+no head-advance guard; `performance_responses.assessment_version` has no foreign
+key.
+
 | Table | Purpose | Key constraints |
 |-------|---------|-----------------|
 | `employment_term_versions` | Effective-dated terms: schedule, location, compensation and benefits *references* (no amounts), reason, prior and corrected version, notice | EXCLUDE: no overlapping effective ranges per (leaf, staff) among live versions; unique per (tenant, leaf, staff, version), so a transfer starts version 1 at the new leaf, and the new school cannot read the old school's history (consistent with ADR-006 AC-008, which has no staff-transfer clause; cross-leaf visibility of a transferred employee's terms, schedules, ledger or intents is an owner decision that is NOT granted; making it visible needs a separate ADR, and until then an intent replay that resolves to another leaf is answered with the same 404 as a missing record); append-only (only the end date may close, once; only `superseded_by_id` may be set, once); `wl_is_reference` on every `*_ref` |

@@ -1839,6 +1839,18 @@ lost response causing a second pair; or a migration guessing how to divide
 students/staff/history already mixed under a shared scope; or reconciliation
 returning a school created by different request content under a reused key.
 
+**Staff transfer (SCHOOL-SCOPE-AC-008):** Employment terms, schedules,
+timesheets, the leave ledger and payroll inputs recorded for a school are that
+school's confidential records. After a staff transfer they MUST stay under the
+leaf they were written under: version numbers, balances and reads key on
+(tenant, leaf, staff), the new leaf starts a new sequence, and the database
+refuses a new row under a leaf that is not the employee's current one
+(`wl_staff_current_leaf_guard`). Making a transferred employee's history visible
+to the new school is an ADR/owner decision that is NOT granted here; until it is,
+an out-of-scope and a missing record answer with the same 404. Falsified by a
+read, balance or version sequence that spans two leaves of one employee, or a
+new row written under a leaf the employee has left.
+
 **Why:** The R124 blueprint reconciliation found §§2.2/3.1 defining
 organizations as schools while §3.4 called them optional administrative units.
 The live authorization and domain model follows the former, but the migrated

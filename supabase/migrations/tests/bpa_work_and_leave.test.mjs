@@ -22,6 +22,7 @@ const MIGRATION = "20261018050000_bpa_work_and_leave.sql";
 const FOLLOW_UP = "20261018050100_bpa_staff_employment_status_no_default.sql";
 const SINGLE_CORRECTION = "20261018050200_bpa_time_observation_single_correction.sql";
 const INTEGRITY = "20261018050300_bpa_work_and_leave_integrity.sql";
+const WALLS = "20261018050400_bpa_work_and_leave_walls.sql";
 
 const T = "aaaaaaaa-0000-0000-0000-000000000001";
 const T2 = "bbbbbbbb-0000-0000-0000-000000000002";
@@ -1768,5 +1769,245 @@ test("#BPA-43 a transfer keys timesheets, schedule versions and their no-overlap
     await refused(database, sheet(O2), "23505");
     await refused(database, schedule(O2, 1), "23505");
     await refused(database, schedule(O2, 2), "23P01", /no_overlap|conflicting key/i);
+  });
+});
+
+const applyWalls = async (database) => {
+  await database.exec(await readFile(join(migrationsDirectory, INTEGRITY), "utf8"));
+  const sql = await readFile(join(migrationsDirectory, WALLS), "utf8");
+  await database.exec(sql);
+  await database.exec(sql); // applying it twice is harmless
+};
+
+test("#BPA-43 a payroll adjustment names an input of the same employee, cohort and kind, and a source enters once", async () => {
+  await withMigrated(async (database) => {
+    await applyWalls(database);
+    const SECOND = "ca000000-0000-0000-0000-000000000002";
+    await database.exec(cohort());
+    await database.exec(cohort({ id: SECOND }));
+    const first = await decide(database, S1, R1, "APPROVED", 3, 1);
+    const second = await decide(database, S1, R2, "APPROVED", 2, 1);
+    const leaveInput = (source, quantity, extra = {}) =>
+      payroll({
+        source_kind: "LEAVE",
+        source_leave_decision_id: source,
+        unit: "DAYS",
+        quantity,
+        ...extra,
+      });
+    const baseId = next();
+    await database.exec(leaveInput(first, 3, { id: baseId }));
+
+    // an adjustment in ANOTHER cohort cannot name that input
+    await refused(
+      database,
+      leaveInput(second, 2, { cohort_id: SECOND, adjusts_id: baseId }),
+      "23503",
+    );
+    // an adjustment cannot re-admit the very source the input already holds
+    await refused(
+      database,
+      leaveInput(first, 3, { adjusts_id: baseId }),
+      "23505",
+    );
+    // an unknown input cannot be adjusted
+    await refused(database, leaveInput(second, 2, { adjusts_id: next() }), "23503");
+    // the same-cohort adjustment from a different, current source is admitted
+    await database.exec(leaveInput(second, 2, { adjusts_id: baseId }));
+    assert.equal(
+      Number(await scalar(database, "SELECT count(*) FROM public.payroll_time_inputs")),
+      2,
+    );
+  });
+});
+
+test("#BPA-43 after a transfer a request, its evidence and a non-request ledger entry are refused under the old leaf", async () => {
+  await withMigrated(async (database) => {
+    await applyWalls(database);
+    await database.exec(`UPDATE public.staff SET organization_id = '${O2}' WHERE id = '${S1}'`);
+    const request = (organization_id) =>
+      insert("staff_leave_requests", {
+        id: next(),
+        tenant_id: T,
+        staff_id: S1,
+        organization_id,
+        leave_type: "annual",
+        start_date: "2026-07-01",
+        end_date: "2026-07-02",
+        total_days: 2,
+        reason: "Rest",
+        status: "pending",
+        intent_id: next(),
+        request_digest: "d",
+      });
+    await refused(database, request(O1), "23514", /current leaf/);
+    await database.exec(request(O2));
+
+    const accrual = (organization_id) =>
+      insert("leave_balance_ledger", {
+        id: next(),
+        tenant_id: T,
+        organization_id,
+        staff_id: S1,
+        leave_type_ref: "annual",
+        entry_type: "ACCRUAL",
+        days: 5,
+        provenance: "MANUAL",
+        effective_on: "2026-01-01",
+        intent_id: next(),
+        created_by: MGR,
+      });
+    await refused(database, accrual(O1), "23514", /current leaf/);
+    await database.exec(accrual(O2));
+
+    // a refund of a debit made before the transfer still lands on the old leaf
+    const snapshot = await scalar(
+      database,
+      `SELECT id FROM public.leave_request_versions WHERE leave_request_id = '${R1}' AND version = 1`,
+    );
+    await database.exec(
+      insert("leave_balance_ledger", {
+        id: next(),
+        tenant_id: T,
+        organization_id: O1,
+        staff_id: S1,
+        leave_type_ref: "annual",
+        entry_type: "REFUND",
+        days: 1,
+        provenance: "MANUAL",
+        leave_request_version_id: snapshot,
+        effective_on: "2026-01-01",
+        intent_id: next(),
+        created_by: MGR,
+      }),
+    );
+
+    // evidence on a request recorded under the old leaf is not accepted now
+    await refused(
+      database,
+      insert("leave_evidence", {
+        id: next(),
+        tenant_id: T,
+        organization_id: O1,
+        leave_request_id: R1,
+        staff_id: S1,
+        category: "HEALTH",
+        evidence_ref: "doc:clinic-1",
+        recorded_by: MGR,
+      }),
+      "23514",
+      /current leaf/,
+    );
+  });
+});
+
+test("#BPA-43 a ledger debit carries its request's leave type; a decision's days agree with the days asked", async () => {
+  await withMigrated(async (database) => {
+    await applyWalls(database);
+    const snapshot = await scalar(
+      database,
+      `SELECT id FROM public.leave_request_versions WHERE leave_request_id = '${R1}' AND version = 1`,
+    );
+    const entry = (leave_type_ref) =>
+      insert("leave_balance_ledger", {
+        id: next(),
+        tenant_id: T,
+        organization_id: O1,
+        staff_id: S1,
+        leave_type_ref,
+        entry_type: "REFUND",
+        days: 1,
+        provenance: "MANUAL",
+        leave_request_version_id: snapshot,
+        effective_on: "2026-01-01",
+        intent_id: next(),
+        created_by: MGR,
+      });
+    await refused(database, entry("sick"), "23514", /leave type/);
+    await database.exec(entry("annual"));
+
+    const decision = (decision, approved_days) =>
+      insert("leave_decisions", {
+        id: next(),
+        tenant_id: T,
+        organization_id: O1,
+        leave_request_id: R1,
+        leave_request_version_id: snapshot,
+        staff_id: S1,
+        decision,
+        approved_days,
+        requested_by_user_id: U1,
+        decided_by: MGR,
+        intent_id: next(),
+        request_digest: "d",
+      });
+    // R1 asked for 3 days: APPROVED grants all, PARTIAL strictly fewer
+    await refused(database, decision("APPROVED", 2), "23514", /days requested/);
+    await refused(database, decision("PARTIAL", 3), "23514", /days requested/);
+    await database.exec(decision("PARTIAL", 2));
+  });
+});
+
+test("#BPA-43 a payroll cohort changes only by freezing once", async () => {
+  await withMigrated(async (database) => {
+    await applyWalls(database);
+    await database.exec(cohort({ status: "OPEN", frozen_at: null }));
+    await refused(
+      database,
+      `UPDATE public.payroll_cohorts SET organization_id = '${O2}' WHERE id = '${COHORT}'`,
+      "23000",
+    );
+    await database.exec(
+      `UPDATE public.payroll_cohorts SET status = 'FROZEN', frozen_at = now() WHERE id = '${COHORT}'`,
+    );
+    await refused(
+      database,
+      `UPDATE public.payroll_cohorts SET status = 'OPEN', frozen_at = NULL WHERE id = '${COHORT}'`,
+      "23000",
+    );
+  });
+});
+
+test("#BPA-43 the round-44 walls migration documents a rollback for every wl_ function it creates", async () => {
+  const sql = await readFile(join(migrationsDirectory, WALLS), "utf8");
+  const created = [...sql.matchAll(/^CREATE OR REPLACE FUNCTION public\.(wl_\w+)\(/gm)].map((m) => m[1]);
+  assert.ok(created.length > 0);
+  for (const name of created) {
+    assert.ok(sql.includes(`--   DROP FUNCTION IF EXISTS public.${name}();`), `rollback omits ${name}`);
+  }
+});
+
+test("#BPA-43 a draft schedule cannot be published once the employee has left its leaf", async () => {
+  await withMigrated(async (database) => {
+    await applyWalls(database);
+    const draft = next();
+    await database.exec(
+      insert("work_schedule_versions", {
+        id: draft,
+        tenant_id: T,
+        organization_id: O1,
+        staff_id: S1,
+        version: 1,
+        effective_from: "2026-03-02",
+        shifts: "[]",
+        created_by: MGR,
+        intent_id: next(),
+        request_digest: "d",
+      }),
+    );
+    const publish = `
+      UPDATE public.work_schedule_versions SET
+        status = 'PUBLISHED', notice_ref = 'NOTICE-1', notice_recorded_at = now(),
+        published_by = '${MGR}', published_at = now(),
+        publish_intent_id = '${next()}', publish_digest = 'p'
+       WHERE id = '${draft}'`;
+    await database.exec(`UPDATE public.staff SET organization_id = '${O2}' WHERE id = '${S1}'`);
+    await refused(database, publish, "23514", /current leaf/);
+    assert.equal(
+      await scalar(database, `SELECT status FROM public.work_schedule_versions WHERE id = '${draft}'`),
+      "DRAFT",
+    );
+    await database.exec(`UPDATE public.staff SET organization_id = '${O1}' WHERE id = '${S1}'`);
+    await database.exec(publish);
   });
 });

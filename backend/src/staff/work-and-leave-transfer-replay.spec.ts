@@ -247,3 +247,50 @@ describe('a lost criteria-publish race resolving to another school’s row', () 
     );
   });
 });
+
+describe('schedule publish across a transfer', () => {
+  const draftOf = (w: World) =>
+    w.helper.draftSchedule(actor(ADMIN), {
+      staff_id: S1,
+      expected_version: 0,
+      effective_from: '2026-03-02',
+      shifts,
+      intent_id: intent(),
+    });
+
+  it('answers a lost-response retry with what committed, even after the employee moved', async () => {
+    const w = createWorld();
+    const row = await draftOf(w);
+    const publish = { notice_ref: 'NOTICE-1', intent_id: intent() };
+    await w.helper.publishSchedule(actor(ADMIN), row.id, publish);
+    move(w, S1, O2);
+
+    await expect(
+      w.helper.publishSchedule(actor(ADMIN), row.id, publish),
+    ).resolves.toMatchObject({ id: row.id, replayed: true });
+  });
+
+  it('refuses to publish when the employee moves between the draft read and the write', async () => {
+    const w = createWorld();
+    const row = await draftOf(w);
+    const real = w.prisma.$transaction.bind(w.prisma);
+    jest
+      .spyOn(w.prisma as never, '$transaction')
+      .mockImplementationOnce(((fn: never) => {
+        move(w, S1, O2);
+        return real(fn);
+      }) as never);
+
+    await refused(
+      () =>
+        w.helper.publishSchedule(actor(ADMIN), row.id, {
+          notice_ref: 'NOTICE-1',
+          intent_id: intent(),
+        }),
+      404,
+    );
+    expect(w.rows('work_schedule_versions')[0]).toMatchObject({
+      status: 'DRAFT',
+    });
+  });
+});

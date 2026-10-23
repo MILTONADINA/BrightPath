@@ -25,12 +25,13 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from "@/contexts/AuthContext";
-import { useLeaveIntent } from "@/hooks/useLeaveIntent";
+import { useLeaveDecisionMutations } from "@/hooks/useLeaveDecisionMutations";
 import { principalPortalService } from "@/lib/api/principal-portal";
 import { toast } from "sonner";
 import Box from "@mui/material/Box";
 import { formatDbDate } from "@/lib/db-calendar-date";
 import { LeaveDenialAction } from "./LeaveDenialAction";
+import { LeavePartialAction } from "./LeavePartialAction";
 
 const Approvals = () => {
   const { profile } = useAuth();
@@ -72,43 +73,7 @@ const Approvals = () => {
     },
   });
 
-  const leaveIntents = useLeaveIntent();
-
-  // Approve leave request
-  const approveLeaveRequestMutation = useMutation({
-    mutationFn: async ({ requestId, version }: { requestId: string; version: number }) => {
-      if (!profile?.tenant_id || !profile?.id) throw new Error("Not authenticated");
-      const key = `approve:${requestId}:${version}`;
-      await principalPortalService.approveLeaveRequest(profile.tenant_id, requestId, profile.id, leaveIntents.take(key), version);
-      leaveIntents.clear(key);
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["pending-leave-requests"] });
-      toast.success("Leave request approved");
-    },
-    onError: (err: Error) => {
-      void queryClient.invalidateQueries({ queryKey: ["pending-leave-requests"] }); // a stale version must reload
-      toast.error(`Failed to approve: ${err.message}`);
-    },
-  });
-
-  // Deny leave request
-  const denyLeaveRequestMutation = useMutation({
-    mutationFn: async ({ requestId, version, reason }: { requestId: string; version: number; reason: string }) => {
-      if (!profile?.tenant_id || !profile?.id) throw new Error("Not authenticated");
-      const key = `deny:${requestId}:${version}:${reason}`;
-      await principalPortalService.denyLeaveRequest(profile.tenant_id, requestId, profile.id, reason, leaveIntents.take(key), version);
-      leaveIntents.clear(key);
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["pending-leave-requests"] });
-      toast.success("Leave request denied");
-    },
-    onError: (err: Error) => {
-      void queryClient.invalidateQueries({ queryKey: ["pending-leave-requests"] }); // a stale version must reload
-      toast.error(`Failed to deny: ${err.message}`);
-    },
-  });
+  const { approve: approveLeaveRequestMutation, deny: denyLeaveRequestMutation, partial: partialLeaveRequestMutation } = useLeaveDecisionMutations();
 
   const isLoading = assessmentsLoading || leaveLoading;
 
@@ -270,13 +235,17 @@ const Approvals = () => {
                       </div>
                       <Box sx={{ display: 'flex', gap: 1 }}>
                         <LeaveDenialAction
-                          disabled={denyLeaveRequestMutation.isPending}
+                          disabled={denyLeaveRequestMutation.isPending && denyLeaveRequestMutation.variables?.requestId === request.id}
                           onDeny={(reason) => denyLeaveRequestMutation.mutate({ requestId: request.id, version: request.version, reason })}
+                        />
+                        <LeavePartialAction
+                          disabled={partialLeaveRequestMutation.isPending && partialLeaveRequestMutation.variables?.requestId === request.id}
+                          onPartial={(approvedDays, reason) => partialLeaveRequestMutation.mutate({ requestId: request.id, version: request.version, approvedDays, reason })}
                         />
                         <Button
                           size="sm"
                           onClick={() => approveLeaveRequestMutation.mutate({ requestId: request.id, version: request.version })}
-                          disabled={approveLeaveRequestMutation.isPending}
+                          disabled={approveLeaveRequestMutation.isPending && approveLeaveRequestMutation.variables?.requestId === request.id}
                         >
                           <CheckCircleIcon sx={{ mr: 1, height: 16, width: 16 }} />
                           Approve

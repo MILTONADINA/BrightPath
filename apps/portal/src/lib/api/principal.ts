@@ -197,18 +197,33 @@ export async function approveAssessment(assessmentId: string, _tenantId?: string
 
 export async function approveLeaveRequest(
   requestId: string,
-  _tenantId?: string,
-  _approvedById?: string,
-  intentId?: string
+  _tenantId: string | undefined,
+  _approvedById: string | undefined,
+  intentId: string | undefined,
+  expectedVersion: number
 ): Promise<void> {
-  await backendApi.post(`/staff/leave/requests/${requestId}/approve`, intentBody(intentId));
+  // /decisions carries the reviewed version; the deprecated /approve did not.
+  await backendApi.post(`/staff/leave/requests/${requestId}/decisions`, {
+    decision: 'APPROVED',
+    expected_version: expectedVersion,
+    ...intentBody(intentId),
+  });
 }
 
 export async function denyLeaveRequest(
   requestId: string,
-  _tenantId?: string,
-  _approvedById?: string,
-  intentId?: string
+  _tenantId: string | undefined,
+  _approvedById: string | undefined,
+  reason: string,
+  intentId: string | undefined,
+  expectedVersion: number
 ): Promise<void> {
-  await backendApi.post(`/staff/leave/requests/${requestId}/deny`, intentBody(intentId));
+  const normalizedReason = reason.trim();
+  if (!normalizedReason) throw new Error('A denial reason is required');
+  await backendApi.post(`/staff/leave/requests/${requestId}/decisions`, {
+    decision: 'REJECTED',
+    expected_version: expectedVersion,
+    reason: normalizedReason,
+    ...intentBody(intentId),
+  });
 }

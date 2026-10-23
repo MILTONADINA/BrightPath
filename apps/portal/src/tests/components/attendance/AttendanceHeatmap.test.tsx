@@ -100,4 +100,29 @@ describe('AttendanceHeatmap', () => {
     expect(titles.length).toBeGreaterThan(0);
     expect(titles.every((t) => t === 'No data')).toBe(true);
   });
+
+  it('plots a half_day record as its own cell and lists Half day in the legend', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-08-22T12:00:00.000Z'));
+    const day = recentWeekday();
+    wire.records = [
+      {
+        id: 'ar-2',
+        class_id: 'id1',
+        date: `${localDateLabel(day)!}T00:00:00.000Z`,
+        created_at: day.toISOString(),
+        updated_at: day.toISOString(),
+        attendance_entries: [{ id: 'e2', student_id: 'id1', status: 'half_day' }],
+      },
+    ];
+    const { container, getByText } = wrap(<AttendanceHeatmap studentId="id1" classId="id1" />);
+    const cells = Array.from(container.querySelectorAll('[title]')).filter((n) =>
+      n.getAttribute('title')?.endsWith(': half_day'),
+    );
+    expect(cells).toHaveLength(1);
+    const noData = Array.from(container.querySelectorAll('[title$=": none"]'))[0];
+    expect(getComputedStyle(cells[0]).backgroundColor).not.toBe('');
+    expect(getComputedStyle(cells[0]).backgroundColor).not.toBe(getComputedStyle(noData).backgroundColor);
+    expect(getByText('Half day')).toBeTruthy();
+  });
 });

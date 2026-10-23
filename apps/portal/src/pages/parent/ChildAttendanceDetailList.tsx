@@ -44,9 +44,9 @@ export function ChildAttendanceDetailList({
           </Alert>
         ) : (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            {attendanceRecords.map((record) => (
+            {attendanceRecords.map((record, index) => (
               <Box
-                key={record.id}
+                key={`${record.date}-${index}`}
                 sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}
               >
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>

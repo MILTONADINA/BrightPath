@@ -162,6 +162,10 @@ export function AttendanceHeatmap({ studentId, classId }: AttendanceHeatmapProps
                 <Box component="span">Late</Box>
               </Box>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Box sx={{ height: 12, width: 12, bgcolor: 'warning.light', borderRadius: 0.5 }} />
+                <Box component="span">Half day</Box>
+              </Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Box sx={{ height: 12, width: 12, bgcolor: 'error.main', borderRadius: 0.5 }} />
                 <Box component="span">Absent</Box>
               </Box>

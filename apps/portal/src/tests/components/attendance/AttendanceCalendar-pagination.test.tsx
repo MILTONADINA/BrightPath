@@ -3,7 +3,7 @@
  * GET /attendance/student/:id/records across every page, not only page 1.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -61,5 +61,32 @@ describe('AttendanceCalendar paging', () => {
     await waitFor(() =>
       expect(calendarProps.current?.modifiers.present(new Date(now.getFullYear(), now.getMonth(), 2))).toBe(true)
     );
+  });
+
+  it('marks a half_day record with the halfDay modifier only, and lists the Half day badge', async () => {
+    const now = new Date();
+    const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    get.mockImplementation(() =>
+      Promise.resolve({
+        data: {
+          data: [
+            { date: `${ym}-03`, status: 'half_day' },
+            { date: `${ym}-04`, status: 'present' },
+          ],
+          meta: { total: 2, page: 1, limit: 100, hasMore: false },
+        },
+      })
+    );
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <AttendanceCalendar studentId="stu-2" />
+      </QueryClientProvider>
+    );
+    const day = (d: number) => new Date(now.getFullYear(), now.getMonth(), d);
+    await waitFor(() => expect(calendarProps.current?.modifiers.halfDay(day(3))).toBe(true));
+    expect(calendarProps.current?.modifiers.halfDay(day(4))).toBe(false);
+    expect(calendarProps.current?.modifiers.present(day(3))).toBe(false);
+    expect(screen.getByText('Half day')).toBeTruthy();
   });
 });

@@ -1,4 +1,7 @@
-import { connectionTestJson } from "./connection-test-responses.ts";
+import {
+  CONNECTION_TEST_REFUSALS,
+  connectionTestRefusal,
+} from "./connection-test-responses.ts";
 import { PlatformRoleLookupUnavailableError } from "./test-connection-auth.ts";
 
 /**
@@ -8,11 +11,11 @@ import { PlatformRoleLookupUnavailableError } from "./test-connection-auth.ts";
  * own failure path still runs.
  */
 export const AUTHORIZATION_UNAVAILABLE_BODY = {
-  error: "Authorization check unavailable; please retry",
+  error: CONNECTION_TEST_REFUSALS.authorizationUnavailable.error,
 } as const;
 
 export function authorizationUnavailableResponse(req: Request): Response {
-  return connectionTestJson(req, 503, AUTHORIZATION_UNAVAILABLE_BODY);
+  return connectionTestRefusal(req, "authorizationUnavailable");
 }
 
 export function platformRoleOutageResponse(

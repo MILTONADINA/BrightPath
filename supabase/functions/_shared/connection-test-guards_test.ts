@@ -1,4 +1,4 @@
-// INV-SEC-039 / INV-SEC-040 / INV-SEC-041: the provider connection-test edge
+// INV-SEC-039 / INV-SEC-040 / INV-SEC-041 / INV-SEC-042: the provider connection-test edge
 // functions admit a platform role only as a tenant-less, organization-less grant,
 // reject disabled accounts and inactive tenants, and rate-limit every caller.
 //
@@ -497,7 +497,7 @@ Deno.test("INV-SEC-040: a tenant-less profile needs the tenant-less platform gra
 type ReserveOptions = Parameters<typeof reserveRateLimitedAction>[0];
 
 function dependencies(
-  outcome: "allow" | "limit" | "throw",
+  outcome: "allow" | "limit" | "busy" | "throw",
   calls: ReserveOptions[],
 ) {
   const reserveAction = ((options: ReserveOptions) => {
@@ -506,7 +506,7 @@ function dependencies(
     return Promise.resolve(
       outcome === "allow"
         ? { allowed: true, value: true }
-        : { allowed: false, reason: "limit" },
+        : { allowed: false, reason: outcome },
     );
   }) as typeof reserveRateLimitedAction;
   return { store: () => ({}) as never, reserveAction };
@@ -572,6 +572,22 @@ async function assertRefusal(response: Response, refusal: Refusal) {
   assertEquals(response.status, refusal.status);
   await assertJsonBody(response, { error: refusal.error });
 }
+
+Deno.test("INV-SEC-041: a busy counter answers 429 with Retry-After and the exact body", async () => {
+  const response = await connectionTestRateLimitResponse(
+    originRequest(),
+    "test-email-connection",
+    "user-1",
+    dependencies("busy", []),
+  );
+  assert(response);
+  assertEquals(response.status, 429);
+  assertEquals(
+    response.headers.get("Retry-After"),
+    String(CONNECTION_TEST_WINDOW_MS / 1000),
+  );
+  await assertJsonBody(response, { error: "Too many requests" });
+});
 
 Deno.test("INV-SEC-041: the 429 body, Content-Type and CORS headers are exact", async () => {
   const response = await connectionTestRateLimitResponse(
@@ -1064,6 +1080,10 @@ const REFUSAL = {
   },
   noTenant: { status: 403, error: "No tenant for user" },
   forbidden: { status: 403, error: "Forbidden" },
+  authorizationUnavailable: {
+    status: 503,
+    error: "Authorization check unavailable; please retry",
+  },
 } satisfies Record<string, Refusal>;
 
 Deno.test("INV-SEC-042: the refusal table is closed and literal", () => {
@@ -1179,7 +1199,8 @@ const AUTH_BRANCHES: AuthBranch[] = [
 Deno.test("INV-SEC-042: the branch list covers every table entry that verifyUser returns", () => {
   const covered = new Set(AUTH_BRANCHES.map((branch) => branch.refusal));
   const verifyUserRefusals = Object.values(REFUSAL).filter((refusal) =>
-    refusal !== REFUSAL.forbidden
+    refusal !== REFUSAL.forbidden &&
+    refusal !== REFUSAL.authorizationUnavailable
   );
   for (const refusal of verifyUserRefusals) {
     assert(covered.has(refusal), `uncovered refusal ${refusal.error}`);

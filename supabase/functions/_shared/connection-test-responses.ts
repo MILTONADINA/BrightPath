@@ -30,6 +30,10 @@ export const CONNECTION_TEST_REFUSALS = {
   },
   noTenant: { status: 403, error: "No tenant for user" },
   forbidden: { status: 403, error: "Forbidden" },
+  authorizationUnavailable: {
+    status: 503,
+    error: "Authorization check unavailable; please retry",
+  },
 } as const satisfies Record<string, ConnectionTestRefusal>;
 
 export type ConnectionTestRefusalKey = keyof typeof CONNECTION_TEST_REFUSALS;
@@ -61,8 +65,10 @@ export function connectionTestRefusal(
 }
 
 /**
- * Pass a verifyUser refusal through unchanged. Only a refusal produced from
- * the closed table is expressible, so status and text cannot drift per handler.
+ * Pass a verifyUser refusal through unchanged. The parameter type is only
+ * `{ error, status }`, so the compiler does not restrict it to the table: that
+ * is enforced by the INV-SEC-042 specs, which pin every verifyUser branch and
+ * assert verifyUser holds no refusal text or status of its own.
  */
 export function authRefusalResponse(
   req: Request,

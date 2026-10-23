@@ -5775,7 +5775,7 @@ brute-force credentials or exhaust provider quotas.
 **Normative:** Every refusal that `verifyUser` or a connection-test handler
 authorization gate returns (missing authorization, invalid token, inactive
 account, inactive organisation, account or tenant status outage, no tenant,
-forbidden) MUST be a member of `CONNECTION_TEST_REFUSALS` in
+forbidden, authorization-check unavailable) MUST be a member of `CONNECTION_TEST_REFUSALS` in
 `_shared/connection-test-responses.ts`, each with one fixed status and error
 text. Every non-preflight JSON response of the five handlers and of the shared
 rate-limit and role-outage guards MUST be built by `connectionTestJson`, so
@@ -5793,7 +5793,9 @@ a closed table pinned literally per branch and per handler removes the class.
 
 **Enforced by:** `supabase/functions/_shared/connection-test-guards_test.ts`
 (per-branch and per-handler exact status, body and headers; source-grammar
-checks that no handler or guard builds a response of its own).
+checks that no handler or guard builds a response of its own) and
+`supabase/functions/_shared/connection-test-results_test.ts` (the exact 200
+result bodies of all five handlers).
 
 ## INV-VERIFY — the integrity of the checks themselves
 

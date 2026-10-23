@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'app_bootstrap.dart';
@@ -34,11 +33,7 @@ Future<void> _startApplication() async {
   // Sentry installs its own handlers inside SentryFlutter.init, but we layer
   // ours on top so that local logging and Sentry reporting both fire.
   // Release builds log the exception type only (INV-SEC-042).
-  FlutterError.onError = flutterErrorHandler(
-    capture: (error, stack) =>
-        SentryService.captureException(error, stackTrace: stack),
-  );
-  PlatformDispatcher.instance.onError = platformErrorHandler(
+  installGlobalErrorHandlers(
     capture: (error, stack) =>
         SentryService.captureException(error, stackTrace: stack),
   );

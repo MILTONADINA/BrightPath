@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
@@ -6,8 +7,8 @@ import 'package:brightpath/core/monitoring/sentry_bootstrap.dart';
 
 /// INV-SEC-042: the global error handlers never write exception text to the
 /// device log in release builds, and the real release-mode defaults of
-/// startSentry hold. Run the second group in release with
-/// `flutter test --dart-define=dart.vm.product=true`.
+/// startSentry hold. The last group is run in BOTH modes by CI (the release
+/// run passes `--dart-define=dart.vm.product=true`); the wiring group pins it.
 const _secret = 'student Jane Doe 0712345678';
 
 void main() {
@@ -71,7 +72,54 @@ void main() {
     });
   });
 
+  group('installGlobalErrorHandlers', () {
+    test('installs both handlers, release logs the type only', () async {
+      final logs = <String>[];
+      FlutterExceptionHandler? flutterHandler;
+      final dispatcher = PlatformDispatcher.instance;
+      final previous = dispatcher.onError;
+      addTearDown(() => dispatcher.onError = previous);
+      installGlobalErrorHandlers(
+        capture: (_, __) {},
+        releaseMode: true,
+        log: logs.add,
+        dispatcher: dispatcher,
+        setFlutterOnError: (h) => flutterHandler = h,
+      );
+      expect(flutterHandler, isNotNull);
+      expect(dispatcher.onError, isNotNull);
+      flutterHandler!(FlutterErrorDetails(exception: StateError(_secret)));
+      dispatcher.onError!(StateError(_secret), StackTrace.current);
+      expect(logs, hasLength(2));
+      expect(logs.join(), isNot(contains('Jane')));
+    });
+
+    test('main.dart routes through installGlobalErrorHandlers only', () {
+      final main = File('lib/main.dart').readAsStringSync();
+      expect(main, contains('installGlobalErrorHandlers('));
+      expect(main, isNot(contains('FlutterError.onError')));
+      expect(main, isNot(contains('PlatformDispatcher')));
+      expect(main, isNot(contains('details.exception')));
+    });
+  });
+
   group('startSentry build-mode defaults', () {
+    test('CI runs this file in release mode too', () {
+      final ci =
+          File('../../.github/workflows/flutter-ci.yml').readAsStringSync();
+      expect(
+        ci,
+        contains(
+          'flutter test --no-pub --dart-define=dart.vm.product=true '
+          'test/core/monitoring/error_handlers_test.dart',
+        ),
+      );
+    });
+
+    test('kReleaseMode matches the dart.vm.product define', () {
+      expect(kReleaseMode, const bool.fromEnvironment('dart.vm.product'));
+    });
+
     test('defaults follow the real build mode', () async {
       // Missing DSN: state and log line.
       final logs = <String>[];

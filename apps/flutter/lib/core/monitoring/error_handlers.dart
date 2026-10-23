@@ -42,4 +42,31 @@ ErrorCallback platformErrorHandler({
       return true;
     };
 
+/// Installs both global handlers. `main.dart` calls only this, so the wiring
+/// that keeps exception text out of the device log is covered by tests.
+/// [dispatcher] and [setFlutterOnError] are injectable for tests.
+void installGlobalErrorHandlers({
+  required void Function(Object error, StackTrace? stack) capture,
+  bool releaseMode = kReleaseMode,
+  void Function(String message) log = _defaultLog,
+  PlatformDispatcher? dispatcher,
+  void Function(FlutterExceptionHandler? handler)? setFlutterOnError,
+}) {
+  final flutterHandler = flutterErrorHandler(
+    capture: capture,
+    releaseMode: releaseMode,
+    log: log,
+  );
+  if (setFlutterOnError != null) {
+    setFlutterOnError(flutterHandler);
+  } else {
+    FlutterError.onError = flutterHandler;
+  }
+  (dispatcher ?? PlatformDispatcher.instance).onError = platformErrorHandler(
+    capture: capture,
+    releaseMode: releaseMode,
+    log: log,
+  );
+}
+
 void _defaultLog(String message) => debugPrint(message);

@@ -7,11 +7,7 @@ import { PlatformRoleLookupUnavailableError } from "./test-connection-auth.ts";
  * clients retry uniformly. Returns null for every other error so the caller's
  * own failure path still runs.
  */
-export function platformRoleOutageResponse(
-  error: unknown,
-  req: Request,
-): Response | null {
-  if (!(error instanceof PlatformRoleLookupUnavailableError)) return null;
+export function authorizationUnavailableResponse(req: Request): Response {
   return new Response(
     JSON.stringify({ error: "Authorization check unavailable; please retry" }),
     {
@@ -22,4 +18,12 @@ export function platformRoleOutageResponse(
       },
     },
   );
+}
+
+export function platformRoleOutageResponse(
+  error: unknown,
+  req: Request,
+): Response | null {
+  if (!(error instanceof PlatformRoleLookupUnavailableError)) return null;
+  return authorizationUnavailableResponse(req);
 }

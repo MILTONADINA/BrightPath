@@ -2,7 +2,10 @@
 import { serve } from "../_shared/release-contained-serve.ts";
 
 import { corsHeaders } from "../_shared/cors.ts";
-import { platformRoleOutageResponse } from "../_shared/platform-role-outage.ts";
+import {
+  authorizationUnavailableResponse,
+  platformRoleOutageResponse,
+} from "../_shared/platform-role-outage.ts";
 import {
   type ConnectionTestRateLimiter,
   connectionTestRateLimitResponse,
@@ -17,19 +20,6 @@ import {
   canProbeTenantWhatsApp,
   selectWhatsAppProbeCredentials,
 } from "./tenant-probe.ts";
-
-function readOutageResponse(req: Request): Response {
-  return new Response(
-    JSON.stringify({ error: "Authorization check unavailable; please retry" }),
-    {
-      status: 503,
-      headers: {
-        ...corsHeaders(req.headers.get("origin")),
-        "Content-Type": "application/json",
-      },
-    },
-  );
-}
 
 export async function handleTestWhatsappConnection(
   req: Request,
@@ -100,7 +90,7 @@ export async function handleTestWhatsappConnection(
         .is("archived_at", null)
         .maybeSingle();
       // INV-SEC-040: a resolved read error is an outage (503), not a verdict.
-      if (profileError) return readOutageResponse(req);
+      if (profileError) return authorizationUnavailableResponse(req);
       const tenantId = profile?.tenant_id as string | null | undefined;
       if (!tenantId || isDisabledProfileStatus(profile?.status)) {
         return new Response(JSON.stringify({ error: "Forbidden" }), {
@@ -121,7 +111,7 @@ export async function handleTestWhatsappConnection(
         // scoped row (user_roles.organization_id, renamed from school_id by
         // migration 20260504000001) never authorises it (INV-SEC-039 stance).
         .is("organization_id", null);
-      if (rolesError) return readOutageResponse(req);
+      if (rolesError) return authorizationUnavailableResponse(req);
       if (!canProbeTenantWhatsApp(roles)) {
         return new Response(JSON.stringify({ error: "Forbidden" }), {
           status: 403,

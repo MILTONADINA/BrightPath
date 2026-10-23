@@ -100,6 +100,8 @@ interface World {
   tenantRoleReadError?: boolean;
   /** Fail every profiles read from this 1-based call number onward. */
   profileErrorFromRead?: number;
+  /** Profile served from the 2nd profiles read onward (the probe's re-read). */
+  probeProfile?: Record<string, unknown> | null;
   /**
    * When set, the stub serves the usage_counters table and the
    * increment_usage_counter RPC from this map (counter_key -> period_start ->
@@ -138,7 +140,16 @@ function install(world: World) {
       ) {
         return json({ message: "down" }, 500);
       }
-      return json(world.profile ? [world.profile] : []);
+      const served = world.probeProfile !== undefined && profileReads >= 2
+        ? world.probeProfile
+        : world.profile;
+      // Honour the archived_at IS NULL filter the way PostgREST would.
+      const archivedFilter = new URL(url).searchParams.get("archived_at");
+      if (
+        archivedFilter === "is.null" && served &&
+        served.archived_at !== null && served.archived_at !== undefined
+      ) return json([]);
+      return json(served ? [served] : []);
     }
     if (url.includes("/rest/v1/tenants")) {
       if (world.tenantError) return json({ message: "down" }, 500);
@@ -880,4 +891,50 @@ Deno.test("INV-SEC-040: a tenant WhatsApp probe read error answers 503, a verdic
   }
   const response = await tenantProbe({ roles: [] }, []);
   assertEquals(response.status, 403);
+});
+
+Deno.test("INV-SEC-040: the tenant WhatsApp probe refuses a profile that is disabled or tenant-less when re-read", async () => {
+  for (
+    const probeProfile of [
+      { tenant_id: "tenant-1", status: "suspended" },
+      { tenant_id: "tenant-1", status: "disabled" },
+      { tenant_id: null, status: "active" },
+      { tenant_id: "tenant-1", status: "active", archived_at: "2026-01-01" },
+    ]
+  ) {
+    const providerCalls: string[] = [];
+    const response = await tenantProbe({
+      roles: [grant("admin", { tenant_id: "tenant-1" })],
+      probeProfile,
+    }, providerCalls);
+    assertEquals(response.status, 403, JSON.stringify(probeProfile));
+    assertEquals(providerCalls, []);
+  }
+});
+
+Deno.test("INV-SEC-040: the tenant WhatsApp probe admits an active re-read (the refusal assertions can fail)", async () => {
+  const providerCalls: string[] = [];
+  const response = await tenantProbe({
+    roles: [grant("admin", { tenant_id: "tenant-1" })],
+    probeProfile: { tenant_id: "tenant-1", status: "active" },
+  }, providerCalls);
+  assertEquals(response.status, 200);
+  assertEquals(providerCalls.length, 1);
+});
+
+Deno.test("INV-SEC-040: the WhatsApp probe's 503 is byte-identical to the platform-role outage 503", async () => {
+  const probe = await tenantProbe({
+    roles: [grant("admin", { tenant_id: "tenant-1" })],
+    tenantRoleReadError: true,
+  }, []);
+  const lookup = await callHandler(
+    whatsapp,
+    () => Promise.resolve(null),
+    [],
+    { roleError: true },
+    whatsapp.lookupBody,
+  );
+  assertEquals(probe.status, 503);
+  assertEquals(lookup.status, 503);
+  assertEquals(await probe.text(), await lookup.text());
 });

@@ -151,7 +151,8 @@ test('a malformed name fails', () => {
     const r = run(dir);
     assert.equal(r.code, 1, `${bad}: ${r.out}`);
     assert.match(r.out, /malformed name/);
-    assert.ok(r.out.includes(bad), `${bad} named in output: ${r.out}`);
+    const shown = bad.replace('\u200b', '\\u200b'); // format characters are escaped in output
+    assert.ok(r.out.includes(shown), `${bad} named in output: ${r.out}`);
   }
 });
 
@@ -641,8 +642,159 @@ test('a gitlink (160000) entry at a migration name is flagged as not a regular f
   assert.match(r.out, /20261019000000_sub\.sql: not a regular file/);
 });
 
-test('fixture git calls are pinned away from the global and system git config', () => {
-  const env = cleanEnv();
-  assert.equal(env.GIT_CONFIG_GLOBAL, devNull);
-  assert.equal(env.GIT_CONFIG_NOSYSTEM, '1');
+function gitOut(cwd, ...args) {
+  return execFileSync('git', args, { cwd, env: cleanEnv(), encoding: 'utf8' }).trim();
+}
+
+/** Adds a file straight to the index (no working-tree file), so case-folding file systems cannot merge names. */
+function addTracked(dir, name, mode = '100644') {
+  const blob = execFileSync('git', ['hash-object', '-w', '--stdin'], { cwd: dir, env: cleanEnv(), input: 'select 2;\n', encoding: 'utf8' }).trim();
+  git(dir, 'update-index', '--add', '--cacheinfo', `${mode},${blob},supabase/migrations/${name}`);
+}
+
+test('fixture git calls ignore a hostile global git config', () => {
+  const hostile = join(scratch(), 'hostile-gitconfig');
+  const ignore = join(scratch(), 'ignore-all');
+  writeFileSync(ignore, '*\n');
+  writeFileSync(hostile, `[core]\n\texcludesFile = ${ignore}\n`);
+  const saved = { HOME: process.env.HOME, GIT_CONFIG_GLOBAL: process.env.GIT_CONFIG_GLOBAL };
+  process.env.GIT_CONFIG_GLOBAL = hostile;
+  process.env.HOME = dirname(hostile);
+  try {
+    const dir = fixture(BASE);
+    add(dir, '20261019000000_later.sql');
+    const r = run(dir);
+    assert.equal(r.code, 0, r.out);
+    assert.match(r.out, /PASS \(3 migrations, 1 added vs merge base/);
+  } finally {
+    for (const [k, v] of Object.entries(saved)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+  }
 });
+
+test('trailing whitespace and a trailing newline after .sql are malformed, not trimmed or matched', () => {
+  for (const bad of ['20261019000000_b.sql ', '20261019000000_b.sql\t', '20261019000000_b.sql\n', '20261019000000_b.sql\r\n', ' 20261019000000_b.sql']) {
+    const dir = fixture(BASE);
+    add(dir, bad);
+    const r = run(dir);
+    assert.equal(r.code, 1, `${JSON.stringify(bad)}: ${r.out}`);
+    assert.match(r.out, /malformed name/);
+    assert.match(r.out, /FAIL \(1 violation\(s\)\)/);
+  }
+});
+
+test('a base file with a trailing-whitespace name must keep that exact name', () => {
+  const bad = '20261019000000_b.sql ';
+  const dir = fixture([...BASE, bad]);
+  rmSync(join(dir, 'supabase/migrations', bad));
+  const r = run(dir);
+  assert.equal(r.code, 1, r.out);
+  assert.ok(r.out.includes('20261019000000_b.sql : base migration with a malformed name was deleted or renamed'), r.out);
+});
+
+test('control, bidi and format characters are escaped in violation output', () => {
+  const cases = [
+    ['\r', '\\x0d'],
+    ['\t', '\\x09'],
+    ['\u007f', '\\x7f'],
+    ['\u0085', '\\x85'],
+    ['\u009f', '\\x9f'],
+    ['\u2028', '\\u2028'],
+    ['\u2029', '\\u2029'],
+    ['\u202e', '\\u202e'],
+    ['\u200b', '\\u200b'],
+    ['\u2066', '\\u2066'],
+    ['\ufeff', '\\ufeff'],
+  ];
+  for (const [ch, esc] of cases) {
+    const dir = fixture(BASE);
+    add(dir, `20261019000000_a${ch}b.sql`);
+    const r = run(dir);
+    assert.equal(r.code, 1, `${esc}: ${r.out}`);
+    assert.ok(r.out.includes(`20261019000000_a${esc}b.sql: malformed name`), `${esc}: ${r.out}`);
+    assert.ok(!r.out.includes(ch), `${esc} must not appear raw: ${JSON.stringify(r.out)}`);
+  }
+});
+
+test('README.md is exempt only by its exact case: readme.md and Readme.md are flagged', () => {
+  const dir = fixture(BASE);
+  addTracked(dir, 'readme.md');
+  addTracked(dir, 'Readme.md');
+  git(dir, 'commit', '-q', '-m', 'case variants');
+  const r = runUncommitted(dir);
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /supabase\/migrations\/readme\.md: malformed name/);
+  assert.match(r.out, /supabase\/migrations\/Readme\.md: malformed name/);
+});
+
+test('--base peels to a commit: an annotated tag works, a tree or blob is unresolvable', () => {
+  const dir = fixture(BASE);
+  add(dir, '20261019000000_later.sql');
+  git(dir, 'tag', '-a', '-m', 'release', 'v1', 'main');
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-q', '-m', 'change');
+  const tag = runUncommitted(dir, '--base', 'v1');
+  assert.equal(tag.code, 0, tag.out);
+  for (const rev of ['main^{tree}', 'main:supabase/migrations/README.md']) {
+    const r = runUncommitted(dir, '--base', rev);
+    assert.equal(r.code, 2, `${rev}: ${r.out}`);
+    assert.match(r.out, /cannot resolve base/, rev);
+  }
+});
+
+test('the verdict does not depend on the directory the gate is started from', () => {
+  const dir = fixture(BASE);
+  add(dir, '20261019000000_later.sql');
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-q', '-m', 'change');
+  for (const sub of ['supabase', 'supabase/migrations', 'supabase/migrations/tests']) {
+    const r = spawnSync(process.execPath, [GATE, '--base', 'main'], { cwd: join(dir, sub), env: cleanEnv(), encoding: 'utf8' });
+    assert.equal(r.status, 0, `${sub}: ${r.stdout}${r.stderr}`);
+    assert.match(r.stdout, /PASS \(3 migrations, 1 added vs merge base/);
+  }
+  add(dir, '20260906000000_old.sql');
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-q', '-m', 'old');
+  const bad = spawnSync(process.execPath, [GATE, '--base', 'main'], { cwd: join(dir, 'supabase'), env: cleanEnv(), encoding: 'utf8' });
+  assert.equal(bad.status, 1, `${bad.stdout}${bad.stderr}`);
+  assert.match(bad.stderr, /20260906000000_old\.sql: added version/);
+});
+
+/** Criss-cross: base and HEAD have two merge bases, one holding `lowName` and one holding `highName`. */
+function crissCross(lowFirst) {
+  const dir = scratch();
+  git(dir, 'init', '-q', '-b', 'root');
+  mkdirSync(join(dir, 'supabase/migrations'), { recursive: true });
+  writeFileSync(join(dir, 'supabase/migrations/20261001000000_first.sql'), 'select 1;\n');
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-q', '-m', 'root');
+  const [n1, n2] = lowFirst ? ['20261010000000_low.sql', '20261020000000_high.sql'] : ['20261020000000_high.sql', '20261010000000_low.sql'];
+  for (const [branch, n] of [['left', n1], ['right', n2]]) {
+    git(dir, 'switch', '-q', '-c', branch, 'root');
+    writeFileSync(join(dir, 'supabase/migrations', n), 'select 1;\n');
+    git(dir, 'add', '-A');
+    git(dir, 'commit', '-q', '-m', n);
+  }
+  git(dir, 'switch', '-q', '-c', 'base', 'left');
+  git(dir, 'merge', '-q', '--no-ff', '-m', 'base merges right', 'right');
+  git(dir, 'switch', '-q', '-c', 'feature/x', 'right');
+  git(dir, 'merge', '-q', '--no-ff', '-m', 'head merges left', 'left');
+  return dir;
+}
+
+test('a criss-cross history uses the union of all merge bases, in either orientation', () => {
+  for (const lowFirst of [true, false]) {
+    const dir = crissCross(lowFirst);
+    assert.equal(gitOut(dir, 'merge-base', '--all', 'base', 'HEAD').split('\n').length, 2, 'fixture must be criss-cross');
+    add(dir, '20261021000000_new.sql');
+    git(dir, 'add', '-A');
+    git(dir, 'commit', '-q', '-m', 'change');
+    const r = runUncommitted(dir, '--base', 'base');
+    // mutant `merge-base` (single base): the base lacking low/high flags the other file as added.
+    assert.equal(r.code, 0, `lowFirst=${lowFirst}: ${r.out}`);
+    assert.match(r.out, /PASS \(4 migrations, 1 added vs merge base, base newest 20261020000000\)/);
+  }
+});
+

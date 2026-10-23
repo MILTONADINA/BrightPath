@@ -9158,7 +9158,12 @@ version: a suffix-only rename is allowed, deleting or re-versioning it is a viol
 (environments that already applied that version would re-run it). Every migration file
 added relative to that merge base MUST have a version greater than the newest migration
 version present there. The check MUST NOT depend on the wall clock. Every entry
-MUST be a regular file. The check compares versions only, not file content or the suffix
+MUST be a regular file (mode 100644 or 100755; a symlink, gitlink or other mode is a
+violation). When history has several merge bases, the base side is their union. The
+verdict MUST NOT depend on the directory the check is started from. File names in
+violation output MUST have control characters (C0, DEL, C1, U+2028/2029) and bidirectional
+or zero-width format characters (e.g. U+202E) escaped, so a name cannot forge or reorder
+an output line. The check compares versions only, not file content or the suffix
 text. An unresolvable base, no merge base, a missing migrations directory, or an empty
 one MUST fail the check, never pass it.
 

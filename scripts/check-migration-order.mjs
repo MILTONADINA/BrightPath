@@ -23,11 +23,20 @@
  *      compares versions only, not file content or the suffix. It never reads
  *      the wall clock, so its verdict is reproducible.
  *
+ * File modes: 100644 and 100755 are both accepted as regular files (an
+ * executable bit does not change what the migration runner applies); symlinks,
+ * gitlinks and any other mode are violations.
+ * A criss-cross history has several merge bases (git merge-base --all); the
+ * base side is then their union, so a file present at any of them counts as base.
+ * Git is queried with --full-tree, so the verdict does not depend on the
+ * directory the gate is started from.
+ *
  * Usage:
  *   node scripts/check-migration-order.mjs [--base <rev>]
  * Any other argument is rejected (exit 2), as is a repeated --base or a
  * --base value starting with "-". Control characters in file names are
- * escaped in the violation output.
+ * escaped in the violation output: C0/C1 controls, DEL, U+2028/2029 and the
+ * bidirectional and zero-width format characters (e.g. U+202E).
  * --base defaults to origin/dev, falling back to dev. An unresolvable base or
  * an empty migrations directory fails closed (exit 2), never passes. So does a
  * merge-base listing that has migration files but none with a parseable name.
@@ -137,9 +146,10 @@ function main(argv) {
     console.error(`check-migration-order: cannot resolve base ${requested ?? 'origin/dev or dev'}`);
     return 2;
   }
-  let mergeBase;
+  let mergeBases;
   try {
-    mergeBase = git(['merge-base', base, 'HEAD']);
+    mergeBases = git(['merge-base', '--all', base, 'HEAD']).split('\n').filter(Boolean);
+    if (mergeBases.length === 0) throw new Error('none');
   } catch {
     console.error('check-migration-order: no merge base between base and HEAD (shallow clone?)');
     return 2;
@@ -149,7 +159,7 @@ function main(argv) {
   // with a non-ASCII or otherwise malformed name is still seen: rule 3 requires a base file to
   // survive by exact name (it cannot be tracked by version).
   const listTree = (rev) =>
-    git(['ls-tree', '-z', rev, `${DIR}/`])
+    git(['ls-tree', '-z', '--full-tree', rev, `${DIR}/`])
       .split('\0')
       .map((l) => /^(\d+) (\w+) [0-9a-f]+\t(.*)$/s.exec(l))
       .filter((m) => m && m[2] !== 'tree')
@@ -164,7 +174,7 @@ function main(argv) {
   const current = migrationFiles(entries.map((e) => e.name));
   // README.md is exempt only as a regular file: a symlinked README.md is flagged like any other.
   const nonRegular = entries.filter((e) => e.mode !== '100644' && e.mode !== '100755').map((e) => e.name);
-  const baseNames = migrationFiles(listTree(mergeBase).map((e) => e.name));
+  const baseNames = [...new Set(mergeBases.flatMap((mb) => migrationFiles(listTree(mb).map((e) => e.name))))];
   if (current.length === 0) {
     console.error('check-migration-order: scanned 0 migrations; refusing to pass');
     return 2;
@@ -178,8 +188,12 @@ function main(argv) {
     return 2;
   }
   const { violations, newest, added } = checkMigrationOrder({ current, baseNames, nonRegular });
-  // Control characters in a file name (e.g. a newline) are escaped so a name cannot forge an output line.
-  const printable = (s) => s.replace(/[\u0000-\u001f\u007f]/g, (c) => `\\x${c.charCodeAt(0).toString(16).padStart(2, '0')}`);
+  // Control and bidi/format characters in a file name are escaped so a name cannot forge or reorder an output line.
+  const printable = (s) =>
+    s.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g, (c) => {
+      const h = c.charCodeAt(0).toString(16);
+      return c.charCodeAt(0) < 0x100 ? `\\x${h.padStart(2, '0')}` : `\\u${h.padStart(4, '0')}`;
+    });
   for (const v of violations) console.error(`VIOLATION ${printable(join(DIR, v))}`);
   if (violations.length > 0) {
     console.error(`check-migration-order: FAIL (${violations.length} violation(s))`);

@@ -13,6 +13,12 @@ set -euo pipefail
 ROOT=${1:-"$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"}
 APPROVAL="$ROOT/docs/architecture/native-release-profile-approval.json"
 
+ROOT_REAL=$(cd -- "$ROOT" 2>/dev/null && pwd -P) || ROOT_REAL=""
+DIR_REAL=$(cd -- "$ROOT/docs/architecture" 2>/dev/null && pwd -P) || DIR_REAL=""
+if [ -n "$DIR_REAL" ] && [ "$DIR_REAL" != "$ROOT_REAL/docs/architecture" ]; then
+  echo "::error::Native release approval directory docs/architecture must not resolve outside the repository (symlinked path component)."
+  exit 1
+fi
 if [ -L "$APPROVAL" ]; then
   echo "::error::Native release approval ${APPROVAL#"$ROOT"/} must be a regular file, not a symlink."
   exit 1

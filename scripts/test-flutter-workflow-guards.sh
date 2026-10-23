@@ -1484,6 +1484,14 @@ cases = [
     ("date before the ruling year", json.dumps(approved | {"approval_date": "2025-12-31"}), False),
     ("utf-8 BOM", b"\xef\xbb\xbf" + json.dumps(approved).encode(), False),
     ("non-UTF8 bytes", json.dumps(approved).encode().replace(b"owner", b"own\xe9r"), False),
+    ("approver zero-width space", json.dumps(approved | {"approved_by": "own\u200ber"}), False),
+    ("profile zero-width space", json.dumps(approved | {"release_profile": PROFILE + "\u200b"}), False),
+    ("adr four digits", json.dumps(approved | {"session_custody_adr": "ADR-0100"}), False),
+    ("adr two digits", json.dumps(approved | {"session_custody_adr": "ADR-01"}), False),
+    ("adr lowercase prefix", json.dumps(approved | {"session_custody_adr": "adr-010"}), False),
+    ("adr prefixed text", json.dumps(approved | {"session_custody_adr": "see ADR-010"}), False),
+    ("adr non-ascii digits", json.dumps(approved | {"session_custody_adr": "ADR-０１０"}), False),
+    ("status trailing-padded approved", json.dumps(approved | {"status": "approved "}), False),
     ("approved", json.dumps(approved), True),
     ("approved on the 2026-01-01 floor", json.dumps(approved | {"approval_date": "2026-01-01"}), True),
 ]
@@ -1507,13 +1515,38 @@ for label, content, should_pass in cases:
             )
 
 
-def run_approval(*args, profile=PROFILE, cwd=None):
+def run_approval(*args, profile=PROFILE, cwd=None, extra_env=None, timeout=20):
     env = {k: v for k, v in os.environ.items() if k != "NATIVE_RELEASE_PROFILE"}
     if profile is not None:
         env["NATIVE_RELEASE_PROFILE"] = profile
-    return subprocess.run(
-        ["/bin/bash", *args], capture_output=True, text=True, env=env, cwd=cwd
-    ).returncode
+    env.update(extra_env or {})
+    try:
+        return subprocess.run(
+            ["/bin/bash", *args], capture_output=True, text=True, env=env, cwd=cwd,
+            timeout=timeout,
+        ).returncode
+    except subprocess.TimeoutExpired:
+        return "timeout"
+
+
+# The date check is UTC. Run under the zones furthest ahead of and behind UTC so a
+# mutant using the local date is caught whatever the wall clock reads: the
+# UTC+14 case catches it when UTC hour >= 10, the UTC-12 case when UTC hour < 12.
+for label, zone, when, should_pass in (
+    ("UTC tomorrow under UTC+14", "Pacific/Kiritimati", today + datetime.timedelta(days=1), False),
+    ("UTC today under UTC+14", "Pacific/Kiritimati", today, True),
+    ("UTC today under UTC-12", "Etc/GMT+12", today, True),
+    ("UTC tomorrow under UTC-12", "Etc/GMT+12", today + datetime.timedelta(days=1), False),
+):
+    with tempfile.TemporaryDirectory(prefix="brightpath-release-approval-tz-") as temp:
+        docs = Path(temp) / "docs/architecture"
+        docs.mkdir(parents=True)
+        (docs / "native-release-profile-approval.json").write_text(
+            json.dumps(approved | {"approval_date": when.isoformat()})
+        )
+        code = run_approval(str(approval_script), temp, extra_env={"TZ": zone})
+        if (code == 0) != should_pass:
+            failures.append(f"check-native-release-approval.sh: date case '{label}' returned {code}")
 
 
 # Path-shape and environment cases the content matrix cannot express.
@@ -1539,6 +1572,28 @@ with tempfile.TemporaryDirectory(prefix="brightpath-release-approval-") as temp:
         failures.append("check-native-release-approval.sh: directory case does not say directory")
     target.rmdir()
     target.write_text(json.dumps(approved))
+    # A symlinked parent directory must not smuggle in a valid file from elsewhere.
+    outside = base / "outside"
+    (outside / "architecture").mkdir(parents=True)
+    (outside / "architecture/native-release-profile-approval.json").write_text(json.dumps(approved))
+    for label, link_path, link_target in (
+        ("docs/architecture", "docs/architecture", outside / "architecture"),
+        ("docs", "docs", outside),
+    ):
+        with tempfile.TemporaryDirectory(prefix="brightpath-release-approval-link-") as linked:
+            linked_root = Path(linked)
+            (linked_root / link_path).parent.mkdir(parents=True, exist_ok=True)
+            (linked_root / link_path).symlink_to(link_target)
+            if run_approval(str(approval_script), linked) == 0:
+                failures.append(f"check-native-release-approval.sh: symlinked {label} passes")
+    # A FIFO is not a regular file; -e instead of -f would block reading it.
+    with tempfile.TemporaryDirectory(prefix="brightpath-release-approval-fifo-") as fifo_root:
+        fifo_dir = Path(fifo_root) / "docs/architecture"
+        fifo_dir.mkdir(parents=True)
+        os.mkfifo(fifo_dir / "native-release-profile-approval.json")
+        fifo_code = run_approval(str(approval_script), fifo_root, timeout=10)
+        if fifo_code == 0 or fifo_code == "timeout":
+            failures.append(f"check-native-release-approval.sh: FIFO at the approval path returned {fifo_code}")
     if run_approval(str(approval_script), temp, profile=None) == 0:
         failures.append("check-native-release-approval.sh: passes without NATIVE_RELEASE_PROFILE")
     if run_approval(str(approval_script), temp, profile="other-profile") == 0:

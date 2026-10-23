@@ -32,6 +32,7 @@ export type PendingFeePayment = {
 /** Narrow client surface the settlement helper depends on (real or fake). */
 interface FeeSettlementWrite {
   eq(column: string, value: unknown): FeeSettlementWrite;
+  is(column: string, value: null): FeeSettlementWrite;
   select(columns: string): FeeSettlementWrite;
   maybeSingle(): Promise<{ data: { id: string } | null; error: unknown }>;
 }
@@ -391,15 +392,20 @@ export async function confirmMpesaCapturedFeeReplay(
  * display, and nothing reads it back as authority. Best effort by design: a
  * failed or colliding write (the (tenant_id, receipt_number) unique index) is
  * logged and never changes the settlement outcome or the HTTP answer.
+ *
+ * `onlyIfUnset` (used when a redelivery finds the payment already settled)
+ * heals a receipt write that failed earlier: it fills a NULL receipt_number
+ * and never overwrites a stored one, so a replay cannot rewrite reference data.
  */
 export async function storeProviderReceiptReference(
   client: Pick<FeeSettlementClient, "from">,
   payment: { id: string; tenant_id: string | null },
   receiptNumber: string | undefined,
+  options: { onlyIfUnset?: boolean } = {},
 ): Promise<boolean> {
   if (!receiptNumber || !payment.tenant_id) return false;
   try {
-    const { data, error } = await client
+    let write = client
       .from("payments")
       .update({
         receipt_number: receiptNumber,
@@ -407,7 +413,9 @@ export async function storeProviderReceiptReference(
       })
       .eq("id", payment.id)
       .eq("tenant_id", payment.tenant_id)
-      .eq("status", "completed")
+      .eq("status", "completed");
+    if (options.onlyIfUnset) write = write.is("receipt_number", null);
+    const { data, error } = await write
       .select("id")
       .maybeSingle();
     if (error || !data) {

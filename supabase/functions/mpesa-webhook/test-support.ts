@@ -8,7 +8,7 @@ import type {
 
 export type Row = Record<string, unknown>;
 type TableName = "payments" | "subscription_payments" | "webhook_logs";
-type Filter = readonly ["eq" | "neq", string, unknown];
+type Filter = readonly ["eq" | "neq" | "is", string, unknown];
 
 export interface DbEvent {
   readonly kind: "select" | "update" | "insert";
@@ -40,7 +40,11 @@ export function createFakeDb(
 
     const matches = (row: Row) =>
       filters.every(([op, column, value]) =>
-        op === "eq" ? row[column] === value : row[column] !== value
+        op === "eq"
+          ? row[column] === value
+          : op === "is"
+          ? (row[column] ?? null) === value
+          : row[column] !== value
       );
 
     function run(single: boolean) {
@@ -83,6 +87,10 @@ export function createFakeDb(
       },
       eq(column: string, value: unknown) {
         filters.push(["eq", column, value]);
+        return builder;
+      },
+      is(column: string, value: null) {
+        filters.push(["is", column, value]);
         return builder;
       },
       neq(column: string, value: unknown) {

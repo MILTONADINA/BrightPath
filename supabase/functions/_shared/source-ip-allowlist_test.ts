@@ -178,9 +178,9 @@ Deno.test("library edge cases: leading zeros, whitespace, mapped IPv6, /0", () =
     assert(!isIpAllowed(cfg, ip), `${ip} must be denied`);
   }
   assert(isIpAllowed(cfg, " 196.201.214.200 "), "surrounding space trimmed");
-  const edge = parseAllowlistConfig("10.0.0.0/8, 192.168.1.1/32");
-  assert(edge.ok && isIpAllowed(edge, "10.255.255.255"), "/8 upper bound");
-  assert(edge.ok && !isIpAllowed(edge, "11.0.0.0"), "/8 excludes next net");
+  const edge = parseAllowlistConfig("196.201.0.0/16, 196.202.1.1/32");
+  assert(edge.ok && isIpAllowed(edge, "196.201.255.255"), "/16 upper bound");
+  assert(edge.ok && !isIpAllowed(edge, "196.202.0.0"), "/16 excludes next net");
 });
 
 function env(vars: Record<string, string>) {
@@ -291,20 +291,30 @@ Deno.test("allow-all in disguise: split or overlapping ranges covering IPv4 are 
       `${raw} must be misconfigured per request`,
     );
   }
-  // A large but incomplete union is still a valid allowlist.
+  // A near-total union is no longer a valid allowlist either: the breadth
+  // guard refuses it (see the breadth-guard test), so nothing broad survives.
   assert(
-    parseAllowlistConfig("0.0.0.0/1, 128.0.0.0/2, 192.0.0.0/3").ok,
-    "incomplete coverage stays valid",
+    !parseAllowlistConfig("0.0.0.0/1, 128.0.0.0/2, 192.0.0.0/3").ok,
+    "near-total coverage is refused",
   );
 });
 
 Deno.test("non-canonical prefix lengths are malformed like non-canonical octets", () => {
   for (
-    const raw of ["10.0.0.0/08", "0.0.0.0/01", "10.0.0.0/008", "10.0.0.0/+8"]
+    const raw of [
+      "196.0.0.0/08",
+      "196.201.0.0/016",
+      "196.201.212.0/024",
+      "196.201.0.0/+16",
+    ]
   ) {
-    assert(!parseAllowlistConfig(raw).ok, `${raw} must fail`);
+    const parsed = parseAllowlistConfig(raw);
+    assert(
+      !parsed.ok && parsed.reason.startsWith("invalid CIDR entry"),
+      `${raw} must fail as malformed, got ${JSON.stringify(parsed)}`,
+    );
   }
-  assert(parseAllowlistConfig("10.0.0.0/8, 192.168.1.1/32").ok, "canonical ok");
+  assert(parseAllowlistConfig("196.201.0.0/16, 196.202.1.1/32").ok, "canonical ok");
 });
 
 Deno.test("a selected non-IPv4 XFF entry denies, however the chain is shaped", () => {

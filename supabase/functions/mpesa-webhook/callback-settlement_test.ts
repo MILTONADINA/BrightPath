@@ -367,6 +367,8 @@ Deno.test("ResultCode 0 with CallbackMetadata claims and credits exactly once", 
     fake.client,
     callback("valid"),
     "196.201.214.200",
+    undefined,
+    TENANT,
   );
 
   assertEquals(fake.payment.status, "completed");
@@ -377,6 +379,11 @@ Deno.test("ResultCode 0 with CallbackMetadata claims and credits exactly once", 
   assertEquals(Object.keys(fake.updates[0].values).sort(), [
     "receipt_number",
     "updated_at",
+  ]);
+  assertEquals(fake.updates[0].filters, [
+    ["id", "payment-1"],
+    ["tenant_id", TENANT],
+    ["status", "completed"],
   ]);
   assertEquals(fake.payment.receipt_number, "TGP7ABC123");
   assertEquals(fake.settlementCalls.length, 1);
@@ -413,7 +420,9 @@ for (
             fake.client,
             callback(metadataMode),
             "196.201.214.200",
-          ),
+    undefined,
+    TENANT,
+  ),
         RetryableMpesaSettlementError,
         "lacks exact CallbackMetadata",
       );
@@ -444,7 +453,7 @@ for (
 Deno.test("an unpersisted fee success anomaly is retryable, never acknowledged", async () => {
   const fake = fakeSupabase({ webhookInsertError: { message: "write down" } });
   await assertRejects(
-    () => processCallback(fake.client, callback("absent"), "196.201.214.200"),
+    () => processCallback(fake.client, callback("absent"), "196.201.214.200", undefined, TENANT),
     RetryableMpesaSettlementError,
     "Unable to persist uncreditable success callback",
   );
@@ -457,7 +466,7 @@ Deno.test("subscription ResultCode 0 with valid matching metadata settles atomic
     includeSubscription: true,
   });
 
-  await processCallback(fake.client, callback("valid"), "196.201.214.200");
+  await processCallback(fake.client, callback("valid"), "196.201.214.200", undefined, TENANT);
 
   assertEquals(fake.subscriptionPayment.status, "completed");
   assertEquals(
@@ -476,6 +485,8 @@ Deno.test("subscription ResultCode 0 quarantines captured cash when the provider
     fake.client,
     callback("mismatched_amount"),
     "196.201.214.200",
+    undefined,
+    TENANT,
   );
 
   assertEquals(fake.subscriptionPayment.status, "refund_required");
@@ -494,6 +505,8 @@ Deno.test("fee ResultCode 0 quarantines mismatched captured cash without crediti
     fake.client,
     callback("mismatched_amount"),
     "196.201.214.200",
+    undefined,
+    TENANT,
   );
 
   assertEquals(fake.payment.status, "completed");
@@ -531,7 +544,9 @@ for (
           fake.client,
           callback(metadataMode),
           "196.201.214.200",
-        ),
+    undefined,
+    TENANT,
+  ),
       RetryableMpesaSettlementError,
       "lacks exact CallbackMetadata",
     );
@@ -553,7 +568,7 @@ Deno.test("an unpersisted subscription success anomaly is retryable, never ackno
     webhookInsertError: { message: "write down" },
   });
   await assertRejects(
-    () => processCallback(fake.client, callback("empty"), "196.201.214.200"),
+    () => processCallback(fake.client, callback("empty"), "196.201.214.200", undefined, TENANT),
     RetryableMpesaSettlementError,
     "Unable to persist uncreditable success callback",
   );
@@ -567,7 +582,7 @@ Deno.test("captured success with no owned M-Pesa target is retryable on every de
   });
   for (let delivery = 0; delivery < 2; delivery += 1) {
     await assertRejects(
-      () => processCallback(fake.client, callback("valid"), "196.201.214.200"),
+      () => processCallback(fake.client, callback("valid"), "196.201.214.200", undefined, TENANT),
       RetryableMpesaSettlementError,
       "has no owned local settlement target",
     );
@@ -580,7 +595,7 @@ Deno.test("captured success cannot claim a same-reference foreign-provider row",
   const fake = fakeSupabase({ paymentMethod: "airtel" });
   for (let delivery = 0; delivery < 2; delivery++) {
     await assertRejects(
-      () => processCallback(fake.client, callback("valid"), "196.201.214.200"),
+      () => processCallback(fake.client, callback("valid"), "196.201.214.200", undefined, TENANT),
       RetryableMpesaSettlementError,
       "has no owned local settlement target",
     );
@@ -597,29 +612,46 @@ Deno.test("failed callback cannot transition or attribute a foreign-provider col
       fake.client,
       failedCallback(resultCode),
       "196.201.214.200",
-    );
+    undefined,
+    TENANT,
+  );
   }
   assertEquals(fake.payment.status, "pending");
   assertEquals(fake.updates.length, 0);
   assertEquals(fake.settlementCalls.length, 0);
   assertEquals(fake.webhookLogs.length, 2);
-  assertEquals(fake.webhookLogs.every((row) => row.tenant_id === null), true);
+  // The caller always supplies the tenant the local binding returned, and the
+  // non-mpesa row is never matched, so the log carries only that bound tenant.
+  assertEquals(
+    fake.webhookLogs.every((row) => row.tenant_id === TENANT),
+    true,
+  );
 });
 
 Deno.test("concurrent ResultCode 0 replays still produce exactly one invoice credit", async () => {
   const fake = fakeSupabase();
 
   await Promise.all([
-    processCallback(fake.client, callback("valid"), "196.201.214.200"),
-    processCallback(fake.client, callback("valid"), "196.201.214.200"),
+    processCallback(fake.client, callback("valid"), "196.201.214.200", undefined, TENANT),
+    processCallback(fake.client, callback("valid"), "196.201.214.200", undefined, TENANT),
   ]);
 
   assertEquals(fake.payment.status, "completed");
-  assertEquals(
-    fake.updates.every((u) => "receipt_number" in u.values),
-    true,
-    "only post-settlement receipt reference writes",
-  );
+  // The claim is the canonical settlement RPC (two competing calls, asserted
+  // below); each winner/loser then writes ONLY the receipt reference, guarded
+  // by the tenant and by status='completed' so it can never touch a pending row.
+  assertEquals(fake.updates.length, 2);
+  for (const attempt of fake.updates) {
+    assertEquals(Object.keys(attempt.values).sort(), [
+      "receipt_number",
+      "updated_at",
+    ]);
+    assertEquals(attempt.filters, [
+      ["id", "payment-1"],
+      ["tenant_id", TENANT],
+      ["status", "completed"],
+    ]);
+  }
   assertEquals(
     fake.settlementCalls.filter((call) => call.kind === "fee").length,
     2,
@@ -633,7 +665,7 @@ Deno.test("fee lookup errors are retryable and never fall through as no matching
   });
 
   await assertRejects(
-    () => processCallback(fake.client, callback("valid"), "196.201.214.200"),
+    () => processCallback(fake.client, callback("valid"), "196.201.214.200", undefined, TENANT),
     RetryableMpesaSettlementError,
     "payments pending lookup failed",
   );
@@ -647,7 +679,7 @@ Deno.test("subscription lookup errors are retryable and never ACK as an unknown 
   });
 
   await assertRejects(
-    () => processCallback(fake.client, callback("valid"), "196.201.214.200"),
+    () => processCallback(fake.client, callback("valid"), "196.201.214.200", undefined, TENANT),
     RetryableMpesaSettlementError,
     "subscription_payments pending lookup failed",
   );
@@ -660,7 +692,7 @@ Deno.test("a resolved callback-log insert error is surfaced instead of ACKed", a
   });
 
   await assertRejects(
-    () => processCallback(fake.client, callback("valid"), "196.201.214.200"),
+    () => processCallback(fake.client, callback("valid"), "196.201.214.200", undefined, TENANT),
     RetryableMpesaSettlementError,
     "webhook_logs insert failed",
   );
@@ -671,6 +703,6 @@ Deno.test("a duplicate callback-log event is an idempotent success", async () =>
     webhookInsertError: { code: "23505", message: "duplicate event" },
   });
 
-  await processCallback(fake.client, callback("valid"), "196.201.214.200");
+  await processCallback(fake.client, callback("valid"), "196.201.214.200", undefined, TENANT);
   assertEquals(fake.payment.status, "completed");
 });

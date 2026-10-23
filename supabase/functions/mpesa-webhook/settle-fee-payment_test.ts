@@ -97,6 +97,10 @@ function fakeClient(
               call.filters.push([column, value]);
               return query;
             },
+            is(column: string, value: null) {
+              call.filters.push([`${column} is`, value]);
+              return query;
+            },
             select(_columns: string) {
               return query;
             },

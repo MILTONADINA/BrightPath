@@ -8,7 +8,16 @@
  *
  * IPv4 only. Safaricom publishes IPv4 ranges; an IPv6 entry is rejected as
  * malformed rather than silently ignored, and a non-IPv4 client address never
- * matches.
+ * matches. That includes an IPv4-mapped IPv6 client (`::ffff:a.b.c.d`): it is
+ * DENIED, not unwrapped. A deployment whose proxy presents Safaricom as IPv6
+ * or mapped therefore needs the proxy fixed; the list cannot express it.
+ *
+ * Breadth guard (INV-SEC-036): an allowlist names Safaricom's published
+ * callback hosts, so the parser refuses anything broader than a provider
+ * range could be: a prefix shorter than /16, any range that touches
+ * non-public space (private, loopback, link-local, CGNAT, multicast,
+ * reserved), a list whose union exceeds 2^20 addresses, and every cover of
+ * the whole IPv4 space (reported as allow-all).
  */
 
 /**
@@ -62,6 +71,59 @@ export function parseIpv4(text: string): number | null {
 
 const PREFIX = /^(0|[1-9]\d?)$/;
 const ALL_IPV4 = 0x100000000;
+/** Shortest prefix accepted: a /16 is 65,536 addresses. */
+export const MIN_PREFIX_LENGTH = 16;
+/** Largest union of all configured ranges: 2^20 addresses (16 x /16). */
+export const MAX_TOTAL_ADDRESSES = 1 << 20;
+
+/** Non-public IPv4 space; a provider callback never originates here. */
+const NON_PUBLIC: readonly (readonly [string, number])[] = [
+  ["0.0.0.0", 8], // "this network"
+  ["10.0.0.0", 8], // private
+  ["100.64.0.0", 10], // carrier-grade NAT
+  ["127.0.0.0", 8], // loopback
+  ["169.254.0.0", 16], // link-local
+  ["172.16.0.0", 12], // private
+  ["192.0.0.0", 24], // IETF protocol assignments
+  ["192.168.0.0", 16], // private
+  ["198.18.0.0", 15], // benchmarking
+  ["224.0.0.0", 3], // multicast and reserved (224/4, 240/4)
+];
+
+function rangeOf(c: Ipv4Cidr): readonly [number, number] {
+  return [c.base, c.base + (~c.mask >>> 0)];
+}
+
+function touchesNonPublic(c: Ipv4Cidr): boolean {
+  const [start, end] = rangeOf(c);
+  return NON_PUBLIC.some(([text, prefix]) => {
+    const base = parseIpv4(text) as number;
+    const last = base + (~((0xffffffff << (32 - prefix)) >>> 0) >>> 0);
+    return start <= last && end >= base;
+  });
+}
+
+/** Number of distinct addresses covered by the union of the ranges. */
+function unionSize(cidrs: readonly Ipv4Cidr[]): number {
+  const ranges = cidrs.map(rangeOf).sort((a, b) => a[0] - b[0]);
+  let total = 0;
+  let next = 0;
+  for (const [start, end] of ranges) {
+    const from = Math.max(start, next);
+    if (end + 1 > from) total += end + 1 - from;
+    next = Math.max(next, end + 1);
+  }
+  return total;
+}
+
+function breadthProblem(entry: string, c: Ipv4Cidr): string | null {
+  const prefix = 32 - Math.log2((~c.mask >>> 0) + 1);
+  if (prefix < MIN_PREFIX_LENGTH) {
+    return `range too broad (shorter than /${MIN_PREFIX_LENGTH}): ${entry}`;
+  }
+  if (touchesNonPublic(c)) return `non-public range refused: ${entry}`;
+  return null;
+}
 
 /** A `/0` prefix (`0.0.0.0/0`, `::/0`, `x/00`) covers every address. */
 function isAllowAll(entry: string): boolean {
@@ -74,7 +136,7 @@ function isAllowAll(entry: string): boolean {
  */
 function coversAllIpv4(cidrs: readonly Ipv4Cidr[]): boolean {
   const ranges = cidrs
-    .map((c) => [c.base, c.base + (~c.mask >>> 0)] as const)
+    .map(rangeOf)
     .sort((a, b) => a[0] - b[0]);
   let next = 0;
   for (const [start, end] of ranges) {
@@ -127,10 +189,22 @@ export function parseAllowlistConfig(
     }
     cidrs.push(cidr);
   }
+  // Whole-space covers are reported as allow-all before the breadth guard
+  // names an individual entry.
   if (coversAllIpv4(cidrs)) {
     return {
       ok: false,
       reason: "allow-all: ranges together cover every IPv4 address",
+    };
+  }
+  for (const [index, cidr] of cidrs.entries()) {
+    const problem = breadthProblem(entries[index], cidr);
+    if (problem) return { ok: false, reason: problem };
+  }
+  if (unionSize(cidrs) > MAX_TOTAL_ADDRESSES) {
+    return {
+      ok: false,
+      reason: `ranges together exceed ${MAX_TOTAL_ADDRESSES} addresses`,
     };
   }
   return { ok: true, cidrs };
@@ -173,11 +247,13 @@ export function trustedClientIp(
   return parseIpv4(selected) === null ? "" : selected;
 }
 
-// C0/C1 controls, line/paragraph separators, zero-width and bidi controls,
-// the soft hyphen, the Arabic letter mark, the word joiner and invisible
-// operators, and the BOM: none may reach a log line from an untrusted header.
+// Everything that can hide or forge text in a log line from an untrusted
+// header: all control (Cc), format (Cf: soft hyphen, zero-width, bidi, the
+// invisible operators, the BOM and the U+E0000 tag block), line/paragraph
+// separator, private-use, surrogate and unassigned code points, plus the
+// invisible fillers, combining grapheme joiner and variation selectors.
 const UNSAFE_LOG_CHAR =
-  /[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/u;
+  /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Co}\p{Cs}\p{Cn}\u034f\u115f\u1160\u180b-\u180d\u3164\ufe00-\ufe0f\uffa0]/u;
 
 /** Bounded, control-free rendering of an untrusted value for logs. */
 export function safeLogValue(value: string, max = 64): string {
@@ -188,10 +264,45 @@ export function safeLogValue(value: string, max = 64): string {
   return value.length > max ? `${clean}...` : clean;
 }
 
+/**
+ * Bounded rendering of the END of an untrusted value: the trusted hops are the
+ * rightmost entries, so a long chain must be truncated from the left.
+ */
+export function safeLogTail(value: string, max = 64): string {
+  if (value.length <= max) return safeLogValue(value, max);
+  return `...${safeLogValue(Array.from(value).slice(-max).join(""), max)}`;
+}
+
 export type SourceIpDecision =
   | { readonly kind: "allowed"; readonly ip: string }
-  | { readonly kind: "denied"; readonly ip: string }
-  | { readonly kind: "misconfigured"; readonly reason: string };
+  | {
+    readonly kind: "denied";
+    readonly ip: string;
+    /** The entry that was evaluated (untrusted text), "" when none. */
+    readonly evaluated: string;
+    /** Number of entries in the forwarded chain. */
+    readonly entries: number;
+  }
+  | {
+    readonly kind: "misconfigured";
+    readonly reason: string;
+    /** The environment setting that is unusable. */
+    readonly setting: string;
+  };
+
+/** Environment name of the allowlist setting. */
+export const ALLOWLIST_SETTING = "MPESA_CALLBACK_ALLOWED_CIDRS";
+
+/** The chain entries (trimmed) and the one selected at `hops`, if any. */
+function chainParts(
+  headers: Headers,
+  hops: number,
+): { entries: number; evaluated: string } {
+  const raw = headers.get(CLIENT_IP_HEADER);
+  if (!raw) return { entries: 0, evaluated: "" };
+  const chain = raw.split(",").map((token) => token.trim());
+  return { entries: chain.length, evaluated: chain.at(-hops) ?? "" };
+}
 
 /** Single decision point used by the handler: config first, then the IP. */
 export function decideSourceIp(
@@ -200,15 +311,24 @@ export function decideSourceIp(
   rawHops?: string | undefined | null,
 ): SourceIpDecision {
   const config = parseAllowlistConfig(rawConfig);
-  if (!config.ok) return { kind: "misconfigured", reason: config.reason };
+  if (!config.ok) {
+    return {
+      kind: "misconfigured",
+      reason: config.reason,
+      setting: ALLOWLIST_SETTING,
+    };
+  }
   const hops = parseTrustedHops(rawHops);
   if (hops === null) {
-    return { kind: "misconfigured", reason: "invalid trusted hop count" };
+    return {
+      kind: "misconfigured",
+      reason: "invalid trusted hop count",
+      setting: TRUSTED_HOPS_ENV,
+    };
   }
   const ip = trustedClientIp(headers, hops);
-  return isIpAllowed(config, ip)
-    ? { kind: "allowed", ip }
-    : { kind: "denied", ip };
+  if (isIpAllowed(config, ip)) return { kind: "allowed", ip };
+  return { kind: "denied", ip, ...chainParts(headers, hops) };
 }
 
 /** Startup validation of both settings; the handler re-checks per request. */
@@ -240,6 +360,6 @@ export function startupReport(
   // first, so only a valid allowlist can reach the hop-count failure.
   const setting = parseAllowlistConfig(rawConfig).ok
     ? TRUSTED_HOPS_ENV
-    : "MPESA_CALLBACK_ALLOWED_CIDRS";
+    : ALLOWLIST_SETTING;
   return `[M-Pesa Webhook] ${setting} invalid at startup: ${startup.reason} — all requests will be rejected with 503`;
 }

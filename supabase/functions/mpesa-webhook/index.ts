@@ -4,6 +4,7 @@ import { timingSafeEqual } from "../_shared/constant-time.ts";
 import {
   CLIENT_IP_HEADER,
   decideSourceIp,
+  safeLogTail,
   safeLogValue,
   startupReport,
   TRUSTED_HOPS_ENV,
@@ -207,9 +208,8 @@ export const handleMpesaWebhook = async (
   // (before any state change); this secret and the IP allowlist are extra
   // layers.
   //
-  // LAUNCH GATE: the Supabase project network IP allowlist (dashboard ->
-  // Edge Functions network restrictions) MUST ALSO be enabled for this
-  // function.
+  // Nothing in this repository relies on a platform-level network restriction
+  // for this function; do not assume one exists.
   const webhookSecret = readEnv("MPESA_WEBHOOK_SECRET");
   if (!webhookSecret) {
     console.error(
@@ -257,7 +257,7 @@ export const handleMpesaWebhook = async (
   );
   if (decision.kind === "misconfigured") {
     console.error(
-      `[M-Pesa Webhook] ${ALLOWLIST_ENV} unusable (${decision.reason}) — rejecting all requests`,
+      `[M-Pesa Webhook] ${decision.setting} unusable (${decision.reason}) — rejecting all requests`,
     );
     return new Response(
       JSON.stringify({
@@ -270,8 +270,10 @@ export const handleMpesaWebhook = async (
   const clientIP = decision.ip;
   if (decision.kind === "denied") {
     console.warn(
-      `[M-Pesa Webhook] REJECTED — unauthorized source IP (${CLIENT_IP_HEADER}): "${
-        safeLogValue(req.headers.get(CLIENT_IP_HEADER) ?? "") || "(none)"
+      `[M-Pesa Webhook] REJECTED — unauthorized source IP: evaluated entry "${
+        safeLogValue(decision.evaluated) || "(none)"
+      }" of ${decision.entries} in ${CLIENT_IP_HEADER}; chain tail "${
+        safeLogTail(req.headers.get(CLIENT_IP_HEADER) ?? "") || "(none)"
       }"`,
     );
     return new Response(
@@ -433,58 +435,64 @@ export const handleMpesaWebhook = async (
     // idempotency or settlement looks up the provider identity. The
     // database alias survives a lost initiator response; the exact URL
     // hint covers a callback racing that alias write.
+    // A success callback with no usable amount cannot agree with any stored
+    // reservation, so it never triggers the repair write (the binding below
+    // then treats the unrepaired reference as unowned and records it durably).
+    const amountlessSuccess = ResultCode === 0 && facts.amount === null;
     try {
-      const repair = await repairMpesaReferenceForCallback({
-        checkoutRequestId: CheckoutRequestID,
-        reservationHint: readMpesaReservationHint(url),
-        // The repair write runs before the local binding below, so the same
-        // amount/currency rule is applied to the reservation row first: a
-        // confirmed callback with the wrong amount repairs nothing.
-        acceptLocalReservation: (row) =>
-          row.currency === undefined || row.currency === null ||
-            row.currency === "KES"
-            ? !(ResultCode === 0 && facts.amount !== null) ||
-              authenticatedAmountVerdict(row.amount, facts.amount) === "match"
-            : false,
-        readAlias: () =>
-          supabase
-            .from("webhook_logs")
-            .select("id, provider, event_id, payload")
-            .eq("provider", MPESA_HANDOFF_ALIAS_PROVIDER)
-            .eq("event_id", CheckoutRequestID)
-            .limit(2),
-        readMappedReservation: () =>
-          supabase
-            .from("subscription_payments")
-            .select("id, tenant_id, invoice_id, payment_reference, status")
-            .eq("payment_reference", CheckoutRequestID)
-            .eq("payment_method", "mpesa")
-            .limit(2),
-        readLocalReservation: (identity) =>
-          supabase
-            .from("subscription_payments")
-            .select(
-              "id, tenant_id, invoice_id, payment_reference, status, amount, currency",
-            )
-            .eq("id", identity.reservationId)
-            .eq("tenant_id", identity.tenantId)
-            .eq("invoice_id", identity.invoiceId)
-            .eq("payment_method", "mpesa")
-            .eq("payment_reference", identity.localReference)
-            .eq("status", "pending")
-            .limit(2),
-        updateLocalReservation: (identity) =>
-          supabase
-            .from("subscription_payments")
-            .update({ payment_reference: CheckoutRequestID })
-            .eq("id", identity.reservationId)
-            .eq("tenant_id", identity.tenantId)
-            .eq("invoice_id", identity.invoiceId)
-            .eq("payment_method", "mpesa")
-            .eq("payment_reference", identity.localReference)
-            .eq("status", "pending")
-            .select("id"),
-      });
+      const repair = amountlessSuccess
+        ? "skipped"
+        : await repairMpesaReferenceForCallback({
+          checkoutRequestId: CheckoutRequestID,
+          reservationHint: readMpesaReservationHint(url),
+          // The repair write runs before the local binding below, so the same
+          // amount/currency rule is applied to the reservation row first: a
+          // confirmed callback with the wrong amount repairs nothing.
+          acceptLocalReservation: (row) =>
+            row.currency === undefined || row.currency === null ||
+              row.currency === "KES"
+              ? !(ResultCode === 0 && facts.amount !== null) ||
+                authenticatedAmountVerdict(row.amount, facts.amount) === "match"
+              : false,
+          readAlias: () =>
+            supabase
+              .from("webhook_logs")
+              .select("id, provider, event_id, payload")
+              .eq("provider", MPESA_HANDOFF_ALIAS_PROVIDER)
+              .eq("event_id", CheckoutRequestID)
+              .limit(2),
+          readMappedReservation: () =>
+            supabase
+              .from("subscription_payments")
+              .select("id, tenant_id, invoice_id, payment_reference, status")
+              .eq("payment_reference", CheckoutRequestID)
+              .eq("payment_method", "mpesa")
+              .limit(2),
+          readLocalReservation: (identity) =>
+            supabase
+              .from("subscription_payments")
+              .select(
+                "id, tenant_id, invoice_id, payment_reference, status, amount, currency",
+              )
+              .eq("id", identity.reservationId)
+              .eq("tenant_id", identity.tenantId)
+              .eq("invoice_id", identity.invoiceId)
+              .eq("payment_method", "mpesa")
+              .eq("payment_reference", identity.localReference)
+              .eq("status", "pending")
+              .limit(2),
+          updateLocalReservation: (identity) =>
+            supabase
+              .from("subscription_payments")
+              .update({ payment_reference: CheckoutRequestID })
+              .eq("id", identity.reservationId)
+              .eq("tenant_id", identity.tenantId)
+              .eq("invoice_id", identity.invoiceId)
+              .eq("payment_method", "mpesa")
+              .eq("payment_reference", identity.localReference)
+              .eq("status", "pending")
+              .select("id"),
+        });
       if (repair === "rejected") {
         const reason =
           "callback amount or currency differs from the reservation";
@@ -584,7 +592,9 @@ export const handleMpesaWebhook = async (
     const { data: existingPayment, error: existingPaymentError } =
       await supabase
         .from("payments")
-        .select("id, tenant_id, status, amount, currency, invoice_id, metadata")
+        .select(
+          "id, tenant_id, status, amount, currency, invoice_id, metadata, receipt_number",
+        )
         .eq("payment_reference", CheckoutRequestID)
         .eq("payment_method", "mpesa")
         .eq("tenant_id", binding.tenantId)
@@ -637,6 +647,17 @@ export const handleMpesaWebhook = async (
         binding.storedAmount,
         CheckoutRequestID,
       );
+      // A redelivery heals a receipt write that failed after the first
+      // settlement. Reference data only, after the re-query and replay proof;
+      // it fills an empty receipt_number and never overwrites a stored one.
+      if (!existingPayment.receipt_number) {
+        await storeProviderReceiptReference(
+          supabase,
+          existingPayment,
+          successDetails.mpesaReceiptNumber,
+          { onlyIfUnset: true },
+        );
+      }
     }
 
     if (existingSub && ResultCode === 0) {
@@ -759,9 +780,10 @@ export const handleMpesaWebhook = async (
       // with a stopped retry schedule — the payment would be permanently
       // unrecoverable. Return a NON-ACK so Safaricom retries. Redelivery
       // is safe on every path that can reach this catch:
-      //  - fee path: settleFeePayment's compare-and-set claim credits
-      //    exactly once, and a failed credit reverts the flip to
-      //    'pending' before re-throwing, so the retry re-drives cleanly;
+      //  - fee path: the canonical settlement transaction claims the
+      //    pending row and credits exactly once, and a failed credit
+      //    reverts the flip to 'pending' before re-throwing, so the retry
+      //    re-drives cleanly;
       //  - subscription path: the top-of-handler idempotency guard sees
       //    the non-pending row and ACKs without re-crediting.
       return new Response(
@@ -807,9 +829,16 @@ export async function processCallback(
   sourceIP: string,
   settlementClient: MobileMoneySettlementClient =
     supabase as MobileMoneySettlementClient,
-  /** Tenant of the stored payment the callback was bound to, if any. */
-  boundTenantId: string | null = null,
+  /** Tenant of the stored payment the callback was bound to (required). */
+  boundTenantId: string,
 ) {
+  // Every lookup below is tenant-scoped. An absent or empty tenant is a caller
+  // defect, never a licence to query by reference alone (INV-SEC-036).
+  if (typeof boundTenantId !== "string" || boundTenantId.length === 0) {
+    throw new RetryableMpesaSettlementError(
+      "processCallback requires the tenant bound by the local binding",
+    );
+  }
   const { stkCallback } = callback.Body;
   const { CheckoutRequestID, ResultCode } = stkCallback;
 
@@ -825,7 +854,7 @@ export async function processCallback(
   // after the binding read can never be settled under another tenant.
   const scoped = <Q extends { eq(column: string, value: unknown): Q }>(
     query: Q,
-  ): Q => boundTenantId ? query.eq("tenant_id", boundTenantId) : query;
+  ): Q => query.eq("tenant_id", boundTenantId);
   const { data: pendingPayment, error: pendingPaymentError } = await scoped(
     supabase
       .from("payments")
@@ -862,7 +891,7 @@ export async function processCallback(
         callback,
         sourceIP,
         anomaly,
-        pendingPayment.tenant_id ?? boundTenantId,
+        pendingPayment.tenant_id || boundTenantId,
       );
       if (!persisted) {
         console.error(
@@ -889,10 +918,11 @@ export async function processCallback(
     // payments unfindable by their checkout id).
     //
     // Settle through the same transactional fee RPC as MTN/Airtel/Stripe.
-    // Concurrent callbacks can both pre-write the identical Daraja receipt,
-    // but exactly one transaction claims the pending row, locks the invoice,
-    // and either credits it or quarantines late cash for review. The loser
-    // confirms the winner's terminal state before acknowledging the replay.
+    // No receipt is written before settlement. Concurrent callbacks race in
+    // the canonical transaction: exactly one claims the pending row, locks the
+    // invoice, and either credits it or quarantines late cash for review. The
+    // loser confirms the winner's terminal state before acknowledging the
+    // replay.
     let settlement: SettlementResult;
     try {
       settlement = await settleFeePayment(
@@ -969,7 +999,7 @@ export async function processCallback(
       supabase,
       callback,
       sourceIP,
-      pendingPayment.tenant_id ?? boundTenantId,
+      pendingPayment.tenant_id || boundTenantId,
     );
     return;
   }
@@ -1009,7 +1039,7 @@ export async function processCallback(
         callback,
         sourceIP,
         anomaly,
-        pendingSub.tenant_id ?? boundTenantId,
+        pendingSub.tenant_id || boundTenantId,
       );
       if (!persisted) {
         console.error(
@@ -1050,7 +1080,7 @@ export async function processCallback(
       supabase,
       callback,
       sourceIP,
-      pendingSub.tenant_id ?? boundTenantId,
+      pendingSub.tenant_id || boundTenantId,
     );
     return;
   }

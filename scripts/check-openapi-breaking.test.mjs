@@ -162,3 +162,78 @@ test('round 43 (finding 10): an items schema added to a previously untyped reque
   outNext.components.schemas.Out.properties.list.items = { type: 'string' };
   assert.deepEqual(kinds(out, outNext), []);
 });
+
+// ---------------------------------------------------------------- round 44
+
+const withIn = (patch) => {
+  const doc = schema({});
+  Object.assign(doc.components.schemas.In.properties, patch);
+  return doc;
+};
+
+test('round 44 (finding 10): a schema added under a previously unconstrained request schema is refused even without a type', () => {
+  const released = withIn({ list: { type: 'array', items: {} }, meta: {} });
+  for (const added of [
+    { properties: { k: { type: 'string' } } },
+    { pattern: '^x$' },
+    { minLength: 3 },
+    { oneOf: [{ type: 'string' }] },
+    { $ref: '#/components/schemas/Out' },
+    { enum: ['a'] },
+  ]) {
+    const inItems = structuredClone(released);
+    inItems.components.schemas.In.properties.list.items = added;
+    assert.ok(kinds(released, inItems).includes('changed-constraint') || kinds(released, inItems).includes('narrowed-enum') || kinds(released, inItems).includes('changed-type'), JSON.stringify(added));
+    const inProp = structuredClone(released);
+    inProp.components.schemas.In.properties.meta = added;
+    assert.ok(kinds(released, inProp).length > 0, JSON.stringify(added));
+  }
+  // Controls: descriptive keywords, extensions and the same addition on a response are not request breaks.
+  const described = structuredClone(released);
+  described.components.schemas.In.properties.list.items = { description: 'rows', 'x-note': 1, example: 'a' };
+  assert.deepEqual(kinds(released, described), []);
+  const out = withIn({});
+  out.components.schemas.Out.properties.meta = {};
+  const outNext = structuredClone(out);
+  outNext.components.schemas.Out.properties.meta = { properties: { k: { type: 'string' } } };
+  assert.deepEqual(kinds(out, outNext), []);
+});
+
+test('round 44 (finding 12): header, server, oauth2, structural-keyword, default and parameter-content drift is refused', () => {
+  const op = (extra = {}) => ({ responses: { 200: { description: 'ok', ...extra } } });
+  const doc = (operation, more = {}) => ({ openapi: '3.0.0', paths: { '/h': { get: operation } }, components: { schemas: {} }, ...more });
+  const run = (a, b) => compareSpecs(a, b).map((f) => f.kind);
+  // Response headers: required true -> false, and a type change hidden by moving the schema under content.
+  const header = (h) => doc(op({ headers: { 'X-A': h } }));
+  assert.deepEqual(run(header({ required: true, schema: { type: 'string' } }), header({ schema: { type: 'string' } })), ['response-field-optional']);
+  assert.deepEqual(run(header({ schema: { type: 'string' } }), header({ content: { 'text/plain': { schema: { type: 'integer' } } } })), ['changed-type']);
+  assert.deepEqual(run(header({ schema: { type: 'string' } }), header({ content: { 'text/plain': { schema: { type: 'string' } } } })), []);
+  assert.deepEqual(run(header({ required: true, schema: { type: 'string' } }), header({ required: true, schema: { type: 'string' } })), []);
+  // Operation- and path-level servers.
+  const served = (opServers, pathServers) => {
+    const d = doc({ ...op(), ...(opServers ? { servers: opServers } : {}) });
+    if (pathServers) d.paths['/h'].servers = pathServers;
+    return d;
+  };
+  assert.deepEqual(run(served([{ url: 'https://a' }, { url: 'https://b' }]), served([{ url: 'https://a' }])), ['changed-servers']);
+  assert.deepEqual(run(served(null, [{ url: 'https://a' }]), served(null, [{ url: 'https://b' }])), ['changed-servers']);
+  assert.deepEqual(run(served([{ url: 'https://a' }]), served([{ url: 'https://a' }, { url: 'https://c' }])), []);
+  // oauth2 flows (and an OpenID Connect URL).
+  const scheme = (flows) => doc(op(), { components: { schemas: {}, securitySchemes: { o: { type: 'oauth2', flows } } } });
+  const flow = (tokenUrl, scopes = { read: 'r' }) => ({ clientCredentials: { tokenUrl, scopes } });
+  assert.deepEqual(run(scheme(flow('https://a/token')), scheme(flow('https://b/token'))), ['changed-security']);
+  assert.deepEqual(run(scheme(flow('https://a/token')), scheme(flow('https://a/token', {}))), ['changed-security']);
+  assert.deepEqual(run(scheme(flow('https://a/token')), scheme(flow('https://a/token'))), []);
+  // Structural keywords and a request default added where none existed.
+  const field = (f) => withIn({ a: { type: 'string', ...f } });
+  for (const [key, value] of [['patternProperties', { '^x': { type: 'string' } }], ['propertyNames', { pattern: '^a' }], ['if', { minLength: 1 }], ['dependentRequired', { a: ['b'] }]]) {
+    const inObj = (extra) => withIn({ a: { type: 'object', ...extra } });
+    assert.deepEqual(run(inObj({}), inObj({ [key]: value })), ['changed-constraint'], key);
+  }
+  assert.deepEqual(run(field({}), field({ default: 'x' })), ['changed-default']);
+  assert.deepEqual(run(field({ default: 'x' }), field({ default: 'x' })), []);
+  // A parameter schema under content is compared like one under schema.
+  const param = (p) => doc({ ...op(), parameters: [{ name: 'q', in: 'query', ...p }] });
+  assert.deepEqual(run(param({ schema: { type: 'string' } }), param({ content: { 'application/json': { schema: { type: 'integer' } } } })), ['changed-type']);
+  assert.deepEqual(run(param({ content: { 'application/json': { schema: { type: 'string' } } } }), param({ content: { 'application/json': { schema: { type: 'integer' } } } })), ['changed-type']);
+});

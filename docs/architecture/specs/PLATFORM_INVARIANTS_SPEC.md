@@ -1893,9 +1893,17 @@ INTO` and `ALTER TABLE x * ...` are replayed as the statements they run. A
 `TENANT_CHILD_VIA_PARENT` entry MUST name a replayed `public` parent table that
 carries `tenant_id`. The lint fails closed on what it cannot read: an `EXECUTE`
 operand is accepted only as one plain literal (or a `format()` template) whose
-text carries no backslash escape in an `E'...'` string, no comment marker, and,
-when a `%s` takes a variable, opens with a literal `REVOKE`, `GRANT` or policy
-keyword; `U&"..."` / `U&'...'`, `standard_conforming_strings` and `row_security`
+text carries no backslash escape in an `E'...'` string and no comment marker. A
+`format()` placeholder is accepted only when every argument is a plain literal,
+except that a `%I` or `%L` may take a variable when it does not name a `SELECT ...
+INTO` target, a dropped or renamed column, or a function, view, rule or schema;
+a `%s` never takes a variable, a dollar-quoted or an `E'...\...'` argument. A `DO`
+block is read under every `LANGUAGE` spelling (bare, double-quoted or string, before or
+after the body) and an unreadable `DO` form or an `E'...'` body with a backslash is
+refused. Literal view options, `DROP tenant_id` and column renames are read from
+text with every single-quoted (`E'...'` included), dollar-quoted and double-quoted run
+masked, every `CREATE VIEW` in a statement is checked, and a `DROP tenant_id` or
+rename inside any `IF` branch counts as run; `U&"..."` / `U&'...'`, `standard_conforming_strings` and `row_security`
 settings and `SET search_path` statements are refused; a `$` glued to an
 identifier is not a dollar quote and a bare carriage return ends a line comment;
 non-ASCII identifiers are read; and a table created in, or moved by `SET
@@ -1909,14 +1917,16 @@ OWNED`, `ALTER SYSTEM/DATABASE`, `ALTER SCHEMA ... RENAME`, a grant to `anon`
 or `PUBLIC`, `BYPASSRLS`, `GRANT ALL`, `NO FORCE ROW LEVEL SECURITY`, `OWNER
 TO`, materialised views, a view not created or altered with `security_invoker =
 true`, a redefinition of `get_user_tenant_id()` or of any function a policy
-relies on (`is_platform_admin`, `is_org_admin`, `user_org_ids`, `user_has_role`,
+relies on (matched as an exact identifier: bare, double-quoted, mixed-case,
+non-ASCII or schema-qualified, however the schema is quoted; `is_platform_admin`, `is_org_admin`, `user_org_ids`, `user_has_role`,
 the `app_private` authority functions, `uid`, `jwt`, `role`, `current_setting`),
 an `ALTER FUNCTION` on any of them other than a volatility marker, a `SELECT ...
 INTO <table>` inside a function body or `EXECUTE` text, and `DROP tenant_id`
 with or without the `COLUMN` keyword are refused. The
 only exemptions are exact file + sha256 pairs frozen in
 `TENANT_RESOLVER_LEGACY` (3), `AUTHORITY_FN_LEGACY` (6), `PRIVILEGE_LEGACY` (2)
-and `DYNAMIC_DDL_LEGACY` (8); each list is pinned in size from both sides
+and `DYNAMIC_DDL_LEGACY` (8) and `VARIABLE_FORMAT_LEGACY` (6, the base migrations whose
+`EXECUTE format()` takes a variable `%s` or a sensitive `%I`); each list is pinned in size from both sides
 (`*_LEGACY_SIZE`), and an entry whose file is gone, changed or no longer needs it
 fails. The lint also
 refuses a chain shorter than `MIN_MIGRATIONS` (150) migrations or `MIN_PUBLIC_TABLES`
@@ -3727,7 +3737,13 @@ body field, a required request body, or a required parameter; narrow an enum;
 change a type or format; tighten a constraint (`maximum`, `minimum`, length,
 item or property bounds, `pattern`, `nullable`) on a request or loosen one on a
 response; remove a parameter or the security requirement; make a guaranteed
-response field optional; narrow an untyped request schema; change or remove
+response field or response header optional; narrow an untyped request schema
+(including a schema with no top-level `type` added under an unconstrained `{}`),
+add or change a request `default`, add or edit `patternProperties`,
+`propertyNames`, `if`/`then`/`else`, `dependentRequired` or similar structural
+keywords, remove an operation-level or path-level `server`, change an OAuth2
+`flows` object, or hide a header or parameter schema change by moving it under
+`content`; change or remove
 the `operationId` of a released operation (generated clients name their methods
 from it); or add a value to a response enum (strict clients reject unknown
 values). Union branches

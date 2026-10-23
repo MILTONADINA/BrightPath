@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -94,6 +94,34 @@ test('the CLI exits 1 with a CONFLICT and a FAIL line when the tree holds a mark
     const clean = run();
     assert.equal(clean.status, 0, clean.stderr);
     assert.match(clean.stdout, /^PASS: no conflict markers/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('the CLI also runs the `git diff --check HEAD` layer: a marker added to a tracked file, staged or not, is reported by it', () => {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const dir = mkdtempSync(join(process.env.TMPDIR || tmpdir(), 'conflict-diff-'));
+  const clone = join(dir, 'clone');
+  const run = () => spawnSync('node', [join(clone, 'scripts', 'check-conflict-markers.mjs')], { cwd: clone, encoding: 'utf8', maxBuffer: 1 << 26 });
+  const git = (...args) => execFileSync('git', args, { cwd: clone, stdio: 'ignore' });
+  try {
+    execFileSync('git', ['clone', '-q', '--local', join(here, '..'), clone], { stdio: 'ignore' });
+    copyFileSync(join(here, 'check-conflict-markers.mjs'), join(clone, 'scripts', 'check-conflict-markers.mjs'));
+    const tracked = join(clone, 'AGENTS.md');
+    const original = readFileSync(tracked, 'utf8');
+    for (const staged of [false, true]) {
+      writeFileSync(tracked, `${original}\n${triple}`);
+      if (staged) git('add', 'AGENTS.md');
+      const bad = run();
+      assert.equal(bad.status, 1, JSON.stringify([staged, bad.stderr, bad.error?.message]));
+      assert.match(bad.stderr, /CONFLICT \(git diff --check\): AGENTS\.md:\d+/, `staged=${staged}`);
+      writeFileSync(tracked, original);
+      git('add', 'AGENTS.md');
+    }
+    const clean = run();
+    assert.equal(clean.status, 0, clean.stderr);
+    assert.doesNotMatch(clean.stderr, /git diff --check/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

@@ -61,9 +61,20 @@ function resolveRef(doc, node) {
   return current;
 }
 
+/** A header or parameter schema, whether declared under `schema` or under `content` (first media type). */
+const schemaOf = (holder) => holder?.schema ?? Object.values(holder?.content ?? {})[0]?.schema;
+
 const typeSet = (s) =>
   s.type === undefined ? null : [].concat(s.type).map(String).sort().join("|");
 
+const STRUCTURAL_KEYWORDS = [
+  "patternProperties", "propertyNames", "if", "then", "else", "dependentRequired", "dependentSchemas", "dependencies",
+  "contains", "unevaluatedProperties", "unevaluatedItems",
+];
+// Keywords that describe a schema without restricting the values it accepts.
+const DESCRIPTIVE_KEYWORDS = new Set([
+  "description", "title", "example", "examples", "deprecated", "externalDocs", "xml", "readOnly", "writeOnly", "default", "nullable",
+]);
 const UPPER_BOUNDS = ["maximum", "maxLength", "maxItems", "maxProperties"];
 const LOWER_BOUNDS = ["minimum", "minLength", "minItems", "minProperties"];
 
@@ -118,6 +129,13 @@ function constraintChanges(o, n) {
     else if (!has(n.not)) out.push(["not", "loosened"]);
     else out.push(["not", "changed"]);
   }
+  // Schema-valued and structural keywords that constrain values: added tightens, removed loosens, edited cannot be ordered.
+  for (const key of STRUCTURAL_KEYWORDS) {
+    if (JSON.stringify(o[key]) === JSON.stringify(n[key])) continue;
+    if (!has(o[key])) out.push([key, "tightened"]);
+    else if (!has(n[key])) out.push([key, "loosened"]);
+    else out.push([key, "changed"]);
+  }
   if (o.nullable === true && n.nullable !== true) out.push(["nullable", "tightened"]);
   else if (n.nullable === true && o.nullable !== true) out.push(["nullable", "loosened"]);
   return out;
@@ -156,6 +174,13 @@ function compareSchema(ctx, oldRaw, newRaw, mode, where, visited) {
     ctx.findings.push({ kind: "changed-type", where, detail: `untyped -> ${nt}` });
     return;
   }
+  const restricts = (schema) => Object.keys(schema).some((k) => !DESCRIPTIVE_KEYWORDS.has(k) && !k.startsWith("x-"));
+  if (ot === null && mode === "request" && !restricts(o) && restricts(n)) {
+    // An unconstrained request schema (`{}`) that now validates (properties, items, composition, ...) rejects values
+    // released clients were free to send, even when the new schema declares no top-level `type`.
+    ctx.findings.push({ kind: "changed-constraint", where, detail: `schema added to a previously unconstrained request schema (${Object.keys(n).filter((k) => !DESCRIPTIVE_KEYWORDS.has(k)).join(",")})` });
+    return;
+  }
   for (const [key, direction] of constraintChanges(o, n)) {
     const breaking =
       direction === "changed" || (mode === "request" ? direction === "tightened" : direction === "loosened");
@@ -177,8 +202,8 @@ function compareSchema(ctx, oldRaw, newRaw, mode, where, visited) {
       });
     }
   }
-  if (mode === "request" && o.default !== undefined && JSON.stringify(o.default) !== JSON.stringify(n.default)) {
-    // A released client that omits the field relied on the released default.
+  if (mode === "request" && (o.default !== undefined || n.default !== undefined) && JSON.stringify(o.default) !== JSON.stringify(n.default)) {
+    // A released client that omits the field relied on the released default (or, when none was published, on the absence of one).
     ctx.findings.push({
       kind: "changed-default",
       where,
@@ -366,7 +391,19 @@ function paramStyle(p) {
   return { style, explode: p.explode ?? style === "form" };
 }
 
+/** Base URLs a released client may use for one operation: operation `servers`, else path-item `servers`, else the document's. */
+function operationServers(doc, pathItem, op) {
+  const list = [op.servers, pathItem.servers, doc.servers].find((s) => Array.isArray(s) && s.length > 0) ?? [{ url: "/" }];
+  return list.map((x) => x?.url);
+}
+
 function compareOperation(ctx, id, oldPathItem, newPathItem, oldOp, newOp) {
+  if (oldOp.servers !== undefined || oldPathItem.servers !== undefined || newOp.servers !== undefined || newPathItem.servers !== undefined) {
+    const kept = new Set(operationServers(ctx.next, newPathItem, newOp));
+    for (const url of operationServers(ctx.old, oldPathItem, oldOp)) {
+      if (!kept.has(url)) ctx.findings.push({ kind: "changed-servers", where: `${id} servers`, detail: `server ${url} removed` });
+    }
+  }
   // Generated clients derive method names from operationId.
   if (oldOp.operationId !== undefined && oldOp.operationId !== newOp.operationId) {
     ctx.findings.push({
@@ -407,7 +444,7 @@ function compareOperation(ctx, id, oldPathItem, newPathItem, oldOp, newOp) {
           detail: `style/explode ${ostyle.style}/${ostyle.explode} -> ${nstyle.style}/${nstyle.explode}`,
         });
       }
-      compareSchema(ctx, op.schema, np.schema, "request", `${id} param ${key}`, new Set());
+      compareSchema(ctx, schemaOf(op), schemaOf(np), "request", `${id} param ${key}`, new Set());
     }
   }
 
@@ -473,7 +510,11 @@ function compareOperation(ctx, id, oldPathItem, newPathItem, oldOp, newOp) {
         continue;
       }
       const [oh, nh] = [resolveRef(ctx.old, header), resolveRef(ctx.next, next)];
-      compareSchema(ctx, oh?.schema, nh?.schema, "response", at, new Set());
+      if (oh?.required === true && nh?.required !== true) {
+        ctx.findings.push({ kind: "response-field-optional", where: at, detail: "guaranteed response header became optional" });
+      }
+      // A header schema may live under `content` instead of `schema`; moving it must not hide a type change.
+      compareSchema(ctx, schemaOf(oh), schemaOf(nh), "response", at, new Set());
     }
     const oc = jsonContent(ctx.old, rawResp);
     const nc = jsonContent(ctx.next, newResp);
@@ -498,13 +539,22 @@ function secKeys(security) {
   );
 }
 
+/** JSON with object keys sorted, so key order never reads as a change. */
+function canonical(value) {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (value !== null && typeof value === "object") {
+    return Object.fromEntries(Object.keys(value).sort().map((k) => [k, canonical(value[k])]));
+  }
+  return value;
+}
+
 /** Security schemes a released client authenticates against must keep their shape. */
 function compareSecuritySchemes(ctx) {
   const oldSchemes = ctx.old.components?.securitySchemes ?? {};
   const newSchemes = ctx.next.components?.securitySchemes ?? {};
   for (const [name, scheme] of Object.entries(oldSchemes)) {
     const next = newSchemes[name];
-    const shape = (v) => JSON.stringify([v?.type, v?.scheme, v?.bearerFormat, v?.in, v?.name]);
+    const shape = (v) => JSON.stringify([v?.type, v?.scheme, v?.bearerFormat, v?.in, v?.name, v?.openIdConnectUrl, canonical(v?.flows)]);
     if (next === undefined || shape(next) !== shape(scheme)) {
       ctx.findings.push({ kind: "changed-security", where: `securityScheme ${name}`, detail: "security scheme removed or redefined" });
     }

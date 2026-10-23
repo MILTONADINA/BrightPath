@@ -1937,7 +1937,7 @@ echo "     table needs ENABLE ROW LEVEL SECURITY, a CREATE POLICY, and a tenant_
 echo "     column or a reasoned entry in the closed control-plane catalogue."
 node scripts/check-migration-rls.mjs --selftest && node scripts/check-migration-rls.mjs
 [ $? -ne 0 ] && fail=1
-node_test_floor 'migration RLS lint mutation proof' scripts/check-migration-rls.test.mjs 58
+node_test_floor 'migration RLS lint mutation proof' scripts/check-migration-rls.test.mjs 64
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[63] The published API stays backward compatible with the released snapshot."
@@ -1946,7 +1946,7 @@ echo "     narrowed enums and changed types are refused unless reviewed."
 node scripts/check-openapi-breaking.mjs --selftest \
   && node scripts/check-openapi-breaking.mjs
 [ $? -ne 0 ] && fail=1
-node_test_floor 'OpenAPI breaking-change mutation proof' scripts/check-openapi-breaking.test.mjs 14
+node_test_floor 'OpenAPI breaking-change mutation proof' scripts/check-openapi-breaking.test.mjs 16
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[64] No merge-conflict markers in tracked or working-tree text files."
@@ -1954,7 +1954,7 @@ echo "     INV-VERIFY-059: a start/separator/end marker triple fails the build."
 node scripts/check-conflict-markers.mjs --selftest \
   && node scripts/check-conflict-markers.mjs
 [ $? -ne 0 ] && fail=1
-node_test_floor 'conflict-marker gate mutation proof' scripts/check-conflict-markers.test.mjs 9
+node_test_floor 'conflict-marker gate mutation proof' scripts/check-conflict-markers.test.mjs 10
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[35] Every tree-walking gate asserts it scanned something."

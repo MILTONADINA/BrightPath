@@ -22,6 +22,8 @@ import {
   AUTHORITY_FN_LEGACY_SIZE,
   DYNAMIC_DDL_LEGACY,
   DYNAMIC_DDL_LEGACY_SIZE,
+  VARIABLE_FORMAT_LEGACY,
+  VARIABLE_FORMAT_LEGACY_SIZE,
   privilegeDdl,
   privilegeProblems,
   policyFunctionNames,
@@ -582,9 +584,10 @@ test('round 37: single literal, dollar-quoted literal and safe format() EXECUTE 
     "DO $$ BEGIN EXECUTE 'ALTER TABLE public.t ENABLE ROW LEVEL SECURITY'; END $$;",
     "DO $$ BEGIN EXECUTE $q$ALTER TABLE public.t ENABLE ROW LEVEL SECURITY; ALTER TABLE public.u ENABLE ROW LEVEL SECURITY$q$; END $$;",
     "DO $$ BEGIN EXECUTE format('DROP POLICY IF EXISTS %I_sel ON public.%I', t, t); END $$;",
-    "DO $$ BEGIN EXECUTE format($f$CREATE POLICY %1$s_p ON public.%1$I USING (tenant_id = public.get_user_tenant_id())$f$, t); END $$;",
     "DO $$ BEGIN EXECUTE format('CREATE TRIGGER x '\n 'AFTER INSERT ON public.%I FOR EACH ROW EXECUTE FUNCTION public.f()', t); END $$;",
   ]) assert.deepEqual(opaqueDdl(sql), [], sql);
+  // Round 44 (finding 5): a variable argument for %s is refused (it can spell a second statement).
+  assert.equal(opaqueDdl(String.raw`DO $$ BEGIN EXECUTE format($f$CREATE POLICY %1$s_p ON public.%1$I USING (tenant_id = public.get_user_tenant_id())$f$, t); END $$;`).length, 1);
 });
 
 test('round 37: privilege-widening statements are refused by default; benign neighbours are not', () => {
@@ -643,6 +646,8 @@ test('round 38 (findings 1 and 2): an EXECUTE operand the lint cannot read as wr
     run("U&'CREATE\\0020TABLE public.e7 (id int)'"),
     run("$é$CREATE TABLE public.e8 (id int)$é$"),
     run("v"),
+    // Round 44 (finding 5): %s splices raw text, so a variable argument is refused whatever the template opens with.
+    run("format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC', r)", 'DECLARE r text;'),
   ];
   for (const sql of hidden) assert.ok(refused(sql), sql);
   // A plain `--` or `/* */` comment inside an executed string is still SQL: the replay folds it away and sees the statement.
@@ -654,7 +659,6 @@ test('round 38 (findings 1 and 2): an EXECUTE operand the lint cannot read as wr
   for (const sql of [
     run("'REVOKE ALL ON public.t FROM anon'"),
     run("format('CREATE INDEX IF NOT EXISTS %I ON public.%I (id)', p, t)", 'DECLARE p text; t text;'),
-    run("format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC', r)", 'DECLARE r text;'),
     run("format('COMMENT ON TABLE public.%I IS %L', t, 'x')", 'DECLARE t text;'),
   ]) assert.deepEqual(chainProblems(sql), [], sql);
 });
@@ -1028,4 +1032,115 @@ test('round 43 (finding 8): the R-E item 1 narrowing is stated and pinned by fix
   assert.ok(dynamicProtectionDdl('CREATE FUNCTION public.f() RETURNS void LANGUAGE plpgsql AS $f$ BEGIN DROP POLICY p ON public.t; END $f$;').length > 0);
   const clause = readFileSync('docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md', 'utf8');
   assert.match(clause, /Narrowing of R-E item 1/);
+});
+
+// ---------------------------------------------------------------- round 44
+// Every case below is accepted by the round-43 checker (probed) and refused now; each control is accepted.
+
+test('round 44 (finding 1): view options are read from literal-masked text, for every CREATE VIEW in a statement', () => {
+  for (const sql of [
+    String.raw`CREATE VIEW public.v4 ("c) with (security_invoker=true) as select 1 as ""x") AS SELECT 1;`,
+    String.raw`CREATE VIEW public.v2 AS SELECT $$ create temp view $$ AS a;`,
+    String.raw`CREATE VIEW public.v5 AS SELECT E'\'' AS a, 'create temp view' AS b;`,
+    String.raw`CREATE SCHEMA IF NOT EXISTS s7 CREATE VIEW a WITH (security_invoker=true) AS SELECT 1 CREATE VIEW b AS SELECT tenant_id FROM public.students;`,
+    String.raw`ALTER TABLE public.v8 ALTER COLUMN x SET DEFAULT E'\'', SET (security_invoker=false), ALTER COLUMN y SET DEFAULT E'z';`,
+    String.raw`CREATE VIEW public.v6 AS SELECT $q$ with (security_invoker=true) as $q$ AS a;`,
+  ]) assert.ok(refusedBy(sql, 'security_invoker'), sql);
+  for (const sql of [
+    String.raw`CREATE VIEW public.v WITH (security_invoker = true) AS SELECT E'\'' AS a;`,
+    String.raw`CREATE VIEW public.v ("a b", "c(") WITH (security_invoker = true) AS SELECT 1, 2;`,
+    String.raw`CREATE SCHEMA s CREATE VIEW a WITH (security_invoker=true) AS SELECT 1 CREATE VIEW b WITH (security_invoker=on) AS SELECT 2;`,
+    String.raw`CREATE TEMP VIEW t AS SELECT 1;`,
+  ]) assert.ok(!refusedBy(sql, 'security_invoker'), sql);
+});
+
+const advisors = (tail) => `CREATE TABLE public.academic_advisors (id int, tenant_id uuid); ${enable('academic_advisors')}
+  CREATE POLICY p ON public.academic_advisors USING (tenant_id = public.get_user_tenant_id()); ${tail}`;
+
+test('round 44 (findings 2, 3 and 8): DROP tenant_id is recognised behind E-strings, IF branches and a variable column', () => {
+  for (const tail of [
+    String.raw`ALTER TABLE public.academic_advisors ALTER COLUMN x SET DEFAULT E'\'', DROP tenant_id, ALTER COLUMN x SET DEFAULT E'y';`,
+    'DO $$ BEGIN IF true THEN ALTER TABLE public.academic_advisors DROP COLUMN tenant_id; END IF; END $$;',
+    'ALTER TABLE public.academic_advisors DROP tenant_id;',
+    'DO $$ BEGIN IF true THEN ALTER TABLE public.academic_advisors RENAME COLUMN tenant_id TO t0; END IF; END $$;',
+  ]) assert.deepEqual(problems(advisors(tail)), ['academic_advisors:unclassified-no-tenant-id'], tail);
+  assert.deepEqual(problems(advisors("ALTER TABLE public.academic_advisors ALTER COLUMN x SET DEFAULT 'drop tenant_id';")), []);
+  // A column named by a variable cannot be read: the dynamic statement is refused outright.
+  assert.ok(refused("DO $$ DECLARE c text := 'tenant_id'; BEGIN EXECUTE format('alter table public.t drop column %I', c); END $$;"));
+  assert.ok(!refused("DO $$ BEGIN EXECUTE format('alter table public.t add column %I int', 'c'); END $$;"));
+});
+
+test('round 44 (finding 4): a DO block is read whatever the LANGUAGE spelling, and an unreadable one is refused', () => {
+  const create = 'BEGIN CREATE TABLE public.zz(id int); END';
+  const hidden = [
+    "DO LANGUAGE 'plpgsql' $$ BEGIN EXECUTE 'create or replace function get_user_tenant_id() returns uuid language sql as ''select null::uuid'''; END $$;",
+    String.raw`DO E'BEGIN CREATE TABLE public.zz(id int); END \n';`,
+    'DO LANGUAGE plpgsql plpgsql_body_unquoted;',
+  ];
+  for (const sql of hidden) assert.ok(refused(sql), sql);
+  // Literal DDL under any spelling is replayed (not refused): the table it creates is then linted.
+  for (const sql of [`DO LANGUAGE "plpgsql" $$ ${create} $$;`, `DO LANGUAGE 'plpgsql' $$ ${create} $$;`, `DO $$ ${create} $$ LANGUAGE "plpgsql";`, `DO LANGUAGE "plpgsql" '${create}';`, `DO LANGUAGE 'plpgsql' '${create}';`]) {
+    assert.ok(problems(sql).includes('zz:no-rls'), sql);
+  }
+  for (const sql of ['DO LANGUAGE plpgsql $$ BEGIN PERFORM 1; END $$;', 'DO LANGUAGE "plpgsql" $$ BEGIN PERFORM 1; END $$;', "DO 'BEGIN PERFORM 1; END' LANGUAGE plpgsql;"]) {
+    assert.ok(!refused(sql), sql);
+  }
+});
+
+test('round 44 (findings 5, 6 and 7): every format() argument must be a plain literal, so no tail can spell a statement', () => {
+  for (const sql of [
+    "DO $$ DECLARE v text := 'drop function public.get_user_tenant_id()'; BEGIN EXECUTE format('revoke all on table public.t from public; %s', v); END $$;",
+    "DO $$ BEGIN EXECUTE format('revoke all on table public.t from public; %s', $a$drop schema public cascade$a$); END $$;",
+    String.raw`DO $$ BEGIN EXECUTE format('%s', E'\u0064rop schema public cascade'); END $$;`,
+    String.raw`DO $$ BEGIN EXECUTE format('%s', E'alter function public.get_user_tenant_id() set search_path = evil'); END $$;`,
+    "DO $$ DECLARE t text := 'x'; BEGIN EXECUTE format('select 1 as id into public.%I', t); END $$;",
+    "DO $$ DECLARE s text := 'public'; t text := 'x'; BEGIN EXECUTE format('select 1 as id into %I.%I', s, t); END $$;",
+    "CREATE FUNCTION public.f(t text) RETURNS void LANGUAGE plpgsql AS $f$ BEGIN EXECUTE format('select 1 as id into public.%I', t); END $f$;",
+  ]) assert.ok(refused(sql), sql);
+  for (const sql of [
+    "DO $$ BEGIN EXECUTE format('revoke all on table public.%I from public', 't'); END $$;",
+    "DO $$ BEGIN EXECUTE format('%s', 'revoke all on schema public from public'); END $$;",
+    "DO $$ BEGIN EXECUTE format('comment on table public.t is %L', 'note ''x'''); END $$;",
+  ]) assert.ok(!refused(sql), sql);
+  // The literal expansion is still read by the guards.
+  assert.ok(refused("DO $$ BEGIN EXECUTE format('%s', 'drop schema public cascade'); END $$;"));
+});
+
+test('round 44 (finding 9): protected-function matching covers quoted, mixed-case, non-ASCII and quoted-schema names', () => {
+  const after = (policy, tail) => privilegeProblems([{ name: FILE, sql: `${policy} ${tail}` }], {}, {}, {}).filter((p) => p.includes('unrecognised construct'));
+  for (const quote of ['"IsAdmin"', 'café', '"café"', '"my-fn"', '"a b"']) {
+    const policy = `CREATE POLICY p ON public.t USING (${quote}());`;
+    for (const tail of [
+      `DROP FUNCTION public.${quote}();`,
+      `CREATE OR REPLACE FUNCTION public.${quote}() RETURNS boolean LANGUAGE sql AS $$ SELECT true $$;`,
+      `ALTER FUNCTION public.${quote}() SET search_path = evil;`,
+      `DROP FUNCTION "my schema".${quote}();`,
+    ]) assert.ok(after(policy, tail).length > 0, `${policy} ${tail}`);
+    assert.deepEqual(after(policy, `ALTER FUNCTION public.${quote}() STABLE; DROP FUNCTION public.unrelated();`), [], quote);
+  }
+  assert.ok(after('', 'CREATE FUNCTION "my schema".get_user_tenant_id() RETURNS uuid LANGUAGE sql AS $$ SELECT null::uuid $$;').length > 0);
+  assert.ok(after('', 'DROP FUNCTION "my-schema".get_user_tenant_id();').length > 0);
+  assert.ok(after('', 'ALTER FUNCTION "my schema".is_platform_admin() SET search_path = evil;').length > 0);
+  assert.ok(policyFunctionNames('CREATE POLICY p ON public.t USING ("IsAdmin"());').has('IsAdmin'));
+});
+
+test('round 44: the variable-format exemption is content-addressed, pinned in size and shrink-only', () => {
+  const files = migrationFiles();
+  assert.equal(Object.keys(VARIABLE_FORMAT_LEGACY).length, VARIABLE_FORMAT_LEGACY_SIZE);
+  for (const [file, hash] of Object.entries(VARIABLE_FORMAT_LEGACY)) {
+    const found = files.find((f) => f.name === file);
+    assert.ok(found, file);
+    assert.equal(createHash('sha256').update(found.sql).digest('hex'), hash, file);
+    assert.ok(opaqueDdl(found.sql).length > 0, `${file} still needs its exemption`);
+    assert.deepEqual(opaqueDdl(found.sql, true), [], file);
+  }
+  // No file outside the list may use a variable format() argument.
+  const variable = "DO $$ DECLARE v text := 't'; BEGIN EXECUTE format('alter table public.%s enable row level security', v); END $$;";
+  assert.ok(refused(variable));
+  const hash = createHash('sha256').update(variable).digest('hex');
+  const replayed = (sql) => evaluateChain([{ name: FILE, sql }], [], [], {}, { format: { [FILE]: hash } }).problems;
+  assert.deepEqual(replayed(variable).filter((p) => /cannot be replayed/.test(p)), []);
+  assert.ok(replayed(`${variable} `).some((p) => /cannot be replayed/.test(p)));
+  const noop = createHash('sha256').update('SELECT 1;').digest('hex');
+  assert.ok(evaluateChain([{ name: FILE, sql: 'SELECT 1;' }], [], [], {}, { format: { [FILE]: noop } }).problems.some((p) => /no longer needs it/.test(p)));
 });

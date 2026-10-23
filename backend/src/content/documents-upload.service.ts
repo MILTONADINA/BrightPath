@@ -1,4 +1,4 @@
-import { Injectable, BadRequestException, Logger } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { FilesScanService } from '../files/files-scan.service';
 import { FileCategory } from '../files/dto';
@@ -7,6 +7,7 @@ import {
   FileBindingType,
 } from '../files/file-binding.helper';
 import { CreateDocumentDto } from './dto/create-document.dto';
+import { assertDocumentRelatedEntity } from './document-related-entity.helper';
 import {
   DOCUMENT_SELECT,
   toDocumentDto,
@@ -19,7 +20,7 @@ import {
  * binds the caller's own USABLE `document` upload to the new row in its
  * create transaction and never writes bytes or mints a public URL. The
  * stored key and metadata come from the canonical record, never the client.
- * Tenant is ALWAYS resolved from the JWT subject, never the request.
+ * Tenant is ALWAYS the JWT tenant passed by the controller, never the request.
  */
 @Injectable()
 export class DocumentsUploadService {
@@ -30,22 +31,13 @@ export class DocumentsUploadService {
     private readonly scan: FilesScanService,
   ) {}
 
-  private async tenant(userId: string): Promise<string> {
-    const u = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    if (!u?.tenant_id) {
-      throw new BadRequestException(
-        'User not found or not associated with a tenant',
-      );
-    }
-    return u.tenant_id;
-  }
-
   /** POST /documents — bind the uploaded file and persist the metadata row. */
-  async create(userId: string, dto: CreateDocumentDto): Promise<DocumentDto> {
-    const tenantId = await this.tenant(userId);
+  async create(
+    userId: string,
+    tenantId: string,
+    dto: CreateDocumentDto,
+  ): Promise<DocumentDto> {
+    await assertDocumentRelatedEntity(this.prisma, tenantId, dto);
     const created = await createWithBoundFile(this.prisma, this.scan, {
       req: {
         fileId: dto.file_id,

@@ -71,6 +71,7 @@ export class LmsMaterialsWriteController {
   @ApiResponse({ status: 200, description: 'Material publish status updated' })
   @ApiResponse({ status: 401, description: 'Caller identity incomplete' })
   @ApiResponse({ status: 404, description: 'Course material not found' })
+  @ApiResponse({ status: 409, description: 'Course material scope changed' })
   async setPublishStatus(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateMaterialPublishDto,

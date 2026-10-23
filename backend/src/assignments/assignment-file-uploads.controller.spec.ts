@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { UnauthorizedException, ValidationPipe } from '@nestjs/common';
+import {
+  ForbiddenException,
+  UnauthorizedException,
+  ValidationPipe,
+} from '@nestjs/common';
 import { AssignmentFileUploadsController } from './assignment-file-uploads.controller';
 import { AssignmentFileUploadsService } from './assignment-file-uploads.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -17,7 +21,7 @@ describe('AssignmentFileUploadsController', () => {
   };
 
   const req = {
-    user: { sub: 'user-1' },
+    user: { sub: 'user-1', tenant_id: 't1' },
     userRoles: ['teacher'],
   } as AuthenticatedRequest;
 
@@ -48,6 +52,7 @@ describe('AssignmentFileUploadsController', () => {
     );
     expect(service.attachAssignmentFile).toHaveBeenCalledWith(
       'user-1',
+      't1',
       'a1',
       FILE_ID,
       ['teacher'],
@@ -63,6 +68,7 @@ describe('AssignmentFileUploadsController', () => {
     );
     expect(service.attachSubmissionFile).toHaveBeenCalledWith(
       'user-1',
+      't1',
       'sub1',
       FILE_ID,
       ['teacher'],
@@ -80,6 +86,18 @@ describe('AssignmentFileUploadsController', () => {
           {} as AuthenticatedRequest,
         ),
       ).toThrow(UnauthorizedException);
+      expect(service[handler]).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(['attachAssignmentFile', 'attachSubmissionFile'] as const)(
+    '%s rejects a missing JWT tenant without calling its service',
+    (handler) => {
+      expect(() =>
+        controller[handler]('a1', { fileId: FILE_ID }, {
+          user: { sub: 'user-1' },
+        } as AuthenticatedRequest),
+      ).toThrow(ForbiddenException);
       expect(service[handler]).not.toHaveBeenCalled();
     },
   );

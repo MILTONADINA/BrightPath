@@ -107,6 +107,15 @@ export async function requireAttachableOwnedFile(
     state = await scan.reconcileFile(row.id, req.tenantId);
   }
   if (state === FileIngestState.USABLE) {
+    // A row the lifecycle migration grandfathered as usable (legacy policy,
+    // never inspected) has no recorded object_etag. Reading it stays allowed;
+    // using it as business evidence needs an inspected object.
+    if (!row.object_etag) {
+      throw new DomainException(
+        ErrorCode.FILE_NOT_FOUND,
+        'This file predates upload inspection; upload it again',
+      );
+    }
     return {
       id: row.id,
       path: row.path,
@@ -145,6 +154,8 @@ export async function bindFileToEntity(
     where: {
       ...ownedFileWhere(req),
       ingest_state: FileIngestState.USABLE,
+      // Inspected objects always carry the etag they were verified against.
+      object_etag: { not: null },
       OR: [
         { entity_id: null },
         { entity_type: binding.entityType, entity_id: binding.entityId },

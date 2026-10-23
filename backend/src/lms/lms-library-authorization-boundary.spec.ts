@@ -244,6 +244,7 @@ describe('R123 U011 library/LMS authorization boundaries', () => {
     await expect(
       materials.create(
         'actor-1',
+        'tenant-1',
         {
           title: 'Notes',
           material_type: 'document',

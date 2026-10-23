@@ -1,5 +1,7 @@
+import { BadRequestException } from '@nestjs/common';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { FileBindingType } from './file-binding.helper';
 import {
   callerRelatedToStudent,
   FileReadCaller,
@@ -29,6 +31,34 @@ export async function assertMayBindStudentEntity(
     throw new DomainException(
       ErrorCode.OPERATION_NOT_PERMITTED,
       'The caller may not attach a file to this student',
+    );
+  }
+}
+
+const SERVER_OWNED_BINDINGS: ReadonlySet<string> = new Set(
+  Object.values(FileBindingType),
+);
+
+/**
+ * `POST /files/confirm` may only carry a plain caller label. The bindings
+ * that make a record an attached evidence file (assignment, submission,
+ * course material, document) are written ONLY by the owning domain's attach
+ * or create transaction, so a client cannot pre-claim one for an arbitrary
+ * entity id. The pair is all-or-nothing: an id without a type (or the
+ * reverse) is never stored.
+ */
+export function assertConfirmBindingAllowed(
+  entityType: string | undefined,
+  entityId: string | undefined,
+): void {
+  if ((entityType === undefined) !== (entityId === undefined)) {
+    throw new BadRequestException(
+      'entityType and entityId must be sent together',
+    );
+  }
+  if (entityType !== undefined && SERVER_OWNED_BINDINGS.has(entityType)) {
+    throw new BadRequestException(
+      `entityType "${entityType}" is bound by the owning resource, not at confirm`,
     );
   }
 }

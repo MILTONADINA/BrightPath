@@ -402,6 +402,53 @@ describe('FilesService', () => {
       );
     });
 
+    it.each([
+      ['assignment', 'a1b2c3d4-e5f6-4890-abcd-ef1234567890'],
+      ['assignment_submission', 'a1b2c3d4-e5f6-4890-abcd-ef1234567890'],
+      ['course_material', 'a1b2c3d4-e5f6-4890-abcd-ef1234567890'],
+      ['document', 'a1b2c3d4-e5f6-4890-abcd-ef1234567890'],
+    ])(
+      'refuses a client-claimed %s binding at confirm before anything is stored',
+      async (entityType, entityId) => {
+        const creates = mockPrismaService.file_records.create.mock.calls.length;
+        await expect(
+          service.confirmUpload(
+            {
+              path: 'tenant-1/document/2026/uuid.pdf',
+              category: 'document' as any,
+              entityType,
+              entityId,
+            },
+            'tenant-1',
+            'user-1',
+            'a.pdf',
+            'application/pdf',
+            1024,
+          ),
+        ).rejects.toThrow(/bound by the owning resource/i);
+        expect(mockPrismaService.file_records.create.mock.calls.length).toBe(
+          creates,
+        );
+      },
+    );
+
+    it('refuses an entityId sent without an entityType', async () => {
+      await expect(
+        service.confirmUpload(
+          {
+            path: 'tenant-1/document/2026/uuid.pdf',
+            category: 'document' as any,
+            entityId: 'a1b2c3d4-e5f6-4890-abcd-ef1234567890',
+          },
+          'tenant-1',
+          'user-1',
+          'a.pdf',
+          'application/pdf',
+          1024,
+        ),
+      ).rejects.toThrow(/must be sent together/i);
+    });
+
     it('should reject path not belonging to tenant', async () => {
       await expect(
         service.confirmUpload(

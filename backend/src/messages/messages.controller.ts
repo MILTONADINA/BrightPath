@@ -63,6 +63,7 @@ export class RealTimeMessagesController {
     description: 'Message sent',
     type: MessageResponseDto,
   })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({
     status: 403,
     description: 'Not a participant of the conversation',

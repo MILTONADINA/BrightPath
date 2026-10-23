@@ -91,6 +91,7 @@ export class LmsMaterialsController {
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Course material deleted' })
   @ApiResponse({ status: 404, description: 'Course material not found' })
+  @ApiResponse({ status: 409, description: 'Course material scope changed' })
   async deleteMaterial(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
@@ -111,11 +112,7 @@ export class LmsMaterialsController {
     return { id, deleted: true };
   }
 
-  /**
-   * DELETE /api/v1/lms/materials/:id/file
-   * Detaches the stored file from a course material (clears file_url) while
-   * keeping the material record itself. Scoped to the caller's tenant.
-   */
+  /** DELETE /api/v1/lms/materials/:id/file — detach the file, keep the row. */
   @Delete('materials/:id/file')
   @HttpCode(HttpStatus.OK)
   @Roles(...LMS_MATERIAL_AUTHOR_ROLES)
@@ -123,12 +120,12 @@ export class LmsMaterialsController {
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Material file removed' })
   @ApiResponse({ status: 404, description: 'Course material not found' })
+  @ApiResponse({ status: 409, description: 'Course material scope changed' })
   async deleteMaterialFile(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
   ): Promise<{ id: string; file_url: null }> {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    // Clearing file_url must retire the bound record with the pointer.
     const material = await authorizeLmsMaterialTarget(this.prisma, {
       materialId: id,
       tenantId,

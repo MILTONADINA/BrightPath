@@ -88,6 +88,16 @@ The existing `deploy-staging.yml` is **left as it is** on purpose: `INV-VERIFY-0
 
 ## Gate number and clause number
 
+**Status on `feature/launch-landing-20261018`:** gate `[61]` is already taken
+there (`scripts/ci-local-gates.sh`, "Every executable entry point has exactly one
+fresh catalogue entry"), and the hermetic suite of the restore-rehearsal tool is
+already registered at gate `[30]` under `INV-VERIFY-062`, floor 57. The patch
+below therefore cannot be applied as written against this branch: its gate block
+must be renumbered (or dropped, since `[30]` already executes the suite) and
+`INV-VERIFY-060` is still undefined in the spec. Both go through the signed
+maintenance transaction, so this note records the collision and does not
+resolve it.
+
 `[61]` and `INV-VERIFY-060` are the next free values at the base commit that
 avoid the numbers already claimed by sibling branches (`[59]`, and
 `INV-VERIFY-059` on `origin/feature/approved-requirement-disposition`). If either

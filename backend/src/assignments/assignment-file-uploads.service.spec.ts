@@ -119,7 +119,6 @@ describe('AssignmentFileUploadsService', () => {
 
   describe('attachAssignmentFile', () => {
     beforeEach(() => {
-      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
       prisma.assignment_files.create.mockImplementation(
         ({ data }: { data: Record<string, unknown> }) => ({
           id: 'f1',
@@ -136,7 +135,12 @@ describe('AssignmentFileUploadsService', () => {
         created_by: 'u1',
       });
 
-      const result = await service.attachAssignmentFile('u1', 'a1', FILE_ID);
+      const result = await service.attachAssignmentFile(
+        'u1',
+        't1',
+        'a1',
+        FILE_ID,
+      );
 
       expect(prisma.file_records.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -192,7 +196,12 @@ describe('AssignmentFileUploadsService', () => {
         mime_type: 'application/pdf',
       });
 
-      const result = await service.attachAssignmentFile('u1', 'a1', FILE_ID);
+      const result = await service.attachAssignmentFile(
+        'u1',
+        't1',
+        'a1',
+        FILE_ID,
+      );
 
       expect(result.id).toBe('existing');
       expect(prisma.assignment_files.findFirst).toHaveBeenCalledWith({
@@ -214,6 +223,7 @@ describe('AssignmentFileUploadsService', () => {
       await expect(
         service.attachAssignmentFile(
           'teacher-a',
+          't1',
           'assignment-owned-by-b',
           FILE_ID,
           ['teacher'],
@@ -229,6 +239,7 @@ describe('AssignmentFileUploadsService', () => {
       });
       const result = await service.attachAssignmentFile(
         'teacher-a',
+        't1',
         'assignment-owned-by-a',
         FILE_ID,
         ['teacher'],
@@ -265,6 +276,7 @@ describe('AssignmentFileUploadsService', () => {
       });
       await service.attachAssignmentFile(
         'hod-user',
+        't1',
         'assignment-for-hod',
         FILE_ID,
         ['hod'],
@@ -276,18 +288,24 @@ describe('AssignmentFileUploadsService', () => {
       expect(prisma.assignment_files.create).toHaveBeenCalledTimes(1);
     });
 
-    it('throws BadRequest when the user has no tenant', async () => {
-      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+    it('uses the JWT tenant passed in and never consults a profile row', async () => {
+      prisma.lms_assignments.findFirst.mockResolvedValue(null);
       await expect(
-        service.attachAssignmentFile('u1', 'a1', FILE_ID),
-      ).rejects.toBeInstanceOf(BadRequestException);
+        service.attachAssignmentFile('u1', 't-jwt', 'a1', FILE_ID),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
+      expect(prisma.lms_assignments.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'a1', tenant_id: 't-jwt' },
+        }),
+      );
       expectNoFileWork();
     });
 
     it('throws NotFound when the assignment is not in the tenant', async () => {
       prisma.lms_assignments.findFirst.mockResolvedValue(null);
       await expect(
-        service.attachAssignmentFile('u1', 'a1', FILE_ID),
+        service.attachAssignmentFile('u1', 't1', 'a1', FILE_ID),
       ).rejects.toBeInstanceOf(NotFoundException);
       expectNoFileWork();
     });
@@ -314,7 +332,7 @@ describe('AssignmentFileUploadsService', () => {
       });
       prisma.file_records.findFirst.mockResolvedValue(record);
       await expect(
-        service.attachAssignmentFile('u1', 'a1', FILE_ID),
+        service.attachAssignmentFile('u1', 't1', 'a1', FILE_ID),
       ).rejects.toMatchObject({ code });
       expect(prisma.file_records.updateMany).not.toHaveBeenCalled();
       expect(prisma.assignment_files.create).not.toHaveBeenCalled();
@@ -332,7 +350,7 @@ describe('AssignmentFileUploadsService', () => {
         }),
       );
       scan.reconcileFile.mockResolvedValue(FileIngestState.USABLE);
-      await service.attachAssignmentFile('u1', 'a1', FILE_ID);
+      await service.attachAssignmentFile('u1', 't1', 'a1', FILE_ID);
       expect(scan.reconcileFile).toHaveBeenCalledTimes(1);
       expect(prisma.assignment_files.create).toHaveBeenCalledTimes(1);
     });
@@ -344,7 +362,7 @@ describe('AssignmentFileUploadsService', () => {
       });
       prisma.file_records.updateMany.mockResolvedValue({ count: 0 });
       await expect(
-        service.attachAssignmentFile('u1', 'a1', FILE_ID),
+        service.attachAssignmentFile('u1', 't1', 'a1', FILE_ID),
       ).rejects.toMatchObject({ code: 'FILE.ALREADY_ATTACHED' });
       expect(prisma.assignment_files.create).not.toHaveBeenCalled();
     });
@@ -352,7 +370,6 @@ describe('AssignmentFileUploadsService', () => {
 
   describe('attachSubmissionFile', () => {
     beforeEach(() => {
-      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
       prisma.submission_files.create.mockImplementation(
         ({ data }: { data: Record<string, unknown> }) => ({
           id: 'sf1',
@@ -374,9 +391,13 @@ describe('AssignmentFileUploadsService', () => {
       });
       prisma.students.findFirst.mockResolvedValue(null);
 
-      const result = await service.attachSubmissionFile('u1', 'sub1', FILE_ID, [
-        'admin',
-      ]);
+      const result = await service.attachSubmissionFile(
+        'u1',
+        't1',
+        'sub1',
+        FILE_ID,
+        ['admin'],
+      );
 
       expect(prisma.file_records.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -406,7 +427,12 @@ describe('AssignmentFileUploadsService', () => {
         status: 'submitted',
       });
       prisma.students.findFirst.mockResolvedValue({ id: 's1' });
-      const result = await service.attachSubmissionFile('u1', 'sub1', FILE_ID);
+      const result = await service.attachSubmissionFile(
+        'u1',
+        't1',
+        'sub1',
+        FILE_ID,
+      );
       expect(result.id).toBe('sf1');
     });
 
@@ -419,6 +445,7 @@ describe('AssignmentFileUploadsService', () => {
       await expect(
         service.attachSubmissionFile(
           'graded-student-user',
+          't1',
           'graded-submission',
           FILE_ID,
           ['student'],
@@ -437,6 +464,7 @@ describe('AssignmentFileUploadsService', () => {
       prisma.students.findFirst.mockResolvedValue({ id: 'student-revising' });
       await service.attachSubmissionFile(
         'revising-student-user',
+        't1',
         'returned-submission',
         FILE_ID,
         ['student'],
@@ -459,6 +487,7 @@ describe('AssignmentFileUploadsService', () => {
       prisma.students.findFirst.mockResolvedValue(null);
       await service.attachSubmissionFile(
         'owner-teacher',
+        't1',
         'graded-submission',
         FILE_ID,
         ['teacher'],
@@ -472,7 +501,7 @@ describe('AssignmentFileUploadsService', () => {
       });
       prisma.students.findFirst.mockResolvedValue({ id: 's1' });
       await expect(
-        service.attachSubmissionFile('u1', 'sub1', FILE_ID),
+        service.attachSubmissionFile('u1', 't1', 'sub1', FILE_ID),
       ).rejects.toBeInstanceOf(NotFoundException);
       expectNoFileWork();
     });
@@ -489,7 +518,7 @@ describe('AssignmentFileUploadsService', () => {
       prisma.students.findFirst.mockResolvedValue(null);
       prisma.class_subjects.findFirst.mockResolvedValue(null);
       await expect(
-        service.attachSubmissionFile('plain-teacher', 'sub1', FILE_ID, [
+        service.attachSubmissionFile('plain-teacher', 't1', 'sub1', FILE_ID, [
           'teacher',
         ]),
       ).rejects.toBeInstanceOf(ForbiddenException);
@@ -508,7 +537,12 @@ describe('AssignmentFileUploadsService', () => {
         file_size: 11,
         mime_type: 'application/pdf',
       });
-      const result = await service.attachSubmissionFile('u1', 'sub1', FILE_ID);
+      const result = await service.attachSubmissionFile(
+        'u1',
+        't1',
+        'sub1',
+        FILE_ID,
+      );
       expect(result.id).toBe('existing-sf');
       // The replay lookup is scoped to THIS submission: a row of another
       // submission holding the same key is never returned as this one's.
@@ -526,7 +560,7 @@ describe('AssignmentFileUploadsService', () => {
     it('throws NotFound when the submission is not in the tenant', async () => {
       prisma.assignment_submissions.findFirst.mockResolvedValue(null);
       await expect(
-        service.attachSubmissionFile('u1', 'sub1', FILE_ID),
+        service.attachSubmissionFile('u1', 't1', 'sub1', FILE_ID),
       ).rejects.toBeInstanceOf(NotFoundException);
       expectNoFileWork();
     });

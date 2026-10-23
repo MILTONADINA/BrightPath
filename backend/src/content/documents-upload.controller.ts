@@ -22,6 +22,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { requireActorId } from '../common/require-actor-id';
+import { requireTenantId } from '../common/require-tenant-id';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { DocumentResponseDto } from './dto/document-response.dto';
 
@@ -64,6 +65,10 @@ export class DocumentsUploadController {
   })
   @ApiResponse({ status: 422, description: 'FILE.REJECTED' })
   create(@Body() dto: CreateDocumentDto, @Req() req: AuthenticatedRequest) {
-    return this.service.create(requireActorId(req.user?.sub), dto);
+    return this.service.create(
+      requireActorId(req.user?.sub),
+      requireTenantId(req.user?.tenant_id),
+      dto,
+    );
   }
 }

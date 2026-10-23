@@ -1,8 +1,4 @@
-import {
-  Injectable,
-  BadRequestException,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { FilesScanService } from '../files/files-scan.service';
 import { assertSubmissionFileMutationAllowed } from './assignment-submission-access.helper';
@@ -20,8 +16,8 @@ export type { AttachedEvidenceView } from './assignment-evidence.helper';
  * opaque id of the caller's own canonical upload (POST /files/upload-url →
  * PUT → POST /files/confirm), never streamed through here. This service
  * writes no bytes and mints no public URL: it authorizes the business
- * resource first, then binds the USABLE upload to it. Tenant is resolved from
- * the JWT subject, never the client.
+ * resource first, then binds the USABLE upload to it. Tenant is the JWT
+ * tenant passed by the controller, never the client or a profile lookup.
  */
 @Injectable()
 export class AssignmentFileUploadsService {
@@ -30,27 +26,14 @@ export class AssignmentFileUploadsService {
     private readonly scan: FilesScanService,
   ) {}
 
-  private async tenant(userId: string): Promise<string> {
-    const u = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    if (!u?.tenant_id) {
-      throw new BadRequestException(
-        'User not found or not associated with a tenant',
-      );
-    }
-    return u.tenant_id;
-  }
-
   /** POST /assignments/:assignmentId/files — attach an uploaded file. */
   async attachAssignmentFile(
     userId: string,
+    tenantId: string,
     assignmentId: string,
     fileId: string,
     roles: string[] = [],
   ): Promise<AttachedEvidenceView> {
-    const tenantId = await this.tenant(userId);
     const assignment = await this.prisma.lms_assignments.findFirst({
       where: { id: assignmentId, tenant_id: tenantId },
       select: {
@@ -85,11 +68,11 @@ export class AssignmentFileUploadsService {
    */
   async attachSubmissionFile(
     userId: string,
+    tenantId: string,
     submissionId: string,
     fileId: string,
     roles: string[] = [],
   ): Promise<AttachedEvidenceView> {
-    const tenantId = await this.tenant(userId);
     await assertSubmissionFileMutationAllowed(this.prisma, {
       tenantId,
       userId,

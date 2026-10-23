@@ -23,6 +23,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { requireActorId } from '../common/require-actor-id';
+import { requireTenantId } from '../common/require-tenant-id';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import {
   AttachUploadedFileDto,
@@ -30,6 +31,7 @@ import {
 } from '../files/dto';
 
 const ATTACH_ERRORS = [
+  { status: 400, description: 'Validation failed' },
   { status: 404, description: "Resource, or the caller's upload, not found" },
   {
     status: 409,
@@ -64,6 +66,7 @@ export class AssignmentFileUploadsController {
   @ApiResponse(ATTACH_ERRORS[0])
   @ApiResponse(ATTACH_ERRORS[1])
   @ApiResponse(ATTACH_ERRORS[2])
+  @ApiResponse(ATTACH_ERRORS[3])
   attachAssignmentFile(
     @Param('assignmentId', ParseUUIDPipe) assignmentId: string,
     @Body() dto: AttachUploadedFileDto,
@@ -71,6 +74,7 @@ export class AssignmentFileUploadsController {
   ): Promise<AttachedEvidenceResponseDto> {
     return this.service.attachAssignmentFile(
       requireActorId(req.user?.sub),
+      requireTenantId(req.user?.tenant_id),
       assignmentId,
       dto.fileId,
       req.authorizedRoles ?? req.userRoles ?? [],
@@ -92,6 +96,7 @@ export class AssignmentFileUploadsController {
   @ApiResponse(ATTACH_ERRORS[0])
   @ApiResponse(ATTACH_ERRORS[1])
   @ApiResponse(ATTACH_ERRORS[2])
+  @ApiResponse(ATTACH_ERRORS[3])
   attachSubmissionFile(
     @Param('submissionId', ParseUUIDPipe) submissionId: string,
     @Body() dto: AttachUploadedFileDto,
@@ -99,6 +104,7 @@ export class AssignmentFileUploadsController {
   ): Promise<AttachedEvidenceResponseDto> {
     return this.service.attachSubmissionFile(
       requireActorId(req.user?.sub),
+      requireTenantId(req.user?.tenant_id),
       submissionId,
       dto.fileId,
       req.authorizedRoles ?? req.userRoles ?? [],

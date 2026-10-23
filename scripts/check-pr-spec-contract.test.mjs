@@ -631,13 +631,28 @@ async function dependabotErrors(mutate = () => {}, workflow = false) {
   return validatePullRequestContractLive(prEvent, BASE_SPEC, fixture.api, MAIN_SHA);
 }
 
-for (const branch of ['feature/attendance', 'fix/login', 'chore/ci', 'release/1.2.0', 'dependabot/npm_and_yarn/react-19']) {
+for (const branch of ['feature/attendance', 'feature/urgent-auth-fix', 'dependabot/npm_and_yarn/react-19']) {
   test(`human route ${branch} may target dev`, () => assert.deepEqual(validatePullRequestContract(event(branch)).errors, []));
 }
 
-test('dev promotion and hotfix routes target main', () => {
+// Owner decision 2026-09-29: fix/*, chore/*, release/* and hotfix/* are retired.
+test('retired fix/chore/release/hotfix routes cannot target dev', () => {
+  for (const branch of ['fix/login', 'chore/ci', 'release/1.2.0', 'hotfix/auth']) {
+    assert.match(validatePullRequestContract(event(branch)).errors.join(' '), /must come from feature\/\*, dependabot\/\*, or main/);
+  }
+});
+
+test('malformed feature names cannot target dev', () => {
+  for (const branch of ['feature', 'feature/', 'Feature/x', 'features/x']) {
+    assert.match(validatePullRequestContract(event(branch)).errors.join(' '), /must come from feature\/\*, dependabot\/\*, or main/);
+  }
+});
+
+test('only the dev promotion targets main', () => {
   assert.deepEqual(validatePullRequestContract(protectedPromotionEvent()).errors, []);
-  assert.deepEqual(validatePullRequestContract(event('hotfix/auth', 'main')).errors, []);
+  for (const branch of ['hotfix/auth', 'fix/login', 'release/1.2.0', 'feature/urgent-auth-fix']) {
+    assert.match(validatePullRequestContract(event(branch, 'main')).errors.join(' '), /Pull requests to main must come from dev\./);
+  }
 });
 
 test('main reconciliation may target dev only for the pinned actor', () => {
@@ -1357,7 +1372,7 @@ test('Dependabot provenance API failure is fail closed', async () => {
 });
 
 test('Dependabot cannot target main', () => {
-  assert.match(validatePullRequestContract(dependabotEvent(undefined, 'main')).errors.join(' '), /must come from dev or hotfix/);
+  assert.match(validatePullRequestContract(dependabotEvent(undefined, 'main')).errors.join(' '), /Pull requests to main must come from dev\./);
 });
 
 test('CLI rejects malformed JSON before any API operation', () => {

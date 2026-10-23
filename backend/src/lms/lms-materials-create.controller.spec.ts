@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ValidationPipe } from '@nestjs/common';
+import {
+  ForbiddenException,
+  UnauthorizedException,
+  ValidationPipe,
+} from '@nestjs/common';
 import { LmsMaterialsCreateController } from './lms-materials-create.controller';
 import { LmsMaterialsCreateService } from './lms-materials-create.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -33,8 +37,19 @@ describe('LmsMaterialsCreateController', () => {
     service.create.mockResolvedValue({ id: 'm1' });
     const dto = { title: 'Notes', material_type: 'document' } as any;
     const out = await controller.create(dto, req);
-    expect(service.create).toHaveBeenCalledWith('u1', dto, []);
+    expect(service.create).toHaveBeenCalledWith('u1', 't1', dto, []);
     expect(out).toEqual({ id: 'm1' });
+  });
+
+  it('fails closed without an actor or tenant instead of reading req.user.sub raw', () => {
+    const dto = { title: 'Notes', material_type: 'document' } as any;
+    expect(() =>
+      controller.create(dto, { user: { tenant_id: 't1' } } as any),
+    ).toThrow(UnauthorizedException);
+    expect(() =>
+      controller.create(dto, { user: { sub: 'u1' } } as any),
+    ).toThrow(ForbiddenException);
+    expect(service.create).not.toHaveBeenCalled();
   });
 
   it('INV-STORAGE-006: the retired multipart upload route is gone', () => {

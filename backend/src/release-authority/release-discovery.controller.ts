@@ -7,6 +7,7 @@ import {
   ApiOperation,
   ApiServiceUnavailableResponse,
   ApiTags,
+  ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { RolesGuard } from '../auth/roles.guard';
@@ -46,6 +47,7 @@ export class ReleaseDiscoveryController {
     description:
       'An authentication guard refused the principal (for example MFA or a forced password change is outstanding)',
   })
+  @ApiTooManyRequestsResponse({ description: 'Request rate limit exceeded' })
   @ApiServiceUnavailableResponse({
     description:
       'No release authority admits this request (RELEASE_AUTHORITY_UNAVAILABLE)',

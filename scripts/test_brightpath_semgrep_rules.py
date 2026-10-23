@@ -161,6 +161,13 @@ export function decodeFinanceValue(value: string) {
 }
 """
 
+EVIDENCE_URL_FIXTURE = """\
+export function mint(client: any) {
+  const evidence = client.storage.from('files').getPublicUrl('t1/doc.pdf');
+  return evidence;
+}
+"""
+
 
 def run_fixture(config: str) -> list[dict]:
     with tempfile.TemporaryDirectory(prefix="brightpath-semgrep-rules-") as directory:
@@ -185,6 +192,10 @@ def run_fixture(config: str) -> list[dict]:
             "apps/portal/src/types/database.types.ts": GENERATED_DATABASE_FIXTURE,
             "supabase/functions/probe/invoice-amounts.ts": MONEY_CONTEXT_FIXTURE,
             "supabase/functions/tax-report/index.ts": FINANCE_CONTEXT_FIXTURE,
+            "backend/src/lms/probe-evidence.helper.ts": EVIDENCE_URL_FIXTURE,
+            "backend/src/files/probe-evidence.helper.ts": EVIDENCE_URL_FIXTURE,
+            "backend/src/lms/probe-evidence.spec.ts": EVIDENCE_URL_FIXTURE,
+            "backend/src/auth/probe-public-asset.helper.ts": EVIDENCE_URL_FIXTURE,
         }
         for relative, source in fixtures.items():
             path = root / relative
@@ -290,6 +301,10 @@ def behavior_failures(config: str) -> list[str]:
         "brightpath-no-success-false-200-in-controllers": {
             ("backend/src/probe.service.ts", 3),
         },
+        "brightpath-no-public-url-for-uploaded-evidence": {
+            ("backend/src/lms/probe-evidence.helper.ts", 2),
+            ("backend/src/files/probe-evidence.helper.ts", 2),
+        },
     }
     for rule, required in expected.items():
         missing = required - found.get(rule, set())
@@ -328,6 +343,10 @@ def behavior_failures(config: str) -> list[str]:
         },
         "brightpath-no-money-arithmetic-after-display-conversion": {
             ("apps/portal/src/components/forms/MoneyAlias.tsx", 16),
+        },
+        "brightpath-no-public-url-for-uploaded-evidence": {
+            ("backend/src/lms/probe-evidence.spec.ts", 2),
+            ("backend/src/auth/probe-public-asset.helper.ts", 2),
         },
     }
     for rule, rejected in forbidden.items():
@@ -420,6 +439,16 @@ def main() -> int:
         "display-money storage detector removed": config.replace(
             "  - id: brightpath-no-money-storage-after-display-conversion",
             "  - id: brightpath-disabled-money-storage-after-display-conversion",
+            1,
+        ),
+        "uploaded-evidence public URL detector removed": config.replace(
+            "  - id: brightpath-no-public-url-for-uploaded-evidence",
+            "  - id: brightpath-disabled-public-url-for-uploaded-evidence",
+            1,
+        ),
+        "uploaded-evidence lms surface removed": config.replace(
+            '        - "backend/src/lms"\n        - "backend/src/academic"',
+            '        - "backend/src/academic"',
             1,
         ),
         "counter token suppresses money conversion": config.replace(

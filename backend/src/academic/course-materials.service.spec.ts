@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { CourseMaterialsService } from './course-materials.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
@@ -120,7 +124,7 @@ describe('CourseMaterialsService FK tenant guards', () => {
 
     expect(mockPrisma.subjects.findFirst).toHaveBeenCalledWith({
       where: { id: SUBJECT, tenant_id: 'tenant-1' },
-      select: { id: true },
+      select: { id: true, departments: { select: { organization_id: true } } },
     });
     expect(mockPrisma.course_materials.create).not.toHaveBeenCalled();
   });
@@ -141,6 +145,44 @@ describe('CourseMaterialsService FK tenant guards', () => {
       where: { id: CLASS, tenant_id: 'tenant-1' },
       select: { id: true, organization_id: true },
     });
+    expect(mockPrisma.course_materials.create).not.toHaveBeenCalled();
+  });
+
+  it("rejects a department-bound subject in a school outside the author's scope", async () => {
+    // user-1 only holds a teacher row for org-1; the subject's department
+    // belongs to org-2, so a tenant-only check would have let it through.
+    mockPrisma.subjects.findFirst.mockResolvedValue({
+      id: SUBJECT,
+      departments: { organization_id: 'org-2' },
+    });
+
+    await expect(
+      service.create(
+        { title: 'Cross-school notes', subject_id: SUBJECT },
+        'tenant-1',
+        'user-1',
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(mockPrisma.course_materials.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects a class and subject that belong to different schools', async () => {
+    mockPrisma.subjects.findFirst.mockResolvedValue({
+      id: SUBJECT,
+      departments: { organization_id: 'org-2' },
+    });
+    mockPrisma.classes.findFirst.mockResolvedValue({
+      id: CLASS,
+      organization_id: 'org-1',
+    });
+
+    await expect(
+      service.create(
+        { title: 'Mismatch', subject_id: SUBJECT, class_id: CLASS },
+        'tenant-1',
+        'user-1',
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
     expect(mockPrisma.course_materials.create).not.toHaveBeenCalled();
   });
 
@@ -166,15 +208,14 @@ describe('CourseMaterialsService FK tenant guards', () => {
       ),
     ).resolves.toMatchObject({ id: 'mat-1', file_url: null, has_file: false });
 
-    for (const [model, id] of [
-      [mockPrisma.courses, COURSE],
-      [mockPrisma.subjects, SUBJECT],
-    ] as const) {
-      expect(model.findFirst).toHaveBeenCalledWith({
-        where: { id, tenant_id: 'tenant-1' },
-        select: { id: true },
-      });
-    }
+    expect(mockPrisma.courses.findFirst).toHaveBeenCalledWith({
+      where: { id: COURSE, tenant_id: 'tenant-1' },
+      select: { id: true },
+    });
+    expect(mockPrisma.subjects.findFirst).toHaveBeenCalledWith({
+      where: { id: SUBJECT, tenant_id: 'tenant-1' },
+      select: { id: true, departments: { select: { organization_id: true } } },
+    });
     expect(mockPrisma.classes.findFirst).toHaveBeenCalledWith({
       where: { id: CLASS, tenant_id: 'tenant-1' },
       select: { id: true, organization_id: true },

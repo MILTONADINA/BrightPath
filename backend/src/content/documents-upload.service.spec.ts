@@ -1,11 +1,12 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { DocumentsUploadService } from './documents-upload.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { FilesScanService } from '../files/files-scan.service';
 import { FileIngestState } from '../files/file-ingest-state';
 
 const FILE_ID = 'a1b2c3d4-e5f6-4890-abcd-ef1234567890';
+const RELATED_ID = 'b2c3d4e5-f6a7-4901-8bcd-ef12345678ab';
 const KEY = 't1/document/2026/0f0e.pdf';
 const D = new Date('2026-01-01T00:00:00Z');
 
@@ -66,6 +67,7 @@ describe('DocumentsUploadService', () => {
       profiles: {
         findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }),
       },
+      students: { findFirst: jest.fn().mockResolvedValue({ id: 's1' }) },
       documents: {
         create: jest.fn().mockResolvedValue(documentRow()),
         findFirst: jest.fn(),
@@ -93,7 +95,7 @@ describe('DocumentsUploadService', () => {
   afterEach(() => jest.clearAllMocks());
 
   it('creates the row from the canonical record, binds it, and never returns the key', async () => {
-    const out = await service.create('u1', dto);
+    const out = await service.create('u1', 't1', dto);
 
     expect(prisma.file_records.findFirst).toHaveBeenLastCalledWith(
       expect.objectContaining({
@@ -127,14 +129,14 @@ describe('DocumentsUploadService', () => {
   });
 
   it("derives access_level 'public' from is_public 'true' when absent", async () => {
-    await service.create('u1', { ...dto, is_public: 'true' });
+    await service.create('u1', 't1', { ...dto, is_public: 'true' });
     expect(prisma.documents.create.mock.calls[0][0].data.access_level).toBe(
       'public',
     );
   });
 
   it('keeps an explicit access_level', async () => {
-    await service.create('u1', { ...dto, access_level: 'confidential' });
+    await service.create('u1', 't1', { ...dto, access_level: 'confidential' });
     expect(prisma.documents.create.mock.calls[0][0].data.access_level).toBe(
       'confidential',
     );
@@ -148,7 +150,7 @@ describe('DocumentsUploadService', () => {
     prisma.documents.findFirst.mockResolvedValue(
       documentRow({ id: 'd-existing' }),
     );
-    const out = await service.create('u1', dto);
+    const out = await service.create('u1', 't1', dto);
     expect(out.id).toBe('d-existing');
     expect(prisma.documents.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -183,22 +185,79 @@ describe('DocumentsUploadService', () => {
     prisma.file_records.findFirst
       .mockResolvedValueOnce(null)
       .mockResolvedValue(record);
-    await expect(service.create('u1', dto)).rejects.toMatchObject({ code });
+    await expect(service.create('u1', 't1', dto)).rejects.toMatchObject({
+      code,
+    });
     expect(prisma.documents.create).not.toHaveBeenCalled();
   });
 
   it('surfaces a bind conflict so the create transaction rolls back', async () => {
     prisma.file_records.updateMany.mockResolvedValue({ count: 0 });
-    await expect(service.create('u1', dto)).rejects.toMatchObject({
+    await expect(service.create('u1', 't1', dto)).rejects.toMatchObject({
       code: 'FILE.ALREADY_ATTACHED',
     });
   });
 
-  it('rejects a caller with no tenant before any file work', async () => {
-    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: null });
-    await expect(service.create('u1', dto)).rejects.toBeInstanceOf(
-      BadRequestException,
+  it('uses the JWT tenant and never consults a profile row', async () => {
+    await service.create('u1', 't-jwt', dto);
+    expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
+    expect(prisma.file_records.findFirst).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ tenant_id: 't-jwt' }),
+      }),
     );
-    expect(prisma.file_records.findFirst).not.toHaveBeenCalled();
+  });
+
+  describe('related entity label', () => {
+    it.each([
+      ['a type without an id', { related_entity_type: 'student' }],
+      ['an id without a type', { related_entity_id: RELATED_ID }],
+      [
+        'an unknown type',
+        { related_entity_type: 'tenant', related_entity_id: RELATED_ID },
+      ],
+      [
+        'an inherited property name as type',
+        { related_entity_type: 'constructor', related_entity_id: RELATED_ID },
+      ],
+    ])('rejects %s before any file work', async (_label, extra) => {
+      await expect(
+        service.create('u1', 't1', { ...dto, ...extra }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.file_records.findFirst).not.toHaveBeenCalled();
+      expect(prisma.documents.create).not.toHaveBeenCalled();
+    });
+
+    it("rejects another tenant's record with 404, scoped to the JWT tenant", async () => {
+      prisma.students.findFirst.mockResolvedValue(null);
+      await expect(
+        service.create('u1', 't1', {
+          ...dto,
+          related_entity_type: 'student',
+          related_entity_id: RELATED_ID,
+        }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.students.findFirst).toHaveBeenCalledWith({
+        where: { id: RELATED_ID, tenant_id: 't1' },
+        select: { id: true },
+      });
+      expect(prisma.documents.create).not.toHaveBeenCalled();
+    });
+
+    it('stores the label when the record is in the tenant', async () => {
+      await service.create('u1', 't1', {
+        ...dto,
+        related_entity_type: 'student',
+        related_entity_id: RELATED_ID,
+      });
+      expect(prisma.documents.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            related_entity_type: 'student',
+            related_entity_id: RELATED_ID,
+          }),
+        }),
+      );
+    });
   });
 });

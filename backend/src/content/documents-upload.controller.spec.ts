@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { UnauthorizedException, ValidationPipe } from '@nestjs/common';
+import {
+  ForbiddenException,
+  UnauthorizedException,
+  ValidationPipe,
+} from '@nestjs/common';
 import { DocumentsUploadController } from './documents-upload.controller';
 import { DocumentsUploadService } from './documents-upload.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -28,19 +32,28 @@ describe('DocumentsUploadController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  const req = { user: { sub: 'u1' } } as AuthenticatedRequest;
+  const req = {
+    user: { sub: 'u1', tenant_id: 't1' },
+  } as AuthenticatedRequest;
   const dto = { file_id: FILE_ID, title: 'T', document_type: 'academic' };
 
   it('delegates create with the JWT subject and the JSON dto', async () => {
     service.create.mockResolvedValue({ id: 'd1' });
     expect(await controller.create(dto, req)).toEqual({ id: 'd1' });
-    expect(service.create).toHaveBeenCalledWith('u1', dto);
+    expect(service.create).toHaveBeenCalledWith('u1', 't1', dto);
   });
 
   it('401s without calling the service when no JWT subject is present', () => {
     expect(() => controller.create(dto, {} as AuthenticatedRequest)).toThrow(
       UnauthorizedException,
     );
+    expect(service.create).not.toHaveBeenCalled();
+  });
+
+  it('403s without calling the service when no JWT tenant is present', () => {
+    expect(() =>
+      controller.create(dto, { user: { sub: 'u1' } } as AuthenticatedRequest),
+    ).toThrow(ForbiddenException);
     expect(service.create).not.toHaveBeenCalled();
   });
 

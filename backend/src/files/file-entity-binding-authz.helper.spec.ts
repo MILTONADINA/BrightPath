@@ -1,4 +1,8 @@
-import { assertMayBindStudentEntity } from './file-entity-binding-authz.helper';
+import {
+  assertConfirmBindingAllowed,
+  assertMayBindStudentEntity,
+} from './file-entity-binding-authz.helper';
+import { FileBindingType } from './file-binding.helper';
 import { FilesService } from './files.service';
 
 /**
@@ -161,5 +165,35 @@ describe('assertMayBindStudentEntity', () => {
         ),
       ).rejects.toThrow('may not attach');
     });
+  });
+});
+
+describe('assertConfirmBindingAllowed', () => {
+  const id = '22222222-2222-4222-8222-222222222222';
+
+  it('allows no label, and a plain label with an id', () => {
+    expect(() =>
+      assertConfirmBindingAllowed(undefined, undefined),
+    ).not.toThrow();
+    expect(() => assertConfirmBindingAllowed('student', id)).not.toThrow();
+    expect(() => assertConfirmBindingAllowed('homework', id)).not.toThrow();
+  });
+
+  it.each(Object.values(FileBindingType))(
+    'refuses the server-owned binding type %s',
+    (type) => {
+      expect(() => assertConfirmBindingAllowed(type, id)).toThrow(
+        /bound by the owning resource/,
+      );
+    },
+  );
+
+  it('refuses half a pair in either direction', () => {
+    expect(() => assertConfirmBindingAllowed('student', undefined)).toThrow(
+      /together/,
+    );
+    expect(() => assertConfirmBindingAllowed(undefined, id)).toThrow(
+      /together/,
+    );
   });
 });

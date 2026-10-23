@@ -133,6 +133,20 @@ describe('file-binding.helper', () => {
       );
     });
 
+    it('refuses a grandfathered usable row that was never inspected (no object_etag) as evidence', async () => {
+      const inspector = scan();
+      expect(
+        await codeOf(
+          requireAttachableOwnedFile(
+            prismaWith(row({ object_etag: null })) as never,
+            inspector,
+            req,
+          ),
+        ),
+      ).toBe(ErrorCode.FILE_NOT_FOUND);
+      expect(inspector.reconcileFile).not.toHaveBeenCalled();
+    });
+
     it('never inspects an already usable row', async () => {
       const inspector = scan();
       await requireAttachableOwnedFile(
@@ -234,6 +248,7 @@ describe('file-binding.helper', () => {
           category: FileCategory.ASSIGNMENT,
           deleted_at: null,
           ingest_state: FileIngestState.USABLE,
+          object_etag: { not: null },
           OR: [
             { entity_id: null },
             {

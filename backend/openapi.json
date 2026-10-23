@@ -338,6 +338,9 @@
           "403": {
             "description": "An authentication guard refused the principal (for example MFA or a forced password change is outstanding)"
           },
+          "429": {
+            "description": "Request rate limit exceeded"
+          },
           "503": {
             "description": "No release authority admits this request (RELEASE_AUTHORITY_UNAVAILABLE)"
           }
@@ -13602,7 +13605,13 @@
             "description": "No role row authorizes this"
           },
           "404": {
-            "description": "Course, subject or class not found"
+            "description": "Course, subject, class or file not found"
+          },
+          "409": {
+            "description": "FILE.NOT_READY (retry) or FILE.ALREADY_ATTACHED"
+          },
+          "422": {
+            "description": "FILE.REJECTED"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -56871,6 +56880,9 @@
               }
             }
           },
+          "400": {
+            "description": "Validation failed"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -56957,6 +56969,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Validation failed"
           },
           "401": {
             "description": "Unauthorized"
@@ -72305,6 +72320,9 @@
           "404": {
             "description": "Course material not found"
           },
+          "409": {
+            "description": "Course material scope changed"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -72355,6 +72373,9 @@
           "404": {
             "description": "Course material not found"
           },
+          "409": {
+            "description": "Course material scope changed"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -72396,6 +72417,9 @@
           },
           "404": {
             "description": "Course material not found"
+          },
+          "409": {
+            "description": "Course material scope changed"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -73706,6 +73730,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Validation failed"
           },
           "401": {
             "description": "Unauthorized"

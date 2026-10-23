@@ -41,7 +41,7 @@ export interface CourseMaterialView {
  * is the caller's own usable canonical upload named by opaque id and bound to
  * the material in its create transaction (INV-STORAGE-006); this service
  * never writes bytes or mints a public URL. Tenant and organization are
- * ALWAYS resolved from the JWT subject, never the client. course_materials
+ * ALWAYS the JWT tenant passed by the controller, never the client. course_materials
  * does not soft-delete, so there is no deleted_at filter.
  */
 @Injectable()
@@ -51,22 +51,13 @@ export class LmsMaterialsCreateService {
     private readonly scan: FilesScanService,
   ) {}
 
-  private async tenant(userId: string): Promise<string | null> {
-    const u = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    return u?.tenant_id ?? null;
-  }
-
   /** POST /lms/materials — persist a course-material metadata row. */
   async create(
     userId: string,
+    tenantId: string,
     dto: CreateCourseMaterialDto,
     authorizedRoleRows: readonly ActorRoleRow[] = [],
-  ): Promise<CourseMaterialView | null> {
-    const tenantId = await this.tenant(userId);
-    if (!tenantId) return null;
+  ): Promise<CourseMaterialView> {
     const visibility = dto.visibility ?? 'students_only';
     const audienceCount =
       Number(Boolean(dto.class_id)) + Number(Boolean(dto.course_id));

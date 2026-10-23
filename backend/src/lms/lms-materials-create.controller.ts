@@ -19,6 +19,8 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { LMS_MATERIAL_AUTHOR_ROLES } from './lms-access-roles';
+import { requireActorId } from '../common/require-actor-id';
+import { requireTenantId } from '../common/require-tenant-id';
 
 /**
  * LmsMaterialsCreateController — create course-material metadata rows.
@@ -51,6 +53,11 @@ export class LmsMaterialsCreateController {
   })
   @ApiResponse({ status: 422, description: 'FILE.REJECTED' })
   create(@Body() dto: CreateCourseMaterialDto, @Req() req: RoleScopedRequest) {
-    return this.service.create(req.user.sub, dto, req.authorizedRoleRows ?? []);
+    return this.service.create(
+      requireActorId(req.user?.sub),
+      requireTenantId(req.user?.tenant_id),
+      dto,
+      req.authorizedRoleRows ?? [],
+    );
   }
 }

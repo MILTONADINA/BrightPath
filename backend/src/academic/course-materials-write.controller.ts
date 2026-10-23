@@ -50,8 +50,13 @@ export class CourseMaterialsWriteController {
   @ApiResponse({ status: 403, description: 'No role row authorizes this' })
   @ApiResponse({
     status: 404,
-    description: 'Course, subject or class not found',
+    description: 'Course, subject, class or file not found',
   })
+  @ApiResponse({
+    status: 409,
+    description: 'FILE.NOT_READY (retry) or FILE.ALREADY_ATTACHED',
+  })
+  @ApiResponse({ status: 422, description: 'FILE.REJECTED' })
   create(@Body() dto: AcademicCreateCourseMaterialDto, @Req() req: Request) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     const uploadedBy = requireActorId(req.user?.sub);

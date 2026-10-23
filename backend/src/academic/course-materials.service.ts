@@ -14,6 +14,7 @@ import {
 } from '../lms/material-evidence.helper';
 import { mapCreatedCourseMaterial } from '../lms/lms-material-create.helper';
 import { AcademicCreateCourseMaterialDto } from './dto/course-material.dto';
+import { resolveMaterialTargetOrganization } from './course-material-target.helper';
 import { assertCourseMaterialOwner } from './course-material-ownership.helper';
 import {
   assertScopeCoversOrganization,
@@ -48,48 +49,12 @@ export class CourseMaterialsService {
       throw new BadRequestException('Tenant context is required');
     }
 
-    let organizationId: string | undefined;
-
-    if (dto.course_id) {
-      const course = await this.prisma.courses.findFirst({
-        where: { id: dto.course_id, tenant_id: tenantId },
-        select: { id: true },
-      });
-      if (!course) {
-        throw new NotFoundException('Course not found');
-      }
-    }
-    if (dto.subject_id) {
-      const subject = await this.prisma.subjects.findFirst({
-        where: { id: dto.subject_id, tenant_id: tenantId },
-        select: { id: true },
-      });
-      if (!subject) {
-        throw new NotFoundException('Subject not found');
-      }
-    }
-    if (dto.class_id) {
-      const klass = await this.prisma.classes.findFirst({
-        where: { id: dto.class_id, tenant_id: tenantId },
-        select: { id: true, organization_id: true },
-      });
-      if (!klass) {
-        throw new NotFoundException('Class not found');
-      }
-      const rows = roleRowsAuthorizingCapabilities(
-        await resolveActorRoleRows(this.prisma, tenantId, uploadedBy),
-        ACADEMIC_COURSE_MATERIAL_WRITE_ROLES,
-      );
-      if (rows.length === 0) {
-        throw new ForbiddenException('No role row authorizes course materials');
-      }
-      assertScopeCoversOrganization(
-        scopeFromRoleRows(rows),
-        klass.organization_id,
-        'the material school',
-      );
-      organizationId = klass.organization_id;
-    }
+    let organizationId = await resolveMaterialTargetOrganization(
+      this.prisma,
+      tenantId,
+      uploadedBy,
+      dto,
+    );
     organizationId ??= await resolveActorCapabilityOrganizationId(
       this.prisma,
       tenantId,

@@ -10498,7 +10498,10 @@ exact floors in `.github/workflows/workflow-guard-tests.yml`:
 `scripts/masterpiece/dashboard/server.test.mjs`,
 `scripts/masterpiece/vitest-proof-reporter.mutation.test.mjs` and
 `scripts/mobile-dart-sdk/extract-mobile-openapi.test.mjs`, which run without an
-installed workspace.
+installed workspace. The hermetic operations proofs are registered at gate `[30]` of
+`scripts/ci-local-gates.sh` with their exact counts:
+`scripts/ops/restore-rehearsal.test.mjs` (57) and
+`scripts/ops/staging-smoke-guard.test.mjs` (11).
 
 **Limits:** The guard enforces floor equality for itself and positivity for the other
 registered floors; each other file's exact count is held by its own registration and

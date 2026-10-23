@@ -146,7 +146,11 @@ function main(argv) {
     console.error('check-migration-order: scanned 0 migrations; refusing to pass');
     return 2;
   }
-  if (baseNames.length > 0 && !baseNames.some((n) => NAME.test(n))) {
+  if (baseNames.length === 0) {
+    console.error('check-migration-order: merge-base listing has 0 migrations; refusing to pass');
+    return 2;
+  }
+  if (!baseNames.some((n) => NAME.test(n))) {
     console.error('check-migration-order: merge-base listing has migration files but none parse; refusing to pass');
     return 2;
   }

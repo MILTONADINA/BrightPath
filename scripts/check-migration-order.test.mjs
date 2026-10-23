@@ -282,6 +282,15 @@ test('an empty migrations directory fails closed', () => {
   assert.match(r.out, /scanned 0 migrations/);
 });
 
+test('an empty merge-base listing fails closed instead of disabling the ordering rule', () => {
+  const dir = fixture([]);
+  add(dir, '20200101000000_old.sql');
+  add(dir, '20200102000000_older.sql');
+  const r = run(dir);
+  assert.equal(r.code, 2, r.out);
+  assert.match(r.out, /merge-base listing has 0 migrations/);
+});
+
 /** Like fixture(), but main gains a newer migration AFTER the branch point. */
 function movedOnFixture() {
   const dir = scratch();
@@ -336,12 +345,12 @@ test('a base migration with a malformed name does not license a same-prefix addi
   assert.match(r.out, /20261001000001_old\.sql: added version 20261001000001 does not sort after/);
 });
 
-test('a base with no migrations accepts any well-formed addition', () => {
+test('a base with no migrations fails closed, not as accept-everything', () => {
   const dir = fixture([]);
   add(dir, '20200101000000_first.sql');
   const r = run(dir);
-  assert.equal(r.code, 0, r.out);
-  assert.match(r.out, /base newest null/);
+  assert.equal(r.code, 2, r.out);
+  assert.match(r.out, /merge-base listing has 0 migrations/);
 });
 
 test('a directory named like a migration is ignored, not scanned as a file', () => {

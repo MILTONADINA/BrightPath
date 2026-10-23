@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   computeRiskScore,
-  deriveStatus,
+  toRiskAlertItem,
   type RiskFactor,
 } from './analytics-risk.util';
 import {
@@ -38,8 +38,6 @@ export interface RiskAlertItem {
   resolved_at?: string;
 }
 
-const iso = (d: Date | null): string => (d ?? new Date()).toISOString();
-
 /**
  * Risk-analytics reads/computes: lists risk_alerts and derives per-student risk
  * scores from real attendance + grade signals. Every query is tenant-scoped;
@@ -74,20 +72,7 @@ export class AnalyticsRiskService {
       query,
     );
     return keysetPage(
-      items.map(({ row: r, name }) => ({
-        id: r.id,
-        student_id: r.student_id,
-        student_name: name,
-        alert_type: r.alert_type,
-        severity: r.severity,
-        description: r.description ?? '',
-        status: deriveStatus(r),
-        created_at: iso(r.created_at),
-        ...(r.acknowledged_at
-          ? { acknowledged_at: iso(r.acknowledged_at) }
-          : {}),
-        ...(r.resolved_at ? { resolved_at: iso(r.resolved_at) } : {}),
-      })),
+      items.map(({ row, name }) => toRiskAlertItem(row, name)),
       limit,
       next,
       after,

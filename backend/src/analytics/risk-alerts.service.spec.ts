@@ -55,6 +55,35 @@ describe('RiskAlertsService', () => {
     );
   });
 
+  it('answers with the documented RiskAlertItemDto wire shape, not the stored row', async () => {
+    prisma.risk_alerts.findFirst.mockResolvedValue({
+      id: 'a1',
+      student_id: 's1',
+      alert_type: 'attendance',
+      severity: 'high',
+      description: null,
+      is_acknowledged: true,
+      is_resolved: false,
+      created_at: new Date('2026-01-01T00:00:00Z'),
+      acknowledged_at: new Date('2026-01-02T00:00:00Z'),
+      resolved_at: null,
+      tenant_id: 't1',
+      acknowledged_by: 'u1',
+    });
+    const out = await service.acknowledge('u1', 'a1');
+    expect(out).toEqual({
+      id: 'a1',
+      student_id: 's1',
+      student_name: undefined,
+      alert_type: 'attendance',
+      severity: 'high',
+      description: '',
+      status: 'acknowledged',
+      created_at: '2026-01-01T00:00:00.000Z',
+      acknowledged_at: '2026-01-02T00:00:00.000Z',
+    });
+  });
+
   it('resolve stamps is_resolved + resolved_at', async () => {
     await service.resolve('u1', 'a1');
     expect(prisma.risk_alerts.updateMany).toHaveBeenCalledWith(

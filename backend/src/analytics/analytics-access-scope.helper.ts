@@ -1,4 +1,8 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { normalizeRole } from '../auth/app-roles';
@@ -26,13 +30,19 @@ export function analyticsAccessContext(
   req: RoleScopedRequest | undefined,
 ): AnalyticsAccessContext {
   const tenantId = req?.user?.tenant_id;
+  const userId = req?.user?.sub;
   const rows = req?.authorizedRoleRows ?? [];
   if (!tenantId || rows.length === 0) {
     throw new ForbiddenException('Analytics authorization scope is required');
   }
+  // Never coerce a missing identity to '': it feeds teacher-ownership
+  // predicates (`user_id`/`teacher_id` equality) and must fail closed.
+  if (!userId) {
+    throw new UnauthorizedException('Authenticated user context required');
+  }
   return {
     tenantId,
-    userId: req?.user?.sub ?? '',
+    userId,
     authorizedRoleRows: rows,
     organizationScope: scopeFromRoleRows(rows),
   };

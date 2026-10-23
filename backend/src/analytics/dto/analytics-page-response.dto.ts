@@ -63,3 +63,34 @@ export class ReportTemplatePageDto {
   data!: ReportTemplateItemDto[];
   @ApiProperty({ type: KeysetPageMetaDto }) meta!: KeysetPageMetaDto;
 }
+
+export class SuccessDto {
+  @ApiProperty() success!: boolean;
+}
+
+export class ActivityFeedItemDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty() tenant_id!: string;
+  @ApiProperty() user_id!: string;
+  @ApiProperty() action!: string;
+  @ApiProperty() entity_type!: string;
+  @ApiProperty() entity_id!: string;
+  @ApiPropertyOptional({ type: 'object', additionalProperties: true })
+  details?: Record<string, unknown>;
+  @ApiProperty({ format: 'date-time' }) created_at!: string;
+}
+
+export class ActivityCategoryDto {
+  @ApiProperty() value!: string;
+  @ApiProperty() label!: string;
+}
+
+export class ActivityFeedMetaDto extends KeysetPageMetaDto {
+  @ApiProperty({ type: [ActivityCategoryDto] })
+  categories!: ActivityCategoryDto[];
+}
+
+export class ActivityFeedPageDto {
+  @ApiProperty({ type: [ActivityFeedItemDto] }) data!: ActivityFeedItemDto[];
+  @ApiProperty({ type: ActivityFeedMetaDto }) meta!: ActivityFeedMetaDto;
+}

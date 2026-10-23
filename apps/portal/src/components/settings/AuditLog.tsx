@@ -4,6 +4,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import SearchIcon from '@mui/icons-material/Search';
 import { Badge } from '@/components/ui/badge';
 import { useActivityPage } from '@/hooks/useActivityFeed';
+import { useCursorPager } from '@/hooks/useCursorPager';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatDistanceToNow } from 'date-fns';
 import { Input } from '@/components/ui/input';
@@ -15,11 +16,12 @@ const PAGE_SIZE = 50;
 
 export function AuditLog() {
   const [searchTerm, setSearchTerm] = useState('');
-  const [offset, setOffset] = useState(0);
-  const query = useActivityPage({ limit: PAGE_SIZE, offset, search: searchTerm });
+  const pager = useCursorPager();
+  const query = useActivityPage({ limit: PAGE_SIZE, after: pager.after, search: searchTerm });
   const activities = query.data?.data ?? [];
   const meta = query.data?.meta;
-  useEffect(() => setOffset(0), [searchTerm]);
+  const resetPager = pager.reset;
+  useEffect(() => resetPager(), [searchTerm, resetPager]);
 
   return (
     <Card>
@@ -122,20 +124,20 @@ export function AuditLog() {
             }}
           >
             <Box component="p" sx={{ color: 'text.secondary', fontSize: '0.875rem' }}>
-              Showing {activities.length} of {meta.total} matching entries
+              Showing {activities.length} matching entries
             </Box>
             <Box sx={{ display: 'flex', gap: 1 }}>
               <Button
                 variant="outline"
-                disabled={offset === 0}
-                onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
+                disabled={!pager.canGoBack}
+                onClick={pager.previous}
               >
                 Previous
               </Button>
               <Button
                 variant="outline"
                 disabled={!meta.hasMore}
-                onClick={() => setOffset(offset + PAGE_SIZE)}
+                onClick={() => pager.next(meta.nextCursor)}
               >
                 Next
               </Button>

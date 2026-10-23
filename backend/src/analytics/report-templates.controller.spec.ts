@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ReportTemplatesController } from './report-templates.controller';
 import { ReportTemplatesService } from './report-templates.service';
@@ -21,6 +22,7 @@ describe('ReportTemplatesController', () => {
   const tenantWideReq = {
     user: { sub: 'user-1', tenant_id: 'tenant-1' },
     organizationScope: { tenantWide: true, organizationIds: [] },
+    headers: { 'idempotency-key': 'key-1' },
   } as never;
 
   beforeEach(async () => {
@@ -81,6 +83,27 @@ describe('ReportTemplatesController', () => {
     expect(mockService.create).toHaveBeenCalledWith('tenant-1', 'user-1', {
       name: 'X',
     });
+  });
+
+  it('refuses a create without an Idempotency-Key, so a retry cannot insert twice', () => {
+    const noKey = {
+      user: { sub: 'user-1', tenant_id: 'tenant-1' },
+      organizationScope: { tenantWide: true, organizationIds: [] },
+      headers: {},
+    } as never;
+    for (const request of [
+      noKey,
+      { ...(noKey as object), headers: { 'idempotency-key': '  ' } } as never,
+    ]) {
+      expect(() =>
+        controller.createReportTemplate(
+          { name: 'X' },
+          { sub: 'user-1' },
+          request,
+        ),
+      ).toThrow(BadRequestException);
+    }
+    expect(mockService.create).not.toHaveBeenCalled();
   });
 
   it('delegates update to the service', async () => {

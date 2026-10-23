@@ -11,7 +11,9 @@ import 'package:dio/dio.dart';
 import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/generate_report_card_dto.dart';
 import 'package:brightpath_api/src/model/report_template_body_dto.dart';
+import 'package:brightpath_api/src/model/report_templates_controller_create_report_template201_response.dart';
 import 'package:brightpath_api/src/model/report_templates_controller_get_report_templates200_response.dart';
+import 'package:brightpath_api/src/model/success_dto.dart';
 
 class ReportsApi {
   final Dio _dio;
@@ -24,6 +26,7 @@ class ReportsApi {
   ///
   ///
   /// Parameters:
+  /// * [idempotencyKey] - Client-chosen key; a retry with the same key replays
   /// * [reportTemplateBodyDto]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -32,9 +35,11 @@ class ReportsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ReportTemplatesControllerCreateReportTemplate201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> reportTemplatesControllerCreateReportTemplate({
+  Future<Response<ReportTemplatesControllerCreateReportTemplate201Response>>
+  reportTemplatesControllerCreateReportTemplate({
+    required String idempotencyKey,
     required ReportTemplateBodyDto reportTemplateBodyDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -46,7 +51,10 @@ class ReportsApi {
     final _path = r'/api/v1/reports/templates';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        r'Idempotency-Key': idempotencyKey,
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
           {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
@@ -83,7 +91,38 @@ class ReportsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ReportTemplatesControllerCreateReportTemplate201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ReportTemplatesControllerCreateReportTemplate201Response,
+              ),
+            ) as ReportTemplatesControllerCreateReportTemplate201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ReportTemplatesControllerCreateReportTemplate201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Delete a saved report template
@@ -98,9 +137,9 @@ class ReportsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [SuccessDto] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> reportTemplatesControllerDeleteReportTemplate({
+  Future<Response<SuccessDto>> reportTemplatesControllerDeleteReportTemplate({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -135,7 +174,36 @@ class ReportsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    SuccessDto? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(SuccessDto),
+            ) as SuccessDto;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SuccessDto>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// List saved report templates (keyset {data, meta})
@@ -248,9 +316,10 @@ class ReportsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ReportTemplatesControllerCreateReportTemplate201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> reportTemplatesControllerUpdateReportTemplate({
+  Future<Response<ReportTemplatesControllerCreateReportTemplate201Response>>
+  reportTemplatesControllerUpdateReportTemplate({
     required String id,
     required ReportTemplateBodyDto reportTemplateBodyDto,
     CancelToken? cancelToken,
@@ -305,7 +374,38 @@ class ReportsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ReportTemplatesControllerCreateReportTemplate201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ReportTemplatesControllerCreateReportTemplate201Response,
+              ),
+            ) as ReportTemplatesControllerCreateReportTemplate201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ReportTemplatesControllerCreateReportTemplate201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Resolve the streaming report-card URL for a student and term

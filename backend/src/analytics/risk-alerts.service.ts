@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { toRiskAlertItem } from './analytics-risk.util';
 import {
   type AnalyticsAccessContext,
   assertAnalyticsStudentAccess,
@@ -80,7 +81,7 @@ export class RiskAlertsService {
       },
     });
     if (!updated) throw new NotFoundException('Risk alert not found');
-    return updated;
+    return toRiskAlertItem(updated);
   }
 
   acknowledge(

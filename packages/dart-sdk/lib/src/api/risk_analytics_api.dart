@@ -9,10 +9,13 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
+import 'package:brightpath_api/src/model/analytics_risk_controller_calculate200_response.dart';
+import 'package:brightpath_api/src/model/analytics_risk_controller_calculate_bulk200_response.dart';
 import 'package:brightpath_api/src/model/analytics_risk_controller_list_alerts200_response.dart';
 import 'package:brightpath_api/src/model/bulk_risk_score_dto.dart';
 import 'package:brightpath_api/src/model/dismiss_alert_dto.dart';
 import 'package:brightpath_api/src/model/resolve_alert_dto.dart';
+import 'package:brightpath_api/src/model/risk_alerts_controller_acknowledge200_response.dart';
 
 class RiskAnalyticsApi {
   final Dio _dio;
@@ -33,9 +36,10 @@ class RiskAnalyticsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AnalyticsRiskControllerCalculate200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> analyticsRiskControllerCalculate({
+  Future<Response<AnalyticsRiskControllerCalculate200Response>>
+  analyticsRiskControllerCalculate({
     required String studentId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -74,7 +78,38 @@ class RiskAnalyticsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AnalyticsRiskControllerCalculate200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AnalyticsRiskControllerCalculate200Response,
+              ),
+            ) as AnalyticsRiskControllerCalculate200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AnalyticsRiskControllerCalculate200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Compute risk scores for a set of students
@@ -89,9 +124,10 @@ class RiskAnalyticsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AnalyticsRiskControllerCalculateBulk200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> analyticsRiskControllerCalculateBulk({
+  Future<Response<AnalyticsRiskControllerCalculateBulk200Response>>
+  analyticsRiskControllerCalculateBulk({
     required BulkRiskScoreDto bulkRiskScoreDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -140,7 +176,38 @@ class RiskAnalyticsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AnalyticsRiskControllerCalculateBulk200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AnalyticsRiskControllerCalculateBulk200Response,
+              ),
+            ) as AnalyticsRiskControllerCalculateBulk200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AnalyticsRiskControllerCalculateBulk200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// List student risk alerts (status/severity filter)
@@ -268,9 +335,10 @@ class RiskAnalyticsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RiskAlertsControllerAcknowledge200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> riskAlertsControllerAcknowledge({
+  Future<Response<RiskAlertsControllerAcknowledge200Response>>
+  riskAlertsControllerAcknowledge({
     required String alertId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -310,7 +378,38 @@ class RiskAnalyticsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RiskAlertsControllerAcknowledge200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RiskAlertsControllerAcknowledge200Response,
+              ),
+            ) as RiskAlertsControllerAcknowledge200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RiskAlertsControllerAcknowledge200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Dismiss a student risk alert
@@ -326,9 +425,10 @@ class RiskAnalyticsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RiskAlertsControllerAcknowledge200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> riskAlertsControllerDismiss({
+  Future<Response<RiskAlertsControllerAcknowledge200Response>>
+  riskAlertsControllerDismiss({
     required String alertId,
     required DismissAlertDto dismissAlertDto,
     CancelToken? cancelToken,
@@ -384,7 +484,38 @@ class RiskAnalyticsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RiskAlertsControllerAcknowledge200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RiskAlertsControllerAcknowledge200Response,
+              ),
+            ) as RiskAlertsControllerAcknowledge200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RiskAlertsControllerAcknowledge200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Resolve a student risk alert
@@ -400,9 +531,10 @@ class RiskAnalyticsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RiskAlertsControllerAcknowledge200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> riskAlertsControllerResolve({
+  Future<Response<RiskAlertsControllerAcknowledge200Response>>
+  riskAlertsControllerResolve({
     required String alertId,
     required ResolveAlertDto resolveAlertDto,
     CancelToken? cancelToken,
@@ -458,6 +590,37 @@ class RiskAnalyticsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RiskAlertsControllerAcknowledge200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RiskAlertsControllerAcknowledge200Response,
+              ),
+            ) as RiskAlertsControllerAcknowledge200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RiskAlertsControllerAcknowledge200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 }

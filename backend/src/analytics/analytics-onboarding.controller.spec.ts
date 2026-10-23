@@ -1,4 +1,4 @@
-import { UnauthorizedException } from '@nestjs/common';
+import { NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AnalyticsOnboardingController } from './analytics-onboarding.controller';
 import { AnalyticsOnboardingStateService } from './analytics-onboarding-state.service';
@@ -86,17 +86,17 @@ describe('AnalyticsOnboardingController', () => {
       expect(mockStateService.findIncomplete).toHaveBeenCalledWith(caller);
     });
 
-    it('returns null only when the service finds no incomplete state', async () => {
+    it('answers a typed 404, never a null 200, when there is no incomplete state', async () => {
       mockStateService.findIncomplete.mockResolvedValue(null);
       await expect(
         controller.getIncompleteOnboarding(mockUser),
-      ).resolves.toBeNull();
+      ).rejects.toThrow(NotFoundException);
     });
   });
 
   describe('caller identity', () => {
     it('uses sub before userId, the same precedence as SupabaseGuard', async () => {
-      mockStateService.findIncomplete.mockResolvedValue(null);
+      mockStateService.findIncomplete.mockResolvedValue({ id: 'os-1' });
       await controller.getIncompleteOnboarding({
         sub: 'sub-1',
         userId: 'other-id',
@@ -124,7 +124,7 @@ describe('AnalyticsOnboardingController', () => {
     });
 
     it('hands the service no tenant when the token has none, so it rejects', async () => {
-      mockStateService.findIncomplete.mockResolvedValue(null);
+      mockStateService.findIncomplete.mockResolvedValue({ id: 'os-1' });
       await controller.getIncompleteOnboarding({ userId: 'user-1' });
       expect(mockStateService.findIncomplete).toHaveBeenCalledWith({
         userId: 'user-1',
@@ -133,7 +133,7 @@ describe('AnalyticsOnboardingController', () => {
     });
 
     it('falls back to userId when sub is absent', async () => {
-      mockStateService.findIncomplete.mockResolvedValue(null);
+      mockStateService.findIncomplete.mockResolvedValue({ id: 'os-1' });
       await controller.getIncompleteOnboarding(mockUser);
       expect(mockStateService.findIncomplete).toHaveBeenCalledWith(caller);
     });

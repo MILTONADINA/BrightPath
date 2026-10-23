@@ -6,6 +6,7 @@ import {
   ApiResponse,
 } from '@nestjs/swagger';
 import { ActivityFeedPage, ActivityFeedService } from './activity-feed.service';
+import { ActivityFeedPageDto } from './dto/analytics-page-response.dto';
 import { ActivityFeedQueryDto } from './dto/activity-feed-query.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
@@ -24,7 +25,16 @@ export class AnalyticsActivityController {
   @ApiOperation({
     summary: 'Get the tenant-wide audit-style activity feed',
   })
-  @ApiResponse({ status: 200, description: 'List of activity-feed items' })
+  @ApiResponse({
+    status: 200,
+    description:
+      'Keyset page {data, meta}; pass meta.nextCursor back as `after`',
+    type: ActivityFeedPageDto,
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Invalid limit, search, category or cursor',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Role or tenant not permitted' })
   // Tenant-wide audit feed surfaces raw before/after `changes` blobs (PII /
@@ -42,8 +52,7 @@ export class AnalyticsActivityController {
     );
     return this.activityFeedService.getTenantFeed(
       requireTenantId(req.user.tenant_id),
-      query.limit ?? 20,
-      query.offset ?? 0,
+      { limit: query.limit, after: query.after },
       query.search,
       query.category,
     );

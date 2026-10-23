@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ExecutionContext, ForbiddenException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { AnalyticsMetricsController } from './analytics-metrics.controller';
+import { AnalyticsTenantSettingsController } from './analytics-tenant-settings.controller';
 import { AnalyticsPlatformMetricsController } from './analytics-platform-metrics.controller';
 import { AnalyticsEngagementController } from './analytics-engagement.controller';
 import { StatsService } from './stats.service';
@@ -13,6 +14,7 @@ describe('AnalyticsMetricsController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
   let controller: AnalyticsMetricsController &
     AnalyticsEngagementController &
+    AnalyticsTenantSettingsController &
     AnalyticsPlatformMetricsController;
 
   const mockStatsService = {
@@ -62,6 +64,7 @@ describe('AnalyticsMetricsController', () => {
       controllers: [
         AnalyticsMetricsController,
         AnalyticsEngagementController,
+        AnalyticsTenantSettingsController,
         AnalyticsPlatformMetricsController,
       ],
       providers: [
@@ -84,6 +87,9 @@ describe('AnalyticsMetricsController', () => {
     const engagement = module.get<AnalyticsEngagementController>(
       AnalyticsEngagementController,
     );
+    const tenantSettings = module.get<AnalyticsTenantSettingsController>(
+      AnalyticsTenantSettingsController,
+    );
     const platformMetrics = module.get<AnalyticsPlatformMetricsController>(
       AnalyticsPlatformMetricsController,
     );
@@ -91,9 +97,10 @@ describe('AnalyticsMetricsController', () => {
       Object.create(null),
       base,
       engagement,
+      tenantSettings,
       platformMetrics,
     ) as any;
-    for (const ctrl of [base, engagement, platformMetrics]) {
+    for (const ctrl of [base, engagement, tenantSettings, platformMetrics]) {
       for (const key of Object.getOwnPropertyNames(
         Object.getPrototypeOf(ctrl),
       )) {
@@ -147,7 +154,7 @@ describe('AnalyticsMetricsController', () => {
 
   it('fetchValidationRules should call service', async () => {
     mockStatsService.fetchValidationRules.mockResolvedValue({});
-    await controller.fetchValidationRules(mockUser);
+    await controller.fetchValidationRules(mockUser, req);
     expect(mockStatsService.fetchValidationRules).toHaveBeenCalledWith(
       'user-1',
     );
@@ -156,7 +163,7 @@ describe('AnalyticsMetricsController', () => {
   it('updateValidationRules should forward the userId + dto to the service', async () => {
     const dto = { password_rules: { min_length: 8 } } as any;
     mockStatsService.updateValidationRules.mockResolvedValue(dto);
-    await controller.updateValidationRules(mockUser, dto);
+    await controller.updateValidationRules(mockUser, dto, req);
     expect(mockStatsService.updateValidationRules).toHaveBeenCalledWith(
       'user-1',
       dto,
@@ -165,10 +172,38 @@ describe('AnalyticsMetricsController', () => {
 
   it('calculateRealTimeUsage should call service', async () => {
     mockStatsService.calculateRealTimeUsage.mockResolvedValue({});
-    await controller.calculateRealTimeUsage(mockUser);
+    await controller.calculateRealTimeUsage(mockUser, req);
     expect(mockStatsService.calculateRealTimeUsage).toHaveBeenCalledWith(
       'user-1',
     );
+  });
+
+  describe('tenant-wide settings refuse a school-scoped admin', () => {
+    const schoolReq = {
+      ...req,
+      organizationScope: { tenantWide: false, organizationIds: ['school-1'] },
+    };
+
+    it('fetchValidationRules', async () => {
+      await expect(
+        controller.fetchValidationRules(mockUser, schoolReq),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockStatsService.fetchValidationRules).not.toHaveBeenCalled();
+    });
+
+    it('updateValidationRules never writes', async () => {
+      await expect(
+        controller.updateValidationRules(mockUser, {}, schoolReq),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockStatsService.updateValidationRules).not.toHaveBeenCalled();
+    });
+
+    it('calculateRealTimeUsage', async () => {
+      await expect(
+        controller.calculateRealTimeUsage(mockUser, schoolReq),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockStatsService.calculateRealTimeUsage).not.toHaveBeenCalled();
+    });
   });
 
   it('fetchSystemHealthMetrics should call service', async () => {

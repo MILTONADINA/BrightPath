@@ -21823,7 +21823,7 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "The caller incomplete state; an empty body when there is none",
+            "description": "The caller incomplete onboarding state",
             "content": {
               "application/json": {
                 "schema": {
@@ -21859,6 +21859,9 @@
           },
           "403": {
             "description": "Role or tenant not permitted"
+          },
+          "404": {
+            "description": "The caller has no incomplete onboarding state"
           }
         },
         "security": [
@@ -22043,92 +22046,6 @@
         ]
       }
     },
-    "/api/v1/analytics/validation-rules": {
-      "get": {
-        "operationId": "AnalyticsMetricsController_fetchValidationRules",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "Success"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Role or tenant not permitted"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Fetch validation rules",
-        "tags": [
-          "Analytics"
-        ]
-      },
-      "put": {
-        "operationId": "AnalyticsMetricsController_updateValidationRules",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateValidationRulesDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Validation rules updated"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Role or tenant not permitted"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Update validation rules",
-        "tags": [
-          "Analytics"
-        ]
-      }
-    },
-    "/api/v1/analytics/usage/realtime": {
-      "get": {
-        "operationId": "AnalyticsMetricsController_calculateRealTimeUsage",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "Success"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Role or tenant not permitted"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Calculate current plan-usage metrics (api_calls is not tracked and returns null)",
-        "tags": [
-          "Analytics"
-        ]
-      }
-    },
     "/api/v1/analytics/student/enrollment-stats": {
       "get": {
         "operationId": "AnalyticsMetricsController_getStudentEnrollmentStats",
@@ -22176,6 +22093,182 @@
           }
         ],
         "summary": "Get onboarding funnel data",
+        "tags": [
+          "Analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/validation-rules": {
+      "get": {
+        "operationId": "AnalyticsTenantSettingsController_fetchValidationRules",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Stored rules, {} when none",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UpdateValidationRulesDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Tenant-wide authority required"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Fetch validation rules",
+        "tags": [
+          "Analytics"
+        ]
+      },
+      "put": {
+        "operationId": "AnalyticsTenantSettingsController_updateValidationRules",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateValidationRulesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Validation rules updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UpdateValidationRulesDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid validation rules"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Tenant-wide authority required"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Update validation rules",
+        "tags": [
+          "Analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/usage/realtime": {
+      "get": {
+        "operationId": "AnalyticsTenantSettingsController_calculateRealTimeUsage",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PlanUsageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Tenant-wide authority required"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Calculate current plan-usage metrics (api_calls is not tracked and returns null)",
         "tags": [
           "Analytics"
         ]
@@ -22490,23 +22583,22 @@
             "name": "limit",
             "required": false,
             "in": "query",
-            "description": "Maximum number of feed items to return (1-100)",
+            "description": "Number of items per page",
             "schema": {
               "minimum": 1,
               "maximum": 100,
-              "default": 20,
-              "type": "number"
+              "default": 25,
+              "type": "integer"
             }
           },
           {
-            "name": "offset",
+            "name": "after",
             "required": false,
             "in": "query",
-            "description": "Number of feed items to skip",
+            "description": "Opaque cursor from the previous response `meta.nextCursor` (forward only)",
             "schema": {
-              "minimum": 0,
-              "default": 0,
-              "type": "number"
+              "maxLength": 2048,
+              "type": "string"
             }
           },
           {
@@ -22539,7 +22631,39 @@
         ],
         "responses": {
           "200": {
-            "description": "List of activity-feed items"
+            "description": "Keyset page {data, meta}; pass meta.nextCursor back as `after`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ActivityFeedPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid limit, search, category or cursor"
           },
           "401": {
             "description": "Unauthorized"
@@ -22641,7 +22765,17 @@
       },
       "post": {
         "operationId": "ReportTemplatesController_createReportTemplate",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Client-chosen key; a retry with the same key replays",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -22654,7 +22788,48 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "The created template",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReportTemplateItemDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body or Idempotency-Key"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Tenant-wide authority required"
+          },
+          "409": {
+            "description": "Idempotency-Key in use"
           }
         },
         "security": [
@@ -22694,7 +22869,48 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "The updated template",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReportTemplateItemDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid id or body"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Tenant-wide authority required"
+          },
+          "404": {
+            "description": "Report template not found"
           }
         },
         "security": [
@@ -22722,7 +22938,26 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid id"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Tenant-wide authority required"
+          },
+          "404": {
+            "description": "Report template not found"
           }
         },
         "security": [
@@ -22785,7 +23020,48 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "The updated risk alert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RiskAlertItemDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid alert id or body"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Role or school scope not permitted"
+          },
+          "404": {
+            "description": "Risk alert not found"
           }
         },
         "security": [
@@ -22825,7 +23101,48 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "The updated risk alert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RiskAlertItemDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid alert id or body"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Role or school scope not permitted"
+          },
+          "404": {
+            "description": "Risk alert not found"
           }
         },
         "security": [
@@ -22865,7 +23182,48 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "The updated risk alert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RiskAlertItemDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid alert id or body"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Role or school scope not permitted"
+          },
+          "404": {
+            "description": "Risk alert not found"
           }
         },
         "security": [
@@ -23352,7 +23710,48 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "The computed risk score",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/StudentRiskScoreDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "studentId is not a UUID"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Role or school scope not permitted"
+          },
+          "404": {
+            "description": "Student not found"
           }
         },
         "security": [
@@ -23382,7 +23781,51 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "One risk score per student",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/StudentRiskScoreDto"
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid studentIds"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Role or school scope not permitted"
+          },
+          "404": {
+            "description": "Student not found"
           }
         },
         "security": [
@@ -75018,6 +75461,49 @@
           }
         }
       },
+      "PlanUsageDto": {
+        "type": "object",
+        "properties": {
+          "seats_used": {
+            "type": "integer"
+          },
+          "staff_count": {
+            "type": "integer"
+          },
+          "sms_sent": {
+            "type": "integer"
+          },
+          "whatsapp_sent": {
+            "type": "integer"
+          },
+          "storage_gb": {
+            "type": "number"
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "api_calls": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Not tracked: always null"
+          }
+        },
+        "required": [
+          "seats_used",
+          "staff_count",
+          "sms_sent",
+          "whatsapp_sent",
+          "storage_gb",
+          "periodStart",
+          "periodEnd",
+          "api_calls"
+        ]
+      },
       "TrackOnboardingEventDto": {
         "type": "object",
         "properties": {
@@ -75057,6 +75543,117 @@
         },
         "required": [
           "eventType"
+        ]
+      },
+      "ActivityFeedItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string"
+          },
+          "user_id": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "entity_type": {
+            "type": "string"
+          },
+          "entity_id": {
+            "type": "string"
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "user_id",
+          "action",
+          "entity_type",
+          "entity_id",
+          "created_at"
+        ]
+      },
+      "ActivityCategoryDto": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "label"
+        ]
+      },
+      "ActivityFeedMetaDto": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "description": "Page size applied"
+          },
+          "hasMore": {
+            "type": "boolean",
+            "description": "True when more rows follow this page"
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Opaque cursor for the next page, null on the last page"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActivityCategoryDto"
+            }
+          }
+        },
+        "required": [
+          "limit",
+          "hasMore",
+          "nextCursor",
+          "mode",
+          "categories"
+        ]
+      },
+      "ActivityFeedPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActivityFeedItemDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ActivityFeedMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
         ]
       },
       "ReportTemplateItemDto": {
@@ -75206,6 +75803,17 @@
           }
         }
       },
+      "SuccessDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "success"
+        ]
+      },
       "GenerateReportCardDto": {
         "type": "object",
         "properties": {
@@ -75224,24 +75832,6 @@
           "studentId",
           "termId"
         ]
-      },
-      "ResolveAlertDto": {
-        "type": "object",
-        "properties": {
-          "resolution": {
-            "type": "string",
-            "maxLength": 2000
-          }
-        }
-      },
-      "DismissAlertDto": {
-        "type": "object",
-        "properties": {
-          "reason": {
-            "type": "string",
-            "maxLength": 2000
-          }
-        }
       },
       "RiskAlertItemDto": {
         "type": "object",
@@ -75298,6 +75888,24 @@
           "created_at"
         ]
       },
+      "ResolveAlertDto": {
+        "type": "object",
+        "properties": {
+          "resolution": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        }
+      },
+      "DismissAlertDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        }
+      },
       "RiskAlertPageDto": {
         "type": "object",
         "properties": {
@@ -75314,6 +75922,66 @@
         "required": [
           "data",
           "meta"
+        ]
+      },
+      "RiskFactorDto": {
+        "type": "object",
+        "properties": {
+          "factor": {
+            "type": "string"
+          },
+          "weight": {
+            "type": "number"
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "factor",
+          "weight",
+          "description"
+        ]
+      },
+      "StudentRiskScoreDto": {
+        "type": "object",
+        "properties": {
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_name": {
+            "type": "string"
+          },
+          "risk_score": {
+            "type": "number"
+          },
+          "risk_level": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ]
+          },
+          "factors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RiskFactorDto"
+            }
+          },
+          "calculated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "student_id",
+          "risk_score",
+          "risk_level",
+          "factors",
+          "calculated_at"
         ]
       },
       "BulkRiskScoreDto": {

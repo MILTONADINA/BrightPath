@@ -62,10 +62,9 @@ beforeEach(() => {
     data: {
       data: [],
       meta: {
-        total: 0,
         limit: 50,
-        offset: 0,
         hasMore: false,
+        nextCursor: null,
         categories: [
           { value: 'students', label: 'Students' },
           { value: 'payments', label: 'Payments and invoices' },
@@ -90,24 +89,24 @@ describe('ActivityFeed', () => {
 
   it('defaults to all activities at a limit of 50', () => {
     wrap(<ActivityFeed />);
-    expect(feed.querySeen).toEqual({ limit: 50, offset: 0, category: '' });
+    expect(feed.querySeen).toEqual({ limit: 50, after: '', category: '' });
   });
 
   it('shows the empty state when there are no activities', () => {
     wrap(<ActivityFeed />);
     expect(screen.getByText('No activities found')).toBeTruthy();
     expect(screen.getByText('System activities will appear here as they occur')).toBeTruthy();
-    expect(screen.getByText('Showing 0 of 0 matching activities')).toBeTruthy();
+    expect(screen.getByText('Showing 0 matching activities')).toBeTruthy();
   });
 
   it('renders each activity with its real icon, entity badge and description', () => {
     feed.page.data = {
       ...feed.page.data,
       data: ACTIVITIES,
-      meta: { ...feed.page.data.meta, total: 120, hasMore: true },
+      meta: { ...feed.page.data.meta, hasMore: true },
     };
     wrap(<ActivityFeed />);
-    expect(screen.getByText('Showing 2 of 120 matching activities')).toBeTruthy();
+    expect(screen.getByText('Showing 2 matching activities')).toBeTruthy();
     expect(screen.queryByText('2 activities found')).toBeNull();
 
     // getActivityIcon / formatActivityDescription are the REAL helpers.

@@ -3,6 +3,7 @@ import { AnalyticsController } from './analytics.controller';
 import { AnalyticsOnboardingController } from './analytics-onboarding.controller';
 import { AnalyticsOnboardingStateService } from './analytics-onboarding-state.service';
 import { AnalyticsMetricsController } from './analytics-metrics.controller';
+import { AnalyticsTenantSettingsController } from './analytics-tenant-settings.controller';
 import { AnalyticsPlatformMetricsController } from './analytics-platform-metrics.controller';
 import { AnalyticsEngagementController } from './analytics-engagement.controller';
 import { AnalyticsActivityController } from './analytics-activity.controller';
@@ -51,6 +52,7 @@ import { ReportDatasetsService } from './report-datasets.service';
     AnalyticsController,
     AnalyticsOnboardingController,
     AnalyticsMetricsController,
+    AnalyticsTenantSettingsController,
     AnalyticsPlatformMetricsController,
     AnalyticsEngagementController,
     AnalyticsActivityController,

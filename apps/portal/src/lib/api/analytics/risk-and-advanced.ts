@@ -91,11 +91,30 @@ export async function bulkCalculateRiskScores(studentIds: string[]): Promise<Stu
   return data;
 }
 
-export async function fetchRiskAlerts(filters?: {
-  status?: string;
-  severity?: string;
-}): Promise<RiskAlert[]> {
-  return fetchKeysetRows<RiskAlert>('/analytics/risk/alerts', { ...filters });
+export type AlertStatus = RiskAlert['status'];
+export type AlertSeverity = RiskAlert['severity'];
+
+/** The backend accepts ONE status per request; several are fetched one by one. */
+export interface RiskAlertFilters {
+  status?: AlertStatus | AlertStatus[];
+  severity?: AlertSeverity;
+}
+
+export async function fetchRiskAlerts(filters?: RiskAlertFilters): Promise<RiskAlert[]> {
+  const { status, severity } = filters ?? {};
+  const severityParam = severity ? { severity } : {};
+  if (!Array.isArray(status)) {
+    return fetchKeysetRows<RiskAlert>('/analytics/risk/alerts', {
+      ...(status ? { status } : {}),
+      ...severityParam,
+    });
+  }
+  const perStatus = await Promise.all(
+    [...new Set(status)].map((one) =>
+      fetchKeysetRows<RiskAlert>('/analytics/risk/alerts', { status: one, ...severityParam }),
+    ),
+  );
+  return perStatus.flat();
 }
 
 export async function acknowledgeRiskAlert(alertId: string): Promise<void> {

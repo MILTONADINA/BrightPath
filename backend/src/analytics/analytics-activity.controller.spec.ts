@@ -36,19 +36,18 @@ describe('AnalyticsActivityController', () => {
     expect(controller).toBeDefined();
   });
 
-  it('delegates to the service with provided limit/offset', async () => {
+  it('delegates to the service with the provided limit and cursor', async () => {
     const feed = [{ id: 'log-1' }];
     mockService.getTenantFeed.mockResolvedValue(feed);
 
     const result = await controller.getActivityFeed(
-      { limit: 5, offset: 10 },
+      { limit: 5, after: 'cur' },
       tenantWideReq,
     );
 
     expect(mockService.getTenantFeed).toHaveBeenCalledWith(
       'tenant-1',
-      5,
-      10,
+      { limit: 5, after: 'cur' },
       undefined,
       undefined,
     );
@@ -62,8 +61,7 @@ describe('AnalyticsActivityController', () => {
 
     expect(mockService.getTenantFeed).toHaveBeenCalledWith(
       'tenant-1',
-      20,
-      0,
+      { limit: undefined, after: undefined },
       undefined,
       undefined,
     );
@@ -75,8 +73,7 @@ describe('AnalyticsActivityController', () => {
     await controller.getActivityFeed({ search: 'fees' }, tenantWideReq);
     expect(mockService.getTenantFeed).toHaveBeenCalledWith(
       'tenant-1',
-      20,
-      0,
+      { limit: undefined, after: undefined },
       'fees',
       undefined,
     );
@@ -87,8 +84,7 @@ describe('AnalyticsActivityController', () => {
     await controller.getActivityFeed({ category: 'payments' }, tenantWideReq);
     expect(mockService.getTenantFeed).toHaveBeenCalledWith(
       'tenant-1',
-      20,
-      0,
+      { limit: undefined, after: undefined },
       undefined,
       'payments',
     );

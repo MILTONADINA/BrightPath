@@ -29,8 +29,7 @@ export function useRiskAnalytics() {
     riskLevel: selectedRiskLevel === "all" ? undefined : selectedRiskLevel,
   });
   const { data: alerts, isLoading: alertsLoading } = useRiskAlerts({
-    status: ["active", "acknowledged"],
-    limit: 50,
+    status: ["new", "acknowledged"],
   });
 
   // Mutations

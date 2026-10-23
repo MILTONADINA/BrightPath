@@ -1,4 +1,8 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -68,6 +72,18 @@ describe('analytics authorization edge contracts', () => {
       ],
       organizationScope: { tenantWide: true, organizationIds: [SCHOOL] },
     });
+  });
+
+  it('rejects a request with no authenticated subject instead of coercing it to an empty id', () => {
+    const rows = [{ role: 'teacher', organization_id: SCHOOL }];
+    for (const user of [
+      { tenant_id: TENANT },
+      { tenant_id: TENANT, sub: '' },
+    ]) {
+      expect(() =>
+        analyticsAccessContext({ user, authorizedRoleRows: rows } as never),
+      ).toThrow(UnauthorizedException);
+    }
   });
 
   it('emits fail-closed organization predicates for Prisma and raw SQL', () => {

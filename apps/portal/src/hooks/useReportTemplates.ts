@@ -2,6 +2,8 @@
  * Report Templates Hook - with authorization
  */
 
+import axios from "axios";
+import { useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import * as reportsApi from "@/lib/api/reports";
 import { useAuth } from "@/contexts/AuthContext";
@@ -25,6 +27,11 @@ export function useReportTemplates() {
     enabled: !!profile?.tenant_id,
   });
 
+  // One key per create intent: a retry or double-submit reuses it (the backend
+  // replays instead of inserting twice); a success or definitive 4xx rejection
+  // ends the intent, so the next submit gets a fresh key.
+  const createKey = useRef<string | null>(null);
+
   const createMutation = useMutation({
     mutationFn: async (templateData: Omit<reportsApi.ReportTemplate, 'id' | 'created_at' | 'updated_at' | 'tenant_id' | 'created_by'>) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
@@ -33,7 +40,13 @@ export function useReportTemplates() {
       // principal, school_admin, finance). No client-side pre-gate — the
       // /auth/permissions/check allow-list omits school_admin/finance and
       // would wrongly block them; a 403 surfaces through onError instead.
-      const result = await reportsApi.createReportTemplate(templateData, profile.tenant_id, profile.id);
+      createKey.current ??= crypto.randomUUID();
+      const result = await reportsApi.createReportTemplate(
+        templateData,
+        profile.tenant_id,
+        profile.id,
+        createKey.current,
+      );
 
       await logAuditEvent({
         userId: profile.id, tenantId: profile.tenant_id,
@@ -44,10 +57,13 @@ export function useReportTemplates() {
       return result;
     },
     onSuccess: () => {
+      createKey.current = null;
       toast({ title: "Report template created", description: "You can now use this template to generate reports." });
       void queryClient.invalidateQueries({ queryKey: ["report-templates"] });
     },
     onError: (error: unknown) => {
+      const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+      if (status !== undefined && status >= 400 && status < 500) createKey.current = null;
       toast({ title: "Failed to create template", description: (error instanceof Error ? error.message : String(error)), variant: "destructive" });
     },
   });

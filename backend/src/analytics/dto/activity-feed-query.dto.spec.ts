@@ -8,14 +8,23 @@ describe('ActivityFeedQueryDto', () => {
     expect(await validate(dto)).toHaveLength(0);
   });
 
-  it('coerces and accepts in-range numeric strings', async () => {
+  it('coerces an in-range limit and accepts an opaque cursor', async () => {
     const dto = plainToInstance(ActivityFeedQueryDto, {
       limit: '50',
-      offset: '5',
+      after: 'abc',
     });
     expect(await validate(dto)).toHaveLength(0);
     expect(dto.limit).toBe(50);
-    expect(dto.offset).toBe(5);
+    expect(dto.after).toBe('abc');
+  });
+
+  it('bounds the cursor length', async () => {
+    const dto = plainToInstance(ActivityFeedQueryDto, {
+      after: 'x'.repeat(2049),
+    });
+    expect((await validate(dto)).some((e) => e.property === 'after')).toBe(
+      true,
+    );
   });
 
   it('rejects a limit above 100', async () => {
@@ -24,9 +33,12 @@ describe('ActivityFeedQueryDto', () => {
     expect(errors.some((e) => e.property === 'limit')).toBe(true);
   });
 
-  it('rejects a negative offset', async () => {
-    const dto = plainToInstance(ActivityFeedQueryDto, { offset: -1 });
-    const errors = await validate(dto);
+  it('has no offset: the global whitelist pipe rejects it as an unknown field', async () => {
+    const dto = plainToInstance(ActivityFeedQueryDto, { offset: 5 });
+    const errors = await validate(dto, {
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    });
     expect(errors.some((e) => e.property === 'offset')).toBe(true);
   });
 

@@ -1,3 +1,4 @@
+import axios from 'axios';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 import React from 'react';
@@ -133,6 +134,53 @@ describe('useReportTemplates', () => {
 
       await act(async () => {});
       expect(mockCreateTemplate).toHaveBeenCalled();
+    });
+
+    it('reuses the Idempotency-Key for a retry after a network failure and rotates it after success', async () => {
+      const { result } = renderHook(() => useReportTemplates(), {
+        wrapper: makeWrapper(),
+      });
+      const draft = { name: 'N', type: 'academic', is_active: true } as never;
+      const submit = async () => {
+        await act(async () => {
+          result.current.createTemplate(draft);
+        });
+        await act(async () => {});
+      };
+
+      mockCreateTemplate.mockRejectedValueOnce(new Error('Network Error'));
+      await submit();
+      await submit();
+      await submit();
+
+      const keys = mockCreateTemplate.mock.calls.map((call) => call[3]);
+      expect(keys).toHaveLength(3);
+      expect(keys[0]).toBeTruthy();
+      expect(keys[1]).toBe(keys[0]);
+      expect(keys[2]).not.toBe(keys[1]);
+    });
+
+    it('ends the create intent on a definitive 4xx rejection, so a corrected resubmit gets a fresh key', async () => {
+      const { result } = renderHook(() => useReportTemplates(), {
+        wrapper: makeWrapper(),
+      });
+      const draft = { name: 'N', type: 'academic', is_active: true } as never;
+      const submit = async () => {
+        await act(async () => {
+          result.current.createTemplate(draft);
+        });
+        await act(async () => {});
+      };
+      const rejected = new axios.AxiosError('Bad', 'ERR_BAD_REQUEST', undefined, undefined, {
+        status: 400,
+      } as never);
+
+      mockCreateTemplate.mockRejectedValueOnce(rejected);
+      await submit();
+      await submit();
+
+      const keys = mockCreateTemplate.mock.calls.map((call) => call[3]);
+      expect(keys[1]).not.toBe(keys[0]);
     });
 
     it('calls toast on success', async () => {

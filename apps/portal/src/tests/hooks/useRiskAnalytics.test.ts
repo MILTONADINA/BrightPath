@@ -43,6 +43,7 @@ vi.mock('@/lib/api/analytics', () => ({
 }));
 
 import { useRiskAnalytics } from '@/hooks/useRiskAnalytics';
+import * as analyticsApi from '@/lib/api/analytics';
 
 function makeWrapper() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -53,6 +54,18 @@ function makeWrapper() {
 describe('useRiskAnalytics', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  describe('alert status filter', () => {
+    it('only requests statuses the backend RISK_ALERT_STATUSES enum accepts', async () => {
+      renderHook(() => useRiskAnalytics(), { wrapper: makeWrapper() });
+      await vi.waitFor(() => expect(analyticsApi.fetchRiskAlerts).toHaveBeenCalled());
+      const filters = vi.mocked(analyticsApi.fetchRiskAlerts).mock.calls[0][0];
+      const allowed = ['new', 'acknowledged', 'resolved', 'dismissed'];
+      const sent = [filters?.status].flat();
+      expect(sent.length).toBeGreaterThan(0);
+      for (const status of sent) expect(allowed).toContain(status);
+    });
   });
 
   describe('return shape', () => {

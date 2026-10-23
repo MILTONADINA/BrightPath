@@ -77,16 +77,20 @@ export async function listVisibleRiskAlerts(
     const peek = rows[limit + 1];
     resume = peek;
     lastExamined = examined.at(-1) ?? lastExamined;
-    const students = await prisma.students.findMany({
-      where: {
-        tenant_id: tenantId,
-        deleted_at: null,
-        id: { in: [...new Set(examined.map((r) => r.student_id))] },
-        ...orgScope,
-      },
-      select: { id: true, first_name: true, last_name: true },
-      take: examined.length,
-    });
+    // No examined rows means nothing to resolve: skip the lookup entirely.
+    const students =
+      examined.length === 0
+        ? []
+        : await prisma.students.findMany({
+            where: {
+              tenant_id: tenantId,
+              deleted_at: null,
+              id: { in: [...new Set(examined.map((r) => r.student_id))] },
+              ...orgScope,
+            },
+            select: { id: true, first_name: true, last_name: true },
+            take: examined.length,
+          });
     const names = new Map(
       students.map((s) => [s.id, `${s.first_name} ${s.last_name}`.trim()]),
     );

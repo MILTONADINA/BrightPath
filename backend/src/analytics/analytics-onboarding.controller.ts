@@ -5,6 +5,7 @@ import {
   Body,
   UseGuards,
   UnauthorizedException,
+  NotFoundException,
   Req,
 } from '@nestjs/common';
 import {
@@ -76,12 +77,15 @@ export class AnalyticsOnboardingController {
   @ApiOperation({ summary: 'Get incomplete onboarding status' })
   @ApiResponse({
     status: 200,
-    description:
-      'The caller incomplete state; an empty body when there is none',
+    description: 'The caller incomplete onboarding state',
     type: OnboardingStateDto,
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Role or tenant not permitted' })
+  @ApiResponse({
+    status: 404,
+    description: 'The caller has no incomplete onboarding state',
+  })
   @Roles(
     UserRole.ADMIN,
     UserRole.SCHOOL_ADMIN,
@@ -91,7 +95,12 @@ export class AnalyticsOnboardingController {
     UserRole.PARENT,
   )
   getIncompleteOnboarding(@CurrentUser() user: OnboardingUser) {
-    return this.stateService.findIncomplete(callerOf(user));
+    return this.stateService.findIncomplete(callerOf(user)).then((state) => {
+      // 200 always carries an OnboardingStateDto; "none" is a typed 404, never
+      // a null/empty 200 that a strict generated client cannot decode.
+      if (!state) throw new NotFoundException('No incomplete onboarding state');
+      return state;
+    });
   }
 
   @Post('onboarding/state')

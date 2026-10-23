@@ -11,6 +11,7 @@ import CircularProgress from "@mui/material/CircularProgress";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useCursorPager } from "@/hooks/useCursorPager";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import {
   Select,
@@ -34,9 +35,9 @@ export default function ActivityFeed() {
 
   const [activityType, setActivityType] = useState("");
   const [limit, setLimit] = useState(50);
-  const [offset, setOffset] = useState(0);
+  const pager = useCursorPager();
 
-  const pageQuery = useActivityPage({ limit, offset, category: activityType });
+  const pageQuery = useActivityPage({ limit, after: pager.after, category: activityType });
   const page = pageQuery.data;
   const activities = page?.data;
   const isLoading = pageQuery.isLoading;
@@ -83,7 +84,7 @@ export default function ActivityFeed() {
                 value={activityType || "all"}
                 onValueChange={(value) => {
                   setActivityType(value === "all" ? "" : value);
-                  setOffset(0);
+                  pager.reset();
                 }}
               >
                 <SelectTrigger>
@@ -104,7 +105,7 @@ export default function ActivityFeed() {
                 value={limit.toString()}
                 onValueChange={(value) => {
                   setLimit(parseInt(value, 10));
-                  setOffset(0);
+                  pager.reset();
                 }}
               >
                 <SelectTrigger>
@@ -125,7 +126,7 @@ export default function ActivityFeed() {
         <CardHeader>
           <CardTitle>Recent Activities</CardTitle>
           <CardDescription>
-            Showing {activities?.length || 0} of {page?.meta.total ?? 0} matching activities
+            Showing {activities?.length || 0} matching activities
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -177,15 +178,15 @@ export default function ActivityFeed() {
         <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, p: 2 }}>
           <Button
             variant="outline"
-            disabled={offset === 0}
-            onClick={() => setOffset(Math.max(0, offset - limit))}
+            disabled={!pager.canGoBack}
+            onClick={pager.previous}
           >
             Previous
           </Button>
           <Button
             variant="outline"
             disabled={!page?.meta.hasMore}
-            onClick={() => setOffset(offset + limit)}
+            onClick={() => pager.next(page?.meta.nextCursor ?? null)}
           >
             Next
           </Button>

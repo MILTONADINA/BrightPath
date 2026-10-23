@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ActivityFeedService } from './activity-feed.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -8,7 +9,7 @@ describe('ActivityFeedService', () => {
 
   const mockPrisma = {
     profiles: { findUnique: jest.fn() },
-    audit_logs: { findMany: jest.fn(), count: jest.fn() },
+    audit_logs: { findMany: jest.fn(), findFirst: jest.fn() },
   };
 
   const baseRow = {
@@ -32,7 +33,6 @@ describe('ActivityFeedService', () => {
 
     service = module.get<ActivityFeedService>(ActivityFeedService);
     jest.clearAllMocks();
-    mockPrisma.audit_logs.count.mockResolvedValue(0);
   });
 
   describe('resolveTenantId', () => {
@@ -55,61 +55,74 @@ describe('ActivityFeedService', () => {
       expect(result).toEqual({
         data: [],
         meta: {
-          total: 0,
-          limit: 20,
-          offset: 0,
+          limit: 25,
           hasMore: false,
+          nextCursor: null,
+          mode: 'LIVE_KEYSET',
           categories: AUDIT_ACTION_CATEGORY_OPTIONS,
         },
       });
       expect(mockPrisma.audit_logs.findMany).not.toHaveBeenCalled();
     });
 
-    it('maps audit rows to feed items with details', async () => {
-      mockPrisma.audit_logs.findMany.mockResolvedValue([baseRow]);
-      mockPrisma.audit_logs.count.mockResolvedValue(7);
+    it('maps audit rows to feed items and pages by keyset, not offset', async () => {
+      const extra = { ...baseRow, id: 'log-2' };
+      mockPrisma.audit_logs.findMany.mockResolvedValue([baseRow, extra]);
 
-      const result = await service.getTenantFeed('tenant-1', 5, 2);
+      const result = await service.getTenantFeed('tenant-1', { limit: 1 });
 
-      expect(mockPrisma.audit_logs.findMany).toHaveBeenCalledWith(
+      const arg = mockPrisma.audit_logs.findMany.mock.calls[0][0];
+      expect(arg).toEqual(
         expect.objectContaining({
           where: { tenant_id: 'tenant-1' },
-          take: 5,
-          skip: 2,
+          take: 2,
           orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
         }),
       );
-      expect(result).toEqual({
-        data: [
-          {
-            id: 'log-1',
-            tenant_id: 'tenant-1',
-            user_id: 'user-1',
-            action: 'student.created',
-            entity_type: 'student',
-            entity_id: 'stu-1',
-            details: { name: 'Ada' },
-            created_at: '2026-06-01T10:00:00.000Z',
-          },
-        ],
-        meta: {
-          total: 7,
-          limit: 5,
-          offset: 2,
-          hasMore: true,
-          categories: AUDIT_ACTION_CATEGORY_OPTIONS,
+      expect(arg).not.toHaveProperty('skip');
+      expect(result.data).toEqual([
+        {
+          id: 'log-1',
+          tenant_id: 'tenant-1',
+          user_id: 'user-1',
+          action: 'student.created',
+          entity_type: 'student',
+          entity_id: 'stu-1',
+          details: { name: 'Ada' },
+          created_at: '2026-06-01T10:00:00.000Z',
         },
+      ]);
+      expect(result.meta).toEqual({
+        limit: 1,
+        hasMore: true,
+        nextCursor: expect.any(String),
+        mode: 'LIVE_KEYSET',
+        categories: AUDIT_ACTION_CATEGORY_OPTIONS,
       });
     });
 
-    it('clamps an excessive limit to 100 and a negative offset to 0', async () => {
+    it('resumes after a cursor only when it names a row of the same tenant', async () => {
+      const id = 'a3d4e5f6-a7b8-4012-8def-123456789012';
+      const after = Buffer.from(JSON.stringify({ version: 2, id })).toString(
+        'base64url',
+      );
+      mockPrisma.audit_logs.findFirst.mockResolvedValue({ id });
       mockPrisma.audit_logs.findMany.mockResolvedValue([]);
 
-      await service.getTenantFeed('tenant-1', 99999, -5);
+      await service.getTenantFeed('tenant-1', { after });
 
+      expect(mockPrisma.audit_logs.findFirst).toHaveBeenCalledWith({
+        where: { tenant_id: 'tenant-1', id },
+        select: { id: true },
+      });
       expect(mockPrisma.audit_logs.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ take: 100, skip: 0 }),
+        expect.objectContaining({ cursor: { id }, skip: 1 }),
       );
+
+      mockPrisma.audit_logs.findFirst.mockResolvedValue(null);
+      await expect(
+        service.getTenantFeed('tenant-1', { after }),
+      ).rejects.toThrow(BadRequestException);
     });
 
     it('uses defaults and falls back to nulls/empties when fields are absent', async () => {
@@ -159,10 +172,10 @@ describe('ActivityFeedService', () => {
       await expect(service.getTenantFeed('tenant-quiet')).resolves.toEqual({
         data: [],
         meta: {
-          total: 0,
-          limit: 20,
-          offset: 0,
+          limit: 25,
           hasMore: false,
+          nextCursor: null,
+          mode: 'LIVE_KEYSET',
           categories: AUDIT_ACTION_CATEGORY_OPTIONS,
         },
       });
@@ -173,7 +186,7 @@ describe('ActivityFeedService', () => {
 
     it('searches text fields but never applies substring filters to a UUID column', async () => {
       mockPrisma.audit_logs.findMany.mockResolvedValue([]);
-      await service.getTenantFeed('tenant-1', 20, 0, 'student');
+      await service.getTenantFeed('tenant-1', {}, 'student');
       const where = mockPrisma.audit_logs.findMany.mock.calls[0][0].where;
       expect(where.OR).toEqual(
         expect.arrayContaining([
@@ -195,7 +208,7 @@ describe('ActivityFeedService', () => {
     it('adds exact resource-id matching only for a canonical UUID search', async () => {
       const id = 'a3d4e5f6-a7b8-4012-8def-123456789012';
       mockPrisma.audit_logs.findMany.mockResolvedValue([]);
-      await service.getTenantFeed('tenant-1', 20, 0, id);
+      await service.getTenantFeed('tenant-1', {}, id);
       const where = mockPrisma.audit_logs.findMany.mock.calls[0][0].where;
       expect(where.OR).toContainEqual({ resource_id: { equals: id } });
     });
@@ -213,12 +226,10 @@ describe('ActivityFeedService', () => {
         mockPrisma.audit_logs.findMany.mockResolvedValue([
           { ...baseRow, action },
         ]);
-        mockPrisma.audit_logs.count.mockResolvedValue(1);
 
         const result = await service.getTenantFeed(
           'tenant-1',
-          1,
-          0,
+          { limit: 1 },
           undefined,
           category,
         );
@@ -228,7 +239,7 @@ describe('ActivityFeedService', () => {
           action: { startsWith: expectedPrefix, mode: 'insensitive' },
         });
         expect(mockPrisma.audit_logs.findMany).toHaveBeenCalledWith(
-          expect.objectContaining({ take: 1, skip: 0 }),
+          expect.objectContaining({ take: 2 }),
         );
         expect(result.data[0].action).toBe(action);
       },
@@ -237,13 +248,7 @@ describe('ActivityFeedService', () => {
     it('combines search and category on the database query before pagination', async () => {
       mockPrisma.audit_logs.findMany.mockResolvedValue([]);
 
-      await service.getTenantFeed(
-        'tenant-1',
-        20,
-        0,
-        'invoice tagged',
-        'payments',
-      );
+      await service.getTenantFeed('tenant-1', {}, 'invoice tagged', 'payments');
 
       const where = mockPrisma.audit_logs.findMany.mock.calls[0][0].where;
       expect(where.OR).toBeUndefined();

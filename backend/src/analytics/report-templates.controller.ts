@@ -17,6 +17,7 @@ import {
   ApiBearerAuth,
   ApiResponse,
   ApiParam,
+  ApiHeader,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
@@ -29,7 +30,12 @@ import {
 } from '../entitlements/feature-entitlement.guard';
 import { ReportTemplateBodyDto } from './dto/report-template-body.dto';
 import { AnalyticsPageQueryDto } from './dto/analytics-page-query.dto';
-import { ReportTemplatePageDto } from './dto/analytics-page-response.dto';
+import {
+  ReportTemplateItemDto,
+  ReportTemplatePageDto,
+  SuccessDto,
+} from './dto/analytics-page-response.dto';
+import { requireIdempotencyKey } from './idempotency-key.helper';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
 
 const TPL_ROLES = [
@@ -78,11 +84,26 @@ export class ReportTemplatesController {
   @Post('templates')
   @Roles(...TPL_ROLES)
   @ApiOperation({ summary: 'Create a saved report template' })
+  @ApiHeader({
+    name: 'Idempotency-Key',
+    required: true,
+    description: 'Client-chosen key; a retry with the same key replays',
+  })
+  @ApiResponse({
+    status: 201,
+    description: 'The created template',
+    type: ReportTemplateItemDto,
+  })
+  @ApiResponse({ status: 400, description: 'Invalid body or Idempotency-Key' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Tenant-wide authority required' })
+  @ApiResponse({ status: 409, description: 'Idempotency-Key in use' })
   createReportTemplate(
     @Body() dto: ReportTemplateBodyDto,
     @CurrentUser() user: { sub: string },
     @Req() req: RoleScopedRequest,
   ) {
+    requireIdempotencyKey(req.headers);
     return this.service.create(this.tenantWide(req), user.sub, dto);
   }
 
@@ -90,6 +111,15 @@ export class ReportTemplatesController {
   @Roles(...TPL_ROLES)
   @ApiOperation({ summary: 'Update a saved report template' })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({
+    status: 200,
+    description: 'The updated template',
+    type: ReportTemplateItemDto,
+  })
+  @ApiResponse({ status: 400, description: 'Invalid id or body' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Tenant-wide authority required' })
+  @ApiResponse({ status: 404, description: 'Report template not found' })
   updateReportTemplate(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: ReportTemplateBodyDto,
@@ -102,6 +132,11 @@ export class ReportTemplatesController {
   @Roles(...TPL_ROLES)
   @ApiOperation({ summary: 'Delete a saved report template' })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Deleted', type: SuccessDto })
+  @ApiResponse({ status: 400, description: 'Invalid id' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Tenant-wide authority required' })
+  @ApiResponse({ status: 404, description: 'Report template not found' })
   deleteReportTemplate(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,

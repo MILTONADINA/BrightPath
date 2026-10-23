@@ -15,11 +15,13 @@ import {
   ApiBearerAuth,
   ApiParam,
   ApiPropertyOptional,
+  ApiResponse,
 } from '@nestjs/swagger';
 import { IsOptional, IsString, MaxLength } from 'class-validator';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { RiskAlertItemDto } from './dto/analytics-page-response.dto';
 import { RiskAlertsService } from './risk-alerts.service';
 import { analyticsAccessContext } from './analytics-access-scope.helper';
 
@@ -60,6 +62,18 @@ export class RiskAlertsController {
   @Roles(...RISK_ROLES)
   @ApiOperation({ summary: 'Acknowledge a student risk alert' })
   @ApiParam({ name: 'alertId', format: 'uuid' })
+  @ApiResponse({
+    status: 200,
+    description: 'The updated risk alert',
+    type: RiskAlertItemDto,
+  })
+  @ApiResponse({ status: 400, description: 'Invalid alert id or body' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({
+    status: 403,
+    description: 'Role or school scope not permitted',
+  })
+  @ApiResponse({ status: 404, description: 'Risk alert not found' })
   acknowledge(
     @Param('alertId', ParseUUIDPipe) alertId: string,
     @Req() req: RoleScopedRequest,
@@ -76,6 +90,18 @@ export class RiskAlertsController {
   @Roles(...RISK_ROLES)
   @ApiOperation({ summary: 'Resolve a student risk alert' })
   @ApiParam({ name: 'alertId', format: 'uuid' })
+  @ApiResponse({
+    status: 200,
+    description: 'The updated risk alert',
+    type: RiskAlertItemDto,
+  })
+  @ApiResponse({ status: 400, description: 'Invalid alert id or body' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({
+    status: 403,
+    description: 'Role or school scope not permitted',
+  })
+  @ApiResponse({ status: 404, description: 'Risk alert not found' })
   resolve(
     @Param('alertId', ParseUUIDPipe) alertId: string,
     @Body() _dto: ResolveAlertDto,
@@ -93,6 +119,18 @@ export class RiskAlertsController {
   @Roles(...RISK_ROLES)
   @ApiOperation({ summary: 'Dismiss a student risk alert' })
   @ApiParam({ name: 'alertId', format: 'uuid' })
+  @ApiResponse({
+    status: 200,
+    description: 'The updated risk alert',
+    type: RiskAlertItemDto,
+  })
+  @ApiResponse({ status: 400, description: 'Invalid alert id or body' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({
+    status: 403,
+    description: 'Role or school scope not permitted',
+  })
+  @ApiResponse({ status: 404, description: 'Risk alert not found' })
   dismiss(
     @Param('alertId', ParseUUIDPipe) alertId: string,
     @Body() _dto: DismissAlertDto,

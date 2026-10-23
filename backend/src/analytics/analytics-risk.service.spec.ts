@@ -112,6 +112,15 @@ describe('AnalyticsRiskService', () => {
       expect(cursor).toMatchObject({ id: 'a2', position: 'at' });
     });
 
+    it('omits severity filter when not supplied', async () => {
+      prisma.risk_alerts.findMany.mockResolvedValue([]);
+      await service.listAlerts('u1');
+      const arg = prisma.risk_alerts.findMany.mock.calls[0][0];
+      expect(arg.where.severity).toBeUndefined();
+      // no student lookups when there are no rows
+      expect(prisma.students.findMany).not.toHaveBeenCalled();
+    });
+
     it('never requests offset paging', async () => {
       prisma.risk_alerts.findMany.mockResolvedValue([]);
       await service.listAlerts('u1');
@@ -173,6 +182,36 @@ describe('AnalyticsRiskService', () => {
           skip: 0,
         }),
       );
+    });
+
+    it('a forged resume-after cursor names a position only: the anchor row is skipped and results stay school-scoped', async () => {
+      const resumeAfter = Buffer.from(
+        JSON.stringify({ version: 2, id: A1 }),
+      ).toString('base64url');
+      prisma.risk_alerts.findFirst.mockResolvedValue({
+        id: A1,
+        student_id: 'foreign-student',
+      });
+      prisma.risk_alerts.findMany.mockResolvedValue([alert('a9')]);
+      prisma.students.findMany.mockResolvedValue([]);
+      const out = await service.listAlerts(
+        'u1',
+        undefined,
+        undefined,
+        schoolContext,
+        { after: resumeAfter },
+      );
+      expect(prisma.risk_alerts.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ cursor: { id: A1 }, skip: 1 }),
+      );
+      expect(prisma.students.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            organization_id: { in: ['o1'] },
+          }),
+        }),
+      );
+      expect(out.data).toEqual([]);
     });
 
     it('rejects a cursor whose alert student is outside the actor school scope', async () => {

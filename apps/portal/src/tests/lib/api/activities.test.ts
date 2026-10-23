@@ -245,8 +245,8 @@ describe('api/activities', () => {
 
   it('fetchActivityFeed calls GET /analytics/activity-feed', async () => {
     mockGet.mockResolvedValue({ data: [{ id: 'f1', action: 'login' }] });
-    const result = await fetchActivityFeed(10, 0);
-    expect(mockGet).toHaveBeenCalledWith('/analytics/activity-feed', expect.any(Object));
+    const result = await fetchActivityFeed(10);
+    expect(mockGet).toHaveBeenCalledWith('/analytics/activity-feed', { params: { limit: 10 } });
     expect(result).toHaveLength(1);
   });
 

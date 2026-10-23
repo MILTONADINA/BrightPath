@@ -785,6 +785,22 @@ describe('Analytics API', () => {
     });
   });
 
+  describe('fetchRiskAlerts with several statuses', () => {
+    it('sends one single-valued status per request and merges the rows', async () => {
+      mockGet
+        .mockResolvedValueOnce({ data: [{ id: 'a1' }] } as never)
+        .mockResolvedValueOnce({ data: [{ id: 'a2' }] } as never);
+      const result = await fetchRiskAlerts({ status: ['new', 'acknowledged'] });
+      expect(mockGet).toHaveBeenCalledWith('/analytics/risk/alerts', {
+        params: { status: 'new', limit: 100 },
+      });
+      expect(mockGet).toHaveBeenCalledWith('/analytics/risk/alerts', {
+        params: { status: 'acknowledged', limit: 100 },
+      });
+      expect(result.map((r) => r.id)).toEqual(['a1', 'a2']);
+    });
+  });
+
   describe('acknowledgeRiskAlert', () => {
     it('should acknowledge risk alert', async () => {
       mockPost.mockResolvedValue({} as never);

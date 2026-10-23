@@ -22,6 +22,7 @@ import { AnalyticsRiskService } from './analytics-risk.service';
 import { BulkRiskScoreDto } from './dto/bulk-risk-score.dto';
 import { RiskAlertsQueryDto } from './dto/predictive-query.dto';
 import { RiskAlertPageDto } from './dto/analytics-page-response.dto';
+import { StudentRiskScoreDto } from './dto/risk-response.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -78,6 +79,18 @@ export class AnalyticsRiskController {
   @Roles(...RISK_ROLES)
   @ApiOperation({ summary: "Compute a student's risk score from real signals" })
   @ApiParam({ name: 'studentId', format: 'uuid' })
+  @ApiResponse({
+    status: 200,
+    description: 'The computed risk score',
+    type: StudentRiskScoreDto,
+  })
+  @ApiResponse({ status: 400, description: 'studentId is not a UUID' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({
+    status: 403,
+    description: 'Role or school scope not permitted',
+  })
+  @ApiResponse({ status: 404, description: 'Student not found' })
   calculate(
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Req() req: RoleScopedRequest,
@@ -93,6 +106,18 @@ export class AnalyticsRiskController {
   @HttpCode(HttpStatus.OK)
   @Roles(...RISK_ROLES)
   @ApiOperation({ summary: 'Compute risk scores for a set of students' })
+  @ApiResponse({
+    status: 200,
+    description: 'One risk score per student',
+    type: [StudentRiskScoreDto],
+  })
+  @ApiResponse({ status: 400, description: 'Invalid studentIds' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({
+    status: 403,
+    description: 'Role or school scope not permitted',
+  })
+  @ApiResponse({ status: 404, description: 'Student not found' })
   calculateBulk(@Body() dto: BulkRiskScoreDto, @Req() req: RoleScopedRequest) {
     return this.service.calculateBulk(
       req.user.sub,

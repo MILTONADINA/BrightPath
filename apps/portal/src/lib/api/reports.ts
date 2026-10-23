@@ -154,10 +154,14 @@ export async function createReportTemplate(
     ReportTemplate,
     'id' | 'created_at' | 'updated_at' | 'tenant_id' | 'created_by'
   >,
-  _tenantId?: string,
-  _createdBy?: string
+  _tenantId: string | undefined,
+  _createdBy: string | undefined,
+  idempotencyKey: string
 ): Promise<ReportTemplate> {
-  const { data } = await backendApi.post<ReportTemplate>('/reports/templates', templateData);
+  // The backend refuses a create without a key; a retry with the same key replays.
+  const { data } = await backendApi.post<ReportTemplate>('/reports/templates', templateData, {
+    headers: { 'idempotency-key': idempotencyKey },
+  });
   return data;
 }
 

@@ -297,8 +297,10 @@ describe('api/reports', () => {
       visualization_config: {},
       filters: {},
       is_public: false,
+    }, 't1', 'u1', 'key-1');
+    expect(mockPost).toHaveBeenCalledWith('/reports/templates', expect.any(Object), {
+      headers: { 'idempotency-key': 'key-1' },
     });
-    expect(mockPost).toHaveBeenCalledWith('/reports/templates', expect.any(Object));
     expect(result.id).toBe('tpl1');
   });
 

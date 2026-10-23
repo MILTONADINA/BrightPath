@@ -41,6 +41,37 @@ export function deriveStatus(r: {
   return 'new';
 }
 
+export interface RiskAlertRow {
+  id: string;
+  student_id: string;
+  alert_type: string;
+  severity: string;
+  description: string | null;
+  is_acknowledged: boolean | null;
+  is_resolved: boolean | null;
+  created_at: Date | null;
+  acknowledged_at: Date | null;
+  resolved_at: Date | null;
+}
+
+const iso = (d: Date | null): string => (d ?? new Date()).toISOString();
+
+/** The wire shape of one risk alert (RiskAlertItemDto) from a stored row. */
+export function toRiskAlertItem(r: RiskAlertRow, studentName?: string) {
+  return {
+    id: r.id,
+    student_id: r.student_id,
+    student_name: studentName,
+    alert_type: r.alert_type,
+    severity: r.severity,
+    description: r.description ?? '',
+    status: deriveStatus(r),
+    created_at: iso(r.created_at),
+    ...(r.acknowledged_at ? { acknowledged_at: iso(r.acknowledged_at) } : {}),
+    ...(r.resolved_at ? { resolved_at: iso(r.resolved_at) } : {}),
+  };
+}
+
 /**
  * Blend attendance rate (%) and average grade (%) into a risk score. Either
  * signal may be null (no data) — an absent signal contributes no risk and no

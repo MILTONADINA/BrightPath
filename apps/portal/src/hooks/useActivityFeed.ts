@@ -50,18 +50,17 @@ function unwrapFeed(payload: unknown): ActivityFeedItem[] {
 export interface ActivityFeedPage {
   data: ActivityWithDetails[];
   meta: {
-    total: number;
     limit: number;
-    offset: number;
     hasMore: boolean;
+    /** Opaque cursor for the next page (`after`); null on the last page. */
+    nextCursor: string | null;
     categories: Array<{ value: string; label: string }>;
   };
 }
 
 function unwrapFeedPage(
   payload: unknown,
-  limit: number,
-  offset: number
+  limit: number
 ): {
   data: ActivityFeedItem[];
   meta: ActivityFeedPage['meta'];
@@ -70,16 +69,15 @@ function unwrapFeedPage(
     data?: unknown;
     meta?: Partial<ActivityFeedPage['meta']>;
   };
-  if (!Array.isArray(envelope.data) || typeof envelope.meta?.total !== 'number') {
+  if (!Array.isArray(envelope.data) || typeof envelope.meta?.hasMore !== 'boolean') {
     throw new Error('Invalid paginated activity feed response');
   }
   return {
     data: envelope.data as ActivityFeedItem[],
     meta: {
-      total: envelope.meta.total,
       limit: envelope.meta.limit ?? limit,
-      offset: envelope.meta.offset ?? offset,
-      hasMore: envelope.meta.hasMore === true,
+      hasMore: envelope.meta.hasMore,
+      nextCursor: envelope.meta.nextCursor ?? null,
       categories: Array.isArray(envelope.meta.categories)
         ? envelope.meta.categories
         : [],
@@ -88,7 +86,7 @@ function unwrapFeedPage(
 }
 
 async function fetchFeed(path: string, limit: number): Promise<ActivityFeedItem[]> {
-  const { data } = await backendApi.get(path, { params: { limit, offset: 0 } });
+  const { data } = await backendApi.get(path, { params: { limit } });
   return unwrapFeed(data);
 }
 
@@ -111,29 +109,29 @@ export function useActivities(limit: number = 20) {
 
 export function useActivityPage({
   limit = 50,
-  offset = 0,
+  after = '',
   search = '',
   category = '',
-}: { limit?: number; offset?: number; search?: string; category?: string } = {}) {
+}: { limit?: number; after?: string; search?: string; category?: string } = {}) {
   const { profile } = useAuth();
   return useQuery({
-    queryKey: ['activity-page', profile?.tenant_id, limit, offset, search, category],
+    queryKey: ['activity-page', profile?.tenant_id, limit, after, search, category],
     queryFn: async (): Promise<ActivityFeedPage> => {
       if (!profile?.tenant_id) {
         return {
           data: [],
-          meta: { total: 0, limit, offset, hasMore: false, categories: [] },
+          meta: { limit, hasMore: false, nextCursor: null, categories: [] },
         };
       }
       const { data } = await backendApi.get('/analytics/activity-feed', {
         params: {
           limit,
-          offset,
+          ...(after ? { after } : {}),
           ...(search.trim() ? { search: search.trim() } : {}),
           ...(category ? { category } : {}),
         },
       });
-      const page = unwrapFeedPage(data, limit, offset);
+      const page = unwrapFeedPage(data, limit);
       return { ...page, data: page.data.map(transformActivity) };
     },
     enabled: !!profile?.tenant_id,

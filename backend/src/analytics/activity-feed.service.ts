@@ -1,6 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { assertScopedUuidPaginationAnchor } from '../common/scoped-pagination-anchor.helper';
+import {
+  keysetPage,
+  keysetWindow,
+  type KeysetPage,
+} from './dto/analytics-page-query.dto';
 import {
   actionPrefixesForCategory,
   AUDIT_ACTION_CATEGORY_OPTIONS,
@@ -18,16 +24,17 @@ export interface ActivityFeedItem {
   created_at: string;
 }
 
-export interface ActivityFeedPage {
-  data: ActivityFeedItem[];
-  meta: {
-    total: number;
-    limit: number;
-    offset: number;
-    hasMore: boolean;
-    categories: Array<{ value: string; label: string }>;
-  };
+export type ActivityFeedPage = KeysetPage<ActivityFeedItem> & {
+  meta: { categories: Array<{ value: string; label: string }> };
+};
+
+export interface ActivityFeedWindow {
+  limit?: number;
+  after?: string;
 }
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null;
 
 interface AuditLogRow {
   id: string;
@@ -60,24 +67,13 @@ export class ActivityFeedService {
   /** Tenant-wide feed (every audit entry for the authenticated tenant). */
   async getTenantFeed(
     tenantId: string,
-    limit = 20,
-    offset = 0,
+    window: ActivityFeedWindow = {},
     search?: string,
     category?: AuditActionCategory,
   ): Promise<ActivityFeedPage> {
-    if (!tenantId) {
-      return {
-        data: [],
-        meta: {
-          total: 0,
-          limit,
-          offset,
-          hasMore: false,
-          categories: AUDIT_ACTION_CATEGORY_OPTIONS,
-        },
-      };
-    }
-    return this.query({ tenant_id: tenantId }, limit, offset, search, category);
+    if (!tenantId)
+      return this.withCategories(keysetPage([], keysetWindow(window).limit));
+    return this.query({ tenant_id: tenantId }, window, search, category);
   }
 
   /** Feed scoped to a single user's actions within their tenant. */
@@ -85,24 +81,28 @@ export class ActivityFeedService {
     userId: string,
     tenantId: string,
     limit = 20,
-    offset = 0,
   ): Promise<ActivityFeedItem[]> {
     const resolved = tenantId || (await this.resolveTenantId(userId));
     if (!resolved) return [];
     return (
-      await this.query({ tenant_id: resolved, user_id: userId }, limit, offset)
+      await this.query({ tenant_id: resolved, user_id: userId }, { limit })
     ).data;
+  }
+
+  private withCategories(page: KeysetPage<ActivityFeedItem>): ActivityFeedPage {
+    return {
+      data: page.data,
+      meta: { ...page.meta, categories: AUDIT_ACTION_CATEGORY_OPTIONS },
+    };
   }
 
   private async query(
     baseWhere: { tenant_id: string; user_id?: string },
-    limit: number,
-    offset: number,
+    window: ActivityFeedWindow,
     search?: string,
     category?: AuditActionCategory,
   ): Promise<ActivityFeedPage> {
-    const take = Math.min(Math.max(1, limit), 100);
-    const skip = Math.max(0, offset);
+    const { limit, cursor, args } = keysetWindow(window);
     const term = search?.trim();
     const resourceIdFilter =
       term &&
@@ -143,43 +143,41 @@ export class ActivityFeedService {
         where.OR = categoryFilter;
       }
     }
-    const [foundRows, total] = await Promise.all([
-      this.prisma.audit_logs.findMany({
-        where,
-        take,
-        skip,
-        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-        select: {
-          id: true,
-          tenant_id: true,
-          user_id: true,
-          action: true,
-          resource_type: true,
-          resource_id: true,
-          changes: true,
-          created_at: true,
-        },
+    // The anchor must be a row of this tenant (and user, for the own-actions
+    // feed): a cursor naming another tenant's audit row fails like a bad one.
+    await assertScopedUuidPaginationAnchor(cursor, (id) =>
+      this.prisma.audit_logs.findFirst({
+        where: { ...baseWhere, id },
+        select: { id: true },
       }),
-      this.prisma.audit_logs.count({ where }),
-    ]);
-    const rows = foundRows as AuditLogRow[];
-    return {
-      data: rows.map((row) => this.toFeedItem(row)),
-      meta: {
-        total,
-        limit: take,
-        offset: skip,
-        hasMore: skip + rows.length < total,
-        categories: AUDIT_ACTION_CATEGORY_OPTIONS,
+    );
+    const found = await this.prisma.audit_logs.findMany({
+      where,
+      ...args,
+      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+      select: {
+        id: true,
+        tenant_id: true,
+        user_id: true,
+        action: true,
+        resource_type: true,
+        resource_id: true,
+        changes: true,
+        created_at: true,
       },
-    };
+    });
+    const rows: AuditLogRow[] = found;
+    return this.withCategories(
+      keysetPage(
+        rows.slice(0, limit).map((row) => this.toFeedItem(row)),
+        limit,
+        rows[limit],
+      ),
+    );
   }
 
   private toFeedItem(row: AuditLogRow): ActivityFeedItem {
-    const details =
-      row.changes && typeof row.changes === 'object'
-        ? (row.changes as Record<string, unknown>)
-        : undefined;
+    const details = isRecord(row.changes) ? row.changes : undefined;
     return {
       id: row.id,
       tenant_id: row.tenant_id ?? '',

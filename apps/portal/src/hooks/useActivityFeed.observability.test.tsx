@@ -66,25 +66,25 @@ describe('activity feed outage observability', () => {
           created_at: '2026-08-24T00:00:00.000Z',
         }],
         meta: {
-          total: 101,
           limit: 50,
-          offset: 100,
-          hasMore: false,
+          hasMore: true,
+          nextCursor: 'cursor-2',
           categories: [{ value: 'payments', label: 'Payments and invoices' }],
         },
       },
     });
     const { result } = renderHook(
-      () => useActivityPage({ limit: 50, offset: 100, category: 'payments' }),
+      () => useActivityPage({ limit: 50, after: 'cursor-1', category: 'payments' }),
       { wrapper: makeWrapper() },
     );
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(apiGet).toHaveBeenCalledWith('/analytics/activity-feed', {
-      params: { limit: 50, offset: 100, category: 'payments' },
+      params: { limit: 50, after: 'cursor-1', category: 'payments' },
     });
     expect(result.current.data?.data[0].id).toBe('payment-101');
-    expect(result.current.data?.meta.total).toBe(101);
+    expect(result.current.data?.meta.nextCursor).toBe('cursor-2');
+    expect(apiGet.mock.calls[0][1].params).not.toHaveProperty('offset');
     expect(result.current.data?.meta.categories[0].value).toBe('payments');
   });
 });

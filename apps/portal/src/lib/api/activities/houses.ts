@@ -81,11 +81,12 @@ function unwrapList<T>(payload: unknown): T[] {
   return Array.isArray(data) ? (data as T[]) : [];
 }
 
-export async function fetchActivityFeed(limit = 20, offset = 0): Promise<ActivityFeedItem[]> {
+// First page only: the analytics feed is keyset paged (`after`), it has no offset.
+export async function fetchActivityFeed(limit = 20): Promise<ActivityFeedItem[]> {
   try {
     const { data } = await backendApi.get<ActivityFeedItem[] | { data: ActivityFeedItem[] }>(
       '/analytics/activity-feed',
-      { params: { limit, offset } },
+      { params: { limit } },
     );
     return unwrapList<ActivityFeedItem>(data);
   } catch {

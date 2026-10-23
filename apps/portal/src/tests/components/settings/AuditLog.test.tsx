@@ -87,7 +87,7 @@ describe('AuditLog', () => {
 
   beforeEach(() => {
     useActivityPage.mockReset().mockReturnValue({
-      data: { data: [], meta: { total: 0, limit: 50, offset: 0, hasMore: false } },
+      data: { data: [], meta: { limit: 50, hasMore: false, nextCursor: null } },
       isLoading: false,
       error: null,
       refetch,
@@ -116,16 +116,34 @@ describe('AuditLog', () => {
             created_at: new Date().toISOString(),
           },
         ],
-        meta: { total: 73, limit: 50, offset: 0, hasMore: true },
+        meta: { limit: 50, hasMore: true, nextCursor: 'cursor-2' },
       },
       isLoading: false,
       error: null,
       refetch,
     });
     wrap(<AuditLog />);
-    expect(screen.getByText('Showing 1 of 73 matching entries')).toBeTruthy();
+    expect(screen.getByText('Showing 1 matching entries')).toBeTruthy();
     fireEvent.change(screen.getByTestId('input'), { target: { value: 'fee' } });
     expect(useActivityPage).toHaveBeenLastCalledWith(expect.objectContaining({ search: 'fee' }));
+  });
+
+  it('walks forward with the server cursor and back through the cursors already seen', () => {
+    useActivityPage.mockReturnValue({
+      data: {
+        data: [{ id: 'a1', entity_type: 'student', action: 'updated', created_at: new Date().toISOString() }],
+        meta: { limit: 50, hasMore: true, nextCursor: 'cursor-2' },
+      },
+      isLoading: false,
+      error: null,
+      refetch,
+    });
+    wrap(<AuditLog />);
+    expect(useActivityPage).toHaveBeenLastCalledWith(expect.objectContaining({ after: '' }));
+    fireEvent.click(screen.getByText('Next'));
+    expect(useActivityPage).toHaveBeenLastCalledWith(expect.objectContaining({ after: 'cursor-2' }));
+    fireEvent.click(screen.getByText('Previous'));
+    expect(useActivityPage).toHaveBeenLastCalledWith(expect.objectContaining({ after: '' }));
   });
 
   it('shows a retryable failure instead of an empty register', () => {

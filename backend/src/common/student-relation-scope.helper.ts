@@ -26,3 +26,17 @@ export function studentRelationScope(
     },
   };
 }
+
+/**
+ * The same relation filter for a read whose route already derived the school
+ * predicate with `studentReadScopeWhere` (a learner-only reader, authorized by
+ * the guardian / self relationship, carries `{}`). `readScope` has no default.
+ */
+export function studentReadRelation(
+  tenantId: string,
+  readScope: Prisma.studentsWhereInput,
+): { students: { is: Prisma.studentsWhereInput } } {
+  return {
+    students: { is: { tenant_id: tenantId, deleted_at: null, ...readScope } },
+  };
+}

@@ -4,7 +4,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { enrollmentStatusWhere } from '../students/enrollment-status';
 import type { EnrollmentFilters } from './enrollment-filters';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
-import { studentRelationScope } from '../common/student-relation-scope.helper';
+import {
+  studentReadRelation,
+  studentRelationScope,
+} from '../common/student-relation-scope.helper';
 import { type PageWindow, pageWindow } from '../common/dto/page-window.dto';
 import {
   CLASS_SECTION_REF_SELECT,
@@ -78,27 +81,42 @@ export class EnrollmentsListsService {
    */
   async findByStudent(
     tenantId: string,
+    readScope: Prisma.studentsWhereInput,
     studentId: string,
     window?: PageWindow,
   ) {
+    const pageSlice = pageWindow(window?.page, window?.limit);
     return this.prisma.student_enrollments.findMany({
-      where: { deleted_at: null, student_id: studentId, tenant_id: tenantId },
+      where: {
+        deleted_at: null,
+        student_id: studentId,
+        tenant_id: tenantId,
+        ...studentReadRelation(tenantId, readScope),
+      },
       include: {
         class_sections: { select: CLASS_SECTION_REF_SELECT },
         academic_years: { select: { id: true, name: true } },
       },
       orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-      ...pageWindow(window?.page, window?.limit),
+      skip: pageSlice.skip,
+      take: pageSlice.take,
     });
   }
 
   async findByStudentDetailed(
     tenantId: string,
+    readScope: Prisma.studentsWhereInput,
     studentId: string,
     window?: PageWindow,
   ) {
+    const pageSlice = pageWindow(window?.page, window?.limit);
     return this.prisma.student_enrollments.findMany({
-      where: { deleted_at: null, student_id: studentId, tenant_id: tenantId },
+      where: {
+        deleted_at: null,
+        student_id: studentId,
+        tenant_id: tenantId,
+        ...studentReadRelation(tenantId, readScope),
+      },
       include: {
         students: { select: STUDENT_REF_SELECT },
         class_sections: { select: CLASS_SECTION_REF_SELECT },
@@ -107,41 +125,49 @@ export class EnrollmentsListsService {
         },
       },
       orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-      ...pageWindow(window?.page, window?.limit),
+      skip: pageSlice.skip,
+      take: pageSlice.take,
     });
   }
 
   async findByClass(
     tenantId: string,
+    readScope: Prisma.studentsWhereInput,
     classSectionId: string,
     status = 'enrolled',
     window?: PageWindow,
   ) {
+    const pageSlice = pageWindow(window?.page, window?.limit);
     return this.prisma.student_enrollments.findMany({
       where: {
         deleted_at: null,
         class_section_id: classSectionId,
         status: this.statusWhere(status),
         tenant_id: tenantId,
+        ...studentReadRelation(tenantId, readScope),
       },
       include: { students: { select: STUDENT_REF_SELECT } },
       orderBy: [{ students: { last_name: 'asc' } }, { id: 'asc' }],
-      ...pageWindow(window?.page, window?.limit),
+      skip: pageSlice.skip,
+      take: pageSlice.take,
     });
   }
 
   async findByClassDetailed(
     tenantId: string,
+    readScope: Prisma.studentsWhereInput,
     classSectionId: string,
     status = 'enrolled',
     window?: PageWindow,
   ) {
+    const pageSlice = pageWindow(window?.page, window?.limit);
     return this.prisma.student_enrollments.findMany({
       where: {
         deleted_at: null,
         class_section_id: classSectionId,
         status: this.statusWhere(status),
         tenant_id: tenantId,
+        ...studentReadRelation(tenantId, readScope),
       },
       include: {
         students: {
@@ -153,7 +179,8 @@ export class EnrollmentsListsService {
         class_sections: { select: CLASS_SECTION_REF_SELECT },
       },
       orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-      ...pageWindow(window?.page, window?.limit),
+      skip: pageSlice.skip,
+      take: pageSlice.take,
     });
   }
 }

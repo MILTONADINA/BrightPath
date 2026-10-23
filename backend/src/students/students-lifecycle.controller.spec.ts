@@ -5,7 +5,10 @@ import { StudentsService } from './students.service';
 import { RolesGuard } from '../auth/roles.guard';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { StudentSchoolScopeGuard } from '../common/guards/school-scoped-resource.guards';
+import {
+  StudentSchoolScopeGuard,
+  studentReadScopeWhere,
+} from '../common/guards/school-scoped-resource.guards';
 
 const proto = StudentsLifecycleController.prototype;
 const ID = '00000000-0000-4000-8000-000000000001';
@@ -54,12 +57,22 @@ describe('StudentsLifecycleController', () => {
   });
 
   it('updateStatus and remove forward the actor', () => {
-    controller.updateStatus(ID, { status: 'active' } as never, {
+    const req = {
       user: { sub: 'u-1' },
-    });
-    expect(service.updateStatus).toHaveBeenCalledWith(ID, 'active', 'u-1');
-    controller.remove(ID, { user: { sub: 'u-1' } });
-    expect(service.remove).toHaveBeenCalledWith(ID, 'u-1');
+      organizationScope: { tenantWide: false, organizationIds: ['school-1'] },
+    } as never;
+    // The route's school predicate travels with the write's row read.
+    const readScope = studentReadScopeWhere(req);
+    controller.updateStatus(ID, { status: 'active' } as never, req);
+    expect(service.updateStatus).toHaveBeenCalledWith(
+      ID,
+      'active',
+      'u-1',
+      readScope,
+    );
+    controller.remove(ID, req);
+    expect(service.remove).toHaveBeenCalledWith(ID, 'u-1', readScope);
+    expect(readScope).toEqual({ organization_id: { in: ['school-1'] } });
   });
 
   it.each(['update', 'updateStatus', 'remove'] as const)(

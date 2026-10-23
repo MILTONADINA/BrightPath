@@ -8,7 +8,14 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { findActiveYearEnrollment } from './enrollment-active-year-guard';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
-import { studentRelationScope } from '../common/student-relation-scope.helper';
+import {
+  studentReadRelation,
+  studentRelationScope,
+} from '../common/student-relation-scope.helper';
+import {
+  activeEnrollmentCount,
+  classEnrollmentStats,
+} from './enrollment-class-counts.helper';
 import { existingEnrollmentWhere } from './enrollment-existing-where.helper';
 import {
   CLASS_SECTION_REF_SELECT,
@@ -27,9 +34,18 @@ export class EnrollmentsQueryService {
     return enrollment;
   }
 
-  async findOne(tenantId: string, id: string) {
+  async findOne(
+    tenantId: string,
+    readScope: Prisma.studentsWhereInput,
+    id: string,
+  ) {
     const enrollment = await this.prisma.student_enrollments.findFirst({
-      where: { deleted_at: null, id, tenant_id: tenantId },
+      where: {
+        deleted_at: null,
+        id,
+        tenant_id: tenantId,
+        ...studentReadRelation(tenantId, readScope),
+      },
       include: {
         students: { select: STUDENT_REF_SELECT },
         class_sections: { select: CLASS_SECTION_REF_SELECT },
@@ -39,43 +55,30 @@ export class EnrollmentsQueryService {
     return enrollment;
   }
 
-  async getClassStats(tenantId: string, classSectionId: string) {
-    const base = {
-      deleted_at: null,
-      class_section_id: classSectionId,
-      tenant_id: tenantId,
-    };
-    const countWhere = (
-      status?: Prisma.student_enrollmentsWhereInput['status'],
-    ) => this.prisma.student_enrollments.count({ where: { ...base, status } });
-    const [total, active, pending, withdrawn] = await Promise.all([
-      this.prisma.student_enrollments.count({ where: base }),
-      countWhere({ in: ENROLLED_STATUSES }),
-      countWhere('pending'),
-      countWhere('withdrawn'),
-    ]);
-    const classSection = await this.prisma.class_sections.findFirst({
-      where: { id: classSectionId, tenant_id: tenantId },
-      select: { capacity: true },
-    });
-    return {
-      total,
-      active,
-      pending,
-      withdrawn,
-      capacity: classSection?.capacity,
-    };
+  getClassStats(
+    tenantId: string,
+    readScope: Prisma.studentsWhereInput,
+    classSectionId: string,
+  ) {
+    return classEnrollmentStats(
+      this.prisma,
+      tenantId,
+      readScope,
+      classSectionId,
+    );
   }
 
-  async getActiveCount(tenantId: string, classSectionId: string) {
-    return this.prisma.student_enrollments.count({
-      where: {
-        deleted_at: null,
-        class_section_id: classSectionId,
-        status: { in: ENROLLED_STATUSES },
-        tenant_id: tenantId,
-      },
-    });
+  getActiveCount(
+    tenantId: string,
+    readScope: Prisma.studentsWhereInput,
+    classSectionId: string,
+  ) {
+    return activeEnrollmentCount(
+      this.prisma,
+      tenantId,
+      readScope,
+      classSectionId,
+    );
   }
 
   /** INV-TENANCY-013: totals cover only the caller's schools. */

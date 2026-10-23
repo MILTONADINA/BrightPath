@@ -9,6 +9,7 @@ import {
 } from 'class-validator';
 import { Transform } from 'class-transformer';
 import { queryInt } from './query-int.transform';
+import { PAGE_WINDOW_MAX_PAGE } from './page-window.dto';
 
 /**
  * Shared pagination query DTO (Batch 2.0)
@@ -23,6 +24,7 @@ import { queryInt } from './query-int.transform';
 export class PaginationQueryDto {
   @ApiPropertyOptional({
     description: 'Number of items per page',
+    type: 'integer',
     default: 25,
     minimum: 1,
     maximum: 100,
@@ -52,14 +54,16 @@ export class PaginationQueryDto {
   @ApiPropertyOptional({
     description:
       'Page number (1-based) — use for offset pagination on admin screens',
+    type: 'integer',
     minimum: 1,
+    maximum: PAGE_WINDOW_MAX_PAGE,
   })
   @IsOptional()
   @IsInt()
   @Min(1)
   // R65: cap page so a huge value can't emit an unbounded SQL OFFSET
   // (skip = (page-1)*limit) → a full sorted scan on every offset-paginated list.
-  @Max(100000)
+  @Max(PAGE_WINDOW_MAX_PAGE)
   @Transform(({ value }) => queryInt(value))
   page?: number;
 

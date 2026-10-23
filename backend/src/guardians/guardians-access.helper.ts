@@ -19,8 +19,8 @@ import {
   STUDENT_GUARDIANS_SELECT,
 } from './guardians.selects';
 
-/** Bound on the current-year sections one student can sit in (core + electives). */
-const MAX_CURRENT_ENROLLMENTS = 20;
+/** Page size of the current-year enrolments read for the teaching relationship. */
+const ENROLLMENT_PAGE = 20;
 
 export function guardianCreateData(
   dto: CreateGuardianDto,
@@ -250,35 +250,40 @@ export async function teacherTeachesStudent(
   if (!teacher) return false;
   // A student may sit in several sections of the current year (e.g. a core
   // section plus an elective): teaching ANY of them is a teaching relationship.
-  const enrollments = await prisma.student_enrollments.findMany({
-    where: {
-      tenant_id: tenantId,
-      student_id: studentId,
-      deleted_at: null,
-      status: { in: ENROLLED_STATUSES },
-      academic_years: { is: { tenant_id: tenantId, is_current: true } },
-    },
-    select: {
-      class_section_id: true,
-      class_sections: { select: { class_teacher_id: true } },
-    },
-    orderBy: { created_at: 'desc' },
-    take: MAX_CURRENT_ENROLLMENTS,
-  });
-  for (const enrollment of enrollments) {
-    const holds = await teacherHoldsSection(
-      prisma,
-      tenantId,
-      teacher.id,
-      {
-        id: enrollment.class_section_id,
-        class_teacher_id: enrollment.class_sections?.class_teacher_id ?? null,
+  // Read in bounded pages until exhausted: a single capped read would fail
+  // closed for a teacher who teaches only a section beyond the cap.
+  for (let skip = 0; ; skip += ENROLLMENT_PAGE) {
+    const page = await prisma.student_enrollments.findMany({
+      where: {
+        tenant_id: tenantId,
+        student_id: studentId,
+        deleted_at: null,
+        status: { in: ENROLLED_STATUSES },
+        academic_years: { is: { tenant_id: tenantId, is_current: true } },
       },
-      organizationId,
-    );
-    if (holds) return true;
+      select: {
+        class_section_id: true,
+        class_sections: { select: { class_teacher_id: true } },
+      },
+      orderBy: [{ created_at: 'desc' }, { id: 'asc' }],
+      skip,
+      take: ENROLLMENT_PAGE,
+    });
+    for (const enrollment of page) {
+      const holds = await teacherHoldsSection(
+        prisma,
+        tenantId,
+        teacher.id,
+        {
+          id: enrollment.class_section_id,
+          class_teacher_id: enrollment.class_sections?.class_teacher_id ?? null,
+        },
+        organizationId,
+      );
+      if (holds) return true;
+    }
+    if (page.length < ENROLLMENT_PAGE) return false;
   }
-  return false;
 }
 
 /** Class teacher of the section, or an active timetable assignment in it. */

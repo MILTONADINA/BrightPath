@@ -1,4 +1,4 @@
-import { UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { StudentsByProfileController } from './students-by-profile.controller';
 import { StudentsService } from './students.service';
@@ -97,14 +97,17 @@ describe('StudentsByProfileController', () => {
       ['getByProfile'],
       ['getByProfileWithEnrollments'],
       ['getStudentIdByProfile'],
-    ] as const)('%s documents the 200 (null when none) and the 401', (name) => {
-      const responses = Reflect.getMetadata(
-        'swagger/apiResponse',
-        StudentsByProfileController.prototype[name],
-      );
-      expect(Object.keys(responses).sort()).toEqual(['200', '401']);
-      expect(responses['200'].description).toMatch(/null/);
-    });
+    ] as const)(
+      '%s documents the 200 (null when none), 401 and 403',
+      (name) => {
+        const responses = Reflect.getMetadata(
+          'swagger/apiResponse',
+          StudentsByProfileController.prototype[name],
+        );
+        expect(Object.keys(responses).sort()).toEqual(['200', '401', '403']);
+        expect(responses['200'].description).toMatch(/null/);
+      },
+    );
   });
 
   describe('@Roles metadata', () => {
@@ -154,13 +157,13 @@ describe('StudentsByProfileController', () => {
       );
     });
 
-    it('should fall back to empty string when no tenant_id', async () => {
-      mockStudentsService.getByProfile.mockResolvedValue(null);
-      await controller.getByProfile('p1', noTenantReq);
-      expect(mockStudentsService.getByProfile).toHaveBeenCalledWith('p1', '', {
-        userId: 'u1',
-        roles: [],
-      });
+    it('refuses a caller with no tenant_id before any service call', async () => {
+      await expect(
+        Promise.resolve().then(() =>
+          controller.getByProfile('p1', noTenantReq),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockStudentsService.getByProfile).not.toHaveBeenCalled();
     });
   });
 
@@ -182,12 +185,15 @@ describe('StudentsByProfileController', () => {
       });
     });
 
-    it('should fall back to empty string when no tenant_id', async () => {
-      mockStudentsService.getByProfileWithEnrollments.mockResolvedValue(null);
-      await controller.getByProfileWithEnrollments('p1', noTenantReq);
+    it('refuses a caller with no tenant_id before any service call', async () => {
+      await expect(
+        Promise.resolve().then(() =>
+          controller.getByProfileWithEnrollments('p1', noTenantReq),
+        ),
+      ).rejects.toThrow(ForbiddenException);
       expect(
         mockStudentsService.getByProfileWithEnrollments,
-      ).toHaveBeenCalledWith('p1', '', { userId: 'u1', roles: [] });
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -204,14 +210,13 @@ describe('StudentsByProfileController', () => {
       );
     });
 
-    it('should fall back to empty string when no tenant_id', async () => {
-      mockStudentsService.getStudentIdByProfile.mockResolvedValue(null);
-      await controller.getStudentIdByProfile('p1', noTenantReq);
-      expect(mockStudentsService.getStudentIdByProfile).toHaveBeenCalledWith(
-        'p1',
-        '',
-        { userId: 'u1', roles: [] },
-      );
+    it('refuses a caller with no tenant_id before any service call', async () => {
+      await expect(
+        Promise.resolve().then(() =>
+          controller.getStudentIdByProfile('p1', noTenantReq),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockStudentsService.getStudentIdByProfile).not.toHaveBeenCalled();
     });
   });
 });

@@ -1923,7 +1923,10 @@ the only boundary (INV-TENANCY-001/002). Reads that already compared the school
 after the fetch answered `403` for a sibling school, which confirms the record
 exists.
 
-**Enforced by:** the in-memory-WHERE evaluators in
+**Enforced by:** gate `[28]` (the canonical backend verification receipt, whose
+backend jest run collects every spec named here) and gate `[6]` (backend
+compile) hold the swept set below; no gate detects an unswept school-owned read
+(see the coverage limit at the end of this list). The in-memory-WHERE evaluators in
 `backend/src/common/guards/school-scoped-resource.guards.spec.ts`,
 `backend/src/classes/class-scoped-read.helper.spec.ts`,
 `backend/src/organization/organization-school-basic.helper.spec.ts`,
@@ -1932,7 +1935,10 @@ exists.
 and cross-tenant 404 plus the in-scope read; the same guards spec and
 `backend/src/guardians/guardians-access-boundary.spec.ts` prove the teaching
 relationship (class teacher, timetable, past year, no enrolment, no staff row,
-per-row coverage); `backend/src/students/students-school-scope-lists.spec.ts`,
+per-row coverage, enrolments beyond one page);
+`backend/src/common/guards/student-read-relationship.spec.ts` proves the
+per-role-row authority (school-wide, teacher-bound, learner) and the section
+roster counterpart; `backend/src/students/students-school-scope-lists.spec.ts`,
 `backend/src/enrollments/enrollments-school-scope-lists.spec.ts` and
 `backend/src/classes/classes-school-scope-lists.spec.ts` evaluate the list and
 aggregate WHERE against in-memory rows;
@@ -1942,7 +1948,10 @@ aggregate WHERE against in-memory rows;
 list scope; route wiring of the student/section/enrolment guards is pinned by
 `backend/src/common/guards/school-scoped-resource.wiring.spec.ts` and the guard
 chain over real routes by
-`backend/src/common/guards/school-scoped-resource.route.spec.ts`. These specs
+`backend/src/common/guards/school-scoped-resource.route.spec.ts`; the published
+400/401/403/404 responses and integer paging contract of those routes by
+`backend/src/enrollments/enrollments-read-docs.spec.ts` and
+`backend/src/common/dto/page-window.dto.spec.ts`. These specs
 are collected by the backend jest suite and cover the swept set only: the
 students, enrolments, classes and school-profile reads. A school-owned read in
 another module is not covered until its spec is added to this list.

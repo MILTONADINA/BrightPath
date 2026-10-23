@@ -115,6 +115,8 @@ const prisma = asPrisma({
       tenant_id: A,
       classes: { tenant_id: A, organization_id: S2 },
     },
+    // A section attached to no class: it belongs to no school.
+    { id: 'sec-classless', tenant_id: A, classes: null },
     {
       id: 'sec-b',
       tenant_id: B,
@@ -176,6 +178,13 @@ const prisma = asPrisma({
       id: 'enr-s2',
       tenant_id: A,
       students: { tenant_id: A, organization_id: S2 },
+    },
+    // Soft-deleted enrolment of a live student in the caller's own school.
+    {
+      id: 'enr-softdeleted',
+      tenant_id: A,
+      deleted_at: new Date('2026-01-01'),
+      students: { tenant_id: A, organization_id: S1 },
     },
     // Legacy row whose own tenant disagrees with its student's tenant.
     {
@@ -600,5 +609,36 @@ describe('guards refuse a request with no identity (finding 12)', () => {
         noSub({ id: 'enr-s1' }),
       ),
     ).rejects.toThrow(UnauthorizedException);
+  });
+});
+
+describe('guard edge cases (INV-TENANCY-013, round 6)', () => {
+  const wide = { tenantWide: true, organizationIds: [] };
+
+  it('EnrollmentSchoolScopeGuard 404s a soft-deleted enrolment', async () => {
+    await expect(
+      new EnrollmentSchoolScopeGuard(prisma).canActivate(
+        ctx(request(A, school1, { id: 'enr-softdeleted' })),
+      ),
+    ).rejects.toThrow(NotFoundException);
+  });
+
+  it('a class-less section is visible to a tenant-wide admin only', async () => {
+    const guard = new ClassSectionSchoolScopeGuard(prisma);
+    const params = { classSectionId: 'sec-classless' };
+    await expect(
+      guard.canActivate(ctx(request(A, wide, params))),
+    ).resolves.toBe(true);
+    await expect(
+      guard.canActivate(ctx(request(A, school1, params))),
+    ).rejects.toThrow(NotFoundException);
+  });
+
+  it('a tenant-wide teacher row never opens a class-less section', async () => {
+    await expect(
+      new ClassSectionSchoolScopeGuard(prisma).canActivate(
+        ctx(request(A, wide, { classSectionId: 'sec-classless' }, ['teacher'])),
+      ),
+    ).rejects.toThrow(NotFoundException);
   });
 });

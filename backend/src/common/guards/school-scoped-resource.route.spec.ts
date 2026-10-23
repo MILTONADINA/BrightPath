@@ -1,4 +1,8 @@
-import { ExecutionContext, INestApplication } from '@nestjs/common';
+import {
+  ExecutionContext,
+  INestApplication,
+  ValidationPipe,
+} from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { RolesGuard } from '../../auth/roles.guard';
@@ -73,6 +77,14 @@ describe('school scope guards run on the real routes', () => {
       })
       .compile();
     app = module.createNestApplication();
+    // The same options as app-setup.ts, so DTO validation is part of the route.
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      }),
+    );
     await app.init();
   });
 
@@ -100,6 +112,33 @@ describe('school scope guards run on the real routes', () => {
     await check(OWN).expect(200);
     expect(enrollments.checkExisting).toHaveBeenCalledTimes(1);
   });
+
+  it('GET /enrollments/check wires the tenant and the reader school scope into the service', async () => {
+    await check(OWN).expect(200);
+    expect(enrollments.checkExisting).toHaveBeenCalledWith(
+      A,
+      { tenantWide: false, organizationIds: ['s1'] },
+      OWN,
+      SECTION,
+      YEAR,
+      undefined,
+    );
+  });
+
+  it.each([
+    ['a non-uuid studentId', { studentId: 'nope' }],
+    ['a missing studentId', {}],
+    ['an unknown status', { studentId: OWN, status: 'bogus' }],
+  ])(
+    'GET /enrollments/check with %s is a 400 and never reaches the service',
+    async (_label, extra) => {
+      await request(app.getHttpServer())
+        .get('/enrollments/check')
+        .query({ classSectionId: SECTION, academicYearId: YEAR, ...extra })
+        .expect(400);
+      expect(enrollments.checkExisting).not.toHaveBeenCalled();
+    },
+  );
 
   it('GET /students/:id of a sibling-school student is 404 and never reaches the service', async () => {
     await request(app.getHttpServer()).get(`/students/${SIBLING}`).expect(404);

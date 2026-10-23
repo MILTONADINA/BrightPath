@@ -13,7 +13,6 @@ import {
   ApiResponse,
   ApiBearerAuth,
 } from '@nestjs/swagger';
-import { Request } from 'express';
 import { EnrollmentsService } from './enrollments.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
@@ -22,7 +21,9 @@ import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import {
   requestSchoolScope,
   StudentSchoolScopeGuard,
+  studentReadScopeWhere,
 } from '../common/guards/school-scoped-resource.guards';
+import { requireRequestTenantId } from '../common/guards/request-user-id';
 import { ListEnrollmentsQueryDto } from './dto/list-enrollments-query.dto';
 import {
   CheckEnrollmentQueryDto,
@@ -30,6 +31,7 @@ import {
 } from './dto/enrollment-read-queries.dto';
 import { PageWindowQueryDto } from '../common/dto/page-window.dto';
 import {
+  ApiBadRequestUnauthorized,
   ApiForbiddenRole,
   ApiSchoolScopeResponses,
 } from '../common/decorators/api-student-scope-responses.decorator';
@@ -45,13 +47,13 @@ export class EnrollmentsController {
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'List all enrollments with optional filters' })
   @ApiResponse({ status: 200, description: 'Enrollments returned' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiBadRequestUnauthorized()
   @ApiForbiddenRole()
   async findAll(
     @Req() req: RoleScopedRequest,
     @Query() query: ListEnrollmentsQueryDto,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireRequestTenantId(req);
     return this.enrollmentsService.findAll(tenantId, requestSchoolScope(req), {
       classSectionId: query.classSectionId,
       academicYearId: query.academicYearId,
@@ -71,7 +73,7 @@ export class EnrollmentsController {
     @Req() req: RoleScopedRequest,
     @Query() query: EnrollmentStatsQueryDto,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireRequestTenantId(req);
     return this.enrollmentsService.getStats(
       tenantId,
       requestSchoolScope(req),
@@ -82,14 +84,14 @@ export class EnrollmentsController {
   @Get('check')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   @ApiOperation({ summary: 'Check if an enrollment already exists' })
-  @ApiResponse({ status: 200, description: 'Check result returned' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 200, description: 'Enrollment, or null if none' })
+  @ApiBadRequestUnauthorized()
   @ApiSchoolScopeResponses('Student')
   async checkExisting(
     @Req() req: RoleScopedRequest,
     @Query() query: CheckEnrollmentQueryDto,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireRequestTenantId(req);
     return this.enrollmentsService.checkExisting(
       tenantId,
       requestSchoolScope(req),
@@ -106,19 +108,21 @@ export class EnrollmentsController {
   // or a linked guardian. Mirrors GradesReadController.findByStudent.
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get enrollments for a student' })
-  @ApiResponse({
-    status: 200,
-    description: 'Student enrollments returned successfully',
-  })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 200, description: 'Student enrollments returned' })
+  @ApiBadRequestUnauthorized()
   @ApiSchoolScopeResponses('Student')
   async findByStudent(
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Query() window: PageWindowQueryDto,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.enrollmentsService.findByStudent(tenantId, studentId, window);
+    const tenantId = requireRequestTenantId(req);
+    return this.enrollmentsService.findByStudent(
+      tenantId,
+      studentReadScopeWhere(req),
+      studentId,
+      window,
+    );
   }
 
   @Get('student/:studentId/detailed')
@@ -127,20 +131,18 @@ export class EnrollmentsController {
   // PARENT must be a linked guardian (staff pass through).
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get detailed enrollments for a student' })
-  @ApiResponse({
-    status: 200,
-    description: 'Detailed student enrollments returned successfully',
-  })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 200, description: 'Detailed enrollments returned' })
+  @ApiBadRequestUnauthorized()
   @ApiSchoolScopeResponses('Student')
   async findByStudentDetailed(
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Query() window: PageWindowQueryDto,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireRequestTenantId(req);
     return this.enrollmentsService.findByStudentDetailed(
       tenantId,
+      studentReadScopeWhere(req),
       studentId,
       window,
     );

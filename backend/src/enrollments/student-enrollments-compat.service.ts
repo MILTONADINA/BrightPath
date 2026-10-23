@@ -29,11 +29,13 @@ export class StudentEnrollmentsCompatService {
       where.class_section_id = filters.classSectionId;
     if (filters?.status) where.status = enrollmentStatusWhere(filters.status);
 
+    const pageSlice = pageWindow(filters?.page, filters?.limit);
     return this.prisma.student_enrollments.findMany({
       where,
       // Page window (default 100, max 100): a class larger than one page is
       // read with page=2.. instead of being silently cut off.
-      ...pageWindow(filters?.page, filters?.limit),
+      skip: pageSlice.skip,
+      take: pageSlice.take,
       orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
       select: {
         id: true,

@@ -184,6 +184,62 @@ describe('guardian capability-paired organization boundary', () => {
     );
   });
 
+  it('pages through every current-year enrolment: a teacher of only the 21st section is admitted', async () => {
+    prisma.students.findFirst.mockResolvedValue({ organization_id: SCHOOL_A });
+    prisma.staff.findFirst.mockResolvedValue({ id: 'teacher-1' });
+    const others = Array.from({ length: 20 }, (_, i) => ({
+      class_section_id: `class-${i}`,
+      class_sections: { class_teacher_id: 'someone-else' },
+    }));
+    prisma.student_enrollments.findMany
+      .mockResolvedValueOnce(others)
+      .mockResolvedValueOnce([
+        {
+          class_section_id: 'class-mine',
+          class_sections: { class_teacher_id: 'teacher-1' },
+        },
+      ]);
+    prisma.timetable_entries.findFirst.mockResolvedValue(null);
+
+    await expect(
+      assertGuardianStudentReadAccess(
+        prisma,
+        TENANT,
+        'teacher-user',
+        [{ role: UserRole.TEACHER, organization_id: SCHOOL_A }],
+        'student-a',
+      ),
+    ).resolves.toBeUndefined();
+    const calls = prisma.student_enrollments.findMany.mock.calls;
+    expect(calls.map(([args]: any[]) => [args.skip, args.take])).toEqual([
+      [0, 20],
+      [20, 20],
+    ]);
+  });
+
+  it('stops paging at the first short page and denies a teacher of none of them', async () => {
+    prisma.students.findFirst.mockResolvedValue({ organization_id: SCHOOL_A });
+    prisma.staff.findFirst.mockResolvedValue({ id: 'teacher-1' });
+    prisma.student_enrollments.findMany.mockResolvedValue([
+      {
+        class_section_id: 'class-x',
+        class_sections: { class_teacher_id: 'someone-else' },
+      },
+    ]);
+    prisma.timetable_entries.findFirst.mockResolvedValue(null);
+
+    await expect(
+      assertGuardianStudentReadAccess(
+        prisma,
+        TENANT,
+        'teacher-user',
+        [{ role: UserRole.TEACHER, organization_id: SCHOOL_A }],
+        'student-a',
+      ),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.student_enrollments.findMany).toHaveBeenCalledTimes(1);
+  });
+
   it('requires an exact parent-to-target-student guardian link', async () => {
     prisma.students.findFirst.mockResolvedValue({ organization_id: SCHOOL_A });
     prisma.guardians.findFirst.mockResolvedValueOnce(null);

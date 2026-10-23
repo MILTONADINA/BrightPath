@@ -15,6 +15,7 @@ import {
   requiredOrganizationRecordScopeWhere,
 } from '../organization-scope.helper';
 import {
+  readerAuthorityIn,
   sectionReadRelationshipHolds,
   studentReadRelationshipHolds,
 } from './student-read-relationship';
@@ -35,6 +36,9 @@ type ScopedRequest = RoleScopedRequest & {
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Org id no school has: only tenant-wide (null-school) role rows cover it. */
+const NO_SCHOOL = '';
 
 const NO_SCOPE: ActorOrganizationScope = {
   tenantWide: false,
@@ -168,18 +172,29 @@ export class ClassSectionSchoolScopeGuard extends SchoolScopedResourceGuard {
       where: {
         id,
         tenant_id: tenantId,
-        classes: {
-          is: {
-            tenant_id: tenantId,
-            ...(scope.tenantWide
-              ? {}
-              : { organization_id: { in: scope.organizationIds } }),
-          },
-        },
+        // A section with no class belongs to no school: only a tenant-wide
+        // reader may see it, so the class predicate applies to school scopes.
+        ...(scope.tenantWide
+          ? {}
+          : {
+              classes: {
+                is: {
+                  tenant_id: tenantId,
+                  organization_id: { in: scope.organizationIds },
+                },
+              },
+            }),
       },
-      select: { id: true, classes: { select: { organization_id: true } } },
+      select: {
+        id: true,
+        classes: { select: { tenant_id: true, organization_id: true } },
+      },
     });
-    if (row === null || !row.classes) return false;
+    if (row === null) return false;
+    if (!row.classes) {
+      return scope.tenantWide && readerAuthorityIn(req, NO_SCHOOL) === 'school';
+    }
+    if (row.classes.tenant_id !== tenantId) return false;
     return sectionReadRelationshipHolds(
       this.prisma,
       {
@@ -206,6 +221,7 @@ export class EnrollmentSchoolScopeGuard extends SchoolScopedResourceGuard {
       where: {
         id,
         tenant_id: tenantId,
+        deleted_at: null,
         students: {
           is: {
             tenant_id: tenantId,

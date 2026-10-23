@@ -1,6 +1,7 @@
 import { Test } from '@nestjs/testing';
 import { PrismaService } from '../prisma/prisma.service';
 import { matches, type Row } from '../common/testing/in-memory-where';
+import { studentReadScopeWhere } from '../common/guards/school-scoped-resource.guards';
 import { EnrollmentsListsService } from './enrollments-lists.service';
 import { EnrollmentsQueryService } from './enrollments-query.service';
 import { StudentEnrollmentsCompatService } from './student-enrollments-compat.service';
@@ -73,11 +74,16 @@ describe('enrolment lists and aggregates are school-scoped (INV-TENANCY-013)', (
         findMany: jest.fn(async ({ where }: { where: Row }) =>
           enrollments.filter((row) => matches(row, where)),
         ),
+        findFirst: jest.fn(
+          async ({ where }: { where: Row }) =>
+            enrollments.find((row) => matches(row, where)) ?? null,
+        ),
         count: jest.fn(
           async ({ where }: { where: Row }) =>
             enrollments.filter((row) => matches(row, where)).length,
         ),
       },
+      class_sections: { findFirst: jest.fn(async () => ({ capacity: 40 })) },
     };
     const module = await Test.createTestingModule({
       providers: [
@@ -163,6 +169,66 @@ describe('enrolment lists and aggregates are school-scoped (INV-TENANCY-013)', (
 
     it('a request without scope lists nothing (fail closed)', async () => {
       await expect(compat.list(A, none)).resolves.toEqual([]);
+    });
+  });
+
+  describe('by-student / by-class / by-id reads carry the reader school (readScope)', () => {
+    const readScope = (organizationScope: typeof school1) =>
+      studentReadScopeWhere({ organizationScope, authorizedRoles: ['admin'] });
+    const own = readScope(school1);
+    const all = readScope(wide);
+    const nobody = readScope(none);
+
+    it('findByStudent / findByStudentDetailed list a sibling-school student to nobody', async () => {
+      expect(ids(await lists.findByStudent(A, own, 's1-a'))).toEqual(['e1']);
+      expect(await lists.findByStudent(A, own, 's2-a')).toEqual([]);
+      expect(await lists.findByStudentDetailed(A, own, 's2-a')).toEqual([]);
+      expect(ids(await lists.findByStudent(A, all, 's2-a'))).toEqual(['e4']);
+      expect(await lists.findByStudent(A, nobody, 's1-a')).toEqual([]);
+    });
+
+    it('findByClass / findByClassDetailed list a sibling-school section to nobody', async () => {
+      expect(ids(await lists.findByClass(A, own, 'sec-1'))).toEqual([
+        'e1',
+        'e2',
+      ]);
+      expect(await lists.findByClass(A, own, 'sec-2')).toEqual([]);
+      expect(await lists.findByClassDetailed(A, own, 'sec-2')).toEqual([]);
+      expect(await lists.findByClass(A, nobody, 'sec-1')).toEqual([]);
+    });
+
+    it('findOne 404s a sibling-school enrolment and finds an own one', async () => {
+      await expect(query.findOne(A, own, 'e1')).resolves.toMatchObject({
+        id: 'e1',
+      });
+      await expect(query.findOne(A, own, 'e4')).rejects.toThrow(
+        'Enrollment not found',
+      );
+      await expect(query.findOne(A, all, 'e4')).resolves.toMatchObject({
+        id: 'e4',
+      });
+    });
+
+    it('class stats and count only count the reader school', async () => {
+      await expect(query.getClassStats(A, own, 'sec-2')).resolves.toMatchObject(
+        { total: 0, active: 0, withdrawn: 0 },
+      );
+      await expect(query.getClassStats(A, own, 'sec-1')).resolves.toMatchObject(
+        { total: 3, active: 2, withdrawn: 1 },
+      );
+      await expect(query.getActiveCount(A, own, 'sec-2')).resolves.toBe(0);
+      await expect(query.getActiveCount(A, all, 'sec-2')).resolves.toBe(1);
+    });
+
+    it('a guardian/self reader (learner-only) carries no school predicate', async () => {
+      const learner = studentReadScopeWhere({
+        organizationScope: none,
+        authorizedRoles: ['parent'],
+      });
+      expect(learner).toEqual({});
+      expect(ids(await lists.findByStudent(A, learner, 's2-a'))).toEqual([
+        'e4',
+      ]);
     });
   });
 });

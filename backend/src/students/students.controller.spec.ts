@@ -4,7 +4,10 @@ import { StudentsLifecycleController } from './students-lifecycle.controller';
 import { StudentsService } from './students.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { StudentSchoolScopeGuard } from '../common/guards/school-scoped-resource.guards';
+import {
+  StudentSchoolScopeGuard,
+  studentReadScopeWhere,
+} from '../common/guards/school-scoped-resource.guards';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 
@@ -245,6 +248,7 @@ describe('StudentsController', () => {
         's1',
         'graduated',
         'user-1',
+        studentReadScopeWhere(mockReqSub()),
       );
     });
   });
@@ -253,7 +257,11 @@ describe('StudentsController', () => {
   describe('remove', () => {
     it('should call service with id and user sub', () => {
       lifecycle.remove('s1', mockReqSub());
-      expect(mockStudentsService.remove).toHaveBeenCalledWith('s1', 'user-1');
+      expect(mockStudentsService.remove).toHaveBeenCalledWith(
+        's1',
+        'user-1',
+        studentReadScopeWhere(mockReqSub()),
+      );
     });
   });
 

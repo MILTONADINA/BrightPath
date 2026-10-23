@@ -85,12 +85,12 @@ export class StudentsService {
     return this.coreSvc.update(id, data, userId, organizationScope);
   }
 
-  updateStatus(id: string, status: string, userId: string) {
-    return this.coreSvc.updateStatus(id, status, userId);
+  updateStatus(...a: Parameters<StudentsCoreService['updateStatus']>) {
+    return this.coreSvc.updateStatus(...a);
   }
 
-  remove(id: string, userId: string) {
-    return this.coreSvc.remove(id, userId);
+  remove(...a: Parameters<StudentsCoreService['remove']>) {
+    return this.coreSvc.remove(...a);
   }
 
   getStats(userId: string, caller: StudentReadCaller) {

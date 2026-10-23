@@ -11,6 +11,8 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { requestSchoolScope } from '../common/guards/school-scoped-resource.guards';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { requireRequestTenantId } from '../common/guards/request-user-id';
+import { ApiBadRequestParams } from '../common/decorators/api-student-scope-responses.decorator';
 
 /**
  * StudentEnrollmentsCompatController — legacy top-level GET /student-enrollments
@@ -28,12 +30,14 @@ export class StudentEnrollmentsCompatController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
   @ApiOperation({ summary: 'List student enrollments (flat array)' })
   @ApiResponse({ status: 200, description: 'Enrollment rows' })
+  @ApiBadRequestParams()
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   list(
     @Req() req: RoleScopedRequest,
     @Query() query: StudentEnrollmentsCompatQueryDto,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireRequestTenantId(req);
     return this.service.list(tenantId, requestSchoolScope(req), {
       classSectionId: query.class_section_id,
       status: query.status,

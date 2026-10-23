@@ -104,15 +104,24 @@ export class StudentsCoreService {
     );
   }
 
-  // Writes: the school predicate is enforced by StudentSchoolScopeGuard on the
-  // route (INV-TENANCY-013); here the tenant-only read supplies the row.
-  async updateStatus(id: string, status: string, userId: string) {
-    const student = await this.findOne(id, userId, {});
+  // Writes: the row is read with the route's school predicate (INV-TENANCY-013,
+  // `studentReadScopeWhere`) in addition to StudentSchoolScopeGuard on the route.
+  async updateStatus(
+    id: string,
+    status: string,
+    userId: string,
+    readScope: Prisma.studentsWhereInput,
+  ) {
+    const student = await this.findOne(id, userId, readScope);
     return transitionStudentStatus(this.prisma, student, status);
   }
 
-  async remove(id: string, userId: string) {
-    const student = await this.findOne(id, userId, {});
+  async remove(
+    id: string,
+    userId: string,
+    readScope: Prisma.studentsWhereInput,
+  ) {
+    const student = await this.findOne(id, userId, readScope);
     // Cascade the soft-delete to enrollments so the student leaves rosters /
     // attendance / active counts (they filter enrollment deleted_at).
     return softDeleteStudentCascade(this.prisma, id, student.tenant_id);

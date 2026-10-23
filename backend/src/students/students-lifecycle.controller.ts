@@ -18,6 +18,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import {
   requestSchoolScope,
   StudentSchoolScopeGuard,
+  studentReadScopeWhere,
 } from '../common/guards/school-scoped-resource.guards';
 import { ApiStudentScopeResponses } from '../common/decorators/api-student-scope-responses.decorator';
 
@@ -65,9 +66,14 @@ export class StudentsLifecycleController {
   updateStatus(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateStudentStatusDto,
-    @Request() req: { user: { sub: string } },
+    @Request() req: RoleScopedRequest,
   ) {
-    return this.studentsService.updateStatus(id, dto.status, req.user.sub);
+    return this.studentsService.updateStatus(
+      id,
+      dto.status,
+      req.user.sub,
+      studentReadScopeWhere(req),
+    );
   }
 
   @Delete(':id')
@@ -80,8 +86,12 @@ export class StudentsLifecycleController {
   @ApiStudentScopeResponses('Student deleted')
   remove(
     @Param('id', ParseUUIDPipe) id: string,
-    @Request() req: { user: { sub: string } },
+    @Request() req: RoleScopedRequest,
   ) {
-    return this.studentsService.remove(id, req.user.sub);
+    return this.studentsService.remove(
+      id,
+      req.user.sub,
+      studentReadScopeWhere(req),
+    );
   }
 }

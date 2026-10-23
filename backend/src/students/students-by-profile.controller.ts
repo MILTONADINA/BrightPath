@@ -16,7 +16,11 @@ import { StudentsService } from './students.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { requireRequestUserId } from '../common/guards/request-user-id';
+import { ApiForbiddenRole } from '../common/decorators/api-student-scope-responses.decorator';
+import {
+  requireRequestTenantId,
+  requireRequestUserId,
+} from '../common/guards/request-user-id';
 
 @ApiTags('Students')
 @ApiBearerAuth('supabase-jwt')
@@ -34,6 +38,7 @@ export class StudentsByProfileController {
       'Student record, or null when the profile has no student record visible to the caller',
   })
   @ApiResponse({ status: 401, description: 'Authentication required' })
+  @ApiForbiddenRole()
   getByProfile(
     @Param('profileId', ParseUUIDPipe) profileId: string,
     @Request() req: RoleScopedRequest,
@@ -45,7 +50,7 @@ export class StudentsByProfileController {
     // self-read, PARENT guardian link, matching staff short-circuit).
     return this.studentsService.getByProfile(
       profileId,
-      req.user?.tenant_id ?? '',
+      requireRequestTenantId(req),
       {
         userId: requireRequestUserId(req),
         roles: req.authorizedRoles ?? [],
@@ -66,13 +71,14 @@ export class StudentsByProfileController {
       'Student record with enrollments, or null when the profile has no student record visible to the caller',
   })
   @ApiResponse({ status: 401, description: 'Authentication required' })
+  @ApiForbiddenRole()
   getByProfileWithEnrollments(
     @Param('profileId', ParseUUIDPipe) profileId: string,
     @Request() req: RoleScopedRequest,
   ) {
     return this.studentsService.getByProfileWithEnrollments(
       profileId,
-      req.user?.tenant_id ?? '',
+      requireRequestTenantId(req),
       {
         userId: requireRequestUserId(req),
         roles: req.authorizedRoles ?? [],
@@ -91,6 +97,7 @@ export class StudentsByProfileController {
       'Student id, or null when the profile has no student record visible to the caller',
   })
   @ApiResponse({ status: 401, description: 'Authentication required' })
+  @ApiForbiddenRole()
   getStudentIdByProfile(
     @Param('profileId', ParseUUIDPipe) profileId: string,
     @Request() req: RoleScopedRequest,
@@ -101,7 +108,7 @@ export class StudentsByProfileController {
     // STUDENT could resolve any in-tenant student's record id by profileId.
     return this.studentsService.getStudentIdByProfile(
       profileId,
-      req.user?.tenant_id ?? '',
+      requireRequestTenantId(req),
       {
         userId: requireRequestUserId(req),
         roles: req.authorizedRoles ?? [],

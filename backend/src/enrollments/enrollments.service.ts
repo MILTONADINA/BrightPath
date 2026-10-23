@@ -9,7 +9,6 @@ import type {
   EnrollmentCreateInput,
   EnrollmentFilters,
 } from './enrollment-filters';
-import type { PageWindow } from '../common/dto/page-window.dto';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 
 @Injectable()
@@ -31,51 +30,39 @@ export class EnrollmentsService {
     return this.listsSvc.findAll(tenantId, scope, filters);
   }
 
-  findByStudent(tenantId: string, studentId: string, window?: PageWindow) {
-    return this.listsSvc.findByStudent(tenantId, studentId, window);
+  // INV-TENANCY-013: the second argument of these reads is `readScope`, the
+  // route's `studentReadScopeWhere(req)` (a school predicate; `{}` only for a
+  // guardian/self reader). It has no default - the signature is the delegate's.
+  findByStudent(...a: Parameters<EnrollmentsListsService['findByStudent']>) {
+    return this.listsSvc.findByStudent(...a);
   }
 
   findByStudentDetailed(
-    tenantId: string,
-    studentId: string,
-    window?: PageWindow,
+    ...a: Parameters<EnrollmentsListsService['findByStudentDetailed']>
   ) {
-    return this.listsSvc.findByStudentDetailed(tenantId, studentId, window);
+    return this.listsSvc.findByStudentDetailed(...a);
   }
 
-  findByClass(
-    tenantId: string,
-    classSectionId: string,
-    status = 'enrolled',
-    window?: PageWindow,
-  ) {
-    return this.listsSvc.findByClass(tenantId, classSectionId, status, window);
+  findByClass(...a: Parameters<EnrollmentsListsService['findByClass']>) {
+    return this.listsSvc.findByClass(...a);
   }
 
   findByClassDetailed(
-    tenantId: string,
-    classSectionId: string,
-    status = 'enrolled',
-    window?: PageWindow,
+    ...a: Parameters<EnrollmentsListsService['findByClassDetailed']>
   ) {
-    return this.listsSvc.findByClassDetailed(
-      tenantId,
-      classSectionId,
-      status,
-      window,
-    );
+    return this.listsSvc.findByClassDetailed(...a);
   }
 
-  getClassStats(tenantId: string, classSectionId: string) {
-    return this.querySvc.getClassStats(tenantId, classSectionId);
+  getClassStats(...a: Parameters<EnrollmentsQueryService['getClassStats']>) {
+    return this.querySvc.getClassStats(...a);
   }
 
-  getActiveCount(tenantId: string, classSectionId: string) {
-    return this.querySvc.getActiveCount(tenantId, classSectionId);
+  getActiveCount(...a: Parameters<EnrollmentsQueryService['getActiveCount']>) {
+    return this.querySvc.getActiveCount(...a);
   }
 
-  findOne(tenantId: string, id: string) {
-    return this.querySvc.findOne(tenantId, id);
+  findOne(...a: Parameters<EnrollmentsQueryService['findOne']>) {
+    return this.querySvc.findOne(...a);
   }
 
   getStats(

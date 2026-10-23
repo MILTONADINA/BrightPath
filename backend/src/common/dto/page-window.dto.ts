@@ -13,10 +13,13 @@ export const PAGE_WINDOW_MAX_LIMIT = 100;
  * the contract: a page shorter than `limit` is the last one, a full page means
  * "request page + 1". Ordering is total (id tiebreaker) so pages never overlap.
  */
+export const PAGE_WINDOW_MAX_PAGE = 100000;
+
 export class PageWindowQueryDto {
   @ApiPropertyOptional({
     description:
       'Rows per page. A page shorter than `limit` is the last page; a full page means more rows may follow - request page + 1.',
+    type: 'integer',
     default: PAGE_WINDOW_DEFAULT_LIMIT,
     minimum: 1,
     maximum: PAGE_WINDOW_MAX_LIMIT,
@@ -30,13 +33,15 @@ export class PageWindowQueryDto {
 
   @ApiPropertyOptional({
     description: 'Page number (1-based)',
+    type: 'integer',
     default: 1,
     minimum: 1,
+    maximum: PAGE_WINDOW_MAX_PAGE,
   })
   @IsOptional()
   @IsInt()
   @Min(1)
-  @Max(100000)
+  @Max(PAGE_WINDOW_MAX_PAGE)
   @Transform(({ value }) => queryInt(value))
   page?: number;
 }

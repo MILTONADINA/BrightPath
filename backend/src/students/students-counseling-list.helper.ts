@@ -28,6 +28,7 @@ export async function listCounselingSessions(
   if (studentId) where.student_id = studentId;
   if (counselorId) where.counselor_id = counselorId;
 
+  const pageSlice = pageWindow(window?.page, window?.limit);
   const sessions = await prisma.counseling_sessions.findMany({
     where,
     include: {
@@ -44,7 +45,8 @@ export async function listCounselingSessions(
     // Page window (default 100, max 100): more than one page is read with
     // page=2.. instead of being silently cut off.
     orderBy: [{ session_date: 'desc' }, { id: 'desc' }],
-    ...pageWindow(window?.page, window?.limit),
+    skip: pageSlice.skip,
+    take: pageSlice.take,
   });
   // R70: hide a soft-deleted counselor (no cascade nulls counselor_id).
   return sessions.map((s) => ({

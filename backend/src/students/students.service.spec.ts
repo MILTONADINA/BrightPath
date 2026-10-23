@@ -1303,7 +1303,7 @@ describe('StudentsService', () => {
         cb(mockPrismaService),
       );
 
-      const result = await service.remove('s-1', 'user-1');
+      const result = await service.remove('s-1', 'user-1', {});
 
       expect(result.deleted_at).toBeDefined();
       expect(mockPrismaService.students.update).toHaveBeenCalledWith({
@@ -1357,7 +1357,7 @@ describe('StudentsService', () => {
       };
       mockPrismaService.students.findFirst.mockResolvedValue(null);
 
-      await expect(service.remove('nonexistent', 'user-1')).rejects.toThrow(
+      await expect(service.remove('nonexistent', 'user-1', {})).rejects.toThrow(
         'Student not found',
       );
     });
@@ -1449,7 +1449,12 @@ describe('StudentsService', () => {
         cb(mockPrismaService),
       );
 
-      const result = await service.updateStatus('s-1', 'suspended', 'user-1');
+      const result = await service.updateStatus(
+        's-1',
+        'suspended',
+        'user-1',
+        {},
+      );
 
       expect(result.current_status).toBe('suspended');
       expect(mockPrismaService.students.updateMany).toHaveBeenCalledWith({
@@ -1481,7 +1486,12 @@ describe('StudentsService', () => {
         cb(mockPrismaService),
       );
 
-      const result = await service.updateStatus('s-1', 'withdrawn', 'user-1');
+      const result = await service.updateStatus(
+        's-1',
+        'withdrawn',
+        'user-1',
+        {},
+      );
 
       expect(result.current_status).toBe('withdrawn');
       expect(mockPrismaService.students.updateMany).toHaveBeenCalledWith({
@@ -1558,7 +1568,7 @@ describe('StudentsService', () => {
           (cb: (tx: unknown) => unknown) => cb(mockPrismaService),
         );
 
-        await service.updateStatus('s-1', studentStatus, 'user-1');
+        await service.updateStatus('s-1', studentStatus, 'user-1', {});
 
         const studentData =
           mockPrismaService.students.updateMany.mock.calls[0][0].data;
@@ -1604,7 +1614,7 @@ describe('StudentsService', () => {
         cb(mockPrismaService),
       );
 
-      await service.updateStatus('s-1', 'withdrawn', 'user-1');
+      await service.updateStatus('s-1', 'withdrawn', 'user-1', {});
 
       expect(mockPrismaService.students.updateMany).toHaveBeenCalledWith({
         where: {
@@ -1646,7 +1656,7 @@ describe('StudentsService', () => {
         cb(mockPrismaService),
       );
 
-      await service.updateStatus('s-1', 'graduated', 'user-1');
+      await service.updateStatus('s-1', 'graduated', 'user-1', {});
 
       expect(mockPrismaService.students.updateMany).toHaveBeenCalledWith({
         where: {
@@ -1688,7 +1698,7 @@ describe('StudentsService', () => {
       });
 
       await expect(
-        service.updateStatus('s-1', nextStatus, 'user-1'),
+        service.updateStatus('s-1', nextStatus, 'user-1', {}),
       ).rejects.toBeInstanceOf(ConflictException);
       expect(mockPrismaService.students.updateMany).not.toHaveBeenCalled();
       expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
@@ -1711,7 +1721,7 @@ describe('StudentsService', () => {
       );
 
       await expect(
-        service.updateStatus('s-1', 'withdrawn', 'user-1'),
+        service.updateStatus('s-1', 'withdrawn', 'user-1', {}),
       ).rejects.toBeInstanceOf(ConflictException);
 
       expect(mockPrismaService.students.updateMany).toHaveBeenCalledWith(

@@ -87,9 +87,11 @@ export class ReportTemplatesService {
     const tenantId = this.requireTenant(authenticatedTenantId);
     const { limit, cursor, args } = keysetWindow(query);
     const where = { tenant_id: tenantId, is_active: true };
+    // Tenant-only anchor: a template soft-deleted between pages is still a
+    // valid position, so the walk resumes instead of failing with a 400.
     await assertScopedUuidPaginationAnchor(cursor, (id) =>
       this.prisma.report_templates.findFirst({
-        where: { ...where, id },
+        where: { tenant_id: tenantId, id },
         select: { id: true },
       }),
     );

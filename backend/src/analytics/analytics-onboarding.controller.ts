@@ -43,6 +43,7 @@ export class AnalyticsOnboardingController {
   @ApiOperation({ summary: 'Get onboarding statistics' })
   @ApiResponse({ status: 200, description: 'Success' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Role or tenant not permitted' })
   @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN)
   async getOnboardingStats(@CurrentUser() user: { userId: string }) {
     // An empty id would resolve to an empty tenant; fail closed instead.
@@ -56,6 +57,7 @@ export class AnalyticsOnboardingController {
   @ApiOperation({ summary: 'Get incomplete onboarding status' })
   @ApiResponse({ status: 200, description: 'Success' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Role or tenant not permitted' })
   @Roles(
     UserRole.ADMIN,
     UserRole.SCHOOL_ADMIN,

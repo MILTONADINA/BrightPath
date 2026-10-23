@@ -100,6 +100,26 @@ describe('AnalyticsOnboardingController', () => {
       });
     });
 
+    it('hands the service an empty user id when neither sub nor userId is set, so it rejects', async () => {
+      mockStateService.findIncomplete.mockResolvedValue(null);
+      await controller.getIncompleteOnboarding({
+        tenant_id: 'tenant-1',
+      } as unknown as typeof mockUser);
+      expect(mockStateService.findIncomplete).toHaveBeenCalledWith({
+        userId: '',
+        tenantId: 'tenant-1',
+      });
+    });
+
+    it('hands the service no tenant when the token has none, so it rejects', async () => {
+      mockStateService.findIncomplete.mockResolvedValue(null);
+      await controller.getIncompleteOnboarding({ userId: 'user-1' });
+      expect(mockStateService.findIncomplete).toHaveBeenCalledWith({
+        userId: 'user-1',
+        tenantId: undefined,
+      });
+    });
+
     it('falls back to userId when sub is absent', async () => {
       mockStateService.findIncomplete.mockResolvedValue(null);
       await controller.getIncompleteOnboarding(mockUser);

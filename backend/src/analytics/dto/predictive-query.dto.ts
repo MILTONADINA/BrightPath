@@ -1,6 +1,7 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
@@ -9,6 +10,19 @@ import {
   Max,
 } from 'class-validator';
 import { AnalyticsPageQueryDto } from './analytics-page-query.dto';
+
+export const RISK_ALERT_STATUSES = [
+  'new',
+  'acknowledged',
+  'resolved',
+  'dismissed',
+] as const;
+export const RISK_ALERT_SEVERITIES = [
+  'low',
+  'medium',
+  'high',
+  'critical',
+] as const;
 
 /** Query for grade-trend history: number of recent periods to return. */
 export class GradeTrendsQueryDto {
@@ -42,16 +56,17 @@ export class PolicyTemplatesQueryDto {
 export class RiskAlertsQueryDto extends AnalyticsPageQueryDto {
   @ApiPropertyOptional({
     description: 'Lifecycle status filter',
-    enum: ['new', 'acknowledged', 'resolved', 'dismissed'],
+    enum: RISK_ALERT_STATUSES,
   })
   @IsOptional()
-  @IsString()
-  @MaxLength(20)
+  @IsIn(RISK_ALERT_STATUSES)
   status?: string;
 
-  @ApiPropertyOptional({ description: 'Severity filter', maxLength: 20 })
+  @ApiPropertyOptional({
+    description: 'Severity filter',
+    enum: RISK_ALERT_SEVERITIES,
+  })
   @IsOptional()
-  @IsString()
-  @MaxLength(20)
+  @IsIn(RISK_ALERT_SEVERITIES)
   severity?: string;
 }

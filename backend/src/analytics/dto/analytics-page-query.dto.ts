@@ -11,6 +11,7 @@ import {
 import {
   createdAtCursorArgs,
   decodeCreatedAtCursor,
+  encodeCreatedAtCursor,
   encodeFirstUnseenCursor,
   type CreatedAtCursor,
 } from '../../common/keyset-pagination.helper';
@@ -74,18 +75,28 @@ export function keysetWindow(query?: { limit?: number; after?: string }) {
   };
 }
 
-/** `{data, meta}` page; `next` is the first row NOT returned, if any. */
+/**
+ * `{data, meta}` page; `next` is the first row NOT returned, if any. With
+ * `after` set, `next` is instead the last row returned and the cursor resumes
+ * strictly after it (used when the first unseen row may not be actor-visible).
+ */
 export function keysetPage<T>(
   data: T[],
   limit: number,
   next?: KeysetRow,
+  after?: KeysetRow,
 ): KeysetPage<T> {
+  const cursorRow = after ?? next;
   return {
     data,
     meta: {
       limit,
       hasMore: next !== undefined,
-      nextCursor: next ? encodeFirstUnseenCursor(next) : null,
+      nextCursor: cursorRow
+        ? after
+          ? encodeCreatedAtCursor(after)
+          : encodeFirstUnseenCursor(cursorRow)
+        : null,
       mode: 'LIVE_KEYSET',
     },
   };

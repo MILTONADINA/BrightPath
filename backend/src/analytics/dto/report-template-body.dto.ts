@@ -20,9 +20,10 @@ export class ReportTemplateBodyDto {
   @MaxLength(2000)
   description?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ maxLength: 100 })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   report_type?: string;
 
   @ApiPropertyOptional({ type: Object })

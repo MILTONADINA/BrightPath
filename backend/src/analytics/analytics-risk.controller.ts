@@ -21,6 +21,7 @@ import {
 import { AnalyticsRiskService } from './analytics-risk.service';
 import { BulkRiskScoreDto } from './dto/bulk-risk-score.dto';
 import { RiskAlertsQueryDto } from './dto/predictive-query.dto';
+import { RiskAlertPageDto } from './dto/analytics-page-response.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -51,7 +52,11 @@ export class AnalyticsRiskController {
     description:
       'Keyset-paginated: returns `{data, meta}`; pass `meta.nextCursor` as `after`.',
   })
-  @ApiResponse({ status: 200, description: 'Page of risk alerts {data, meta}' })
+  @ApiResponse({
+    status: 200,
+    description: 'Page of risk alerts {data, meta}',
+    type: RiskAlertPageDto,
+  })
   @ApiResponse({ status: 400, description: 'Invalid limit, filter or cursor' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Role not permitted' })

@@ -15,6 +15,12 @@ const MAX_FILTER_ROUNDS = 5;
  * `id IN` list bounded by the page size, never every student of the school), so
  * `limit` rows are returned whenever that many visible rows exist within
  * MAX_FILTER_ROUNDS batches; otherwise a short page carries a cursor.
+ *
+ * The cursor anchor is checked for tenant and organization visibility only,
+ * not for the status/severity filter: the anchor is a position, so an alert
+ * whose status changed (or whose student was soft-deleted) between pages still
+ * resumes the walk instead of failing it with a 400. A short page's cursor
+ * names the last row returned, never an unexamined row the actor may not see.
  */
 export async function listVisibleRiskAlerts(
   prisma: PrismaService,
@@ -29,19 +35,26 @@ export async function listVisibleRiskAlerts(
     ...statusWhere(filters.status),
     ...(filters.severity ? { severity: filters.severity } : {}),
   };
-  await assertScopedUuidPaginationAnchor(
-    cursor,
-    (id) =>
-      prisma.risk_alerts.findFirst({
-        where: { ...where, id },
-        select: { id: true },
-      }),
-    'Invalid pagination cursor',
-  );
   const orgScope =
     context && !context.organizationScope.tenantWide
       ? { organization_id: { in: context.organizationScope.organizationIds } }
       : {};
+  await assertScopedUuidPaginationAnchor(
+    cursor,
+    async (id) => {
+      const alert = await prisma.risk_alerts.findFirst({
+        where: { tenant_id: tenantId, id },
+        select: { id: true, student_id: true },
+      });
+      if (!alert) return null;
+      const student = await prisma.students.findFirst({
+        where: { tenant_id: tenantId, id: alert.student_id, ...orgScope },
+        select: { id: true },
+      });
+      return student ? { id: alert.id } : null;
+    },
+    'Invalid pagination cursor',
+  );
   const items: Array<{
     row: Awaited<ReturnType<typeof prisma.risk_alerts.findMany>>[number];
     name: string;
@@ -80,6 +93,7 @@ export async function listVisibleRiskAlerts(
     if (!peek) return { items, limit, next: undefined };
     position = { cursor: { id: peek.id }, skip: 0 };
   }
-  // Round cap reached with rows still unexamined: short page, honest cursor.
-  return { items, limit, next: resume };
+  // Round cap reached with rows still unexamined: short page. The cursor
+  // resumes after the last returned row so it never names an unexamined row.
+  return { items, limit, next: resume, after: items.at(-1)?.row };
 }

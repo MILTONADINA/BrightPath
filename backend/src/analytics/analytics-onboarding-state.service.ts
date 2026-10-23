@@ -12,6 +12,9 @@ import type { CreateOnboardingStateDto } from './dto/create-onboarding-state.dto
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** Most recent correlation ids remembered per row to reject late replays. */
+const APPLIED_HISTORY = 20;
+
 /**
  * Durable onboarding progress for the authenticated caller. User and tenant
  * come only from the JWT context, never the body. The row is keyed on the
@@ -19,8 +22,9 @@ const UUID_RE =
  * is one INSERT .. ON CONFLICT whose DO UPDATE carries the tenant predicate:
  * a row owned by another tenant (or with a NULL tenant) is never touched.
  *
- * Retries are idempotent: a repeat of the stored correlation id, or a write to
- * an already-completed row, changes nothing; completed steps only ever grow;
+ * Retries are idempotent: a repeat of any of the last APPLIED_HISTORY
+ * correlation ids (so a late retry of A after B cannot roll the row back to
+ * A's values), or a write to an already-completed row, changes nothing; completed steps only ever grow;
  * `completed_at` and `last_updated_at` use the database clock.
  */
 @Injectable()
@@ -42,16 +46,15 @@ export class AnalyticsOnboardingStateService {
 
   async upsert(caller: OnboardingCaller, dto: CreateOnboardingStateDto) {
     const { userId, tenantId } = this.require(caller);
-    // correlation_id is a uuid column; a non-uuid client token is kept in
-    // metadata rather than failing the write.
+    // correlation_id is a uuid column; a non-uuid client token is tracked only
+    // in the bounded applied-id history (replay guard) below.
     const uuidCorrelation = UUID_RE.test(dto.correlation_id);
-    const metadata = JSON.stringify(
-      uuidCorrelation
-        ? dto.metadata
-        : { ...dto.metadata, correlation_id: dto.correlation_id },
-    );
-    const correlation = uuidCorrelation ? dto.correlation_id : null;
+    const key = uuidCorrelation
+      ? dto.correlation_id.toLowerCase()
+      : dto.correlation_id;
+    const correlation = uuidCorrelation ? key : null;
     const completed = dto.completed_steps.map(String);
+    const metadata = JSON.stringify(dto.metadata);
     const rows = await this.prisma.$queryRaw<unknown[]>(Prisma.sql`
       INSERT INTO public.onboarding_state AS os
         (user_id, tenant_id, persona, current_step, total_steps,
@@ -61,8 +64,10 @@ export class AnalyticsOnboardingStateService {
         (${userId}::uuid, ${tenantId}::uuid, ${dto.persona},
          ${dto.current_step}, ${dto.total_steps}, ${completed}::text[],
          ${JSON.stringify(dto.skipped_steps)}::jsonb, ${correlation}::uuid,
-         ${metadata}::jsonb,
-         CASE WHEN cardinality(${completed}::text[]) >= ${dto.total_steps}
+         ${metadata}::jsonb || jsonb_build_object(
+           'applied_correlation_ids', jsonb_build_array(${key}::text)),
+         CASE WHEN cardinality(ARRAY(SELECT DISTINCT e FROM unnest(
+                ${completed}::text[]) AS e)) >= ${dto.total_steps}
               THEN now() END,
          now())
       ON CONFLICT (user_id, persona) DO UPDATE SET
@@ -73,7 +78,14 @@ export class AnalyticsOnboardingStateService {
             os.completed_steps || EXCLUDED.completed_steps) AS e),
         skipped_steps = EXCLUDED.skipped_steps,
         correlation_id = EXCLUDED.correlation_id,
-        metadata = EXCLUDED.metadata,
+        metadata = EXCLUDED.metadata || jsonb_build_object(
+          'applied_correlation_ids', (
+            SELECT COALESCE(jsonb_agg(h.v ORDER BY h.ord), '[]'::jsonb)
+            FROM (SELECT t.v, t.ord FROM jsonb_array_elements_text(
+                    COALESCE(os.metadata->'applied_correlation_ids', '[]'::jsonb)
+                    || jsonb_build_array(${key}::text))
+                  WITH ORDINALITY AS t(v, ord)
+                  ORDER BY t.ord DESC LIMIT ${APPLIED_HISTORY}) AS h)),
         completed_at = CASE
           WHEN cardinality(ARRAY(SELECT DISTINCT e FROM unnest(
             os.completed_steps || EXCLUDED.completed_steps) AS e))
@@ -82,8 +94,10 @@ export class AnalyticsOnboardingStateService {
       WHERE os.tenant_id = EXCLUDED.tenant_id
         AND os.completed_at IS NULL
         AND COALESCE(os.correlation_id::text, os.metadata->>'correlation_id')
-          IS DISTINCT FROM COALESCE(
-            EXCLUDED.correlation_id::text, EXCLUDED.metadata->>'correlation_id')
+          IS DISTINCT FROM ${key}::text
+        AND NOT COALESCE(
+          os.metadata->'applied_correlation_ids' @> to_jsonb(${key}::text),
+          false)
       RETURNING os.*`);
     if (rows.length) return rows[0];
     // No row written: an idempotent replay or a completed row owned by this

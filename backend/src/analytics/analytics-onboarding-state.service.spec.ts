@@ -55,13 +55,19 @@ describe('AnalyticsOnboardingStateService', () => {
     prisma.$queryRaw.mockResolvedValue([{ id: 'row-1' }]);
     await service.upsert(caller, dto);
     const { text } = sqlOf();
-    expect(text).toContain('os.completed_at IS NULL');
-    expect(text).toContain('IS DISTINCT FROM');
-    expect(text).toContain('last_updated_at = now()');
-    expect(text).toContain('THEN now() END');
-    expect(text).toContain(
-      'unnest( os.completed_steps || EXCLUDED.completed_steps)',
-    );
+    const count = (needle: string) => text.split(needle).length - 1;
+    const doUpdate = text.slice(text.indexOf('DO UPDATE'));
+    // Each guard must sit in the DO UPDATE ... WHERE, not merely somewhere.
+    const where = doUpdate.slice(doUpdate.indexOf(' WHERE '));
+    expect(where).toContain('os.completed_at IS NULL');
+    expect(where).toContain('IS DISTINCT FROM');
+    expect(where).toContain('applied_correlation_ids');
+    // Two completion clocks (insert and update) and two last_updated_at.
+    expect(count('THEN now() END')).toBe(2);
+    expect(count('last_updated_at = now()')).toBe(1);
+    expect(count('now())')).toBeGreaterThanOrEqual(1);
+    // Distinct counting on both completion paths.
+    expect(count('SELECT DISTINCT e FROM unnest(')).toBe(3);
     expect(sqlOf().values.some((v: unknown) => v instanceof Date)).toBe(false);
   });
 
@@ -84,14 +90,39 @@ describe('AnalyticsOnboardingStateService', () => {
     );
   });
 
-  it('keeps a non-uuid correlation id in metadata instead of failing the uuid column', async () => {
+  it('sends a non-uuid correlation id only as the text replay key, never to the uuid column', async () => {
     prisma.$queryRaw.mockResolvedValue([{ id: 'row-1' }]);
     await service.upsert(caller, { ...dto, correlation_id: 'not-a-uuid' });
     const { values } = sqlOf();
-    expect(values).toContain(
-      JSON.stringify({ source: 'wizard', correlation_id: 'not-a-uuid' }),
-    );
-    expect(values).not.toContain('not-a-uuid');
+    expect(values).toContain('not-a-uuid');
+    expect(values).toContain(JSON.stringify(dto.metadata));
+    expect(values).toContain(null);
+  });
+
+  it.each([
+    [
+      'uppercase uuid (normalised to lowercase)',
+      'AAAAAAAA-BBBB-4CCC-8DDD-EEEEEEEEEEEE',
+      'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+    ],
+  ])('treats an %s as the uuid column value', async (_n, input, stored) => {
+    prisma.$queryRaw.mockResolvedValue([{ id: 'row-1' }]);
+    await service.upsert(caller, { ...dto, correlation_id: input });
+    expect(sqlOf().values).toContain(stored);
+  });
+
+  it.each([
+    ['one char short', '6f1c2a52-3b0e-4c7d-9f55-0b6d1c0a9e1'],
+    ['one char long', '6f1c2a52-3b0e-4c7d-9f55-0b6d1c0a9e111'],
+    ['non-hex digit', '6f1c2a52-3b0e-4c7d-9f55-0b6d1c0a9eXX'],
+    ['no dashes', '6f1c2a523b0e4c7d9f550b6d1c0a9e11'],
+    ['trailing newline', '6f1c2a52-3b0e-4c7d-9f55-0b6d1c0a9e11\n'],
+  ])('keeps a near-uuid (%s) out of the uuid column', async (_n, input) => {
+    prisma.$queryRaw.mockResolvedValue([{ id: 'row-1' }]);
+    await service.upsert(caller, { ...dto, correlation_id: input });
+    const { values } = sqlOf();
+    expect(values).toContain(input);
+    expect(values).toContain(null);
   });
 
   it('rejects a missing user or tenant without touching the database', async () => {

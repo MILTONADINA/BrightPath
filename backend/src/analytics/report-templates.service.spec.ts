@@ -59,7 +59,7 @@ describe('ReportTemplatesService', () => {
     ).toMatchObject({ id: 'r3', position: 'at' });
   });
 
-  it('list rejects a cursor that is not an active template of the tenant', async () => {
+  it('list rejects a cursor that is not a template of the tenant', async () => {
     prisma.report_templates.findFirst.mockResolvedValue(null);
     const id = '22222222-2222-4222-8222-222222222222';
     const after = Buffer.from(
@@ -70,10 +70,31 @@ describe('ReportTemplatesService', () => {
     );
     expect(prisma.report_templates.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { tenant_id: 't1', is_active: true, id },
+        where: { tenant_id: 't1', id },
       }),
     );
     expect(prisma.report_templates.findMany).not.toHaveBeenCalled();
+  });
+
+  it('list resumes from a cursor whose template was soft-deleted between pages', async () => {
+    // The anchor lookup has no is_active filter, so a deleted anchor row
+    // (still present) is a valid position; the cursor reaches findMany.
+    const id = '22222222-2222-4222-8222-222222222222';
+    prisma.report_templates.findFirst.mockResolvedValue({ id });
+    prisma.report_templates.findMany.mockResolvedValue([]);
+    const after = Buffer.from(
+      JSON.stringify({ version: 3, id, position: 'at' }),
+    ).toString('base64url');
+    await expect(service.list('t1', { after })).resolves.toMatchObject({
+      data: [],
+    });
+    expect(prisma.report_templates.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { tenant_id: 't1', is_active: true },
+        cursor: { id },
+        skip: 0,
+      }),
+    );
   });
 
   it('create packs portal fields into settings and presents them back', async () => {

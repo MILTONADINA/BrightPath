@@ -873,9 +873,12 @@ whose `tenant_id` is `null`, without a database write, or a "get incomplete" rea
 nothing stored, and its paired read always answered `null`, so a user's
 onboarding progress was lost while every response looked successful.
 
-**Enforced by:** `backend/src/analytics/analytics-onboarding.controller.spec.ts`
-and `backend/src/analytics/analytics-onboarding-state.service.spec.ts`, which
-run inside the canonical backend verification whose receipt gate `[28]` checks
+**Enforced by:** `backend/src/analytics/analytics-onboarding.controller.spec.ts`,
+`backend/src/analytics/analytics-onboarding-state.service.spec.ts`,
+`backend/src/analytics/analytics-onboarding-state.sql.spec.ts` (runs the real
+upsert SQL on PostgreSQL via pglite) and
+`backend/src/analytics/analytics-onboarding-state.http.spec.ts`, which run
+inside the canonical backend verification whose receipt gate `[28]` checks
 fail-closed.
 
 ---
@@ -3560,12 +3563,12 @@ clamped the same input.
 
 **Enforced by:** `backend/src/analytics/dto/signups-query.dto.spec.ts`,
 `backend/src/analytics/analytics-signups-query.http.spec.ts`,
-`backend/src/analytics/dto/analytics-page-query.dto.spec.ts` and
+`backend/src/analytics/dto/analytics-page-query.dto.spec.ts`,
+`backend/src/analytics/dto/predictive-query.dto.spec.ts` and
 `backend/src/analytics/dto/create-onboarding-state.dto.spec.ts`, which run
 inside the canonical backend verification whose receipt gate `[28]` checks
-fail-closed. Overlaps `INV-CONTRACT-038` (app-version numeric inputs, defined in
-the `fx-app-version` change): both require integer, range-bounded DTO inputs;
-neither replaces the other.
+fail-closed. This clause stands alone: it does not depend on any other numeric
+input clause.
 
 ---
 

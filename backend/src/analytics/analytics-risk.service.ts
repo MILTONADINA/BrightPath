@@ -66,7 +66,7 @@ export class AnalyticsRiskService {
   ): Promise<KeysetPage<RiskAlertItem>> {
     const tenantId = context?.tenantId ?? (await this.tenant(userId));
     if (!tenantId) return keysetPage([], keysetWindow(query).limit);
-    const { items, limit, next } = await listVisibleRiskAlerts(
+    const { items, limit, next, after } = await listVisibleRiskAlerts(
       this.prisma,
       tenantId,
       { status, severity },
@@ -90,6 +90,7 @@ export class AnalyticsRiskService {
       })),
       limit,
       next,
+      after,
     );
   }
 

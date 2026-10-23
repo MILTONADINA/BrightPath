@@ -82,10 +82,21 @@ describe('RiskAlertsQueryDto', () => {
 
   it('accepts in-range status + severity strings', async () => {
     const dto = plainToInstance(RiskAlertsQueryDto, {
-      status: 'open',
+      status: 'new',
       severity: 'high',
     });
     expect(await validate(dto)).toHaveLength(0);
+  });
+
+  it.each([
+    ['status', 'bogus'],
+    ['status', 'open'],
+    ['severity', 'urgent'],
+    ['severity', 'HIGH'],
+  ])('rejects %s=%s outside the allowlist', async (field, value) => {
+    const dto = plainToInstance(RiskAlertsQueryDto, { [field]: value });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === field)).toBe(true);
   });
 
   it('rejects an over-length status', async () => {

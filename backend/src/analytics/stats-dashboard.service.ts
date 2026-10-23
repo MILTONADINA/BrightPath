@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { UsageMetricsService } from './usage-metrics.service';
@@ -25,6 +25,15 @@ export class StatsDashboardService {
     return profile?.tenant_id || '';
   }
 
+  /** Tenant for a tenant-predicated read; an unresolved tenant fails closed. */
+  private async requireTenantId(userId: string): Promise<string> {
+    const tenantId = await this.getTenantId(userId);
+    if (!tenantId) {
+      throw new ForbiddenException('User does not have a tenant assigned');
+    }
+    return tenantId;
+  }
+
   async getDashboardStats(
     userId: string,
     roles: string[] = [],
@@ -38,7 +47,7 @@ export class StatsDashboardService {
     termId?: string,
     context?: AnalyticsAccessContext,
   ) {
-    const tenantId = context?.tenantId ?? (await this.getTenantId(userId));
+    const tenantId = context?.tenantId ?? (await this.requireTenantId(userId));
     // Aggregate the FULL grade set DB-side — a take:100 unordered page is a
     // random slice that drops subjects/biases averages; studentCount is DISTINCT
     // students (not grade rows). Null percentage -> 0 (prior semantics).
@@ -83,7 +92,7 @@ export class StatsDashboardService {
   }
 
   async getOnboardingStats(userId: string) {
-    const tenantId = await this.getTenantId(userId);
+    const tenantId = await this.requireTenantId(userId);
     const stats = await this.prisma.onboarding_state.aggregate({
       where: { tenant_id: tenantId },
       _count: { id: true },
@@ -103,7 +112,7 @@ export class StatsDashboardService {
   }
 
   async getRecentSignups(userId: string, days = 30) {
-    const tenantId = await this.getTenantId(userId);
+    const tenantId = await this.requireTenantId(userId);
     const startDate = new Date();
     startDate.setDate(startDate.getDate() - days);
     return this.prisma.profiles.findMany({
@@ -115,7 +124,7 @@ export class StatsDashboardService {
   }
 
   async fetchValidationRules(userId: string) {
-    const tenantId = await this.getTenantId(userId);
+    const tenantId = await this.requireTenantId(userId);
     const setting = await this.prisma.system_settings.findFirst({
       where: { tenant_id: tenantId, key: 'validation_rules' },
     });
@@ -123,7 +132,7 @@ export class StatsDashboardService {
   }
 
   async calculateRealTimeUsage(userId: string) {
-    const tenantId = await this.getTenantId(userId);
+    const tenantId = await this.requireTenantId(userId);
     return this.usageMetrics.calculateRealTimeUsage(tenantId);
   }
 }

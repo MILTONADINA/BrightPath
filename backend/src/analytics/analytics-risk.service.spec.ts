@@ -143,6 +143,60 @@ describe('AnalyticsRiskService', () => {
       );
     });
 
+    const A1 = '11111111-1111-4111-8111-111111111111';
+    const cursorAt = (id: string) =>
+      Buffer.from(JSON.stringify({ version: 3, id, position: 'at' })).toString(
+        'base64url',
+      );
+
+    it('passes a valid cursor to findMany and checks the anchor by tenant only, not by filter', async () => {
+      // Fails if the anchor reuses the status filter (a status change between
+      // pages would 400) or if the cursor never reaches the query.
+      prisma.risk_alerts.findFirst.mockResolvedValue({
+        id: A1,
+        student_id: 's1',
+      });
+      prisma.students.findFirst.mockResolvedValue({ id: 's1' });
+      prisma.risk_alerts.findMany.mockResolvedValue([]);
+      prisma.students.findMany.mockResolvedValue([]);
+      await service.listAlerts('u1', 'resolved', 'high', undefined, {
+        after: cursorAt(A1),
+      });
+      expect(prisma.risk_alerts.findFirst).toHaveBeenCalledWith({
+        where: { tenant_id: 't1', id: A1 },
+        select: { id: true, student_id: true },
+      });
+      expect(prisma.risk_alerts.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ severity: 'high' }),
+          cursor: { id: A1 },
+          skip: 0,
+        }),
+      );
+    });
+
+    it('rejects a cursor whose alert student is outside the actor school scope', async () => {
+      prisma.risk_alerts.findFirst.mockResolvedValue({
+        id: A1,
+        student_id: 'other',
+      });
+      prisma.students.findFirst.mockResolvedValue(null);
+      await expect(
+        service.listAlerts('u1', undefined, undefined, schoolContext, {
+          after: cursorAt(A1),
+        }),
+      ).rejects.toThrow('Invalid pagination cursor');
+      expect(prisma.students.findFirst).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 't1',
+          id: 'other',
+          organization_id: { in: ['o1'] },
+        },
+        select: { id: true },
+      });
+      expect(prisma.risk_alerts.findMany).not.toHaveBeenCalled();
+    });
+
     it('resolves visibility per batch: tenant, not deleted, school-scoped, bounded', async () => {
       prisma.risk_alerts.findMany.mockResolvedValue([alert('a1')]);
       prisma.students.findMany.mockResolvedValue([ada]);
@@ -202,6 +256,74 @@ describe('AnalyticsRiskService', () => {
       expect(out.data).toEqual([]);
       expect(out.meta.hasMore).toBe(true);
       expect(out.meta.nextCursor).not.toBeNull();
+    });
+
+    it('carries the continuation position into the next batch (cursor at the peeked row)', async () => {
+      // Fails if later rounds re-read from the start or drop `cursor`.
+      prisma.risk_alerts.findMany
+        .mockResolvedValueOnce([
+          alert('a1', 'gone'),
+          alert('a2', 'gone'),
+          alert('a3', 'gone'),
+        ])
+        .mockResolvedValueOnce([alert('a3'), alert('a4')]);
+      prisma.students.findMany
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([ada]);
+      const out = await service.listAlerts(
+        'u1',
+        undefined,
+        undefined,
+        undefined,
+        {
+          limit: 1,
+        },
+      );
+      expect(prisma.risk_alerts.findMany.mock.calls[0][0]).not.toHaveProperty(
+        'cursor',
+      );
+      expect(prisma.risk_alerts.findMany.mock.calls[1][0]).toMatchObject({
+        cursor: { id: 'a3' },
+        skip: 0,
+      });
+      expect(out.data.map((r) => r.id)).toEqual(['a3']);
+    });
+
+    it('a capped short page cursor names the last returned row, not an unexamined one', async () => {
+      let call = 0;
+      prisma.risk_alerts.findMany.mockImplementation(async () => {
+        call += 1;
+        return call === 1
+          ? [
+              alert('v1'),
+              alert('u1x', 'gone'),
+              alert('u2x', 'gone'),
+              alert('u3x', 'gone'),
+            ]
+          : [
+              alert(`p${call}`, 'gone'),
+              alert(`q${call}`, 'gone'),
+              alert(`r${call}`, 'gone'),
+              alert(`s${call}`, 'gone'),
+            ];
+      });
+      prisma.students.findMany
+        .mockResolvedValueOnce([ada])
+        .mockResolvedValue([]);
+      const out = await service.listAlerts(
+        'u1',
+        undefined,
+        undefined,
+        undefined,
+        {
+          limit: 2,
+        },
+      );
+      expect(out.data.map((r) => r.id)).toEqual(['v1']);
+      const decoded = JSON.parse(
+        Buffer.from(out.meta.nextCursor as string, 'base64url').toString(),
+      );
+      expect(decoded).toEqual({ version: 2, id: 'v1' });
     });
   });
 

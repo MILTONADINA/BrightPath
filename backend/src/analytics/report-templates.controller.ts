@@ -29,6 +29,7 @@ import {
 } from '../entitlements/feature-entitlement.guard';
 import { ReportTemplateBodyDto } from './dto/report-template-body.dto';
 import { AnalyticsPageQueryDto } from './dto/analytics-page-query.dto';
+import { ReportTemplatePageDto } from './dto/analytics-page-response.dto';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
 
 const TPL_ROLES = [
@@ -59,8 +60,13 @@ export class ReportTemplatesController {
   @ApiOperation({
     summary: 'List saved report templates (keyset {data, meta})',
   })
-  @ApiResponse({ status: 200, description: 'Page of report templates' })
+  @ApiResponse({
+    status: 200,
+    description: 'Page of report templates',
+    type: ReportTemplatePageDto,
+  })
   @ApiResponse({ status: 400, description: 'Invalid limit or cursor' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Tenant-wide authority required' })
   getReportTemplates(
     @Query() query: AnalyticsPageQueryDto,

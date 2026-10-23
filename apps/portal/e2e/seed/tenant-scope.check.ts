@@ -6,6 +6,7 @@ import {
   deleteTenantRolesSql,
   foreignTenantGuardSql,
   linkGuardianUserSql,
+  mirrorTenantProblem,
   releaseIdentitySql,
 } from './tenant-scope.ts';
 
@@ -45,5 +46,26 @@ describe('only the seed\'s own accounts may be reset or deleted', () => {
     assert.equal(assertE2eEmail('e2e.teacher.a@e2e.brightpath.test'), 'e2e.teacher.a@e2e.brightpath.test');
     assert.throws(() => assertE2eEmail('admin@school.example'), /Refusing/);
     assert.throws(() => assertE2eEmail('x@e2e.brightpath.test.evil.com'), /Refusing/);
+  });
+});
+
+describe('the foreign-tenant guard covers every table a global Auth delete would orphan', () => {
+  it('refuses staff, student, guardian and public.users rows of another tenant', () => {
+    const sql = foreignTenantGuardSql(USER, TENANT);
+    assert.match(sql, /from staff where user_id = .* tenant_id is distinct from/);
+    assert.match(sql, /from students where profile_id = .* tenant_id is distinct from/);
+    assert.match(sql, /from guardians where user_id = .* tenant_id is distinct from/);
+    assert.match(sql, /from public\.users where id = .* tenant_id is distinct from/);
+    assert.ok(releaseIdentitySql(USER, TENANT).indexOf('user has staff, student') < releaseIdentitySql(USER, TENANT).indexOf('delete from user_roles'));
+  });
+});
+
+describe('mirror row problems name the real fault', () => {
+  it('distinguishes a NULL tenant_id, a missing row and another tenant', () => {
+    assert.equal(mirrorTenantProblem(TENANT, TENANT, 'A.parent'), null);
+    assert.match(mirrorTenantProblem('', TENANT, 'A.parent') ?? '', /no tenant_id/);
+    assert.doesNotMatch(mirrorTenantProblem('', TENANT, 'A.parent') ?? '', /another tenant/);
+    assert.match(mirrorTenantProblem(undefined, TENANT, 'A.parent') ?? '', /no row/);
+    assert.match(mirrorTenantProblem(USER, TENANT, 'A.parent') ?? '', /another tenant/);
   });
 });

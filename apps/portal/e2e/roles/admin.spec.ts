@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { defineRoleSuite, type RoleConfig } from './suite';
+import { learnerFirstName } from '../seed/names';
 import { getData, getLocal } from './support';
 
 const cfg: RoleConfig = {
@@ -8,7 +9,7 @@ const cfg: RoleConfig = {
     { path: '/admin/dashboard', text: /Admin Dashboard/ },
     { path: '/admin/classes', text: /1A/ },
     { path: '/admin/users-roles', text: /E2E Teacher A/ },
-    { path: '/students', text: /Stu Dent/ },
+    { path: '/students', text: new RegExp(learnerFirstName('A', 's1')) },
     { path: '/staff', text: /E2E Teacher A/ },
     { path: '/finance/dashboard', text: /Finance Dashboard/ },
     { path: '/admin/school-settings', text: /School Settings/ },

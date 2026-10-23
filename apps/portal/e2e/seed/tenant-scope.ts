@@ -18,8 +18,10 @@ export function assertE2eEmail(email: string): string {
 }
 
 /**
- * Raises when the user has a profile in another tenant, or ANY role row whose
- * tenant is not `tenantId` (including a tenant-less row: fail closed).
+ * Raises when the user has a profile in another tenant, ANY role row whose
+ * tenant is not `tenantId` (including a tenant-less row: fail closed), or a
+ * staff, student, guardian or public.users row of another tenant. The Auth user
+ * is global, so this runs before the seed deletes one.
  */
 export function foreignTenantGuardSql(userId: string, tenantId: string): string {
   const user = q(requireUuid('user id', userId));
@@ -30,6 +32,12 @@ export function foreignTenantGuardSql(userId: string, tenantId: string): string 
       end if;
       if exists (select 1 from user_roles where user_id = ${user} and tenant_id is distinct from ${tenant}) then
         raise exception 'user has role rows outside this tenant';
+      end if;
+      if exists (select 1 from staff where user_id = ${user} and tenant_id is distinct from ${tenant})
+        or exists (select 1 from students where profile_id = ${user} and tenant_id is distinct from ${tenant})
+        or exists (select 1 from guardians where user_id = ${user} and tenant_id is distinct from ${tenant})
+        or exists (select 1 from public.users where id = ${user} and tenant_id is distinct from ${tenant}) then
+        raise exception 'user has staff, student, guardian or mirror rows outside this tenant';
       end if;
     end $guard$;`;
 }
@@ -63,6 +71,18 @@ export function upsertMirrorUserSql(userId: string, tenantId: string, email: str
 
 export function mirrorUserTenantSql(userId: string): string {
   return `select tenant_id from public.users where id = ${q(requireUuid('user id', userId))}`;
+}
+
+/**
+ * Why the public.users mirror row cannot be used for this tenant, or null when
+ * it can. `undefined` is no row at all; '' is psql's rendering of a NULL
+ * tenant_id, which is a different fault from a row of another tenant.
+ */
+export function mirrorTenantProblem(mirrorTenant: string | undefined, tenantId: string, key: string): string | null {
+  if (mirrorTenant === tenantId) return null;
+  if (mirrorTenant === undefined) return `public.users has no row for the ${key} account after the upsert.`;
+  if (mirrorTenant === '') return `public.users has a row for the ${key} account with no tenant_id; refusing to link it.`;
+  return `public.users already has a row for the ${key} account in another tenant; refusing to link it.`;
 }
 
 export function linkGuardianUserSql(guardianId: string, userId: string, tenantId: string): string {

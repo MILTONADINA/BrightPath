@@ -68,7 +68,58 @@ export function readAccounts(): AccountsFile {
   if (!existsSync(ACCOUNTS_PATH)) {
     throw new Error('e2e/.accounts.local.json is missing; run `pnpm run e2e:roles` (seeds first).');
   }
-  return JSON.parse(readFileSync(ACCOUNTS_PATH, 'utf8')) as AccountsFile;
+  return parseAccounts(readFileSync(ACCOUNTS_PATH, 'utf8'));
+}
+
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const nonEmpty = (label: string, v: unknown): string => {
+  if (typeof v !== 'string' || v === '') throw new Error(`${label} is missing or empty.`);
+  return v;
+};
+
+/**
+ * A stale or hand-edited file must fail loudly: an empty id would make every
+ * `text.includes(id)` leak check pass vacuously. Every id is a UUID, the two
+ * tenants differ, and each tenant has both schools with distinct ids.
+ */
+export function parseAccounts(raw: string): AccountsFile {
+  let json: unknown;
+  try { json = JSON.parse(raw); } catch { throw new Error('e2e/.accounts.local.json is not valid JSON; re-run the seed.'); }
+  assertAccountsFile(json);
+  return json;
+}
+
+function assertAccountsFile(json: unknown): asserts json is AccountsFile {
+  if (!isObject(json) || !Array.isArray(json.accounts) || !isObject(json.tenants)) {
+    throw new Error('e2e/.accounts.local.json has an unexpected shape; re-run the seed.');
+  }
+  for (const a of json.accounts) {
+    if (!isObject(a)) throw new Error('An account entry is not an object.');
+    const key = nonEmpty('account key', a.key);
+    requireUuid(`user id of ${key}`, a.userId as string);
+    nonEmpty(`email of ${key}`, a.email);
+    nonEmpty(`password of ${key}`, a.password);
+  }
+  const tenantIds: string[] = [];
+  const scopeIds: string[] = [];
+  for (const t of ['A', 'B'] as const) {
+    const tenant = json.tenants[t];
+    if (!isObject(tenant) || !isObject(tenant.schools)) throw new Error(`Tenant ${t} is missing.`);
+    tenantIds.push(requireUuid(`tenant ${t} id`, tenant.id as string));
+    requireUuid(`tenant ${t} root organization id`, tenant.rootOrgId as string);
+    requireUuid(`tenant ${t} academic year id`, tenant.academicYearId as string);
+    for (const s of ['s1', 's2'] as const) {
+      const school = tenant.schools[s];
+      if (!isObject(school)) throw new Error(`Tenant ${t} school ${s} is missing.`);
+      requireUuid(`tenant ${t} ${s} gradeLevelId`, school.gradeLevelId as string);
+      nonEmpty(`tenant ${t} ${s} admission number`, school.admissionNumber);
+      for (const field of ['orgId', 'schoolId', 'classId', 'studentId']) {
+        scopeIds.push(requireUuid(`tenant ${t} ${s} ${field}`, school[field] as string));
+      }
+    }
+  }
+  if (tenantIds[0] === tenantIds[1]) throw new Error('Tenants A and B have the same id; the isolation tests would prove nothing.');
+  if (new Set(scopeIds).size !== scopeIds.length) throw new Error('Two seeded schools share a record id; re-run the seed.');
 }
 
 /**

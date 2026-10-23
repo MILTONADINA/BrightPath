@@ -1,6 +1,17 @@
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import type { LocalEnv } from './local-env';
+import { assertE2eEmail } from './tenant-scope';
+
+/**
+ * Environment of the psql child: the caller's shell minus every PG* variable
+ * (PGHOSTADDR, PGSERVICE, PGSSLMODE, PGHOST ... can redirect or reconfigure
+ * the connection that the loopback allowlist validated), plus the password.
+ */
+export function psqlEnv(base: NodeJS.ProcessEnv, password: string): NodeJS.ProcessEnv {
+  const kept = Object.fromEntries(Object.entries(base).filter(([k]) => !k.toUpperCase().startsWith('PG')));
+  return { ...kept, PGPASSWORD: password };
+}
 
 /** psql against the LOCAL database; used for bootstrap rows only. */
 export function sql(env: LocalEnv, statement: string): string[][] {
@@ -18,7 +29,7 @@ export function sql(env: LocalEnv, statement: string): string[][] {
     ],
     {
       encoding: 'utf8',
-      env: { ...process.env, PGPASSWORD: decodeURIComponent(url.password) },
+      env: psqlEnv(process.env, decodeURIComponent(url.password)),
     },
   );
   return parseRows(out);
@@ -76,6 +87,8 @@ export async function ensureAuthUser(
   password: string,
   lookupId: (email: string) => string | undefined = (e) => sql(env, `select id from auth.users where email = ${q(e)}`)[0]?.[0],
 ): Promise<string> {
+  // Auth users are global: only the seed's own throw-away domain may be created or reset.
+  assertE2eEmail(email);
   const created = await gotrue(env, '/auth/v1/admin/users', {
     method: 'POST',
     body: JSON.stringify({ email, password, email_confirm: true }),

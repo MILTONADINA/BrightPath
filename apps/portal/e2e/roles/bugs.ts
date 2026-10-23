@@ -69,12 +69,13 @@ const LOCK_500: KnownBug = {
 const ATTENDANCE: KnownBug = {
   id: 'BUG-05',
   title: 'attendance page crashes: attendanceRecords.filter is not a function (error boundary)',
-  symptom: (o) =>
-    o.text.includes('Something went wrong') || (o.errors ?? []).some((e) => /filter is not a function/.test(e)),
+  // Only the documented TypeError pins the test: the generic error boundary text
+  // alone would also excuse any other crash on the page.
+  symptom: (o) => (o.errors ?? []).some((e) => /attendanceRecords\.filter is not a function/.test(e)),
   // The crash renders the error boundary, which logs the thrown error (see
   // components/shared/ErrorBoundary.tsx) and React's component-stack line.
   tolerance: {
-    errors: [/filter is not a function/, /^The above error occurred in the </, /\[ErrorBoundary\]|ErrorBoundary caught an error/],
+    errors: [/attendanceRecords\.filter is not a function/, /^The above error occurred in the </, /\[ErrorBoundary\]|ErrorBoundary caught an error/],
     crashPage: true,
   },
 };

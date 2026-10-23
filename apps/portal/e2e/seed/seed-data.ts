@@ -1,9 +1,10 @@
 import type { NewAccount, SchoolKey, SchoolRefs, TenantKey, TenantRefs } from './accounts';
 import type { LocalEnv } from './local-env';
 import { api, dataOf, gotrue, q, signIn, sql } from './seed-io';
+import { learnerFirstName } from './names';
 import { ensureMember, mkAccount } from './seed-people';
 import {
-  activateProfileSql, assertE2eEmail, linkGuardianUserSql, mirrorUserTenantSql, releaseIdentitySql, upsertMirrorUserSql,
+  activateProfileSql, assertE2eEmail, linkGuardianUserSql, mirrorTenantProblem, mirrorUserTenantSql, releaseIdentitySql, upsertMirrorUserSql,
 } from './tenant-scope';
 
 type Row = { id?: string };
@@ -138,7 +139,7 @@ async function ensureStudent(x: SchoolSeed, classId: string, gradeLevelId: strin
   let studentId = byAccount?.[0] ?? one(x.env, `select id from students where tenant_id = ${q(x.tenantId)} and admission_number = ${q(admissionNumber)}`);
   if (!studentId) {
     const body = {
-      first_name: `Learner${x.t}${x.s}`, last_name: 'E2E', admission_number: admissionNumber,
+      first_name: learnerFirstName(x.t, x.s), last_name: 'E2E', admission_number: admissionNumber,
       date_of_birth: '2012-03-04', gender: 'female', enrollment_date: '2026-01-05', organization_id: x.orgId,
     };
     if (x.studentAccount) {
@@ -174,10 +175,8 @@ async function linkParent(x: SchoolSeed, studentId: string, parent: { acct: NewA
   sql(x.env, upsertMirrorUserSql(parent.userId, x.tenantId, parent.acct.email, `E2E${x.t}`));
   // `on conflict do nothing` keeps a row of another tenant silently; name that case here
   // instead of letting the guardian update fail later with a foreign-key error.
-  const mirrorTenant = one(x.env, mirrorUserTenantSql(parent.userId));
-  if (mirrorTenant !== x.tenantId) {
-    throw new Error(`public.users already has a row for the ${parent.acct.key} account in another tenant; refusing to link it.`);
-  }
+  const problem = mirrorTenantProblem(one(x.env, mirrorUserTenantSql(parent.userId)), x.tenantId, parent.acct.key);
+  if (problem) throw new Error(problem);
   sql(x.env, linkGuardianUserSql(guardianId, parent.userId, x.tenantId));
   must('guardian link', await api(x.env, x.adminToken, 'POST', '/guardians/link', {
     student_id: studentId, guardian_id: guardianId, relationship: 'mother',

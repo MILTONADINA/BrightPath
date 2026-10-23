@@ -23,7 +23,7 @@ export async function ensureTenant(env: LocalEnv, t: TenantKey, owner: Account):
   // The endpoint is subscription-gated once a tenant exists, so a re-run
   // resumes from the stored profile instead of calling it again.
   const known = sql(env, `select p.tenant_id, o.id from profiles p join organizations o on o.tenant_id = p.tenant_id and o.parent_organization_id is null where p.id = ${q(owner.userId)}`);
-  if (known[0]) return { id: known[0][0], rootOrgId: known[0][1] };
+  if (known[0]) return { id: requireUuid('stored tenant id', known[0][0]), rootOrgId: requireUuid('stored root organization id', known[0][1]) };
   const token = await signIn(env, owner.email, owner.password);
   const res = await api(env, token, 'POST', '/organization/initialize', {
     setupType: 'group',
@@ -37,7 +37,7 @@ export async function ensureTenant(env: LocalEnv, t: TenantKey, owner: Account):
   });
   if (res.status !== 201) throw new Error(`organization/initialize failed for tenant ${t} (HTTP ${res.status}).`);
   const b = res.body as { tenant_id: string; organization_id: string };
-  return { id: b.tenant_id, rootOrgId: b.organization_id };
+  return { id: requireUuid('tenant id from the API', b.tenant_id), rootOrgId: requireUuid('organization id from the API', b.organization_id) };
 }
 
 /** Local tenants have no billing relationship; bootstrap an active period. */
@@ -105,7 +105,7 @@ export async function ensureMember(
 ): Promise<string> {
   requireUuid('tenant id', tenantId);
   const org = uuidOrNull('organization id', orgId);
-  const userId = await ensureAuthUser(env, a.email, a.password);
+  const userId = requireUuid(`auth user id of ${a.role}`, await ensureAuthUser(env, a.email, a.password));
   sql(env, `
     begin;
     ${foreignTenantGuardSql(userId, tenantId)}

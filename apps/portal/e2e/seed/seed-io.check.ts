@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { bindAccount, writeSecretFile } from './accounts.ts';
 import type { LocalEnv } from './local-env.ts';
-import { ensureAuthUser, parseRows, q, requireUuid, uuidOrNull } from './seed-io.ts';
+import { ensureAuthUser, parseRows, psqlEnv, q, requireUuid, uuidOrNull } from './seed-io.ts';
 
 const UUID = '3f2b8c1e-9a4d-4e57-8b21-0c6d5a7e9f10';
 
@@ -104,5 +104,18 @@ describe('the credentials file is never group- or world-readable', () => {
     } finally {
       process.umask(previous);
     }
+  });
+});
+
+describe('the psql child cannot be redirected by the caller\'s shell', () => {
+  it('drops every PG* variable and keeps only the password the seed chose', () => {
+    const env = psqlEnv({ PATH: '/bin', PGHOSTADDR: '10.0.0.9', PGSERVICE: 'prod', PGSSLMODE: 'require', pghost: 'x', PGPASSWORD: 'caller', HOME: '/h' }, 'seed-pw');
+    assert.deepEqual(env, { PATH: '/bin', HOME: '/h', PGPASSWORD: 'seed-pw' });
+  });
+});
+
+describe('Auth users outside the e2e domain are never created or reset', () => {
+  it('throws before any request is made', async () => {
+    await assert.rejects(ensureAuthUser(ENV, 'someone@school.example', 'pw', () => undefined), /Refusing/);
   });
 });

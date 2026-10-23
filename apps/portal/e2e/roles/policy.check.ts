@@ -113,8 +113,10 @@ describe('a known-bug pin applies only to the documented symptom', () => {
   });
   it('BUG-05/06: pinned only for the crash and the 403 on communication/settings', () => {
     const crash = BUGS['student:ui:/student/attendance'];
-    assert.equal(crash.symptom({ text: 'Something went wrong', errors: [] }), true);
-    assert.equal(crash.symptom({ text: 'fine', errors: ['pageerror: x.filter is not a function'] }), true);
+    assert.equal(crash.symptom({ text: 'Something went wrong', errors: [] }), false, 'the generic error boundary is not the documented bug');
+    assert.equal(crash.symptom({ text: 'Something went wrong', errors: ['pageerror: x is undefined'] }), false);
+    assert.equal(crash.symptom({ text: 'fine', errors: ['pageerror: x.filter is not a function'] }), false, 'another .filter crash is not BUG-05');
+    assert.equal(crash.symptom({ text: 'fine', errors: ['pageerror: attendanceRecords.filter is not a function'] }), true);
     assert.equal(crash.symptom({ text: 'fine', errors: ['HTTP 500 GET /api/v1/x'] }), false);
     const settings = BUGS['admin:ui:/admin/school-settings'];
     assert.equal(settings.symptom({ text: '', errors: ['HTTP 403 GET /api/v1/communication/settings'] }), true);
@@ -140,7 +142,7 @@ describe('a pinned UI bug excuses only what the bug causes', () => {
   it('BUG-05 tolerates the crash page and its own error lines, not an unrelated failure', () => {
     const observed = {
       text: 'Something went wrong',
-      errors: ['pageerror: x.filter is not a function', 'The above error occurred in the <ChildAttendance> component:', 'HTTP 500 GET /api/v1/attendance'],
+      errors: ['pageerror: attendanceRecords.filter is not a function', 'The above error occurred in the <ChildAttendance> component:', 'HTTP 500 GET /api/v1/attendance'],
     };
     const tolerance = toleranceFor(crash, observed);
     assert.equal(tolerance?.crashPage, true);

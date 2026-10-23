@@ -89,7 +89,7 @@ export async function logCallback(
 // Durable error record. Called from the top-level catch to guarantee a
 // recoverable webhook_logs row on EVERY failure path — without this the
 // callback is silently dropped (money received, invoice never credited) once
-// we return ResultCode 0 and Safaricom stops retrying.
+// we return ResultCode 0 and Safaricom may stop retrying.
 //
 // Returns TRUE only when the webhook_logs row is CONFIRMED persisted.
 // supabase-js RESOLVES with { error } and never throws, so the insert result
@@ -126,7 +126,12 @@ export async function logError(
       provider: "mpesa",
       event_type: "stk_callback",
       event_id: null,
-      payload: { raw: rawBody ?? null, _meta: { sourceIP, checkoutRequestId } },
+      // The body is kept only when the row is attributed to a stored payment's
+      // tenant; a tenant-less record keeps the structural ids in _meta only.
+      payload: {
+        raw: tenantId ? (rawBody ?? null) : null,
+        _meta: { sourceIP, checkoutRequestId },
+      },
       status: "error",
       error_message: errorMessage,
       processed_at: new Date().toISOString(),
@@ -173,11 +178,14 @@ export async function logUnverifiedCallback(
       tenant_id: tenantId,
       provider: "mpesa",
       event_type: "stk_callback",
-      // Deterministic per (outcome, CheckoutRequestID): Safaricom retries
+      // Deterministic per (outcome, tenant, CheckoutRequestID): a null-tenant
+      // record must never pre-empt the tenant-attributed one. Safaricom retries
       // during a Daraja outage collide on the unique (provider, event_id)
       // index (23505) instead of accumulating rows. The prefix keeps it
       // disjoint from the success-path event_id (the bare CheckoutRequestID).
-      event_id: `unverified:${outcome}:${facts.checkoutRequestId}`,
+      event_id: tenantId
+        ? `unverified:${outcome}:${tenantId}:${facts.checkoutRequestId}`
+        : `unverified:${outcome}:${facts.checkoutRequestId}`,
       payload: {
         facts: {
           checkoutRequestId: facts.checkoutRequestId,

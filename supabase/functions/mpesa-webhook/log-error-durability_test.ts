@@ -136,6 +136,52 @@ Deno.test("logError stores the tenant it is GIVEN and never looks one up from th
   );
   assertEquals(inserted[0].tenant_id, "tenant-z");
   assertEquals(inserted[1].tenant_id, null);
+  // Round 14: the raw body is kept only for a tenant-attributed row; the
+  // tenant-less row keeps the structural CheckoutRequestID in _meta only.
+  const keptPayload = inserted[0].payload as { raw: unknown };
+  const strippedPayload = inserted[1].payload as {
+    raw: unknown;
+    _meta: { checkoutRequestId: string };
+  };
+  assertEquals(keptPayload.raw, body);
+  assertEquals(strippedPayload.raw, null);
+  assertEquals(
+    strippedPayload._meta.checkoutRequestId,
+    "attacker-chosen-reference",
+  );
+});
+
+Deno.test("round 14: a tenant-less local_binding_mismatch never takes the key of the tenant-attributed one", async () => {
+  const facts = {
+    checkoutRequestId: "ws_CO_1",
+    merchantRequestId: "m-1",
+    resultCode: 0,
+  };
+  const nullTenant = makeClient({});
+  const tenantA = makeClient({});
+  const tenantB = makeClient({});
+  for (
+    const [c, tenant] of [
+      [nullTenant, null],
+      [tenantA, "tenant-a"],
+      [tenantB, "tenant-b"],
+    ] as const
+  ) {
+    await logUnverifiedCallback(
+      c.client,
+      facts,
+      "1.1.1.1",
+      "local_binding_mismatch",
+      "x",
+      tenant,
+    );
+  }
+  const keys = new Set([
+    nullTenant.inserted[0].event_id,
+    tenantA.inserted[0].event_id,
+    tenantB.inserted[0].event_id,
+  ]);
+  assertEquals(keys.size, 3);
 });
 
 Deno.test("handler catch gates the ResultCode-0 ACK on the durable row actually landing", async () => {

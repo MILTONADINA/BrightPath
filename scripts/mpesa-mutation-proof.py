@@ -95,7 +95,10 @@ MUTANTS = [
     ("receipt-required-in-payload", P, 'new Set(["Amount", "TransactionDate", "PhoneNumber"])', 'new Set(["Amount", "TransactionDate", "PhoneNumber", "MpesaReceiptNumber"])', 1),
     ("unowned-log-takes-bare-event-id", L, "tenantId ? checkoutRequestId : `unowned:${checkoutRequestId}`", "checkoutRequestId", 1),
     ("repair-failure-tenant-dropped", H, "boundTenantId ?? reservationTenantId,", "boundTenantId,", 1),
-    ("unverified-log-no-dedup-key", L, "event_id: `unverified:${outcome}:${facts.checkoutRequestId}`", "event_id: null", 1),
+    ("unverified-log-no-dedup-key", L, ": `unverified:${outcome}:${facts.checkoutRequestId}`,", ": null,", 1),
+    ("unverified-key-tenant-dropped", L, "? `unverified:${outcome}:${tenantId}:${facts.checkoutRequestId}`", "? `unverified:${outcome}:${facts.checkoutRequestId}`", 1),
+    ("error-log-keeps-tenantless-raw-body", L, "raw: tenantId ? (rawBody ?? null) : null,", "raw: rawBody ?? null,", 1),
+    ("binding-duplicate-reference-ignored", B, "if ((data?.length ?? 0) > 1) return AMBIGUOUS;", "", 1),
 ]
 
 

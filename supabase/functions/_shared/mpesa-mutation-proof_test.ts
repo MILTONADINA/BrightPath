@@ -264,13 +264,10 @@ function bindingOracle(mod: BindingModule): Promise<string[]> {
         },
       ],
     }).client;
-    let ambiguous = false;
-    try {
-      await mod.bindCallbackToLocalPayment(twice, facts);
-    } catch {
-      ambiguous = true;
+    const dup = await mod.bindCallbackToLocalPayment(twice, facts);
+    if (dup.kind !== "mismatch" || dup.tenantId !== null) {
+      failed.push("duplicate reference is a tenant-less mismatch");
     }
-    if (!ambiguous) failed.push("ambiguous lookup is an error");
     return failed;
   })();
 }
@@ -529,8 +526,8 @@ const MUTANTS: readonly (Mutant & {
   {
     id: "BIND-AMBIGUOUS (duplicate rows tolerated)",
     file: "_shared/mpesa-local-binding.ts",
-    from: "if ((data?.length ?? 0) > 1) {",
-    to: "if (false) {",
+    from: "if ((data?.length ?? 0) > 1) return AMBIGUOUS;",
+    to: "",
     oracle: "binding",
   },
   {

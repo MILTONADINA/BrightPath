@@ -210,7 +210,7 @@ export async function settleFeePayment(
   // follow. Crucially, do this BEFORE the pending->completed compare-and-set.
   // Leaving the row pending keeps it visible to stale-payment reconciliation;
   // the caller also writes a checked, durable webhook_logs anomaly while
-  // still ACKing Daraja so provider retries remain stopped.
+  // still ACKing Daraja (an ACK may end delivery; the retry schedule is not documented here).
   if (
     status === "completed" &&
     (!isCreditableCompletion || !providerAmount)

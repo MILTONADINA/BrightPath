@@ -422,8 +422,8 @@ export const handleMpesaWebhook = async (
       console.warn(
         `[M-Pesa Webhook] REJECTED — provider did not confirm callback (${verification.reason})`,
       );
-      // 4xx tells Safaricom to stop, so the durable (tenant-less) record must
-      // land first; if it cannot, answer a retryable 503 instead.
+      // Safaricom's handling of a 4xx is not documented here (it may never
+      // redeliver), so the durable (tenant-less) record must land first; if it cannot, answer a retryable 503 instead.
       const recorded = await logUnverifiedCallback(
         supabase,
         facts,
@@ -568,8 +568,9 @@ export const handleMpesaWebhook = async (
       console.warn(
         `[M-Pesa Webhook] REJECTED — callback does not match the stored payment (${binding.reason})`,
       );
-      // Same rule as the provider 403: Safaricom stops on a 4xx, so the record
-      // must be durable before it is returned.
+      // Same rule as the provider 403: a 4xx may never be redelivered (the
+      // schedule is not documented here), so the record must be durable
+      // before it is returned.
       const recorded = await logUnverifiedCallback(
         supabase,
         facts,
@@ -738,7 +739,8 @@ export const handleMpesaWebhook = async (
     console.error("[M-Pesa Webhook] Unhandled error:", error);
 
     // Before the provider confirmed the callback nothing about it is trusted:
-    // no body is stored and no ACK is given (an ACK stops Safaricom's retries).
+    // no body is stored and no ACK is given (an ACK may end delivery; the
+    // schedule is not documented here).
     if (!confirmedFacts) {
       if (unconfirmedFacts) {
         await logUnverifiedCallback(
@@ -777,7 +779,7 @@ export const handleMpesaWebhook = async (
     // This class is emitted only while the payment is still pending: its
     // completed flip never landed, or a checked compensation restored it.
     // No subscription reconciliation job exists, so a ResultCode-0 ACK
-    // here would stop Safaricom and let a later initiation charge again.
+    // here may end delivery and let a later initiation charge again.
     if (error instanceof RetryableMpesaSettlementError) {
       return new Response(
         JSON.stringify({ ResultCode: 1, ResultDesc: "Retry settlement" }),
@@ -789,8 +791,8 @@ export const handleMpesaWebhook = async (
       // The durable recovery row did NOT land (supabase-js RESOLVES with
       // { error } instead of throwing, so an unchecked insert used to
       // pass for success here). ACKing now would combine a lost callback
-      // with a stopped retry schedule — the payment would be permanently
-      // unrecoverable. Return a NON-ACK so Safaricom retries. Redelivery
+      // with possibly ended delivery — the payment could be permanently
+      // unrecoverable. Return a NON-ACK so Safaricom may retry. Redelivery
       // is safe on every path that can reach this catch:
       //  - fee path: the canonical settlement transaction claims the
       //    pending row and credits exactly once, and a failed credit
@@ -911,7 +913,7 @@ export async function processCallback(
           pendingPayment.id,
         );
         // Returning normally makes the outer handler ACK ResultCode 0,
-        // after which Safaricom stops retrying. With neither settlement
+        // after which Safaricom may stop retrying. With neither settlement
         // nor a recovery row, the captured payment is permanently lost.
         throw new RetryableMpesaSettlementError(
           `Unable to persist uncreditable success callback for payment ${pendingPayment.id}`,

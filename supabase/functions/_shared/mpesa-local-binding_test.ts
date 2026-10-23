@@ -80,13 +80,22 @@ Deno.test("amount is compared only for a success callback that carries one", asy
   );
 });
 
-Deno.test("an ambiguous or failing lookup is a retryable error, never a verdict", async () => {
-  const twice = createFakeDb({ payments: [row(), row({ id: "p-2" })] });
-  await assertRejects(
-    () => bindCallbackToLocalPayment(twice.client, facts("150.50")),
-    MpesaLocalLookupError,
-    "more than one",
+Deno.test("a reference stored by two tenants is a tenant-less mismatch, not a retry loop", async () => {
+  const twice = createFakeDb({
+    payments: [row(), row({ id: "p-2", tenant_id: "tenant-b" })],
+  });
+  assertEquals(
+    await bindCallbackToLocalPayment(twice.client, facts("150.50")),
+    {
+      kind: "mismatch",
+      reason: "reference matches more than one stored payment",
+      tenantId: null,
+    },
   );
+  assertEquals(twice.writes().length, 0);
+});
+
+Deno.test("a failing lookup is a retryable error, never a verdict", async () => {
   const broken = {
     from: () => {
       const q = {
@@ -107,15 +116,18 @@ Deno.test("an ambiguous or failing lookup is a retryable error, never a verdict"
   );
 });
 
-Deno.test("a reference present in BOTH payment tables is refused, never checked against one row and settled on the other", async () => {
+Deno.test("a reference present in BOTH payment tables is a tenant-less mismatch, never checked against one row and settled on the other", async () => {
   const both = createFakeDb({
     payments: [row({ amount: "150.50" })],
     subscription_payments: [row({ id: "s-1", amount: "999.00" })],
   });
-  await assertRejects(
-    () => bindCallbackToLocalPayment(both.client, facts("150.50")),
-    MpesaLocalLookupError,
-    "both payments and subscription_payments",
+  assertEquals(
+    await bindCallbackToLocalPayment(both.client, facts("150.50")),
+    {
+      kind: "mismatch",
+      reason: "reference matches both payments and subscription_payments",
+      tenantId: null,
+    },
   );
   assertEquals(both.writes().length, 0);
 });

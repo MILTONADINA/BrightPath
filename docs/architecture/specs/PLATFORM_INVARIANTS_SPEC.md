@@ -5758,13 +5758,14 @@ provider callback (currently `mpesa-webhook`, Daraja STK Push).
    after the provider has confirmed the callback.
    A Daraja answer that contradicts the callback stays a PERMANENT 403 (CTO
    ruling R-M2, 2026-10-22): making it retryable would let a forged callback
-   be retried. The callback is dropped and never retried, and the webhook does
-   not settle it; the row stays untouched (status `pending`, `receipt_number`
+   be retried. The webhook answers a permanent 4xx (Safaricom's handling of it is not
+   documented in this repository) and does not settle the callback; the row stays untouched (status `pending`, `receipt_number`
    null), which the contradiction test in
    `supabase/functions/mpesa-webhook/authenticity_test.ts` asserts. A genuine
    payment whose callback was refused is then settled by the finance user's
-   reconcile (`POST payments/:id/reconcile`) against the `webhook_logs`
-   record, proven for a pending M-Pesa payment with no receipt by
+   reconcile (`POST payments/:id/reconcile`), which takes the receipt the
+   finance user supplies and does NOT read `webhook_logs` (the
+   `unverified:` row is only the operator's pointer to the refused callback), proven for a pending M-Pesa payment with no receipt by
    `backend/src/finance/payments-write.service.spec.ts` ("R-M2: settles an
    M-Pesa payment whose webhook callback was refused"). The backend STK
    status path (`FinancialMpesaStatusService.checkMpesaStatus`) treats a
@@ -5834,8 +5835,9 @@ or settlement call) before the provider re-query confirms; an allowlist
 decision, or any other source-address decision, permitting a state change
 without the re-query; an empty `?s=` shadowing a later secret source; a client
 built on an empty or missing platform config value; a hop count outside 1..8
-(or non-integer) not answering 503; a reference present in both payment tables
-being settled; a replay settled with the callback's amount instead of the
+(or non-integer) not answering 503; a reference matching more than one stored payment (two tenants, or both
+payment tables) being settled, or answered with a retryable 500 instead of the
+durable tenant-less 403; a raw callback body stored on a tenant-less error row; a replay settled with the callback's amount instead of the
 stored row's; an `MPESA_ENVIRONMENT` other than exactly `sandbox` or
 `production` being accepted, or defaulted to the sandbox; a 403 returned when
 its durable record did not land; a log tenant looked up from the callback's

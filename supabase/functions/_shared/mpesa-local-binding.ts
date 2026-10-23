@@ -17,6 +17,9 @@
  *    exactly. A mismatch is rejected, never "quarantined" from here, so a
  *    forged amount cannot push a pending payment out of `pending`.
  *
+ * A reference matching more than one stored row (payment_reference is unique
+ * only per tenant) is a tenant-less mismatch: no credit, durable record.
+ *
  * No row is a valid outcome ("none"): the existing settlement path keeps its
  * own handling (retryable for success, logged for failures).
  */
@@ -76,11 +79,13 @@ export class MpesaLocalLookupError extends Error {
   }
 }
 
+const AMBIGUOUS = Symbol("ambiguous");
+
 async function findRow(
   db: BindingClient,
   table: "payments" | "subscription_payments",
   checkoutRequestId: string,
-): Promise<PaymentRow | null> {
+): Promise<PaymentRow | null | typeof AMBIGUOUS> {
   const { data, error } = await db
     .from(table)
     .select("tenant_id, amount, currency")
@@ -92,11 +97,11 @@ async function findRow(
       `${table} binding lookup failed: ${error.message ?? "unknown"}`,
     );
   }
-  if ((data?.length ?? 0) > 1) {
-    throw new MpesaLocalLookupError(
-      `${table} binding lookup matched more than one payment`,
-    );
-  }
+  // payment_reference is unique only per tenant, and the callback names no
+  // tenant. A duplicate can never be resolved by a retry, so it is a
+  // deterministic mismatch (no credit, durable record) rather than a retryable
+  // error that would loop forever.
+  if ((data?.length ?? 0) > 1) return AMBIGUOUS;
   return data?.[0] ?? null;
 }
 
@@ -130,10 +135,19 @@ export async function bindCallbackToLocalPayment(
     "subscription_payments",
     facts.checkoutRequestId,
   );
+  if (fee === AMBIGUOUS || subscription === AMBIGUOUS) {
+    return {
+      kind: "mismatch",
+      reason: "reference matches more than one stored payment",
+      tenantId: null,
+    };
+  }
   if (fee && subscription) {
-    throw new MpesaLocalLookupError(
-      "binding lookup matched both payments and subscription_payments",
-    );
+    return {
+      kind: "mismatch",
+      reason: "reference matches both payments and subscription_payments",
+      tenantId: null,
+    };
   }
   const row = fee ?? subscription;
   if (!row) {

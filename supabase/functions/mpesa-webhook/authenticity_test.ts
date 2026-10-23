@@ -632,14 +632,26 @@ Deno.test("a binding mismatch whose record DID land is still a 403 with the stor
   assertOneScopedRecord(run, TENANT, "local_binding_mismatch");
 });
 
-Deno.test("a reference present in both payment tables is a retryable 500; nothing is settled on either row", async () => {
+Deno.test("a reference stored by two tenants is a durable tenant-less 403, not a permanent 500; nothing is settled", async () => {
+  const run = await drive(body(0), confirms(), {
+    payments: [
+      feeRow(),
+      feeRow({ id: "pay-other-tenant", tenant_id: "tenant-other" }),
+    ],
+  });
+  assertEquals(run.res.status, 403);
+  assertNoStateChange(run, "cross-tenant duplicate reference");
+  assertOneScopedRecord(run, null, "local_binding_mismatch");
+});
+
+Deno.test("a reference present in both payment tables is a durable tenant-less 403; nothing is settled on either row", async () => {
   const run = await drive(body(0), confirms(), {
     payments: [feeRow({ status: "completed" })],
     subscription_payments: [subRow({ amount: "999.00" })],
   });
-  assertEquals(run.res.status, 500);
-  assertEquals((await run.res.json()).ResultCode, 1, "non-ACK: retry");
+  assertEquals(run.res.status, 403);
   assertNoStateChange(run, "ambiguous reference");
+  assertOneScopedRecord(run, null, "local_binding_mismatch");
 });
 
 Deno.test("an error before the provider confirmed the callback stores no body, resolves no tenant and gives no ACK", async () => {

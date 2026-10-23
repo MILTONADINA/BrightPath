@@ -6,6 +6,7 @@ import {
 import { Test, TestingModule } from '@nestjs/testing';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { StudentSchoolScopeGuard } from '../common/guards/school-scoped-resource.guards';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { injectGet } from '../../test/support/in-memory-http-request';
 import { EnrollmentsController } from './enrollments.controller';
@@ -43,6 +44,8 @@ describe('GET /enrollments query validation', () => {
       .overrideGuard(RolesGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(ParentChildGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(StudentSchoolScopeGuard)
       .useValue({ canActivate: () => true })
       .compile();
 

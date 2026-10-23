@@ -1,5 +1,5 @@
 import { NotFoundException } from '@nestjs/common';
-import type { PrismaService } from '../prisma/prisma.service';
+import { asPrisma } from '../common/testing/in-memory-where';
 import { matches, type Row } from '../common/testing/in-memory-where';
 import { listCounselingSessions } from './students-counseling-list.helper';
 import {
@@ -48,7 +48,7 @@ const sessions: Row[] = [
   staff: staffOf(counselor_id),
 }));
 
-const prisma = {
+const prisma = asPrisma({
   counseling_sessions: {
     findMany: jest.fn(async ({ where }: { where: Row }) =>
       sessions.filter((row) => matches(row, where)),
@@ -66,7 +66,7 @@ const prisma = {
         staff.find((row) => matches(row, where)) ?? null,
     ),
   },
-} as unknown as PrismaService;
+});
 
 const ids = (rows: { id: string }[]) => rows.map((row) => row.id);
 

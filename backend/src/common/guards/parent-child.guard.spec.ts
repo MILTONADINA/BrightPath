@@ -1,4 +1,5 @@
 import { ExecutionContext, ForbiddenException } from '@nestjs/common';
+import { asPrisma } from '../testing/in-memory-where';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   ParentChildGuard,
@@ -144,15 +145,18 @@ describe('ParentChildGuard', () => {
         return undefined;
       }),
     } as unknown as Reflector;
-    const rolesGuard = new RolesGuard(reflector, {
-      user_roles: {
-        findMany: jest.fn().mockResolvedValue([
-          { role: 'parent', tenant_id: 'tenant-1' },
-          { role: 'librarian', tenant_id: 'tenant-1' },
-        ]),
-        findFirst: jest.fn(),
-      },
-    } as unknown as PrismaService);
+    const rolesGuard = new RolesGuard(
+      reflector,
+      asPrisma({
+        user_roles: {
+          findMany: jest.fn().mockResolvedValue([
+            { role: 'parent', tenant_id: 'tenant-1' },
+            { role: 'librarian', tenant_id: 'tenant-1' },
+          ]),
+          findFirst: jest.fn(),
+        },
+      }),
+    );
     prisma.guardians.findFirst.mockResolvedValue(null);
 
     await expect(rolesGuard.canActivate(context)).resolves.toBe(true);
@@ -538,7 +542,7 @@ describe('validateParentChildAccess', () => {
 
   it('should not check DB for staff roles', async () => {
     await validateParentChildAccess(
-      prisma as unknown as PrismaService,
+      asPrisma(prisma),
       'user-1',
       'student-1',
       ['admin'],
@@ -550,7 +554,7 @@ describe('validateParentChildAccess', () => {
 
   it('should not check DB for teacher roles', async () => {
     await validateParentChildAccess(
-      prisma as unknown as PrismaService,
+      asPrisma(prisma),
       'user-1',
       'student-1',
       ['teacher'],
@@ -565,7 +569,7 @@ describe('validateParentChildAccess', () => {
 
     await expect(
       validateParentChildAccess(
-        prisma as unknown as PrismaService,
+        asPrisma(prisma),
         'parent-user-1',
         'student-1',
         ['parent'],
@@ -581,7 +585,7 @@ describe('validateParentChildAccess', () => {
 
     await expect(
       validateParentChildAccess(
-        prisma as unknown as PrismaService,
+        asPrisma(prisma),
         'parent-user-1',
         'other-student',
         ['parent'],
@@ -595,7 +599,7 @@ describe('validateParentChildAccess', () => {
 
     await expect(
       validateParentChildAccess(
-        prisma as unknown as PrismaService,
+        asPrisma(prisma),
         'student-auth-1',
         'student-self-1',
         ['student'],
@@ -621,7 +625,7 @@ describe('validateParentChildAccess', () => {
 
     await expect(
       validateParentChildAccess(
-        prisma as unknown as PrismaService,
+        asPrisma(prisma),
         'student-auth-1',
         'other-student-9',
         ['student'],
@@ -637,7 +641,7 @@ describe('validateParentChildAccess', () => {
 
       await expect(
         validateParentChildAccess(
-          prisma as unknown as PrismaService,
+          asPrisma(prisma),
           'student-auth-1',
           'student-self-1',
           ['student'],
@@ -651,7 +655,7 @@ describe('validateParentChildAccess', () => {
 
   it('should skip check for empty roles', async () => {
     await validateParentChildAccess(
-      prisma as unknown as PrismaService,
+      asPrisma(prisma),
       'user-1',
       'student-1',
       [],
@@ -663,7 +667,7 @@ describe('validateParentChildAccess', () => {
 
   it('should skip check for mixed parent+staff roles', async () => {
     await validateParentChildAccess(
-      prisma as unknown as PrismaService,
+      asPrisma(prisma),
       'user-1',
       'student-1',
       ['parent', 'teacher'],
@@ -679,7 +683,7 @@ describe('validateParentChildAccess', () => {
       prisma.guardians.findFirst.mockResolvedValue({ id: 'g1' });
       await expect(
         validateParentChildAccess(
-          prisma as unknown as PrismaService,
+          asPrisma(prisma),
           'user-1',
           'student-1',
           ['parent'],

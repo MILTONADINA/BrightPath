@@ -4,6 +4,7 @@ import { StudentsLifecycleController } from './students-lifecycle.controller';
 import { StudentsService } from './students.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { StudentSchoolScopeGuard } from '../common/guards/school-scoped-resource.guards';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 
@@ -41,6 +42,8 @@ describe('StudentsController', () => {
       .useValue({ canActivate: () => true })
       .overrideGuard(ParentChildGuard)
       .useValue({ canActivate: jest.fn().mockReturnValue(true) })
+      .overrideGuard(StudentSchoolScopeGuard)
+      .useValue({ canActivate: () => true })
       .compile();
 
     controller = module.get<StudentsController>(StudentsController);

@@ -1920,7 +1920,7 @@ describe('StudentsService', () => {
         findUnique: jest.fn().mockResolvedValue(null),
       };
       await expect(
-        service.createCounselingSession({} as any, 'bad-user', WIDE),
+        service.createCounselingSession({} as never, 'bad-user', WIDE),
       ).rejects.toThrow('User tenant not found');
     });
   });

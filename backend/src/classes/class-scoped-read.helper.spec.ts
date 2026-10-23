@@ -1,5 +1,5 @@
 import { NotFoundException } from '@nestjs/common';
-import type { PrismaService } from '../prisma/prisma.service';
+import { asPrisma } from '../common/testing/in-memory-where';
 import { matches, type Row } from '../common/testing/in-memory-where';
 import { findScopedClass } from './class-scoped-read.helper';
 import {
@@ -22,7 +22,7 @@ const table = (rows: Row[]) => ({
   ),
 });
 
-const prisma = {
+const prisma = asPrisma({
   classes: table([
     { id: 'class-s1', tenant_id: 'tenant-a', organization_id: 'school-1' },
     { id: 'class-s2', tenant_id: 'tenant-a', organization_id: 'school-2' },
@@ -51,7 +51,7 @@ const prisma = {
       classes: { tenant_id: 'tenant-b', organization_id: 'school-b' },
     },
   ]),
-} as unknown as PrismaService;
+});
 
 const school1 = { tenantWide: false, organizationIds: ['school-1'] };
 const tenantWide = { tenantWide: true, organizationIds: [] };
@@ -168,7 +168,7 @@ describe('assertClassSectionInOrganizationScope (class reads)', () => {
 });
 
 describe('class writes carry the school predicate (finding 12: no 403 oracle)', () => {
-  const writePrisma = {
+  const writePrisma = asPrisma({
     ...prisma,
     classes: {
       ...prisma.classes,
@@ -176,7 +176,7 @@ describe('class writes carry the school predicate (finding 12: no 403 oracle)', 
     },
     class_sections: { updateMany: jest.fn() },
     $transaction: jest.fn(),
-  } as unknown as PrismaService;
+  });
 
   it('update of a sibling-school class is a 404, identical to a missing one', async () => {
     const sibling = await updateScopedClass(

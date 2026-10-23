@@ -1,8 +1,10 @@
+import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { StudentsProfileController } from './students-profile.controller';
 import { StudentsService } from './students.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { StudentSchoolScopeGuard } from '../common/guards/school-scoped-resource.guards';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { AuditService } from '../audit/audit.service';
 import { COUNSELING_ROLES } from '../counseling/counseling.access';
@@ -46,6 +48,8 @@ describe('StudentsProfileController', () => {
       .overrideGuard(ParentChildGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(FeatureEntitlementGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(StudentSchoolScopeGuard)
       .useValue({ canActivate: () => true })
       .compile();
 
@@ -295,14 +299,28 @@ describe('StudentsProfileController', () => {
 
     it('passes the school scope of the rows that authorized the route', () => {
       const scope = { tenantWide: false, organizationIds: ['school-1'] };
-      const data = { student_id: 's1' } as any;
-      const req = { user: { sub: 'user-1' }, organizationScope: scope } as any;
+      const data = { student_id: 's1' } as never;
+      const req = {
+        user: { sub: 'user-1' },
+        organizationScope: scope,
+      } as never;
       controller.createCounselingSession(data, req);
       expect(mockStudentsService.createCounselingSession).toHaveBeenCalledWith(
         data,
         'user-1',
         scope,
       );
+    });
+
+    it('a request with no identity is a 401, never a write by an empty user id', () => {
+      const data = { student_id: 's1' } as never;
+      const anonymous = { user: { tenant_id: 'tenant-1' } } as never;
+      expect(() => controller.createCounselingSession(data, anonymous)).toThrow(
+        UnauthorizedException,
+      );
+      expect(
+        mockStudentsService.createCounselingSession,
+      ).not.toHaveBeenCalled();
     });
 
     it('should propagate errors', async () => {

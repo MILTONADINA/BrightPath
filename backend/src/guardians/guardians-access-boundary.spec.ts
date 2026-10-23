@@ -34,7 +34,7 @@ describe('guardian capability-paired organization boundary', () => {
         update: jest.fn(),
       },
       staff: { findFirst: jest.fn() },
-      student_enrollments: { findFirst: jest.fn() },
+      student_enrollments: { findMany: jest.fn() },
       timetable_entries: { findFirst: jest.fn() },
       student_guardians: {
         findFirst: jest.fn(),
@@ -52,10 +52,12 @@ describe('guardian capability-paired organization boundary', () => {
   it('does not let ADMIN@A borrow TEACHER@B without a real B teaching relationship', async () => {
     prisma.students.findFirst.mockResolvedValue({ organization_id: SCHOOL_B });
     prisma.staff.findFirst.mockResolvedValue({ id: 'teacher-1' });
-    prisma.student_enrollments.findFirst.mockResolvedValue({
-      class_section_id: 'class-b',
-      class_sections: { class_teacher_id: 'someone-else' },
-    });
+    prisma.student_enrollments.findMany.mockResolvedValue([
+      {
+        class_section_id: 'class-b',
+        class_sections: { class_teacher_id: 'someone-else' },
+      },
+    ]);
     prisma.timetable_entries.findFirst.mockResolvedValue(null);
 
     await expect(
@@ -76,10 +78,12 @@ describe('guardian capability-paired organization boundary', () => {
   it('admits a subject teacher only through an active timetable relationship', async () => {
     prisma.students.findFirst.mockResolvedValue({ organization_id: SCHOOL_B });
     prisma.staff.findFirst.mockResolvedValue({ id: 'teacher-1' });
-    prisma.student_enrollments.findFirst.mockResolvedValue({
-      class_section_id: 'class-b',
-      class_sections: { class_teacher_id: 'someone-else' },
-    });
+    prisma.student_enrollments.findMany.mockResolvedValue([
+      {
+        class_section_id: 'class-b',
+        class_sections: { class_teacher_id: 'someone-else' },
+      },
+    ]);
     prisma.timetable_entries.findFirst.mockResolvedValue({ id: 'slot-1' });
 
     await expect(
@@ -112,10 +116,12 @@ describe('guardian capability-paired organization boundary', () => {
   it('preserves CLASS_TEACHER implication for the teacher route', async () => {
     prisma.students.findFirst.mockResolvedValue({ organization_id: SCHOOL_A });
     prisma.staff.findFirst.mockResolvedValue({ id: 'teacher-1' });
-    prisma.student_enrollments.findFirst.mockResolvedValue({
-      class_section_id: 'class-a',
-      class_sections: { class_teacher_id: 'teacher-1' },
-    });
+    prisma.student_enrollments.findMany.mockResolvedValue([
+      {
+        class_section_id: 'class-a',
+        class_sections: { class_teacher_id: 'teacher-1' },
+      },
+    ]);
 
     await expect(
       assertGuardianStudentReadAccess(
@@ -129,10 +135,36 @@ describe('guardian capability-paired organization boundary', () => {
     expect(prisma.timetable_entries.findFirst).not.toHaveBeenCalled();
   });
 
+  it('admits a teacher who teaches ANY current-year section of the student, not only the newest', async () => {
+    prisma.students.findFirst.mockResolvedValue({ organization_id: SCHOOL_A });
+    prisma.staff.findFirst.mockResolvedValue({ id: 'teacher-1' });
+    prisma.student_enrollments.findMany.mockResolvedValue([
+      {
+        class_section_id: 'elective-newest',
+        class_sections: { class_teacher_id: 'someone-else' },
+      },
+      {
+        class_section_id: 'core-older',
+        class_sections: { class_teacher_id: 'teacher-1' },
+      },
+    ]);
+    prisma.timetable_entries.findFirst.mockResolvedValue(null);
+
+    await expect(
+      assertGuardianStudentReadAccess(
+        prisma,
+        TENANT,
+        'teacher-user',
+        [{ role: UserRole.TEACHER, organization_id: SCHOOL_A }],
+        'student-a',
+      ),
+    ).resolves.toBeUndefined();
+  });
+
   it('reads the teaching enrolment of the CURRENT academic year only', async () => {
     prisma.students.findFirst.mockResolvedValue({ organization_id: SCHOOL_A });
     prisma.staff.findFirst.mockResolvedValue({ id: 'teacher-1' });
-    prisma.student_enrollments.findFirst.mockResolvedValue(null);
+    prisma.student_enrollments.findMany.mockResolvedValue([]);
 
     await expect(
       assertGuardianStudentReadAccess(
@@ -143,7 +175,7 @@ describe('guardian capability-paired organization boundary', () => {
         'student-a',
       ),
     ).rejects.toBeInstanceOf(NotFoundException);
-    expect(prisma.student_enrollments.findFirst).toHaveBeenCalledWith(
+    expect(prisma.student_enrollments.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
           academic_years: { is: { tenant_id: TENANT, is_current: true } },

@@ -1935,9 +1935,14 @@ relationship (class teacher, timetable, past year, no enrolment, no staff row,
 per-row coverage); `backend/src/students/students-school-scope-lists.spec.ts`,
 `backend/src/enrollments/enrollments-school-scope-lists.spec.ts` and
 `backend/src/classes/classes-school-scope-lists.spec.ts` evaluate the list and
-aggregate WHERE against in-memory rows; route wiring of the
-student/section/enrolment guards is pinned by
-`backend/src/common/guards/school-scoped-resource.wiring.spec.ts`. These specs
+aggregate WHERE against in-memory rows;
+`backend/src/enrollments/enrollments-check-school-scope.spec.ts` proves the
+`GET /enrollments/check?studentId=` predicate and
+`backend/src/students/students-counseling-scope.spec.ts` the counseling-session
+list scope; route wiring of the student/section/enrolment guards is pinned by
+`backend/src/common/guards/school-scoped-resource.wiring.spec.ts` and the guard
+chain over real routes by
+`backend/src/common/guards/school-scoped-resource.route.spec.ts`. These specs
 are collected by the backend jest suite and cover the swept set only: the
 students, enrolments, classes and school-profile reads. A school-owned read in
 another module is not covered until its spec is added to this list.

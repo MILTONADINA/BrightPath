@@ -1,5 +1,5 @@
 import { NotFoundException } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
+import { asPrisma } from '../common/testing/in-memory-where';
 import {
   toDateOnly,
   toTime,
@@ -78,9 +78,9 @@ describe('counseling.helpers', () => {
 
   describe('fetchStudentNames', () => {
     const prismaWith = (rows: unknown[]) =>
-      ({
+      asPrisma({
         students: { findMany: jest.fn().mockResolvedValue(rows) },
-      }) as unknown as PrismaService;
+      });
 
     it('short-circuits on empty / falsy ids without a query', async () => {
       const prisma = prismaWith([]);
@@ -159,20 +159,20 @@ describe('counseling.helpers', () => {
 
   describe('assertSessionExists', () => {
     it('passes when a row is found', async () => {
-      const prisma = {
+      const prisma = asPrisma({
         counseling_sessions: {
           findFirst: jest.fn().mockResolvedValue({ id: 's-1' }),
         },
-      } as unknown as PrismaService;
+      });
       await expect(
         assertSessionExists(prisma, 't-1', 's-1'),
       ).resolves.toBeUndefined();
     });
 
     it('throws NotFound when absent', async () => {
-      const prisma = {
+      const prisma = asPrisma({
         counseling_sessions: { findFirst: jest.fn().mockResolvedValue(null) },
-      } as unknown as PrismaService;
+      });
       await expect(
         assertSessionExists(prisma, 't-1', 's-x'),
       ).rejects.toBeInstanceOf(NotFoundException);
@@ -182,7 +182,7 @@ describe('counseling.helpers', () => {
   describe('assertStudentInTenant', () => {
     it('passes when the student belongs to the tenant', async () => {
       const findFirst = jest.fn().mockResolvedValue({ id: 'stu-1' });
-      const prisma = { students: { findFirst } } as unknown as PrismaService;
+      const prisma = asPrisma({ students: { findFirst } });
       await expect(
         assertStudentInTenant(prisma, 't-1', 'stu-1'),
       ).resolves.toBeUndefined();
@@ -194,9 +194,9 @@ describe('counseling.helpers', () => {
     });
 
     it('throws NotFound for a missing or cross-tenant student', async () => {
-      const prisma = {
+      const prisma = asPrisma({
         students: { findFirst: jest.fn().mockResolvedValue(null) },
-      } as unknown as PrismaService;
+      });
       await expect(
         assertStudentInTenant(prisma, 't-1', 'foreign'),
       ).rejects.toBeInstanceOf(NotFoundException);
@@ -208,7 +208,7 @@ describe('counseling.helpers', () => {
 
     it('sends tenant, soft-delete AND school predicates in one query', async () => {
       const findFirst = jest.fn().mockResolvedValue({ id: 'stu-1' });
-      const prisma = { students: { findFirst } } as unknown as PrismaService;
+      const prisma = asPrisma({ students: { findFirst } });
       await expect(
         assertStudentInSchoolScope(prisma, 't-1', 'stu-1', scope),
       ).resolves.toBeUndefined();
@@ -222,7 +222,7 @@ describe('counseling.helpers', () => {
 
     it('a scope with no school matches nothing (fail closed)', async () => {
       const findFirst = jest.fn().mockResolvedValue(null);
-      const prisma = { students: { findFirst } } as unknown as PrismaService;
+      const prisma = asPrisma({ students: { findFirst } });
       await expect(
         assertStudentInSchoolScope(prisma, 't-1', 'stu-1', {
           tenantWide: false,
@@ -238,7 +238,7 @@ describe('counseling.helpers', () => {
   describe('assertStaffInTenant', () => {
     it('returns early without a query for a falsy id', async () => {
       const findFirst = jest.fn();
-      const prisma = { staff: { findFirst } } as unknown as PrismaService;
+      const prisma = asPrisma({ staff: { findFirst } });
       await expect(
         assertStaffInTenant(prisma, 't-1', null),
       ).resolves.toBeUndefined();
@@ -250,7 +250,7 @@ describe('counseling.helpers', () => {
 
     it('passes when the staff member belongs to the tenant', async () => {
       const findFirst = jest.fn().mockResolvedValue({ id: 'c-1' });
-      const prisma = { staff: { findFirst } } as unknown as PrismaService;
+      const prisma = asPrisma({ staff: { findFirst } });
       await expect(
         assertStaffInTenant(prisma, 't-1', 'c-1'),
       ).resolves.toBeUndefined();
@@ -262,9 +262,9 @@ describe('counseling.helpers', () => {
     });
 
     it('throws NotFound for a missing or cross-tenant staff id', async () => {
-      const prisma = {
+      const prisma = asPrisma({
         staff: { findFirst: jest.fn().mockResolvedValue(null) },
-      } as unknown as PrismaService;
+      });
       await expect(
         assertStaffInTenant(prisma, 't-1', 'foreign'),
       ).rejects.toBeInstanceOf(NotFoundException);
@@ -273,11 +273,11 @@ describe('counseling.helpers', () => {
 
   describe('composeSession', () => {
     it('attaches the matching student to a single row', async () => {
-      const prisma = {
+      const prisma = asPrisma({
         students: {
           findMany: jest.fn().mockResolvedValue([{ id: 'stu-1', ...student }]),
         },
-      } as unknown as PrismaService;
+      });
       const r = await composeSession(prisma, sessionRow());
       expect(r.student).toEqual(student);
     });

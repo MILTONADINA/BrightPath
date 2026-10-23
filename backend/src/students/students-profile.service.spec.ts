@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { asPrisma } from '../common/testing/in-memory-where';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { StudentsProfileService } from './students-profile.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -433,18 +434,22 @@ describe('StudentsProfileService — school scope on by-profile reads', () => {
               where.organization_id.in.includes(r.organization_id)),
         ) ?? null,
     );
-    service = new StudentsProfileService({
-      students: { findFirst },
-      guardians: { findFirst: jest.fn() },
-      // The teacher is the class teacher of the student's section.
-      staff: { findFirst: jest.fn().mockResolvedValue({ id: 'staff-1' }) },
-      student_enrollments: {
-        findFirst: jest.fn().mockResolvedValue({
-          class_section_id: 'cs-1',
-          class_sections: { class_teacher_id: 'staff-1' },
-        }),
-      },
-    } as unknown as PrismaService);
+    service = new StudentsProfileService(
+      asPrisma({
+        students: { findFirst },
+        guardians: { findFirst: jest.fn() },
+        // The teacher is the class teacher of the student's section.
+        staff: { findFirst: jest.fn().mockResolvedValue({ id: 'staff-1' }) },
+        student_enrollments: {
+          findMany: jest.fn().mockResolvedValue([
+            {
+              class_section_id: 'cs-1',
+              class_sections: { class_teacher_id: 'staff-1' },
+            },
+          ]),
+        },
+      }),
+    );
   });
 
   it.each([
@@ -477,10 +482,12 @@ describe('StudentsProfileService — school scope on by-profile reads', () => {
                 findFirst: jest.fn().mockResolvedValue({ id: 'staff-1' }),
               },
               student_enrollments: {
-                findFirst: jest.fn().mockResolvedValue({
-                  class_section_id: 'cs-1',
-                  class_sections: { class_teacher_id: 'someone-else' },
-                }),
+                findMany: jest.fn().mockResolvedValue([
+                  {
+                    class_section_id: 'cs-1',
+                    class_sections: { class_teacher_id: 'someone-else' },
+                  },
+                ]),
               },
               timetable_entries: {
                 findFirst: jest.fn().mockResolvedValue(null),

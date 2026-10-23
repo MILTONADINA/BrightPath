@@ -132,7 +132,7 @@ describe('enrollments API', () => {
   ])('%s reads every page, not just the first 100 rows', async (_name, call, url) => {
     const full = Array.from({ length: 100 }, (_, i) => ({ id: `e${i}` }));
     const tail = Array.from({ length: 30 }, (_, i) => ({ id: `t${i}` }));
-    mockGet.mockResolvedValueOnce({ data: full } as any).mockResolvedValueOnce({ data: tail } as any);
+    mockGet.mockResolvedValueOnce({ data: full } as never).mockResolvedValueOnce({ data: tail } as never);
     const result = await call();
     expect(result).toHaveLength(130);
     expect(mockGet).toHaveBeenCalledTimes(2);

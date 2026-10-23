@@ -1,4 +1,4 @@
-import type { PrismaService } from '../prisma/prisma.service';
+import { asPrisma } from '../common/testing/in-memory-where';
 import { matches, type Row } from '../common/testing/in-memory-where';
 import { ROLE_HIERARCHY } from '../auth/app-roles';
 import {
@@ -15,14 +15,14 @@ const orgs: Row[] = [
   { id: 'school-2', tenant_id: 'tenant-a', name: 'Two', settings: null },
   { id: 'school-b', tenant_id: 'tenant-b', name: 'Other', settings: null },
 ];
-const prisma = {
+const prisma = asPrisma({
   organizations: {
     findFirst: jest.fn(
       async ({ where }: { where: Row }) =>
         orgs.find((o) => matches(o, where)) ?? null,
     ),
   },
-} as unknown as PrismaService;
+});
 
 const school1 = { tenantWide: false, organizationIds: ['school-1'] };
 

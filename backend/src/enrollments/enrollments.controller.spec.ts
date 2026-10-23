@@ -6,6 +6,11 @@ import { EnrollmentsMutationsController } from './enrollments-mutations.controll
 import { EnrollmentsService } from './enrollments.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import {
+  ClassSectionSchoolScopeGuard,
+  EnrollmentSchoolScopeGuard,
+  StudentSchoolScopeGuard,
+} from '../common/guards/school-scoped-resource.guards';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 
 /** No scope on the request: fails closed to an empty school set. */
@@ -33,6 +38,12 @@ describe('EnrollmentsController', () => {
       .overrideGuard(RolesGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(ParentChildGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(StudentSchoolScopeGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(ClassSectionSchoolScopeGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(EnrollmentSchoolScopeGuard)
       .useValue({ canActivate: () => true })
       .compile();
 
@@ -1101,7 +1112,9 @@ describe('EnrollmentsController', () => {
   it('getStats — user absent', async () => {
     try {
       await Promise.resolve(
-        controller.getStats({} as any, { academicYearId: undefined as any }),
+        controller.getStats({} as never, {
+          academicYearId: undefined as never,
+        }),
       );
     } catch (_) {}
   });
@@ -1111,7 +1124,7 @@ describe('EnrollmentsController', () => {
       await Promise.resolve(
         controller.getStats(
           { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          { academicYearId: undefined as any },
+          { academicYearId: undefined as never },
         ),
       );
     } catch (_) {}
@@ -1120,11 +1133,11 @@ describe('EnrollmentsController', () => {
   it('checkExisting — user absent', async () => {
     try {
       await Promise.resolve(
-        controller.checkExisting({} as any, {
-          studentId: undefined as any,
-          classSectionId: undefined as any,
-          academicYearId: undefined as any,
-          status: undefined as any,
+        controller.checkExisting({} as never, {
+          studentId: undefined as never,
+          classSectionId: undefined as never,
+          academicYearId: undefined as never,
+          status: undefined as never,
         }),
       );
     } catch (_) {}
@@ -1136,10 +1149,10 @@ describe('EnrollmentsController', () => {
         controller.checkExisting(
           { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
           {
-            studentId: undefined as any,
-            classSectionId: undefined as any,
-            academicYearId: undefined as any,
-            status: undefined as any,
+            studentId: undefined as never,
+            classSectionId: undefined as never,
+            academicYearId: undefined as never,
+            status: undefined as never,
           },
         ),
       );
@@ -1200,7 +1213,7 @@ describe('EnrollmentsController', () => {
         controller.findByClass(
           {} as any,
           '00000000-0000-0000-0000-000000000001',
-          { status: undefined as any },
+          { status: undefined as never },
         ),
       );
     } catch (_) {}
@@ -1212,7 +1225,7 @@ describe('EnrollmentsController', () => {
         controller.findByClass(
           { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
           '00000000-0000-0000-0000-000000000001',
-          { status: undefined as any },
+          { status: undefined as never },
         ),
       );
     } catch (_) {}
@@ -1224,7 +1237,7 @@ describe('EnrollmentsController', () => {
         controller.findByClassDetailed(
           {} as any,
           '00000000-0000-0000-0000-000000000001',
-          { status: undefined as any },
+          { status: undefined as never },
         ),
       );
     } catch (_) {}
@@ -1236,7 +1249,7 @@ describe('EnrollmentsController', () => {
         controller.findByClassDetailed(
           { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
           '00000000-0000-0000-0000-000000000001',
-          { status: undefined as any },
+          { status: undefined as never },
         ),
       );
     } catch (_) {}
@@ -1552,8 +1565,8 @@ describe('EnrollmentsController', () => {
   it('getStats — empty user object', async () => {
     try {
       await Promise.resolve(
-        controller.getStats({ user: {} } as any, {
-          academicYearId: undefined as any,
+        controller.getStats({ user: {} } as never, {
+          academicYearId: undefined as never,
         }),
       );
     } catch (_) {}
@@ -1562,11 +1575,11 @@ describe('EnrollmentsController', () => {
   it('checkExisting — empty user object', async () => {
     try {
       await Promise.resolve(
-        controller.checkExisting({ user: {} } as any, {
-          studentId: undefined as any,
-          classSectionId: undefined as any,
-          academicYearId: undefined as any,
-          status: undefined as any,
+        controller.checkExisting({ user: {} } as never, {
+          studentId: undefined as never,
+          classSectionId: undefined as never,
+          academicYearId: undefined as never,
+          status: undefined as never,
         }),
       );
     } catch (_) {}
@@ -1602,7 +1615,7 @@ describe('EnrollmentsController', () => {
         controller.findByClass(
           { user: {} } as any,
           '00000000-0000-0000-0000-000000000001',
-          { status: undefined as any },
+          { status: undefined as never },
         ),
       );
     } catch (_) {}
@@ -1626,7 +1639,7 @@ describe('EnrollmentsController', () => {
         controller.findByClassDetailed(
           { user: {} } as any,
           '00000000-0000-0000-0000-000000000001',
-          { status: undefined as any },
+          { status: undefined as never },
         ),
       );
     } catch (_) {}

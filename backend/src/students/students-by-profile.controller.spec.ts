@@ -84,13 +84,28 @@ describe('StudentsByProfileController', () => {
   ] as const)(
     '%s: a request with no identity is a 401, never a query with an empty user id',
     (method) => {
-      const anonymous = { user: { tenant_id: 'tenant-1' } } as any;
+      const anonymous = { user: { tenant_id: 'tenant-1' } } as never;
       expect(() => controller[method]('profile-1', anonymous)).toThrow(
         UnauthorizedException,
       );
       expect(mockStudentsService[method]).not.toHaveBeenCalled();
     },
   );
+
+  describe('published responses', () => {
+    it.each([
+      ['getByProfile'],
+      ['getByProfileWithEnrollments'],
+      ['getStudentIdByProfile'],
+    ] as const)('%s documents the 200 (null when none) and the 401', (name) => {
+      const responses = Reflect.getMetadata(
+        'swagger/apiResponse',
+        StudentsByProfileController.prototype[name],
+      );
+      expect(Object.keys(responses).sort()).toEqual(['200', '401']);
+      expect(responses['200'].description).toMatch(/null/);
+    });
+  });
 
   describe('@Roles metadata', () => {
     it('getByProfile allows STUDENT (own-profile read) plus ADMIN/TEACHER/PARENT', () => {

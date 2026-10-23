@@ -2028,9 +2028,18 @@
             "name": "status",
             "required": false,
             "in": "query",
-            "description": "Enrollment status filter",
+            "description": "Student status filter",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "active",
+                "inactive",
+                "enrolled",
+                "graduated",
+                "transferred",
+                "withdrawn",
+                "suspended"
+              ]
             }
           },
           {
@@ -2068,6 +2077,9 @@
         "operationId": "StudentsController_getStats",
         "parameters": [],
         "responses": {
+          "200": {
+            "description": "Student statistics returned"
+          },
           "403": {
             "description": "Forbidden - insufficient role"
           },
@@ -2110,6 +2122,9 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "Student count returned"
+          },
           "403": {
             "description": "Forbidden - insufficient role"
           },
@@ -2166,7 +2181,7 @@
         ]
       },
       "patch": {
-        "operationId": "StudentsLifecycleController_update",
+        "operationId": "StudentsController_update",
         "parameters": [
           {
             "name": "id",
@@ -2212,7 +2227,7 @@
         ]
       },
       "delete": {
-        "operationId": "StudentsLifecycleController_remove",
+        "operationId": "StudentsController_remove",
         "parameters": [
           {
             "name": "id",
@@ -2250,7 +2265,7 @@
     },
     "/api/v1/students/{id}/status": {
       "patch": {
-        "operationId": "StudentsLifecycleController_updateStatus",
+        "operationId": "StudentsController_updateStatus",
         "parameters": [
           {
             "name": "id",
@@ -2516,7 +2531,7 @@
     },
     "/api/v1/students/bulk-import": {
       "post": {
-        "operationId": "StudentsBulkImportController_bulkImportStudents",
+        "operationId": "StudentsProfileController_bulkImportStudents",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -2568,7 +2583,10 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Student record, or null when the profile has no student record visible to the caller"
+          },
+          "401": {
+            "description": "Authentication required"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -2600,7 +2618,10 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Student record with enrollments, or null when the profile has no student record visible to the caller"
+          },
+          "401": {
+            "description": "Authentication required"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -2632,7 +2653,10 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Student id, or null when the profile has no student record visible to the caller"
+          },
+          "401": {
+            "description": "Authentication required"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -2794,6 +2818,9 @@
         "responses": {
           "200": {
             "description": "Student assigned to class"
+          },
+          "403": {
+            "description": "Forbidden - insufficient role"
           },
           "404": {
             "description": "Student or class not found"
@@ -60823,13 +60850,21 @@
             "in": "query",
             "description": "Filter by enrollment status",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "enrolled",
+                "active",
+                "pending",
+                "completed",
+                "withdrawn",
+                "transferred"
+              ]
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Enrollments returned successfully"
+            "description": "Enrollments returned"
           },
           "401": {
             "description": "Unauthorized"
@@ -60909,10 +60944,13 @@
         ],
         "responses": {
           "200": {
-            "description": "Enrollment statistics returned successfully"
+            "description": "Enrollment statistics returned"
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - insufficient role"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"

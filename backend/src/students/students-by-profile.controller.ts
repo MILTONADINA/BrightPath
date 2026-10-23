@@ -6,7 +6,12 @@ import {
   UseGuards,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { StudentsService } from './students.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
@@ -23,6 +28,12 @@ export class StudentsByProfileController {
   @Get('by-profile/:profileId')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT, UserRole.STUDENT)
   @ApiOperation({ summary: 'Get student record by user profile ID' })
+  @ApiResponse({
+    status: 200,
+    description:
+      'Student record, or null when the profile has no student record visible to the caller',
+  })
+  @ApiResponse({ status: 401, description: 'Authentication required' })
   getByProfile(
     @Param('profileId', ParseUUIDPipe) profileId: string,
     @Request() req: RoleScopedRequest,
@@ -49,6 +60,12 @@ export class StudentsByProfileController {
   @ApiOperation({
     summary: 'Get student record with enrollments by profile ID',
   })
+  @ApiResponse({
+    status: 200,
+    description:
+      'Student record with enrollments, or null when the profile has no student record visible to the caller',
+  })
+  @ApiResponse({ status: 401, description: 'Authentication required' })
   getByProfileWithEnrollments(
     @Param('profileId', ParseUUIDPipe) profileId: string,
     @Request() req: RoleScopedRequest,
@@ -68,6 +85,12 @@ export class StudentsByProfileController {
   @Get('by-profile/:profileId/id')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT, UserRole.STUDENT)
   @ApiOperation({ summary: 'Get student ID by profile ID' })
+  @ApiResponse({
+    status: 200,
+    description:
+      'Student id, or null when the profile has no student record visible to the caller',
+  })
+  @ApiResponse({ status: 401, description: 'Authentication required' })
   getStudentIdByProfile(
     @Param('profileId', ParseUUIDPipe) profileId: string,
     @Request() req: RoleScopedRequest,

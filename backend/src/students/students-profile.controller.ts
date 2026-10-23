@@ -34,6 +34,7 @@ import {
   COUNSELING_ROLES,
   auditCounseling,
 } from '../counseling/counseling.access';
+import { requireRequestUserId } from '../common/guards/request-user-id';
 
 @ApiTags('Students')
 @ApiBearerAuth('supabase-jwt')
@@ -131,7 +132,7 @@ export class StudentsProfileController {
     auditCounseling(this.auditService, req, 'CREATE', 'create', dto.student_id);
     return this.studentsService.createCounselingSession(
       dto,
-      req.user?.sub ?? '',
+      requireRequestUserId(req),
       req.organizationScope ?? NO_STUDENT_ORGANIZATION_SCOPE,
     );
   }

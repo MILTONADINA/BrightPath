@@ -3,7 +3,7 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
-import type { PrismaService } from '../../prisma/prisma.service';
+import { asPrisma } from '../testing/in-memory-where';
 import { matches, type Row } from '../testing/in-memory-where';
 import {
   ClassSectionSchoolScopeGuard,
@@ -21,6 +21,9 @@ const table = (rows: Row[]) => ({
     async ({ where }: { where: Row }) =>
       rows.find((row) => matches(row, where)) ?? null,
   ),
+  findMany: jest.fn(async ({ where }: { where: Row }) =>
+    rows.filter((row) => matches(row, where)),
+  ),
 });
 
 const A = 'tenant-a';
@@ -36,11 +39,12 @@ const Q_FOREIGN = Q(3);
 const Q_TAUGHT = Q(4);
 const Q_UNTAUGHT = Q(5);
 const Q_DELETED = Q(6);
+const Q_TWO_SECTIONS = Q(7);
 
 const CURRENT_YEAR = { tenant_id: A, is_current: true };
 const PAST_YEAR = { tenant_id: A, is_current: false };
 
-const prisma = {
+const prisma = asPrisma({
   students: table(
     [
       { id: 'stu-s1', tenant_id: A, organization_id: S1 },
@@ -56,6 +60,7 @@ const prisma = {
       { id: Q_FOREIGN, tenant_id: B, organization_id: 'school-b' },
       { id: Q_TAUGHT, tenant_id: A, organization_id: S1 },
       { id: Q_UNTAUGHT, tenant_id: A, organization_id: S1 },
+      { id: Q_TWO_SECTIONS, tenant_id: A, organization_id: S1 },
     ]
       .map((row) => ({ ...row, deleted_at: null }))
       .concat([
@@ -64,7 +69,7 @@ const prisma = {
           id: Q_DELETED,
           tenant_id: A,
           organization_id: S1,
-          deleted_at: new Date('2026-01-01') as unknown as null,
+          deleted_at: new Date('2026-01-01') as never,
         },
       ]),
   ),
@@ -201,6 +206,10 @@ const prisma = {
       ['stu-lastyear', 'sec-own', 'staff-1', false],
       [Q_TAUGHT, 'sec-own', 'staff-1', true],
       [Q_UNTAUGHT, 'sec-other', 'staff-other', true],
+      // Two live sections in the current year: an elective that is not the
+      // teacher's and a core section that is.
+      [Q_TWO_SECTIONS, 'sec-other', 'staff-other', true],
+      [Q_TWO_SECTIONS, 'sec-own', 'staff-1', true],
     ].map(([student, section, classTeacher, current]) => ({
       id: `enr-${String(student)}`,
       tenant_id: A,
@@ -213,13 +222,13 @@ const prisma = {
       students: { id: String(student), tenant_id: A, organization_id: S1 },
     })),
   ]),
-} as unknown as PrismaService;
+});
 
 const school1 = { tenantWide: false, organizationIds: [S1] };
 function ctx(req: Row): ExecutionContext {
   return {
     switchToHttp: () => ({ getRequest: () => req }),
-  } as unknown as ExecutionContext;
+  } as never;
 }
 function request(
   tenant: string,
@@ -364,6 +373,12 @@ describe('school scoped resource guards (INV-TENANCY-013)', () => {
       await expect(guard.canActivate(asT(Q_UNTAUGHT))).rejects.toThrow(
         NotFoundException,
       );
+    });
+
+    it('admits a teacher of ANY current-year section of the student', async () => {
+      const asT = (id: string) =>
+        ctx(request(A, school1, {}, ['teacher'], 't1', { studentId: id }));
+      await expect(guard.canActivate(asT(Q_TWO_SECTIONS))).resolves.toBe(true);
     });
 
     it('404s a soft-deleted student of the principal school', async () => {

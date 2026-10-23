@@ -52,8 +52,8 @@ describe('StudentsBulkImportController', () => {
     it('should call service with students array, tenant_id, and user sub', () => {
       const dto = {
         students: [{ first_name: 'A' }, { first_name: 'B' }],
-      } as any;
-      const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
+      } as never;
+      const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as never;
       controller.bulkImportStudents(dto, req);
       expect(mockStudentsService.bulkImport).toHaveBeenCalledWith(
         dto.students,
@@ -63,8 +63,8 @@ describe('StudentsBulkImportController', () => {
     });
 
     it('should default tenant_id to empty string when missing', () => {
-      const dto = { students: [] } as any;
-      const req = { user: { sub: 'user-1' } } as any;
+      const dto = { students: [] } as never;
+      const req = { user: { sub: 'user-1' } } as never;
       controller.bulkImportStudents(dto, req);
       expect(mockStudentsService.bulkImport).toHaveBeenCalledWith(
         [],
@@ -77,11 +77,11 @@ describe('StudentsBulkImportController', () => {
       mockStudentsService.bulkImport.mockRejectedValue(
         new Error('Too many records'),
       );
-      const dto = { students: [] } as any;
+      const dto = { students: [] } as never;
       await expect(
         controller.bulkImportStudents(dto, {
           user: { sub: 'u1', tenant_id: 't1' },
-        } as any),
+        } as never),
       ).rejects.toThrow('Too many records');
     });
   });

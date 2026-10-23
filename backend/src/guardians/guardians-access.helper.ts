@@ -19,6 +19,9 @@ import {
   STUDENT_GUARDIANS_SELECT,
 } from './guardians.selects';
 
+/** Bound on the current-year sections one student can sit in (core + electives). */
+const MAX_CURRENT_ENROLLMENTS = 20;
+
 export function guardianCreateData(
   dto: CreateGuardianDto,
   tenantId: string,
@@ -245,7 +248,9 @@ export async function teacherTeachesStudent(
     select: { id: true },
   });
   if (!teacher) return false;
-  const enrollment = await prisma.student_enrollments.findFirst({
+  // A student may sit in several sections of the current year (e.g. a core
+  // section plus an elective): teaching ANY of them is a teaching relationship.
+  const enrollments = await prisma.student_enrollments.findMany({
     where: {
       tenant_id: tenantId,
       student_id: studentId,
@@ -258,18 +263,22 @@ export async function teacherTeachesStudent(
       class_sections: { select: { class_teacher_id: true } },
     },
     orderBy: { created_at: 'desc' },
+    take: MAX_CURRENT_ENROLLMENTS,
   });
-  if (!enrollment) return false;
-  return teacherHoldsSection(
-    prisma,
-    tenantId,
-    teacher.id,
-    {
-      id: enrollment.class_section_id,
-      class_teacher_id: enrollment.class_sections?.class_teacher_id ?? null,
-    },
-    organizationId,
-  );
+  for (const enrollment of enrollments) {
+    const holds = await teacherHoldsSection(
+      prisma,
+      tenantId,
+      teacher.id,
+      {
+        id: enrollment.class_section_id,
+        class_teacher_id: enrollment.class_sections?.class_teacher_id ?? null,
+      },
+      organizationId,
+    );
+    if (holds) return true;
+  }
+  return false;
 }
 
 /** Class teacher of the section, or an active timetable assignment in it. */

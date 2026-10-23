@@ -19,6 +19,8 @@
  * - `not: v` is `<> v`, which SQL never satisfies for a NULL column;
  *   `not: null` is `IS NOT NULL`.
  */
+import type { PrismaService } from '../../prisma/prisma.service';
+
 export type Row = Record<string, unknown>;
 
 const OPERATORS = new Set(['in', 'gte', 'is', 'some', 'not']);
@@ -54,7 +56,7 @@ export function matches(row: Row, where: Row): boolean {
       Object.entries(cond as Row).filter(([, v]) => v !== undefined),
     );
     // `{ in: undefined }` and friends: every operator dropped, so no filter.
-    if (Object.keys(c).length === 0 && Object.keys(cond as Row).length > 0) {
+    if (Object.keys(c).length === 0 && Object.keys(cond).length > 0) {
       return true;
     }
     const unmodelled = Object.keys(c).find((name) => UNMODELLED.has(name));
@@ -88,4 +90,13 @@ export function matches(row: Row, where: Row): boolean {
       );
     });
   });
+}
+
+/**
+ * Specs hand the code under test a partial in-memory Prisma. `never` is
+ * assignable to every type, so the one narrowing lives here instead of an
+ * `as unknown as PrismaService` double cast at each call site.
+ */
+export function asPrisma(partial: object): PrismaService {
+  return partial as never;
 }

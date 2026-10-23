@@ -12,6 +12,7 @@ import {
   trackConsoleErrors, type RouteSpec,
 } from './support';
 import { sql } from '../seed/seed-io';
+import { withUndo } from './restore';
 import { overdueFromRow, ownOverdueSql, parseOverdue } from './overdue';
 
 export type RoleConfig = {
@@ -101,13 +102,8 @@ export function defineRoleSuite(cfg: RoleConfig): void {
         ? `[allowed] API ${ep.method} ${ep.id} ${permittedMeaning(ep)}`
         : `[refused] API ${ep.method} ${ep.id} is refused by the backend (403, ${want.reason})`;
       test(title, async () => {
-        const undo = ep.restore?.();
-        let res: Awaited<ReturnType<typeof call>>;
-        try {
-          res = await call(api, tokens.A, ep.method, ep.path(), ep.body);
-        } finally {
-          undo?.(); // a real write of the matrix is put back, whatever the answer was
-        }
+        // a real write of the matrix is put back, whatever the answer was
+        const res = await withUndo(ep.restore?.(), () => call(api, tokens.A, ep.method, ep.path(), ep.body));
         pinBug(`${role}:api:${ep.id}`, res);
         expect(res.status, res.text.slice(0, 200)).toBe(want.status);
       });

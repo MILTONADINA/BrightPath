@@ -1,4 +1,4 @@
-import type { SchoolKey, TenantKey } from './accounts';
+import type { Account, SchoolKey, TenantKey } from './accounts';
 
 /**
  * First name of the student seeded for a school. The seed writes it and the
@@ -10,11 +10,33 @@ export const learnerFirstName = (t: TenantKey, s: SchoolKey): string => `Learner
 /** Display name the seed gives the school-1 teacher of a tenant; specs and the staff leak check expect it. */
 export const teacherName = (t: TenantKey): string => `E2E Teacher ${t}`;
 
+const ROLE_LABEL: Record<Account['role'], string> = {
+  owner: 'E2E Owner',
+  seeder: 'E2E Seeder',
+  seeder2: 'E2E School 2 Admin',
+  admin: 'E2E Admin',
+  principal: 'E2E Principal',
+  finance: 'E2E Finance',
+  teacher: 'E2E Teacher',
+  parent: 'E2E Parent',
+  student: 'E2E Student',
+};
+
+/** Display name the seed gives an account of a role in a tenant: one place for the seed and the leak check. */
+export const displayNameOf = (role: Account['role'], t: TenantKey): string => `${ROLE_LABEL[role]} ${t}`;
+
 /** Second student of a school, in the same class: a record of the caller's OWN school that is not the primary one. */
 export const siblingFirstName = (t: TenantKey, s: SchoolKey): string => `Sibling${t}${s}`;
 
 /** Admission number of the n-th seeded student of a school (1 = primary, 2 = same-school sibling). */
 export const admissionNumberOf = (t: TenantKey, s: SchoolKey, n: 1 | 2): string => `E2E-${t}-${s.toUpperCase()}-00${n}`;
+
+/**
+ * The admission number kept for a student whose row exists: psql prints a NULL
+ * column as '' (or not at all), and an empty string is no admission number, so
+ * the deterministic one is used instead.
+ */
+export const storedAdmissionNumber = (stored: string | undefined, fallback: string): string => (stored !== undefined && stored.trim() !== '' ? stored : fallback);
 
 /** The invoice the seed creates for a school's primary student; the invoice leak checks look for it. */
 export const invoiceNumberOf = (t: TenantKey, s: SchoolKey): string => `E2E-INV-${t}-${s.toUpperCase()}-001`;

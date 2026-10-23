@@ -1,5 +1,5 @@
 import type { SchoolRefs, TenantKey, TestRole } from '../seed/accounts';
-import { teacherName } from '../seed/names';
+import { displayNameOf, teacherName } from '../seed/names';
 import { foreignScopes, relativeLabel, SCOPE_LABEL, type Endpoint, type Kind } from './policy';
 import { getData, getLocal } from './support';
 import type { Account } from '../seed/accounts';
@@ -110,7 +110,7 @@ export const LIST_LEAK_ENDPOINTS = ['/students', '/classes', '/staff', '/finance
 
 /**
  * Strings that must never appear in a list a school-1 caller of `callerTenant`
- * reads: foreign school records, the other tenant's id, and the ids/emails of
+ * reads: foreign school records, the other tenant's id, and the ids/emails/display names of
  * every account that is not in the caller's own school (staff leaks carry
  * these, not admission numbers).
  */
@@ -127,9 +127,13 @@ export function leakMarkers(callerTenant: TenantKey): string[] {
     ...schoolMarkers(refsOf(other, 's2')),
     data.tenants[other].id,
   ];
-  for (const a of data.accounts) {
-    const foreign = a.tenant === other || (a.tenant === callerTenant && a.school === 's2');
-    if (foreign) markers.push(a.email, a.userId);
-  }
-  return markers;
+  return [...markers, ...foreignAccountMarkers(data.accounts, callerTenant)];
+}
+
+/** Email, id and display name of every account outside the caller's own school (other tenant, or school 2 of its own). */
+export function foreignAccountMarkers(accounts: Account[], callerTenant: TenantKey): string[] {
+  const other: TenantKey = callerTenant === 'A' ? 'B' : 'A';
+  return accounts
+    .filter((a) => a.tenant === other || (a.tenant === callerTenant && a.school === 's2'))
+    .flatMap((a) => [a.email, a.userId, displayNameOf(a.role, a.tenant)]);
 }

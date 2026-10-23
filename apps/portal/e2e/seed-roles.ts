@@ -12,7 +12,7 @@
 import { pathToFileURL } from 'node:url';
 import { bindAccount, writeAccounts, type Account, type AccountsFile, type TenantKey, type TenantRefs } from './seed/accounts';
 import { assertBackendUsesLocalStack } from './seed/backend-guard';
-import { teacherName } from './seed/names';
+import { displayNameOf } from './seed/names';
 import { assertLocalHost, resolveLocalEnv, type LocalEnv } from './seed/local-env';
 import { seedSchool, ensureStaffAccount, ensureYear } from './seed/seed-data';
 import { ensureAuthUser, signIn } from './seed/seed-io';
@@ -25,16 +25,16 @@ async function seedTenant(env: LocalEnv, t: TenantKey, accounts: Account[]): Pro
   ensureSubscription(env, tenant.id);
   const schools = ensureSchools(env, t, tenant.id, tenant.rootOrgId);
 
-  const member = async (role: 'seeder' | 'seeder2' | 'admin' | 'parent' | 'student', school: 's1' | 's2' | null, name: string) => {
+  const member = async (role: 'seeder' | 'seeder2' | 'admin' | 'parent' | 'student', school: 's1' | 's2' | null) => {
     const draft = mkAccount(t, role, school);
     const orgId = school === null ? null : schools[school].orgId;
-    return bindAccount(draft, await ensureMember(env, draft, tenant.id, orgId, `${name} ${t}`));
+    return bindAccount(draft, await ensureMember(env, draft, tenant.id, orgId, displayNameOf(role, t)));
   };
-  const seeder = await member('seeder', null, 'E2E Seeder');
-  const seeder2 = await member('seeder2', 's2', 'E2E School 2 Admin');
-  const admin = await member('admin', 's1', 'E2E Admin');
-  const parent = await member('parent', 's1', 'E2E Parent');
-  const student = await member('student', 's1', 'E2E Student');
+  const seeder = await member('seeder', null);
+  const seeder2 = await member('seeder2', 's2');
+  const admin = await member('admin', 's1');
+  const parent = await member('parent', 's1');
+  const student = await member('student', 's1');
 
   const tokens = {
     seeder: await signIn(env, seeder.email, seeder.password),
@@ -46,11 +46,11 @@ async function seedTenant(env: LocalEnv, t: TenantKey, accounts: Account[]): Pro
   const s1 = schools.s1.orgId;
   const teacherDraft = mkAccount(t, 'teacher', 's1');
   const financeDraft = mkAccount(t, 'finance', 's1');
-  const teacher = bindAccount(teacherDraft, await ensureStaffAccount(env, tokens.admin, teacherDraft, tenant.id, s1, teacherName(t), 'teacher'));
+  const teacher = bindAccount(teacherDraft, await ensureStaffAccount(env, tokens.admin, teacherDraft, tenant.id, s1, displayNameOf('teacher', t), 'teacher'));
   // A school admin cannot grant a role above its own (403), so the principal is a bootstrap row.
   const principalDraft = mkAccount(t, 'principal', 's1');
-  const principal = bindAccount(principalDraft, await ensureMember(env, principalDraft, tenant.id, s1, `E2E Principal ${t}`));
-  const finance = bindAccount(financeDraft, await ensureStaffAccount(env, tokens.admin, financeDraft, tenant.id, s1, `E2E Finance ${t}`, 'finance'));
+  const principal = bindAccount(principalDraft, await ensureMember(env, principalDraft, tenant.id, s1, displayNameOf('principal', t)));
+  const finance = bindAccount(financeDraft, await ensureStaffAccount(env, tokens.admin, financeDraft, tenant.id, s1, displayNameOf('finance', t), 'finance'));
 
   const s1Refs = await seedSchool(env, t, 's1', tenant, schools.s1, yearId, { admin: tokens.admin, seeder: tokens.seeder }, {
     teacherUserId: teacher.userId,

@@ -1,7 +1,7 @@
 import type { NewAccount, SchoolKey, SchoolRefs, TenantKey, TenantRefs } from './accounts';
 import type { LocalEnv } from './local-env';
 import { api, dataOf, firstId, gotrue, provisioningKey, q, requireUuid, signIn, sql } from './seed-io';
-import { admissionNumberOf, className, invoiceNumberOf, learnerFirstName, siblingClassName, siblingFirstName } from './names';
+import { admissionNumberOf, className, storedAdmissionNumber, invoiceNumberOf, learnerFirstName, siblingClassName, siblingFirstName } from './names';
 import { ensureMember, mkAccount } from './seed-people';
 import {
   activateProfileSql, assertE2eEmail, linkGuardianUserSql, mirrorTenantProblem, mirrorUserTenantSql, releaseIdentitySql, upsertMirrorUserSql,
@@ -149,7 +149,7 @@ async function ensureStudent(x: SchoolSeed, classId: string, gradeLevelId: strin
   const byAccount = account
     ? sql(x.env, `select id, admission_number from students where tenant_id = ${q(x.tenantId)} and profile_id = ${q(requireUuid('student user id', account.userId))}`)[0]
     : undefined;
-  if (byAccount) admissionNumber = byAccount[1];
+  if (byAccount) admissionNumber = storedAdmissionNumber(byAccount[1], admissionNumber);
   let studentId = byAccount ? requireUuid('stored student id', byAccount[0]) : one(x.env, `select id from students where tenant_id = ${q(x.tenantId)} and admission_number = ${q(admissionNumber)}`);
   if (!studentId) {
     const body = {

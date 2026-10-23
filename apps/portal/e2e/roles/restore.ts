@@ -1,5 +1,14 @@
 import { q, requireUuid } from '../seed/sql-literal';
 
+/** Run a call and put its real write back afterwards, whether the call returned or threw. */
+export async function withUndo<T>(undo: (() => void) | undefined, run: () => Promise<T>): Promise<T> {
+  try {
+    return await run();
+  } finally {
+    undo?.();
+  }
+}
+
 /**
  * PATCH /auth/session-settings upserts the tenant_settings row
  * (tenant_id, 'session_settings') with the whole body. The owner call in the

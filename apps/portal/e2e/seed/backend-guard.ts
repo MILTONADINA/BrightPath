@@ -99,7 +99,7 @@ export async function assertBackendUsesLocalStack(env: LocalEnv): Promise<void> 
     if (userId) {
       const id = userId;
       await runCleanup([
-        { label: 'profile delete', run: () => sql(env, `delete from profiles where id = ${q(id)};`) },
+        { label: 'profile delete', run: () => sql(env, `delete from profiles where id = ${q(id)} and tenant_id is null;`) },
         {
           label: 'auth user delete',
           run: async () => {

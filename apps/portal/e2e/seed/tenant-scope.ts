@@ -68,7 +68,7 @@ export function activateProfileSql(userId: string, tenantId: string): string {
   return `update profiles set must_change_password = false, onboarding_complete = true, status = 'active' where id = ${q(requireUuid('user id', userId))} and tenant_id = ${q(requireUuid('tenant id', tenantId))};`;
 }
 
-/** Mirror row of a guardian account in public.users, plus the guardian link, both tenant-scoped. */
+/** Mirror row of a guardian account in public.users, tenant-scoped. */
 export function upsertMirrorUserSql(userId: string, tenantId: string, email: string, lastName: string): string {
   return `insert into public.users (id, tenant_id, email, first_name, last_name)
     values (${q(requireUuid('user id', userId))}, ${q(requireUuid('tenant id', tenantId))}, ${q(email)}, 'Parent', ${q(lastName)}) on conflict (id) do nothing;`;

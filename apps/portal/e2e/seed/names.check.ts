@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { className, classNamePattern, teacherName } from './names.ts';
+import { className, classNamePattern, displayNameOf, storedAdmissionNumber, teacherName } from './names.ts';
 
 describe('shared seed names', () => {
   it('matches the class name as a whole token only', () => {
@@ -12,5 +12,15 @@ describe('shared seed names', () => {
   });
   it('names the teacher from one place', () => {
     assert.equal(teacherName('A'), 'E2E Teacher A');
+    assert.equal(displayNameOf('teacher', 'A'), teacherName('A'));
+  });
+  it('keeps a stored admission number but never an empty one', () => {
+    assert.equal(storedAdmissionNumber('ADM-7', 'E2E-A-S1-001'), 'ADM-7');
+    for (const empty of [undefined, '', '  ']) assert.equal(storedAdmissionNumber(empty, 'E2E-A-S1-001'), 'E2E-A-S1-001');
+  });
+  it('gives every role a distinct display name per tenant', () => {
+    const roles = ['owner', 'seeder', 'seeder2', 'admin', 'principal', 'finance', 'teacher', 'parent', 'student'] as const;
+    const names = roles.flatMap((r) => [displayNameOf(r, 'A'), displayNameOf(r, 'B')]);
+    assert.equal(new Set(names).size, names.length);
   });
 });

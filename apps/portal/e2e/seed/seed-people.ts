@@ -1,6 +1,7 @@
 import type { Account, NewAccount, SchoolKey, TenantKey, TenantRefs, TestRole } from './accounts';
 import type { LocalEnv } from './local-env';
 import { api, dataOf, ensureAuthUser, newPassword, q, requireUuid, signIn, sql, uuidOrNull } from './seed-io';
+import { displayNameOf } from './names';
 import { deleteTenantRolesSql, foreignTenantGuardSql } from './tenant-scope';
 
 /** Roles written to user_roles per account (bootstrap rows, not an API). */
@@ -22,7 +23,7 @@ const FIRST_TENANT_NAME = (t: TenantKey) => `E2E Roles Group ${t}`;
 export async function ensureTenant(env: LocalEnv, t: TenantKey, owner: Account): Promise<{ id: string; rootOrgId: string }> {
   // The endpoint is subscription-gated once a tenant exists, so a re-run
   // resumes from the stored profile instead of calling it again.
-  const known = sql(env, `select p.tenant_id, o.id from profiles p join organizations o on o.tenant_id = p.tenant_id and o.parent_organization_id is null where p.id = ${q(requireUuid('owner user id', owner.userId))}`);
+  const known = sql(env, `select p.tenant_id, o.id from profiles p join organizations o on o.tenant_id = p.tenant_id and o.parent_organization_id is null where p.id = ${q(requireUuid('owner user id', owner.userId))} order by o.id limit 1`);
   if (known[0]) return { id: requireUuid('stored tenant id', known[0][0]), rootOrgId: requireUuid('stored root organization id', known[0][1]) };
   const token = await signIn(env, owner.email, owner.password);
   const res = await api(env, token, 'POST', '/organization/initialize', {
@@ -33,7 +34,7 @@ export async function ensureTenant(env: LocalEnv, t: TenantKey, owner: Account):
     currency: 'KES',
     timezone: 'Africa/Nairobi',
     locale: 'en',
-    principalName: `E2E Owner ${t}`,
+    principalName: displayNameOf('owner', t),
   });
   if (res.status !== 201) throw new Error(`organization/initialize failed for tenant ${t} (HTTP ${res.status}).`);
   const b = res.body as { tenant_id: string; organization_id: string };

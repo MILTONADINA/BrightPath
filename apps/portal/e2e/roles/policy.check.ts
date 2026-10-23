@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { BUGS, toleranceFor, unexplainedErrors } from './bugs.ts';
 import { TEST_ROLES } from '../seed/accounts.ts';
-import { ENDPOINTS, ISOLATION_TARGETS, ISOLATION_WRITES, LIST_LEAK_ENDPOINTS } from './matrix.ts';
+import { ENDPOINTS, ISOLATION_TARGETS, ISOLATION_WRITES, LIST_LEAK_ENDPOINTS, foreignAccountMarkers } from './matrix.ts';
+import { displayNameOf } from '../seed/names.ts';
+import type { Account } from '../seed/accounts.ts';
 import {
   ISOLATION_READ_ROLES,
   ISOLATION_WRITE_ROLES,
@@ -175,5 +177,25 @@ describe('cross-tenant writes cover invoices, and the real tenant write is undon
   });
   it('gives the session-settings write (a real tenant write for the owner) a restore step', () => {
     assert.equal(typeof sessionSettings.restore, 'function');
+  });
+});
+
+describe('the list leak check also looks for foreign display names', () => {
+  const account = (role: Account['role'], tenant: Account['tenant'], school: Account['school'], n: number): Account => ({
+    key: `${role}${tenant}`, role, tenant, school, email: `${role}.${tenant}@e2e.test`, password: 'x',
+    userId: `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`,
+  });
+  const accounts = [
+    account('teacher', 'A', 's1', 1), account('seeder2', 'A', 's2', 2), account('teacher', 'B', 's1', 3), account('owner', 'B', null, 4),
+  ];
+  it('lists the name of every foreign account next to its email and id', () => {
+    const markers = foreignAccountMarkers(accounts, 'A');
+    for (const name of [displayNameOf('seeder2', 'A'), displayNameOf('teacher', 'B'), displayNameOf('owner', 'B')]) assert.ok(markers.includes(name), name);
+    assert.ok(markers.includes('teacher.B@e2e.test'));
+  });
+  it('never lists an account of the caller\'s own school', () => {
+    const markers = foreignAccountMarkers(accounts, 'A');
+    assert.ok(!markers.includes(displayNameOf('teacher', 'A')));
+    assert.ok(!markers.includes('teacher.A@e2e.test'));
   });
 });

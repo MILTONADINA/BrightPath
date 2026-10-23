@@ -147,7 +147,10 @@ describe('SubjectsEnrollmentsService', () => {
       course_id: 'c-1',
       status: 'withdrawn',
     };
-    mockPrisma.students.findFirst.mockResolvedValue({ id: 's-1' });
+    mockPrisma.students.findFirst.mockResolvedValue({
+      id: 's-1',
+      organization_id: 'school-a',
+    });
     mockPrisma.courses.findFirst.mockResolvedValue({ id: 'c-1' });
     mockPrisma.student_course_enrollments.findFirst.mockResolvedValue(existing);
     mockPrisma.student_course_enrollments.update.mockResolvedValue({
@@ -159,7 +162,11 @@ describe('SubjectsEnrollmentsService', () => {
 
     expect(result).toEqual({ ...existing, status: 'enrolled' });
     expect(mockPrisma.student_course_enrollments.update).toHaveBeenCalledWith({
-      where: { id: 'enr-existing', tenant_id: 't-1' },
+      where: {
+        id: 'enr-existing',
+        tenant_id: 't-1',
+        students: { organization_id: 'school-a' },
+      },
       data: { status: 'enrolled', updated_at: expect.any(Date) },
     });
     expect(mockPrisma.student_course_enrollments.create).not.toHaveBeenCalled();

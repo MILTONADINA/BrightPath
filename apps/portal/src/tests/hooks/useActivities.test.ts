@@ -75,11 +75,12 @@ describe('useActivities', () => {
     const { backendApi } = await import('@/lib/backend-api');
     const getMock = vi.mocked(backendApi.get);
     getMock.mockReset();
+    const rows = Array.from({ length: 26 }, (_, index) => ({
+      id: `activity-${String(index + 1).padStart(3, '0')}`,
+      activity_name: `Row ${String(index + 1).padStart(2, '0')} Activity`,
+    }));
     getMock.mockResolvedValueOnce({
-      data: {
-        data: [{ id: 'activity-026', activity_name: 'Row 26 Activity' }],
-        meta: { total: 26, page: 2, limit: 25, hasMore: false },
-      },
+      data: { data: rows, meta: { total: 26, limit: 100, hasMore: false, nextCursor: null } },
     });
 
     const { result } = renderHook(
@@ -88,10 +89,11 @@ describe('useActivities', () => {
     );
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
+    // The list is keyset: the hook reads every row once and cuts page 2 itself.
     expect(result.current.data?.data[0].id).toBe('activity-026');
     expect(result.current.data?.meta.total).toBe(26);
     expect(getMock).toHaveBeenCalledWith('/activities', {
-      params: { page: 2, limit: 25, search: 'Row 26', category: 'club' },
+      params: { search: 'Row 26', category: 'club', limit: 100 },
     });
   });
 });
@@ -159,14 +161,14 @@ describe('useActivityParticipation', () => {
     const getMock = vi.mocked(backendApi.get);
     getMock.mockReset();
     getMock.mockResolvedValueOnce({
-      data: { data: [], meta: { total: 0, page: 1, limit: 25, hasMore: false } },
+      data: { data: [], meta: { total: 0, limit: 100, hasMore: false, nextCursor: null } },
     });
 
     const { result } = renderHook(() => useActivityParticipation('a1'), { wrapper });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     expect(getMock).toHaveBeenCalledWith('/activities/participation/list', {
-      params: { activityId: 'a1', page: 1, limit: 25 },
+      params: { activityId: 'a1', limit: 100 },
     });
     // Must NOT hit the non-existent /activities/:id/participants route (404).
     expect(getMock).not.toHaveBeenCalledWith(
@@ -181,28 +183,22 @@ describe('useActivityParticipation', () => {
     getMock.mockResolvedValueOnce({
       data: {
         data: [{ id: 'p1', student_id: 's1' }],
-        meta: { total: 101, page: 2, limit: 100, hasMore: false },
+        meta: { total: 1, limit: 100, hasMore: false, nextCursor: null },
       },
     });
 
     const { result } = renderHook(
-      () => useActivityParticipation('a1', { page: 2, limit: 100, search: 'Zulu', status: 'active' }),
+      () => useActivityParticipation('a1', { page: 1, limit: 100, search: 'Zulu', status: 'active' }),
       { wrapper },
     );
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     expect(result.current.data).toEqual({
       data: [{ id: 'p1', student_id: 's1' }],
-      meta: { total: 101, page: 2, limit: 100, hasMore: false },
+      meta: { total: 1, page: 1, limit: 100, hasMore: false },
     });
     expect(getMock).toHaveBeenCalledWith('/activities/participation/list', {
-      params: {
-        activityId: 'a1',
-        page: 2,
-        limit: 100,
-        search: 'Zulu',
-        status: 'active',
-      },
+      params: { activityId: 'a1', limit: 100, search: 'Zulu', status: 'active' },
     });
   });
 
@@ -218,13 +214,13 @@ describe('useActivityParticipation', () => {
       .mockResolvedValueOnce({
         data: {
           data: firstPage,
-          meta: { total: 101, page: 1, limit: 100, hasMore: true },
+          meta: { total: 101, limit: 100, hasMore: true, nextCursor: 'p100' },
         },
       })
       .mockResolvedValueOnce({
         data: {
           data: [{ id: 'p101', student_id: 's101' }],
-          meta: { total: 101, page: 2, limit: 100, hasMore: false },
+          meta: { total: 101, limit: 100, hasMore: false, nextCursor: null },
         },
       });
 
@@ -232,9 +228,9 @@ describe('useActivityParticipation', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     expect(result.current.data).toHaveLength(101);
-    expect(result.current.data?.[100].student_id).toBe('s101');
+    expect(result.current.data?.some((row) => row.student_id === 's101')).toBe(true);
     expect(getMock).toHaveBeenNthCalledWith(2, '/activities/participation/list', {
-      params: { activityId: 'a1', page: 2, limit: 100, status: 'active' },
+      params: { activityId: 'a1', limit: 100, status: 'active', after: 'p100' },
     });
   });
 });

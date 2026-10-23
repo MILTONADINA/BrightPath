@@ -164,11 +164,18 @@ export class ActivitiesCoreService {
   }
 
   async deleteActivity(id: string, tenantId: string, actorUserId: string) {
-    await this.findActivityById(id, tenantId, actorUserId, [UserRole.ADMIN]);
+    const activity = await this.findActivityById(id, tenantId, actorUserId, [
+      UserRole.ADMIN,
+    ]);
     // R72 cascade guard, now race-free: both child FKs are onDelete: Cascade, so
     // the dependent count and the delete must run under one FOR UPDATE lock on
     // the activity (see activities-delete.helper.ts).
-    return deleteActivityLocked(this.prisma, id, tenantId);
+    return deleteActivityLocked(
+      this.prisma,
+      id,
+      tenantId,
+      activity.organization_id,
+    );
   }
 
   getActivitiesStats(tenantId: string, actorUserId: string) {

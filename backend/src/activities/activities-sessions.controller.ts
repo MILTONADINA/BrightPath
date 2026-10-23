@@ -39,6 +39,10 @@ import {
   RecordSessionAttendanceDto,
   SessionsQueryDto,
 } from './dto/activities.dto';
+import {
+  requireActorId,
+  requireIdentity,
+} from '../common/request-identity.helper';
 
 @ApiTags('Activities')
 @ApiBearerAuth('supabase-jwt')
@@ -63,13 +67,13 @@ export class ActivitiesSessionsController {
     @Req() req: Request,
   ) {
     requireActivityIdempotencyKey(req.headers);
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = req.user?.tenant_id;
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
     return this.activitiesService.createSession({
       ...dto,
       activity_id: activityId,
       tenant_id: tenantId,
-      actor_user_id: req.user?.sub ?? '',
+      actor_user_id: requireActorId(req.user?.sub),
     });
   }
 
@@ -82,11 +86,9 @@ export class ActivitiesSessionsController {
   )
   @ApiActivityErrors()
   findSessions(@Req() req: Request, @Query() query: SessionsQueryDto) {
-    return this.activitiesService.findSessions(
-      req.user?.tenant_id ?? '',
-      sessionFiltersFromQuery(query),
-      req.user?.sub ?? '',
-    );
+    const { tenantId, userId } = requireIdentity(req.user);
+    const filters = sessionFiltersFromQuery(query);
+    return this.activitiesService.findSessions(tenantId, filters, userId);
   }
 
   @Patch('sessions/:id')
@@ -100,12 +102,8 @@ export class ActivitiesSessionsController {
     @Body() dto: UpdateSessionDto,
     @Req() req: Request,
   ) {
-    return this.activitiesService.updateSession(
-      id,
-      req.user?.tenant_id ?? '',
-      dto,
-      req.user?.sub ?? '',
-    );
+    const { tenantId, userId } = requireIdentity(req.user);
+    return this.activitiesService.updateSession(id, tenantId, dto, userId);
   }
 
   @Post('sessions/:id/cancel')
@@ -121,12 +119,9 @@ export class ActivitiesSessionsController {
     @Req() req: Request,
   ) {
     requireActivityIdempotencyKey(req.headers);
-    return this.activitiesService.cancelSession(
-      id,
-      req.user?.tenant_id ?? '',
-      dto.reason,
-      req.user?.sub ?? '',
-    );
+    const { tenantId, userId } = requireIdentity(req.user);
+    const { reason } = dto;
+    return this.activitiesService.cancelSession(id, tenantId, reason, userId);
   }
 
   @Post('sessions/:id/attendance')
@@ -142,11 +137,13 @@ export class ActivitiesSessionsController {
     @Req() req: Request,
   ) {
     requireActivityIdempotencyKey(req.headers);
+    const { tenantId, userId } = requireIdentity(req.user);
+    const { attendees } = dto;
     return this.activitiesService.recordSessionAttendance(
       id,
-      req.user?.tenant_id ?? '',
-      dto.attendees,
-      req.user?.sub ?? '',
+      tenantId,
+      attendees,
+      userId,
     );
   }
 }

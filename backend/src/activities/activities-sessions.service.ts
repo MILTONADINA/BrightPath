@@ -9,9 +9,9 @@ import {
   durationMinutes,
   toSessionResponse,
 } from './activities-sessions.helpers';
+import { buildSessionUpdate } from './activities-session-update.helper';
 import {
   cancelScopedSession,
-  mergedSessionTiming,
   persistSessionAttendance,
 } from './activities-session-write.helper';
 
@@ -28,6 +28,10 @@ import {
   assertOperableActivity,
   resolveSessionScopeWhere,
 } from './activities-scope.helper';
+import {
+  canSeeRoster,
+  resolveSessionReadScope,
+} from './activities-sessions-visibility.helper';
 import { ACTIVITIES_OPERATOR_ROLES } from './activities-access';
 import { UserRole } from '../auth/roles.decorator';
 
@@ -95,15 +99,16 @@ export class ActivitiesSessionsService {
     filters: SessionListFilters | undefined,
     actorUserId: string,
   ) {
+    const read = await resolveSessionReadScope(
+      this.prisma,
+      tenantId,
+      actorUserId,
+      SESSION_READ_ROLES,
+    );
     const where = await sessionListWhere(
       this.prisma,
       tenantId,
-      await resolveSessionScopeWhere(
-        this.prisma,
-        tenantId,
-        actorUserId,
-        SESSION_READ_ROLES,
-      ),
+      read.where,
       filters,
     );
 
@@ -112,7 +117,14 @@ export class ActivitiesSessionsService {
     );
     // Emit both the real columns and the portal's wire vocabulary so the list
     // view renders start_time/end_time/notes/status instead of blank cells.
-    return { ...page, data: page.data.map(toSessionResponse) };
+    return {
+      ...page,
+      data: page.data.map((row) => ({
+        ...toSessionResponse(row),
+        // Only staff of the session's school may see who attended.
+        ...(canSeeRoster(read.rosterScope, row) ? {} : { attendees: [] }),
+      })),
+    };
   }
 
   async updateSession(
@@ -133,17 +145,7 @@ export class ActivitiesSessionsService {
     );
     if (!session) throw new NotFoundException('Session not found');
 
-    // Allowlisted column map — only patch the wire fields that were sent, and
-    // translate them to real columns (never spread the DTO raw into Prisma).
-    const data: Prisma.activity_sessionsUncheckedUpdateInput = {
-      updated_at: new Date(),
-    };
-    if (input.session_date !== undefined)
-      data.session_date = toSessionDate(input.session_date);
-    Object.assign(data, mergedSessionTiming(session, input));
-    if (input.location !== undefined) data.location = input.location ?? null;
-    if (input.notes !== undefined) data.description = input.notes ?? null;
-    if (input.status !== undefined) data.status = input.status ?? 'scheduled';
+    const data = buildSessionUpdate(session, input);
 
     return this.appliedOnly(() =>
       this.prisma.activity_sessions.update({

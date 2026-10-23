@@ -31,7 +31,7 @@ export class SubjectsEnrollmentsService {
    *   silently return the withdrawn row.
    */
   async enroll(tenantId: string, userId: string, data: EnrollStudentCourseDto) {
-    await assertStudentCourseStudentScope(
+    const student = await assertStudentCourseStudentScope(
       this.prisma,
       tenantId,
       userId,
@@ -55,7 +55,11 @@ export class SubjectsEnrollmentsService {
     if (existing) {
       if (existing.status !== 'enrolled') {
         return this.prisma.student_course_enrollments.update({
-          where: { id: existing.id, tenant_id: tenantId },
+          where: {
+            id: existing.id,
+            tenant_id: tenantId,
+            students: { organization_id: student.organization_id },
+          },
           data: { status: 'enrolled', updated_at: new Date() },
         });
       }

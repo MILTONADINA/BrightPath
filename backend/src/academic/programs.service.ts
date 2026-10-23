@@ -168,7 +168,11 @@ export class ProgramsService {
       ['admin'],
     );
     return this.prisma.programs.update({
-      where: { id, tenant_id: tenantId },
+      where: {
+        id,
+        tenant_id: tenantId,
+        organization_id: existing.organization_id,
+      },
       data,
     });
   }

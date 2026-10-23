@@ -43,16 +43,21 @@ export async function sessionListWhere(
     ...scopeWhere,
   };
   if (filters?.activityId) where.activity_id = filters.activityId;
-  if (filters?.upcoming) {
-    // session_date is @db.Date: start-of-tenant-local-day INCLUDES today.
+  // `upcoming`, `fromDate` and `toDate` intersect: the tightest lower bound
+  // wins, so an explicit window can never widen `upcoming`.
+  const lowerBounds: Date[] = [];
+  // session_date is @db.Date: start-of-tenant-local-day INCLUDES today.
+  if (filters?.upcoming)
+    lowerBounds.push(await startOfTenantLocalDay(prisma, tenantId));
+  if (filters?.fromDate) lowerBounds.push(filters.fromDate);
+  const gte = lowerBounds.length
+    ? new Date(Math.max(...lowerBounds.map((d) => d.getTime())))
+    : undefined;
+  if (gte || filters?.toDate) {
     where.session_date = {
-      gte: await startOfTenantLocalDay(prisma, tenantId),
+      ...(gte ? { gte } : {}),
+      ...(filters?.toDate ? { lte: filters.toDate } : {}),
     };
-  }
-  if (filters?.fromDate || filters?.toDate) {
-    where.session_date = {};
-    if (filters?.fromDate) where.session_date.gte = filters.fromDate;
-    if (filters?.toDate) where.session_date.lte = filters.toDate;
   }
   return where;
 }

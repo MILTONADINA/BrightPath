@@ -100,7 +100,7 @@ export function toSessionResponse(row: SessionRow) {
       present: entry.present,
     })),
     extra_curricular_activities: row.extra_curricular_activities,
-    created_at: row.created_at?.toISOString() ?? null,
-    updated_at: row.updated_at?.toISOString() ?? null,
+    created_at: row.created_at.toISOString(),
+    updated_at: row.updated_at.toISOString(),
   };
 }

@@ -9,7 +9,7 @@ import { toast } from 'sonner';
 import { prodConsole } from '@/lib/production-logger';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
-import type { ActivitiesStats } from './types';
+import type { ActivitiesStats, HouseLeaderboardEntry } from './types';
 
 export const useHouses = () => {
     const { profile } = useAuth();
@@ -36,14 +36,14 @@ export const useHousePointsLeaderboard = (academicYearId?: string) => {
 
     return useQuery({
         queryKey: ['house-leaderboard', academicYearId, profile?.tenant_id],
-        queryFn: async () => {
+        queryFn: async (): Promise<HouseLeaderboardEntry[]> => {
             if (!profile?.tenant_id) return [];
 
             try {
                 const params = new URLSearchParams();
                 if (academicYearId) params.append('academicYearId', academicYearId);
 
-                const response = await backendApi.get(`/activities/houses/leaderboard?${params.toString()}`);
+                const response = await backendApi.get<HouseLeaderboardEntry[]>(`/activities/houses/leaderboard?${params.toString()}`);
                 return response.data || [];
             } catch (error) {
                 prodConsole.error('Failed to fetch house leaderboard:', error);

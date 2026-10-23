@@ -19,6 +19,7 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { Request } from 'express';
+import { ApiActivityErrors } from './activities-api-errors.decorator';
 import { ActivitiesSportsFacadeService } from './activities-sports-facade.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -30,6 +31,10 @@ import {
   ListHousesQueryDto,
 } from './dto/activities.dto';
 import { ACTIVITIES_HOUSE_WRITE_ROLES } from './activities-house-policy.roles';
+import {
+  requireActorId,
+  requireTenantId,
+} from '../common/request-identity.helper';
 
 @ApiTags('Activities')
 @ApiBearerAuth('supabase-jwt')
@@ -46,19 +51,19 @@ export class ActivitiesHousesController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.STUDENT)
   @ApiOperation({ summary: 'List all houses' })
   @ApiResponse({ status: 200, description: 'List of houses' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiActivityErrors({ validation: true })
   findHouses(@Req() req: Request, @Query() query: ListHousesQueryDto = {}) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return query.organization_id
       ? this.activitiesService.findHouses(
           tenantId,
           query.organization_id,
-          req.user?.sub ?? '',
+          requireActorId(req.user?.sub),
         )
       : this.activitiesService.findHouses(
           tenantId,
           undefined,
-          req.user?.sub ?? '',
+          requireActorId(req.user?.sub),
         );
   }
 
@@ -66,15 +71,18 @@ export class ActivitiesHousesController {
   @Roles(...ACTIVITIES_HOUSE_WRITE_ROLES)
   @ApiOperation({ summary: 'Create a house' })
   @ApiResponse({ status: 201, description: 'House created' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiActivityErrors({
+    validation: true,
+    notFound: 'House master not found in the school',
+    conflict: 'A house with this name already exists in the school',
+  })
   createHouse(@Body() dto: CreateHouseDto, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = req.user?.tenant_id;
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
     return this.activitiesService.createHouse({
       ...dto,
       tenant_id: tenantId,
-      actor_user_id: req.user?.sub ?? '',
+      actor_user_id: requireActorId(req.user?.sub),
     });
   }
 
@@ -83,20 +91,22 @@ export class ActivitiesHousesController {
   @ApiOperation({ summary: 'Update a house' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'House updated' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 404, description: 'House not found' })
+  @ApiActivityErrors({
+    validation: true,
+    notFound: 'House or house master not found',
+    conflict: 'A house with this name already exists in the school',
+  })
   updateHouse(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateHouseDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.activitiesService.updateHouse(
       id,
       tenantId,
       dto,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -104,17 +114,19 @@ export class ActivitiesHousesController {
   @Roles(...ACTIVITIES_HOUSE_WRITE_ROLES)
   @ApiOperation({ summary: 'Assign a student to a house for an academic year' })
   @ApiResponse({ status: 201, description: 'Student assigned to house' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiActivityErrors({
+    validation: true,
+    notFound: 'House, student or academic year not found',
+  })
   assignStudentToHouse(
     @Body() dto: AssignStudentToHouseDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.activitiesService.assignStudentToHouse({
       ...dto,
       tenantId,
-      actorUserId: req.user?.sub ?? '',
+      actorUserId: requireActorId(req.user?.sub),
     });
   }
 }

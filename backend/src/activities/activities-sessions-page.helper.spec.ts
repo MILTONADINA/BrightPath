@@ -28,24 +28,43 @@ describe('sessionListWhere', () => {
     });
   });
 
-  it('lets an explicit fromDate/toDate window replace upcoming', async () => {
+  it('intersects upcoming with a window: an earlier fromDate cannot widen it', async () => {
     const fromDate = new Date('2026-01-01');
-    const toDate = new Date('2026-01-31');
+    const toDate = new Date('2026-12-31');
     const where = await sessionListWhere(prisma, 't1', SCOPE, {
       upcoming: true,
       fromDate,
       toDate,
     });
-    expect(where.session_date).toEqual({ gte: fromDate, lte: toDate });
+    expect(where.session_date).toEqual({ gte: TODAY, lte: toDate });
   });
 
-  it('replaces upcoming with a toDate-only window', async () => {
+  it('uses a later fromDate as the tighter lower bound over upcoming', async () => {
+    const fromDate = new Date('2026-11-01');
+    const where = await sessionListWhere(prisma, 't1', SCOPE, {
+      upcoming: true,
+      fromDate,
+    });
+    expect(where.session_date).toEqual({ gte: fromDate });
+  });
+
+  it('keeps upcoming when only a toDate is supplied', async () => {
     const toDate = new Date('2026-01-31');
     const where = await sessionListWhere(prisma, 't1', SCOPE, {
       upcoming: true,
       toDate,
     });
-    expect(where.session_date).toEqual({ lte: toDate });
+    expect(where.session_date).toEqual({ gte: TODAY, lte: toDate });
+  });
+
+  it('applies a plain window when upcoming is off', async () => {
+    const fromDate = new Date('2026-01-01');
+    const toDate = new Date('2026-01-31');
+    const where = await sessionListWhere(prisma, 't1', SCOPE, {
+      fromDate,
+      toDate,
+    });
+    expect(where.session_date).toEqual({ gte: fromDate, lte: toDate });
   });
 });
 

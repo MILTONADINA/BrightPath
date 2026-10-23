@@ -1,5 +1,5 @@
 import { ConflictException } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
 
 /**
  * R72: block a HARD delete of an extra-curricular activity while it still has
@@ -11,7 +11,10 @@ import { PrismaService } from '../prisma/prisma.service';
  * convention every sibling delete uses (grade-levels/subjects/courses/dormitories).
  */
 export async function assertActivityHasNoDependents(
-  prisma: PrismaService,
+  prisma: Pick<
+    Prisma.TransactionClient,
+    'activity_participation' | 'activity_sessions'
+  >,
   id: string,
   tenantId: string,
 ): Promise<void> {

@@ -11,6 +11,7 @@ describe('ActivitiesHousePointsService — idempotency guard', () => {
     houses: { findFirst: jest.fn() },
     students: { findFirst: jest.fn() },
     user_roles: { findMany: jest.fn() },
+    academic_years: { findFirst: jest.fn() },
     house_points: {
       findFirst: jest.fn(),
       create: jest.fn(),
@@ -39,6 +40,7 @@ describe('ActivitiesHousePointsService — idempotency guard', () => {
 
     mockPrisma.houses.findFirst.mockResolvedValue({ id: 'h1' });
     mockPrisma.students.findFirst.mockResolvedValue({ id: 's1' });
+    mockPrisma.academic_years.findFirst.mockResolvedValue(null);
     mockPrisma.user_roles.findMany.mockResolvedValue([
       { role: 'admin', organization_id: null },
     ]);
@@ -112,5 +114,46 @@ describe('ActivitiesHousePointsService — idempotency guard', () => {
       mockPrisma.house_points.findFirst.mock.calls[0][0].where.points,
     ).toBe(-10);
     expect(mockPrisma.house_points.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('stamps a new award with the tenant year containing today', async () => {
+    mockPrisma.house_points.findFirst.mockResolvedValue(null);
+    mockPrisma.academic_years.findFirst.mockResolvedValue({ id: 'y-2026' });
+    mockPrisma.house_points.create.mockResolvedValue({ id: 'hp' });
+
+    await service.awardHousePoints({ ...baseAward });
+
+    const where = mockPrisma.academic_years.findFirst.mock.calls[0][0].where;
+    expect(where.tenant_id).toBe('t1');
+    expect(where.start_date.lte).toBeInstanceOf(Date);
+    expect(where.end_date.gte).toBeInstanceOf(Date);
+    expect(mockPrisma.house_points.create.mock.calls[0][0].data).toMatchObject({
+      academic_year_id: 'y-2026',
+      points: 10,
+    });
+  });
+
+  it('leaves academic_year_id null when no year covers the award date', async () => {
+    mockPrisma.house_points.findFirst.mockResolvedValue(null);
+    mockPrisma.academic_years.findFirst.mockResolvedValue(null);
+    mockPrisma.house_points.create.mockResolvedValue({ id: 'hp' });
+
+    await service.awardHousePoints({ ...baseAward });
+
+    expect(
+      mockPrisma.house_points.create.mock.calls[0][0].data.academic_year_id,
+    ).toBeNull();
+  });
+
+  it('keeps a caller-supplied academic year without a lookup', async () => {
+    mockPrisma.house_points.findFirst.mockResolvedValue(null);
+    mockPrisma.house_points.create.mockResolvedValue({ id: 'hp' });
+
+    await service.awardHousePoints({ ...baseAward, academic_year_id: 'y-x' });
+
+    expect(mockPrisma.academic_years.findFirst).not.toHaveBeenCalled();
+    expect(
+      mockPrisma.house_points.create.mock.calls[0][0].data.academic_year_id,
+    ).toBe('y-x');
   });
 });

@@ -100,8 +100,6 @@ export class SessionRowDto {
     description: 'The activity row (without counts)',
   })
   extra_curricular_activities!: ActivityBaseDto;
-  @ApiProperty({ format: 'date-time', nullable: true, type: String })
-  created_at!: string | null;
-  @ApiProperty({ format: 'date-time', nullable: true, type: String })
-  updated_at!: string | null;
+  @ApiProperty({ format: 'date-time' }) created_at!: string;
+  @ApiProperty({ format: 'date-time' }) updated_at!: string;
 }

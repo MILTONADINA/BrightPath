@@ -68,7 +68,7 @@ export class SubjectsWithdrawController {
     // tenant_id is the caller's JWT tenant — a caller must not be able to
     // withdraw another tenant's enrollment by passing a foreign id.
     const tenantId = req.user?.tenant_id ?? '';
-    await assertStudentCourseEnrollmentScope(
+    const organizationId = await assertStudentCourseEnrollmentScope(
       this.prisma,
       tenantId,
       req.user.sub,
@@ -83,7 +83,11 @@ export class SubjectsWithdrawController {
       throw new NotFoundException('Course enrollment not found');
     }
     return this.prisma.student_course_enrollments.update({
-      where: { id: enrollmentId, tenant_id: tenantId },
+      where: {
+        id: enrollmentId,
+        tenant_id: tenantId,
+        students: { organization_id: organizationId },
+      },
       data: { status: 'withdrawn', updated_at: new Date() },
     });
   }

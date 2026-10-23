@@ -150,13 +150,7 @@ describe('ActivitiesService', () => {
       );
       mockPrismaService.extra_curricular_activities.count.mockResolvedValue(2);
 
-      const result = await service.findAllActivities(
-        'tenant-1',
-        undefined,
-        1,
-        25,
-        'user-1',
-      );
+      const result = await service.findAllActivities('tenant-1', {}, 'user-1');
 
       expect(result.data).toHaveLength(2);
       expect(result.meta.total).toBe(2);
@@ -175,7 +169,7 @@ describe('ActivitiesService', () => {
       );
       mockPrismaService.extra_curricular_activities.count.mockResolvedValue(0);
 
-      await service.findAllActivities('tenant-1', undefined, 1, 25, 'user-1');
+      await service.findAllActivities('tenant-1', {}, 'user-1');
 
       expect(
         mockPrismaService.extra_curricular_activities.findMany,
@@ -350,29 +344,26 @@ describe('ActivitiesService', () => {
       mockPrismaService.extra_curricular_activities.count.mockResolvedValue(0);
     });
 
-    it('ActivitiesCoreService.findAllActivities uses default page/limit when omitted', async () => {
-      // The facade always forwards page/limit, so the default args on the
-      // core service are unreachable through the public API. Resolve the
-      // core service directly to exercise the page=1, limit=25 defaults.
-      const coreSvc = (service as any).coreService as ActivitiesCoreService;
-      await coreSvc.findAllActivities(
-        'tenant-1',
-        undefined,
-        undefined,
-        undefined,
-        'user-1',
-      );
+    it('defaults to a bounded keyset page (limit 25, one extra row, ordered by id)', async () => {
+      await service.findAllActivities('tenant-1', {}, 'user-1');
       expect(
         mockPrismaService.extra_curricular_activities.findMany,
-      ).toHaveBeenCalledWith(expect.objectContaining({ skip: 0, take: 25 }));
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 26, orderBy: { id: 'asc' } }),
+      );
+    });
+
+    it('clamps an oversized limit to 100 rows (+1 lookahead)', async () => {
+      await service.findAllActivities('tenant-1', { limit: 5000 }, 'user-1');
+      expect(
+        mockPrismaService.extra_curricular_activities.findMany,
+      ).toHaveBeenCalledWith(expect.objectContaining({ take: 101 }));
     });
 
     it('should apply category filter', async () => {
       await service.findAllActivities(
         'tenant-1',
         { category: 'sport' },
-        1,
-        25,
         'user-1',
       );
 
@@ -389,8 +380,6 @@ describe('ActivitiesService', () => {
       await service.findAllActivities(
         'tenant-1',
         { status: 'active' },
-        1,
-        25,
         'user-1',
       );
 
@@ -407,8 +396,6 @@ describe('ActivitiesService', () => {
       await service.findAllActivities(
         'tenant-1',
         { search: 'chess' },
-        1,
-        25,
         'user-1',
       );
 
@@ -425,46 +412,61 @@ describe('ActivitiesService', () => {
       );
     });
 
-    it('should paginate correctly', async () => {
-      await service.findAllActivities('tenant-1', undefined, 3, 10, 'user-1');
+    it('resumes strictly after the cursor id', async () => {
+      await service.findAllActivities(
+        'tenant-1',
+        { limit: 10, after: 'activity-20' },
+        'user-1',
+      );
 
       expect(
         mockPrismaService.extra_curricular_activities.findMany,
-      ).toHaveBeenCalledWith(expect.objectContaining({ skip: 20, take: 10 }));
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          take: 11,
+          where: expect.objectContaining({ id: { gt: 'activity-20' } }),
+        }),
+      );
+      // The total ignores the cursor: it counts the whole authorised set.
+      expect(
+        mockPrismaService.extra_curricular_activities.count,
+      ).toHaveBeenCalledWith({
+        where: expect.not.objectContaining({ id: expect.anything() }),
+      });
     });
 
-    it('should report hasMore when more pages exist', async () => {
+    it('reports hasMore and a nextCursor when a lookahead row exists', async () => {
       mockPrismaService.extra_curricular_activities.findMany.mockResolvedValue([
         { id: '1' },
+        { id: '2' },
       ]);
       mockPrismaService.extra_curricular_activities.count.mockResolvedValue(50);
 
       const result = await service.findAllActivities(
         'tenant-1',
-        undefined,
-        1,
-        25,
+        { limit: 1 },
         'user-1',
       );
 
-      expect(result.meta.hasMore).toBe(true);
+      expect(result.data).toEqual([{ id: '1' }]);
+      expect(result.meta).toEqual({
+        total: 50,
+        limit: 1,
+        hasMore: true,
+        nextCursor: '1',
+      });
     });
 
-    it('should report hasMore false on last page', async () => {
-      mockPrismaService.extra_curricular_activities.findMany.mockResolvedValue(
-        [],
-      );
-      mockPrismaService.extra_curricular_activities.count.mockResolvedValue(10);
+    it('reports hasMore false and no cursor on the last page', async () => {
+      mockPrismaService.extra_curricular_activities.findMany.mockResolvedValue([
+        { id: '1' },
+      ]);
+      mockPrismaService.extra_curricular_activities.count.mockResolvedValue(1);
 
-      const result = await service.findAllActivities(
-        'tenant-1',
-        undefined,
-        1,
-        25,
-        'user-1',
-      );
+      const result = await service.findAllActivities('tenant-1', {}, 'user-1');
 
       expect(result.meta.hasMore).toBe(false);
+      expect(result.meta.nextCursor).toBeNull();
     });
   });
 
@@ -852,15 +854,11 @@ describe('ActivitiesService', () => {
       );
       mockPrismaService.activity_participation.count.mockResolvedValue(1);
 
-      const result = await service.findParticipation(
-        'tenant-1',
-        undefined,
-        'user-1',
-      );
+      const result = await service.findParticipation('tenant-1', {}, 'user-1');
 
       expect(result).toEqual({
         data: records,
-        meta: { total: 1, page: 1, limit: 25, hasMore: false },
+        meta: { total: 1, limit: 25, hasMore: false, nextCursor: null },
       });
       expect(
         mockPrismaService.activity_participation.findMany,
@@ -874,7 +872,7 @@ describe('ActivitiesService', () => {
     it('clamps the participation students to identity fields (no PII include)', async () => {
       mockPrismaService.activity_participation.findMany.mockResolvedValue([]);
 
-      await service.findParticipation('tenant-1', undefined, 'user-1');
+      await service.findParticipation('tenant-1', {}, 'user-1');
 
       const arg =
         mockPrismaService.activity_participation.findMany.mock.calls[0][0];
@@ -944,7 +942,7 @@ describe('ActivitiesService', () => {
       );
     });
 
-    it('searches before stable numbered pagination and reports a complete total', async () => {
+    it('searches, then pages by id keyset, and reports a complete total', async () => {
       mockPrismaService.activity_participation.findMany.mockResolvedValue([
         { id: 'p101', student_id: 's101' },
       ]);
@@ -956,8 +954,8 @@ describe('ActivitiesService', () => {
           activityId: 'a1',
           status: 'active',
           search: '  Zulu Student  ',
-          page: 2,
           limit: 100,
+          after: 'p100',
         },
         'user-1',
       );
@@ -966,13 +964,13 @@ describe('ActivitiesService', () => {
         mockPrismaService.activity_participation.findMany.mock.calls[0][0];
       expect(call).toEqual(
         expect.objectContaining({
-          take: 100,
-          skip: 100,
-          orderBy: [{ joined_date: 'desc' }, { id: 'desc' }],
+          take: 101,
+          orderBy: { id: 'asc' },
           where: expect.objectContaining({
             tenant_id: 'tenant-1',
             activity_id: 'a1',
             status: 'active',
+            id: { gt: 'p100' },
             OR: expect.arrayContaining([
               {
                 students: {
@@ -988,11 +986,19 @@ describe('ActivitiesService', () => {
       );
       expect(result.meta).toEqual({
         total: 101,
-        page: 2,
         limit: 100,
         hasMore: false,
+        nextCursor: null,
       });
       expect(result.data[0].id).toBe('p101');
+    });
+
+    it('clamps an oversized limit to 100 rows (+1 lookahead)', async () => {
+      mockPrismaService.activity_participation.findMany.mockResolvedValue([]);
+      await service.findParticipation('tenant-1', { limit: 9999 }, 'user-1');
+      expect(
+        mockPrismaService.activity_participation.findMany,
+      ).toHaveBeenCalledWith(expect.objectContaining({ take: 101 }));
     });
   });
 
@@ -1018,8 +1024,8 @@ describe('ActivitiesService', () => {
           attendance_total_count: null,
           activity_session_attendance: [],
           attendance_taken: false,
-          created_at: null,
-          updated_at: null,
+          created_at: new Date('2026-03-01T00:00:00Z'),
+          updated_at: new Date('2026-03-01T00:00:00Z'),
           extra_curricular_activities: { id: 'a1' },
         },
       ]);
@@ -1088,8 +1094,8 @@ describe('ActivitiesService', () => {
         attendance_total_count: null,
         activity_session_attendance: [],
         extra_curricular_activities: { id: 'a1' },
-        created_at: null,
-        updated_at: null,
+        created_at: new Date('2026-03-01T00:00:00Z'),
+        updated_at: new Date('2026-03-01T00:00:00Z'),
       });
       mockPrismaService.activity_sessions.findMany
         .mockResolvedValueOnce(
@@ -1268,13 +1274,24 @@ describe('ActivitiesService', () => {
     it('should cancel session without overwriting its outcome', async () => {
       (mockPrismaService.activity_sessions as any).findFirst = jest
         .fn()
-        .mockResolvedValue({ id: 's1' });
-      mockPrismaService.activity_sessions.update.mockResolvedValue({
-        id: 's1',
-        status: 'cancelled',
-        cancellation_reason: 'Rain',
-        outcome: 'Tagged preserved outcome',
-      });
+        .mockResolvedValueOnce({ id: 's1', status: 'scheduled' })
+        .mockResolvedValueOnce({
+          id: 's1',
+          status: 'cancelled',
+          cancellation_reason: 'Rain',
+          outcome: 'Tagged preserved outcome',
+        });
+      (mockPrismaService.activity_sessions as any).findFirstOrThrow = jest
+        .fn()
+        .mockResolvedValue({
+          id: 's1',
+          status: 'cancelled',
+          cancellation_reason: 'Rain',
+          outcome: 'Tagged preserved outcome',
+        });
+      (mockPrismaService.activity_sessions as any).updateMany = jest
+        .fn()
+        .mockResolvedValue({ count: 1 });
 
       const result = await service.cancelSession(
         's1',
@@ -1284,9 +1301,18 @@ describe('ActivitiesService', () => {
       );
 
       expect(result.outcome).toBe('Tagged preserved outcome');
-      expect(mockPrismaService.activity_sessions.update).toHaveBeenCalledWith({
-        where: { id: 's1', tenant_id: 'tenant-1' },
-        data: { status: 'cancelled', cancellation_reason: 'Rain' },
+      expect(
+        (mockPrismaService.activity_sessions as any).updateMany,
+      ).toHaveBeenCalledWith({
+        where: {
+          id: 's1',
+          tenant_id: 'tenant-1',
+          status: { not: 'cancelled' },
+        },
+        data: expect.objectContaining({
+          status: 'cancelled',
+          cancellation_reason: 'Rain',
+        }),
       });
     });
 
@@ -1336,8 +1362,8 @@ describe('ActivitiesService', () => {
         attendance_present_count: 3,
         attendance_total_count: 5,
         outcome: 'Tagged preserved outcome',
-        created_at: null,
-        updated_at: null,
+        created_at: new Date('2026-03-01T00:00:00Z'),
+        updated_at: new Date('2026-03-01T00:00:00Z'),
         extra_curricular_activities: { id: 'activity-1' },
         activity_session_attendance: [
           { student_id: 's1', present: true },
@@ -1570,7 +1596,7 @@ describe('ActivitiesService', () => {
         mockPrismaService.activity_participation.update,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'p-old', tenant_id: 'tenant-1' },
+          where: { id: 'p-old', tenant_id: 'tenant-1', activity_id: 'a1' },
           data: expect.objectContaining({ status: 'active' }),
         }),
       );

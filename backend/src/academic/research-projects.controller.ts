@@ -61,6 +61,11 @@ export class ResearchProjectsController {
   @ApiOperation({ summary: 'Create a research project' })
   @ApiResponse({ status: 201, description: 'Research project created' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({
+    status: 403,
+    description: 'No role row authorizes this school',
+  })
   @ApiResponse({ status: 404, description: 'Program enrollment not found' })
   create(
     @Request() req: AuthenticatedRequest,
@@ -74,6 +79,12 @@ export class ResearchProjectsController {
   @ApiOperation({ summary: 'Update a research project' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Research project updated' })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({
+    status: 403,
+    description: 'No role row authorizes this school',
+  })
   @ApiResponse({ status: 404, description: 'Research project not found' })
   update(
     @Param('id', ParseUUIDPipe) id: string,
@@ -88,6 +99,11 @@ export class ResearchProjectsController {
   @ApiOperation({ summary: 'Delete a research project' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Research project deleted' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({
+    status: 403,
+    description: 'No role row authorizes this school',
+  })
   @ApiResponse({ status: 404, description: 'Research project not found' })
   remove(
     @Param('id', ParseUUIDPipe) id: string,

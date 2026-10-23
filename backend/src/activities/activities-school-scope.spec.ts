@@ -1,4 +1,8 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { ActivitiesCoreService } from './activities-core.service';
 import { ActivitiesSessionsService } from './activities-sessions.service';
 import type { PrismaService } from '../prisma/prisma.service';
@@ -25,6 +29,8 @@ describe('activities school scope (INV-TENANCY-002)', () => {
       count: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
+      findFirstOrThrow: jest.fn(),
     },
     $transaction: jest.fn(),
     $queryRaw: jest.fn(),
@@ -112,6 +118,31 @@ describe('activities school scope (INV-TENANCY-002)', () => {
       expect(prisma.extra_curricular_activities.update).not.toHaveBeenCalled();
     });
 
+    it('deleteActivity writes with the activity school predicate itself', async () => {
+      prisma.user_roles.findMany.mockResolvedValue([
+        { role: 'admin', organization_id: 'org-A' },
+      ]);
+      prisma.extra_curricular_activities.findFirst.mockResolvedValue({
+        id: 'act-A',
+        organization_id: 'org-A',
+      });
+      const tx = {
+        $queryRaw: jest.fn().mockResolvedValue([{ id: 'act-A' }]),
+        activity_participation: { count: jest.fn().mockResolvedValue(0) },
+        activity_sessions: { count: jest.fn().mockResolvedValue(0) },
+        extra_curricular_activities: {
+          deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+        },
+      };
+      prisma.$transaction.mockImplementation((cb: (t: typeof tx) => unknown) =>
+        cb(tx),
+      );
+      await core.deleteActivity('act-A', 't1', 'u1');
+      expect(tx.extra_curricular_activities.deleteMany).toHaveBeenCalledWith({
+        where: { id: 'act-A', tenant_id: 't1', organization_id: 'org-A' },
+      });
+    });
+
     it('deleteActivity requires an admin role row (a teacher row cannot delete)', async () => {
       teacherAtA();
       await expect(
@@ -171,20 +202,110 @@ describe('activities school scope (INV-TENANCY-002)', () => {
       teacherAtA();
       prisma.activity_sessions.findFirst.mockResolvedValue({
         id: 's-A',
+        status: 'scheduled',
+        session_time: null,
+        duration_minutes: null,
+      });
+      prisma.activity_sessions.update.mockResolvedValue({ id: 's-A' });
+      prisma.activity_sessions.updateMany.mockResolvedValue({ count: 1 });
+      prisma.activity_sessions.findFirstOrThrow.mockResolvedValue({
+        id: 's-A',
+      });
+      await sessions.updateSession('s-A', 't1', { location: 'Gym' }, 'u1');
+      await sessions.cancelSession('s-A', 't1', 'rain', 'u1');
+      expect(prisma.activity_sessions.update.mock.calls[0][0].where).toEqual({
+        id: 's-A',
+        tenant_id: 't1',
+        ...SESSION_SCOPE,
+      });
+      expect(
+        prisma.activity_sessions.updateMany.mock.calls[0][0].where,
+      ).toEqual({
+        id: 's-A',
+        tenant_id: 't1',
+        ...SESSION_SCOPE,
+        status: { not: 'cancelled' },
+      });
+    });
+
+    it('updateSession refuses any status change on a cancelled session (first-cancel-wins)', async () => {
+      teacherAtA();
+      prisma.activity_sessions.findFirst.mockResolvedValue({
+        id: 's-A',
+        status: 'cancelled',
+        session_time: null,
+        duration_minutes: null,
+      });
+      await expect(
+        sessions.updateSession('s-A', 't1', { status: 'scheduled' }, 'u1'),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(prisma.activity_sessions.update).not.toHaveBeenCalled();
+    });
+
+    it('updateSession still edits other fields of a cancelled session', async () => {
+      teacherAtA();
+      prisma.activity_sessions.findFirst.mockResolvedValue({
+        id: 's-A',
+        status: 'cancelled',
         session_time: null,
         duration_minutes: null,
       });
       prisma.activity_sessions.update.mockResolvedValue({ id: 's-A' });
       await sessions.updateSession('s-A', 't1', { location: 'Gym' }, 'u1');
-      await sessions.cancelSession('s-A', 't1', 'rain', 'u1');
-      expect(prisma.activity_sessions.update).toHaveBeenCalledTimes(2);
-      for (const call of prisma.activity_sessions.update.mock.calls) {
-        expect(call[0].where).toEqual({
-          id: 's-A',
-          tenant_id: 't1',
-          ...SESSION_SCOPE,
-        });
-      }
+      expect(prisma.activity_sessions.update).toHaveBeenCalledTimes(1);
+    });
+
+    describe('session list roster visibility', () => {
+      const row = (organization_id: string) => ({
+        id: `s-${organization_id}`,
+        tenant_id: 't1',
+        activity_id: 'act',
+        session_date: new Date('2026-10-19'),
+        session_time: null,
+        duration_minutes: null,
+        status: 'scheduled',
+        created_at: new Date('2026-10-01T00:00:00Z'),
+        updated_at: new Date('2026-10-01T00:00:00Z'),
+        extra_curricular_activities: { organization_id },
+        activity_session_attendance: [
+          { student_id: 'classmate', present: true },
+        ],
+      });
+
+      it('withholds the attendance roster from a student', async () => {
+        prisma.user_roles.findMany.mockResolvedValue([
+          { role: 'student', organization_id: 'org-A' },
+        ]);
+        prisma.activity_sessions.findMany.mockResolvedValue([row('org-A')]);
+        prisma.activity_sessions.count.mockResolvedValue(1);
+        const page = await sessions.findSessions('t1', undefined, 'u1');
+        expect(page.data).toHaveLength(1);
+        expect(page.data[0].attendees).toEqual([]);
+      });
+
+      it('shows the roster to staff of the same school', async () => {
+        teacherAtA();
+        prisma.activity_sessions.findMany.mockResolvedValue([row('org-A')]);
+        prisma.activity_sessions.count.mockResolvedValue(1);
+        const page = await sessions.findSessions('t1', undefined, 'u1');
+        expect(page.data[0].attendees).toEqual([
+          { studentId: 'classmate', present: true },
+        ]);
+      });
+
+      it('shows the roster only in the schools where the caller is staff', async () => {
+        prisma.user_roles.findMany.mockResolvedValue([
+          { role: 'teacher', organization_id: 'org-A' },
+          { role: 'student', organization_id: 'org-B' },
+        ]);
+        prisma.activity_sessions.findMany.mockResolvedValue([
+          row('org-A'),
+          row('org-B'),
+        ]);
+        prisma.activity_sessions.count.mockResolvedValue(2);
+        const page = await sessions.findSessions('t1', undefined, 'u1');
+        expect(page.data.map((r) => r.attendees.length)).toEqual([1, 0]);
+      });
     });
 
     it('recordSessionAttendance claims and re-reads the session inside the school', async () => {
@@ -201,6 +322,8 @@ describe('activities school scope (INV-TENANCY-002)', () => {
           findFirstOrThrow: jest.fn().mockResolvedValue({
             id: 's-A',
             session_date: new Date('2026-10-19'),
+            created_at: new Date('2026-10-01T00:00:00Z'),
+            updated_at: new Date('2026-10-01T00:00:00Z'),
             activity_session_attendance: [],
           }),
         },

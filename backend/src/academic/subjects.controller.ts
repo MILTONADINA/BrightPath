@@ -101,6 +101,12 @@ export class SubjectsController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   @ApiOperation({ summary: 'Create a subject option-group' })
   @ApiResponse({ status: 201, description: 'Option group created' })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({
+    status: 403,
+    description: 'Tenant-wide authority is required',
+  })
   createOptionGroup(
     @Body() dto: CreateOptionGroupDto,
     @Request() req: RoleScopedRequest,

@@ -148,9 +148,10 @@ describe('useExtraCurricular', () => {
     const { result } = renderHook(() => useActivities(), { wrapper });
 
     await waitFor(() => expect(result.current.data).toHaveLength(101));
-    expect(result.current.data?.[100]?.id).toBe('act-101');
+    // Rows are sorted by name for display, so assert reachability, not position.
+    expect(result.current.data?.some((row) => row.id === 'act-101')).toBe(true);
     expect(backendApi.get).toHaveBeenNthCalledWith(2, '/activities', {
-      params: { page: 2, limit: 100 },
+      params: { limit: 100, after: 'session-100' },
     });
   });
 

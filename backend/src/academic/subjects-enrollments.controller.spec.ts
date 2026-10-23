@@ -159,7 +159,11 @@ describe('SubjectsEnrollmentsController', () => {
       });
       expect(mockPrisma.student_course_enrollments.delete).toHaveBeenCalledWith(
         {
-          where: { id: 'e-1', tenant_id: 't-1' },
+          where: {
+            id: 'e-1',
+            tenant_id: 't-1',
+            students: { organization_id: 'school-a' },
+          },
         },
       );
     });
@@ -272,7 +276,11 @@ describe('SubjectsEnrollmentsController', () => {
         select: { id: true, grade: true, credits_earned: true },
       });
       expect(tx.student_course_enrollments.delete).toHaveBeenCalledWith({
-        where: { id: 'e-1', tenant_id: 't-1' },
+        where: {
+          id: 'e-1',
+          tenant_id: 't-1',
+          students: { organization_id: 'school-a' },
+        },
       });
       // Neither statement may travel on the pooled (autocommit) client.
       expect(

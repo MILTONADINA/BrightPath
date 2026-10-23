@@ -36,6 +36,10 @@ import {
   UpdateActivityDto,
   ActivitiesQueryDto,
 } from './dto/activities.dto';
+import {
+  requireActorId,
+  requireTenantId,
+} from '../common/request-identity.helper';
 
 @ApiTags('Activities')
 @ApiBearerAuth('supabase-jwt')
@@ -50,12 +54,12 @@ export class ActivitiesController {
   @ApiResponse({ status: 201, description: 'Activity created' })
   @ApiActivityErrors({ validation: true })
   createActivity(@Body() dto: CreateActivityDto, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = req.user?.tenant_id;
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
     return this.activitiesService.createActivity({
       ...dto,
       tenant_id: tenantId,
-      actor_user_id: req.user?.sub ?? '',
+      actor_user_id: requireActorId(req.user?.sub),
     });
   }
 
@@ -68,11 +72,11 @@ export class ActivitiesController {
   )
   @ApiActivityErrors()
   findAllActivities(@Req() req: Request, @Query() query: ActivitiesQueryDto) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.activitiesService.findAllActivities(
       tenantId,
       query,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -83,11 +87,11 @@ export class ActivitiesController {
   @ApiResponse({ status: 200, description: 'Activity details' })
   @ApiActivityErrors({ notFound: 'Activity not found' })
   findActivity(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.activitiesService.findActivityById(
       id,
       tenantId,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -102,12 +106,12 @@ export class ActivitiesController {
     @Body() dto: UpdateActivityDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.activitiesService.updateActivity(
       id,
       tenantId,
       dto,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -121,11 +125,11 @@ export class ActivitiesController {
     conflict: 'Participation or session records still reference the activity',
   })
   deleteActivity(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.activitiesService.deleteActivity(
       id,
       tenantId,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 }

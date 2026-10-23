@@ -52,7 +52,11 @@ describe('SubjectsWithdrawController', () => {
     });
     const arg = mockPrisma.student_course_enrollments.update.mock.calls[0][0];
     expect(arg.data.status).toBe('withdrawn');
-    expect(arg.where).toEqual({ id: 'e-1', tenant_id: 't-1' });
+    expect(arg.where).toEqual({
+      id: 'e-1',
+      tenant_id: 't-1',
+      students: { organization_id: 'school-a' },
+    });
   });
 
   it('404s when the enrollment is not in the tenant', async () => {

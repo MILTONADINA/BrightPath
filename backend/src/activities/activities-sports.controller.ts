@@ -34,6 +34,10 @@ import {
   SportsEventsQueryDto,
 } from './dto/activities.dto';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
+import {
+  requireActorId,
+  requireTenantId,
+} from '../common/request-identity.helper';
 
 @ApiTags('Activities')
 @ApiBearerAuth('supabase-jwt')
@@ -61,21 +65,21 @@ export class ActivitiesSportsController {
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.activitiesService.getStudentActivities(
       studentId,
       tenantId,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
   @Get('stats/overview')
   @Roles(...ACTIVITIES_MANAGER_ROLES)
   @ApiOperation({ summary: 'Get activities statistics overview' })
   getStats(@Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.activitiesService.getActivitiesStats(
       tenantId,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -83,7 +87,7 @@ export class ActivitiesSportsController {
   @Roles(...ACTIVITIES_OPERATOR_ROLES)
   @ApiOperation({ summary: 'Get sports statistics' })
   getSportsStats(@Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.sportsFacade.getSportsStats(tenantId);
   }
 
@@ -91,7 +95,7 @@ export class ActivitiesSportsController {
   @Roles(...ACTIVITIES_OPERATOR_ROLES)
   @ApiOperation({ summary: 'List sports teams' })
   getSportsTeams(@Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.sportsFacade.getSportsTeams(tenantId);
   }
 
@@ -103,7 +107,7 @@ export class ActivitiesSportsController {
     @Req() req: RoleScopedRequest,
   ) {
     assertTenantWideOrganizationScope(req.organizationScope);
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.sportsFacade.createSportsTeam(tenantId, dto);
   }
 
@@ -111,7 +115,7 @@ export class ActivitiesSportsController {
   @Roles(...ACTIVITIES_OPERATOR_ROLES, UserRole.STUDENT)
   @ApiOperation({ summary: 'List sports events' })
   getSportsEvents(@Req() req: Request, @Query() query: SportsEventsQueryDto) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.sportsFacade.getSportsEvents(tenantId, {
       upcoming: query.upcoming === 'true',
       limit: query.limit ? parseInt(query.limit, 10) : 15,
@@ -126,7 +130,7 @@ export class ActivitiesSportsController {
     @Req() req: RoleScopedRequest,
   ) {
     assertTenantWideOrganizationScope(req.organizationScope);
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.sportsFacade.createSportsEvent(tenantId, dto);
   }
 
@@ -140,7 +144,7 @@ export class ActivitiesSportsController {
     @Req() req: RoleScopedRequest,
   ) {
     assertTenantWideOrganizationScope(req.organizationScope);
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.sportsFacade.updateSportsEvent(id, tenantId, dto);
   }
 }

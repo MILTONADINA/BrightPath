@@ -12,7 +12,10 @@ import {
   ACTIVITIES_HOUSE_POINTS_WRITE_ROLES,
   ACTIVITIES_HOUSE_READ_ROLES,
 } from './activities-house-policy.roles';
-import { housePointsYearWhere } from './activities-house-year.helper';
+import {
+  housePointsYearWhere,
+  stampedHousePoints,
+} from './activities-house-year.helper';
 import {
   assertHouseScope,
   assertHouseStudentScope,
@@ -24,15 +27,11 @@ export class ActivitiesHousePointsService {
   constructor(private prisma: PrismaService) {}
 
   /**
-   * Tenant guard for house-points writes. house_id arrives from the URL path
-   * param and student_id from the request body; Prisma bypasses RLS, so each FK
-   * only needs the row to exist in SOME tenant. Without this check a tenant-A
-   * caller could award/deduct points against a tenant-B house_id + tenant-B
-   * student_id — the row would be stamped tenant_id=A but reference foreign
-   * rows, both poisoning tenant-A data and leaking the tenant-B student's full
-   * PII later via getHousePointsHistory's include:{ students:true } join.
-   * Confirm every referenced id belongs to the caller's tenant (404 on miss)
-   * before the write, mirroring the sibling assignStudentToHouse (R7) FK guard.
+   * Tenant guard for house-points writes. house_id (URL) and student_id (body)
+   * only need to exist in SOME tenant at the FK, and Prisma bypasses RLS, so
+   * confirm each belongs to the caller's school scope (404 on miss) before the
+   * write; otherwise a foreign house/student would be stamped with this tenant
+   * and later leak through getHousePointsHistory's students join.
    */
   private async assertHousePointsRefsInTenant(
     data: Prisma.house_pointsUncheckedCreateInput,
@@ -58,13 +57,10 @@ export class ActivitiesHousePointsService {
   }
 
   /**
-   * Migration-free idempotency guard. house_points carries no @@unique, so a
-   * double-click or an HTTP retry replaying the same award would insert a second
-   * identical ledger row and getHousePointsLeaderboard (groupBy _sum.points)
-   * would double-count it. Collapse only the exact-duplicate replay: same
-   * tenant_id + house_id + student_id + points + reason + category + awarded_by
-   * created within a short window (3s) of now. A deliberate re-award seconds
-   * later (different reason, or outside the window) is NOT collapsed.
+   * Migration-free idempotency guard: house_points has no @@unique, so a retry
+   * would insert a second identical row and double-count the leaderboard.
+   * Collapse only the exact-duplicate replay (same tenant, house, student,
+   * points, reason, category, awarder) created within the last 3s.
    */
   private async findRecentDuplicate(
     client: Pick<Prisma.TransactionClient, 'house_points'>,
@@ -113,7 +109,9 @@ export class ActivitiesHousePointsService {
     return withNaturalKeyLock(this.prisma, 'house-points', key, async (tx) => {
       const existing = await this.findRecentDuplicate(tx, data, points);
       if (existing) return existing;
-      return tx.house_points.create({ data: { ...data, points } });
+      return tx.house_points.create({
+        data: await stampedHousePoints(tx, data, points),
+      });
     });
   }
 

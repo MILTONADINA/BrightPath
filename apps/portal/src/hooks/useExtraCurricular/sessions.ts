@@ -9,7 +9,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 import { fetchAllRows } from "@/lib/api/pagination";
-import { activityIdempotencyConfig } from "@/lib/api/activities/idempotency";
+import { runKeyedActivityMutation } from "@/lib/api/activities/idempotency";
 import { sortSessionsByDate } from "@/lib/api/activities/session-order";
 import type { ActivitySession } from './types';
 
@@ -41,7 +41,8 @@ export function useCreateActivitySession() {
     mutationFn: async ({ activityId, ...session }: Partial<ActivitySession> & { activityId: string }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "create", "activity_sessions");
-      const { data } = await backendApi.post(`/activities/${activityId}/sessions`, session, activityIdempotencyConfig());
+      const route = `/activities/${activityId}/sessions`;
+      const { data } = await runKeyedActivityMutation(route, session, (config) => backendApi.post(route, session, config));
       await logAuditEvent({
         userId: profile.id, tenantId: profile.tenant_id,
         action: "activity.session_created", entityType: "activity_session", entityId: (data?.data ?? data)?.id,
@@ -69,7 +70,8 @@ export function useCancelSession() {
     mutationFn: async ({ id, reason }: { id: string; reason: string }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "update", "activity_sessions", id);
-      const { data } = await backendApi.post(`/activities/sessions/${id}/cancel`, { reason }, activityIdempotencyConfig());
+      const route = `/activities/sessions/${id}/cancel`;
+      const { data } = await runKeyedActivityMutation(route, { reason }, (config) => backendApi.post(route, { reason }, config));
       await logAuditEvent({
         userId: profile.id, tenantId: profile.tenant_id,
         action: "activity.session_cancelled", entityType: "activity_session", entityId: id,
@@ -97,7 +99,8 @@ export function useRecordSessionAttendance() {
     mutationFn: async ({ id, attendees }: { id: string; attendees: { studentId: string; present: boolean }[] }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "update", "activity_sessions", id);
-      const { data } = await backendApi.post(`/activities/sessions/${id}/attendance`, { attendees }, activityIdempotencyConfig());
+      const route = `/activities/sessions/${id}/attendance`;
+      const { data } = await runKeyedActivityMutation(route, { attendees }, (config) => backendApi.post(route, { attendees }, config));
       await logAuditEvent({
         userId: profile.id, tenantId: profile.tenant_id,
         action: "activity.attendance_recorded", entityType: "activity_session", entityId: id,

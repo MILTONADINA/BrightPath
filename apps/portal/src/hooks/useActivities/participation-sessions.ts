@@ -10,7 +10,7 @@ import { prodConsole } from '@/lib/production-logger';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
 import { fetchAllRows } from '@/lib/api/pagination';
-import { activityIdempotencyConfig } from '@/lib/api/activities/idempotency';
+import { runKeyedActivityMutation } from '@/lib/api/activities/idempotency';
 import { sortSessionsByDate } from '@/lib/api/activities/session-order';
 import type { SessionData } from './types';
 
@@ -138,7 +138,8 @@ export const useCreateSession = () => {
 
             await requirePermission(profile.id, "create", "activity_sessions");
 
-            const response = await backendApi.post(`/activities/${activityId}/sessions`, sessionData, activityIdempotencyConfig());
+            const route = `/activities/${activityId}/sessions`;
+            const response = await runKeyedActivityMutation(route, sessionData, (config) => backendApi.post(route, sessionData, config));
 
             await logAuditEvent({
                 userId: profile.id,

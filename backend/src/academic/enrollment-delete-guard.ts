@@ -107,7 +107,7 @@ export async function deleteEnrollmentWithLock(
       // prevents a caller's capability row or the enrollment's student-school
       // relationship changing between an unlocked authorization read and the
       // irreversible mutation.
-      await assertStudentCourseEnrollmentScope(
+      const organizationId = await assertStudentCourseEnrollmentScope(
         tx,
         tenantId,
         userId,
@@ -116,7 +116,11 @@ export async function deleteEnrollmentWithLock(
       );
       await assertEnrollmentIsUngraded(tx, enrollmentId, tenantId);
       return tx.student_course_enrollments.delete({
-        where: { id: enrollmentId, tenant_id: tenantId },
+        where: {
+          id: enrollmentId,
+          tenant_id: tenantId,
+          students: { organization_id: organizationId },
+        },
       });
     },
   );

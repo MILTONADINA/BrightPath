@@ -94,14 +94,15 @@ describe('activities-sessions.helpers', () => {
         ...baseRow,
         session_time: null,
         duration_minutes: null,
-        created_at: null,
-        updated_at: null,
+        created_at: new Date('2026-03-20T10:00:00.000Z'),
+        updated_at: new Date('2026-03-21T11:00:00.000Z'),
       } as never);
       expect(out.start_time).toBeNull();
       expect(out.session_time).toBeNull();
       expect(out.end_time).toBeNull();
-      expect(out.created_at).toBeNull();
-      expect(out.updated_at).toBeNull();
+      // created_at/updated_at are NOT NULL columns: always an ISO string.
+      expect(out.created_at).toBe('2026-03-20T10:00:00.000Z');
+      expect(out.updated_at).toBe('2026-03-21T11:00:00.000Z');
     });
 
     it('nulls end_time when a start exists but duration is null', () => {

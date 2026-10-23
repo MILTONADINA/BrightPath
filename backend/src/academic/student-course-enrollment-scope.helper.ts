@@ -38,7 +38,7 @@ export async function assertStudentCourseEnrollmentScope(
   userId: string,
   enrollmentId: string,
   capabilityRoles: readonly string[],
-): Promise<void> {
+): Promise<string> {
   const enrollment = await prisma.student_course_enrollments.findFirst({
     where: { id: enrollmentId, tenant_id: tenantId },
     select: { students: { select: { organization_id: true } } },
@@ -55,4 +55,5 @@ export async function assertStudentCourseEnrollmentScope(
     enrollment.students.organization_id,
     'the enrollment school',
   );
+  return enrollment.students.organization_id;
 }

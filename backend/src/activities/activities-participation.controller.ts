@@ -36,6 +36,11 @@ import {
 /**
  * Activities Participation Controller (split from ActivitiesController)
  */
+import {
+  requireActorId,
+  requireTenantId,
+} from '../common/request-identity.helper';
+
 @ApiTags('Activities')
 @ApiBearerAuth('supabase-jwt')
 @Controller('activities')
@@ -57,12 +62,12 @@ export class ActivitiesParticipationController {
     @Body() dto: EnrollStudentDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.activitiesService.enrollStudent({
       ...dto,
       activityId,
       tenantId,
-      actorUserId: req.user?.sub ?? '',
+      actorUserId: requireActorId(req.user?.sub),
     });
   }
 
@@ -73,11 +78,11 @@ export class ActivitiesParticipationController {
   @ApiResponse({ status: 200, description: 'Student removed from activity' })
   @ApiActivityErrors({ notFound: 'Participation record not found' })
   unenrollStudent(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.activitiesService.unenrollStudent(
       id,
       tenantId,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -95,12 +100,12 @@ export class ActivitiesParticipationController {
     @Body() dto: UpdateParticipationDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.activitiesService.updateParticipation(
       id,
       tenantId,
       dto,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -116,11 +121,11 @@ export class ActivitiesParticipationController {
     @Req() req: Request,
     @Query() query: ParticipationQueryDto,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.activitiesService.findParticipation(
       tenantId,
       query,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 }

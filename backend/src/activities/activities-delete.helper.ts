@@ -31,6 +31,7 @@ export async function deleteActivityLocked(
   prisma: PrismaService,
   id: string,
   tenantId: string,
+  organizationId: string,
 ) {
   return deleteParentWithLockedGuard(
     prisma,
@@ -42,13 +43,9 @@ export async function deleteActivityLocked(
       // The guard's counts now run on `tx`, i.e. inside the locked transaction —
       // a count left on the service's PrismaService would run outside the lock
       // and close nothing.
-      await assertActivityHasNoDependents(
-        tx as unknown as PrismaService,
-        id,
-        tenantId,
-      );
+      await assertActivityHasNoDependents(tx, id, tenantId);
       return tx.extra_curricular_activities.deleteMany({
-        where: { id, tenant_id: tenantId },
+        where: { id, tenant_id: tenantId, organization_id: organizationId },
       });
     },
   );

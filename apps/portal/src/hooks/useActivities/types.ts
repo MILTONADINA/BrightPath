@@ -43,6 +43,16 @@ export interface Activity {
     };
 }
 
+export interface HouseLeaderboardEntry {
+    house: {
+        id: string;
+        name: string;
+        color?: string | null;
+        organization_id: string;
+    };
+    totalPoints: number;
+}
+
 export interface ActivitiesStats {
     totalActivities: number;
     activeActivities: number;

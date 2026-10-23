@@ -73,7 +73,7 @@ describe('api/activities', () => {
     mockGet.mockResolvedValue({ data: [] });
     await fetchActivities('sport', 'active', 'football');
     expect(mockGet).toHaveBeenCalledWith('/activities', {
-      params: { category: 'sport', status: 'active', search: 'football' },
+      params: { category: 'sport', status: 'active', search: 'football', limit: 100 },
     });
   });
 

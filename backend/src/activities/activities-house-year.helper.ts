@@ -28,3 +28,30 @@ export async function housePointsYearWhere(
     ],
   };
 }
+
+/**
+ * The academic year a new award belongs to: the caller-supplied one, else the
+ * tenant's year whose [start_date, end_date] contains the award date (today
+ * when unset). Stamping new rows makes the leaderboard year filter exact for
+ * them; only legacy unstamped rows fall back to the date window above.
+ */
+export async function stampedHousePoints<
+  D extends Prisma.house_pointsUncheckedCreateInput,
+>(
+  client: Pick<Prisma.TransactionClient, 'academic_years'>,
+  data: D,
+  points: number,
+): Promise<D> {
+  if (data.academic_year_id) return { ...data, points };
+  const awarded = data.awarded_date ? new Date(data.awarded_date) : new Date();
+  const year = await client.academic_years.findFirst({
+    where: {
+      tenant_id: data.tenant_id,
+      start_date: { lte: awarded },
+      end_date: { gte: awarded },
+    },
+    orderBy: { start_date: 'desc' },
+    select: { id: true },
+  });
+  return { ...data, points, academic_year_id: year?.id ?? null };
+}

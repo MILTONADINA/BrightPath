@@ -263,11 +263,12 @@ export class CreateSessionDto {
   notes?: string;
 
   @ApiPropertyOptional({
-    description: 'Status → outcome column',
-    enum: ['scheduled', 'completed', 'cancelled'],
+    description:
+      'Initial status; a session is cancelled only through its cancel route',
+    enum: ['scheduled', 'completed'],
   })
   @IsOptional()
-  @IsEnum(['scheduled', 'completed', 'cancelled'])
+  @IsEnum(['scheduled', 'completed'])
   status?: string;
 }
 
@@ -298,9 +299,13 @@ export class UpdateSessionDto {
   @IsString()
   notes?: string;
 
-  @ApiPropertyOptional({ description: 'Status → outcome column' })
+  @ApiPropertyOptional({
+    description:
+      'New status; cancelling needs a reason and uses the cancel route',
+    enum: ['scheduled', 'completed'],
+  })
   @IsOptional()
-  @IsString()
+  @IsEnum(['scheduled', 'completed'])
   status?: string;
 }
 

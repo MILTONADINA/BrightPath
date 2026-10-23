@@ -4,7 +4,7 @@
 
 import { backendApi } from '../backendApi';
 import { fetchAllRows } from '../pagination';
-import { activityIdempotencyConfig } from './idempotency';
+import { runKeyedActivityMutation } from './idempotency';
 import { sortSessionsByDate } from './session-order';
 import { sortRows } from '../row-order';
 
@@ -110,7 +110,8 @@ export async function getStudentActivities(studentId: string): Promise<ActivityP
 type CreateSessionInput = Omit<ActivitySession, 'id' | 'tenant_id' | 'created_at' | 'updated_at'>;
 
 export async function createActivitySession(input: CreateSessionInput): Promise<ActivitySession> {
-  const { data } = await backendApi.post<ActivitySession>(`/activities/${input.activity_id}/sessions`, input, activityIdempotencyConfig());
+  const route = `/activities/${input.activity_id}/sessions`;
+  const { data } = await runKeyedActivityMutation(route, input, (config) => backendApi.post<ActivitySession>(route, input, config));
   return data;
 }
 
@@ -133,12 +134,14 @@ export async function updateActivitySession(id: string, input: Partial<CreateSes
 }
 
 export async function cancelActivitySession(id: string, reason: string): Promise<ActivitySession> {
-  const { data } = await backendApi.post<ActivitySession>(`/activities/sessions/${id}/cancel`, { reason }, activityIdempotencyConfig());
+  const route = `/activities/sessions/${id}/cancel`;
+  const { data } = await runKeyedActivityMutation(route, { reason }, (config) => backendApi.post<ActivitySession>(route, { reason }, config));
   return data;
 }
 
 export async function recordSessionAttendance(sessionId: string, attendees: Array<{ studentId: string; present: boolean }>): Promise<void> {
-  await backendApi.post(`/activities/sessions/${sessionId}/attendance`, { attendees }, activityIdempotencyConfig());
+  const route = `/activities/sessions/${sessionId}/attendance`;
+  await runKeyedActivityMutation(route, { attendees }, (config) => backendApi.post(route, { attendees }, config));
 }
 
 // ============================================================================

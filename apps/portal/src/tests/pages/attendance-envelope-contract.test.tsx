@@ -134,19 +134,30 @@ describe('attendance pages parse the real paged-envelope response (BUG-05)', () 
     }
   });
 
+  // present 1, half_day 2, absent 1: with half_day in the denominator the rate is
+  // 1/4 = 25%; without it, 1/2 = 50%. The pages show only the rate, so it is the
+  // observable for the half_day term.
+  const RATE_25 = /Attendance Rate\s*25\s*%/;
+  const RATE_50 = /Attendance Rate\s*50\s*%/;
+  const halfDayRows = [
+    { status: 'present', date: monthDay(1) },
+    { status: 'half_day', date: monthDay(2) },
+    { status: 'half_day', date: monthDay(3) },
+    { status: 'absent', date: monthDay(4) },
+  ];
+
   it('student page counts half_day in the rate denominator, as the backend does', async () => {
-    mockBackend(() =>
-      envelope(
-        [
-          { status: 'present', date: monthDay(1) },
-          { status: 'half_day', date: monthDay(2) },
-        ],
-        1, false, 2
-      )
-    );
-    renderPage(<StudentAttendance />);
-    await waitFor(() => expect(screen.getByText('Attendance Rate')).toBeTruthy());
-    expect(screen.getByText('50%')).toBeTruthy();
+    mockBackend(() => envelope(halfDayRows, 1, false, 4));
+    const { container } = renderPage(<StudentAttendance />);
+    await waitFor(() => expect(container.textContent).toMatch(RATE_25));
+    expect(container.textContent).not.toMatch(RATE_50);
+  });
+
+  it('parent page counts half_day in the rate denominator, as the backend does', async () => {
+    mockBackend(() => envelope(halfDayRows, 1, false, 4));
+    const { container } = renderPage(<ChildAttendance />);
+    await waitFor(() => expect(container.textContent).toMatch(RATE_25));
+    expect(container.textContent).not.toMatch(RATE_50);
   });
 
   it('student page renders the stats from an enveloped response instead of crashing', async () => {

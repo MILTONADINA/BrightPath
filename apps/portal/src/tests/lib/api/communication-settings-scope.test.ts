@@ -16,7 +16,10 @@ const { get } = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: { get } }));
 
 import { fetchCommunicationSettings } from '@/lib/api/admin/school-settings';
-import { fetchCommunicationSettings as fetchPermissionsSettings } from '@/lib/api/communication/settings-and-permissions';
+import {
+  fetchCommunicationSettings as fetchPermissionsSettings,
+  fetchCommunicationPermissions,
+} from '@/lib/api/communication/settings-and-permissions';
 
 const SCHOOL_SCOPED_MESSAGE = 'Tenant-wide authority is required to administer communication settings';
 
@@ -82,5 +85,27 @@ describe('admin school-settings fetcher 402/404 degradation', () => {
   it('returns null for an empty body', async () => {
     get.mockResolvedValue({ data: null });
     await expect(fetchCommunicationSettings('t1')).resolves.toBeNull();
+  });
+});
+
+describe('communication permissions fetcher scope handling (GET /communication/permissions is tenant-wide too)', () => {
+  beforeEach(() => {
+    get.mockReset();
+  });
+
+  it('returns [] for the deliberate school-scoped refusal', async () => {
+    get.mockRejectedValue(httpError(403, SCHOOL_SCOPED_MESSAGE));
+    await expect(fetchCommunicationPermissions('t1')).resolves.toEqual([]);
+    expect(get).toHaveBeenCalledWith('/communication/permissions');
+  });
+
+  it('rethrows a 403 that is not the tenant-wide refusal', async () => {
+    get.mockRejectedValue(httpError(403, 'Insufficient role'));
+    await expect(fetchCommunicationPermissions('t1')).rejects.toBeInstanceOf(AxiosError);
+  });
+
+  it('rethrows a real server fault', async () => {
+    get.mockRejectedValue(httpError(500));
+    await expect(fetchCommunicationPermissions('t1')).rejects.toBeInstanceOf(AxiosError);
   });
 });

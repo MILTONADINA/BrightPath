@@ -89,7 +89,8 @@ const ChildAttendance = () => {
     const late = attendanceRecords.filter(r => r.status === "late").length;
     const excused = attendanceRecords.filter(r => r.status === "excused").length;
     const halfDay = attendanceRecords.filter(r => r.status === "half_day").length;
-    // Backend rate denominator counts every recorded status, half_day included.
+    // Denominator is every status the backend can record (present, absent, late,
+    // excused, half_day), so half_day lowers the rate as it does server-side.
     const total = present + absent + late + excused + halfDay;
     // `(present + late) / total` here disagreed with the backend's
     // `present / total`, so the same child's attendance read one percentage on

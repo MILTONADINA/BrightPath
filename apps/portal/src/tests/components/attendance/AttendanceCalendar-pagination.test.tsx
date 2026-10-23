@@ -2,7 +2,7 @@
  * AttendanceCalendar must read the paged envelope of
  * GET /attendance/student/:id/records across every page, not only page 1.
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -26,6 +26,15 @@ vi.mock('@/components/ui/badge', () => ({
 import { AttendanceCalendar } from '@/components/attendance/AttendanceCalendar';
 
 describe('AttendanceCalendar paging', () => {
+  beforeEach(() => {
+    // Pin only Date so the month the component queries is fixed; timers stay real.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 2, 15, 12, 0, 0));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('marks a day that is only present on page 2', async () => {
     const now = new Date();
     const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;

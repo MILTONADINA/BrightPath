@@ -112,10 +112,17 @@ export async function updateCommunicationPolicies(
 export async function fetchCommunicationPermissions(
   _tenantId?: string
 ): Promise<CommunicationPermission[]> {
-  const { data } = await backendApi.get<CommunicationPermission[]>(
-    '/communication/permissions'
-  );
-  return data;
+  try {
+    const { data } = await backendApi.get<CommunicationPermission[]>(
+      '/communication/permissions'
+    );
+    return data;
+  } catch (error) {
+    // Same tenant-wide assertion as GET /communication/settings (ADR-006): a
+    // school-scoped admin's deliberate refusal degrades to "no catalogue".
+    if (isSchoolScopedRefusal(error)) return [];
+    throw error;
+  }
 }
 
 export async function updateCommunicationPermission(

@@ -2,8 +2,9 @@ import { backendApi } from '../backendApi';
 import { fetchAllNumberedRows } from '../pagination';
 
 // Shape of one row of GET /attendance/student/:studentId/records. The backend
-// projects only { status, date } from attendance_entries.
-export type StudentAttendanceStatus = 'present' | 'absent' | 'late' | 'excused' | 'holiday' | 'half_day';
+// projects only { status, date } from attendance_entries. The union is the
+// backend write enum (UpsertAttendanceEntryDto): there is no 'holiday' status.
+export type StudentAttendanceStatus = 'present' | 'absent' | 'late' | 'excused' | 'half_day';
 
 export interface StudentAttendanceRow {
   date: string;

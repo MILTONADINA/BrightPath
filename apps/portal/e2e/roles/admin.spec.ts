@@ -11,7 +11,7 @@ const cfg: RoleConfig = {
     { path: '/students', text: /Stu Dent/ },
     { path: '/staff', text: /E2E Teacher A/ },
     { path: '/finance/dashboard', text: /Finance Dashboard/ },
-    { path: '/admin/school-settings' },
+    { path: '/admin/school-settings', text: /School Settings/ },
   ],
   uiRefused: ['/owner/console', '/teacher/home', '/parent/home'],
   extraApi: [

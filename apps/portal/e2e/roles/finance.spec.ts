@@ -4,7 +4,7 @@ import { getLocal } from './support';
 
 const cfg: RoleConfig = {
   role: 'finance',
-  allowed: [{ path: '/finance/dashboard', text: /Finance Dashboard/ }, { path: '/finance/invoices', text: /Invoices/ }, { path: '/finance/reports' }],
+  allowed: [{ path: '/finance/dashboard', text: /Finance Dashboard/ }, { path: '/finance/invoices', text: /Invoices/ }, { path: '/finance/reports', text: /Finance Reports/ }],
   uiRefused: ['/admin/dashboard', '/teacher/home', '/principal/dashboard'],
 };
 

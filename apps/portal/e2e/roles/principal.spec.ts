@@ -4,7 +4,7 @@ import { getLocal } from './support';
 
 const cfg: RoleConfig = {
   role: 'principal',
-  allowed: [{ path: '/principal/dashboard', text: /Principal Dashboard/ }, { path: '/principal/approvals' }, { path: '/principal/reports' }, { path: '/principal/courses' }, { path: '/secondary' }],
+  allowed: [{ path: '/principal/dashboard', text: /Principal Dashboard/ }, { path: '/principal/approvals', text: /Approvals/ }, { path: '/principal/reports', text: /Academic Performance/ }, { path: '/principal/courses', text: /Courses Management/ }, { path: '/secondary', text: /Secondary School Dashboard/ }],
   uiRefused: ['/finance/dashboard', '/teacher/home', '/admin/dashboard'],
 };
 

@@ -4,7 +4,7 @@ import { getLocal } from './support';
 
 const cfg: RoleConfig = {
   role: 'student',
-  allowed: [{ path: '/student/home', text: /E2E Student A/ }, { path: '/student/grades' }, { path: '/student/attendance' }, { path: '/student/timetable' }, { path: '/student/fees' }, { path: '/student/announcements' }],
+  allowed: [{ path: '/student/home', text: /E2E Student A/ }, { path: '/student/grades', text: /My Grades/ }, { path: '/student/attendance', text: /My Attendance/ }, { path: '/student/timetable', text: /My Timetable/ }, { path: '/student/fees', text: /My Fees/ }, { path: '/student/announcements', text: /Announcements/ }],
   uiRefused: ['/admin/dashboard', '/finance/dashboard', '/parent/home'],
 };
 

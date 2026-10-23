@@ -4,7 +4,7 @@ import { getLocal } from './support';
 
 const cfg: RoleConfig = {
   role: 'teacher',
-  allowed: [{ path: '/teacher/home', text: /Teacher Dashboard/ }, { path: '/teacher/my-classes', text: /1A/ }, { path: '/teacher/attendance' }, { path: '/teacher/assessments' }, { path: '/teacher/timetable' }, { path: '/teacher/materials' }],
+  allowed: [{ path: '/teacher/home', text: /Teacher Dashboard/ }, { path: '/teacher/my-classes', text: /1A/ }, { path: '/teacher/attendance', text: /Select Date and Class/ }, { path: '/teacher/assessments', text: /Assessments/ }, { path: '/teacher/timetable', text: /My Timetable/ }, { path: '/teacher/materials', text: /Course Materials/ }],
   uiRefused: ['/finance/dashboard', '/admin/dashboard', '/principal/dashboard'],
 };
 

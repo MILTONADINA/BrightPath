@@ -4611,7 +4611,10 @@ returned 500 on `POST /academic/enrollment` and `POST /staff/assignments`.
 **Enforced by:** Semgrep rule `brightpath-no-queryraw-void-function` in
 `.claude/semgrep/brightpath-invariants.yml`, run by gate `[8]`
 (`scripts/semgrep-invariants-ratchet.sh`) and canaried (positive, negative and
-mutation cases) in `scripts/test_brightpath_semgrep_rules.py`. The rule matches
+mutation cases) in `scripts/test_brightpath_semgrep_rules.py`, which gate `[30]`
+(`scripts/ci-local-gates.sh`) and the `Prove BrightPath Semgrep rules can fail`
+step of `.github/workflows/code-quality-gates.yml` run and which cites this
+clause in its header and PASS line. The rule matches
 a literal statement that begins with `SELECT` (after optional whitespace, escaped
 whitespace or SQL comments) and names `pg_advisory_xact_lock`,
 `pg_advisory_lock`, their `_shared` forms, `pg_advisory_unlock_all`,

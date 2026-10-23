@@ -4,6 +4,11 @@
 The fingerprint ratchet proves that known findings do not grow; it cannot prove
 that a rule still reaches its declared surface or matches its own falsification
 shape.  This suite supplies positive and negative canaries for those semantics.
+
+INV-CONC-037: the brightpath-no-queryraw-void-function cases here are the
+canary for that clause; gate [30] in scripts/ci-local-gates.sh and the
+"Prove BrightPath Semgrep rules can fail" step of
+.github/workflows/code-quality-gates.yml run this file.
 """
 
 from __future__ import annotations
@@ -558,7 +563,7 @@ def main() -> int:
     print(
         f"PASS: Semgrep rule behavior + {len(mutations)} live mutation proofs "
         "(receiver alias, cross-surface parseFloat, calendar-day exclusion, "
-        "service-layer IDOR)"
+        "service-layer IDOR; INV-CONC-037 void-function $queryRaw)"
     )
     return 0
 

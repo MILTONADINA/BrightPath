@@ -179,7 +179,10 @@ Deno.test("library edge cases: leading zeros, whitespace, mapped IPv6, /0", () =
   ) {
     assert(!isIpAllowed(cfg, ip), `${ip} must be denied`);
   }
-  assert(isIpAllowed(cfg, " 196.201.214.200 "), "surrounding space trimmed");
+  // Round 16: isIpAllowed is as strict as parseIpv4; it no longer trims, so
+  // surrounding whitespace is denied (callers pass already-trimmed tokens).
+  assert(!isIpAllowed(cfg, " 196.201.214.200 "), "surrounding space denied");
+  assert(isIpAllowed(cfg, "196.201.214.200"), "the bare address is allowed");
   const edge = parseAllowlistConfig("196.201.0.0/16, 196.202.1.1/32");
   assert(edge.ok && isIpAllowed(edge, "196.201.255.255"), "/16 upper bound");
   assert(edge.ok && !isIpAllowed(edge, "196.202.0.0"), "/16 excludes next net");
@@ -496,4 +499,52 @@ Deno.test("prefixMask(0) is the empty mask, not the /32 mask a raw shift gives",
   assert(prefixMask(32) === 0xffffffff, "/32 mask");
   assert(prefixMask(16) === 0xffff0000, "/16 mask");
   assert(prefixMask(1) === 0x80000000, "/1 mask");
+});
+
+Deno.test("round 16: the 6to4 relay range 192.88.99.0/24 is refused as non-public", () => {
+  for (const entry of ["192.88.99.0/24", "192.88.99.1", "192.88.0.0/16"]) {
+    assert(!parseAllowlistConfig(entry).ok, `${entry} must be refused`);
+  }
+});
+
+Deno.test("round 16: the union cap is two /16s, not a million addresses", () => {
+  assert(
+    parseAllowlistConfig("196.201.0.0/16, 196.202.0.0/16").ok,
+    "two /16s (an old-plus-new rotation) are accepted",
+  );
+  const three = parseAllowlistConfig(
+    "196.201.0.0/16, 196.202.0.0/16, 196.203.0.0/16",
+  );
+  assert(!three.ok && three.reason.includes("exceed"), "three /16s are refused");
+  assert(
+    !parseAllowlistConfig(
+      "196.201.0.0/16,196.202.0.0/16,196.203.0.0/16,196.204.0.0/16,196.205.0.0/16,196.206.0.0/16,196.207.0.0/16,196.208.0.0/16",
+    ).ok,
+    "eight /16s (524k addresses) are refused",
+  );
+});
+
+Deno.test("round 16: every spelling of a zero prefix is allow-all, IPv6 included", () => {
+  for (
+    const entry of [
+      "0.0.0.0/0",
+      "0.0.0.0/00",
+      "196.201.214.0/0",
+      "::/0",
+      "::/000",
+      "2001:db8::/0",
+    ]
+  ) {
+    const parsed = parseAllowlistConfig(entry);
+    assert(
+      !parsed.ok && parsed.reason.startsWith("allow-all prefix refused"),
+      `${entry} must be refused as allow-all`,
+    );
+  }
+  // A prefix that merely contains a zero digit is not allow-all.
+  const ten = parseAllowlistConfig("196.201.0.0/10");
+  assert(
+    !ten.ok && !ten.reason.startsWith("allow-all"),
+    "/10 is too broad but is not reported as allow-all",
+  );
 });

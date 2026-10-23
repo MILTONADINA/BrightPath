@@ -146,9 +146,16 @@ supabase functions list
 2. Reconcile and deploy only the reviewed containment artifact through
    `docs/OWNER_ACTIONS.md`; a one-function or historical rollback can restore an
    uncontained handler.
-3. A `503` whose body has `code: MPESA_ALLOWLIST_NOT_CONFIGURED` is a different condition (bad `MPESA_CALLBACK_ALLOWED_CIDRS`, reached only by requests that passed the `MPESA_WEBHOOK_SECRET` gate; see `docs/ops/RUNBOOKS/MPESA_ALLOWLIST_ROTATION.md`). Treat `503 EDGE_RELEASE_AUTHORITY_UNAVAILABLE` as the correct containment
+3. Treat `503 EDGE_RELEASE_AUTHORITY_UNAVAILABLE` as the correct containment
    result. Callback configuration, provenance controls and any provider network
    policy are future profile evidence, not a troubleshooting bypass.
+
+### Issue 3b: 503 MPESA_ALLOWLIST_NOT_CONFIGURED
+
+**Cause**: a different condition from the release-containment 503 above: bad
+`MPESA_CALLBACK_ALLOWED_CIDRS` or `MPESA_CALLBACK_TRUSTED_HOPS`. It is reached
+only by requests that passed the `MPESA_WEBHOOK_SECRET` gate, so the handler is
+running. See `docs/ops/RUNBOOKS/MPESA_ALLOWLIST_ROTATION.md`.
 
 ### Issue 4: OAuth Token Expired
 

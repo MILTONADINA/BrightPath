@@ -20,6 +20,7 @@ import {
 import {
   bindCallbackToLocalPayment,
   MpesaLocalLookupError,
+  nonEmptyTenantId,
 } from "../_shared/mpesa-local-binding.ts";
 import { authenticatedAmountVerdict } from "../_shared/mobile-money-payment-state.ts";
 import type { MobileMoneySettlementClient } from "../_shared/mobile-money-settlement.ts";
@@ -240,7 +241,18 @@ export const handleMpesaWebhook = async (
     url.searchParams.get("s"),
     url.searchParams.get("secret"),
     pathSegments.length > 1 ? pathSegments[pathSegments.length - 1] : null,
-  ].find((candidate) => candidate) ?? "";
+  ].find((candidate) => candidate);
+  // Explicit refusal before the comparator: no secret presented is never
+  // coerced into an empty string and compared.
+  if (!presentedSecret) {
+    console.warn(
+      "[M-Pesa Webhook] REJECTED — missing/invalid webhook path secret",
+    );
+    return new Response(
+      JSON.stringify({ error: "Forbidden" }),
+      { status: 403, headers: JSON_HEADERS },
+    );
+  }
   const secretEquals = dependencies.secretEquals ?? timingSafeEqual;
   if (!secretEquals(presentedSecret, webhookSecret)) {
     console.warn(
@@ -467,13 +479,15 @@ export const handleMpesaWebhook = async (
           // amount/currency rule is applied to the reservation row first: a
           // confirmed callback with the wrong amount repairs nothing.
           acceptLocalReservation: (row) => {
-            reservationTenantId = row.tenant_id ?? null;
+            reservationTenantId = nonEmptyTenantId(row.tenant_id);
             const accepted = row.currency === undefined ||
                 row.currency === null || row.currency === "KES"
               ? !(ResultCode === 0 && facts.amount !== null) ||
                 authenticatedAmountVerdict(row.amount, facts.amount) === "match"
               : false;
-            if (!accepted) rejectedReservationTenantId = row.tenant_id ?? null;
+            if (!accepted) {
+              rejectedReservationTenantId = nonEmptyTenantId(row.tenant_id);
+            }
             return accepted;
           },
           readAlias: () =>

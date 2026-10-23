@@ -16,7 +16,7 @@
  * callback hosts, so the parser refuses anything broader than a provider
  * range could be: a prefix shorter than /16, any range that touches
  * non-public space (private, loopback, link-local, CGNAT, multicast,
- * reserved), a list whose union exceeds 2^20 addresses, and every cover of
+ * reserved), a list whose union exceeds 2^17 addresses, and every cover of
  * the whole IPv4 space (reported as allow-all).
  */
 
@@ -81,8 +81,11 @@ export function prefixMask(prefix: number): number {
 const ALL_IPV4 = 0x100000000;
 /** Shortest prefix accepted: a /16 is 65,536 addresses. */
 export const MIN_PREFIX_LENGTH = 16;
-/** Largest union of all configured ranges: 2^20 addresses (16 x /16). */
-export const MAX_TOTAL_ADDRESSES = 1 << 20;
+/**
+ * Largest union of all configured ranges: 2^17 addresses (two /16s), enough
+ * for an old-plus-new rotation of a provider's published ranges.
+ */
+export const MAX_TOTAL_ADDRESSES = 1 << 17;
 
 /** Non-public IPv4 space; a provider callback never originates here. */
 const NON_PUBLIC: readonly (readonly [string, number])[] = [
@@ -94,6 +97,7 @@ const NON_PUBLIC: readonly (readonly [string, number])[] = [
   ["172.16.0.0", 12], // private
   ["192.0.0.0", 24], // IETF protocol assignments
   ["192.0.2.0", 24], // documentation (TEST-NET-1)
+  ["192.88.99.0", 24], // deprecated 6to4 relay anycast (RFC 7526)
   ["192.168.0.0", 16], // private
   ["198.18.0.0", 15], // benchmarking
   ["198.51.100.0", 24], // documentation (TEST-NET-2)
@@ -140,9 +144,15 @@ function breadthProblem(entry: string, c: Ipv4Cidr): string | null {
   return null;
 }
 
-/** A `/0` prefix (`0.0.0.0/0`, `::/0`, `x/00`) covers every address. */
+/**
+ * A `/0` prefix (`0.0.0.0/0`, `::/0`, `x/00`) covers every address. The prefix
+ * text after the last `/` is read as a number rather than pattern-matched on
+ * the whole entry, so every spelling of zero is caught.
+ */
 function isAllowAll(entry: string): boolean {
-  return /\/0+$/.test(entry);
+  const prefixText = entry.slice(entry.lastIndexOf("/") + 1);
+  return entry.includes("/") && /^\d+$/.test(prefixText) &&
+    Number(prefixText) === 0;
 }
 
 /**
@@ -237,7 +247,9 @@ export function isIpAllowed(
   ip: string | null | undefined,
 ): boolean {
   if (!config.ok || !ip) return false;
-  const address = parseIpv4(ip.trim());
+  // No trimming: callers pass an already-split, already-trimmed token, and
+  // parseIpv4 is strict, so both paths accept exactly the same text.
+  const address = parseIpv4(ip);
   if (address === null) return false;
   return config.cidrs.some((c) => ((address & c.mask) >>> 0) === c.base);
 }

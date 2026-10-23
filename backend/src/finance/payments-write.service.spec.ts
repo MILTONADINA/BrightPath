@@ -878,6 +878,10 @@ describe('PaymentsWriteService', () => {
       // State the mpesa-webhook leaves after a permanent 403: the row is
       // untouched (status pending, receipt_number null, reference = the
       // CheckoutRequestID). A finance user's reconcile settles it.
+      // These four fields (status, payment_method, payment_reference, receipt_number) are the projection that
+      // supabase/functions/mpesa-webhook/authenticity_test.ts pins as
+      // REFUSED_CALLBACK_ROW_PROJECTION after the 403 ("R-M2" assertions in
+      // the contradiction test); change one and the other must change.
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
       mockPrisma.payments.findFirst.mockResolvedValueOnce({
         id: 'p1',
@@ -894,9 +898,23 @@ describe('PaymentsWriteService', () => {
         amount_paid: 10000,
         total_amount: 10000,
       });
-      mockPrisma.payments.update.mockResolvedValue({});
       const result = await service.reconcile(userId, 'p1', 'TGP7ABC123');
       expect(result).toEqual({ success: true });
+      // The payment is read with its id AND the actor's tenant: dropping the
+      // tenant predicate would let another tenant's finance user settle it.
+      expect(mockPrisma.payments.findFirst.mock.calls[0][0].where).toEqual(
+        expect.objectContaining({ id: 'p1', tenant_id: tenantId }),
+      );
+      // The receipt-collision check is tenant-scoped and excludes this row.
+      expect(mockPrisma.payments.findFirst.mock.calls[1][0].where).toEqual(
+        expect.objectContaining({
+          tenant_id: tenantId,
+          receipt_number: 'TGP7ABC123',
+          id: { not: 'p1' },
+        }),
+      );
+      // The asserted path settles through the claim, never a bare update.
+      expect(mockPrisma.payments.update).not.toHaveBeenCalled();
       expect(mockPrisma.payments.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({

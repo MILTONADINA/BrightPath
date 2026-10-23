@@ -125,6 +125,11 @@ function compare(
   return null;
 }
 
+/** A tenant id only when it is a non-empty string; `""`, null and others are unowned. */
+export function nonEmptyTenantId(value: unknown): string | null {
+  return typeof value === "string" && value ? value : null;
+}
+
 export async function bindCallbackToLocalPayment(
   db: BindingClient,
   facts: BindingFacts,
@@ -153,9 +158,7 @@ export async function bindCallbackToLocalPayment(
   if (!row) {
     return { kind: "bound", flow: "none", tenantId: null, storedAmount: null };
   }
-  const tenantId = typeof row.tenant_id === "string" && row.tenant_id
-    ? row.tenant_id
-    : null;
+  const tenantId = nonEmptyTenantId(row.tenant_id);
   if (!tenantId) {
     return {
       kind: "mismatch",

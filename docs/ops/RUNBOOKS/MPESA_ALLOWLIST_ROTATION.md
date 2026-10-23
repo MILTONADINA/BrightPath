@@ -27,8 +27,8 @@ validation (the test command at the end) is always allowed.
 - Breadth guard (also 503, same code): the parser refuses a prefix shorter than
   /16, any range touching non-public space (this-network 0/8, private 10/8,
   172.16/12 and 192.168/16, CGNAT 100.64/10, loopback, link-local, IETF
-  192.0.0/24, documentation 192.0.2/24, 198.51.100/24 and 203.0.113/24, benchmarking 198.18/15, multicast and reserved 224/3), and a list
-  whose union exceeds 2^20 addresses. These guards cannot be overridden by
+  192.0.0/24, documentation 192.0.2/24, 192.88.99/24 (6to4 relay), 198.51.100/24 and 203.0.113/24, benchmarking 198.18/15, multicast and reserved 224/3), and a list
+  whose union exceeds 2^17 addresses. These guards cannot be overridden by
   configuration; a legitimate Safaricom range outside them is the only thing
   the list can express.
 - IPv6 and IPv4-mapped IPv6 clients (`::ffff:a.b.c.d`) are always denied (403):
@@ -62,8 +62,12 @@ validation (the test command at the end) is always allowed.
    (`MPESA_CALLBACK_ALLOWED_CIDRS` or `MPESA_CALLBACK_TRUSTED_HOPS`) and the
    reason. Fix the value; do not deploy code.
 6. Callbacks rejected while the list was wrong are not known to be retried by
-   Safaricom. Reconcile affected pending payments against the Daraja
-   transaction status query.
+   Safaricom. There is NO automatic STK-query settlement: a rejected callback
+   leaves the payment `pending`. Find each affected pending M-Pesa payment (the
+   `webhook_logs` rows and the Daraja transaction status query show what was
+   paid), then have a finance user settle it with
+   `POST payments/:id/reconcile`, supplying the M-Pesa receipt number. That
+   endpoint does not read `webhook_logs` and does not query Daraja itself.
 
 ## Daraja status query answers a 4xx
 

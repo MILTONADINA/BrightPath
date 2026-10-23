@@ -5745,8 +5745,9 @@ provider callback (currently `mpesa-webhook`, Daraja STK Push).
    is not exactly `sandbox` or `production`, a malformed answer, Daraja's
    "still under processing" ResultCode 4999, or an unexpected error before the
    provider confirmed the callback: 503 with `ResultCode` 1, never a credit,
-   never an ACK and never a silent drop. A 403 is final for the sender, so its
-   durable `webhook_logs` record MUST be written first and, when it cannot be,
+   never an ACK and never a silent drop. A 403 is permanent: this function never
+   asks the sender to retry it, and whether Safaricom retries anyway is not
+   documented in this repository. Its durable `webhook_logs` record MUST be written first and, when it cannot be,
    the answer is a retryable 503. The two Daraja calls share one total time
    budget and the OAuth token is cached until shortly before it expires.
    Rejections and outages are logged with a null tenant and without the
@@ -5758,8 +5759,7 @@ provider callback (currently `mpesa-webhook`, Daraja STK Push).
    after the provider has confirmed the callback.
    A Daraja answer that contradicts the callback stays a PERMANENT 403 (CTO
    ruling R-M2, 2026-10-22): making it retryable would let a forged callback
-   be retried. The webhook answers a permanent 4xx (Safaricom's handling of it is not
-   documented in this repository) and does not settle the callback; the row stays untouched (status `pending`, `receipt_number`
+   be retried. The webhook answers a permanent 403 and does not settle the callback; the row stays untouched (status `pending`, `receipt_number`
    null), which the contradiction test in
    `supabase/functions/mpesa-webhook/authenticity_test.ts` asserts. A genuine
    payment whose callback was refused is then settled by the finance user's
@@ -5803,8 +5803,8 @@ provider callback (currently `mpesa-webhook`, Daraja STK Push).
    Independently of that, the list MUST be refused when any prefix is shorter
    than /16, any range touches non-public space (this-network, private,
    CGNAT, loopback, link-local, IETF assignments, documentation ranges
-   192.0.2.0/24, 198.51.100.0/24 and 203.0.113.0/24, benchmarking, multicast
-   and reserved) or the union exceeds 2^20 addresses. The list is IPv4 only: an
+   192.0.2.0/24, 6to4 relay 192.88.99.0/24, 198.51.100.0/24 and 203.0.113.0/24, benchmarking, multicast
+   and reserved) or the union exceeds 2^17 addresses. The list is IPv4 only: an
    IPv6 or IPv4-mapped IPv6 client is denied.
 6. The client address is read from `x-forwarded-for` (the only pattern
    Supabase documents) under these rules: join all header values, split on

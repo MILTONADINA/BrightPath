@@ -3,7 +3,7 @@
 > Branch `audit/launch-final`. Phase A `c0de1682` → Phase B `a534e8d1` → Phase C `ba88f0a9`.
 > Detect / fix / verify kept separate by gate. Every CLOSED has a passing command (Definition of Done owned by the verification-gatekeeper, which has authority to reject).
 
-## Verdict: 73/76 CLOSED · 3 RESIDUAL (honest, not dropped)
+## Verdict: 72/76 CLOSED · 4 RESIDUAL (F-012 open) (honest, not dropped)
 
 Independent Phase-C re-verification (clean context) **CONFIRMED every CRITICAL + HIGH fix** and the gates. It REJECTED one claim (F-034 god-file — the F-035-auth fix had pushed auth.controller.ts to 155); that is now fixed (107 lines) and re-verified.
 

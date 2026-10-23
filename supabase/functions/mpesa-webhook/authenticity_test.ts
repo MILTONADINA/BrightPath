@@ -81,6 +81,13 @@ const feeRow = (overrides: Row = {}): Row => ({
   ...overrides,
 });
 
+const refusedCallbackProjection = (row: Row) => ({
+  status: row.status,
+  payment_method: row.payment_method,
+  payment_reference: row.payment_reference,
+  receipt_number: row.receipt_number,
+});
+
 const subRow = (overrides: Row = {}): Row => ({
   id: "sub-1",
   tenant_id: TENANT,
@@ -247,6 +254,16 @@ Deno.test("forged callback the provider contradicts => 403, row untouched, tenan
   assertEquals(run.db.tables.payments[0].status, "pending");
   assertEquals(run.db.tables.payments[0].receipt_number, null);
   assertOneScopedRecord(run, null, "verification_rejected");
+  // R-M2: the refused callback leaves the row exactly as seeded, in the shape
+  // the backend reconcile spec starts from
+  // (backend/src/finance/payments-write.service.spec.ts, "R-M2: settles ...").
+  assertEquals(run.db.tables.payments[0], feeRow());
+  assertEquals(refusedCallbackProjection(run.db.tables.payments[0]), {
+    status: "pending",
+    payment_method: "mpesa",
+    payment_reference: CHECKOUT,
+    receipt_number: null,
+  }, "REFUSED_CALLBACK_ROW_PROJECTION");
 });
 
 Deno.test("forged callback for a different checkout/merchant reference => 403, no state change", async () => {

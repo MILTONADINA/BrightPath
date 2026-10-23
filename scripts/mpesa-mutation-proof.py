@@ -26,6 +26,7 @@ SUITES = [
     "supabase/functions/_shared/mpesa-reference-handoff_test.ts",
     "supabase/functions/_shared/mpesa-stk-query_test.ts",
     "supabase/functions/_shared/source-ip-allowlist_test.ts",
+    "supabase/functions/_shared/mobile-money-amount-mismatch_test.ts",
 ]
 H = "supabase/functions/mpesa-webhook/index.ts"
 S = "supabase/functions/mpesa-webhook/settlement.ts"
@@ -35,6 +36,7 @@ R = "supabase/functions/_shared/mpesa-reference-handoff.ts"
 Q = "supabase/functions/_shared/mpesa-stk-query.ts"
 B = "supabase/functions/_shared/mpesa-local-binding.ts"
 A = "supabase/functions/_shared/source-ip-allowlist.ts"
+M = "supabase/functions/_shared/mobile-money-payment-state.ts"
 
 # id, file, text that must occur `count` times, replacement
 MUTANTS = [
@@ -99,6 +101,21 @@ MUTANTS = [
     ("unverified-key-tenant-dropped", L, "? `unverified:${outcome}:${tenantId}:${facts.checkoutRequestId}`", "? `unverified:${outcome}:${facts.checkoutRequestId}`", 1),
     ("error-log-keeps-tenantless-raw-body", L, "raw: tenantId ? (rawBody ?? null) : null,", "raw: rawBody ?? null,", 1),
     ("binding-duplicate-reference-ignored", B, "if ((data?.length ?? 0) > 1) return AMBIGUOUS;", "", 1),
+    # Round 16
+    ("contradicted-callback-made-retryable", H,
+     'JSON.stringify({ error: "Callback not confirmed by provider" }),\n        { status: 403,',
+     'JSON.stringify({ error: "Callback not confirmed by provider" }),\n        { status: 503,', 1),
+    ("unusable-amount-proof-accepted", M,
+     'return authenticatedAmountVerdict(expectedAmount, callbackAmount) !== "match";',
+     'return authenticatedAmountVerdict(expectedAmount, callbackAmount) === "mismatch";', 1),
+    ("missing-secret-reaches-comparator", H, "if (!presentedSecret) {", "if (false) {", 1),
+    ("reservation-tenant-keeps-empty-string", H,
+     "rejectedReservationTenantId = nonEmptyTenantId(row.tenant_id);",
+     "rejectedReservationTenantId = row.tenant_id ?? null;", 1),
+    ("6to4-relay-range-allowed", A, '  ["192.88.99.0", 24], // deprecated 6to4 relay anycast (RFC 7526)\n', "", 1),
+    ("address-cap-raised-to-1m", A, "export const MAX_TOTAL_ADDRESSES = 1 << 17;", "export const MAX_TOTAL_ADDRESSES = 1 << 20;", 1),
+    ("is-ip-allowed-trims-input", A, "const address = parseIpv4(ip);", "const address = parseIpv4(ip.trim());", 1),
+    ("zero-prefix-spelling-missed", A, "Number(prefixText) === 0", "prefixText === \"0\"", 1),
 ]
 
 

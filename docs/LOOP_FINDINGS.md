@@ -248,7 +248,7 @@ All 72 controllers use SupabaseGuard + RolesGuard. Public endpoints explicitly d
 ### End state:
 - Backend: 742/742 tests passing
 - Prisma schema: valid
-- 4 OWASP findings fixed, 0 remaining actionable items
+- 4 OWASP findings fixed; the M-Pesa A08 item (F-012) is OPEN, see the A08 heading above
 
 ## Loop 5 — DIMENSION E: BACKEND API COMPLETE ENDPOINT INVENTORY — 2026-04-04T08:00:00Z
 
@@ -558,7 +558,7 @@ Complete audit of all payment flows: M-Pesa, Stripe, Airtel, MTN, fee structures
 
 ### End state:
 - Backend: 742/742 tests passing
-- 8 payment security fixes applied, 0 remaining actionable items
+- 8 payment security fixes applied; the M-Pesa webhook authenticity item (F-012) is OPEN, see INV-SEC-036 and the A08 heading
 
 ## Loop 11 — DIMENSION K: NOTIFICATIONS ALL CHANNELS ALL FLOWS — 2026-04-05T02:00:00Z
 

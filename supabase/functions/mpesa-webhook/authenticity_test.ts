@@ -329,6 +329,17 @@ Deno.test("replay of a settled payment: a wrong callback amount is rejected, the
   );
 });
 
+Deno.test("replay of a settled payment with a stored (minted) receipt writes nothing to payments", async () => {
+  // payments.receipt_number is NOT NULL: a real settled row always has one,
+  // so there is no unset receipt for a replay to "heal" (INV-SEC-036).
+  const run = await drive(body(0), confirms(), {
+    payments: [feeRow({ status: "completed", receipt_number: "BP-MINTED-1" })],
+  });
+  assertEquals(run.res.status, 200);
+  assertEquals(run.db.writesTo("payments").length, 0);
+  assertEquals(run.db.tables.payments[0].receipt_number, "BP-MINTED-1");
+});
+
 Deno.test("re-query outage, config error or unusable answer => retryable 503, row untouched, no unscoped lookup", async () => {
   const cases: ScriptedDaraja[] = [
     scriptedDaraja(
@@ -547,7 +558,7 @@ Deno.test("startup validation is report-only and wired into the entrypoint befor
   const serveAt = main.indexOf("serve(");
   assert(reportAt > 0 && logAt > reportAt && serveAt > logAt, "wiring order");
   assert(
-    main.includes("Deno.env.get(ALLOWLIST_ENV)") &&
+    main.includes("Deno.env.get(ALLOWLIST_SETTING)") &&
       main.includes("Deno.env.get(TRUSTED_HOPS_ENV)"),
     "reads the real settings",
   );

@@ -257,11 +257,14 @@ const UNSAFE_LOG_CHAR =
 
 /** Bounded, control-free rendering of an untrusted value for logs. */
 export function safeLogValue(value: string, max = 64): string {
+  // Count code points, not UTF-16 units: an astral character is one unit of
+  // `max`, so a long value is never cut mid-pair or shorter than `max`.
+  const points = Array.from(value);
   let clean = "";
-  for (const ch of value.slice(0, max)) {
+  for (const ch of points.slice(0, max)) {
     clean += UNSAFE_LOG_CHAR.test(ch) ? "?" : ch;
   }
-  return value.length > max ? `${clean}...` : clean;
+  return points.length > max ? `${clean}...` : clean;
 }
 
 /**
@@ -269,8 +272,9 @@ export function safeLogValue(value: string, max = 64): string {
  * rightmost entries, so a long chain must be truncated from the left.
  */
 export function safeLogTail(value: string, max = 64): string {
-  if (value.length <= max) return safeLogValue(value, max);
-  return `...${safeLogValue(Array.from(value).slice(-max).join(""), max)}`;
+  const points = Array.from(value);
+  if (points.length <= max) return safeLogValue(value, max);
+  return `...${safeLogValue(points.slice(-max).join(""), max)}`;
 }
 
 export type SourceIpDecision =

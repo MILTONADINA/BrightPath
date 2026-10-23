@@ -298,3 +298,20 @@ Deno.test("a thrown network error on either call is unavailable, never a verdict
     MpesaStatusUnavailableError,
   );
 });
+
+Deno.test("credentials btoa cannot encode are a config error, never a generic outage", async () => {
+  for (
+    const env of [
+      { ...ENV, MPESA_CONSUMER_SECRET: "s\u20ac" }, // Basic auth header
+      { ...ENV, MPESA_PASSKEY: "p\u20ac" }, // query Password
+    ]
+  ) {
+    await assertRejects(
+      () =>
+        verifyMpesaCallback(FACTS, env, scriptedDaraja(ok).fetcher, {
+          tokenCache: createTokenCache(),
+        }),
+      MpesaQueryConfigError,
+    );
+  }
+});

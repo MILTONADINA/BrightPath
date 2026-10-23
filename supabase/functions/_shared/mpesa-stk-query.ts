@@ -129,6 +129,21 @@ async function readJson(res: Response, what: string): Promise<unknown> {
   }
 }
 
+/**
+ * btoa throws on any character above U+00FF. That is our own credential
+ * configuration, not a network outage: report it as an operator problem
+ * (MpesaQueryConfigError) instead of the generic "unavailable" outage.
+ */
+function encodeCredential(text: string): string {
+  try {
+    return btoa(text);
+  } catch {
+    throw new MpesaQueryConfigError(
+      "M-Pesa credentials contain characters outside Latin-1",
+    );
+  }
+}
+
 function isAuthRefusal(status: number): boolean {
   return status === 401 || status === 403;
 }
@@ -181,7 +196,9 @@ export async function queryDarajaStkStatus(
         `${baseUrl}/oauth/v1/generate?grant_type=client_credentials`,
         {
           method: "GET",
-          headers: { Authorization: `Basic ${btoa(`${key}:${secret}`)}` },
+          headers: {
+            Authorization: `Basic ${encodeCredential(`${key}:${secret}`)}`,
+          },
           signal: signal(),
         },
       );
@@ -213,6 +230,7 @@ export async function queryDarajaStkStatus(
   }
 
   const timestamp = darajaTimestamp(new Date(now()));
+  const password = encodeCredential(`${shortcode}${passkey}${timestamp}`);
   let res: Response;
   try {
     res = await fetcher(`${baseUrl}/mpesa/stkpushquery/v1/query`, {
@@ -223,7 +241,7 @@ export async function queryDarajaStkStatus(
       },
       body: JSON.stringify({
         BusinessShortCode: shortcode,
-        Password: btoa(`${shortcode}${passkey}${timestamp}`),
+        Password: password,
         Timestamp: timestamp,
         CheckoutRequestID: checkoutRequestId,
       }),
@@ -245,7 +263,7 @@ export async function queryDarajaStkStatus(
   // not verified here). Treating it as definitive would permanently drop real
   // payments over our own misconfiguration, so it is a retryable non-credit
   // that is reported as an operator problem; a forged callback simply never
-  // gets credited (docs/ops/MPESA_WEBHOOK_ALLOWLIST_RUNBOOK.md).
+  // gets credited (docs/ops/RUNBOOKS/MPESA_ALLOWLIST_ROTATION.md).
   if (!res.ok) {
     if (res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429) {
       throw new MpesaQueryConfigError(

@@ -5,6 +5,7 @@ import {
   isIpAllowed,
   parseAllowlistConfig,
   parseTrustedHops,
+  safeLogTail,
   safeLogValue,
   startupReport,
   trustedClientIp,
@@ -407,4 +408,11 @@ Deno.test("safeLogValue also hides the soft hyphen, Arabic letter mark and invis
       `U+${ch.codePointAt(0)?.toString(16).padStart(4, "0")} is replaced`,
     );
   }
+});
+
+Deno.test("safeLogValue and safeLogTail count code points, so astral text is not cut short", () => {
+  const astral = "\u{1F600}".repeat(64);
+  assert(safeLogValue(astral) === astral, "64 code points fit exactly");
+  assert(safeLogTail(`x${astral}`) === `...${astral}`, "tail keeps the end");
+  assert(safeLogValue(`${astral}z`) === `${astral}...`, "bounded by points");
 });

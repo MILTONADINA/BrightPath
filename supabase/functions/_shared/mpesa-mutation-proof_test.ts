@@ -117,13 +117,25 @@ function allowlistOracle(mod: AllowlistModule): string[] {
     () => mod.trustedClientIp(xff("196.201.214.200, ::1")) === "",
   );
   check("0.0.0.0/0 refused", () => !mod.parseAllowlistConfig("0.0.0.0/0").ok);
+  // The breadth guard also refuses these inputs, so the verdict is the REASON:
+  // a dead coverage / prefix / allow-all check would only change the wording.
+  const refusedAs = (raw: string, reason: RegExp) => {
+    const parsed = mod.parseAllowlistConfig(raw);
+    return !parsed.ok && reason.test(parsed.reason);
+  };
   check(
-    "split CIDRs covering IPv4 refused",
-    () => !mod.parseAllowlistConfig("0.0.0.0/1, 128.0.0.0/1").ok,
+    "split CIDRs covering IPv4 refused as allow-all",
+    () => refusedAs("0.0.0.0/1, 128.0.0.0/1", /^allow-all: ranges together/),
   );
   check(
-    "non-canonical prefix refused",
-    () => !mod.parseAllowlistConfig("10.0.0.0/08").ok,
+    "non-canonical prefix refused as invalid CIDR",
+    () => refusedAs("196.0.0.0/08", /^invalid CIDR entry/),
+  );
+  check(
+    "/0 prefixes refused as allow-all prefix",
+    () =>
+      refusedAs("0.0.0.0/0", /^allow-all prefix refused/) &&
+      refusedAs("::/0", /^allow-all prefix refused/),
   );
   check(
     "hop count above the maximum refused",
@@ -263,7 +275,10 @@ function bindingOracle(mod: BindingModule): Promise<string[]> {
   })();
 }
 
-async function handlerOracle(mod: HandlerModule): Promise<string[]> {
+async function handlerOracle(
+  mod: HandlerModule,
+  query: QueryModule,
+): Promise<string[]> {
   const failed: string[] = [];
   const checkout = "ws_CO_1";
   const vars: Record<string, string> = {
@@ -293,7 +308,15 @@ async function handlerOracle(mod: HandlerModule): Promise<string[]> {
       },
     },
   });
-  async function run(amount: number, providerCode: number) {
+  async function run(
+    amount: number,
+    providerCode: number,
+    options: {
+      ip?: string;
+      cidrs?: string;
+      darajaStatus?: number;
+    } = {},
+  ) {
     const db = createFakeDb({
       payments: [{
         id: "pay-1",
@@ -313,21 +336,26 @@ async function handlerOracle(mod: HandlerModule): Promise<string[]> {
         MerchantRequestID: "m-1",
         CheckoutRequestID: checkout,
         ResultCode: providerCode,
-      })
+      }, { status: options.darajaStatus ?? 200 })
     );
+    const env = options.cidrs === undefined
+      ? vars
+      : { ...vars, MPESA_CALLBACK_ALLOWED_CIDRS: options.cidrs };
     const res = await mod.handleMpesaWebhook(
       new Request("https://x.test/mpesa-webhook?s=sec", {
         method: "POST",
-        headers: { "x-forwarded-for": "196.201.214.200" },
+        headers: { "x-forwarded-for": options.ip ?? "196.201.214.200" },
         body: JSON.stringify(callback(amount)),
       }),
-      (name: string) => vars[name],
+      (name: string) => env[name],
       {
         supabase: db.client,
         settlementClient: settlement.client,
+        // The mutated copy's own verifier: its error classes are the ones the
+        // mutated handler tests with instanceof.
         verify: (facts: Parameters<typeof verifyMpesaCallback>[0]) =>
-          verifyMpesaCallback(facts, vars, daraja.fetcher, {
-            tokenCache: createTokenCache(),
+          query.verifyMpesaCallback(facts, env, daraja.fetcher, {
+            tokenCache: query.createTokenCache(),
           }),
       },
     );
@@ -347,6 +375,22 @@ async function handlerOracle(mod: HandlerModule): Promise<string[]> {
     failed.push(
       "callback amount differing from the stored payment is not credited",
     );
+  }
+  const outsider = await run(150.5, 0, { ip: "203.0.113.9" });
+  if (
+    outsider.res.status !== 403 || outsider.settlement.requests.length !== 0
+  ) {
+    failed.push("disallowed source IP answers 403 and credits nothing");
+  }
+  const malformed = await run(150.5, 0, { cidrs: "not-a-cidr" });
+  if (
+    malformed.res.status !== 503 || malformed.settlement.requests.length !== 0
+  ) {
+    failed.push("malformed allowlist config answers 503 and credits nothing");
+  }
+  const outage = await run(150.5, 0, { darajaStatus: 500 });
+  if (outage.res.status !== 503 || outage.settlement.requests.length !== 0) {
+    failed.push("re-query outage answers a retryable 503 and credits nothing");
   }
   const genuine = await run(150.5, 0);
   if (genuine.res.status !== 200 || genuine.settlement.requests.length !== 1) {
@@ -402,9 +446,39 @@ const MUTANTS: readonly (Mutant & {
   {
     id: "LOG-C1 (C1 controls reach logs)",
     file: "_shared/source-ip-allowlist.ts",
-    from: "\\u007f-\\u009f",
-    to: "\\u007f",
+    from: "/[\\p{Cc}",
+    to: "/[",
     oracle: "allowlist",
+  },
+  {
+    id: "ALLOW-ALL-PREFIX (/0 refusal removed)",
+    file: "_shared/source-ip-allowlist.ts",
+    from: "if (isAllowAll(entry)) {",
+    to: "if (false) {",
+    oracle: "allowlist",
+  },
+  {
+    id: "HANDLER-NO-IP-GATE (disallowed source IP accepted)",
+    file: "mpesa-webhook/index.ts",
+    from: 'if (decision.kind === "denied") {',
+    to: "if (false) {",
+    oracle: "handler",
+  },
+  {
+    id: "HANDLER-FAIL-OPEN (misconfigured allowlist accepted)",
+    file: "mpesa-webhook/index.ts",
+    from: 'if (decision.kind === "misconfigured") {',
+    to: "if (false) {",
+    oracle: "handler",
+  },
+  {
+    id: "HANDLER-OUTAGE-ACK (re-query outage acknowledged)",
+    file: "mpesa-webhook/index.ts",
+    from:
+      '{ status: 503, headers: JSON_HEADERS },\n      );\n    }\n    if (verification.kind !== "confirmed") {',
+    to:
+      '{ status: 200, headers: JSON_HEADERS },\n      );\n    }\n    if (verification.kind !== "confirmed") {',
+    oracle: "handler",
   },
   {
     id: "REQUERY-CHECKOUT (checkout reference not compared)",
@@ -500,10 +574,21 @@ async function oracleFor(
       return await bindingOracle(
         await load<BindingModule>(mutant, "_shared/mpesa-local-binding.ts"),
       );
-    case "handler":
-      return await handlerOracle(
-        await load<HandlerModule>(mutant, "mpesa-webhook/index.ts"),
-      );
+    case "handler": {
+      const dir = await Deno.makeTempDir({ prefix: "mpesa-mutant-" });
+      try {
+        const handler = await loadFrom<HandlerModule>(
+          dir,
+          mutant,
+          "mpesa-webhook/index.ts",
+        );
+        // Same directory, same URL: the module instance the handler imported.
+        const query = await import(`file://${dir}/_shared/mpesa-stk-query.ts`);
+        return await handlerOracle(handler, query as QueryModule);
+      } finally {
+        await Deno.remove(dir, { recursive: true });
+      }
+    }
     case "secret": {
       const original = await Deno.readTextFile(
         new URL("mpesa-webhook/index.ts", FUNCTIONS),

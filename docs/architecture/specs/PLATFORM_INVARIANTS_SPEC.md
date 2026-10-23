@@ -5706,7 +5706,9 @@ provider callback (currently `mpesa-webhook`, Daraja STK Push).
       server-held credentials). The provider's answer must agree on
       CheckoutRequestID, MerchantRequestID (when returned) and ResultCode.
       Daraja's documented answer carries no amount, account or receipt, so
-      this step cannot bind them.
+      this step cannot bind them. Only if an answer ever carries an `Amount`
+      is it compared: it must equal the callback's amount exactly, and an
+      answer with an `Amount` against a callback with none is a mismatch.
    b. Bind the callback to the STORED local payment found by the confirmed
       CheckoutRequestID (`_shared/mpesa-local-binding.ts`): exactly one row,
       a tenant, currency KES when stored, and, for a success callback, an
@@ -5732,6 +5734,9 @@ provider callback (currently `mpesa-webhook`, Daraja STK Push).
    reconciliation and display (a failed or colliding write never changes the
    outcome), and no credit, idempotency or replay decision may depend on it,
    alone or with other fields. The confirmed body is kept in `webhook_logs`.
+   A replay of an already settled payment writes nothing to `payments`
+   (`payments.receipt_number` is `NOT NULL`, so there is no unset receipt to
+   heal).
 3. Outcomes: a Daraja answer that contradicts the callback, or a
    stored-payment mismatch: 403, no state change. No non-2xx Daraja status is
    a verdict. An outage, 408/429/5xx, a missing or refused credential
@@ -5766,13 +5771,19 @@ provider callback (currently `mpesa-webhook`, Daraja STK Push).
    (`1.2.3.4/24`) MUST reject all requests (no partial list). Any list whose ranges
    together cover all addresses (`0.0.0.0/0`, `::/0`, any `/0`, or split
    ranges such as `0.0.0.0/1,128.0.0.0/1`) MUST be refused as allow-all.
+   Independently of that, the list MUST be refused when any prefix is shorter
+   than /16, any range touches non-public space (this-network, private,
+   CGNAT, loopback, link-local, IETF assignments, benchmarking, multicast and
+   reserved) or the union exceeds 2^20 addresses. The list is IPv4 only: an
+   IPv6 or IPv4-mapped IPv6 client is denied.
 6. The client address is read from `x-forwarded-for` (the only pattern
    Supabase documents) under these rules: join all header values, split on
    commas, trim; every proxy hop appends its TCP peer on the right, so entries
    left of the trusted hops are client-supplied and MUST NOT be consulted; with
    H trusted hops (`MPESA_CALLBACK_TRUSTED_HOPS`, integer 1..8, default 1) the
    client is the entry at index (length - H); a chain shorter than H, an empty
-   token, or a non-IPv4 selected entry denies. An invalid H is a
+   token, or a non-IPv4 selected entry denies. An unset, empty or
+   whitespace-only H defaults to 1; any other invalid H is a
    misconfiguration (503). The raw header MUST be bounded and free of C0/C1
    controls, line and paragraph separators, bidi and zero-width controls when
    logged.

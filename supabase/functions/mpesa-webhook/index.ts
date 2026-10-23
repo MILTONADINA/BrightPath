@@ -2,6 +2,7 @@ import { serve } from "../_shared/release-contained-serve.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { timingSafeEqual } from "../_shared/constant-time.ts";
 import {
+  ALLOWLIST_SETTING,
   CLIENT_IP_HEADER,
   decideSourceIp,
   safeLogTail,
@@ -115,8 +116,8 @@ export {
 // depth only, never authentication. There is no
 // in-source default: the prior literal list cited only "Safaricom Daraja
 // portal" with no document, URL or date, so it is not a verifiable source.
-// Unset, empty or malformed config rejects every callback (fail closed).
-const ALLOWLIST_ENV = "MPESA_CALLBACK_ALLOWED_CIDRS";
+// Unset, empty or malformed config rejects every callback (fail closed). The
+// setting name lives in source-ip-allowlist.ts (ALLOWLIST_SETTING) only.
 
 // JSON content-type header used on all responses (no CORS headers — this is server-to-server).
 const JSON_HEADERS = { "Content-Type": "application/json" };
@@ -252,7 +253,7 @@ export const handleMpesaWebhook = async (
   // value can never fail open.
   const decision = decideSourceIp(
     req.headers,
-    readEnv(ALLOWLIST_ENV),
+    readEnv(ALLOWLIST_SETTING),
     readEnv(TRUSTED_HOPS_ENV),
   );
   if (decision.kind === "misconfigured") {
@@ -593,7 +594,7 @@ export const handleMpesaWebhook = async (
       await supabase
         .from("payments")
         .select(
-          "id, tenant_id, status, amount, currency, invoice_id, metadata, receipt_number",
+          "id, tenant_id, status, amount, currency, invoice_id, metadata",
         )
         .eq("payment_reference", CheckoutRequestID)
         .eq("payment_method", "mpesa")
@@ -647,17 +648,6 @@ export const handleMpesaWebhook = async (
         binding.storedAmount,
         CheckoutRequestID,
       );
-      // A redelivery heals a receipt write that failed after the first
-      // settlement. Reference data only, after the re-query and replay proof;
-      // it fills an empty receipt_number and never overwrites a stored one.
-      if (!existingPayment.receipt_number) {
-        await storeProviderReceiptReference(
-          supabase,
-          existingPayment,
-          successDetails.mpesaReceiptNumber,
-          { onlyIfUnset: true },
-        );
-      }
     }
 
     if (existingSub && ResultCode === 0) {
@@ -812,7 +802,7 @@ if (import.meta.main) {
   // per-request gate in handleMpesaWebhook answers 503 while the value is
   // unusable, so it can never fail open.
   const startupProblem = startupReport(
-    Deno.env.get(ALLOWLIST_ENV),
+    Deno.env.get(ALLOWLIST_SETTING),
     Deno.env.get(TRUSTED_HOPS_ENV),
   );
   if (startupProblem) console.error(startupProblem);
@@ -891,7 +881,7 @@ export async function processCallback(
         callback,
         sourceIP,
         anomaly,
-        pendingPayment.tenant_id || boundTenantId,
+        boundTenantId,
       );
       if (!persisted) {
         console.error(
@@ -999,7 +989,7 @@ export async function processCallback(
       supabase,
       callback,
       sourceIP,
-      pendingPayment.tenant_id || boundTenantId,
+      boundTenantId,
     );
     return;
   }
@@ -1039,7 +1029,7 @@ export async function processCallback(
         callback,
         sourceIP,
         anomaly,
-        pendingSub.tenant_id || boundTenantId,
+        boundTenantId,
       );
       if (!persisted) {
         console.error(
@@ -1080,7 +1070,7 @@ export async function processCallback(
       supabase,
       callback,
       sourceIP,
-      pendingSub.tenant_id || boundTenantId,
+      boundTenantId,
     );
     return;
   }

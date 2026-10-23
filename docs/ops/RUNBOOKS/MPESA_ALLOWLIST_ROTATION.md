@@ -7,6 +7,16 @@ The allowlist is defence in depth only, never authentication. The control that
 decides a state change is the server-side Daraja STK Push Query. A wrong list
 cannot credit a forged payment, but it can drop real callbacks.
 
+## Release authority first
+
+`mpesa-webhook` is wrapped by `supabase/functions/_shared/release-contained-serve.ts`.
+On a hosted project it answers `EDGE_RELEASE_AUTHORITY_UNAVAILABLE` (503) before
+any handler code runs until the release authority admits the function. Nothing
+below is observable, and no setting below may be applied, until that admission
+exists (`docs/dev/ENVIRONMENT.md`: in the no-profile state, do not set callback
+URLs or Edge provider secrets as a substitute for release authority). Local
+validation (the test command at the end) is always allowed.
+
 ## Settings
 
 - `MPESA_CALLBACK_ALLOWED_CIDRS`: IPv4 CIDRs separated by commas or whitespace
@@ -14,6 +24,15 @@ cannot credit a forged payment, but it can drop real callbacks.
   default in source. Unset, empty, malformed, IPv6, `/0`, a union covering all
   IPv4, a non-canonical prefix (`/08`) or host bits set (`1.2.3.4/24`) answer
   503 `MPESA_ALLOWLIST_NOT_CONFIGURED` after the secret gate. Never fails open.
+- Breadth guard (also 503, same code): the parser refuses a prefix shorter than
+  /16, any range touching non-public space (this-network 0/8, private 10/8,
+  172.16/12 and 192.168/16, CGNAT 100.64/10, loopback, link-local, IETF
+  192.0.0/24, benchmarking 198.18/15, multicast and reserved 224/3), and a list
+  whose union exceeds 2^20 addresses. These guards cannot be overridden by
+  configuration; a legitimate Safaricom range outside them is the only thing
+  the list can express.
+- IPv6 and IPv4-mapped IPv6 clients (`::ffff:a.b.c.d`) are always denied (403):
+  the list is IPv4 only and does not unwrap mapped addresses.
 - `MPESA_CALLBACK_TRUSTED_HOPS`: optional integer 1..8 (default 1). Invalid
   answers the same 503.
 - Client IP is read from `x-forwarded-for`: the entry HOPS from the right.
@@ -24,8 +43,10 @@ cannot credit a forged payment, but it can drop real callbacks.
 
 1. Get the new ranges from Safaricom (Daraja portal or account manager); record
    source and date in the change ticket.
-2. Set the UNION of old and new ranges (owner-authorised production operation):
-   `supabase secrets set MPESA_CALLBACK_ALLOWED_CIDRS="..." --project-ref <ref>`
+2. Set the UNION of old and new ranges as the Edge secret
+   `MPESA_CALLBACK_ALLOWED_CIDRS` through the owner-authorised, release-admitted
+   secret procedure (see "Release authority first"). Do not run ad-hoc CLI or
+   dashboard secret commands outside that procedure.
 3. Redeploy or wait for instance recycle. Watch logs for
    `Accepted request from IP` with a new-range address and no
    `REJECTED — unauthorized source IP` for Safaricom traffic.
@@ -40,3 +61,18 @@ cannot credit a forged payment, but it can drop real callbacks.
 
 Test a value offline first:
 `bash scripts/test-edge-functions.sh supabase/functions/_shared/source-ip-allowlist_test.ts`.
+
+## Header evidence capture
+
+Required before the allowlist is relied on (launch gate in `docs/audit/SIGN_OFF.md`
+owner gates, item 3). Record in the change ticket, after the function is admitted:
+
+1. Date, project ref, and the function version/deploy identifier.
+2. One real or sandbox Safaricom callback's `x-forwarded-for` as logged by the
+   `REJECTED — unauthorized source IP` or `Accepted request from IP` line
+   (the log shows the evaluated entry, the entry count and the chain tail).
+3. The hop count that selects Safaricom's address in that chain
+   (`MPESA_CALLBACK_TRUSTED_HOPS`), and the source of the Safaricom ranges.
+
+Without this evidence the allowlist remains an unverified guard; the Daraja
+status re-query is unaffected.

@@ -393,19 +393,18 @@ export async function confirmMpesaCapturedFeeReplay(
  * failed or colliding write (the (tenant_id, receipt_number) unique index) is
  * logged and never changes the settlement outcome or the HTTP answer.
  *
- * `onlyIfUnset` (used when a redelivery finds the payment already settled)
- * heals a receipt write that failed earlier: it fills a NULL receipt_number
- * and never overwrites a stored one, so a replay cannot rewrite reference data.
+ * There is deliberately no "fill only if unset" replay heal: payments.receipt_number
+ * is VARCHAR(100) NOT NULL and the backend mints a value at creation, so an
+ * unset receipt can never be observed and such a write could not match a row.
  */
 export async function storeProviderReceiptReference(
   client: Pick<FeeSettlementClient, "from">,
   payment: { id: string; tenant_id: string | null },
   receiptNumber: string | undefined,
-  options: { onlyIfUnset?: boolean } = {},
 ): Promise<boolean> {
   if (!receiptNumber || !payment.tenant_id) return false;
   try {
-    let write = client
+    const { data, error } = await client
       .from("payments")
       .update({
         receipt_number: receiptNumber,
@@ -413,9 +412,7 @@ export async function storeProviderReceiptReference(
       })
       .eq("id", payment.id)
       .eq("tenant_id", payment.tenant_id)
-      .eq("status", "completed");
-    if (options.onlyIfUnset) write = write.is("receipt_number", null);
-    const { data, error } = await write
+      .eq("status", "completed")
       .select("id")
       .maybeSingle();
     if (error || !data) {

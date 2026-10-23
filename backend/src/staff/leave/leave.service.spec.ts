@@ -880,7 +880,7 @@ describe('LeaveService', () => {
       ).rejects.toBeInstanceOf(NotFoundException);
     });
 
-    it('never treats a request with no organization as the manager\'s: a NULL leaf is not a grant', async () => {
+    it("never treats a request with no organization as the manager's: a NULL leaf is not a grant", async () => {
       const w = createWorld();
       await seed(w);
       w.rows('staff_leave_requests').push({
@@ -2247,6 +2247,24 @@ describe('readProjectedRequest school predicate (round-40)', () => {
       readProjectedRequest(w.prisma as never, T, O1, 'request-A', reader),
     ).rejects.toBeInstanceOf(NotFoundException);
   });
+
+  it("never reads a request with no school as any school's: a NULL leaf is not a wildcard (round-45)", async () => {
+    const w = createWorld();
+    w.db.rows('staff_leave_requests').push({
+      id: 'request-legacy',
+      tenant_id: T,
+      organization_id: null,
+      staff_id: S1,
+    });
+    const reader = { userId: U1, ownStaffId: null };
+
+    await expect(
+      readProjectedRequest(w.prisma as never, T, O1, 'request-legacy', reader),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    await expect(
+      readProjectedRequest(w.prisma as never, T, O2, 'request-legacy', reader),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
 });
 
 describe('committedTwin (round-8)', () => {
@@ -2344,7 +2362,7 @@ describe('round-45 leaf predicates on every read of a head row', () => {
     expect(approved.data.map((r) => r.status)).toEqual(['approved']);
   });
 
-  it('never reads another school\'s evidence or decisions for the same request id', async () => {
+  it("never reads another school's evidence or decisions for the same request id", async () => {
     const w = createWorld();
     await seed(w);
     const head = (await file(w, U1, {

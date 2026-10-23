@@ -95,7 +95,7 @@ describe('LeaveBalanceTxHelper', () => {
     );
   });
 
-  it('lowercases the uuid parts so a URL id in another case takes the guard\'s lock', () => {
+  it("lowercases the uuid parts so a URL id in another case takes the guard's lock", () => {
     expect(
       new LeaveBalanceTxHelper().lockKey('T1', 'O1', 'AB-CD', 'Annual'),
     ).toBe('t1:o1:ab-cd:Annual');

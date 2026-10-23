@@ -274,12 +274,12 @@ describe('schedule publish across a transfer', () => {
     const w = createWorld();
     const row = await draftOf(w);
     const real = w.prisma.$transaction.bind(w.prisma);
-    jest
-      .spyOn(w.prisma as never, '$transaction')
-      .mockImplementationOnce(((fn: never) => {
-        move(w, S1, O2);
-        return real(fn);
-      }) as never);
+    jest.spyOn(w.prisma as never, '$transaction').mockImplementationOnce(((
+      fn: never,
+    ) => {
+      move(w, S1, O2);
+      return real(fn);
+    }) as never);
 
     await refused(
       () =>

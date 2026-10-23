@@ -158,9 +158,8 @@ export function validateMergedSettlement(pr, commit, settlement, headCommit = nu
   const oid = value => typeof value === 'string' && /^[0-9a-f]{40}$/.test(value);
   const repository = value => value?.id === 1067021582 && value?.full_name === 'MILTONADINA/BrightPath';
   const base = pr?.base?.ref; const head = pr?.head?.ref;
-  const work = typeof head === 'string' && /^(?:feature|fix|chore|release|dependabot)\/[a-z0-9][a-z0-9._/-]*$/.test(head);
-  const hotfix = typeof head === 'string' && /^hotfix\/[a-z0-9][a-z0-9._/-]*$/.test(head);
-  const protectedRoute = base === 'main' && (head === 'dev' || hotfix) || base === 'dev' && head === 'main';
+  const work = typeof head === 'string' && /^(?:feature|dependabot)\/[a-z0-9][a-z0-9._/-]*$/.test(head);
+  const protectedRoute = base === 'main' && head === 'dev' || base === 'dev' && head === 'main';
   const workRoute = base === 'dev' && work;
   if (!protectedRoute && !workRoute) problems.push('merged PR source/base refs are outside the canonical closed route');
   if (pr?.state !== 'closed' || pr?.merged !== true || !Number.isSafeInteger(pr?.id) || pr.id <= 0 ||

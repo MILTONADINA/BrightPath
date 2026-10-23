@@ -1,0 +1,99 @@
+{
+ "feature": "BPB-SECURITY-CONTENT-HEADERS",
+ "tasks": {
+  "PRODUCT-D1-BPB-SECURITY-CONTENT-HEADERS": [
+   {
+    "requirement": "BP-BLUEPRINT-0422-001",
+    "acceptance": "BP-BLUEPRINT-0422-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0423-001",
+    "acceptance": "BP-BLUEPRINT-0423-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0424-001",
+    "acceptance": "BP-BLUEPRINT-0424-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPB-SECURITY-CONTENT-HEADERS": [
+   {
+    "requirement": "BP-BLUEPRINT-0422-001",
+    "acceptance": "BP-BLUEPRINT-0422-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-security-content-headers-policy-helper.spec.ts::securityContentHeadersPolicy BP-BLUEPRINT-0422-AC-001 Injection text, unknown authority fields and a mislabeled executable upload are neutralized"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0423-001",
+    "acceptance": "BP-BLUEPRINT-0423-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-security-content-headers-policy-helper.spec.ts::securityContentHeadersPolicy BP-BLUEPRINT-0423-AC-001 Hostile rich text, javascript URLs, CSV formulas, redirects and header values fail safely"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0424-001",
+    "acceptance": "BP-BLUEPRINT-0424-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-security-content-headers-policy-helper.spec.ts::securityContentHeadersPolicy BP-BLUEPRINT-0424-AC-001 Deployed responses with broad origins or missing cache controls fail release evidence"
+   }
+  ],
+  "PRODUCT-D3-BPB-SECURITY-CONTENT-HEADERS": [
+   {
+    "requirement": "BP-BLUEPRINT-0422-001",
+    "acceptance": "BP-BLUEPRINT-0422-AC-001",
+    "anchor": "JEST-CASE backend/src/content/documents-upload.service.spec.ts::DocumentsUploadService create quarantines an upload whose detected type is an executable despite an image label and never publishes or serves it inline"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0423-001",
+    "acceptance": "BP-BLUEPRINT-0423-AC-001",
+    "anchor": "JEST-CASE backend/src/common/common-edge-coverage.spec.ts::common edge coverage context encoders neutralize hostile rich text, javascript URLs, formula cells, off-site redirects and CR/LF header values"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0424-001",
+    "acceptance": "BP-BLUEPRINT-0424-AC-001",
+    "anchor": "JEST-CASE backend/src/common/filters/http-exception.filter.spec.ts::HttpExceptionFilter error responses carry no-store cache control, nosniff and the typed envelope without stack or internal paths"
+   }
+  ],
+  "PRODUCT-D4-BPB-SECURITY-CONTENT-HEADERS": [
+   {
+    "requirement": "BP-BLUEPRINT-0422-001",
+    "acceptance": "BP-BLUEPRINT-0422-AC-001",
+    "anchor": "JEST-CASE backend/src/common/response-format.spec.ts::Response format contract (ResponseInterceptor + HttpExceptionFilter) validation errors include field-level details forbidden extra fields (forbidNonWhitelisted) trigger 400"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0423-001",
+    "acceptance": "BP-BLUEPRINT-0423-AC-001",
+    "anchor": "JEST-CASE backend/src/content/documents-manager.controller.spec.ts::DocumentsManagerController serves downloads with an encoded filename and a safe Content-Disposition and refuses an off-allowlist redirect"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0424-001",
+    "acceptance": "BP-BLUEPRINT-0424-AC-001",
+    "anchor": "JEST-CASE backend/src/common/interceptors/response.interceptor.spec.ts::ResponseInterceptor sets no-store on sensitive authenticated responses and leaves public static policy to the header evidence check"
+   }
+  ],
+  "PRODUCT-D5-BPB-SECURITY-CONTENT-HEADERS": [
+   {
+    "requirement": "BP-BLUEPRINT-0422-001",
+    "acceptance": "BP-BLUEPRINT-0422-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-security-content-headers-acceptance.spec.ts::security content headers acceptance BP-BLUEPRINT-0422-AC-001 Injection text, unknown authority fields and a mislabeled executable upload are neutralized"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0423-001",
+    "acceptance": "BP-BLUEPRINT-0423-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-security-content-headers-acceptance.spec.ts::security content headers acceptance BP-BLUEPRINT-0423-AC-001 Hostile rich text, javascript URLs, CSV formulas, redirects and header values fail safely"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0424-001",
+    "acceptance": "BP-BLUEPRINT-0424-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-security-content-headers-acceptance.spec.ts::security content headers acceptance BP-BLUEPRINT-0424-AC-001 Deployed responses with broad origins or missing cache controls fail release evidence"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D2-BPB-SECURITY-CONTENT-HEADERS": [
+   "backend/src/common/graph-security-content-headers-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPB-SECURITY-CONTENT-HEADERS": [
+   "backend/src/common/graph-security-content-headers-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {}
+}

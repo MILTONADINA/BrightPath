@@ -2,17 +2,19 @@ import { Box, Typography, Container, Grid } from '@mui/material';
 import EventAvailableIcon from '@mui/icons-material/EventAvailable';
 import AssessmentIcon from '@mui/icons-material/Assessment';
 import PaymentsIcon from '@mui/icons-material/Payments';
-import ForumIcon from '@mui/icons-material/Forum';
-import AccountTreeIcon from '@mui/icons-material/AccountTree';
-import CloudOffIcon from '@mui/icons-material/CloudOff';
+import SettingsIcon from '@mui/icons-material/Settings';
+import ManageAccountsIcon from '@mui/icons-material/ManageAccounts';
+import ScheduleIcon from '@mui/icons-material/Schedule';
 
+// Claims follow the draft release profile under INV-TRUTH-028
+// (docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md).
 const features = [
-  { title: 'Attendance', desc: 'Record and review attendance in the connected web portal.', icon: EventAvailableIcon },
-  { title: 'Grades & Reports', desc: 'Grade entry, report cards, transcripts — automated for every term.', icon: AssessmentIcon },
-  { title: 'Fee Collection', desc: 'M-Pesa, Airtel Money, MTN MoMo, bank transfer, and card payments.', icon: PaymentsIcon },
-  { title: 'Communication', desc: 'SMS, WhatsApp, in-app messaging to parents and staff.', icon: ForumIcon },
-  { title: 'Multi-School Networks', desc: 'Manage 1 school or 100. Group analytics, shared billing, central admin.', icon: AccountTreeIcon },
-  { title: 'Offline Mobile', desc: 'Coming Soon — offline daily workflows are planned for the native mobile apps.', icon: CloudOffIcon },
+  { title: 'Attendance', desc: 'Take registers in the web portal; every learner is marked deliberately.', icon: EventAvailableIcon },
+  { title: 'Grades', desc: 'Assessments, grade entry and approval before publication.', icon: AssessmentIcon },
+  { title: 'Fees', desc: 'Invoices, plus manual records of cash and bank payments.', icon: PaymentsIcon },
+  { title: 'School Setup', desc: 'Years, terms, classes, subjects and staff assignments.', icon: SettingsIcon },
+  { title: 'Staff Access', desc: 'Staff accounts with role-based access.', icon: ManageAccountsIcon },
+  { title: 'Planned', desc: 'Mobile apps, offline work and online payments are planned and not yet available.', icon: ScheduleIcon },
 ];
 
 export default function FeaturesHighlight() {
@@ -23,13 +25,13 @@ export default function FeaturesHighlight() {
           variant="h2"
           sx={{ fontWeight: 700, textAlign: 'center', mb: 1.5, color: '#0A0A0A', fontSize: { xs: '1.75rem', md: '2.25rem' } }}
         >
-          Everything Your School Needs
+          What the First Release Covers
         </Typography>
         <Typography
           variant="body1"
           sx={{ textAlign: 'center', mb: 6, color: '#6B7280', maxWidth: 500, mx: 'auto' }}
         >
-          Powerful tools designed for the realities of African education.
+          Designed for the daily work of a school, starting with the web portal.
         </Typography>
         <Grid container spacing={3}>
           {features.map((feature) => {

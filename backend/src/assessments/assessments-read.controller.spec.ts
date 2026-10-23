@@ -1,9 +1,11 @@
+import { authenticatedRequestFixture } from '../../test/request-fixture';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AssessmentsReadController } from './assessments-read.controller';
 import { AssessmentsService } from './assessments.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
+import { ForbiddenException } from '@nestjs/common';
 
 describe('AssessmentsReadController', () => {
   let controller: AssessmentsReadController;
@@ -103,31 +105,20 @@ describe('AssessmentsReadController', () => {
       );
     });
 
-    it('falsy tenant', async () => {
-      mockAssessmentsService.findAll.mockResolvedValue([]);
-      await controller.findAll(
-        undefined as any,
-        undefined as any,
-        undefined as any,
-        undefined as any,
-        undefined as any,
-        100,
-        undefined as any,
-        { user: { sub: '', tenant_id: '' } } as any,
-      );
-      expect(mockAssessmentsService.findAll).toHaveBeenCalledWith(
-        '',
-        {
-          classId: undefined,
-          termId: undefined,
-          subjectId: undefined,
-          status: undefined,
-          type: undefined,
-          limit: 100,
-          after: undefined,
-        },
-        { userId: '', roles: [] },
-      );
+    it('rejects with 403 and never calls the service when the tenant is missing', async () => {
+      await expect(async () =>
+        Reflect.apply(controller.findAll, controller, [
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          100,
+          undefined,
+          { user: { sub: '', tenant_id: '' } },
+        ]),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockAssessmentsService.findAll).not.toHaveBeenCalled();
     });
   });
 
@@ -142,15 +133,14 @@ describe('AssessmentsReadController', () => {
       expect(result).toEqual({ id: 'a1' });
     });
 
-    it('falsy tenant', async () => {
-      mockAssessmentsService.findOne.mockResolvedValue({});
-      await controller.findOne('a1', {
-        user: { sub: '', tenant_id: '' },
-      } as any);
-      expect(mockAssessmentsService.findOne).toHaveBeenCalledWith('a1', '', {
-        userId: '',
-        roles: [],
-      });
+    it('rejects with 403 and never calls the service when the tenant is missing', async () => {
+      await expect(async () =>
+        controller.findOne(
+          'a1',
+          authenticatedRequestFixture({ user: { sub: '', tenant_id: '' } }),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockAssessmentsService.findOne).not.toHaveBeenCalled();
     });
   });
 
@@ -169,16 +159,16 @@ describe('AssessmentsReadController', () => {
       expect(result.average).toBe(75);
     });
 
-    it('falsy tenant', async () => {
-      mockAssessmentsService.getStatistics.mockResolvedValue({});
-      await controller.getStatistics('a1', {
-        user: { sub: '', tenant_id: '' },
-      } as any);
-      expect(mockAssessmentsService.getStatistics).toHaveBeenCalledWith(
-        'a1',
-        '',
-        { userId: '', roles: [] },
-      );
+    it('rejects with 403 and never calls the service when the tenant is missing', async () => {
+      await expect(async () =>
+        controller.getStatistics(
+          'a1',
+          authenticatedRequestFixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockAssessmentsService.getStatistics).not.toHaveBeenCalled();
     });
   });
 
@@ -196,23 +186,18 @@ describe('AssessmentsReadController', () => {
       expect(result).toEqual([{ id: 'g1' }]);
     });
 
-    it('falsy tenant', async () => {
-      mockAssessmentsService.findGrades.mockResolvedValue([]);
-      await controller.findGrades(
-        'a1',
-        100,
-        undefined as any,
-        {
-          user: { sub: '', tenant_id: '' },
-        } as any,
-      );
-      expect(mockAssessmentsService.findGrades).toHaveBeenCalledWith(
-        'a1',
-        '',
-        { userId: '', roles: [] },
-        100,
-        undefined,
-      );
+    it('rejects with 403 and never calls the service when the tenant is missing', async () => {
+      await expect(async () =>
+        Reflect.apply(controller.findGrades, controller, [
+          'a1',
+          100,
+          undefined,
+          {
+            user: { sub: '', tenant_id: '' },
+          },
+        ]),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockAssessmentsService.findGrades).not.toHaveBeenCalled();
     });
   });
 });

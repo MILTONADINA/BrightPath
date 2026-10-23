@@ -1,0 +1,182 @@
+{
+ "feature": "BPA-COUNSELING",
+ "tasks": {
+  "PRODUCT-D1-BPA-COUNSELING": [
+   {
+    "requirement": "BP-COUNSEL-CASE-NOTE-001",
+    "acceptance": "BP-COUNSEL-CASE-NOTE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-COUNSEL-CASE-PRIVACY-001",
+    "acceptance": "BP-COUNSEL-CASE-PRIVACY-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-COUNSEL-DISCLOSE-001",
+    "acceptance": "BP-COUNSEL-DISCLOSE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-COUNSEL-REFERRAL-001",
+    "acceptance": "BP-COUNSEL-REFERRAL-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-COUNSEL-SAFEGUARDING-EVIDENCE-001",
+    "acceptance": "BP-COUNSEL-SAFEGUARDING-EVIDENCE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-COUNSEL-SUPPORT-PLAN-001",
+    "acceptance": "BP-COUNSEL-SUPPORT-PLAN-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPA-COUNSELING": [
+   {
+    "requirement": "BP-COUNSEL-CASE-NOTE-001",
+    "acceptance": "BP-COUNSEL-CASE-NOTE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-counseling-policy-helper.spec.ts::graph counseling policy helper BP-COUNSEL-CASE-NOTE-AC-001: Referrers and ordinary administrators cannot read the note"
+   },
+   {
+    "requirement": "BP-COUNSEL-CASE-PRIVACY-001",
+    "acceptance": "BP-COUNSEL-CASE-PRIVACY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-counseling-policy-helper.spec.ts::graph counseling policy helper BP-COUNSEL-CASE-PRIVACY-AC-001: A referrer may create a minimum referral and see permitted status"
+   },
+   {
+    "requirement": "BP-COUNSEL-DISCLOSE-001",
+    "acceptance": "BP-COUNSEL-DISCLOSE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-counseling-policy-helper.spec.ts::graph counseling policy helper BP-COUNSEL-DISCLOSE-AC-001: An emergency label alone cannot release a complete case"
+   },
+   {
+    "requirement": "BP-COUNSEL-REFERRAL-001",
+    "acceptance": "BP-COUNSEL-REFERRAL-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-counseling-policy-helper.spec.ts::graph counseling policy helper BP-COUNSEL-REFERRAL-AC-001: A teacher referral cannot reveal professional notes or unrelated"
+   },
+   {
+    "requirement": "BP-COUNSEL-SAFEGUARDING-EVIDENCE-001",
+    "acceptance": "BP-COUNSEL-SAFEGUARDING-EVIDENCE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-counseling-policy-helper.spec.ts::graph counseling policy helper BP-COUNSEL-SAFEGUARDING-EVIDENCE-AC-001: Ordinary note editing cannot destroy held evidence or expose it"
+   },
+   {
+    "requirement": "BP-COUNSEL-SUPPORT-PLAN-001",
+    "acceptance": "BP-COUNSEL-SUPPORT-PLAN-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-counseling-policy-helper.spec.ts::graph counseling policy helper BP-COUNSEL-SUPPORT-PLAN-AC-001: A support action shared with a teacher excludes confidential case"
+   }
+  ],
+  "PRODUCT-D3-BPA-COUNSELING": [
+   {
+    "requirement": "BP-COUNSEL-CASE-NOTE-001",
+    "acceptance": "BP-COUNSEL-CASE-NOTE-AC-001",
+    "anchor": "JEST-CASE backend/src/counseling/counseling.access.spec.ts::counseling server primitives BP-COUNSEL-CASE-NOTE-AC-001: Referrers and ordinary administrators cannot read the note"
+   },
+   {
+    "requirement": "BP-COUNSEL-CASE-PRIVACY-001",
+    "acceptance": "BP-COUNSEL-CASE-PRIVACY-AC-001",
+    "anchor": "JEST-CASE backend/src/counseling/counseling.access.spec.ts::counseling server primitives BP-COUNSEL-CASE-PRIVACY-AC-001: A referrer may create a minimum referral and see permitted status"
+   },
+   {
+    "requirement": "BP-COUNSEL-DISCLOSE-001",
+    "acceptance": "BP-COUNSEL-DISCLOSE-AC-001",
+    "anchor": "JEST-CASE backend/src/counseling/counseling.helpers.spec.ts::counseling server primitives BP-COUNSEL-DISCLOSE-AC-001: An emergency label alone cannot release a complete case"
+   },
+   {
+    "requirement": "BP-COUNSEL-REFERRAL-001",
+    "acceptance": "BP-COUNSEL-REFERRAL-AC-001",
+    "anchor": "JEST-CASE backend/src/counseling/welfare-records.service.spec.ts::counseling server primitives BP-COUNSEL-REFERRAL-AC-001: A teacher referral cannot reveal professional notes or unrelated"
+   },
+   {
+    "requirement": "BP-COUNSEL-SAFEGUARDING-EVIDENCE-001",
+    "acceptance": "BP-COUNSEL-SAFEGUARDING-EVIDENCE-AC-001",
+    "anchor": "JEST-CASE backend/src/counseling/counseling-sessions.w008.spec.ts::counseling server primitives BP-COUNSEL-SAFEGUARDING-EVIDENCE-AC-001: Ordinary note editing cannot destroy held evidence or expose it"
+   },
+   {
+    "requirement": "BP-COUNSEL-SUPPORT-PLAN-001",
+    "acceptance": "BP-COUNSEL-SUPPORT-PLAN-AC-001",
+    "anchor": "JEST-CASE backend/src/counseling/counseling-session-actions.service.spec.ts::counseling server primitives BP-COUNSEL-SUPPORT-PLAN-AC-001: A support action shared with a teacher excludes confidential case"
+   }
+  ],
+  "PRODUCT-D4-BPA-COUNSELING": [
+   {
+    "requirement": "BP-COUNSEL-CASE-NOTE-001",
+    "acceptance": "BP-COUNSEL-CASE-NOTE-AC-001",
+    "anchor": "JEST-CASE backend/src/counseling/counseling.controller.spec.ts::counseling joined journey BP-COUNSEL-CASE-NOTE-AC-001: Referrers and ordinary administrators cannot read the note"
+   },
+   {
+    "requirement": "BP-COUNSEL-CASE-PRIVACY-001",
+    "acceptance": "BP-COUNSEL-CASE-PRIVACY-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/counseling/CounselingDashboard.test.tsx::CounselingDashboard referral status projection BP-COUNSEL-CASE-PRIVACY-AC-001: A referrer may create a minimum referral and see permitted status"
+   },
+   {
+    "requirement": "BP-COUNSEL-DISCLOSE-001",
+    "acceptance": "BP-COUNSEL-DISCLOSE-AC-001",
+    "anchor": "JEST-CASE backend/src/counseling/counseling.controller.spec.ts::counseling joined journey BP-COUNSEL-DISCLOSE-AC-001: An emergency label alone cannot release a complete case"
+   },
+   {
+    "requirement": "BP-COUNSEL-REFERRAL-001",
+    "acceptance": "BP-COUNSEL-REFERRAL-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/counseling/CounselingDashboard.test.tsx::CounselingDashboard referral status projection BP-COUNSEL-REFERRAL-AC-001: A teacher referral cannot reveal professional notes or unrelated"
+   },
+   {
+    "requirement": "BP-COUNSEL-SAFEGUARDING-EVIDENCE-001",
+    "acceptance": "BP-COUNSEL-SAFEGUARDING-EVIDENCE-AC-001",
+    "anchor": "JEST-CASE backend/src/counseling/counseling.controller.spec.ts::counseling joined journey BP-COUNSEL-SAFEGUARDING-EVIDENCE-AC-001: Ordinary note editing cannot destroy held evidence or expose it"
+   },
+   {
+    "requirement": "BP-COUNSEL-SUPPORT-PLAN-001",
+    "acceptance": "BP-COUNSEL-SUPPORT-PLAN-AC-001",
+    "anchor": "JEST-CASE backend/src/counseling/counseling-actions.controller.spec.ts::counseling joined journey BP-COUNSEL-SUPPORT-PLAN-AC-001: A support action shared with a teacher excludes confidential case"
+   }
+  ],
+  "PRODUCT-D5-BPA-COUNSELING": [
+   {
+    "requirement": "BP-COUNSEL-CASE-NOTE-001",
+    "acceptance": "BP-COUNSEL-CASE-NOTE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-counseling-acceptance.spec.ts::counseling acceptance BP-COUNSEL-CASE-NOTE-AC-001: Referrers and ordinary administrators cannot read the note"
+   },
+   {
+    "requirement": "BP-COUNSEL-CASE-PRIVACY-001",
+    "acceptance": "BP-COUNSEL-CASE-PRIVACY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-counseling-acceptance.spec.ts::counseling acceptance BP-COUNSEL-CASE-PRIVACY-AC-001: A referrer may create a minimum referral and see permitted status"
+   },
+   {
+    "requirement": "BP-COUNSEL-DISCLOSE-001",
+    "acceptance": "BP-COUNSEL-DISCLOSE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-counseling-acceptance.spec.ts::counseling acceptance BP-COUNSEL-DISCLOSE-AC-001: An emergency label alone cannot release a complete case"
+   },
+   {
+    "requirement": "BP-COUNSEL-REFERRAL-001",
+    "acceptance": "BP-COUNSEL-REFERRAL-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-counseling-acceptance.spec.ts::counseling acceptance BP-COUNSEL-REFERRAL-AC-001: A teacher referral cannot reveal professional notes or unrelated"
+   },
+   {
+    "requirement": "BP-COUNSEL-SAFEGUARDING-EVIDENCE-001",
+    "acceptance": "BP-COUNSEL-SAFEGUARDING-EVIDENCE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-counseling-acceptance.spec.ts::counseling acceptance BP-COUNSEL-SAFEGUARDING-EVIDENCE-AC-001: Ordinary note editing cannot destroy held evidence or expose it"
+   },
+   {
+    "requirement": "BP-COUNSEL-SUPPORT-PLAN-001",
+    "acceptance": "BP-COUNSEL-SUPPORT-PLAN-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-counseling-acceptance.spec.ts::counseling acceptance BP-COUNSEL-SUPPORT-PLAN-AC-001: A support action shared with a teacher excludes confidential case"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D2-BPA-COUNSELING": [
+   "backend/src/common/graph-counseling-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D4-BPA-COUNSELING": [
+   "apps/portal/src/pages/counseling/CounselingDashboard.test.tsx"
+  ],
+  "PRODUCT-D5-BPA-COUNSELING": [
+   "backend/src/common/graph-counseling-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-COUNSELING": [
+   "backend/src/counseling/counseling.helper.ts",
+   "backend/src/counseling/dto/counseling.dto.ts"
+  ]
+ }
+}

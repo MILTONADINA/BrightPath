@@ -12,6 +12,8 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -19,6 +21,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AppRole, APP_ROLES } from '../auth/app-roles';
 import { StaffByUserService } from './staff-by-user.service';
+import { requireTenantId } from '../common/require-tenant-id';
 
 /**
  * Roles permitted to resolve the staff record of a user OTHER than themselves
@@ -42,6 +45,8 @@ const PRIVILEGED_LOOKUP_ROLES: readonly AppRole[] = [
  */
 @ApiTags('Staff')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('staff')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class StaffByUserController {
@@ -55,7 +60,7 @@ export class StaffByUserController {
   @ApiResponse({ status: 200, description: 'List of teaching staff returned' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   listTeachers(@Req() req: Request & { user?: { tenant_id?: string } }) {
-    return this.staffByUser.listTeachers(req.user?.tenant_id ?? '');
+    return this.staffByUser.listTeachers(requireTenantId(req.user?.tenant_id));
   }
 
   @Get('by-user/:userId')
@@ -89,6 +94,9 @@ export class StaffByUserController {
         );
       }
     }
-    return this.staffByUser.findByUserId(userId, req.user?.tenant_id ?? '');
+    return this.staffByUser.findByUserId(
+      userId,
+      requireTenantId(req.user?.tenant_id),
+    );
   }
 }

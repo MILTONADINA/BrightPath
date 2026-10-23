@@ -12,12 +12,16 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { LibraryService } from './library.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 /**
  * Library Student Self-Service Controller
@@ -32,6 +36,8 @@ import { ParentChildGuard } from '../common/guards/parent-child.guard';
  */
 @ApiTags('Library')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('library')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class LibraryStudentController {
@@ -57,8 +63,8 @@ export class LibraryStudentController {
     @Req() req: RoleScopedRequest,
   ) {
     return this.libraryService.findStudentBorrowings(
-      req.user?.tenant_id ?? '',
-      req.user?.sub ?? '',
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
       studentId,
       req.authorizedRoleRows ?? [],
     );

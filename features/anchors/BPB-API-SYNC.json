@@ -1,0 +1,1330 @@
+{
+ "feature": "BPB-API-SYNC",
+ "tasks": {
+  "PRODUCT-D1-BPB-API-SYNC": [
+   {
+    "requirement": "BP-OFFLINE-APPROVAL-DRAFT-001",
+    "acceptance": "BP-OFFLINE-APPROVAL-DRAFT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-CONFLICT-001",
+    "acceptance": "BP-OFFLINE-CONFLICT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-CONFLICT-001",
+    "acceptance": "BP-BLUEPRINT-0185-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-CONFLICT-001",
+    "acceptance": "BP-BLUEPRINT-0313-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-CONFLICT-001",
+    "acceptance": "BP-BLUEPRINT-0315-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-CONFLICT-001",
+    "acceptance": "BP-BLUEPRINT-0408-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-CONFLICT-001",
+    "acceptance": "BP-BLUEPRINT-0483-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-DOCUMENT-CUSTODY-001",
+    "acceptance": "BP-OFFLINE-DOCUMENT-CUSTODY-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-FOREGROUND-RECOVERY-001",
+    "acceptance": "BP-OFFLINE-FOREGROUND-RECOVERY-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-OFFLINE-INTENT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0018-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0070-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0185-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0303-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0310-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0312-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0318-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0407-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0483-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0673-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-JOURNEY-ADMISSION-001",
+    "acceptance": "BP-OFFLINE-JOURNEY-ADMISSION-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-PRELOAD-001",
+    "acceptance": "BP-OFFLINE-PRELOAD-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-PRELOAD-001",
+    "acceptance": "BP-BLUEPRINT-0303-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-PRELOAD-001",
+    "acceptance": "BP-BLUEPRINT-0308-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-PRELOAD-001",
+    "acceptance": "BP-BLUEPRINT-0310-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-PRELOAD-001",
+    "acceptance": "BP-BLUEPRINT-0673-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-PRELOAD-001",
+    "acceptance": "BP-BLUEPRINT-0674-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-PULL-001",
+    "acceptance": "BP-OFFLINE-PULL-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-PULL-001",
+    "acceptance": "BP-BLUEPRINT-0069-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-PULL-001",
+    "acceptance": "BP-BLUEPRINT-0311-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-PULL-001",
+    "acceptance": "BP-BLUEPRINT-0322-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-PULL-001",
+    "acceptance": "BP-BLUEPRINT-0406-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-PULL-001",
+    "acceptance": "BP-BLUEPRINT-0484-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-REPAIR-001",
+    "acceptance": "BP-OFFLINE-REPAIR-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-REPAIR-001",
+    "acceptance": "BP-BLUEPRINT-0308-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-REPAIR-001",
+    "acceptance": "BP-BLUEPRINT-0314-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-REPAIR-001",
+    "acceptance": "BP-BLUEPRINT-0408-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-REPAIR-001",
+    "acceptance": "BP-BLUEPRINT-0483-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-REPAIR-001",
+    "acceptance": "BP-BLUEPRINT-0623-FRESH021-AC-003",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-SEND-001",
+    "acceptance": "BP-OFFLINE-SEND-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-SEND-001",
+    "acceptance": "BP-BLUEPRINT-0018-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-SEND-001",
+    "acceptance": "BP-BLUEPRINT-0070-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-SEND-001",
+    "acceptance": "BP-BLUEPRINT-0303-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-SEND-001",
+    "acceptance": "BP-BLUEPRINT-0313-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-SEND-001",
+    "acceptance": "BP-BLUEPRINT-0320-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-SEND-001",
+    "acceptance": "BP-BLUEPRINT-0407-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-SEND-001",
+    "acceptance": "BP-BLUEPRINT-0484-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-SEND-001",
+    "acceptance": "BP-BLUEPRINT-0623-FRESH021-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-STATUS-UX-001",
+    "acceptance": "BP-OFFLINE-STATUS-UX-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-STORAGE-ARCHITECTURE-001",
+    "acceptance": "BP-OFFLINE-STORAGE-ARCHITECTURE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-UNSUPPORTED-TRANSPORT-001",
+    "acceptance": "BP-OFFLINE-UNSUPPORTED-TRANSPORT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFLINE-VERIFICATION-001",
+    "acceptance": "BP-OFFLINE-VERIFICATION-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPB-API-SYNC": [
+   {
+    "requirement": "BP-OFFLINE-APPROVAL-DRAFT-001",
+    "acceptance": "BP-OFFLINE-APPROVAL-DRAFT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-OFFLINE-APPROVAL-DRAFT-AC-001: An offline approval proposal never auto-commits on reconnect"
+   },
+   {
+    "requirement": "BP-OFFLINE-CONFLICT-001",
+    "acceptance": "BP-OFFLINE-CONFLICT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-OFFLINE-CONFLICT-AC-001: No generic win erases evidence and resolution is versioned"
+   },
+   {
+    "requirement": "BP-OFFLINE-CONFLICT-001",
+    "acceptance": "BP-BLUEPRINT-0185-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-BLUEPRINT-0185-R03-AC-001: A drafted grade conflicts with a changed server assignment and never publishes"
+   },
+   {
+    "requirement": "BP-OFFLINE-CONFLICT-001",
+    "acceptance": "BP-BLUEPRINT-0313-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-BLUEPRINT-0313-R02-AC-001: A changed role or roster yields a typed outcome before any effect"
+   },
+   {
+    "requirement": "BP-OFFLINE-CONFLICT-001",
+    "acceptance": "BP-BLUEPRINT-0315-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-BLUEPRINT-0315-R01-AC-001: Noncommutative edits on two devices keep both intents"
+   },
+   {
+    "requirement": "BP-OFFLINE-CONFLICT-001",
+    "acceptance": "BP-BLUEPRINT-0408-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-BLUEPRINT-0408-R01-AC-001: A roster intent replayed after revocation, migration and reordering conflicts explicitly"
+   },
+   {
+    "requirement": "BP-OFFLINE-CONFLICT-001",
+    "acceptance": "BP-BLUEPRINT-0483-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-BLUEPRINT-0483-R02-AC-001: A custody change after local save shows the retained intent or an explicit recovery"
+   },
+   {
+    "requirement": "BP-OFFLINE-DOCUMENT-CUSTODY-001",
+    "acceptance": "BP-OFFLINE-DOCUMENT-CUSTODY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-OFFLINE-DOCUMENT-CUSTODY-AC-001: A retained encrypted report shows its as-of identity and expires"
+   },
+   {
+    "requirement": "BP-OFFLINE-FOREGROUND-RECOVERY-001",
+    "acceptance": "BP-OFFLINE-FOREGROUND-RECOVERY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-OFFLINE-FOREGROUND-RECOVERY-AC-001: Foreground resume reconciles when background work is disabled"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-OFFLINE-INTENT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-OFFLINE-INTENT-AC-001: One visible intent survives process death and duplicate gestures"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0018-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-BLUEPRINT-0018-R01-AC-001: An unreachable backend keeps the intent pending until foreground recovery"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0070-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-BLUEPRINT-0070-R01-AC-001: Arbitrary table names, credentials and unsupported payloads are refused before saving"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0185-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-BLUEPRINT-0185-R02-AC-001: A drafted grade conflicts with a changed server assignment and never publishes"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0303-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-BLUEPRINT-0303-R02-AC-001: An installable surface without an admitted journey queues nothing"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0310-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-BLUEPRINT-0310-R02-AC-001: Profile switches never reveal a prior principal and key loss is declared"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0312-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-BLUEPRINT-0312-R01-AC-001: A generated command keeps identity across restart"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0318-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-BLUEPRINT-0318-R02-AC-001: A replayed local message yields one append or a visible rejection"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0407-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-BLUEPRINT-0407-R01-AC-001: A mixed batch gets a typed result per item and no credential in the payload"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0483-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-BLUEPRINT-0483-R01-AC-001: A custody change after local save shows the retained intent or an explicit recovery"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0673-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-BLUEPRINT-0673-R02-AC-001: Revocation or lease expiry locks cached content immediately"
+   },
+   {
+    "requirement": "BP-OFFLINE-JOURNEY-ADMISSION-001",
+    "acceptance": "BP-OFFLINE-JOURNEY-ADMISSION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-OFFLINE-JOURNEY-ADMISSION-AC-001: A new route or command without a descriptor cannot enable offline"
+   },
+   {
+    "requirement": "BP-OFFLINE-PRELOAD-001",
+    "acceptance": "BP-OFFLINE-PRELOAD-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-OFFLINE-PRELOAD-AC-001: Unavailable and stale datasets are labelled, never complete"
+   },
+   {
+    "requirement": "BP-OFFLINE-PRELOAD-001",
+    "acceptance": "BP-BLUEPRINT-0303-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-BLUEPRINT-0303-R01-AC-001: An installable surface without an admitted journey queues nothing"
+   },
+   {
+    "requirement": "BP-OFFLINE-PRELOAD-001",
+    "acceptance": "BP-BLUEPRINT-0308-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-BLUEPRINT-0308-R01-AC-001: An incomplete descriptor blocks preload and queue activation"
+   },
+   {
+    "requirement": "BP-OFFLINE-PRELOAD-001",
+    "acceptance": "BP-BLUEPRINT-0310-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-BLUEPRINT-0310-R01-AC-001: Profile switches never reveal a prior principal and key loss is declared"
+   },
+   {
+    "requirement": "BP-OFFLINE-PRELOAD-001",
+    "acceptance": "BP-BLUEPRINT-0673-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-BLUEPRINT-0673-R01-AC-001: Revocation or lease expiry locks cached content immediately"
+   },
+   {
+    "requirement": "BP-OFFLINE-PRELOAD-001",
+    "acceptance": "BP-BLUEPRINT-0674-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-BLUEPRINT-0674-AC-001: A service worker never caches signed private URLs or generic mutations"
+   },
+   {
+    "requirement": "BP-OFFLINE-PULL-001",
+    "acceptance": "BP-OFFLINE-PULL-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-OFFLINE-PULL-AC-001: Tombstone, order, crash, tamper, gap and revocation cannot skip or cross partitions"
+   },
+   {
+    "requirement": "BP-OFFLINE-PULL-001",
+    "acceptance": "BP-BLUEPRINT-0069-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-BLUEPRINT-0069-R01-AC-001: A principal or school switch mid-pull fences the old partition"
+   },
+   {
+    "requirement": "BP-OFFLINE-PULL-001",
+    "acceptance": "BP-BLUEPRINT-0311-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-BLUEPRINT-0311-R01-AC-001: A crash mid-tombstone page keeps the old cursor"
+   },
+   {
+    "requirement": "BP-OFFLINE-PULL-001",
+    "acceptance": "BP-BLUEPRINT-0322-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-BLUEPRINT-0322-R02-AC-001: A cached timetable shows its observation time and locks on revocation"
+   },
+   {
+    "requirement": "BP-OFFLINE-PULL-001",
+    "acceptance": "BP-BLUEPRINT-0406-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-BLUEPRINT-0406-AC-001: Another school's cursor is denied and a gap demands a bounded full resync"
+   },
+   {
+    "requirement": "BP-OFFLINE-PULL-001",
+    "acceptance": "BP-BLUEPRINT-0484-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-BLUEPRINT-0484-R01-AC-001: Generic table mutation and foreign cursor are denied and the loss RPO stays explicit"
+   },
+   {
+    "requirement": "BP-OFFLINE-REPAIR-001",
+    "acceptance": "BP-OFFLINE-REPAIR-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-OFFLINE-REPAIR-AC-001: Corruption, key loss and custody changes disclose the RPO and purge nothing foreign"
+   },
+   {
+    "requirement": "BP-OFFLINE-REPAIR-001",
+    "acceptance": "BP-BLUEPRINT-0308-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-BLUEPRINT-0308-R02-AC-001: An incomplete descriptor blocks preload and queue activation"
+   },
+   {
+    "requirement": "BP-OFFLINE-REPAIR-001",
+    "acceptance": "BP-BLUEPRINT-0314-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-BLUEPRINT-0314-R01-AC-001: 409, 401, timeout and exhausted retries keep the intent visible"
+   },
+   {
+    "requirement": "BP-OFFLINE-REPAIR-001",
+    "acceptance": "BP-BLUEPRINT-0408-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-BLUEPRINT-0408-R02-AC-001: A roster intent replayed after revocation, migration and reordering conflicts explicitly"
+   },
+   {
+    "requirement": "BP-OFFLINE-REPAIR-001",
+    "acceptance": "BP-BLUEPRINT-0483-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-BLUEPRINT-0483-R03-AC-001: A custody change after local save shows the retained intent or an explicit recovery"
+   },
+   {
+    "requirement": "BP-OFFLINE-REPAIR-001",
+    "acceptance": "BP-BLUEPRINT-0623-FRESH021-AC-003",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-BLUEPRINT-0623-FRESH021-AC-003: A lost device or corrupted key states the RPO and a repair path"
+   },
+   {
+    "requirement": "BP-OFFLINE-SEND-001",
+    "acceptance": "BP-OFFLINE-SEND-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-OFFLINE-SEND-AC-001: Crash, lost response and authorization change never create a second effect"
+   },
+   {
+    "requirement": "BP-OFFLINE-SEND-001",
+    "acceptance": "BP-BLUEPRINT-0018-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-BLUEPRINT-0018-R02-AC-001: An unreachable backend keeps the intent pending until foreground recovery"
+   },
+   {
+    "requirement": "BP-OFFLINE-SEND-001",
+    "acceptance": "BP-BLUEPRINT-0070-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-BLUEPRINT-0070-R02-AC-001: Arbitrary table names, credentials and unsupported payloads are refused before saving"
+   },
+   {
+    "requirement": "BP-OFFLINE-SEND-001",
+    "acceptance": "BP-BLUEPRINT-0303-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-BLUEPRINT-0303-R03-AC-001: An installable surface without an admitted journey queues nothing"
+   },
+   {
+    "requirement": "BP-OFFLINE-SEND-001",
+    "acceptance": "BP-BLUEPRINT-0313-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-BLUEPRINT-0313-R01-AC-001: A changed role or roster yields a typed outcome before any effect"
+   },
+   {
+    "requirement": "BP-OFFLINE-SEND-001",
+    "acceptance": "BP-BLUEPRINT-0320-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-BLUEPRINT-0320-R01-AC-001: An uncertain effect stays indeterminate until authenticated status resolves it"
+   },
+   {
+    "requirement": "BP-OFFLINE-SEND-001",
+    "acceptance": "BP-BLUEPRINT-0407-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-BLUEPRINT-0407-R02-AC-001: A mixed batch gets a typed result per item and no credential in the payload"
+   },
+   {
+    "requirement": "BP-OFFLINE-SEND-001",
+    "acceptance": "BP-BLUEPRINT-0484-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-BLUEPRINT-0484-R02-AC-001: Generic table mutation and foreign cursor are denied and the loss RPO stays explicit"
+   },
+   {
+    "requirement": "BP-OFFLINE-SEND-001",
+    "acceptance": "BP-BLUEPRINT-0623-FRESH021-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-BLUEPRINT-0623-FRESH021-AC-001: A log authored under limits yields one intent and duplicate sync adds no work evidence"
+   },
+   {
+    "requirement": "BP-OFFLINE-STATUS-UX-001",
+    "acceptance": "BP-OFFLINE-STATUS-UX-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-OFFLINE-STATUS-UX-AC-001: Reachable Wi-Fi with an unreachable server is never \"synchronized\""
+   },
+   {
+    "requirement": "BP-OFFLINE-STORAGE-ARCHITECTURE-001",
+    "acceptance": "BP-OFFLINE-STORAGE-ARCHITECTURE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-OFFLINE-STORAGE-ARCHITECTURE-AC-001: Structured stores survive restart and the service worker never serves private responses"
+   },
+   {
+    "requirement": "BP-OFFLINE-UNSUPPORTED-TRANSPORT-001",
+    "acceptance": "BP-OFFLINE-UNSUPPORTED-TRANSPORT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-OFFLINE-UNSUPPORTED-TRANSPORT-AC-001: Installability and caching expose no unproven transports"
+   },
+   {
+    "requirement": "BP-OFFLINE-VERIFICATION-001",
+    "acceptance": "BP-OFFLINE-VERIFICATION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-policy-helper.spec.ts::graph api-sync policy BP-OFFLINE-VERIFICATION-AC-001: Real mutants and two-device cases prove the offline boundaries"
+   }
+  ],
+  "PRODUCT-D3-BPB-API-SYNC": [
+   {
+    "requirement": "BP-OFFLINE-APPROVAL-DRAFT-001",
+    "acceptance": "BP-OFFLINE-APPROVAL-DRAFT-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-upsert-authz.spec.ts::BP-OFFLINE-APPROVAL-DRAFT-001 BP-OFFLINE-APPROVAL-DRAFT-AC-001: An offline approval proposal never auto-commits on reconnect"
+   },
+   {
+    "requirement": "BP-OFFLINE-CONFLICT-001",
+    "acceptance": "BP-OFFLINE-CONFLICT-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-conflict-read.service.spec.ts::BP-OFFLINE-CONFLICT-001 BP-OFFLINE-CONFLICT-AC-001: No generic win erases evidence and resolution is versioned"
+   },
+   {
+    "requirement": "BP-OFFLINE-CONFLICT-001",
+    "acceptance": "BP-BLUEPRINT-0185-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-conflict-read.service.spec.ts::BP-OFFLINE-CONFLICT-001 BP-BLUEPRINT-0185-R03-AC-001: A drafted grade conflicts with a changed server assignment and never publishes"
+   },
+   {
+    "requirement": "BP-OFFLINE-CONFLICT-001",
+    "acceptance": "BP-BLUEPRINT-0313-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-conflict-read.service.spec.ts::BP-OFFLINE-CONFLICT-001 BP-BLUEPRINT-0313-R02-AC-001: A changed role or roster yields a typed outcome before any effect"
+   },
+   {
+    "requirement": "BP-OFFLINE-CONFLICT-001",
+    "acceptance": "BP-BLUEPRINT-0315-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-conflict-read.service.spec.ts::BP-OFFLINE-CONFLICT-001 BP-BLUEPRINT-0315-R01-AC-001: Noncommutative edits on two devices keep both intents"
+   },
+   {
+    "requirement": "BP-OFFLINE-CONFLICT-001",
+    "acceptance": "BP-BLUEPRINT-0408-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-conflict-read.service.spec.ts::BP-OFFLINE-CONFLICT-001 BP-BLUEPRINT-0408-R01-AC-001: A roster intent replayed after revocation, migration and reordering conflicts explicitly"
+   },
+   {
+    "requirement": "BP-OFFLINE-CONFLICT-001",
+    "acceptance": "BP-BLUEPRINT-0483-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-conflict-read.service.spec.ts::BP-OFFLINE-CONFLICT-001 BP-BLUEPRINT-0483-R02-AC-001: A custody change after local save shows the retained intent or an explicit recovery"
+   },
+   {
+    "requirement": "BP-OFFLINE-DOCUMENT-CUSTODY-001",
+    "acceptance": "BP-OFFLINE-DOCUMENT-CUSTODY-AC-001",
+    "anchor": "JEST-CASE backend/src/offline/offline-preload.service.spec.ts::BP-OFFLINE-DOCUMENT-CUSTODY-001 BP-OFFLINE-DOCUMENT-CUSTODY-AC-001: A retained encrypted report shows its as-of identity and expires"
+   },
+   {
+    "requirement": "BP-OFFLINE-FOREGROUND-RECOVERY-001",
+    "acceptance": "BP-OFFLINE-FOREGROUND-RECOVERY-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-helper.service.spec.ts::BP-OFFLINE-FOREGROUND-RECOVERY-001 BP-OFFLINE-FOREGROUND-RECOVERY-AC-001: Foreground resume reconciles when background work is disabled"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-OFFLINE-INTENT-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-upsert.service.spec.ts::BP-OFFLINE-INTENT-001 BP-OFFLINE-INTENT-AC-001: One visible intent survives process death and duplicate gestures"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0018-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-upsert.service.spec.ts::BP-OFFLINE-INTENT-001 BP-BLUEPRINT-0018-R01-AC-001: An unreachable backend keeps the intent pending until foreground recovery"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0070-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-upsert.service.spec.ts::BP-OFFLINE-INTENT-001 BP-BLUEPRINT-0070-R01-AC-001: Arbitrary table names, credentials and unsupported payloads are refused before saving"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0185-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-upsert.service.spec.ts::BP-OFFLINE-INTENT-001 BP-BLUEPRINT-0185-R02-AC-001: A drafted grade conflicts with a changed server assignment and never publishes"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0303-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-upsert.service.spec.ts::BP-OFFLINE-INTENT-001 BP-BLUEPRINT-0303-R02-AC-001: An installable surface without an admitted journey queues nothing"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0310-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-upsert.service.spec.ts::BP-OFFLINE-INTENT-001 BP-BLUEPRINT-0310-R02-AC-001: Profile switches never reveal a prior principal and key loss is declared"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0312-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-upsert.service.spec.ts::BP-OFFLINE-INTENT-001 BP-BLUEPRINT-0312-R01-AC-001: A generated command keeps identity across restart"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0318-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-upsert.service.spec.ts::BP-OFFLINE-INTENT-001 BP-BLUEPRINT-0318-R02-AC-001: A replayed local message yields one append or a visible rejection"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0407-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-upsert.service.spec.ts::BP-OFFLINE-INTENT-001 BP-BLUEPRINT-0407-R01-AC-001: A mixed batch gets a typed result per item and no credential in the payload"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0483-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-upsert.service.spec.ts::BP-OFFLINE-INTENT-001 BP-BLUEPRINT-0483-R01-AC-001: A custody change after local save shows the retained intent or an explicit recovery"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0673-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-upsert.service.spec.ts::BP-OFFLINE-INTENT-001 BP-BLUEPRINT-0673-R02-AC-001: Revocation or lease expiry locks cached content immediately"
+   },
+   {
+    "requirement": "BP-OFFLINE-JOURNEY-ADMISSION-001",
+    "acceptance": "BP-OFFLINE-JOURNEY-ADMISSION-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-offline-authz.spec.ts::BP-OFFLINE-JOURNEY-ADMISSION-001 BP-OFFLINE-JOURNEY-ADMISSION-AC-001: A new route or command without a descriptor cannot enable offline"
+   },
+   {
+    "requirement": "BP-OFFLINE-PRELOAD-001",
+    "acceptance": "BP-OFFLINE-PRELOAD-AC-001",
+    "anchor": "JEST-CASE backend/src/offline/offline-preload.service.spec.ts::BP-OFFLINE-PRELOAD-001 BP-OFFLINE-PRELOAD-AC-001: Unavailable and stale datasets are labelled, never complete"
+   },
+   {
+    "requirement": "BP-OFFLINE-PRELOAD-001",
+    "acceptance": "BP-BLUEPRINT-0303-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/offline/offline-preload.service.spec.ts::BP-OFFLINE-PRELOAD-001 BP-BLUEPRINT-0303-R01-AC-001: An installable surface without an admitted journey queues nothing"
+   },
+   {
+    "requirement": "BP-OFFLINE-PRELOAD-001",
+    "acceptance": "BP-BLUEPRINT-0308-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/offline/offline-preload.service.spec.ts::BP-OFFLINE-PRELOAD-001 BP-BLUEPRINT-0308-R01-AC-001: An incomplete descriptor blocks preload and queue activation"
+   },
+   {
+    "requirement": "BP-OFFLINE-PRELOAD-001",
+    "acceptance": "BP-BLUEPRINT-0310-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/offline/offline-preload.service.spec.ts::BP-OFFLINE-PRELOAD-001 BP-BLUEPRINT-0310-R01-AC-001: Profile switches never reveal a prior principal and key loss is declared"
+   },
+   {
+    "requirement": "BP-OFFLINE-PRELOAD-001",
+    "acceptance": "BP-BLUEPRINT-0673-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/offline/offline-preload.service.spec.ts::BP-OFFLINE-PRELOAD-001 BP-BLUEPRINT-0673-R01-AC-001: Revocation or lease expiry locks cached content immediately"
+   },
+   {
+    "requirement": "BP-OFFLINE-PRELOAD-001",
+    "acceptance": "BP-BLUEPRINT-0674-AC-001",
+    "anchor": "JEST-CASE backend/src/offline/offline-preload.service.spec.ts::BP-OFFLINE-PRELOAD-001 BP-BLUEPRINT-0674-AC-001: A service worker never caches signed private URLs or generic mutations"
+   },
+   {
+    "requirement": "BP-OFFLINE-PULL-001",
+    "acceptance": "BP-OFFLINE-PULL-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-helper.service.spec.ts::BP-OFFLINE-PULL-001 BP-OFFLINE-PULL-AC-001: Tombstone, order, crash, tamper, gap and revocation cannot skip or cross partitions"
+   },
+   {
+    "requirement": "BP-OFFLINE-PULL-001",
+    "acceptance": "BP-BLUEPRINT-0069-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-helper.service.spec.ts::BP-OFFLINE-PULL-001 BP-BLUEPRINT-0069-R01-AC-001: A principal or school switch mid-pull fences the old partition"
+   },
+   {
+    "requirement": "BP-OFFLINE-PULL-001",
+    "acceptance": "BP-BLUEPRINT-0311-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-helper.service.spec.ts::BP-OFFLINE-PULL-001 BP-BLUEPRINT-0311-R01-AC-001: A crash mid-tombstone page keeps the old cursor"
+   },
+   {
+    "requirement": "BP-OFFLINE-PULL-001",
+    "acceptance": "BP-BLUEPRINT-0322-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-helper.service.spec.ts::BP-OFFLINE-PULL-001 BP-BLUEPRINT-0322-R02-AC-001: A cached timetable shows its observation time and locks on revocation"
+   },
+   {
+    "requirement": "BP-OFFLINE-PULL-001",
+    "acceptance": "BP-BLUEPRINT-0406-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-helper.service.spec.ts::BP-OFFLINE-PULL-001 BP-BLUEPRINT-0406-AC-001: Another school's cursor is denied and a gap demands a bounded full resync"
+   },
+   {
+    "requirement": "BP-OFFLINE-PULL-001",
+    "acceptance": "BP-BLUEPRINT-0484-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-helper.service.spec.ts::BP-OFFLINE-PULL-001 BP-BLUEPRINT-0484-R01-AC-001: Generic table mutation and foreign cursor are denied and the loss RPO stays explicit"
+   },
+   {
+    "requirement": "BP-OFFLINE-REPAIR-001",
+    "acceptance": "BP-OFFLINE-REPAIR-AC-001",
+    "anchor": "JEST-CASE backend/src/offline/offline-packs.service.spec.ts::BP-OFFLINE-REPAIR-001 BP-OFFLINE-REPAIR-AC-001: Corruption, key loss and custody changes disclose the RPO and purge nothing foreign"
+   },
+   {
+    "requirement": "BP-OFFLINE-REPAIR-001",
+    "acceptance": "BP-BLUEPRINT-0308-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/offline/offline-packs.service.spec.ts::BP-OFFLINE-REPAIR-001 BP-BLUEPRINT-0308-R02-AC-001: An incomplete descriptor blocks preload and queue activation"
+   },
+   {
+    "requirement": "BP-OFFLINE-REPAIR-001",
+    "acceptance": "BP-BLUEPRINT-0314-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/offline/offline-packs.service.spec.ts::BP-OFFLINE-REPAIR-001 BP-BLUEPRINT-0314-R01-AC-001: 409, 401, timeout and exhausted retries keep the intent visible"
+   },
+   {
+    "requirement": "BP-OFFLINE-REPAIR-001",
+    "acceptance": "BP-BLUEPRINT-0408-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/offline/offline-packs.service.spec.ts::BP-OFFLINE-REPAIR-001 BP-BLUEPRINT-0408-R02-AC-001: A roster intent replayed after revocation, migration and reordering conflicts explicitly"
+   },
+   {
+    "requirement": "BP-OFFLINE-REPAIR-001",
+    "acceptance": "BP-BLUEPRINT-0483-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/offline/offline-packs.service.spec.ts::BP-OFFLINE-REPAIR-001 BP-BLUEPRINT-0483-R03-AC-001: A custody change after local save shows the retained intent or an explicit recovery"
+   },
+   {
+    "requirement": "BP-OFFLINE-REPAIR-001",
+    "acceptance": "BP-BLUEPRINT-0623-FRESH021-AC-003",
+    "anchor": "JEST-CASE backend/src/offline/offline-packs.service.spec.ts::BP-OFFLINE-REPAIR-001 BP-BLUEPRINT-0623-FRESH021-AC-003: A lost device or corrupted key states the RPO and a repair path"
+   },
+   {
+    "requirement": "BP-OFFLINE-SEND-001",
+    "acceptance": "BP-OFFLINE-SEND-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-upsert.service.spec.ts::BP-OFFLINE-SEND-001 BP-OFFLINE-SEND-AC-001: Crash, lost response and authorization change never create a second effect"
+   },
+   {
+    "requirement": "BP-OFFLINE-SEND-001",
+    "acceptance": "BP-BLUEPRINT-0018-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-upsert.service.spec.ts::BP-OFFLINE-SEND-001 BP-BLUEPRINT-0018-R02-AC-001: An unreachable backend keeps the intent pending until foreground recovery"
+   },
+   {
+    "requirement": "BP-OFFLINE-SEND-001",
+    "acceptance": "BP-BLUEPRINT-0070-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-upsert.service.spec.ts::BP-OFFLINE-SEND-001 BP-BLUEPRINT-0070-R02-AC-001: Arbitrary table names, credentials and unsupported payloads are refused before saving"
+   },
+   {
+    "requirement": "BP-OFFLINE-SEND-001",
+    "acceptance": "BP-BLUEPRINT-0303-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-upsert.service.spec.ts::BP-OFFLINE-SEND-001 BP-BLUEPRINT-0303-R03-AC-001: An installable surface without an admitted journey queues nothing"
+   },
+   {
+    "requirement": "BP-OFFLINE-SEND-001",
+    "acceptance": "BP-BLUEPRINT-0313-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-upsert.service.spec.ts::BP-OFFLINE-SEND-001 BP-BLUEPRINT-0313-R01-AC-001: A changed role or roster yields a typed outcome before any effect"
+   },
+   {
+    "requirement": "BP-OFFLINE-SEND-001",
+    "acceptance": "BP-BLUEPRINT-0320-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-upsert.service.spec.ts::BP-OFFLINE-SEND-001 BP-BLUEPRINT-0320-R01-AC-001: An uncertain effect stays indeterminate until authenticated status resolves it"
+   },
+   {
+    "requirement": "BP-OFFLINE-SEND-001",
+    "acceptance": "BP-BLUEPRINT-0407-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-upsert.service.spec.ts::BP-OFFLINE-SEND-001 BP-BLUEPRINT-0407-R02-AC-001: A mixed batch gets a typed result per item and no credential in the payload"
+   },
+   {
+    "requirement": "BP-OFFLINE-SEND-001",
+    "acceptance": "BP-BLUEPRINT-0484-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-upsert.service.spec.ts::BP-OFFLINE-SEND-001 BP-BLUEPRINT-0484-R02-AC-001: Generic table mutation and foreign cursor are denied and the loss RPO stays explicit"
+   },
+   {
+    "requirement": "BP-OFFLINE-SEND-001",
+    "acceptance": "BP-BLUEPRINT-0623-FRESH021-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-upsert.service.spec.ts::BP-OFFLINE-SEND-001 BP-BLUEPRINT-0623-FRESH021-AC-001: A log authored under limits yields one intent and duplicate sync adds no work evidence"
+   },
+   {
+    "requirement": "BP-OFFLINE-STATUS-UX-001",
+    "acceptance": "BP-OFFLINE-STATUS-UX-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-conflict-read.service.spec.ts::BP-OFFLINE-STATUS-UX-001 BP-OFFLINE-STATUS-UX-AC-001: Reachable Wi-Fi with an unreachable server is never \"synchronized\""
+   },
+   {
+    "requirement": "BP-OFFLINE-STORAGE-ARCHITECTURE-001",
+    "acceptance": "BP-OFFLINE-STORAGE-ARCHITECTURE-AC-001",
+    "anchor": "JEST-CASE backend/src/offline/offline-packs.service.spec.ts::BP-OFFLINE-STORAGE-ARCHITECTURE-001 BP-OFFLINE-STORAGE-ARCHITECTURE-AC-001: Structured stores survive restart and the service worker never serves private responses"
+   },
+   {
+    "requirement": "BP-OFFLINE-UNSUPPORTED-TRANSPORT-001",
+    "acceptance": "BP-OFFLINE-UNSUPPORTED-TRANSPORT-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-offline-authz.spec.ts::BP-OFFLINE-UNSUPPORTED-TRANSPORT-001 BP-OFFLINE-UNSUPPORTED-TRANSPORT-AC-001: Installability and caching expose no unproven transports"
+   },
+   {
+    "requirement": "BP-OFFLINE-VERIFICATION-001",
+    "acceptance": "BP-OFFLINE-VERIFICATION-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-generated-contract.integration.spec.ts::BP-OFFLINE-VERIFICATION-001 BP-OFFLINE-VERIFICATION-AC-001: Real mutants and two-device cases prove the offline boundaries"
+   }
+  ],
+  "PRODUCT-D4-BPB-API-SYNC": [
+   {
+    "requirement": "BP-OFFLINE-APPROVAL-DRAFT-001",
+    "acceptance": "BP-OFFLINE-APPROVAL-DRAFT-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync.controller.spec.ts::BP-OFFLINE-APPROVAL-DRAFT-001 BP-OFFLINE-APPROVAL-DRAFT-AC-001: An offline approval proposal never auto-commits on reconnect"
+   },
+   {
+    "requirement": "BP-OFFLINE-CONFLICT-001",
+    "acceptance": "BP-OFFLINE-CONFLICT-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-record.controller.spec.ts::BP-OFFLINE-CONFLICT-001 BP-OFFLINE-CONFLICT-AC-001: No generic win erases evidence and resolution is versioned"
+   },
+   {
+    "requirement": "BP-OFFLINE-CONFLICT-001",
+    "acceptance": "BP-BLUEPRINT-0185-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-record.controller.spec.ts::BP-OFFLINE-CONFLICT-001 BP-BLUEPRINT-0185-R03-AC-001: A drafted grade conflicts with a changed server assignment and never publishes"
+   },
+   {
+    "requirement": "BP-OFFLINE-CONFLICT-001",
+    "acceptance": "BP-BLUEPRINT-0313-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-record.controller.spec.ts::BP-OFFLINE-CONFLICT-001 BP-BLUEPRINT-0313-R02-AC-001: A changed role or roster yields a typed outcome before any effect"
+   },
+   {
+    "requirement": "BP-OFFLINE-CONFLICT-001",
+    "acceptance": "BP-BLUEPRINT-0315-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-record.controller.spec.ts::BP-OFFLINE-CONFLICT-001 BP-BLUEPRINT-0315-R01-AC-001: Noncommutative edits on two devices keep both intents"
+   },
+   {
+    "requirement": "BP-OFFLINE-CONFLICT-001",
+    "acceptance": "BP-BLUEPRINT-0408-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-record.controller.spec.ts::BP-OFFLINE-CONFLICT-001 BP-BLUEPRINT-0408-R01-AC-001: A roster intent replayed after revocation, migration and reordering conflicts explicitly"
+   },
+   {
+    "requirement": "BP-OFFLINE-CONFLICT-001",
+    "acceptance": "BP-BLUEPRINT-0483-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-record.controller.spec.ts::BP-OFFLINE-CONFLICT-001 BP-BLUEPRINT-0483-R02-AC-001: A custody change after local save shows the retained intent or an explicit recovery"
+   },
+   {
+    "requirement": "BP-OFFLINE-DOCUMENT-CUSTODY-001",
+    "acceptance": "BP-OFFLINE-DOCUMENT-CUSTODY-AC-001",
+    "anchor": "JEST-CASE backend/src/offline/offline-preload.controller.spec.ts::BP-OFFLINE-DOCUMENT-CUSTODY-001 BP-OFFLINE-DOCUMENT-CUSTODY-AC-001: A retained encrypted report shows its as-of identity and expires"
+   },
+   {
+    "requirement": "BP-OFFLINE-FOREGROUND-RECOVERY-001",
+    "acceptance": "BP-OFFLINE-FOREGROUND-RECOVERY-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-offline.controller.spec.ts::BP-OFFLINE-FOREGROUND-RECOVERY-001 BP-OFFLINE-FOREGROUND-RECOVERY-AC-001: Foreground resume reconciles when background work is disabled"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-OFFLINE-INTENT-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/dto/sync-push.dto.spec.ts::BP-OFFLINE-INTENT-001 BP-OFFLINE-INTENT-AC-001: One visible intent survives process death and duplicate gestures"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0018-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/dto/sync-push.dto.spec.ts::BP-OFFLINE-INTENT-001 BP-BLUEPRINT-0018-R01-AC-001: An unreachable backend keeps the intent pending until foreground recovery"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0070-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/dto/sync-push.dto.spec.ts::BP-OFFLINE-INTENT-001 BP-BLUEPRINT-0070-R01-AC-001: Arbitrary table names, credentials and unsupported payloads are refused before saving"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0185-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/dto/sync-push.dto.spec.ts::BP-OFFLINE-INTENT-001 BP-BLUEPRINT-0185-R02-AC-001: A drafted grade conflicts with a changed server assignment and never publishes"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0303-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/dto/sync-push.dto.spec.ts::BP-OFFLINE-INTENT-001 BP-BLUEPRINT-0303-R02-AC-001: An installable surface without an admitted journey queues nothing"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0310-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/dto/sync-push.dto.spec.ts::BP-OFFLINE-INTENT-001 BP-BLUEPRINT-0310-R02-AC-001: Profile switches never reveal a prior principal and key loss is declared"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0312-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/dto/sync-push.dto.spec.ts::BP-OFFLINE-INTENT-001 BP-BLUEPRINT-0312-R01-AC-001: A generated command keeps identity across restart"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0318-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/dto/sync-push.dto.spec.ts::BP-OFFLINE-INTENT-001 BP-BLUEPRINT-0318-R02-AC-001: A replayed local message yields one append or a visible rejection"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0407-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/dto/sync-push.dto.spec.ts::BP-OFFLINE-INTENT-001 BP-BLUEPRINT-0407-R01-AC-001: A mixed batch gets a typed result per item and no credential in the payload"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0483-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/dto/sync-push.dto.spec.ts::BP-OFFLINE-INTENT-001 BP-BLUEPRINT-0483-R01-AC-001: A custody change after local save shows the retained intent or an explicit recovery"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0673-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/dto/sync-push.dto.spec.ts::BP-OFFLINE-INTENT-001 BP-BLUEPRINT-0673-R02-AC-001: Revocation or lease expiry locks cached content immediately"
+   },
+   {
+    "requirement": "BP-OFFLINE-JOURNEY-ADMISSION-001",
+    "acceptance": "BP-OFFLINE-JOURNEY-ADMISSION-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync.controller.spec.ts::BP-OFFLINE-JOURNEY-ADMISSION-001 BP-OFFLINE-JOURNEY-ADMISSION-AC-001: A new route or command without a descriptor cannot enable offline"
+   },
+   {
+    "requirement": "BP-OFFLINE-PRELOAD-001",
+    "acceptance": "BP-OFFLINE-PRELOAD-AC-001",
+    "anchor": "JEST-CASE backend/src/offline/offline-preload.controller.spec.ts::BP-OFFLINE-PRELOAD-001 BP-OFFLINE-PRELOAD-AC-001: Unavailable and stale datasets are labelled, never complete"
+   },
+   {
+    "requirement": "BP-OFFLINE-PRELOAD-001",
+    "acceptance": "BP-BLUEPRINT-0303-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/offline/offline-preload.controller.spec.ts::BP-OFFLINE-PRELOAD-001 BP-BLUEPRINT-0303-R01-AC-001: An installable surface without an admitted journey queues nothing"
+   },
+   {
+    "requirement": "BP-OFFLINE-PRELOAD-001",
+    "acceptance": "BP-BLUEPRINT-0308-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/offline/offline-preload.controller.spec.ts::BP-OFFLINE-PRELOAD-001 BP-BLUEPRINT-0308-R01-AC-001: An incomplete descriptor blocks preload and queue activation"
+   },
+   {
+    "requirement": "BP-OFFLINE-PRELOAD-001",
+    "acceptance": "BP-BLUEPRINT-0310-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/offline/offline-preload.controller.spec.ts::BP-OFFLINE-PRELOAD-001 BP-BLUEPRINT-0310-R01-AC-001: Profile switches never reveal a prior principal and key loss is declared"
+   },
+   {
+    "requirement": "BP-OFFLINE-PRELOAD-001",
+    "acceptance": "BP-BLUEPRINT-0673-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/offline/offline-preload.controller.spec.ts::BP-OFFLINE-PRELOAD-001 BP-BLUEPRINT-0673-R01-AC-001: Revocation or lease expiry locks cached content immediately"
+   },
+   {
+    "requirement": "BP-OFFLINE-PRELOAD-001",
+    "acceptance": "BP-BLUEPRINT-0674-AC-001",
+    "anchor": "JEST-CASE backend/src/offline/offline-preload.controller.spec.ts::BP-OFFLINE-PRELOAD-001 BP-BLUEPRINT-0674-AC-001: A service worker never caches signed private URLs or generic mutations"
+   },
+   {
+    "requirement": "BP-OFFLINE-PULL-001",
+    "acceptance": "BP-OFFLINE-PULL-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-offline.controller.spec.ts::BP-OFFLINE-PULL-001 BP-OFFLINE-PULL-AC-001: Tombstone, order, crash, tamper, gap and revocation cannot skip or cross partitions"
+   },
+   {
+    "requirement": "BP-OFFLINE-PULL-001",
+    "acceptance": "BP-BLUEPRINT-0069-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-offline.controller.spec.ts::BP-OFFLINE-PULL-001 BP-BLUEPRINT-0069-R01-AC-001: A principal or school switch mid-pull fences the old partition"
+   },
+   {
+    "requirement": "BP-OFFLINE-PULL-001",
+    "acceptance": "BP-BLUEPRINT-0311-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-offline.controller.spec.ts::BP-OFFLINE-PULL-001 BP-BLUEPRINT-0311-R01-AC-001: A crash mid-tombstone page keeps the old cursor"
+   },
+   {
+    "requirement": "BP-OFFLINE-PULL-001",
+    "acceptance": "BP-BLUEPRINT-0322-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-offline.controller.spec.ts::BP-OFFLINE-PULL-001 BP-BLUEPRINT-0322-R02-AC-001: A cached timetable shows its observation time and locks on revocation"
+   },
+   {
+    "requirement": "BP-OFFLINE-PULL-001",
+    "acceptance": "BP-BLUEPRINT-0406-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-offline.controller.spec.ts::BP-OFFLINE-PULL-001 BP-BLUEPRINT-0406-AC-001: Another school's cursor is denied and a gap demands a bounded full resync"
+   },
+   {
+    "requirement": "BP-OFFLINE-PULL-001",
+    "acceptance": "BP-BLUEPRINT-0484-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-offline.controller.spec.ts::BP-OFFLINE-PULL-001 BP-BLUEPRINT-0484-R01-AC-001: Generic table mutation and foreign cursor are denied and the loss RPO stays explicit"
+   },
+   {
+    "requirement": "BP-OFFLINE-REPAIR-001",
+    "acceptance": "BP-OFFLINE-REPAIR-AC-001",
+    "anchor": "JEST-CASE backend/src/offline/offline.controller.spec.ts::BP-OFFLINE-REPAIR-001 BP-OFFLINE-REPAIR-AC-001: Corruption, key loss and custody changes disclose the RPO and purge nothing foreign"
+   },
+   {
+    "requirement": "BP-OFFLINE-REPAIR-001",
+    "acceptance": "BP-BLUEPRINT-0308-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/offline/offline.controller.spec.ts::BP-OFFLINE-REPAIR-001 BP-BLUEPRINT-0308-R02-AC-001: An incomplete descriptor blocks preload and queue activation"
+   },
+   {
+    "requirement": "BP-OFFLINE-REPAIR-001",
+    "acceptance": "BP-BLUEPRINT-0314-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/offline/offline.controller.spec.ts::BP-OFFLINE-REPAIR-001 BP-BLUEPRINT-0314-R01-AC-001: 409, 401, timeout and exhausted retries keep the intent visible"
+   },
+   {
+    "requirement": "BP-OFFLINE-REPAIR-001",
+    "acceptance": "BP-BLUEPRINT-0408-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/offline/offline.controller.spec.ts::BP-OFFLINE-REPAIR-001 BP-BLUEPRINT-0408-R02-AC-001: A roster intent replayed after revocation, migration and reordering conflicts explicitly"
+   },
+   {
+    "requirement": "BP-OFFLINE-REPAIR-001",
+    "acceptance": "BP-BLUEPRINT-0483-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/offline/offline.controller.spec.ts::BP-OFFLINE-REPAIR-001 BP-BLUEPRINT-0483-R03-AC-001: A custody change after local save shows the retained intent or an explicit recovery"
+   },
+   {
+    "requirement": "BP-OFFLINE-REPAIR-001",
+    "acceptance": "BP-BLUEPRINT-0623-FRESH021-AC-003",
+    "anchor": "JEST-CASE backend/src/offline/offline.controller.spec.ts::BP-OFFLINE-REPAIR-001 BP-BLUEPRINT-0623-FRESH021-AC-003: A lost device or corrupted key states the RPO and a repair path"
+   },
+   {
+    "requirement": "BP-OFFLINE-SEND-001",
+    "acceptance": "BP-OFFLINE-SEND-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-record.controller.spec.ts::BP-OFFLINE-SEND-001 BP-OFFLINE-SEND-AC-001: Crash, lost response and authorization change never create a second effect"
+   },
+   {
+    "requirement": "BP-OFFLINE-SEND-001",
+    "acceptance": "BP-BLUEPRINT-0018-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-record.controller.spec.ts::BP-OFFLINE-SEND-001 BP-BLUEPRINT-0018-R02-AC-001: An unreachable backend keeps the intent pending until foreground recovery"
+   },
+   {
+    "requirement": "BP-OFFLINE-SEND-001",
+    "acceptance": "BP-BLUEPRINT-0070-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-record.controller.spec.ts::BP-OFFLINE-SEND-001 BP-BLUEPRINT-0070-R02-AC-001: Arbitrary table names, credentials and unsupported payloads are refused before saving"
+   },
+   {
+    "requirement": "BP-OFFLINE-SEND-001",
+    "acceptance": "BP-BLUEPRINT-0303-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-record.controller.spec.ts::BP-OFFLINE-SEND-001 BP-BLUEPRINT-0303-R03-AC-001: An installable surface without an admitted journey queues nothing"
+   },
+   {
+    "requirement": "BP-OFFLINE-SEND-001",
+    "acceptance": "BP-BLUEPRINT-0313-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-record.controller.spec.ts::BP-OFFLINE-SEND-001 BP-BLUEPRINT-0313-R01-AC-001: A changed role or roster yields a typed outcome before any effect"
+   },
+   {
+    "requirement": "BP-OFFLINE-SEND-001",
+    "acceptance": "BP-BLUEPRINT-0320-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-record.controller.spec.ts::BP-OFFLINE-SEND-001 BP-BLUEPRINT-0320-R01-AC-001: An uncertain effect stays indeterminate until authenticated status resolves it"
+   },
+   {
+    "requirement": "BP-OFFLINE-SEND-001",
+    "acceptance": "BP-BLUEPRINT-0407-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-record.controller.spec.ts::BP-OFFLINE-SEND-001 BP-BLUEPRINT-0407-R02-AC-001: A mixed batch gets a typed result per item and no credential in the payload"
+   },
+   {
+    "requirement": "BP-OFFLINE-SEND-001",
+    "acceptance": "BP-BLUEPRINT-0484-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-record.controller.spec.ts::BP-OFFLINE-SEND-001 BP-BLUEPRINT-0484-R02-AC-001: Generic table mutation and foreign cursor are denied and the loss RPO stays explicit"
+   },
+   {
+    "requirement": "BP-OFFLINE-SEND-001",
+    "acceptance": "BP-BLUEPRINT-0623-FRESH021-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-record.controller.spec.ts::BP-OFFLINE-SEND-001 BP-BLUEPRINT-0623-FRESH021-AC-001: A log authored under limits yields one intent and duplicate sync adds no work evidence"
+   },
+   {
+    "requirement": "BP-OFFLINE-STATUS-UX-001",
+    "acceptance": "BP-OFFLINE-STATUS-UX-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-offline.controller.spec.ts::BP-OFFLINE-STATUS-UX-001 BP-OFFLINE-STATUS-UX-AC-001: Reachable Wi-Fi with an unreachable server is never \"synchronized\""
+   },
+   {
+    "requirement": "BP-OFFLINE-STORAGE-ARCHITECTURE-001",
+    "acceptance": "BP-OFFLINE-STORAGE-ARCHITECTURE-AC-001",
+    "anchor": "JEST-CASE backend/src/offline/offline.controller.spec.ts::BP-OFFLINE-STORAGE-ARCHITECTURE-001 BP-OFFLINE-STORAGE-ARCHITECTURE-AC-001: Structured stores survive restart and the service worker never serves private responses"
+   },
+   {
+    "requirement": "BP-OFFLINE-UNSUPPORTED-TRANSPORT-001",
+    "acceptance": "BP-OFFLINE-UNSUPPORTED-TRANSPORT-AC-001",
+    "anchor": "JEST-CASE backend/src/offline/offline.controller.spec.ts::BP-OFFLINE-UNSUPPORTED-TRANSPORT-001 BP-OFFLINE-UNSUPPORTED-TRANSPORT-AC-001: Installability and caching expose no unproven transports"
+   },
+   {
+    "requirement": "BP-OFFLINE-VERIFICATION-001",
+    "acceptance": "BP-OFFLINE-VERIFICATION-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-record.controller.spec.ts::BP-OFFLINE-VERIFICATION-001 BP-OFFLINE-VERIFICATION-AC-001: Real mutants and two-device cases prove the offline boundaries"
+   }
+  ],
+  "PRODUCT-D5-BPB-API-SYNC": [
+   {
+    "requirement": "BP-OFFLINE-APPROVAL-DRAFT-001",
+    "acceptance": "BP-OFFLINE-APPROVAL-DRAFT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-OFFLINE-APPROVAL-DRAFT-AC-001: An offline approval proposal never auto-commits on reconnect"
+   },
+   {
+    "requirement": "BP-OFFLINE-CONFLICT-001",
+    "acceptance": "BP-OFFLINE-CONFLICT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-OFFLINE-CONFLICT-AC-001: No generic win erases evidence and resolution is versioned"
+   },
+   {
+    "requirement": "BP-OFFLINE-CONFLICT-001",
+    "acceptance": "BP-BLUEPRINT-0185-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-BLUEPRINT-0185-R03-AC-001: A drafted grade conflicts with a changed server assignment and never publishes"
+   },
+   {
+    "requirement": "BP-OFFLINE-CONFLICT-001",
+    "acceptance": "BP-BLUEPRINT-0313-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-BLUEPRINT-0313-R02-AC-001: A changed role or roster yields a typed outcome before any effect"
+   },
+   {
+    "requirement": "BP-OFFLINE-CONFLICT-001",
+    "acceptance": "BP-BLUEPRINT-0315-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-BLUEPRINT-0315-R01-AC-001: Noncommutative edits on two devices keep both intents"
+   },
+   {
+    "requirement": "BP-OFFLINE-CONFLICT-001",
+    "acceptance": "BP-BLUEPRINT-0408-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-BLUEPRINT-0408-R01-AC-001: A roster intent replayed after revocation, migration and reordering conflicts explicitly"
+   },
+   {
+    "requirement": "BP-OFFLINE-CONFLICT-001",
+    "acceptance": "BP-BLUEPRINT-0483-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-BLUEPRINT-0483-R02-AC-001: A custody change after local save shows the retained intent or an explicit recovery"
+   },
+   {
+    "requirement": "BP-OFFLINE-DOCUMENT-CUSTODY-001",
+    "acceptance": "BP-OFFLINE-DOCUMENT-CUSTODY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-OFFLINE-DOCUMENT-CUSTODY-AC-001: A retained encrypted report shows its as-of identity and expires"
+   },
+   {
+    "requirement": "BP-OFFLINE-FOREGROUND-RECOVERY-001",
+    "acceptance": "BP-OFFLINE-FOREGROUND-RECOVERY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-OFFLINE-FOREGROUND-RECOVERY-AC-001: Foreground resume reconciles when background work is disabled"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-OFFLINE-INTENT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-OFFLINE-INTENT-AC-001: One visible intent survives process death and duplicate gestures"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0018-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-BLUEPRINT-0018-R01-AC-001: An unreachable backend keeps the intent pending until foreground recovery"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0070-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-BLUEPRINT-0070-R01-AC-001: Arbitrary table names, credentials and unsupported payloads are refused before saving"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0185-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-BLUEPRINT-0185-R02-AC-001: A drafted grade conflicts with a changed server assignment and never publishes"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0303-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-BLUEPRINT-0303-R02-AC-001: An installable surface without an admitted journey queues nothing"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0310-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-BLUEPRINT-0310-R02-AC-001: Profile switches never reveal a prior principal and key loss is declared"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0312-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-BLUEPRINT-0312-R01-AC-001: A generated command keeps identity across restart"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0318-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-BLUEPRINT-0318-R02-AC-001: A replayed local message yields one append or a visible rejection"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0407-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-BLUEPRINT-0407-R01-AC-001: A mixed batch gets a typed result per item and no credential in the payload"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0483-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-BLUEPRINT-0483-R01-AC-001: A custody change after local save shows the retained intent or an explicit recovery"
+   },
+   {
+    "requirement": "BP-OFFLINE-INTENT-001",
+    "acceptance": "BP-BLUEPRINT-0673-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-BLUEPRINT-0673-R02-AC-001: Revocation or lease expiry locks cached content immediately"
+   },
+   {
+    "requirement": "BP-OFFLINE-JOURNEY-ADMISSION-001",
+    "acceptance": "BP-OFFLINE-JOURNEY-ADMISSION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-OFFLINE-JOURNEY-ADMISSION-AC-001: A new route or command without a descriptor cannot enable offline"
+   },
+   {
+    "requirement": "BP-OFFLINE-PRELOAD-001",
+    "acceptance": "BP-OFFLINE-PRELOAD-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-OFFLINE-PRELOAD-AC-001: Unavailable and stale datasets are labelled, never complete"
+   },
+   {
+    "requirement": "BP-OFFLINE-PRELOAD-001",
+    "acceptance": "BP-BLUEPRINT-0303-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-BLUEPRINT-0303-R01-AC-001: An installable surface without an admitted journey queues nothing"
+   },
+   {
+    "requirement": "BP-OFFLINE-PRELOAD-001",
+    "acceptance": "BP-BLUEPRINT-0308-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-BLUEPRINT-0308-R01-AC-001: An incomplete descriptor blocks preload and queue activation"
+   },
+   {
+    "requirement": "BP-OFFLINE-PRELOAD-001",
+    "acceptance": "BP-BLUEPRINT-0310-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-BLUEPRINT-0310-R01-AC-001: Profile switches never reveal a prior principal and key loss is declared"
+   },
+   {
+    "requirement": "BP-OFFLINE-PRELOAD-001",
+    "acceptance": "BP-BLUEPRINT-0673-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-BLUEPRINT-0673-R01-AC-001: Revocation or lease expiry locks cached content immediately"
+   },
+   {
+    "requirement": "BP-OFFLINE-PRELOAD-001",
+    "acceptance": "BP-BLUEPRINT-0674-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-BLUEPRINT-0674-AC-001: A service worker never caches signed private URLs or generic mutations"
+   },
+   {
+    "requirement": "BP-OFFLINE-PULL-001",
+    "acceptance": "BP-OFFLINE-PULL-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-OFFLINE-PULL-AC-001: Tombstone, order, crash, tamper, gap and revocation cannot skip or cross partitions"
+   },
+   {
+    "requirement": "BP-OFFLINE-PULL-001",
+    "acceptance": "BP-BLUEPRINT-0069-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-BLUEPRINT-0069-R01-AC-001: A principal or school switch mid-pull fences the old partition"
+   },
+   {
+    "requirement": "BP-OFFLINE-PULL-001",
+    "acceptance": "BP-BLUEPRINT-0311-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-BLUEPRINT-0311-R01-AC-001: A crash mid-tombstone page keeps the old cursor"
+   },
+   {
+    "requirement": "BP-OFFLINE-PULL-001",
+    "acceptance": "BP-BLUEPRINT-0322-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-BLUEPRINT-0322-R02-AC-001: A cached timetable shows its observation time and locks on revocation"
+   },
+   {
+    "requirement": "BP-OFFLINE-PULL-001",
+    "acceptance": "BP-BLUEPRINT-0406-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-BLUEPRINT-0406-AC-001: Another school's cursor is denied and a gap demands a bounded full resync"
+   },
+   {
+    "requirement": "BP-OFFLINE-PULL-001",
+    "acceptance": "BP-BLUEPRINT-0484-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-BLUEPRINT-0484-R01-AC-001: Generic table mutation and foreign cursor are denied and the loss RPO stays explicit"
+   },
+   {
+    "requirement": "BP-OFFLINE-REPAIR-001",
+    "acceptance": "BP-OFFLINE-REPAIR-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-OFFLINE-REPAIR-AC-001: Corruption, key loss and custody changes disclose the RPO and purge nothing foreign"
+   },
+   {
+    "requirement": "BP-OFFLINE-REPAIR-001",
+    "acceptance": "BP-BLUEPRINT-0308-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-BLUEPRINT-0308-R02-AC-001: An incomplete descriptor blocks preload and queue activation"
+   },
+   {
+    "requirement": "BP-OFFLINE-REPAIR-001",
+    "acceptance": "BP-BLUEPRINT-0314-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-BLUEPRINT-0314-R01-AC-001: 409, 401, timeout and exhausted retries keep the intent visible"
+   },
+   {
+    "requirement": "BP-OFFLINE-REPAIR-001",
+    "acceptance": "BP-BLUEPRINT-0408-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-BLUEPRINT-0408-R02-AC-001: A roster intent replayed after revocation, migration and reordering conflicts explicitly"
+   },
+   {
+    "requirement": "BP-OFFLINE-REPAIR-001",
+    "acceptance": "BP-BLUEPRINT-0483-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-BLUEPRINT-0483-R03-AC-001: A custody change after local save shows the retained intent or an explicit recovery"
+   },
+   {
+    "requirement": "BP-OFFLINE-REPAIR-001",
+    "acceptance": "BP-BLUEPRINT-0623-FRESH021-AC-003",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-BLUEPRINT-0623-FRESH021-AC-003: A lost device or corrupted key states the RPO and a repair path"
+   },
+   {
+    "requirement": "BP-OFFLINE-SEND-001",
+    "acceptance": "BP-OFFLINE-SEND-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-OFFLINE-SEND-AC-001: Crash, lost response and authorization change never create a second effect"
+   },
+   {
+    "requirement": "BP-OFFLINE-SEND-001",
+    "acceptance": "BP-BLUEPRINT-0018-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-BLUEPRINT-0018-R02-AC-001: An unreachable backend keeps the intent pending until foreground recovery"
+   },
+   {
+    "requirement": "BP-OFFLINE-SEND-001",
+    "acceptance": "BP-BLUEPRINT-0070-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-BLUEPRINT-0070-R02-AC-001: Arbitrary table names, credentials and unsupported payloads are refused before saving"
+   },
+   {
+    "requirement": "BP-OFFLINE-SEND-001",
+    "acceptance": "BP-BLUEPRINT-0303-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-BLUEPRINT-0303-R03-AC-001: An installable surface without an admitted journey queues nothing"
+   },
+   {
+    "requirement": "BP-OFFLINE-SEND-001",
+    "acceptance": "BP-BLUEPRINT-0313-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-BLUEPRINT-0313-R01-AC-001: A changed role or roster yields a typed outcome before any effect"
+   },
+   {
+    "requirement": "BP-OFFLINE-SEND-001",
+    "acceptance": "BP-BLUEPRINT-0320-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-BLUEPRINT-0320-R01-AC-001: An uncertain effect stays indeterminate until authenticated status resolves it"
+   },
+   {
+    "requirement": "BP-OFFLINE-SEND-001",
+    "acceptance": "BP-BLUEPRINT-0407-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-BLUEPRINT-0407-R02-AC-001: A mixed batch gets a typed result per item and no credential in the payload"
+   },
+   {
+    "requirement": "BP-OFFLINE-SEND-001",
+    "acceptance": "BP-BLUEPRINT-0484-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-BLUEPRINT-0484-R02-AC-001: Generic table mutation and foreign cursor are denied and the loss RPO stays explicit"
+   },
+   {
+    "requirement": "BP-OFFLINE-SEND-001",
+    "acceptance": "BP-BLUEPRINT-0623-FRESH021-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-BLUEPRINT-0623-FRESH021-AC-001: A log authored under limits yields one intent and duplicate sync adds no work evidence"
+   },
+   {
+    "requirement": "BP-OFFLINE-STATUS-UX-001",
+    "acceptance": "BP-OFFLINE-STATUS-UX-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-OFFLINE-STATUS-UX-AC-001: Reachable Wi-Fi with an unreachable server is never \"synchronized\""
+   },
+   {
+    "requirement": "BP-OFFLINE-STORAGE-ARCHITECTURE-001",
+    "acceptance": "BP-OFFLINE-STORAGE-ARCHITECTURE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-OFFLINE-STORAGE-ARCHITECTURE-AC-001: Structured stores survive restart and the service worker never serves private responses"
+   },
+   {
+    "requirement": "BP-OFFLINE-UNSUPPORTED-TRANSPORT-001",
+    "acceptance": "BP-OFFLINE-UNSUPPORTED-TRANSPORT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-OFFLINE-UNSUPPORTED-TRANSPORT-AC-001: Installability and caching expose no unproven transports"
+   },
+   {
+    "requirement": "BP-OFFLINE-VERIFICATION-001",
+    "acceptance": "BP-OFFLINE-VERIFICATION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-sync-acceptance.spec.ts::graph api-sync acceptance BP-OFFLINE-VERIFICATION-AC-001: Real mutants and two-device cases prove the offline boundaries"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D2-BPB-API-SYNC": [
+   "backend/src/common/graph-api-sync-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPB-API-SYNC": [
+   "backend/src/common/graph-api-sync-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-API-SYNC": [
+   "backend/src/sync/api-sync.controller.ts",
+   "backend/src/sync/api-sync.helper.ts",
+   "backend/src/sync/dto/api-sync.dto.ts"
+  ]
+ }
+}

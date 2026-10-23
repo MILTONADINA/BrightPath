@@ -1,0 +1,358 @@
+{
+  "feature": "BPB-PROVIDER-CUSTODY",
+  "tasks": {
+    "PRODUCT-D1-BPB-PROVIDER-CUSTODY": [
+      {
+        "requirement": "BP-BLUEPRINT-0444-001",
+        "acceptance": "BP-BLUEPRINT-0444-AC-001",
+        "anchor": "SPEC-CASE requirement-trace"
+      },
+      {
+        "requirement": "BP-BLUEPRINT-0445-001",
+        "acceptance": "BP-BLUEPRINT-0445-AC-001",
+        "anchor": "SPEC-CASE requirement-trace"
+      },
+      {
+        "requirement": "BP-BLUEPRINT-0446-001",
+        "acceptance": "BP-BLUEPRINT-0446-AC-001",
+        "anchor": "SPEC-CASE requirement-trace"
+      },
+      {
+        "requirement": "BP-BLUEPRINT-0447-001",
+        "acceptance": "BP-BLUEPRINT-0447-AC-001",
+        "anchor": "SPEC-CASE requirement-trace"
+      },
+      {
+        "requirement": "BP-INT-PROVIDER-001",
+        "acceptance": "BP-GATE-AC-001",
+        "anchor": "SPEC-CASE requirement-trace"
+      },
+      {
+        "requirement": "BP-INT-PROVIDER-001",
+        "acceptance": "BP-BLUEPRINT-0019-R01-AC-001",
+        "anchor": "SPEC-CASE requirement-trace"
+      },
+      {
+        "requirement": "BP-INT-PROVIDER-001",
+        "acceptance": "BP-BLUEPRINT-0260-R01-AC-001",
+        "anchor": "SPEC-CASE requirement-trace"
+      },
+      {
+        "requirement": "BP-INT-PROVIDER-001",
+        "acceptance": "BP-BLUEPRINT-0289-R02-AC-001",
+        "anchor": "SPEC-CASE requirement-trace"
+      },
+      {
+        "requirement": "BP-INT-PROVIDER-001",
+        "acceptance": "BP-BLUEPRINT-0343-R01-AC-001",
+        "anchor": "SPEC-CASE requirement-trace"
+      },
+      {
+        "requirement": "BP-INT-PROVIDER-001",
+        "acceptance": "BP-BLUEPRINT-0441-AC-001",
+        "anchor": "SPEC-CASE requirement-trace"
+      },
+      {
+        "requirement": "BP-INT-PROVIDER-001",
+        "acceptance": "BP-BLUEPRINT-0442-AC-001",
+        "anchor": "SPEC-CASE requirement-trace"
+      },
+      {
+        "requirement": "BP-INT-PROVIDER-001",
+        "acceptance": "BP-BLUEPRINT-0443-R01-AC-001",
+        "anchor": "SPEC-CASE requirement-trace"
+      },
+      {
+        "requirement": "BP-INT-PROVIDER-001",
+        "acceptance": "BP-BLUEPRINT-0448-AC-001",
+        "anchor": "SPEC-CASE requirement-trace"
+      }
+    ],
+    "PRODUCT-D2-BPB-PROVIDER-CUSTODY": [
+      {
+        "requirement": "BP-BLUEPRINT-0444-001",
+        "acceptance": "BP-BLUEPRINT-0444-AC-001",
+        "anchor": "JEST-CASE backend/src/common/graph-provider-custody-policy-helper.spec.ts::providerCustodyPolicy BP-BLUEPRINT-0444-AC-001 OAuth state replayed under another browser, principal or redirect is refused"
+      },
+      {
+        "requirement": "BP-BLUEPRINT-0445-001",
+        "acceptance": "BP-BLUEPRINT-0445-AC-001",
+        "anchor": "JEST-CASE backend/src/common/graph-provider-custody-policy-helper.spec.ts::providerCustodyPolicy BP-BLUEPRINT-0445-AC-001 Browser-built authorization URLs and Bearer provider calls are removed"
+      },
+      {
+        "requirement": "BP-BLUEPRINT-0446-001",
+        "acceptance": "BP-BLUEPRINT-0446-AC-001",
+        "anchor": "JEST-CASE backend/src/common/graph-provider-custody-policy-helper.spec.ts::providerCustodyPolicy BP-BLUEPRINT-0446-AC-001 Staging overwrite cannot become a usable file"
+      },
+      {
+        "requirement": "BP-BLUEPRINT-0447-001",
+        "acceptance": "BP-BLUEPRINT-0447-AC-001",
+        "anchor": "JEST-CASE backend/src/common/graph-provider-custody-policy-helper.spec.ts::providerCustodyPolicy BP-BLUEPRINT-0447-AC-001 A resolved Supabase error is detected and retained"
+      },
+      {
+        "requirement": "BP-INT-PROVIDER-001",
+        "acceptance": "BP-GATE-AC-001",
+        "anchor": "JEST-CASE backend/src/common/graph-provider-custody-policy-helper.spec.ts::providerCustodyPolicy BP-GATE-AC-001 Missing or sandbox-only evidence disables only the dependent capability"
+      },
+      {
+        "requirement": "BP-INT-PROVIDER-001",
+        "acceptance": "BP-BLUEPRINT-0019-R01-AC-001",
+        "anchor": "JEST-CASE backend/src/common/graph-provider-custody-policy-helper.spec.ts::providerCustodyPolicy BP-BLUEPRINT-0019-R01-AC-001 An unapproved operation is unreachable despite an installed SDK"
+      },
+      {
+        "requirement": "BP-INT-PROVIDER-001",
+        "acceptance": "BP-BLUEPRINT-0260-R01-AC-001",
+        "anchor": "JEST-CASE backend/src/common/graph-provider-custody-policy-helper.spec.ts::providerCustodyPolicy BP-BLUEPRINT-0260-R01-AC-001 Sandbox merchant or expired callback contract blocks only that provider"
+      },
+      {
+        "requirement": "BP-INT-PROVIDER-001",
+        "acceptance": "BP-BLUEPRINT-0289-R02-AC-001",
+        "anchor": "JEST-CASE backend/src/common/graph-provider-custody-policy-helper.spec.ts::providerCustodyPolicy BP-BLUEPRINT-0289-R02-AC-001 Expired SMS pricing blocks dispatch while email remains usable"
+      },
+      {
+        "requirement": "BP-INT-PROVIDER-001",
+        "acceptance": "BP-BLUEPRINT-0343-R01-AC-001",
+        "anchor": "JEST-CASE backend/src/common/graph-provider-custody-policy-helper.spec.ts::providerCustodyPolicy BP-BLUEPRINT-0343-R01-AC-001 M-Pesa sandbox success cannot enable MTN MoMo or another currency"
+      },
+      {
+        "requirement": "BP-INT-PROVIDER-001",
+        "acceptance": "BP-BLUEPRINT-0441-AC-001",
+        "anchor": "JEST-CASE backend/src/common/graph-provider-custody-policy-helper.spec.ts::providerCustodyPolicy BP-BLUEPRINT-0441-AC-001 A provider named without a current contract stays a candidate"
+      },
+      {
+        "requirement": "BP-INT-PROVIDER-001",
+        "acceptance": "BP-BLUEPRINT-0442-AC-001",
+        "anchor": "JEST-CASE backend/src/common/graph-provider-custody-policy-helper.spec.ts::providerCustodyPolicy BP-BLUEPRINT-0442-AC-001 Changed account, currency, signing key or API version invalidates the decision"
+      },
+      {
+        "requirement": "BP-INT-PROVIDER-001",
+        "acceptance": "BP-BLUEPRINT-0443-R01-AC-001",
+        "anchor": "JEST-CASE backend/src/common/graph-provider-custody-policy-helper.spec.ts::providerCustodyPolicy BP-BLUEPRINT-0443-R01-AC-001 A sandbox pass or SDK placeholder cannot produce ENABLED"
+      },
+      {
+        "requirement": "BP-INT-PROVIDER-001",
+        "acceptance": "BP-BLUEPRINT-0448-AC-001",
+        "anchor": "JEST-CASE backend/src/common/graph-provider-custody-policy-helper.spec.ts::providerCustodyPolicy BP-BLUEPRINT-0448-AC-001 One approved M-Pesa collection leaves other operations denied"
+      }
+    ],
+    "PRODUCT-D3-BPB-PROVIDER-CUSTODY": [
+      {
+        "requirement": "BP-BLUEPRINT-0444-001",
+        "acceptance": "BP-BLUEPRINT-0444-AC-001",
+        "anchor": "JEST-CASE backend/src/integrations/integrations-credentials.service.spec.ts::IntegrationsCredentialsService OAuth callback refuses a state replayed under another principal, browser or redirect"
+      },
+      {
+        "requirement": "BP-BLUEPRINT-0445-001",
+        "acceptance": "BP-BLUEPRINT-0445-AC-001",
+        "anchor": "JEST-CASE backend/src/integrations/integrations-management.controller.spec.ts::IntegrationsManagementController syncGoogleClassroom syncs with the server-held token and ignores browser-forwarded provider payloads"
+      },
+      {
+        "requirement": "BP-BLUEPRINT-0446-001",
+        "acceptance": "BP-BLUEPRINT-0446-AC-001",
+        "anchor": "JEST-CASE backend/src/files/files.service.spec.ts::FilesService confirmUpload quarantines the exact confirmed object version and refuses promotion after a staging overwrite"
+      },
+      {
+        "requirement": "BP-BLUEPRINT-0447-001",
+        "acceptance": "BP-BLUEPRINT-0447-AC-001",
+        "anchor": "JEST-CASE backend/src/files/files-storage-gc.helper.spec.ts::files-storage-gc.helper KEEPS the row when the purge fails, so the next sweep retries it"
+      },
+      {
+        "requirement": "BP-INT-PROVIDER-001",
+        "acceptance": "BP-GATE-AC-001",
+        "anchor": "JEST-CASE backend/src/integrations/integrations.service.spec.ts::IntegrationsService refuses new effects for the dependent capability on missing evidence and leaves unrelated capabilities usable"
+      },
+      {
+        "requirement": "BP-INT-PROVIDER-001",
+        "acceptance": "BP-BLUEPRINT-0019-R01-AC-001",
+        "anchor": "JEST-CASE backend/src/integrations/integrations-country-config.service.spec.ts::IntegrationsCountryConfigService advertises no operation without a current provider decision despite an installed SDK"
+      },
+      {
+        "requirement": "BP-INT-PROVIDER-001",
+        "acceptance": "BP-BLUEPRINT-0260-R01-AC-001",
+        "anchor": "JEST-CASE backend/src/integrations/integrations-test.service.spec.ts::IntegrationsTestService denies a sandbox merchant or expired callback contract and leaves a separately valid provider available"
+      },
+      {
+        "requirement": "BP-INT-PROVIDER-001",
+        "acceptance": "BP-BLUEPRINT-0289-R02-AC-001",
+        "anchor": "JEST-CASE backend/src/integrations/integrations-messaging-test.service.spec.ts::IntegrationsMessagingTestService blocks SMS with expired pricing and keeps the separately admitted email contract usable"
+      },
+      {
+        "requirement": "BP-INT-PROVIDER-001",
+        "acceptance": "BP-BLUEPRINT-0343-R01-AC-001",
+        "anchor": "JEST-CASE backend/src/integrations/integrations-credentials.service.spec.ts::IntegrationsCredentialsService M-Pesa sandbox success does not enable MTN MoMo or a different currency"
+      },
+      {
+        "requirement": "BP-INT-PROVIDER-001",
+        "acceptance": "BP-BLUEPRINT-0441-AC-001",
+        "anchor": "JEST-CASE backend/src/integrations/integrations.service.spec.ts::IntegrationsService reports a provider without a current account contract as a candidate with no advertised operation"
+      },
+      {
+        "requirement": "BP-INT-PROVIDER-001",
+        "acceptance": "BP-BLUEPRINT-0442-AC-001",
+        "anchor": "JEST-CASE backend/src/integrations/integrations-credentials.service.spec.ts::IntegrationsCredentialsService invalidates the operation decision when account, currency, signing key or API version changes"
+      },
+      {
+        "requirement": "BP-INT-PROVIDER-001",
+        "acceptance": "BP-BLUEPRINT-0443-R01-AC-001",
+        "anchor": "JEST-CASE backend/src/integrations/integrations-test.service.spec.ts::IntegrationsTestService never promotes a sandbox pass or secret placeholder to production ENABLED"
+      },
+      {
+        "requirement": "BP-INT-PROVIDER-001",
+        "acceptance": "BP-BLUEPRINT-0448-AC-001",
+        "anchor": "JEST-CASE backend/src/integrations/integrations-country-config.service.spec.ts::IntegrationsCountryConfigService keeps Airtel, MTN, card, payout and other-currency operations denied beside one approved M-Pesa collection"
+      }
+    ],
+    "PRODUCT-D4-BPB-PROVIDER-CUSTODY": [
+      {
+        "requirement": "BP-BLUEPRINT-0444-001",
+        "acceptance": "BP-BLUEPRINT-0444-AC-001",
+        "anchor": "JEST-CASE backend/src/integrations/integrations-management.controller.spec.ts::IntegrationsManagementController OAuth callback returns no reusable provider token to browser JavaScript"
+      },
+      {
+        "requirement": "BP-BLUEPRINT-0445-001",
+        "acceptance": "BP-BLUEPRINT-0445-AC-001",
+        "anchor": "VITEST-CASE apps/portal/src/integrations/integration-oauth-boundary.test.ts::delegated OAuth portal code builds no provider authorization URL and makes no Bearer provider call"
+      },
+      {
+        "requirement": "BP-BLUEPRINT-0446-001",
+        "acceptance": "BP-BLUEPRINT-0446-AC-001",
+        "anchor": "JEST-CASE backend/src/files/files.controller.spec.ts::FilesController confirmUpload returns a quarantined state and never a usable one"
+      },
+      {
+        "requirement": "BP-BLUEPRINT-0447-001",
+        "acceptance": "BP-BLUEPRINT-0447-AC-001",
+        "anchor": "JEST-CASE backend/src/files/files-cron.controller.spec.ts::FilesCronController does not report ok when the purge fails \u2014 the cron run must surface as failed"
+      },
+      {
+        "requirement": "BP-INT-PROVIDER-001",
+        "acceptance": "BP-GATE-AC-001",
+        "anchor": "JEST-CASE backend/src/integrations/integrations-country-config.controller.spec.ts::IntegrationsCountryConfigController keeps reconciliation reachable when evidence for a started effect is stale"
+      },
+      {
+        "requirement": "BP-INT-PROVIDER-001",
+        "acceptance": "BP-BLUEPRINT-0019-R01-AC-001",
+        "anchor": "JEST-CASE backend/src/integrations/integrations-management.controller.spec.ts::IntegrationsManagementController denies direct invocation of an unapproved operation"
+      },
+      {
+        "requirement": "BP-INT-PROVIDER-001",
+        "acceptance": "BP-BLUEPRINT-0260-R01-AC-001",
+        "anchor": "JEST-CASE backend/src/integrations/integrations.controller.spec.ts::IntegrationsController testConnection reports the provider operation as not admitted for a wrong product version or currency"
+      },
+      {
+        "requirement": "BP-INT-PROVIDER-001",
+        "acceptance": "BP-BLUEPRINT-0289-R02-AC-001",
+        "anchor": "JEST-CASE backend/src/integrations/integrations-management.controller.spec.ts::IntegrationsManagementController update refuses to enable SMS with an unsupported purpose"
+      },
+      {
+        "requirement": "BP-INT-PROVIDER-001",
+        "acceptance": "BP-BLUEPRINT-0343-R01-AC-001",
+        "anchor": "JEST-CASE backend/src/integrations/integrations.controller.spec.ts::IntegrationsController saveCredentials denies a dependent operation on wrong merchant or incomplete refund authority"
+      },
+      {
+        "requirement": "BP-INT-PROVIDER-001",
+        "acceptance": "BP-BLUEPRINT-0441-AC-001",
+        "anchor": "JEST-CASE backend/src/integrations/integrations-management.controller.spec.ts::IntegrationsManagementController list marks an unevidenced provider as candidate"
+      },
+      {
+        "requirement": "BP-INT-PROVIDER-001",
+        "acceptance": "BP-BLUEPRINT-0442-AC-001",
+        "anchor": "JEST-CASE backend/src/integrations/integrations-management.controller.spec.ts::IntegrationsManagementController update returns a revalidation-required state after a provider change"
+      },
+      {
+        "requirement": "BP-INT-PROVIDER-001",
+        "acceptance": "BP-BLUEPRINT-0443-R01-AC-001",
+        "anchor": "JEST-CASE backend/src/integrations/integrations.controller.spec.ts::IntegrationsController refuses production enablement without live evidence and an accepted release authority"
+      },
+      {
+        "requirement": "BP-INT-PROVIDER-001",
+        "acceptance": "BP-BLUEPRINT-0448-AC-001",
+        "anchor": "JEST-CASE backend/src/integrations/integrations-country-config.controller.spec.ts::IntegrationsCountryConfigController advertises only the one approved M-Pesa collection"
+      }
+    ],
+    "PRODUCT-D5-BPB-PROVIDER-CUSTODY": [
+      {
+        "requirement": "BP-BLUEPRINT-0444-001",
+        "acceptance": "BP-BLUEPRINT-0444-AC-001",
+        "anchor": "JEST-CASE backend/src/common/graph-provider-custody-acceptance.spec.ts::provider custody acceptance BP-BLUEPRINT-0444-AC-001 OAuth state replayed under another browser, principal or redirect is refused"
+      },
+      {
+        "requirement": "BP-BLUEPRINT-0445-001",
+        "acceptance": "BP-BLUEPRINT-0445-AC-001",
+        "anchor": "JEST-CASE backend/src/common/graph-provider-custody-acceptance.spec.ts::provider custody acceptance BP-BLUEPRINT-0445-AC-001 Browser-built authorization URLs and Bearer provider calls are removed"
+      },
+      {
+        "requirement": "BP-BLUEPRINT-0446-001",
+        "acceptance": "BP-BLUEPRINT-0446-AC-001",
+        "anchor": "JEST-CASE backend/src/common/graph-provider-custody-acceptance.spec.ts::provider custody acceptance BP-BLUEPRINT-0446-AC-001 Staging overwrite cannot become a usable file"
+      },
+      {
+        "requirement": "BP-BLUEPRINT-0447-001",
+        "acceptance": "BP-BLUEPRINT-0447-AC-001",
+        "anchor": "JEST-CASE backend/src/common/graph-provider-custody-acceptance.spec.ts::provider custody acceptance BP-BLUEPRINT-0447-AC-001 A resolved Supabase error is detected and retained"
+      },
+      {
+        "requirement": "BP-INT-PROVIDER-001",
+        "acceptance": "BP-GATE-AC-001",
+        "anchor": "JEST-CASE backend/src/common/graph-provider-custody-acceptance.spec.ts::provider custody acceptance BP-GATE-AC-001 Missing or sandbox-only evidence disables only the dependent capability"
+      },
+      {
+        "requirement": "BP-INT-PROVIDER-001",
+        "acceptance": "BP-BLUEPRINT-0019-R01-AC-001",
+        "anchor": "JEST-CASE backend/src/common/graph-provider-custody-acceptance.spec.ts::provider custody acceptance BP-BLUEPRINT-0019-R01-AC-001 An unapproved operation is unreachable despite an installed SDK"
+      },
+      {
+        "requirement": "BP-INT-PROVIDER-001",
+        "acceptance": "BP-BLUEPRINT-0260-R01-AC-001",
+        "anchor": "JEST-CASE backend/src/common/graph-provider-custody-acceptance.spec.ts::provider custody acceptance BP-BLUEPRINT-0260-R01-AC-001 Sandbox merchant or expired callback contract blocks only that provider"
+      },
+      {
+        "requirement": "BP-INT-PROVIDER-001",
+        "acceptance": "BP-BLUEPRINT-0289-R02-AC-001",
+        "anchor": "JEST-CASE backend/src/common/graph-provider-custody-acceptance.spec.ts::provider custody acceptance BP-BLUEPRINT-0289-R02-AC-001 Expired SMS pricing blocks dispatch while email remains usable"
+      },
+      {
+        "requirement": "BP-INT-PROVIDER-001",
+        "acceptance": "BP-BLUEPRINT-0343-R01-AC-001",
+        "anchor": "JEST-CASE backend/src/common/graph-provider-custody-acceptance.spec.ts::provider custody acceptance BP-BLUEPRINT-0343-R01-AC-001 M-Pesa sandbox success cannot enable MTN MoMo or another currency"
+      },
+      {
+        "requirement": "BP-INT-PROVIDER-001",
+        "acceptance": "BP-BLUEPRINT-0441-AC-001",
+        "anchor": "JEST-CASE backend/src/common/graph-provider-custody-acceptance.spec.ts::provider custody acceptance BP-BLUEPRINT-0441-AC-001 A provider named without a current contract stays a candidate"
+      },
+      {
+        "requirement": "BP-INT-PROVIDER-001",
+        "acceptance": "BP-BLUEPRINT-0442-AC-001",
+        "anchor": "JEST-CASE backend/src/common/graph-provider-custody-acceptance.spec.ts::provider custody acceptance BP-BLUEPRINT-0442-AC-001 Changed account, currency, signing key or API version invalidates the decision"
+      },
+      {
+        "requirement": "BP-INT-PROVIDER-001",
+        "acceptance": "BP-BLUEPRINT-0443-R01-AC-001",
+        "anchor": "JEST-CASE backend/src/common/graph-provider-custody-acceptance.spec.ts::provider custody acceptance BP-BLUEPRINT-0443-R01-AC-001 A sandbox pass or SDK placeholder cannot produce ENABLED"
+      },
+      {
+        "requirement": "BP-INT-PROVIDER-001",
+        "acceptance": "BP-BLUEPRINT-0448-AC-001",
+        "anchor": "JEST-CASE backend/src/common/graph-provider-custody-acceptance.spec.ts::provider custody acceptance BP-BLUEPRINT-0448-AC-001 One approved M-Pesa collection leaves other operations denied"
+      }
+    ]
+  },
+  "new_paths": {
+    "PRODUCT-D4-BPB-PROVIDER-CUSTODY": [
+      "apps/portal/src/integrations/integration-oauth-boundary.test.ts"
+    ],
+    "PRODUCT-D2-BPB-PROVIDER-CUSTODY": [
+      "backend/src/common/graph-provider-custody-policy-helper.spec.ts"
+    ],
+    "PRODUCT-D5-BPB-PROVIDER-CUSTODY": [
+      "backend/src/common/graph-provider-custody-acceptance.spec.ts"
+    ]
+  },
+  "implementation_paths": {
+    "PRODUCT-D3-BPB-PROVIDER-CUSTODY": [
+      "backend/src/integrations/provider-custody.controller.ts",
+      "backend/src/integrations/provider-custody.helper.ts",
+      "backend/src/integrations/dto/provider-custody.dto.ts"
+    ]
+  }
+}

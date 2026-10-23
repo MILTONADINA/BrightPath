@@ -9,7 +9,6 @@ import {
   UseGuards,
   ParseUUIDPipe,
   ParseIntPipe,
-  ForbiddenException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -17,6 +16,8 @@ import {
   ApiBearerAuth,
   ApiParam,
   ApiQuery,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { ImmunizationsService } from './immunizations.service';
 import { CreateImmunizationDto } from './dto/create-immunization.dto';
@@ -25,11 +26,15 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuditService } from '../audit/audit.service';
 import type { RoleScopedRequest } from '../auth/roles.guard';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 const NURSE_ROLES = [UserRole.ADMIN, UserRole.NURSE, UserRole.PRINCIPAL];
 
 @ApiTags('Immunizations')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('immunizations')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ImmunizationsController {
@@ -38,20 +43,14 @@ export class ImmunizationsController {
     private readonly auditService: AuditService,
   ) {}
 
-  private tenantOrThrow(req: RoleScopedRequest): string {
-    const tenantId = req.user?.tenant_id;
-    if (!tenantId) throw new ForbiddenException('Missing tenant context');
-    return tenantId;
-  }
-
   private auditRead(
     req: RoleScopedRequest,
     scope: string,
     studentId?: string,
   ): Promise<void> {
     return this.auditService.logAwait({
-      tenantId: req.user?.tenant_id ?? '',
-      userId: req.user?.sub ?? '',
+      tenantId: requireTenantId(req.user?.tenant_id),
+      userId: requireActorId(req.user?.sub),
       action: 'READ',
       resourceType: 'Immunization',
       resourceId: studentId,
@@ -64,7 +63,7 @@ export class ImmunizationsController {
   @ApiOperation({ summary: 'Record an immunization' })
   create(@Body() dto: CreateImmunizationDto, @Req() req: RoleScopedRequest) {
     return this.service.create(
-      this.tenantOrThrow(req),
+      requireTenantId(req.user?.tenant_id),
       dto,
       req.organizationScope,
     );
@@ -83,7 +82,7 @@ export class ImmunizationsController {
     @Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
     @Query('after') after?: string,
   ) {
-    const tenantId = this.tenantOrThrow(req);
+    const tenantId = requireTenantId(req.user?.tenant_id);
     await this.auditRead(req, 'upcoming');
     return this.service.upcoming(
       tenantId,
@@ -101,7 +100,7 @@ export class ImmunizationsController {
     @Req() req: RoleScopedRequest,
     @Query('vaccines') vaccines?: string,
   ) {
-    const tenantId = this.tenantOrThrow(req);
+    const tenantId = requireTenantId(req.user?.tenant_id);
     await this.auditRead(req, 'coverage');
     const names = vaccines
       ? vaccines
@@ -123,7 +122,7 @@ export class ImmunizationsController {
     @Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
     @Query('after') after?: string,
   ) {
-    const tenantId = this.tenantOrThrow(req);
+    const tenantId = requireTenantId(req.user?.tenant_id);
     await this.auditRead(req, 'student-history', studentId);
     return this.service.findByStudent(
       tenantId,
@@ -142,7 +141,7 @@ export class ImmunizationsController {
     @Req() req: RoleScopedRequest,
   ) {
     return this.service.verify(
-      this.tenantOrThrow(req),
+      requireTenantId(req.user?.tenant_id),
       id,
       req.organizationScope,
     );

@@ -3,12 +3,18 @@ import { Logger } from '@nestjs/common';
 // Mock Prisma deps before importing the service so the constructor sees mocks.
 const mockConnect = jest.fn().mockResolvedValue(undefined);
 const mockDisconnect = jest.fn().mockResolvedValue(undefined);
+const mockUpsert = jest.fn();
+const mockFindMany = jest.fn().mockResolvedValue([]);
 
 jest.mock('@prisma/client', () => {
   return {
     PrismaClient: class {
       $connect = mockConnect;
       $disconnect = mockDisconnect;
+      assessments = {
+        upsert: mockUpsert,
+        findMany: mockFindMany,
+      };
       constructor(public readonly options: unknown) {}
     },
   };
@@ -113,6 +119,21 @@ describe('PrismaService', () => {
     // The mocked PrismaClient stored its options on `this.options`.
     expect((svc as any).options).toMatchObject({
       adapter: expect.any(Object),
+    });
+  });
+
+  it('returns a client whose assessments delegate enforces soft-delete', async () => {
+    const { PrismaService } = require('./prisma.service');
+    const svc = new PrismaService();
+
+    await expect(
+      svc.assessments.upsert({ where: { id: 'a1' } }),
+    ).rejects.toThrow(/assessments\.upsert is not supported/);
+    expect(mockUpsert).not.toHaveBeenCalled();
+
+    await svc.assessments.findMany({ where: { tenant_id: 't1' } });
+    expect(mockFindMany).toHaveBeenCalledWith({
+      where: { tenant_id: 't1', deleted_at: null },
     });
   });
 

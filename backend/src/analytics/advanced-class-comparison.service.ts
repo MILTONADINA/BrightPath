@@ -6,6 +6,7 @@ import {
   type CreatedAtCursor,
 } from '../common/keyset-pagination.helper';
 import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
+import { requireAssessmentSoftDeleteSchema } from '../assessments/assessment-soft-delete.proxy';
 import { AnalyticsAccessContext } from './analytics-access-scope.helper';
 
 // Cross-class performance comparison extracted from
@@ -91,14 +92,15 @@ export class AdvancedClassComparisonService {
     // mirrors the old JS mean; COUNT(DISTINCT student_id) is the distinct-student
     // headcount; COUNT(*) is the assessment (grade-row) count. Fallbacks match
     // the previous `|| 0` (marks->0) and `|| 100` (max_marks 0/null->100).
-    const rows = await this.prisma.$queryRaw<
-      Array<{
-        class_section_id: string;
-        average_performance: number | null;
-        student_count: bigint;
-        assessment_count: bigint;
-      }>
-    >(Prisma.sql`
+    const rows = await requireAssessmentSoftDeleteSchema(() =>
+      this.prisma.$queryRaw<
+        Array<{
+          class_section_id: string;
+          average_performance: number | null;
+          student_count: bigint;
+          assessment_count: bigint;
+        }>
+      >(Prisma.sql`
       SELECT a.class_section_id AS class_section_id,
              AVG((COALESCE(g.marks_obtained, 0) / COALESCE(NULLIF(a.max_marks, 0), 100)) * 100) AS average_performance,
              COUNT(DISTINCT g.student_id) AS student_count,
@@ -107,11 +109,13 @@ export class AdvancedClassComparisonService {
       JOIN assessments a
         ON a.id = g.assessment_id
        AND a.tenant_id = g.tenant_id
+       AND a.deleted_at IS NULL
       WHERE g.tenant_id = ${tenantId}::uuid
         AND g.deleted_at IS NULL
         AND a.class_section_id IN (${Prisma.join(sectionIds)})
       GROUP BY a.class_section_id
-    `);
+    `),
+    );
 
     const statsBySection = new Map<
       string,

@@ -3296,7 +3296,7 @@ describe('NotificationService', () => {
 
       const result = await service.getUserNotifications('u1', 'tn1');
 
-      expect(result.data[0].tenantId).toBe('');
+      expect(result.data[0].tenantId).toBe('tn1');
       expect(result.data[0].title).toBe('');
       expect(result.data[0].type).toBe('info');
       expect(result.data[0].channels).toEqual(['push']);

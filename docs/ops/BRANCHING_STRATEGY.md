@@ -4,17 +4,29 @@ BrightPath uses a spec-driven, two-stage promotion model.
 
 | Branch | Lifetime | Purpose | Accepted changes |
 |---|---|---|---|
-| `main` | Permanent | Production-ready source | Pull requests promoted from `dev`; emergency `hotfix/*` pull requests |
-| `dev` | Permanent | Integrated next release | Reviewed pull requests from short-lived work branches |
-| `feature/*` | Short-lived | Product capability | Branch from `dev`; merge back to `dev` |
-| `fix/*` | Short-lived | Non-emergency defect correction | Branch from `dev`; merge back to `dev` |
-| `chore/*` | Short-lived | Tooling, dependency, or documentation work | Branch from `dev`; merge back to `dev` |
-| `release/*` | Short-lived | Release-only stabilization when needed | Branch from `dev`; merge corrections to `dev`, then promote `dev` to `main` |
-| `hotfix/*` | Short-lived | Urgent production correction | Branch from `main`; merge to `main`, then immediately reconcile `main` into `dev` |
+| `main` | Permanent | Production-ready source | Pull requests promoted from `dev` only |
+| `dev` | Permanent | Integrated next release | Reviewed pull requests from `feature/*`, authenticated `dependabot/*`, or the `main` reconciliation |
+| `feature/*` | Short-lived | Every human change: capability, defect fix, tooling, docs, release stabilization, or urgent production fix | Branch from `dev`; merge back to `dev` |
+| `dependabot/*` | Short-lived (bot) | Authenticated Dependabot version update | Opened by Dependabot against `dev` only |
+
+These are the only branch names in the topology (owner decision 2026-09-29).
+The former `fix/*`, `chore/*`, `release/*` and `hotfix/*` prefixes are retired:
+the PR contract rejects them on every base, and any other prefix fails closed.
 
 There is no permanent branch literally named `feature`. The `feature/*`
 namespace represents disposable branches so stale parallel product histories
 cannot accumulate.
+
+### Urgent production fix
+
+There is no `hotfix/*` route and no branch other than `dev` may target `main`.
+An urgent production correction is an ordinary `feature/*` branch created from
+current `dev`, merged to `dev` through its PR and required checks, then
+promoted immediately by the pinned-actor `dev` → `main` PR and followed at once
+by the canonical `main` → `dev` reconciliation PR. Keeping `dev` releasable is
+therefore a standing obligation: if `dev` holds unreleasable work when an
+emergency arrives, that work is reverted on `dev` (by a `feature/*` revert PR)
+rather than bypassed.
 
 ## Spec-driven change contract
 
@@ -37,14 +49,14 @@ Every pull request follows the repository's
   `dev`.
 - Both protected branches require a pull request, current required checks,
   and resolved review conversations.
-- Feature/fix/chore pull requests target `dev`.
+- `feature/*` pull requests target `dev`.
 - Automated dependency branches use `dependabot/*` and target `dev`.
 - A release reaches production only through a provenance-preserving two-parent
   `dev` → `main` merge commit; every resulting main advance is immediately
   reconciled by a two-parent `main` → `dev` merge commit.
-- A hotfix targets `main`, then follows the same immediate two-parent
-  reconciliation into `dev`.
-- The scheduled branch-governance workflow verifies the live GitHub rules for
+- Only `dev` targets `main`; an urgent fix follows the `feature/*` → `dev` →
+  `main` route above.
+- The branch-governance workflow (weekly schedule and every push to `main`) verifies the live GitHub rules for
   both branches; repository documentation alone is not proof of protection.
 - The repository default branch is `main`. Repository merge settings enable
   merge, squash, and rebase. Short-lived work uses squash/rebase; permanent
@@ -91,7 +103,7 @@ currently includes the contributor-approval and unattributed-change flags even
 though its public OpenAPI description omits them.
 
 The ruleset is the only protection layer on these refs; classic branch
-protection must be removed after the ruleset is active. The scheduled verifier
+protection must be removed after the ruleset is active. The governance verifier
 requires environment secret `BRANCH_GOVERNANCE_TOKEN` in the
 `branch-governance` environment—not a repository secret. Give that environment
 one custom deployment branch policy matching exactly `main`; do not store the
@@ -103,8 +115,8 @@ token. Limit repository access to `MILTONADINA/BrightPath` and grant only
 automatic). Administration write is deliberate:
 GitHub omits `bypass_actors` unless the token identity can write the ruleset.
 Choose an expiry permitted by repository policy, rotate the secret before that
-date, and revoke the prior token after a successful scheduled run. The workflow
-runs only on a schedule or the default-branch-only
+date, and revoke the prior token after a successful verifier run. The workflow
+runs only on its weekly schedule, a push to `main`, or the default-branch-only
 `branch_governance_verify` repository-dispatch event; it has no selectable-ref
 `workflow_dispatch` route. It fails when the secret is absent or expired, the
 environment/secret isolation differs, an API refuses a read, or GitHub omits
@@ -116,6 +128,39 @@ second such account is configured. This avoids an impossible self-approval gate
 without silently leaving a team repository review-free. Required CI remains
 mandatory at either setting, and independent code/audit review is still
 required by the masterpiece protocol before evidence is accepted.
+
+## Security scans and dependency cadence
+
+Owner decision 2026-09-29: security and scanning workflows run only on pushes
+to `main`, plus manual `workflow_dispatch` (the privileged governance verifier
+uses its default-branch-only repository dispatch instead). They have no
+`pull_request_target`, `schedule`, or non-`main` push trigger:
+`security.yml`, `security-scan.yml`, `gitleaks.yml`, `nuclei-scan.yml`,
+`zap-scan.yml`, and `portal-coverage.yml`. They have no `pull_request` trigger
+either, with one disclosed exception (CTO decision under the owner's
+delegation, PR #300): ruleset 23949090 requires `Scan for secrets`
+(`gitleaks.yml`) and `Secret & Credential Scanning` (`security-scan.yml`) on
+every PR to `dev`, so those two workflows keep `pull_request` (`gitleaks.yml`
+unfiltered, `security-scan.yml` on `main` and `dev`). The policy was about
+Actions minutes and these jobs now run on the free local self-hosted runner.
+Removing those triggers needs a ruleset edit first, which is the owner's call.
+`scripts/test-verification-workflow-guards.py` pins the exception through
+`SCAN_PR_TRIGGER_EXCEPTIONS` (clause `INV-VERIFY-050`). `branch-protection-check.yml` is a
+governance drift verifier, not a scan: it keeps its weekly schedule (Monday
+09:00 UTC) in addition to push to `main` and the repository dispatch.
+Because a required PR context must be reachable on every PR, no job of any
+other scan workflow is a required status check; the two contexts above remain
+required. On PRs, the custom-invariant Semgrep ratchet
+and the staged-secret pre-commit hook proof still run inside the required
+`Local gates` mirror of `scripts/ci-local-gates.sh`; registry Semgrep, CodeQL (other than the
+`security-scan.yml` jobs that run on PRs), dependency audits and DAST run only
+after a change reaches `main`; gitleaks and the secret scan also run on PRs.
+The nightly `backup-database.yml` schedule is a backup, not a scan, and is
+unchanged.
+
+Every Dependabot ecosystem in `.github/dependabot.yml` updates monthly and
+targets `dev`. The reviewed version-update limits are npm `1`, GitHub Actions
+`0`, Flutter pub `1`, and Dart SDK pub `0`: an aggregate cap of two open PRs.
 
 ## Pull-request contract
 
@@ -220,7 +265,7 @@ The tool rechecks the `main`, `dev`, and attestation-ref CAS after
 authentication, disables only the exact snapshotted ruleset, performs one
 non-forced `main` ref update to the signed attestation commit, and restores the
 exact ruleset in `finally`; only after post-state verification does it dispatch
-the scheduled verifier through the default-branch-only repository-dispatch
+the governance verifier through the default-branch-only repository-dispatch
 event. This exceptional main advance must immediately be followed by the same
 exact-head `main` → `dev` reconciliation PR as any other main advance; the
 verifier rejects a current main commit that is neither incorporated in dev nor
@@ -230,16 +275,17 @@ Proposed head bytes are never executed with the `pull_request_target` token.
 
 The validator enforces these routes and their commit ancestry:
 
-- `feature/*`, `fix/*`, `chore/*`, `release/*`, and `dependabot/*` target `dev`.
-- The exact live `dev` head targets `main` for production promotion.
-- `hotfix/*` may target `main`; after every release or hotfix main advance, the
-  exact live `main` head targets `dev` for reconciliation.
+- `feature/*` and `dependabot/*` target `dev`; every other head fails closed.
+- The exact live `dev` head targets `main` for production promotion; nothing
+  else may target `main`.
+- After every main advance, the exact live `main` head targets `dev` for
+  reconciliation.
 
 The two protected-branch routes are machine-attested transitions rather than
 new implementation changes. They require the pinned governance actor as both PR
 author and triggering event sender, exact live base/head SHAs, and every normal
 required check, but do not demand an impossible new attestation commit on
-`dev` or `main`. The original work/hotfix PR retains the change-level lifecycle
+`dev` or `main`. The original `feature/*` PR retains the change-level lifecycle
 receipt. The scheduled verifier requires both cross-branch merges to preserve
 the exact API-authenticated base and head as two parents. Its hostile graph
 fixture executes two complete release/reconciliation cycles and rejects a
@@ -353,7 +399,7 @@ exemption.
 For each ordinary work route, the current base SHA must be an ancestor of the
 head. A protected-branch transition may be genuinely diverged but must contain
 a source commit absent from its base. The scheduled verifier fails unless every
-merged canonical `dev` or `hotfix/*` main advance has exactly one canonical
+merged canonical `dev` main advance has exactly one canonical
 reconciliation before the next main advance. For the newest main advance that
 may be either an open `main` → `dev` PR bound to both current branch-head SHAs,
 or a provenance-preserving two-parent merged reconciliation whose result

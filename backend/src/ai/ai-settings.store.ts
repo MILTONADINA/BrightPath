@@ -70,8 +70,10 @@ export class AiSettingsStore {
     planFeatureKey: string,
   ): Promise<void> {
     // FAIL CLOSED on an unresolvable tenant. `profiles.tenant_id` is nullable
-    // (`String? @db.Uuid`), and AiController passes `req.user?.tenant_id ?? ''`,
-    // so a principal with no profile tenant arrives here with ''. This used to
+    // (`String? @db.Uuid`). AiController now refuses such a caller at the
+    // boundary (requireTenantId); this check remains as defence in depth for
+    // other callers. A principal with no profile tenant used to arrive here
+    // with '' and this used to
     // `return` — skipping BOTH the feature toggle AND the daily spend cap — so
     // such a caller could bill unlimited paid Anthropic invocations to the
     // platform with nothing recorded against any tenant. There is no legitimate

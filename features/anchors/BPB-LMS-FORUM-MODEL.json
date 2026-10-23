@@ -1,0 +1,109 @@
+{
+ "feature": "BPB-LMS-FORUM-MODEL",
+ "tasks": {
+  "PRODUCT-D1-BPB-LMS-FORUM-MODEL": [
+   {
+    "requirement": "BP-BLUEPRINT-0650-001",
+    "acceptance": "BP-BLUEPRINT-0650-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0651-001",
+    "acceptance": "BP-BLUEPRINT-0651-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0652-001",
+    "acceptance": "BP-BLUEPRINT-0652-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPB-LMS-FORUM-MODEL": [
+   {
+    "requirement": "BP-BLUEPRINT-0650-001",
+    "acceptance": "BP-BLUEPRINT-0650-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-forum-model-policy-helper.spec.ts::graph-lms-forum-model policy helper BP-BLUEPRINT-0650-AC-001: Create a forum and immediately read it without publication"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0651-001",
+    "acceptance": "BP-BLUEPRINT-0651-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-forum-model-policy-helper.spec.ts::graph-lms-forum-model policy helper BP-BLUEPRINT-0651-AC-001: Spoof a topic author audience or use a view count to grant access"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0652-001",
+    "acceptance": "BP-BLUEPRINT-0652-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-forum-model-policy-helper.spec.ts::graph-lms-forum-model policy helper BP-BLUEPRINT-0652-AC-001: Use a teacher title to endorse an answer or reveal a safeguarding report"
+   }
+  ],
+  "PRODUCT-D3-BPB-LMS-FORUM-MODEL": [
+   {
+    "requirement": "BP-BLUEPRINT-0650-001",
+    "acceptance": "BP-BLUEPRINT-0650-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/lms-forums.service.spec.ts::BPB-LMS-FORUM-MODEL D3 server primitives BP-BLUEPRINT-0650-AC-001: Create a forum and immediately read it without publication"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0651-001",
+    "acceptance": "BP-BLUEPRINT-0651-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/lms-forums.service.spec.ts::BPB-LMS-FORUM-MODEL D3 server primitives BP-BLUEPRINT-0651-AC-001: Spoof a topic author audience or use a view count to grant access"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0652-001",
+    "acceptance": "BP-BLUEPRINT-0652-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/lms-forums.service.spec.ts::BPB-LMS-FORUM-MODEL D3 server primitives BP-BLUEPRINT-0652-AC-001: Use a teacher title to endorse an answer or reveal a safeguarding report"
+   }
+  ],
+  "PRODUCT-D4-BPB-LMS-FORUM-MODEL": [
+   {
+    "requirement": "BP-BLUEPRINT-0650-001",
+    "acceptance": "BP-BLUEPRINT-0650-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/lms/DiscussionForums.test.tsx::BPB-LMS-FORUM-MODEL D4 joined journey BP-BLUEPRINT-0650-AC-001: Create a forum and immediately read it without publication"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0651-001",
+    "acceptance": "BP-BLUEPRINT-0651-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/lms/ForumDetail.test.tsx::BPB-LMS-FORUM-MODEL D4 joined journey BP-BLUEPRINT-0651-AC-001: Spoof a topic author audience or use a view count to grant access"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0652-001",
+    "acceptance": "BP-BLUEPRINT-0652-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/lms/ForumDetail.test.tsx::BPB-LMS-FORUM-MODEL D4 joined journey BP-BLUEPRINT-0652-AC-001: Use a teacher title to endorse an answer or reveal a safeguarding report"
+   }
+  ],
+  "PRODUCT-D5-BPB-LMS-FORUM-MODEL": [
+   {
+    "requirement": "BP-BLUEPRINT-0650-001",
+    "acceptance": "BP-BLUEPRINT-0650-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-forum-model-acceptance.spec.ts::graph-lms-forum-model acceptance BP-BLUEPRINT-0650-AC-001: Create a forum and immediately read it without publication"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0651-001",
+    "acceptance": "BP-BLUEPRINT-0651-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-forum-model-acceptance.spec.ts::graph-lms-forum-model acceptance BP-BLUEPRINT-0651-AC-001: Spoof a topic author audience or use a view count to grant access"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0652-001",
+    "acceptance": "BP-BLUEPRINT-0652-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-forum-model-acceptance.spec.ts::graph-lms-forum-model acceptance BP-BLUEPRINT-0652-AC-001: Use a teacher title to endorse an answer or reveal a safeguarding report"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D4-BPB-LMS-FORUM-MODEL": [
+   "apps/portal/src/pages/lms/DiscussionForums.test.tsx",
+   "apps/portal/src/pages/lms/ForumDetail.test.tsx"
+  ],
+  "PRODUCT-D2-BPB-LMS-FORUM-MODEL": [
+   "backend/src/common/graph-lms-forum-model-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPB-LMS-FORUM-MODEL": [
+   "backend/src/common/graph-lms-forum-model-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-LMS-FORUM-MODEL": [
+   "backend/src/lms/lms-forum-model.controller.ts",
+   "backend/src/lms/lms-forum-model.helper.ts",
+   "backend/src/lms/dto/lms-forum-model.dto.ts"
+  ]
+ }
+}

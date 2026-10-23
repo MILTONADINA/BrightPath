@@ -34,12 +34,11 @@ npm run lint && npm test
 ### 2. Release Preparation
 
 ```bash
-# Update from dev
+# Update from dev. Release stabilization uses an ordinary feature/* branch;
+# release/* is a retired prefix and the PR contract rejects it.
 git switch dev
 git pull --ff-only origin dev
-
-# Create release branch
-git switch -c release/1.x.x
+git switch -c feature/release-1.x.x
 ```
 
 ### 3. Release Checklist
@@ -55,9 +54,9 @@ git switch -c release/1.x.x
 
 ```bash
 # Publish the candidate branch, then use Actions → Deploy to Staging →
-# Run workflow and select this exact release/* ref. The staging workflow is
+# Run workflow and select this exact feature/* ref. The staging workflow is
 # manual and produces an isolated Vercel preview; pushing does not deploy it.
-git push origin release/1.x.x
+git push origin feature/release-1.x.x
 ```
 
 ### 5. QA Verification
@@ -69,9 +68,9 @@ git push origin release/1.x.x
 ### 6. Production Release
 
 ```bash
-# First open a release/* → dev PR so every staging correction returns to the
-# integration line. After that PR and its required checks pass, open a
-# dev → main PR. Do not merge locally or push either protected branch directly.
+# First open a `feature/*` → `dev` PR so every staging correction returns to
+# the integration line. After that PR and its required checks pass, open a
+# dev → main PR. Only `dev` may open a pull request to `main`. Do not merge locally or push either protected branch directly.
 # Tag the exact main commit produced by the successful promotion.
 git switch main
 git pull --ff-only origin main
@@ -102,21 +101,22 @@ Add entry to `CHANGELOG.md`:
 
 ---
 
-## Hotfix Process
+## Urgent Production Fix
 
-For critical production bugs:
+There is no `hotfix/*` branch. For critical production bugs:
 
 ```bash
-# Branch from main
-git switch main
-git pull --ff-only origin main
-git switch -c hotfix/critical-fix
+# Branch from current dev, like any other change
+git switch dev
+git pull --ff-only origin dev
+git switch -c feature/critical-fix
 
 # Fix and test
 npm test
 
-# Open a hotfix/* → main PR. After it merges, open a main → dev reconciliation
-# PR so the production correction cannot disappear from the next release.
+# Open a feature/* → dev PR. As soon as it merges and dev's required checks
+# pass, open the dev → main promotion PR, then the canonical main → dev
+# reconciliation PR.
 ```
 
 ---
@@ -126,5 +126,5 @@ npm test
 | Type | Frequency | Day |
 |------|-----------|-----|
 | Feature release | Bi-weekly | Tuesday |
-| Hotfix | As needed | Any |
+| Urgent fix (feature/* → dev → main) | As needed | Any |
 | Major version | Quarterly | Planned |

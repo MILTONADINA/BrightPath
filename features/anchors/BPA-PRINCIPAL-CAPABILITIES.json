@@ -1,0 +1,491 @@
+{
+ "feature": "BPA-PRINCIPAL-CAPABILITIES",
+ "tasks": {
+  "PRODUCT-D1-BPA-PRINCIPAL-CAPABILITIES": [
+   {
+    "requirement": "BP-BLUEPRINT-0128-001",
+    "acceptance": "BP-BLUEPRINT-0128-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0135-001",
+    "acceptance": "BP-BLUEPRINT-0135-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0138-001",
+    "acceptance": "BP-BLUEPRINT-0138-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0142-001",
+    "acceptance": "BP-BLUEPRINT-0142-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-CUSTOM-ROLE-COMPOSITION-001",
+    "acceptance": "BP-CUSTOM-ROLE-COMPOSITION-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRANT-ISSUE-001",
+    "acceptance": "BP-GRANT-ISSUE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRANT-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0045-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRANT-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0131-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRANT-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0132-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRANT-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0133-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRANT-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0220-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRANT-NARROW-001",
+    "acceptance": "BP-GRANT-NARROW-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRANT-NARROW-001",
+    "acceptance": "BP-BLUEPRINT-0045-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRANT-REVOKE-001",
+    "acceptance": "BP-GRANT-REVOKE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRANT-REVOKE-001",
+    "acceptance": "BP-BLUEPRINT-0045-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRANT-REVOKE-001",
+    "acceptance": "BP-BLUEPRINT-0220-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRANT-REVOKE-001",
+    "acceptance": "BP-BLUEPRINT-0243-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GRANT-REVOKE-001",
+    "acceptance": "BP-BLUEPRINT-0360-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPA-PRINCIPAL-CAPABILITIES": [
+   {
+    "requirement": "BP-BLUEPRINT-0128-001",
+    "acceptance": "BP-BLUEPRINT-0128-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-principal-capabilities-policy-helper.spec.ts::policy: BP-BLUEPRINT-0128-AC-001: Assign owner/platform-admin/nurse labels without exact operation/resource grants and deny protected"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0135-001",
+    "acceptance": "BP-BLUEPRINT-0135-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-principal-capabilities-policy-helper.spec.ts::policy: BP-BLUEPRINT-0135-AC-001: Invoke request, replay, event, export, file, job and provider effect directly with revoked authority"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0138-001",
+    "acceptance": "BP-BLUEPRINT-0138-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-principal-capabilities-policy-helper.spec.ts::policy: BP-BLUEPRINT-0138-AC-001: Remove relationship, purpose, time, MFA or duty condition from a protected operation and require"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0142-001",
+    "acceptance": "BP-BLUEPRINT-0142-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-principal-capabilities-policy-helper.spec.ts::policy: BP-BLUEPRINT-0142-AC-001: Remove each live capability/elevation/scope check across direct and delayed paths"
+   },
+   {
+    "requirement": "BP-CUSTOM-ROLE-COMPOSITION-001",
+    "acceptance": "BP-CUSTOM-ROLE-COMPOSITION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-principal-capabilities-policy-helper.spec.ts::policy: BP-CUSTOM-ROLE-COMPOSITION-AC-001: Compose two grants where one forbids a safeguarded learner purpose"
+   },
+   {
+    "requirement": "BP-GRANT-ISSUE-001",
+    "acceptance": "BP-GRANT-ISSUE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-principal-capabilities-policy-helper.spec.ts::policy: BP-GRANT-ISSUE-AC-001: Self-escalation, sibling-school scope, conflicting duty, stale grantor and concurrent duplicate are"
+   },
+   {
+    "requirement": "BP-GRANT-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0045-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-principal-capabilities-policy-helper.spec.ts::policy: BP-BLUEPRINT-0045-R01-AC-001: Give a high-rank title an expired or wrong-school grant"
+   },
+   {
+    "requirement": "BP-GRANT-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0131-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-principal-capabilities-policy-helper.spec.ts::policy: BP-BLUEPRINT-0131-R01-AC-001: Supply a caller-selected ceiling, privileged role, foreign school or forbidden duty combination"
+   },
+   {
+    "requirement": "BP-GRANT-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0132-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-principal-capabilities-policy-helper.spec.ts::policy: BP-BLUEPRINT-0132-R01-AC-001: Race identical/conflicting assignments with one intent and lose acknowledgement"
+   },
+   {
+    "requirement": "BP-GRANT-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0133-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-principal-capabilities-policy-helper.spec.ts::policy: BP-BLUEPRINT-0133-R01-AC-001: Create grant while notification provider fails"
+   },
+   {
+    "requirement": "BP-GRANT-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0220-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-principal-capabilities-policy-helper.spec.ts::policy: BP-BLUEPRINT-0220-R01-AC-001: Hire a staff member without creating roles"
+   },
+   {
+    "requirement": "BP-GRANT-NARROW-001",
+    "acceptance": "BP-GRANT-NARROW-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-principal-capabilities-policy-helper.spec.ts::policy: BP-GRANT-NARROW-AC-001: Requests, caches, exports, downloads, queued work and events crossing the effective boundary"
+   },
+   {
+    "requirement": "BP-GRANT-NARROW-001",
+    "acceptance": "BP-BLUEPRINT-0045-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-principal-capabilities-policy-helper.spec.ts::policy: BP-BLUEPRINT-0045-R02-AC-001: Give a high-rank title an expired or wrong-school grant"
+   },
+   {
+    "requirement": "BP-GRANT-REVOKE-001",
+    "acceptance": "BP-GRANT-REVOKE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-principal-capabilities-policy-helper.spec.ts::policy: BP-GRANT-REVOKE-AC-001: Direct invocation, stale token, offline replay, job/event/file paths and reinstatement races"
+   },
+   {
+    "requirement": "BP-GRANT-REVOKE-001",
+    "acceptance": "BP-BLUEPRINT-0045-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-principal-capabilities-policy-helper.spec.ts::policy: BP-BLUEPRINT-0045-R03-AC-001: Give a high-rank title an expired or wrong-school grant"
+   },
+   {
+    "requirement": "BP-GRANT-REVOKE-001",
+    "acceptance": "BP-BLUEPRINT-0220-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-principal-capabilities-policy-helper.spec.ts::policy: BP-BLUEPRINT-0220-R02-AC-001: Hire a staff member without creating roles"
+   },
+   {
+    "requirement": "BP-GRANT-REVOKE-001",
+    "acceptance": "BP-BLUEPRINT-0243-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-principal-capabilities-policy-helper.spec.ts::policy: BP-BLUEPRINT-0243-R02-AC-001: At effective exit revoke specified access at next boundary"
+   },
+   {
+    "requirement": "BP-GRANT-REVOKE-001",
+    "acceptance": "BP-BLUEPRINT-0360-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-principal-capabilities-policy-helper.spec.ts::policy: BP-BLUEPRINT-0360-R02-AC-001: A revoked entitlement or relationship removes the action and direct URL/deep-link/server"
+   }
+  ],
+  "PRODUCT-D3-BPA-PRINCIPAL-CAPABILITIES": [
+   {
+    "requirement": "BP-BLUEPRINT-0128-001",
+    "acceptance": "BP-BLUEPRINT-0128-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/roles.guard.spec.ts::primitive: BP-BLUEPRINT-0128-AC-001: Assign owner/platform-admin/nurse labels without exact operation/resource grants and deny protected"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0135-001",
+    "acceptance": "BP-BLUEPRINT-0135-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/guard-precedence.spec.ts::primitive: BP-BLUEPRINT-0135-AC-001: Invoke request, replay, event, export, file, job and provider effect directly with revoked authority"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0138-001",
+    "acceptance": "BP-BLUEPRINT-0138-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/permission-check.policy.spec.ts::primitive: BP-BLUEPRINT-0138-AC-001: Remove relationship, purpose, time, MFA or duty condition from a protected operation and require"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0142-001",
+    "acceptance": "BP-BLUEPRINT-0142-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/assignable-role-reachability.spec.ts::primitive: BP-BLUEPRINT-0142-AC-001: Remove each live capability/elevation/scope check across direct and delayed paths"
+   },
+   {
+    "requirement": "BP-CUSTOM-ROLE-COMPOSITION-001",
+    "acceptance": "BP-CUSTOM-ROLE-COMPOSITION-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/role-implications.spec.ts::primitive: BP-CUSTOM-ROLE-COMPOSITION-AC-001: Compose two grants where one forbids a safeguarded learner purpose"
+   },
+   {
+    "requirement": "BP-GRANT-ISSUE-001",
+    "acceptance": "BP-GRANT-ISSUE-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/role-mutation-policy.organization-scope.spec.ts::primitive: BP-GRANT-ISSUE-AC-001: Self-escalation, sibling-school scope, conflicting duty, stale grantor and concurrent duplicate are"
+   },
+   {
+    "requirement": "BP-GRANT-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0045-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/roles-guard-organization-scope.spec.ts::primitive: BP-BLUEPRINT-0045-R01-AC-001: Give a high-rank title an expired or wrong-school grant"
+   },
+   {
+    "requirement": "BP-GRANT-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0131-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/role-context-scope.helper.spec.ts::primitive: BP-BLUEPRINT-0131-R01-AC-001: Supply a caller-selected ceiling, privileged role, foreign school or forbidden duty combination"
+   },
+   {
+    "requirement": "BP-GRANT-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0132-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/auth.integration.spec.ts::primitive: BP-BLUEPRINT-0132-R01-AC-001: Race identical/conflicting assignments with one intent and lose acknowledgement"
+   },
+   {
+    "requirement": "BP-GRANT-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0133-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/roles.controller.spec.ts::primitive: BP-BLUEPRINT-0133-R01-AC-001: Create grant while notification provider fails"
+   },
+   {
+    "requirement": "BP-GRANT-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0220-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/principal-transfer-role.helper.spec.ts::primitive: BP-BLUEPRINT-0220-R01-AC-001: Hire a staff member without creating roles"
+   },
+   {
+    "requirement": "BP-GRANT-NARROW-001",
+    "acceptance": "BP-GRANT-NARROW-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/role-context-scope.helper.spec.ts::primitive: BP-GRANT-NARROW-AC-001: Requests, caches, exports, downloads, queued work and events crossing the effective boundary"
+   },
+   {
+    "requirement": "BP-GRANT-NARROW-001",
+    "acceptance": "BP-BLUEPRINT-0045-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/roles-guard-organization-scope.spec.ts::primitive: BP-BLUEPRINT-0045-R02-AC-001: Give a high-rank title an expired or wrong-school grant"
+   },
+   {
+    "requirement": "BP-GRANT-REVOKE-001",
+    "acceptance": "BP-GRANT-REVOKE-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/revoke-role-ceiling.spec.ts::primitive: BP-GRANT-REVOKE-AC-001: Direct invocation, stale token, offline replay, job/event/file paths and reinstatement races"
+   },
+   {
+    "requirement": "BP-GRANT-REVOKE-001",
+    "acceptance": "BP-BLUEPRINT-0045-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/supabase.guard.spec.ts::primitive: BP-BLUEPRINT-0045-R03-AC-001: Give a high-rank title an expired or wrong-school grant"
+   },
+   {
+    "requirement": "BP-GRANT-REVOKE-001",
+    "acceptance": "BP-BLUEPRINT-0220-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/principal-transfer-role.helper.spec.ts::primitive: BP-BLUEPRINT-0220-R02-AC-001: Hire a staff member without creating roles"
+   },
+   {
+    "requirement": "BP-GRANT-REVOKE-001",
+    "acceptance": "BP-BLUEPRINT-0243-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/session-tracking.helper.spec.ts::primitive: BP-BLUEPRINT-0243-R02-AC-001: At effective exit revoke specified access at next boundary"
+   },
+   {
+    "requirement": "BP-GRANT-REVOKE-001",
+    "acceptance": "BP-BLUEPRINT-0360-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/permission-check.policy.spec.ts::primitive: BP-BLUEPRINT-0360-R02-AC-001: A revoked entitlement or relationship removes the action and direct URL/deep-link/server"
+   }
+  ],
+  "PRODUCT-D4-BPA-PRINCIPAL-CAPABILITIES": [
+   {
+    "requirement": "BP-BLUEPRINT-0128-001",
+    "acceptance": "BP-BLUEPRINT-0128-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/roles-guard-organization-scope.spec.ts::journey: BP-BLUEPRINT-0128-AC-001: Assign owner/platform-admin/nurse labels without exact operation/resource grants and deny protected"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0135-001",
+    "acceptance": "BP-BLUEPRINT-0135-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/auth-current-coverage-closure.spec.ts::journey: BP-BLUEPRINT-0135-AC-001: Invoke request, replay, event, export, file, job and provider effect directly with revoked authority"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0138-001",
+    "acceptance": "BP-BLUEPRINT-0138-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/mfa-policy.guard.spec.ts::journey: BP-BLUEPRINT-0138-AC-001: Remove relationship, purpose, time, MFA or duty condition from a protected operation and require"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0142-001",
+    "acceptance": "BP-BLUEPRINT-0142-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/roles-guard-cross-tenant-resource-target.spec.ts::journey: BP-BLUEPRINT-0142-AC-001: Remove each live capability/elevation/scope check across direct and delayed paths"
+   },
+   {
+    "requirement": "BP-CUSTOM-ROLE-COMPOSITION-001",
+    "acceptance": "BP-CUSTOM-ROLE-COMPOSITION-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/tests/pages/principal/RoleCompositionScope.test.tsx::journey: BP-CUSTOM-ROLE-COMPOSITION-AC-001: Compose two grants where one forbids a safeguarded learner purpose"
+   },
+   {
+    "requirement": "BP-GRANT-ISSUE-001",
+    "acceptance": "BP-GRANT-ISSUE-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/roles.controller.spec.ts::journey: BP-GRANT-ISSUE-AC-001: Self-escalation, sibling-school scope, conflicting duty, stale grantor and concurrent duplicate are"
+   },
+   {
+    "requirement": "BP-GRANT-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0045-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/roles.guard.spec.ts::journey: BP-BLUEPRINT-0045-R01-AC-001: Give a high-rank title an expired or wrong-school grant"
+   },
+   {
+    "requirement": "BP-GRANT-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0131-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/roles-permissions.controller.spec.ts::journey: BP-BLUEPRINT-0131-R01-AC-001: Supply a caller-selected ceiling, privileged role, foreign school or forbidden duty combination"
+   },
+   {
+    "requirement": "BP-GRANT-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0132-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/roles.controller.spec.ts::journey: BP-BLUEPRINT-0132-R01-AC-001: Race identical/conflicting assignments with one intent and lose acknowledgement"
+   },
+   {
+    "requirement": "BP-GRANT-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0133-R01-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/tests/pages/principal/GrantNotificationState.test.tsx::journey: BP-BLUEPRINT-0133-R01-AC-001: Create grant while notification provider fails"
+   },
+   {
+    "requirement": "BP-GRANT-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0220-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/principal/principal-hod-assignment.helper.spec.ts::journey: BP-BLUEPRINT-0220-R01-AC-001: Hire a staff member without creating roles"
+   },
+   {
+    "requirement": "BP-GRANT-NARROW-001",
+    "acceptance": "BP-GRANT-NARROW-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/auth-permission-organization-scope.spec.ts::journey: BP-GRANT-NARROW-AC-001: Requests, caches, exports, downloads, queued work and events crossing the effective boundary"
+   },
+   {
+    "requirement": "BP-GRANT-NARROW-001",
+    "acceptance": "BP-BLUEPRINT-0045-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/roles.guard.spec.ts::journey: BP-BLUEPRINT-0045-R02-AC-001: Give a high-rank title an expired or wrong-school grant"
+   },
+   {
+    "requirement": "BP-GRANT-REVOKE-001",
+    "acceptance": "BP-GRANT-REVOKE-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/role-context-delete.helper.spec.ts::journey: BP-GRANT-REVOKE-AC-001: Direct invocation, stale token, offline replay, job/event/file paths and reinstatement races"
+   },
+   {
+    "requirement": "BP-GRANT-REVOKE-001",
+    "acceptance": "BP-BLUEPRINT-0045-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/roles.guard.spec.ts::journey: BP-BLUEPRINT-0045-R03-AC-001: Give a high-rank title an expired or wrong-school grant"
+   },
+   {
+    "requirement": "BP-GRANT-REVOKE-001",
+    "acceptance": "BP-BLUEPRINT-0220-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/principal/principal-hod-assignment.helper.spec.ts::journey: BP-BLUEPRINT-0220-R02-AC-001: Hire a staff member without creating roles"
+   },
+   {
+    "requirement": "BP-GRANT-REVOKE-001",
+    "acceptance": "BP-BLUEPRINT-0243-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/auth-session.controller.spec.ts::journey: BP-BLUEPRINT-0243-R02-AC-001: At effective exit revoke specified access at next boundary"
+   },
+   {
+    "requirement": "BP-GRANT-REVOKE-001",
+    "acceptance": "BP-BLUEPRINT-0360-R02-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/tests/pages/principal/RevokedEntitlementNavigation.test.tsx::journey: BP-BLUEPRINT-0360-R02-AC-001: A revoked entitlement or relationship removes the action and direct URL/deep-link/server"
+   }
+  ],
+  "PRODUCT-D5-BPA-PRINCIPAL-CAPABILITIES": [
+   {
+    "requirement": "BP-BLUEPRINT-0128-001",
+    "acceptance": "BP-BLUEPRINT-0128-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-principal-capabilities-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0128-AC-001: Assign owner/platform-admin/nurse labels without exact operation/resource grants and deny protected"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0135-001",
+    "acceptance": "BP-BLUEPRINT-0135-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-principal-capabilities-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0135-AC-001: Invoke request, replay, event, export, file, job and provider effect directly with revoked authority"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0138-001",
+    "acceptance": "BP-BLUEPRINT-0138-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-principal-capabilities-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0138-AC-001: Remove relationship, purpose, time, MFA or duty condition from a protected operation and require"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0142-001",
+    "acceptance": "BP-BLUEPRINT-0142-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-principal-capabilities-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0142-AC-001: Remove each live capability/elevation/scope check across direct and delayed paths"
+   },
+   {
+    "requirement": "BP-CUSTOM-ROLE-COMPOSITION-001",
+    "acceptance": "BP-CUSTOM-ROLE-COMPOSITION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-principal-capabilities-acceptance.spec.ts::acceptance: BP-CUSTOM-ROLE-COMPOSITION-AC-001: Compose two grants where one forbids a safeguarded learner purpose"
+   },
+   {
+    "requirement": "BP-GRANT-ISSUE-001",
+    "acceptance": "BP-GRANT-ISSUE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-principal-capabilities-acceptance.spec.ts::acceptance: BP-GRANT-ISSUE-AC-001: Self-escalation, sibling-school scope, conflicting duty, stale grantor and concurrent duplicate are"
+   },
+   {
+    "requirement": "BP-GRANT-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0045-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-principal-capabilities-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0045-R01-AC-001: Give a high-rank title an expired or wrong-school grant"
+   },
+   {
+    "requirement": "BP-GRANT-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0131-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-principal-capabilities-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0131-R01-AC-001: Supply a caller-selected ceiling, privileged role, foreign school or forbidden duty combination"
+   },
+   {
+    "requirement": "BP-GRANT-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0132-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-principal-capabilities-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0132-R01-AC-001: Race identical/conflicting assignments with one intent and lose acknowledgement"
+   },
+   {
+    "requirement": "BP-GRANT-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0133-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-principal-capabilities-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0133-R01-AC-001: Create grant while notification provider fails"
+   },
+   {
+    "requirement": "BP-GRANT-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0220-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-principal-capabilities-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0220-R01-AC-001: Hire a staff member without creating roles"
+   },
+   {
+    "requirement": "BP-GRANT-NARROW-001",
+    "acceptance": "BP-GRANT-NARROW-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-principal-capabilities-acceptance.spec.ts::acceptance: BP-GRANT-NARROW-AC-001: Requests, caches, exports, downloads, queued work and events crossing the effective boundary"
+   },
+   {
+    "requirement": "BP-GRANT-NARROW-001",
+    "acceptance": "BP-BLUEPRINT-0045-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-principal-capabilities-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0045-R02-AC-001: Give a high-rank title an expired or wrong-school grant"
+   },
+   {
+    "requirement": "BP-GRANT-REVOKE-001",
+    "acceptance": "BP-GRANT-REVOKE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-principal-capabilities-acceptance.spec.ts::acceptance: BP-GRANT-REVOKE-AC-001: Direct invocation, stale token, offline replay, job/event/file paths and reinstatement races"
+   },
+   {
+    "requirement": "BP-GRANT-REVOKE-001",
+    "acceptance": "BP-BLUEPRINT-0045-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-principal-capabilities-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0045-R03-AC-001: Give a high-rank title an expired or wrong-school grant"
+   },
+   {
+    "requirement": "BP-GRANT-REVOKE-001",
+    "acceptance": "BP-BLUEPRINT-0220-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-principal-capabilities-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0220-R02-AC-001: Hire a staff member without creating roles"
+   },
+   {
+    "requirement": "BP-GRANT-REVOKE-001",
+    "acceptance": "BP-BLUEPRINT-0243-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-principal-capabilities-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0243-R02-AC-001: At effective exit revoke specified access at next boundary"
+   },
+   {
+    "requirement": "BP-GRANT-REVOKE-001",
+    "acceptance": "BP-BLUEPRINT-0360-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-principal-capabilities-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0360-R02-AC-001: A revoked entitlement or relationship removes the action and direct URL/deep-link/server"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D4-BPA-PRINCIPAL-CAPABILITIES": [
+   "apps/portal/src/tests/pages/principal/GrantNotificationState.test.tsx",
+   "apps/portal/src/tests/pages/principal/RevokedEntitlementNavigation.test.tsx",
+   "apps/portal/src/tests/pages/principal/RoleCompositionScope.test.tsx"
+  ],
+  "PRODUCT-D2-BPA-PRINCIPAL-CAPABILITIES": [
+   "backend/src/common/graph-principal-capabilities-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPA-PRINCIPAL-CAPABILITIES": [
+   "backend/src/common/graph-principal-capabilities-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-PRINCIPAL-CAPABILITIES": [
+   "backend/src/auth/principal-capabilities.controller.ts",
+   "backend/src/auth/principal-capabilities.helper.ts",
+   "backend/src/auth/dto/principal-capabilities.dto.ts"
+  ],
+  "PRODUCT-D4-BPA-PRINCIPAL-CAPABILITIES": [
+   "apps/portal/src/pages/principal/GrantNotificationState.tsx",
+   "apps/portal/src/pages/principal/RevokedEntitlementNavigation.tsx",
+   "apps/portal/src/pages/principal/RoleCompositionScope.tsx",
+   "apps/portal/src/routes/principal.routes.tsx"
+  ]
+ }
+}

@@ -1,0 +1,142 @@
+{
+ "feature": "BPA-OFFLINE-BOUNDARIES",
+ "tasks": {
+  "PRODUCT-D1-BPA-OFFLINE-BOUNDARIES": [
+   {
+    "requirement": "BP-MARKETING-OFFLINE-BOUNDARY-001",
+    "acceptance": "BP-MARKETING-OFFLINE-BOUNDARY-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-NATIVE-OFFLINE-BOUNDARY-001",
+    "acceptance": "BP-NATIVE-OFFLINE-BOUNDARY-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PORTAL-OFFLINE-BOUNDARY-001",
+    "acceptance": "BP-PORTAL-OFFLINE-BOUNDARY-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PWA-OFFLINE-BOUNDARY-001",
+    "acceptance": "BP-PWA-OFFLINE-BOUNDARY-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPA-OFFLINE-BOUNDARIES": [
+   {
+    "requirement": "BP-MARKETING-OFFLINE-BOUNDARY-001",
+    "acceptance": "BP-MARKETING-OFFLINE-BOUNDARY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-offline-boundaries-policy-helper.spec.ts::policy: BP-MARKETING-OFFLINE-BOUNDARY-AC-001: A marketing service worker may retain approved content-addressed public assets but cannot cache"
+   },
+   {
+    "requirement": "BP-NATIVE-OFFLINE-BOUNDARY-001",
+    "acceptance": "BP-NATIVE-OFFLINE-BOUNDARY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-offline-boundaries-policy-helper.spec.ts::policy: BP-NATIVE-OFFLINE-BOUNDARY-AC-001: Flutter installation cannot enable every offline route"
+   },
+   {
+    "requirement": "BP-PORTAL-OFFLINE-BOUNDARY-001",
+    "acceptance": "BP-PORTAL-OFFLINE-BOUNDARY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-offline-boundaries-policy-helper.spec.ts::policy: BP-PORTAL-OFFLINE-BOUNDARY-AC-001: A portal workflow without a custody approval cannot persist business data"
+   },
+   {
+    "requirement": "BP-PWA-OFFLINE-BOUNDARY-001",
+    "acceptance": "BP-PWA-OFFLINE-BOUNDARY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-offline-boundaries-policy-helper.spec.ts::policy: BP-PWA-OFFLINE-BOUNDARY-AC-001: An admitted PWA journey retains only its approved IndexedDB projection/intent"
+   }
+  ],
+  "PRODUCT-D3-BPA-OFFLINE-BOUNDARIES": [
+   {
+    "requirement": "BP-MARKETING-OFFLINE-BOUNDARY-001",
+    "acceptance": "BP-MARKETING-OFFLINE-BOUNDARY-AC-001",
+    "anchor": "JEST-CASE backend/src/offline/offline.controller.spec.ts::primitive: BP-MARKETING-OFFLINE-BOUNDARY-AC-001: A marketing service worker may retain approved content-addressed public assets but cannot cache"
+   },
+   {
+    "requirement": "BP-NATIVE-OFFLINE-BOUNDARY-001",
+    "acceptance": "BP-NATIVE-OFFLINE-BOUNDARY-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-offline-authz.spec.ts::primitive: BP-NATIVE-OFFLINE-BOUNDARY-AC-001: Flutter installation cannot enable every offline route"
+   },
+   {
+    "requirement": "BP-PORTAL-OFFLINE-BOUNDARY-001",
+    "acceptance": "BP-PORTAL-OFFLINE-BOUNDARY-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-record.controller.spec.ts::primitive: BP-PORTAL-OFFLINE-BOUNDARY-AC-001: A portal workflow without a custody approval cannot persist business data"
+   },
+   {
+    "requirement": "BP-PWA-OFFLINE-BOUNDARY-001",
+    "acceptance": "BP-PWA-OFFLINE-BOUNDARY-AC-001",
+    "anchor": "JEST-CASE backend/src/offline/offline-preload.service.spec.ts::primitive: BP-PWA-OFFLINE-BOUNDARY-AC-001: An admitted PWA journey retains only its approved IndexedDB projection/intent"
+   }
+  ],
+  "PRODUCT-D4-BPA-OFFLINE-BOUNDARIES": [
+   {
+    "requirement": "BP-MARKETING-OFFLINE-BOUNDARY-001",
+    "acceptance": "BP-MARKETING-OFFLINE-BOUNDARY-AC-001",
+    "anchor": "PLAYWRIGHT-CASE apps/marketing/e2e/service-worker-boundary.spec.ts::chromium::journey: BP-MARKETING-OFFLINE-BOUNDARY-AC-001: A marketing service worker may retain approved content-addressed public assets but cannot cache"
+   },
+   {
+    "requirement": "BP-NATIVE-OFFLINE-BOUNDARY-001",
+    "acceptance": "BP-NATIVE-OFFLINE-BOUNDARY-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/core/offline/native_offline_boundary_test.dart::journey: BP-NATIVE-OFFLINE-BOUNDARY-AC-001: Flutter installation cannot enable every offline route"
+   },
+   {
+    "requirement": "BP-PORTAL-OFFLINE-BOUNDARY-001",
+    "acceptance": "BP-PORTAL-OFFLINE-BOUNDARY-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/tests/lib/offline/portal-offline-custody.test.ts::journey: BP-PORTAL-OFFLINE-BOUNDARY-AC-001: A portal workflow without a custody approval cannot persist business data"
+   },
+   {
+    "requirement": "BP-PWA-OFFLINE-BOUNDARY-001",
+    "acceptance": "BP-PWA-OFFLINE-BOUNDARY-AC-001",
+    "anchor": "PLAYWRIGHT-CASE apps/portal/e2e/pwa-offline-boundary.spec.ts::chromium::journey: BP-PWA-OFFLINE-BOUNDARY-AC-001: An admitted PWA journey retains only its approved IndexedDB projection/intent"
+   }
+  ],
+  "PRODUCT-D5-BPA-OFFLINE-BOUNDARIES": [
+   {
+    "requirement": "BP-MARKETING-OFFLINE-BOUNDARY-001",
+    "acceptance": "BP-MARKETING-OFFLINE-BOUNDARY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-offline-boundaries-acceptance.spec.ts::acceptance: BP-MARKETING-OFFLINE-BOUNDARY-AC-001: A marketing service worker may retain approved content-addressed public assets but cannot cache"
+   },
+   {
+    "requirement": "BP-NATIVE-OFFLINE-BOUNDARY-001",
+    "acceptance": "BP-NATIVE-OFFLINE-BOUNDARY-AC-001",
+    "anchor": "DEVICE-CASE apps/flutter/integration_test/native_offline_boundary_test.dart::acceptance: BP-NATIVE-OFFLINE-BOUNDARY-AC-001: Flutter installation cannot enable every offline route"
+   },
+   {
+    "requirement": "BP-PORTAL-OFFLINE-BOUNDARY-001",
+    "acceptance": "BP-PORTAL-OFFLINE-BOUNDARY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-offline-boundaries-acceptance.spec.ts::acceptance: BP-PORTAL-OFFLINE-BOUNDARY-AC-001: A portal workflow without a custody approval cannot persist business data"
+   },
+   {
+    "requirement": "BP-PWA-OFFLINE-BOUNDARY-001",
+    "acceptance": "BP-PWA-OFFLINE-BOUNDARY-AC-001",
+    "anchor": "PLAYWRIGHT-CASE apps/portal/e2e/pwa-offline-boundary.spec.ts::chromium::acceptance: BP-PWA-OFFLINE-BOUNDARY-AC-001: An admitted PWA journey retains only its approved IndexedDB projection/intent"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D4-BPA-OFFLINE-BOUNDARIES": [
+   "apps/flutter/test/core/offline/native_offline_boundary_test.dart",
+   "apps/marketing/e2e/service-worker-boundary.spec.ts",
+   "apps/portal/e2e/pwa-offline-boundary.spec.ts",
+   "apps/portal/src/tests/lib/offline/portal-offline-custody.test.ts"
+  ],
+  "PRODUCT-D5-BPA-OFFLINE-BOUNDARIES": [
+   "apps/flutter/integration_test/native_offline_boundary_test.dart",
+   "apps/portal/e2e/pwa-offline-boundary.spec.ts",
+   "backend/src/common/graph-offline-boundaries-acceptance.spec.ts"
+  ],
+  "PRODUCT-D2-BPA-OFFLINE-BOUNDARIES": [
+   "backend/src/common/graph-offline-boundaries-policy-helper.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-OFFLINE-BOUNDARIES": [
+   "backend/src/offline/offline-boundaries.controller.ts",
+   "backend/src/offline/offline-boundaries.helper.ts",
+   "backend/src/offline/dto/offline-boundaries.dto.ts"
+  ],
+  "PRODUCT-D4-BPA-OFFLINE-BOUNDARIES": [
+   "apps/flutter/lib/core/offline/native_offline_boundary.dart",
+   "apps/portal/src/lib/offline/portal-offline-custody.ts"
+  ]
+ }
+}

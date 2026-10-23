@@ -1,3 +1,4 @@
+import { requireActorId } from '../common/require-actor-id';
 import { Controller, Post, Body, UseGuards, Req } from '@nestjs/common';
 import {
   ApiTags,
@@ -7,6 +8,8 @@ import {
   ApiBody,
   ApiExtraModels,
   getSchemaPath,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { Prisma } from '@prisma/client';
@@ -23,10 +26,13 @@ import {
   BulkMarkAttendanceDto,
   MAX_BULK_ATTENDANCE_ENTRIES,
 } from './dto';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Attendance')
 @ApiExtraModels(UpsertAttendanceEntryDto)
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('attendance')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AttendanceWriteController {
@@ -45,7 +51,7 @@ export class AttendanceWriteController {
   })
   createRecord(@Req() req: Request, @Body() dto: CreateAttendanceRecordDto) {
     return this.attendanceService.createRecord(
-      req.user!.sub,
+      requireActorId(req.user?.sub),
       dto as unknown as Prisma.attendance_recordsUncheckedCreateInput,
       // Object-level authz: forward caller roles so a plain teacher can only
       // create a record for a class assigned to them (mirrors the mark path).
@@ -59,13 +65,13 @@ export class AttendanceWriteController {
     summary: 'Create or update a single attendance entry for a student',
   })
   upsertEntry(@Body() dto: UpsertAttendanceEntryDto, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.attendanceService.upsertEntry(
       dto as unknown as Prisma.attendance_entriesUncheckedCreateInput,
       tenantId,
       // Object-level authz: forward caller id + roles so a plain teacher can
       // only upsert an entry into a class assigned to them (mirrors mark path).
-      req.user?.sub,
+      requireActorId(req.user?.sub),
       req.userRoles,
     );
   }
@@ -86,13 +92,13 @@ export class AttendanceWriteController {
     @Body(BulkAttendanceEntriesArrayPipe) dtos: UpsertAttendanceEntryDto[],
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.attendanceService.bulkUpsertEntries(
       dtos as unknown as Prisma.attendance_entriesUncheckedCreateInput[],
       tenantId,
       // Object-level authz: forward caller id + roles so a plain teacher can
       // only upsert entries into a class assigned to them (mirrors mark path).
-      req.user?.sub,
+      requireActorId(req.user?.sub),
       req.userRoles,
     );
   }

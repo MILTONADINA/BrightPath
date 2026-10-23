@@ -1,0 +1,205 @@
+{
+ "feature": "BPB-SECURITY-PRINCIPAL-THREAT",
+ "tasks": {
+  "PRODUCT-D1-BPB-SECURITY-PRINCIPAL-THREAT": [
+   {
+    "requirement": "BP-BLUEPRINT-0416-001",
+    "acceptance": "BP-BLUEPRINT-0416-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0417-001",
+    "acceptance": "BP-BLUEPRINT-0417-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0418-001",
+    "acceptance": "BP-BLUEPRINT-0418-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0419-001",
+    "acceptance": "BP-BLUEPRINT-0419-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0420-001",
+    "acceptance": "BP-BLUEPRINT-0420-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0421-001",
+    "acceptance": "BP-BLUEPRINT-0421-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-NATIVE-LOCAL-AUTH-001",
+    "acceptance": "BP-NATIVE-SECURITY-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPB-SECURITY-PRINCIPAL-THREAT": [
+   {
+    "requirement": "BP-BLUEPRINT-0416-001",
+    "acceptance": "BP-BLUEPRINT-0416-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-security-principal-threat-policy-helper.spec.ts::BPB-SECURITY-PRINCIPAL-THREAT policy BP-BLUEPRINT-0416-AC-001 Approved security draft heading without journey evidence confers nothing"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0417-001",
+    "acceptance": "BP-BLUEPRINT-0417-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-security-principal-threat-policy-helper.spec.ts::BPB-SECURITY-PRINCIPAL-THREAT policy BP-BLUEPRINT-0417-AC-001 Health-data journey on a shared device without an inventory is caught before admission"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0418-001",
+    "acceptance": "BP-BLUEPRINT-0418-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-security-principal-threat-policy-helper.spec.ts::BPB-SECURITY-PRINCIPAL-THREAT policy BP-BLUEPRINT-0418-AC-001 Valid TLS, RLS and signed URL do not authorize the wrong principal or resource"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0419-001",
+    "acceptance": "BP-BLUEPRINT-0419-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-security-principal-threat-policy-helper.spec.ts::BPB-SECURITY-PRINCIPAL-THREAT policy BP-BLUEPRINT-0419-AC-001 Local biometric unlock with an expired server elevation still denies the elevated operation"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0420-001",
+    "acceptance": "BP-BLUEPRINT-0420-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-security-principal-threat-policy-helper.spec.ts::BPB-SECURITY-PRINCIPAL-THREAT policy BP-BLUEPRINT-0420-AC-001 Cached admin rank does not survive revocation of the exact leaf or resource grant"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0421-001",
+    "acceptance": "BP-BLUEPRINT-0421-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-security-principal-threat-policy-helper.spec.ts::BPB-SECURITY-PRINCIPAL-THREAT policy BP-BLUEPRINT-0421-AC-001 Expired support elevation and an unauthenticated provider callback each fail their own contract"
+   },
+   {
+    "requirement": "BP-NATIVE-LOCAL-AUTH-001",
+    "acceptance": "BP-NATIVE-SECURITY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-security-principal-threat-policy-helper.spec.ts::BPB-SECURITY-PRINCIPAL-THREAT policy BP-NATIVE-SECURITY-AC-001 Local presence, transport trust, device risk and distribution metadata manufacture no server authority"
+   }
+  ],
+  "PRODUCT-D3-BPB-SECURITY-PRINCIPAL-THREAT": [
+   {
+    "requirement": "BP-BLUEPRINT-0416-001",
+    "acceptance": "BP-BLUEPRINT-0416-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/permission-check.policy.spec.ts::BPB-SECURITY-PRINCIPAL-THREAT domain BP-BLUEPRINT-0416-AC-001 Approved security draft heading without journey evidence confers nothing"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0417-001",
+    "acceptance": "BP-BLUEPRINT-0417-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/permission-check.policy.spec.ts::BPB-SECURITY-PRINCIPAL-THREAT domain BP-BLUEPRINT-0417-AC-001 Health-data journey on a shared device without an inventory is caught before admission"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0418-001",
+    "acceptance": "BP-BLUEPRINT-0418-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/roles-guard-cross-tenant-resource-target.spec.ts::BPB-SECURITY-PRINCIPAL-THREAT domain BP-BLUEPRINT-0418-AC-001 Valid TLS, RLS and signed URL do not authorize the wrong principal or resource"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0419-001",
+    "acceptance": "BP-BLUEPRINT-0419-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/auth-reauth.integration.spec.ts::BPB-SECURITY-PRINCIPAL-THREAT domain BP-BLUEPRINT-0419-AC-001 Local biometric unlock with an expired server elevation still denies the elevated operation"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0420-001",
+    "acceptance": "BP-BLUEPRINT-0420-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/roles.guard.spec.ts::BPB-SECURITY-PRINCIPAL-THREAT domain BP-BLUEPRINT-0420-AC-001 Cached admin rank does not survive revocation of the exact leaf or resource grant"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0421-001",
+    "acceptance": "BP-BLUEPRINT-0421-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/impersonation.service.spec.ts::BPB-SECURITY-PRINCIPAL-THREAT domain BP-BLUEPRINT-0421-AC-001 Expired support elevation and an unauthenticated provider callback each fail their own contract"
+   },
+   {
+    "requirement": "BP-NATIVE-LOCAL-AUTH-001",
+    "acceptance": "BP-NATIVE-SECURITY-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/supabase.strategy.spec.ts::BPB-SECURITY-PRINCIPAL-THREAT domain BP-NATIVE-SECURITY-AC-001 Local presence, transport trust, device risk and distribution metadata manufacture no server authority"
+   }
+  ],
+  "PRODUCT-D4-BPB-SECURITY-PRINCIPAL-THREAT": [
+   {
+    "requirement": "BP-BLUEPRINT-0416-001",
+    "acceptance": "BP-BLUEPRINT-0416-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/roles-permissions.controller.spec.ts::BPB-SECURITY-PRINCIPAL-THREAT surface BP-BLUEPRINT-0416-AC-001 Approved security draft heading without journey evidence confers nothing"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0417-001",
+    "acceptance": "BP-BLUEPRINT-0417-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/roles-permissions.controller.spec.ts::BPB-SECURITY-PRINCIPAL-THREAT surface BP-BLUEPRINT-0417-AC-001 Health-data journey on a shared device without an inventory is caught before admission"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0418-001",
+    "acceptance": "BP-BLUEPRINT-0418-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/roles.controller.spec.ts::BPB-SECURITY-PRINCIPAL-THREAT surface BP-BLUEPRINT-0418-AC-001 Valid TLS, RLS and signed URL do not authorize the wrong principal or resource"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0419-001",
+    "acceptance": "BP-BLUEPRINT-0419-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/mfa-policy.guard.spec.ts::BPB-SECURITY-PRINCIPAL-THREAT surface BP-BLUEPRINT-0419-AC-001 Local biometric unlock with an expired server elevation still denies the elevated operation"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0420-001",
+    "acceptance": "BP-BLUEPRINT-0420-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/auth-permission-organization-scope.spec.ts::BPB-SECURITY-PRINCIPAL-THREAT surface BP-BLUEPRINT-0420-AC-001 Cached admin rank does not survive revocation of the exact leaf or resource grant"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0421-001",
+    "acceptance": "BP-BLUEPRINT-0421-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/auth-hook.controller.spec.ts::BPB-SECURITY-PRINCIPAL-THREAT surface BP-BLUEPRINT-0421-AC-001 Expired support elevation and an unauthenticated provider callback each fail their own contract"
+   },
+   {
+    "requirement": "BP-NATIVE-LOCAL-AUTH-001",
+    "acceptance": "BP-NATIVE-SECURITY-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/auth-session.controller.spec.ts::BPB-SECURITY-PRINCIPAL-THREAT surface BP-NATIVE-SECURITY-AC-001 Local presence, transport trust, device risk and distribution metadata manufacture no server authority"
+   }
+  ],
+  "PRODUCT-D5-BPB-SECURITY-PRINCIPAL-THREAT": [
+   {
+    "requirement": "BP-BLUEPRINT-0416-001",
+    "acceptance": "BP-BLUEPRINT-0416-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-security-principal-threat-acceptance.spec.ts::BPB-SECURITY-PRINCIPAL-THREAT acceptance BP-BLUEPRINT-0416-AC-001 Approved security draft heading without journey evidence confers nothing"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0417-001",
+    "acceptance": "BP-BLUEPRINT-0417-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-security-principal-threat-acceptance.spec.ts::BPB-SECURITY-PRINCIPAL-THREAT acceptance BP-BLUEPRINT-0417-AC-001 Health-data journey on a shared device without an inventory is caught before admission"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0418-001",
+    "acceptance": "BP-BLUEPRINT-0418-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-security-principal-threat-acceptance.spec.ts::BPB-SECURITY-PRINCIPAL-THREAT acceptance BP-BLUEPRINT-0418-AC-001 Valid TLS, RLS and signed URL do not authorize the wrong principal or resource"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0419-001",
+    "acceptance": "BP-BLUEPRINT-0419-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-security-principal-threat-acceptance.spec.ts::BPB-SECURITY-PRINCIPAL-THREAT acceptance BP-BLUEPRINT-0419-AC-001 Local biometric unlock with an expired server elevation still denies the elevated operation"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0420-001",
+    "acceptance": "BP-BLUEPRINT-0420-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-security-principal-threat-acceptance.spec.ts::BPB-SECURITY-PRINCIPAL-THREAT acceptance BP-BLUEPRINT-0420-AC-001 Cached admin rank does not survive revocation of the exact leaf or resource grant"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0421-001",
+    "acceptance": "BP-BLUEPRINT-0421-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-security-principal-threat-acceptance.spec.ts::BPB-SECURITY-PRINCIPAL-THREAT acceptance BP-BLUEPRINT-0421-AC-001 Expired support elevation and an unauthenticated provider callback each fail their own contract"
+   },
+   {
+    "requirement": "BP-NATIVE-LOCAL-AUTH-001",
+    "acceptance": "BP-NATIVE-SECURITY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-security-principal-threat-acceptance.spec.ts::BPB-SECURITY-PRINCIPAL-THREAT acceptance BP-NATIVE-SECURITY-AC-001 Local presence, transport trust, device risk and distribution metadata manufacture no server authority"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D2-BPB-SECURITY-PRINCIPAL-THREAT": [
+   "backend/src/common/graph-security-principal-threat-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPB-SECURITY-PRINCIPAL-THREAT": [
+   "backend/src/common/graph-security-principal-threat-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-SECURITY-PRINCIPAL-THREAT": [
+   "backend/src/auth/security-principal-threat.controller.ts",
+   "backend/src/auth/security-principal-threat.helper.ts",
+   "backend/src/auth/dto/security-principal-threat.dto.ts"
+  ]
+ }
+}

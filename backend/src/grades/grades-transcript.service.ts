@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { requireAssessmentSoftDeleteSchema } from '../assessments/assessment-soft-delete.proxy';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { GradesCrudService } from './grades-crud.service';
@@ -61,16 +62,17 @@ export class GradesTranscriptService {
     // instead of 65%. Only verified grades or grades on a tenant-bound released
     // assessment enter this official artifact. Retained historical grades stay
     // eligible; there is deliberately no students.deleted_at join.
-    const rows = await this.prisma.$queryRaw<
-      Array<{
-        term_id: string;
-        subject_id: string;
-        subject_name: string | null;
-        subject_code: string | null;
-        total_points: Prisma.Decimal | number | string | null;
-        total_max: Prisma.Decimal | number | string | null;
-      }>
-    >(Prisma.sql`
+    const rows = await requireAssessmentSoftDeleteSchema(() =>
+      this.prisma.$queryRaw<
+        Array<{
+          term_id: string;
+          subject_id: string;
+          subject_name: string | null;
+          subject_code: string | null;
+          total_points: Prisma.Decimal | number | string | null;
+          total_max: Prisma.Decimal | number | string | null;
+        }>
+      >(Prisma.sql`
       SELECT g.term_id AS term_id,
              g.subject_id AS subject_id,
              s.name AS subject_name,
@@ -92,6 +94,7 @@ export class GradesTranscriptService {
       JOIN assessments a
         ON a.id = g.assessment_id
        AND a.tenant_id = g.tenant_id
+       AND a.deleted_at IS NULL
       LEFT JOIN subjects s ON s.id = g.subject_id
       WHERE g.tenant_id = ${tenantId}::uuid
         AND g.student_id = ${studentId}::uuid
@@ -101,7 +104,8 @@ export class GradesTranscriptService {
         AND g.subject_id IS NOT NULL
       GROUP BY g.term_id, g.subject_id, s.name, s.code
       ORDER BY MIN(g.created_at) ASC
-    `);
+    `),
+    );
 
     // termIds only feeds the follow-up terms lookup for name/start_date.
     const termIds = [...new Set(rows.map((r) => r.term_id))];

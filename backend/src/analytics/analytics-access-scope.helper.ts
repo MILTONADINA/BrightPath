@@ -11,6 +11,7 @@ import {
   scopeFromRoleRows,
 } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
+import { requireActorId } from '../common/require-actor-id';
 
 export interface AnalyticsAccessContext {
   /** Immutable tenant snapshot set by SupabaseStrategy/RolesGuard. */
@@ -32,7 +33,7 @@ export function analyticsAccessContext(
   }
   return {
     tenantId,
-    userId: req?.user?.sub ?? '',
+    userId: requireActorId(req?.user?.sub),
     authorizedRoleRows: rows,
     organizationScope: scopeFromRoleRows(rows),
   };

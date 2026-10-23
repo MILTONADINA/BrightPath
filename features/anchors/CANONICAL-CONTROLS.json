@@ -1,0 +1,49 @@
+{
+  "feature": "CANONICAL-CONTROLS",
+  "tasks": {
+    "PRODUCT-D1-CANONICAL-CONTROLS": [
+      {
+        "requirement": "BP-PILOT-OUTCOME-001",
+        "acceptance": "BP-PILOT-OUTCOME-AC-001",
+        "anchor": "SPEC-CASE requirement-trace"
+      }
+    ],
+    "PRODUCT-D2-CANONICAL-CONTROLS": [
+      {
+        "requirement": "BP-PILOT-OUTCOME-001",
+        "acceptance": "BP-PILOT-OUTCOME-AC-001",
+        "anchor": "JEST-CASE backend/src/common/graph-canonical-controls-policy-helper.spec.ts::canonical controls policy helper (BP-PILOT-OUTCOME-001) keeps the pilot outcome hypothesis unapproved and claim-free while any measurement field is TBD"
+      }
+    ],
+    "PRODUCT-D3-CANONICAL-CONTROLS": [
+      {
+        "requirement": "BP-PILOT-OUTCOME-001",
+        "acceptance": "BP-PILOT-OUTCOME-AC-001",
+        "anchor": "JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::ReleaseAdmissionGuard (INV-AUTHZ-028) denies every unmarked operation in a production NODE_ENV"
+      }
+    ],
+    "PRODUCT-D4-CANONICAL-CONTROLS": [
+      {
+        "requirement": "BP-PILOT-OUTCOME-001",
+        "acceptance": "BP-PILOT-OUTCOME-AC-001",
+        "anchor": "JEST-CASE backend/src/common/controller-contract-invariants.spec.ts::controller query and route-registration invariants registers no operation for the unapproved pilot outcome measurement"
+      }
+    ],
+    "PRODUCT-D5-CANONICAL-CONTROLS": [
+      {
+        "requirement": "BP-PILOT-OUTCOME-001",
+        "acceptance": "BP-PILOT-OUTCOME-AC-001",
+        "anchor": "JEST-CASE backend/src/common/graph-canonical-controls-acceptance.spec.ts::canonical controls acceptance (BP-PILOT-OUTCOME-AC-001) returns the hypothesis to discovery on a falsification trigger and never approves it from engineering input"
+      }
+    ]
+  },
+  "new_paths": {
+    "PRODUCT-D2-CANONICAL-CONTROLS": [
+      "backend/src/common/graph-canonical-controls-policy-helper.spec.ts"
+    ],
+    "PRODUCT-D5-CANONICAL-CONTROLS": [
+      "backend/src/common/graph-canonical-controls-acceptance.spec.ts"
+    ]
+  },
+  "implementation_paths": {}
+}

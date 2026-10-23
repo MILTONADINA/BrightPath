@@ -1,7 +1,7 @@
 import { Box, Typography, Container } from '@mui/material';
 
 const capabilities = [
-  { title: 'Tenant scoped', detail: 'Institution data boundaries' },
+  { title: 'Tenant scoped by design', detail: 'Built to keep each institution’s data separate' },
   { title: 'Role based', detail: 'Permission-aware workflows' },
   { title: 'API backed', detail: 'One shared data contract' },
   { title: 'Browser access', detail: 'Desktop web portal' },

@@ -31,6 +31,12 @@ Sources: `PRODUCT_REQUIREMENT_REGISTER.csv`, `PRODUCT_SPEC.md`,
 
 ## Execution change
 
+> **2026-10-07 note:** the priority in the next paragraph is superseded in part.
+> Launch-blocker product lanes now run on `feature/*` branches in parallel with
+> graph setup; see
+> [Controlled first-school release](#controlled-first-school-release-and-launch-blocker-census--2026-10-07)
+> below. The original text is kept as the record of the earlier direction.
+
 Owner priority: the graph must drive every workstream; complete its end-to-end
 setup before resuming unrelated product edits. The primary entry point is now
 `scripts/masterpiece/engineering_graph.py next`, using the retained private
@@ -74,12 +80,124 @@ Do not report setup complete from local checks or an advisory selection alone.
 | H1 | Finish concrete proof-harness findings | Recorded R124 findings | Native class/origin producers, Flutter private execution, replay and interruption controls satisfy existing clauses; independent review and settled aggregate pass |
 | H2 | Establish qualifying launcher/bundle authority and current-tree recovery | H1; settled source and authorized Git path | Committed launcher plus reviewed manifest; superseding inventory, discovery, reviewed declarations, fresh four-role proofs, terminal ledger and roll-forward accepted; preserve historical R122 origin |
 | C1 | Establish zero anchor and two unchanged repeats | D1–D5, H2, current canonical battery | Fresh complete zero anchor, then two qualified fresh-process exact-repeat zero receipts against unchanged source/contract |
-| R1 | Release readiness and authorized production aftercare | D5/C1 and required owners | Exact artifacts, profile/custody/configuration, migration/restore, authorized rollout and healthy observations; never inferred from local convergence |
+| R0 | Controlled portal-only first-school release (owner mandate decisions D3 and D6 of 2026-10-07, recorded below) | Its own approved profile; the package D2 slice for that profile (the country, institution and provider policy pack for the named school's jurisdiction); the package D3 and D4 slices of the rows it enables, including package D3's D3-SESSION and D3-FILE portal steps; the package D5 slice for that profile (its locale, WCAG 2.2 AA on every enabled screen, and measurement on the named low-end device and networks); the ADR-007 runtime envelope (LB-09) and trust decisions (LB-10); the owner decisions in the queue. Not C1, and not package D1's global Blueprint semantic matrix | Every enabled row `VERIFIED` on the exact tree; the profile's own artifact, migration, configuration, security, recovery and operational evidence; accessibility evidence and measured device and network evidence for every enabled journey (profile section 7, `CLAUDE.md` rule 7); an independently reviewed, owner-approved disposition of the enabled rows, and of the control prerequisites they depend on unless the owner adopts the narrow subset reading (OWNER-DOC-001 question 4), with no `PENDING` cell; owner activation; a healthy observation window. Never described as `CODE-CONVERGED` or general availability |
+| R1 | Release readiness for general availability and every release beyond R0, plus authorized production aftercare | D5/C1 and required owners | Exact artifacts, profile/custody/configuration, migration/restore, authorized rollout and healthy observations; never inferred from local convergence |
 
 D3–D5 must inventory existing implementation rather than assume a rewrite.
 Review proposed architecture for necessity and feasibility before treating it
 as accepted implementation scope. Any material simplification requires the
 appropriate reviewed specification/decision; never weaken a gate to meet a date.
+
+## Controlled first-school release and launch-blocker census — 2026-10-07
+
+### Recorded owner direction (D3 and D6)
+
+In this section D3, D6 and D1 name the owner-mandate decisions of 2026-10-07,
+not the dependency packages in the table above.
+
+On 2026-10-07 the owner delegated the decisions that move the launch date most
+to the engineering session ("for the decisions that move the dates most, i give
+you full powe and mandate to make those decisions, i need this asap"). Under
+that mandate the session took decisions D3 and D6 and kept them in the owner's
+private handoff record `OWNER_MANDATE_DECISIONS_2026-10-07.md`. This section is
+their repository record. Like the 2026-09-05 entry in
+[`SHIPPING_SCOPE_DECISION.md`](SHIPPING_SCOPE_DECISION.md), it records a
+conversation decision. It is not a cryptographic approval receipt, an
+independent review verdict or evidence that the product works, and the owner
+may override it at any time.
+
+- **Controlled release before C1 (D3.1).** One controlled release, portal-only,
+  for one named first school (R0 above), may ship before C1 (the global zero
+  anchor plus two qualifying repeats). It ships under its own release profile
+  and its own evidence: journeys, security, recovery and observation. General
+  availability, and every release beyond that cohort (R1), still requires C1.
+- **Semantic gate for that release (D6).** Global Blueprint semantic admission
+  (package D1's 27-chapter reconciliation, its capture and the span matrix required by
+  `INV-VERIFY-056`) gates C1, general availability and every release beyond the
+  controlled cohort. It does not gate the controlled release. That release
+  instead requires an independently reviewed, owner-approved semantic
+  disposition of every requirement row its profile enables, with every
+  `PENDING` applicability cell in that subset settled (`PRODUCT_SPEC.md`
+  `BP-DONE-AC-001`). Rows the profile does not enable stay disabled and
+  unclaimed. A feature-level receipt never stands in for the global gate.
+- **Surface (D3.6).** The first cohort is portal-only. Android follows after
+  launch.
+- **Environments (D3.3).** Live Supabase stays deferred for cost, and all proof
+  runs on local Docker/PostgreSQL until a staging project at the
+  launch-candidate stage (target 2026-11-28) and production cutover after
+  verification (target 2026-12-12). These dates are targets, not forecasts.
+- **Release trust (D3.5).** ADR-007 stays unamended and `Proposed`. The
+  controlled release still needs its runtime envelope and the owner's trust
+  decisions under `INV-AUTHZ-028`; the amendment question returns at the
+  2026-11-15 checkpoint.
+- **Foundation import (D3.2).** Historical foundation work reaches `dev`
+  through reviewed `feature/*` pull requests, which the owner merges, before
+  graph admission of the product tasks that depend on it.
+
+This is a staged rollout, not a scope reduction: "controlled test cohorts and
+staged technical rollout do not reduce shipping scope"
+(`SHIPPING_SCOPE_DECISION.md`) still holds. The controlled release would claim
+exactly this: every row its profile enables is `VERIFIED` on the exact tree;
+the profile's own artifact, migration, configuration, security, recovery and
+operational evidence exists; the subset disposition above is approved; the
+ADR-007 runtime envelope admits the profile; the owner activates it; and the
+observation window is healthy. It makes no `CODE-CONVERGED` claim about the
+tree. The full-scope packages and exit evidence above are unchanged, and no
+completion percentage follows from this posture.
+
+One contract question stays open. `PRODUCT_SPEC.md` section 2 and
+`BP-RELEASE-ACTIVATION-001` read `RELEASE-READY` as building on
+`CODE-CONVERGED`, so the canonical ladder has no name yet for a release that
+precedes convergence. The owner settles that wording through
+[`owner-decisions/OWNER-DOC-001.md`](owner-decisions/OWNER-DOC-001.md). Until
+then no document may describe the controlled release as `CODE-CONVERGED`,
+unqualified `RELEASE-READY`, `PRODUCTION-COMPLETE` or generally available.
+
+**Bound documents.** `PRODUCT_SPEC.md` and `SHIPPING_SCOPE_DECISION.md` are
+content-bound: the Blueprint reconciliation manifest binds their exact digests,
+and so do retained review evidence and other bound files, so editing either one
+directly makes `blueprint_reconciliation.py --structure` and graph projection
+fail. Their posture wording is therefore prepared as exact patches in
+[`pending-bound-edits/`](pending-bound-edits/README.md), to land in the next
+governed, batched rebind. Until those patches land, the sentences they replace
+are superseded by this record.
+
+### Launch-blocker census, lanes and decisions
+
+**Launch-blocker census checkpoint.** A read-only census, retained in the
+owner's private session record and not in this repository, found 35 blockers
+(LB-01 to LB-35) beyond D3-SESSION and D3-FILE between BrightPath and the
+controlled release. Its sizes are proxies (no source records hours). Its long
+poles are LB-09/LB-10, the ADR-007 runtime envelope and trust decisions; LB-13,
+the landing path to `dev` and `main`; LB-08, legal approval for real student
+data; and LB-05/LB-06/LB-07, the profile, its subset review and school policy.
+LB-09 also gates the 2026-11-28 staging candidate, not only production: the
+release guard answers 503 whenever `NODE_ENV=production`, `VERCEL=1` or any
+`VERCEL_ENV` is set, which includes previews
+(`backend/src/common/guards/release-admission.guard.ts`,
+`isReleaseRestrictedRuntime`). The 2026-11-15 ADR-007 checkpoint is therefore
+the real decision point for the launch date.
+
+**Current immediate next.** The owner preserves `db-backup-2026-09-11` before
+2026-10-10 21:17 CDT (LB-01) and names the first school, its jurisdiction and
+topology (LB-04). LB-02 is decided by D6. The release-authority, profile and
+merge lanes run in parallel.
+
+**How the work runs.** Under the owner's 2026-09-29 direction and mandate
+decision D1 (scheduler reorder) of 2026-10-07, launch-blocker lanes work in separate clones on short-lived
+`feature/*` branches, in parallel with graph setup. Work landed outside the
+graph needs graph re-verification before any graph-admitted completion claim.
+The R1 dependency edge in `scripts/masterpiece/engineering-graph.json` is graph
+source; it changes only with the next graph-package install, which the
+graph-package lanes own, and not through this document.
+
+**Profile and owner decisions.** The draft profile is
+[`release-profiles/FIRST_SCHOOL_PORTAL_V1.md`](release-profiles/FIRST_SCHOOL_PORTAL_V1.md)
+and its independent-review brief is
+[`release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_REVIEW.md`](release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_REVIEW.md).
+Owner-only choices are queued, most-unblocking first, in
+[`owner-decisions/OWNER_DECISION_QUEUE.md`](owner-decisions/OWNER_DECISION_QUEUE.md).
+None of these files approves anything.
 
 ## Immediate checkpoint and two-week risk control
 

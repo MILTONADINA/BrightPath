@@ -1,15 +1,23 @@
+import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { Request } from 'express';
+import { requestFixture } from '../../test/request-fixture';
 import { FinancePlatformWritesController } from './finance-platform-writes.controller';
 import { FinancePlatformWritesService } from './finance-platform-writes.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
-const req = { user: { sub: 'u-1' } } as unknown as Request;
+const req = requestFixture({
+  user: { sub: 'u-1', userId: 'u-1', tenant_id: 't-1' },
+});
 
 describe('FinancePlatformWritesController', () => {
   let controller: FinancePlatformWritesController;
-  let writes: jest.Mocked<FinancePlatformWritesService>;
+  let writes: {
+    createFeeProfile: jest.Mock;
+    deleteSubscriptionPlan: jest.Mock;
+    createTenantInvoice: jest.Mock;
+    recordSubscriptionPayment: jest.Mock;
+  };
 
   beforeEach(async () => {
     writes = {
@@ -19,7 +27,7 @@ describe('FinancePlatformWritesController', () => {
       recordSubscriptionPayment: jest
         .fn()
         .mockResolvedValue({ paymentId: 'sp' }),
-    } as unknown as jest.Mocked<FinancePlatformWritesService>;
+    };
     const module: TestingModule = await Test.createTestingModule({
       controllers: [FinancePlatformWritesController],
       providers: [{ provide: FinancePlatformWritesService, useValue: writes }],
@@ -42,7 +50,30 @@ describe('FinancePlatformWritesController', () => {
 
   it('deletePlan delegates with the actor + id', async () => {
     await controller.deletePlan(req, 'plan-1');
-    expect(writes.deleteSubscriptionPlan).toHaveBeenCalledWith('u-1', 'plan-1');
+    expect(writes.deleteSubscriptionPlan).toHaveBeenCalledWith(
+      'u-1',
+      't-1',
+      'plan-1',
+    );
+  });
+
+  it('deletePlan permits a tenantless global administrator', async () => {
+    const noTenant = requestFixture({ user: { sub: 'u-1', userId: 'u-1' } });
+    await expect(controller.deletePlan(noTenant, 'plan-1')).resolves.toEqual({
+      success: true,
+    });
+    expect(writes.deleteSubscriptionPlan).toHaveBeenCalledWith(
+      'u-1',
+      undefined,
+      'plan-1',
+    );
+  });
+
+  it('deletePlan still refuses a missing actor', () => {
+    expect(() => controller.deletePlan(requestFixture(), 'plan-1')).toThrow(
+      UnauthorizedException,
+    );
+    expect(writes.deleteSubscriptionPlan).not.toHaveBeenCalled();
   });
 
   it('createTenantInvoice delegates with a numeric stamp', async () => {

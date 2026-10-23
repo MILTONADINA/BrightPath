@@ -555,19 +555,19 @@ describe('AssessmentsService', () => {
   it('delete succeeds when no grades exist', async () => {
     mockPrisma.assessments.findFirst.mockResolvedValue({ id: 'a1' });
     mockPrisma.grades.count.mockResolvedValue(0);
-    mockPrisma.assessments.deleteMany.mockResolvedValue({ count: 1 });
+    mockPrisma.assessments.updateMany.mockResolvedValue({ count: 1 });
     await service.delete('a1', tenantId);
-    expect(mockPrisma.assessments.deleteMany).toHaveBeenCalledWith({
-      where: { id: 'a1', tenant_id: tenantId },
+    expect(mockPrisma.assessments.updateMany).toHaveBeenCalledWith({
+      where: { id: 'a1', tenant_id: tenantId, deleted_at: null },
+      data: { deleted_at: expect.any(Date) },
     });
   });
 
-  // F-003: the delete guard must count ALL grades (no deleted_at filter) so a
-  // hard delete cannot cascade-erase tombstoned grade history.
+  // F-003: the delete guard counts ALL grades before recording a tombstone.
   it('delete counts grades INCLUDING tombstoned (no deleted_at filter)', async () => {
     mockPrisma.assessments.findFirst.mockResolvedValue({ id: 'a1' });
     mockPrisma.grades.count.mockResolvedValue(0);
-    mockPrisma.assessments.deleteMany.mockResolvedValue({ count: 1 });
+    mockPrisma.assessments.updateMany.mockResolvedValue({ count: 1 });
     await service.delete('a1', tenantId);
     expect(mockPrisma.grades.count).toHaveBeenCalledWith({
       where: { assessment_id: 'a1', tenant_id: tenantId },
@@ -583,7 +583,7 @@ describe('AssessmentsService', () => {
     await expect(service.delete('a1', tenantId)).rejects.toThrow(
       BadRequestException,
     );
-    expect(mockPrisma.assessments.deleteMany).not.toHaveBeenCalled();
+    expect(mockPrisma.assessments.updateMany).not.toHaveBeenCalled();
   });
 
   // =========================================================================
@@ -752,7 +752,7 @@ describe('AssessmentsService', () => {
         }),
       ).rejects.toThrow('You can only modify an assessment');
       expect(mockPrisma.grades.count).not.toHaveBeenCalled();
-      expect(mockPrisma.assessments.deleteMany).not.toHaveBeenCalled();
+      expect(mockPrisma.assessments.updateMany).not.toHaveBeenCalled();
     });
 
     it('delete succeeds for the assigned teacher with no grades', async () => {
@@ -761,12 +761,12 @@ describe('AssessmentsService', () => {
         effectiveAssignment('cs-1'),
       ]);
       mockPrisma.grades.count.mockResolvedValue(0);
-      mockPrisma.assessments.deleteMany.mockResolvedValue({ count: 1 });
+      mockPrisma.assessments.updateMany.mockResolvedValue({ count: 1 });
       await service.delete('a1', tenantId, {
         userId: 'teacher-x',
         roles: ['teacher'],
       });
-      expect(mockPrisma.assessments.deleteMany).toHaveBeenCalled();
+      expect(mockPrisma.assessments.updateMany).toHaveBeenCalled();
     });
 
     it('forbids a teacher when the assessment has no class/subject (fail closed)', async () => {

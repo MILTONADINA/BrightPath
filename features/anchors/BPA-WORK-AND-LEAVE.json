@@ -1,0 +1,358 @@
+{
+ "feature": "BPA-WORK-AND-LEAVE",
+ "tasks": {
+  "PRODUCT-D1-BPA-WORK-AND-LEAVE": [
+   {
+    "requirement": "BP-EMPLOYMENT-CHANGE-001",
+    "acceptance": "BP-EMPLOYMENT-CHANGE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-CLOCK-BIOMETRIC-001",
+    "acceptance": "BP-EMPLOYMENT-CLOCK-BIOMETRIC-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-CLOCK-CARD-001",
+    "acceptance": "BP-EMPLOYMENT-CLOCK-CARD-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-CLOCK-LOCATION-001",
+    "acceptance": "BP-EMPLOYMENT-CLOCK-LOCATION-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-CLOCK-MANUAL-001",
+    "acceptance": "BP-EMPLOYMENT-CLOCK-MANUAL-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-CLOCK-QR-001",
+    "acceptance": "BP-EMPLOYMENT-CLOCK-QR-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-LEAVE-001",
+    "acceptance": "BP-EMPLOYMENT-LEAVE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-PERFORMANCE-001",
+    "acceptance": "BP-EMPLOYMENT-PERFORMANCE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-TIME-EVIDENCE-001",
+    "acceptance": "BP-EMPLOYMENT-TIME-EVIDENCE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-TIMESHEET-APPROVE-001",
+    "acceptance": "BP-EMPLOYMENT-TIMESHEET-APPROVE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-WORK-SCHEDULE-001",
+    "acceptance": "BP-EMPLOYMENT-WORK-SCHEDULE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYROLL-TIME-INPUT-001",
+    "acceptance": "BP-PAYROLL-TIME-INPUT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-PERFORMANCE-001",
+    "acceptance": "BP-EMPLOYMENT-PERFORMANCE-AC-002",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPA-WORK-AND-LEAVE": [
+   {
+    "requirement": "BP-EMPLOYMENT-CHANGE-001",
+    "acceptance": "BP-EMPLOYMENT-CHANGE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-work-and-leave-policy-helper.spec.ts::graph-work-and-leave policy BP-EMPLOYMENT-CHANGE-AC-001 Concurrent term change is rejected on a stale base"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-CLOCK-BIOMETRIC-001",
+    "acceptance": "BP-EMPLOYMENT-CLOCK-BIOMETRIC-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-work-and-leave-policy-helper.spec.ts::graph-work-and-leave policy BP-EMPLOYMENT-CLOCK-BIOMETRIC-AC-001 Biometric capture is off and never enrolled through ordinary access"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-CLOCK-CARD-001",
+    "acceptance": "BP-EMPLOYMENT-CLOCK-CARD-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-work-and-leave-policy-helper.spec.ts::graph-work-and-leave policy BP-EMPLOYMENT-CLOCK-CARD-AC-001 A reassigned or duplicated card cannot clock another employee"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-CLOCK-LOCATION-001",
+    "acceptance": "BP-EMPLOYMENT-CLOCK-LOCATION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-work-and-leave-policy-helper.spec.ts::graph-work-and-leave policy BP-EMPLOYMENT-CLOCK-LOCATION-AC-001 Location is not collected by ordinary attendance"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-CLOCK-MANUAL-001",
+    "acceptance": "BP-EMPLOYMENT-CLOCK-MANUAL-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-work-and-leave-policy-helper.spec.ts::graph-work-and-leave policy BP-EMPLOYMENT-CLOCK-MANUAL-AC-001 Manual entry records source, uncertainty and corrections"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-CLOCK-QR-001",
+    "acceptance": "BP-EMPLOYMENT-CLOCK-QR-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-work-and-leave-policy-helper.spec.ts::graph-work-and-leave policy BP-EMPLOYMENT-CLOCK-QR-AC-001 A copied or replayed QR creates no trusted clock event"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-LEAVE-001",
+    "acceptance": "BP-EMPLOYMENT-LEAVE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-work-and-leave-policy-helper.spec.ts::graph-work-and-leave policy BP-EMPLOYMENT-LEAVE-AC-001 Leave races reconcile to one state and exact balance with confidentiality"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-PERFORMANCE-001",
+    "acceptance": "BP-EMPLOYMENT-PERFORMANCE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-work-and-leave-policy-helper.spec.ts::graph-work-and-leave policy BP-EMPLOYMENT-PERFORMANCE-AC-001 Ratings and absence never change pay or employment"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-TIME-EVIDENCE-001",
+    "acceptance": "BP-EMPLOYMENT-TIME-EVIDENCE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-work-and-leave-policy-helper.spec.ts::graph-work-and-leave policy BP-EMPLOYMENT-TIME-EVIDENCE-AC-001 Missing clock event is unresolved evidence, not absence"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-TIMESHEET-APPROVE-001",
+    "acceptance": "BP-EMPLOYMENT-TIMESHEET-APPROVE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-work-and-leave-policy-helper.spec.ts::graph-work-and-leave policy BP-EMPLOYMENT-TIMESHEET-APPROVE-AC-001 Clock events and schedules cannot self-approve a timesheet"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-WORK-SCHEDULE-001",
+    "acceptance": "BP-EMPLOYMENT-WORK-SCHEDULE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-work-and-leave-policy-helper.spec.ts::graph-work-and-leave policy BP-EMPLOYMENT-WORK-SCHEDULE-AC-001 A schedule is planned work and changes keep the prior schedule"
+   },
+   {
+    "requirement": "BP-PAYROLL-TIME-INPUT-001",
+    "acceptance": "BP-PAYROLL-TIME-INPUT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-work-and-leave-policy-helper.spec.ts::graph-work-and-leave policy BP-PAYROLL-TIME-INPUT-AC-001 Only approved versioned time enters a payroll cohort"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-PERFORMANCE-001",
+    "acceptance": "BP-EMPLOYMENT-PERFORMANCE-AC-002",
+    "anchor": "JEST-CASE backend/src/common/graph-work-and-leave-policy-helper.spec.ts::graph-work-and-leave policy BP-EMPLOYMENT-PERFORMANCE-AC-002 Assessments record exact criteria, refuse conflicts and keep one version on replay"
+   }
+  ],
+  "PRODUCT-D3-BPA-WORK-AND-LEAVE": [
+   {
+    "requirement": "BP-EMPLOYMENT-CHANGE-001",
+    "acceptance": "BP-EMPLOYMENT-CHANGE-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/dto/update-staff.dto.spec.ts::graph-work-and-leave D3 contract BP-EMPLOYMENT-CHANGE-AC-001 Concurrent term change is rejected on a stale base"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-CLOCK-BIOMETRIC-001",
+    "acceptance": "BP-EMPLOYMENT-CLOCK-BIOMETRIC-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff.controller.spec.ts::graph-work-and-leave D3 contract BP-EMPLOYMENT-CLOCK-BIOMETRIC-AC-001 Biometric capture is off and never enrolled through ordinary access"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-CLOCK-CARD-001",
+    "acceptance": "BP-EMPLOYMENT-CLOCK-CARD-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff-by-user.controller.spec.ts::graph-work-and-leave D3 contract BP-EMPLOYMENT-CLOCK-CARD-AC-001 A reassigned or duplicated card cannot clock another employee"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-CLOCK-LOCATION-001",
+    "acceptance": "BP-EMPLOYMENT-CLOCK-LOCATION-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff.controller.spec.ts::graph-work-and-leave D3 contract BP-EMPLOYMENT-CLOCK-LOCATION-AC-001 Location is not collected by ordinary attendance"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-CLOCK-MANUAL-001",
+    "acceptance": "BP-EMPLOYMENT-CLOCK-MANUAL-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff.controller.spec.ts::graph-work-and-leave D3 contract BP-EMPLOYMENT-CLOCK-MANUAL-AC-001 Manual entry records source, uncertainty and corrections"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-CLOCK-QR-001",
+    "acceptance": "BP-EMPLOYMENT-CLOCK-QR-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff-by-user.controller.spec.ts::graph-work-and-leave D3 contract BP-EMPLOYMENT-CLOCK-QR-AC-001 A copied or replayed QR creates no trusted clock event"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-LEAVE-001",
+    "acceptance": "BP-EMPLOYMENT-LEAVE-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/leave/leave.controller.spec.ts::graph-work-and-leave D3 contract BP-EMPLOYMENT-LEAVE-AC-001 Leave races reconcile to one state and exact balance with confidentiality"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-PERFORMANCE-001",
+    "acceptance": "BP-EMPLOYMENT-PERFORMANCE-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff-hod.controller.spec.ts::graph-work-and-leave D3 contract BP-EMPLOYMENT-PERFORMANCE-AC-001 Ratings and absence never change pay or employment"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-TIME-EVIDENCE-001",
+    "acceptance": "BP-EMPLOYMENT-TIME-EVIDENCE-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff.controller.spec.ts::graph-work-and-leave D3 contract BP-EMPLOYMENT-TIME-EVIDENCE-AC-001 Missing clock event is unresolved evidence, not absence"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-TIMESHEET-APPROVE-001",
+    "acceptance": "BP-EMPLOYMENT-TIMESHEET-APPROVE-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/leave/leave.controller.spec.ts::graph-work-and-leave D3 contract BP-EMPLOYMENT-TIMESHEET-APPROVE-AC-001 Clock events and schedules cannot self-approve a timesheet"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-WORK-SCHEDULE-001",
+    "acceptance": "BP-EMPLOYMENT-WORK-SCHEDULE-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/dto/update-staff.dto.spec.ts::graph-work-and-leave D3 contract BP-EMPLOYMENT-WORK-SCHEDULE-AC-001 A schedule is planned work and changes keep the prior schedule"
+   },
+   {
+    "requirement": "BP-PAYROLL-TIME-INPUT-001",
+    "acceptance": "BP-PAYROLL-TIME-INPUT-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/leave/leave-balance.service.spec.ts::graph-work-and-leave D3 contract BP-PAYROLL-TIME-INPUT-AC-001 Only approved versioned time enters a payroll cohort"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-PERFORMANCE-001",
+    "acceptance": "BP-EMPLOYMENT-PERFORMANCE-AC-002",
+    "anchor": "JEST-CASE backend/src/staff/staff-hod.controller.spec.ts::graph-work-and-leave D3 contract BP-EMPLOYMENT-PERFORMANCE-AC-002 Assessments record exact criteria, refuse conflicts and keep one version on replay"
+   }
+  ],
+  "PRODUCT-D4-BPA-WORK-AND-LEAVE": [
+   {
+    "requirement": "BP-EMPLOYMENT-CHANGE-001",
+    "acceptance": "BP-EMPLOYMENT-CHANGE-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff-core-crud.service.spec.ts::graph-work-and-leave D4 behaviour BP-EMPLOYMENT-CHANGE-AC-001 Concurrent term change is rejected on a stale base"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-CLOCK-BIOMETRIC-001",
+    "acceptance": "BP-EMPLOYMENT-CLOCK-BIOMETRIC-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff.service.spec.ts::graph-work-and-leave D4 behaviour BP-EMPLOYMENT-CLOCK-BIOMETRIC-AC-001 Biometric capture is off and never enrolled through ordinary access"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-CLOCK-CARD-001",
+    "acceptance": "BP-EMPLOYMENT-CLOCK-CARD-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff-by-user.service.spec.ts::graph-work-and-leave D4 behaviour BP-EMPLOYMENT-CLOCK-CARD-AC-001 A reassigned or duplicated card cannot clock another employee"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-CLOCK-LOCATION-001",
+    "acceptance": "BP-EMPLOYMENT-CLOCK-LOCATION-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff.service.spec.ts::graph-work-and-leave D4 behaviour BP-EMPLOYMENT-CLOCK-LOCATION-AC-001 Location is not collected by ordinary attendance"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-CLOCK-MANUAL-001",
+    "acceptance": "BP-EMPLOYMENT-CLOCK-MANUAL-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff-core-crud.service.spec.ts::graph-work-and-leave D4 behaviour BP-EMPLOYMENT-CLOCK-MANUAL-AC-001 Manual entry records source, uncertainty and corrections"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-CLOCK-QR-001",
+    "acceptance": "BP-EMPLOYMENT-CLOCK-QR-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff-by-user.service.spec.ts::graph-work-and-leave D4 behaviour BP-EMPLOYMENT-CLOCK-QR-AC-001 A copied or replayed QR creates no trusted clock event"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-LEAVE-001",
+    "acceptance": "BP-EMPLOYMENT-LEAVE-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/tests/pages/staff/LeaveManagement.test.tsx::graph-work-and-leave D4 behaviour BP-EMPLOYMENT-LEAVE-AC-001 Leave races reconcile to one state and exact balance with confidentiality"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-PERFORMANCE-001",
+    "acceptance": "BP-EMPLOYMENT-PERFORMANCE-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff-hod.service.spec.ts::graph-work-and-leave D4 behaviour BP-EMPLOYMENT-PERFORMANCE-AC-001 Ratings and absence never change pay or employment"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-TIME-EVIDENCE-001",
+    "acceptance": "BP-EMPLOYMENT-TIME-EVIDENCE-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff.service.spec.ts::graph-work-and-leave D4 behaviour BP-EMPLOYMENT-TIME-EVIDENCE-AC-001 Missing clock event is unresolved evidence, not absence"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-TIMESHEET-APPROVE-001",
+    "acceptance": "BP-EMPLOYMENT-TIMESHEET-APPROVE-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff-hod.service.spec.ts::graph-work-and-leave D4 behaviour BP-EMPLOYMENT-TIMESHEET-APPROVE-AC-001 Clock events and schedules cannot self-approve a timesheet"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-WORK-SCHEDULE-001",
+    "acceptance": "BP-EMPLOYMENT-WORK-SCHEDULE-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff-core.service.spec.ts::graph-work-and-leave D4 behaviour BP-EMPLOYMENT-WORK-SCHEDULE-AC-001 A schedule is planned work and changes keep the prior schedule"
+   },
+   {
+    "requirement": "BP-PAYROLL-TIME-INPUT-001",
+    "acceptance": "BP-PAYROLL-TIME-INPUT-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/leave/leave-balance-tx.helper.spec.ts::graph-work-and-leave D4 behaviour BP-PAYROLL-TIME-INPUT-AC-001 Only approved versioned time enters a payroll cohort"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-PERFORMANCE-001",
+    "acceptance": "BP-EMPLOYMENT-PERFORMANCE-AC-002",
+    "anchor": "JEST-CASE backend/src/staff/staff-hod.service.spec.ts::graph-work-and-leave D4 behaviour BP-EMPLOYMENT-PERFORMANCE-AC-002 Assessments record exact criteria, refuse conflicts and keep one version on replay"
+   }
+  ],
+  "PRODUCT-D5-BPA-WORK-AND-LEAVE": [
+   {
+    "requirement": "BP-EMPLOYMENT-CHANGE-001",
+    "acceptance": "BP-EMPLOYMENT-CHANGE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-work-and-leave-acceptance.spec.ts::graph-work-and-leave acceptance BP-EMPLOYMENT-CHANGE-AC-001 Concurrent term change is rejected on a stale base"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-CLOCK-BIOMETRIC-001",
+    "acceptance": "BP-EMPLOYMENT-CLOCK-BIOMETRIC-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-work-and-leave-acceptance.spec.ts::graph-work-and-leave acceptance BP-EMPLOYMENT-CLOCK-BIOMETRIC-AC-001 Biometric capture is off and never enrolled through ordinary access"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-CLOCK-CARD-001",
+    "acceptance": "BP-EMPLOYMENT-CLOCK-CARD-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-work-and-leave-acceptance.spec.ts::graph-work-and-leave acceptance BP-EMPLOYMENT-CLOCK-CARD-AC-001 A reassigned or duplicated card cannot clock another employee"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-CLOCK-LOCATION-001",
+    "acceptance": "BP-EMPLOYMENT-CLOCK-LOCATION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-work-and-leave-acceptance.spec.ts::graph-work-and-leave acceptance BP-EMPLOYMENT-CLOCK-LOCATION-AC-001 Location is not collected by ordinary attendance"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-CLOCK-MANUAL-001",
+    "acceptance": "BP-EMPLOYMENT-CLOCK-MANUAL-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-work-and-leave-acceptance.spec.ts::graph-work-and-leave acceptance BP-EMPLOYMENT-CLOCK-MANUAL-AC-001 Manual entry records source, uncertainty and corrections"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-CLOCK-QR-001",
+    "acceptance": "BP-EMPLOYMENT-CLOCK-QR-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-work-and-leave-acceptance.spec.ts::graph-work-and-leave acceptance BP-EMPLOYMENT-CLOCK-QR-AC-001 A copied or replayed QR creates no trusted clock event"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-LEAVE-001",
+    "acceptance": "BP-EMPLOYMENT-LEAVE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-work-and-leave-acceptance.spec.ts::graph-work-and-leave acceptance BP-EMPLOYMENT-LEAVE-AC-001 Leave races reconcile to one state and exact balance with confidentiality"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-PERFORMANCE-001",
+    "acceptance": "BP-EMPLOYMENT-PERFORMANCE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-work-and-leave-acceptance.spec.ts::graph-work-and-leave acceptance BP-EMPLOYMENT-PERFORMANCE-AC-001 Ratings and absence never change pay or employment"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-TIME-EVIDENCE-001",
+    "acceptance": "BP-EMPLOYMENT-TIME-EVIDENCE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-work-and-leave-acceptance.spec.ts::graph-work-and-leave acceptance BP-EMPLOYMENT-TIME-EVIDENCE-AC-001 Missing clock event is unresolved evidence, not absence"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-TIMESHEET-APPROVE-001",
+    "acceptance": "BP-EMPLOYMENT-TIMESHEET-APPROVE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-work-and-leave-acceptance.spec.ts::graph-work-and-leave acceptance BP-EMPLOYMENT-TIMESHEET-APPROVE-AC-001 Clock events and schedules cannot self-approve a timesheet"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-WORK-SCHEDULE-001",
+    "acceptance": "BP-EMPLOYMENT-WORK-SCHEDULE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-work-and-leave-acceptance.spec.ts::graph-work-and-leave acceptance BP-EMPLOYMENT-WORK-SCHEDULE-AC-001 A schedule is planned work and changes keep the prior schedule"
+   },
+   {
+    "requirement": "BP-PAYROLL-TIME-INPUT-001",
+    "acceptance": "BP-PAYROLL-TIME-INPUT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-work-and-leave-acceptance.spec.ts::graph-work-and-leave acceptance BP-PAYROLL-TIME-INPUT-AC-001 Only approved versioned time enters a payroll cohort"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-PERFORMANCE-001",
+    "acceptance": "BP-EMPLOYMENT-PERFORMANCE-AC-002",
+    "anchor": "JEST-CASE backend/src/common/graph-work-and-leave-acceptance.spec.ts::graph-work-and-leave acceptance BP-EMPLOYMENT-PERFORMANCE-AC-002 Assessments record exact criteria, refuse conflicts and keep one version on replay"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D4-BPA-WORK-AND-LEAVE": [
+   "apps/portal/src/tests/pages/staff/LeaveManagement.test.tsx"
+  ],
+  "PRODUCT-D2-BPA-WORK-AND-LEAVE": [
+   "backend/src/common/graph-work-and-leave-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPA-WORK-AND-LEAVE": [
+   "backend/src/common/graph-work-and-leave-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-WORK-AND-LEAVE": [
+   "backend/src/staff/work-and-leave.controller.ts",
+   "backend/src/staff/work-and-leave.helper.ts",
+   "backend/src/staff/dto/work-and-leave.dto.ts"
+  ]
+ }
+}

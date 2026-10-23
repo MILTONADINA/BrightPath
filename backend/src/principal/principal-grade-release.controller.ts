@@ -16,6 +16,7 @@ import { PrincipalGradeReleaseService } from './principal-grade-release.service'
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { ApiAssessmentUnavailable } from '../assessments/assessment-delete-responses.decorator';
 
 const PRINCIPAL_ROLES = [
   UserRole.PRINCIPAL,
@@ -30,6 +31,7 @@ const PRINCIPAL_ROLES = [
 /** Principal grade-release page: current term, its assessments and grade stats. */
 @ApiTags('Principal')
 @ApiBearerAuth('supabase-jwt')
+@ApiAssessmentUnavailable()
 @Controller('principal')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class PrincipalGradeReleaseController {

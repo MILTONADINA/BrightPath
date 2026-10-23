@@ -5,6 +5,7 @@ import {
   ForbiddenException,
   HttpException,
   NotFoundException,
+  UnauthorizedException,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { Logger } from '@nestjs/common';
@@ -231,22 +232,43 @@ describe('DataImportLogController', () => {
   });
 
   it.each([
-    ['no user', undefined],
-    ['no tenant', { sub: 'user-1' }],
-    ['no subject', { tenant_id: 'tenant-1' }],
-    ['an empty tenant', { sub: 'user-1', tenant_id: '' }],
-  ])('refuses %s with 403 before any lookup or write', async (_n, user) => {
-    const req = { ...mockReq(), user } as any;
-    const error = await thrown(controller.logImport(dto, req));
-    expect(error).toBeInstanceOf(ForbiddenException);
-    expect(error.getStatus()).toBe(403);
-    expect(error.getResponse()).toMatchObject({
-      statusCode: 403,
-      message: 'No tenant or user context',
-    });
-    expect(mockPrisma.job_queue.findFirst).not.toHaveBeenCalled();
-    expect(mockPrisma.audit_logs.create).not.toHaveBeenCalled();
-  });
+    ['no user', undefined, ForbiddenException, 403, 'Tenant context required'],
+    [
+      'no tenant',
+      { sub: 'user-1' },
+      ForbiddenException,
+      403,
+      'Tenant context required',
+    ],
+    [
+      'no subject',
+      { tenant_id: 'tenant-1' },
+      UnauthorizedException,
+      401,
+      'Authenticated actor required',
+    ],
+    [
+      'an empty tenant',
+      { sub: 'user-1', tenant_id: '' },
+      ForbiddenException,
+      403,
+      'Tenant context required',
+    ],
+  ] as const)(
+    'refuses %s with the shared identity status before any lookup or write',
+    async (_n, user, exception, statusCode, message) => {
+      const req = { ...mockReq(), user };
+      const error = await thrown(controller.logImport(dto, req));
+      expect(error).toBeInstanceOf(exception);
+      expect(error.getStatus()).toBe(statusCode);
+      expect(error.getResponse()).toMatchObject({
+        statusCode,
+        message,
+      });
+      expect(mockPrisma.job_queue.findFirst).not.toHaveBeenCalled();
+      expect(mockPrisma.audit_logs.create).not.toHaveBeenCalled();
+    },
+  );
 
   it('refuses a completed row whose durable result is malformed', async () => {
     mockPrisma.job_queue.findFirst.mockResolvedValue({

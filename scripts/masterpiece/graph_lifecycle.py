@@ -576,6 +576,11 @@ def stage_paths(directory, request, index):
     return path, path / f'stage-{index:02d}'
 
 
+def owned_work_branch(branch):
+    """Only short-lived feature/* branches own local control publication."""
+    return isinstance(branch, str) and branch.startswith('feature/') and len(branch) > len('feature/')
+
+
 def round_path(request):
     state = canonical.validate_canonical_state(graph.ROOT)
     plan = state.get('next_round_plan') or {}
@@ -724,7 +729,7 @@ def producer(directory, record, path, lease_fd):
         else:
             canonical.validate_canonical_state(root)
         branch=canonical.git_output(root,'symbolic-ref','--short','HEAD').decode().strip()
-        if not branch.startswith(('feature/','fix/','chore/','release/','hotfix/')):
+        if not owned_work_branch(branch):
             fail('local control publication requires its owned short-lived work branch')
         publication={'kind':'LOCAL_CONTROL_PUBLICATION_V1','parent':before['head'],
             'commit':settled['head'],'branch':branch,'path':changed,
@@ -1128,7 +1133,7 @@ def replay_stage(directory, request, index, result, *, require_current):
                 or publication['after']!=producer['after']['controls'][expected_path]
                 or publication['parent']!=producer['after']['source']['head']
                 or publication['commit']!=result['after']['source']['head']
-                or not publication['branch'].startswith(('feature/','fix/','chore/','release/','hotfix/'))):
+                or not owned_work_branch(publication['branch'])):
             fail('local control publication differs from exact actual producer')
         settlement_relation(producer['after']['source'],result['after']['source'],(expected_path,))
     elif stage == 'OWNER_OBSERVE':

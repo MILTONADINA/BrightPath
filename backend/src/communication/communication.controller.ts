@@ -16,6 +16,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { CommunicationService } from './communication.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -30,9 +32,13 @@ import {
   CommSendPermission,
   CommSendPermissionGuard,
 } from './comm-send-permission.guard';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Communication')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('communication')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class CommunicationController {
@@ -62,8 +68,8 @@ export class CommunicationController {
     @Request() req: AuthenticatedRequest,
     @Body() dto: CommCreateMessageDto,
   ) {
-    const tenantId = req.user?.tenant_id || '';
-    const senderId = req.user?.sub || req.user?.userId || '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const senderId = requireActorId(req.user?.sub || req.user?.userId);
     // R36-04: the service delivers via `recipients[]` (it writes a
     // message_recipients row per element). The single-recipient DTO carries
     // `recipient_id`, so map it into `recipients` — otherwise the message is
@@ -102,8 +108,8 @@ export class CommunicationController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: CommUpdateMessageDto,
   ) {
-    const tenantId = req.user?.tenant_id || '';
-    const userId = req.user?.sub || req.user?.userId || '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const userId = requireActorId(req.user?.sub || req.user?.userId);
     return this.communicationService.updateMessage(id, dto, tenantId, userId);
   }
 
@@ -125,8 +131,8 @@ export class CommunicationController {
     @Request() req: AuthenticatedRequest,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    const tenantId = req.user?.tenant_id || '';
-    const userId = req.user?.sub || req.user?.userId || '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const userId = requireActorId(req.user?.sub || req.user?.userId);
     return this.communicationService.deleteMessage(id, tenantId, userId);
   }
 }

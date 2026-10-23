@@ -15,6 +15,7 @@ import {
 import { assertCanMutateAssessment } from './assessment-ownership';
 import { assertHodOwnsSubject } from '../grades/hod-department-guard';
 import { resolveActorCapabilityOrganizationScope } from '../common/organization-scope.helper';
+import { requireAssessmentSoftDeleteSchema } from './assessment-soft-delete.proxy';
 
 export interface AssessmentReadCaller {
   userId: string;
@@ -222,24 +223,26 @@ export async function findReadableAssessments(
   if (filters.status) where.status = filters.status;
   if (filters.type) where.type = filters.type;
   const cursor = decodeCreatedAtCursor(filters.after);
-  const [total, rows] = await Promise.all([
-    prisma.assessments.count({ where }),
-    prisma.assessments.findMany({
-      where,
-      include: {
-        classes: { select: { id: true, name: true } },
-        courses: {
-          select: { id: true, course_name: true, course_code: true },
+  const [total, rows] = await requireAssessmentSoftDeleteSchema(() =>
+    Promise.all([
+      prisma.assessments.count({ where }),
+      prisma.assessments.findMany({
+        where,
+        include: {
+          classes: { select: { id: true, name: true } },
+          courses: {
+            select: { id: true, course_name: true, course_code: true },
+          },
+          subjects: { select: { id: true, name: true, code: true } },
+          terms: { select: { name: true, is_current: true } },
+          _count: { select: { grades: { where: { deleted_at: null } } } },
         },
-        subjects: { select: { id: true, name: true, code: true } },
-        terms: { select: { name: true, is_current: true } },
-        _count: { select: { grades: { where: { deleted_at: null } } } },
-      },
-      orderBy: [{ due_date: 'desc' }, { id: 'desc' }],
-      ...createdAtCursorArgs(cursor),
-      take: limit + 1,
-    }),
-  ]);
+        orderBy: [{ due_date: 'desc' }, { id: 'desc' }],
+        ...createdAtCursorArgs(cursor),
+        take: limit + 1,
+      }),
+    ]),
+  );
   return { success: true, ...toCursorPage(rows, limit, total) };
 }
 

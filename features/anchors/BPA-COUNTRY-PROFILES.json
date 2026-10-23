@@ -1,0 +1,333 @@
+{
+ "feature": "BPA-COUNTRY-PROFILES",
+ "tasks": {
+  "PRODUCT-D1-BPA-COUNTRY-PROFILES": [
+   {
+    "requirement": "BP-COUNTRY-RESEARCH-001",
+    "acceptance": "BP-COUNTRY-RESEARCH-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-DEVICE-PERFORMANCE-EVIDENCE-001",
+    "acceptance": "BP-DEVICE-PERFORMANCE-EVIDENCE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-JOURNEY-RESEARCH-001",
+    "acceptance": "BP-JOURNEY-RESEARCH-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-LOCALE-CONTACT-001",
+    "acceptance": "BP-LOCALE-CONTACT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-LOCALE-CONTACT-001",
+    "acceptance": "BP-LOCALE-CONTACT-AC-002",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-LOCALE-DEMOGRAPHICS-001",
+    "acceptance": "BP-LOCALE-DEMOGRAPHICS-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-LOCALE-NAMES-001",
+    "acceptance": "BP-LOCALE-NAMES-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-LOCALE-NAMES-001",
+    "acceptance": "BP-LOCALE-NAMES-AC-002",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-RELEASE-RECOVERY-001",
+    "acceptance": "BP-RELEASE-AC-010",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-RELEASE-RECOVERY-001",
+    "acceptance": "BP-BLUEPRINT-0336-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-RELEASE-RECOVERY-001",
+    "acceptance": "BP-BLUEPRINT-0386-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-TARGET-PROFILE-PROPOSAL-001",
+    "acceptance": "BP-TARGET-PROFILE-PROPOSAL-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPA-COUNTRY-PROFILES": [
+   {
+    "requirement": "BP-COUNTRY-RESEARCH-001",
+    "acceptance": "BP-COUNTRY-RESEARCH-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-country-profiles-policy-helper.spec.ts::graph country profiles policy helper BP-COUNTRY-RESEARCH-AC-001: A generated persona, one urban anecdote or vendor blog cannot close"
+   },
+   {
+    "requirement": "BP-DEVICE-PERFORMANCE-EVIDENCE-001",
+    "acceptance": "BP-DEVICE-PERFORMANCE-EVIDENCE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-country-profiles-policy-helper.spec.ts::graph country profiles policy helper BP-DEVICE-PERFORMANCE-EVIDENCE-AC-001: Startup, interaction, memory, storage, battery and sync"
+   },
+   {
+    "requirement": "BP-JOURNEY-RESEARCH-001",
+    "acceptance": "BP-JOURNEY-RESEARCH-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-country-profiles-policy-helper.spec.ts::graph country profiles policy helper BP-JOURNEY-RESEARCH-AC-001: A teacher/guardian/learner/admin journey study records consent-safe"
+   },
+   {
+    "requirement": "BP-LOCALE-CONTACT-001",
+    "acceptance": "BP-LOCALE-CONTACT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-country-profiles-policy-helper.spec.ts::graph country profiles policy helper BP-LOCALE-CONTACT-AC-001: A non-Kenyan valid phone/address is not rejected by a Kenyan regex"
+   },
+   {
+    "requirement": "BP-LOCALE-CONTACT-001",
+    "acceptance": "BP-LOCALE-CONTACT-AC-002",
+    "anchor": "JEST-CASE backend/src/common/graph-country-profiles-policy-helper.spec.ts::graph country profiles policy helper BP-LOCALE-CONTACT-AC-002: Single-part names, non-Western addresses and configurable family"
+   },
+   {
+    "requirement": "BP-LOCALE-DEMOGRAPHICS-001",
+    "acceptance": "BP-LOCALE-DEMOGRAPHICS-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-country-profiles-policy-helper.spec.ts::graph country profiles policy helper BP-LOCALE-DEMOGRAPHICS-AC-001: A workflow cannot demand binary family, religion, gender"
+   },
+   {
+    "requirement": "BP-LOCALE-NAMES-001",
+    "acceptance": "BP-LOCALE-NAMES-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-country-profiles-policy-helper.spec.ts::graph country profiles policy helper BP-LOCALE-NAMES-AC-001: Single-part, multi-part, Arabic and Ethiopic names round-trip"
+   },
+   {
+    "requirement": "BP-LOCALE-NAMES-001",
+    "acceptance": "BP-LOCALE-NAMES-AC-002",
+    "anchor": "JEST-CASE backend/src/common/graph-country-profiles-policy-helper.spec.ts::graph country profiles policy helper BP-LOCALE-NAMES-AC-002: Single-part names, non-Western addresses and configurable family"
+   },
+   {
+    "requirement": "BP-RELEASE-RECOVERY-001",
+    "acceptance": "BP-RELEASE-AC-010",
+    "anchor": "JEST-CASE backend/src/common/graph-country-profiles-policy-helper.spec.ts::graph country profiles policy helper BP-RELEASE-AC-010: A compromise/game-day exercise proves detection, emergency"
+   },
+   {
+    "requirement": "BP-RELEASE-RECOVERY-001",
+    "acceptance": "BP-BLUEPRINT-0336-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-country-profiles-policy-helper.spec.ts::graph country profiles policy helper BP-BLUEPRINT-0336-R03-AC-001: Missing/expired/invalidly signed profile and rollback attempts"
+   },
+   {
+    "requirement": "BP-RELEASE-RECOVERY-001",
+    "acceptance": "BP-BLUEPRINT-0386-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-country-profiles-policy-helper.spec.ts::graph country profiles policy helper BP-BLUEPRINT-0386-R02-AC-001: Remove operation metadata and revoke a profile during an initiated"
+   },
+   {
+    "requirement": "BP-TARGET-PROFILE-PROPOSAL-001",
+    "acceptance": "BP-TARGET-PROFILE-PROPOSAL-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-country-profiles-policy-helper.spec.ts::graph country profiles policy helper BP-TARGET-PROFILE-PROPOSAL-AC-001: Engineering can specify an approved country/cohort test target"
+   }
+  ],
+  "PRODUCT-D3-BPA-COUNTRY-PROFILES": [
+   {
+    "requirement": "BP-COUNTRY-RESEARCH-001",
+    "acceptance": "BP-COUNTRY-RESEARCH-AC-001",
+    "anchor": "JEST-CASE backend/src/settings/settings.service.spec.ts::country profiles server primitives BP-COUNTRY-RESEARCH-AC-001: A generated persona, one urban anecdote or vendor blog cannot close"
+   },
+   {
+    "requirement": "BP-DEVICE-PERFORMANCE-EVIDENCE-001",
+    "acceptance": "BP-DEVICE-PERFORMANCE-EVIDENCE-AC-001",
+    "anchor": "JEST-CASE backend/src/settings/settings-system.service.spec.ts::country profiles server primitives BP-DEVICE-PERFORMANCE-EVIDENCE-AC-001: Startup, interaction, memory, storage, battery and sync"
+   },
+   {
+    "requirement": "BP-JOURNEY-RESEARCH-001",
+    "acceptance": "BP-JOURNEY-RESEARCH-AC-001",
+    "anchor": "JEST-CASE backend/src/settings/settings.service.spec.ts::country profiles server primitives BP-JOURNEY-RESEARCH-AC-001: A teacher/guardian/learner/admin journey study records consent-safe"
+   },
+   {
+    "requirement": "BP-LOCALE-CONTACT-001",
+    "acceptance": "BP-LOCALE-CONTACT-AC-001",
+    "anchor": "JEST-CASE backend/src/settings/dto/update-tenant-localization.dto.spec.ts::country profiles server primitives BP-LOCALE-CONTACT-AC-001: A non-Kenyan valid phone/address is not rejected by a Kenyan regex"
+   },
+   {
+    "requirement": "BP-LOCALE-CONTACT-001",
+    "acceptance": "BP-LOCALE-CONTACT-AC-002",
+    "anchor": "JEST-CASE backend/src/settings/dto/update-tenant-localization.dto.spec.ts::country profiles server primitives BP-LOCALE-CONTACT-AC-002: Single-part names, non-Western addresses and configurable family"
+   },
+   {
+    "requirement": "BP-LOCALE-DEMOGRAPHICS-001",
+    "acceptance": "BP-LOCALE-DEMOGRAPHICS-AC-001",
+    "anchor": "JEST-CASE backend/src/settings/settings-data-privacy.service.spec.ts::country profiles server primitives BP-LOCALE-DEMOGRAPHICS-AC-001: A workflow cannot demand binary family, religion, gender"
+   },
+   {
+    "requirement": "BP-LOCALE-NAMES-001",
+    "acceptance": "BP-LOCALE-NAMES-AC-001",
+    "anchor": "JEST-CASE backend/src/institution/institution.service.spec.ts::country profiles server primitives BP-LOCALE-NAMES-AC-001: Single-part, multi-part, Arabic and Ethiopic names round-trip"
+   },
+   {
+    "requirement": "BP-LOCALE-NAMES-001",
+    "acceptance": "BP-LOCALE-NAMES-AC-002",
+    "anchor": "JEST-CASE backend/src/institution/institution.service.spec.ts::country profiles server primitives BP-LOCALE-NAMES-AC-002: Single-part names, non-Western addresses and configurable family"
+   },
+   {
+    "requirement": "BP-RELEASE-RECOVERY-001",
+    "acceptance": "BP-RELEASE-AC-010",
+    "anchor": "JEST-CASE backend/src/settings/settings-system.service.spec.ts::country profiles server primitives BP-RELEASE-AC-010: A compromise/game-day exercise proves detection, emergency"
+   },
+   {
+    "requirement": "BP-RELEASE-RECOVERY-001",
+    "acceptance": "BP-BLUEPRINT-0336-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/settings/settings-system.service.spec.ts::country profiles server primitives BP-BLUEPRINT-0336-R03-AC-001: Missing/expired/invalidly signed profile and rollback attempts"
+   },
+   {
+    "requirement": "BP-RELEASE-RECOVERY-001",
+    "acceptance": "BP-BLUEPRINT-0386-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/settings/settings-system.service.spec.ts::country profiles server primitives BP-BLUEPRINT-0386-R02-AC-001: Remove operation metadata and revoke a profile during an initiated"
+   },
+   {
+    "requirement": "BP-TARGET-PROFILE-PROPOSAL-001",
+    "acceptance": "BP-TARGET-PROFILE-PROPOSAL-AC-001",
+    "anchor": "JEST-CASE backend/src/settings/settings.service.spec.ts::country profiles server primitives BP-TARGET-PROFILE-PROPOSAL-AC-001: Engineering can specify an approved country/cohort test target"
+   }
+  ],
+  "PRODUCT-D4-BPA-COUNTRY-PROFILES": [
+   {
+    "requirement": "BP-COUNTRY-RESEARCH-001",
+    "acceptance": "BP-COUNTRY-RESEARCH-AC-001",
+    "anchor": "JEST-CASE backend/src/settings/settings.controller.spec.ts::country profiles joined journey BP-COUNTRY-RESEARCH-AC-001: A generated persona, one urban anecdote or vendor blog cannot close"
+   },
+   {
+    "requirement": "BP-DEVICE-PERFORMANCE-EVIDENCE-001",
+    "acceptance": "BP-DEVICE-PERFORMANCE-EVIDENCE-AC-001",
+    "anchor": "JEST-CASE backend/src/settings/settings.controller.spec.ts::country profiles joined journey BP-DEVICE-PERFORMANCE-EVIDENCE-AC-001: Startup, interaction, memory, storage, battery and sync"
+   },
+   {
+    "requirement": "BP-JOURNEY-RESEARCH-001",
+    "acceptance": "BP-JOURNEY-RESEARCH-AC-001",
+    "anchor": "JEST-CASE backend/src/settings/settings.controller.spec.ts::country profiles joined journey BP-JOURNEY-RESEARCH-AC-001: A teacher/guardian/learner/admin journey study records consent-safe"
+   },
+   {
+    "requirement": "BP-LOCALE-CONTACT-001",
+    "acceptance": "BP-LOCALE-CONTACT-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/settings/LocaleSettingsPage.test.tsx::LocaleSettingsPage country profile journey BP-LOCALE-CONTACT-AC-001: A non-Kenyan valid phone/address is not rejected by a Kenyan regex"
+   },
+   {
+    "requirement": "BP-LOCALE-CONTACT-001",
+    "acceptance": "BP-LOCALE-CONTACT-AC-002",
+    "anchor": "VITEST-CASE apps/portal/src/pages/settings/LocaleSettingsPage.test.tsx::LocaleSettingsPage country profile journey BP-LOCALE-CONTACT-AC-002: Single-part names, non-Western addresses and configurable family"
+   },
+   {
+    "requirement": "BP-LOCALE-DEMOGRAPHICS-001",
+    "acceptance": "BP-LOCALE-DEMOGRAPHICS-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/settings/LocaleSettingsPage.test.tsx::LocaleSettingsPage country profile journey BP-LOCALE-DEMOGRAPHICS-AC-001: A workflow cannot demand binary family, religion, gender"
+   },
+   {
+    "requirement": "BP-LOCALE-NAMES-001",
+    "acceptance": "BP-LOCALE-NAMES-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/settings/LocaleSettingsPage.test.tsx::LocaleSettingsPage country profile journey BP-LOCALE-NAMES-AC-001: Single-part, multi-part, Arabic and Ethiopic names round-trip"
+   },
+   {
+    "requirement": "BP-LOCALE-NAMES-001",
+    "acceptance": "BP-LOCALE-NAMES-AC-002",
+    "anchor": "VITEST-CASE apps/portal/src/pages/settings/LocaleSettingsPage.test.tsx::LocaleSettingsPage country profile journey BP-LOCALE-NAMES-AC-002: Single-part names, non-Western addresses and configurable family"
+   },
+   {
+    "requirement": "BP-RELEASE-RECOVERY-001",
+    "acceptance": "BP-RELEASE-AC-010",
+    "anchor": "JEST-CASE backend/src/settings/settings-system.controller.spec.ts::country profiles joined journey BP-RELEASE-AC-010: A compromise/game-day exercise proves detection, emergency"
+   },
+   {
+    "requirement": "BP-RELEASE-RECOVERY-001",
+    "acceptance": "BP-BLUEPRINT-0336-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/settings/settings-system.controller.spec.ts::country profiles joined journey BP-BLUEPRINT-0336-R03-AC-001: Missing/expired/invalidly signed profile and rollback attempts"
+   },
+   {
+    "requirement": "BP-RELEASE-RECOVERY-001",
+    "acceptance": "BP-BLUEPRINT-0386-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/settings/settings-system.controller.spec.ts::country profiles joined journey BP-BLUEPRINT-0386-R02-AC-001: Remove operation metadata and revoke a profile during an initiated"
+   },
+   {
+    "requirement": "BP-TARGET-PROFILE-PROPOSAL-001",
+    "acceptance": "BP-TARGET-PROFILE-PROPOSAL-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/settings/LocaleSettingsPage.test.tsx::LocaleSettingsPage country profile journey BP-TARGET-PROFILE-PROPOSAL-AC-001: Engineering can specify an approved country/cohort test target"
+   }
+  ],
+  "PRODUCT-D5-BPA-COUNTRY-PROFILES": [
+   {
+    "requirement": "BP-COUNTRY-RESEARCH-001",
+    "acceptance": "BP-COUNTRY-RESEARCH-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-country-profiles-acceptance.spec.ts::country profiles acceptance BP-COUNTRY-RESEARCH-AC-001: A generated persona, one urban anecdote or vendor blog cannot close"
+   },
+   {
+    "requirement": "BP-DEVICE-PERFORMANCE-EVIDENCE-001",
+    "acceptance": "BP-DEVICE-PERFORMANCE-EVIDENCE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-country-profiles-acceptance.spec.ts::country profiles acceptance BP-DEVICE-PERFORMANCE-EVIDENCE-AC-001: Startup, interaction, memory, storage, battery and sync"
+   },
+   {
+    "requirement": "BP-JOURNEY-RESEARCH-001",
+    "acceptance": "BP-JOURNEY-RESEARCH-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-country-profiles-acceptance.spec.ts::country profiles acceptance BP-JOURNEY-RESEARCH-AC-001: A teacher/guardian/learner/admin journey study records consent-safe"
+   },
+   {
+    "requirement": "BP-LOCALE-CONTACT-001",
+    "acceptance": "BP-LOCALE-CONTACT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-country-profiles-acceptance.spec.ts::country profiles acceptance BP-LOCALE-CONTACT-AC-001: A non-Kenyan valid phone/address is not rejected by a Kenyan regex"
+   },
+   {
+    "requirement": "BP-LOCALE-CONTACT-001",
+    "acceptance": "BP-LOCALE-CONTACT-AC-002",
+    "anchor": "JEST-CASE backend/src/common/graph-country-profiles-acceptance.spec.ts::country profiles acceptance BP-LOCALE-CONTACT-AC-002: Single-part names, non-Western addresses and configurable family"
+   },
+   {
+    "requirement": "BP-LOCALE-DEMOGRAPHICS-001",
+    "acceptance": "BP-LOCALE-DEMOGRAPHICS-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-country-profiles-acceptance.spec.ts::country profiles acceptance BP-LOCALE-DEMOGRAPHICS-AC-001: A workflow cannot demand binary family, religion, gender"
+   },
+   {
+    "requirement": "BP-LOCALE-NAMES-001",
+    "acceptance": "BP-LOCALE-NAMES-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-country-profiles-acceptance.spec.ts::country profiles acceptance BP-LOCALE-NAMES-AC-001: Single-part, multi-part, Arabic and Ethiopic names round-trip"
+   },
+   {
+    "requirement": "BP-LOCALE-NAMES-001",
+    "acceptance": "BP-LOCALE-NAMES-AC-002",
+    "anchor": "JEST-CASE backend/src/common/graph-country-profiles-acceptance.spec.ts::country profiles acceptance BP-LOCALE-NAMES-AC-002: Single-part names, non-Western addresses and configurable family"
+   },
+   {
+    "requirement": "BP-RELEASE-RECOVERY-001",
+    "acceptance": "BP-RELEASE-AC-010",
+    "anchor": "JEST-CASE backend/src/common/graph-country-profiles-acceptance.spec.ts::country profiles acceptance BP-RELEASE-AC-010: A compromise/game-day exercise proves detection, emergency"
+   },
+   {
+    "requirement": "BP-RELEASE-RECOVERY-001",
+    "acceptance": "BP-BLUEPRINT-0336-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-country-profiles-acceptance.spec.ts::country profiles acceptance BP-BLUEPRINT-0336-R03-AC-001: Missing/expired/invalidly signed profile and rollback attempts"
+   },
+   {
+    "requirement": "BP-RELEASE-RECOVERY-001",
+    "acceptance": "BP-BLUEPRINT-0386-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-country-profiles-acceptance.spec.ts::country profiles acceptance BP-BLUEPRINT-0386-R02-AC-001: Remove operation metadata and revoke a profile during an initiated"
+   },
+   {
+    "requirement": "BP-TARGET-PROFILE-PROPOSAL-001",
+    "acceptance": "BP-TARGET-PROFILE-PROPOSAL-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-country-profiles-acceptance.spec.ts::country profiles acceptance BP-TARGET-PROFILE-PROPOSAL-AC-001: Engineering can specify an approved country/cohort test target"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D2-BPA-COUNTRY-PROFILES": [
+   "backend/src/common/graph-country-profiles-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D4-BPA-COUNTRY-PROFILES": [
+   "apps/portal/src/pages/settings/LocaleSettingsPage.test.tsx"
+  ],
+  "PRODUCT-D5-BPA-COUNTRY-PROFILES": [
+   "backend/src/common/graph-country-profiles-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-COUNTRY-PROFILES": [
+   "backend/src/settings/country-profiles.controller.ts",
+   "backend/src/settings/country-profiles.helper.ts",
+   "backend/src/settings/dto/country-profiles.dto.ts"
+  ]
+ }
+}

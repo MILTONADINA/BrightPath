@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import {
   ThrottlerGuard,
@@ -8,6 +8,8 @@ import {
   InjectThrottlerStorage,
 } from '@nestjs/throttler';
 import { resolveAuthenticatedUserId } from './subscription-tenant-resolver';
+
+const HEALTH_PATHS = new Set(['/health', '/api/health', '/api/v1/health']);
 
 /**
  * Finding [4]: the stock ThrottlerGuard.getTracker keys on `req.ip`. Many
@@ -27,6 +29,19 @@ export class AppThrottlerGuard extends ThrottlerGuard {
     reflector: Reflector,
   ) {
     super(options, storageService, reflector);
+  }
+
+  override canActivate(context: ExecutionContext): Promise<boolean> {
+    const request = context.switchToHttp().getRequest<{
+      method?: string;
+      path?: string;
+      url?: string;
+    }>();
+    const path = request.path ?? request.url?.split('?')[0];
+    if (request.method === 'GET' && path && HEALTH_PATHS.has(path)) {
+      return Promise.resolve(true);
+    }
+    return super.canActivate(context);
   }
 
   protected async getTracker(req: Record<string, unknown>): Promise<string> {

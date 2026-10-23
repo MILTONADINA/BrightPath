@@ -12,6 +12,8 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -27,6 +29,7 @@ import {
 } from './dto/import-history-response.dto';
 import { loadImportHistoryPage } from './import-history-page.helper';
 import { cleanupTenantTestData } from './admin-test-data-cleanup.helper';
+import { requireTenantId } from '../common/require-tenant-id';
 
 /**
  * Admin Controller
@@ -34,6 +37,8 @@ import { cleanupTenantTestData } from './admin-test-data-cleanup.helper';
  */
 @ApiTags('Admin')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('admin')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AdminController {
@@ -79,7 +84,11 @@ export class AdminController {
       'Tenant-wide authority is required for import history',
     );
     try {
-      return await loadImportHistoryPage(this.prisma, user.tenant_id, query);
+      return await loadImportHistoryPage(
+        this.prisma,
+        requireTenantId(user.tenant_id),
+        query,
+      );
     } catch (error) {
       this.logger.error(
         'getImportHistory failed',
@@ -109,13 +118,13 @@ export class AdminController {
   })
   @ApiResponse({ status: 500, description: 'Test data cleanup failed' })
   @Roles(UserRole.ADMIN, UserRole.PLATFORM_ADMIN)
-  cleanupTestData(
+  async cleanupTestData(
     @CurrentUser() user: { userId?: string; tenant_id?: string },
     @Req() req: RoleScopedRequest,
   ) {
     return cleanupTenantTestData(
       this.prisma,
-      user.tenant_id,
+      requireTenantId(user.tenant_id),
       req.organizationScope,
     );
   }

@@ -4,6 +4,21 @@ import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 
+/**
+ * Assessment write-lock double: absent parents are now rejected, so every
+ * requested assessment is reported live (Prisma.sql values: tenant, ...ids).
+ */
+async function liveAssessmentLock(sql: {
+  sql?: string;
+  values?: unknown[];
+}): Promise<unknown[]> {
+  return (sql?.sql ?? '').includes('FOR UPDATE')
+    ? (sql.values ?? [])
+        .slice(1)
+        .map((id) => ({ id, status: 'draft', max_marks: 100 }))
+    : [];
+}
+
 describe('TeacherGradesService.saveGrades — max_marks guard (R4-23)', () => {
   // assessment.class_section_id is a classes.id (assessments FK -> classes), NOT a
   // class_sections.id — grades/enrollments/class_subjects key off sections.
@@ -77,7 +92,7 @@ describe('TeacherGradesService.saveGrades — max_marks guard (R4-23)', () => {
           );
         }),
       },
-      $queryRaw: jest.fn().mockResolvedValue([]),
+      $queryRaw: jest.fn().mockImplementation(liveAssessmentLock),
       $transaction:
         txImpl ??
         jest.fn(async (fn: any) =>

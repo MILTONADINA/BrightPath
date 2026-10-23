@@ -1,3 +1,4 @@
+import { UnauthorizedException, ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PrincipalService } from './principal.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -35,8 +36,11 @@ describe('PrincipalService', () => {
       expect(mockPrisma.profiles.findUnique).not.toHaveBeenCalled();
     });
 
-    it('returns empty string when no tenant and no user', async () => {
-      expect(await service.resolveTenantId(undefined, undefined)).toBe('');
+    it('refuses with a 401 when no tenant and no user', async () => {
+      await expect(
+        service.resolveTenantId(undefined, undefined),
+      ).rejects.toThrow(UnauthorizedException);
+      expect(mockPrisma.profiles.findUnique).not.toHaveBeenCalled();
     });
 
     it('looks up profile tenant when only userId given', async () => {
@@ -44,9 +48,11 @@ describe('PrincipalService', () => {
       expect(await service.resolveTenantId(undefined, 'u-1')).toBe('t-2');
     });
 
-    it('returns empty string when profile has no tenant', async () => {
+    it('refuses with a 403 when profile has no tenant', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(null);
-      expect(await service.resolveTenantId(undefined, 'u-1')).toBe('');
+      await expect(service.resolveTenantId(undefined, 'u-1')).rejects.toThrow(
+        ForbiddenException,
+      );
     });
   });
 

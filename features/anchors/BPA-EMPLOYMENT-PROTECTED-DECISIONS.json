@@ -1,0 +1,508 @@
+{
+ "feature": "BPA-EMPLOYMENT-PROTECTED-DECISIONS",
+ "tasks": {
+  "PRODUCT-D1-BPA-EMPLOYMENT-PROTECTED-DECISIONS": [
+   {
+    "requirement": "BP-BLUEPRINT-0246-001",
+    "acceptance": "BP-BLUEPRINT-0246-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-APPEAL-001",
+    "acceptance": "BP-EMPLOYMENT-APPEAL-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-COMPLAINT-INTAKE-001",
+    "acceptance": "BP-EMPLOYMENT-COMPLAINT-INTAKE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-CONTRACT-END-001",
+    "acceptance": "BP-EMPLOYMENT-CONTRACT-END-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-DEATH-CLOSE-001",
+    "acceptance": "BP-EMPLOYMENT-DEATH-CLOSE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-DECIDE-001",
+    "acceptance": "BP-EMPLOYMENT-DECIDE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-DISMISS-001",
+    "acceptance": "BP-EMPLOYMENT-DISMISS-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-EXIT-CUSTODY-001",
+    "acceptance": "BP-EMPLOYMENT-EXIT-CUSTODY-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-FINDING-001",
+    "acceptance": "BP-EMPLOYMENT-FINDING-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-GRIEVANCE-001",
+    "acceptance": "BP-EMPLOYMENT-GRIEVANCE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-INVESTIGATE-001",
+    "acceptance": "BP-EMPLOYMENT-INVESTIGATE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-REDUNDANCY-001",
+    "acceptance": "BP-EMPLOYMENT-REDUNDANCY-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-RESIGN-001",
+    "acceptance": "BP-EMPLOYMENT-RESIGN-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-RESTORE-001",
+    "acceptance": "BP-EMPLOYMENT-RESTORE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-RETIRE-001",
+    "acceptance": "BP-EMPLOYMENT-RETIRE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-SAFEGUARDING-REPORT-001",
+    "acceptance": "BP-EMPLOYMENT-SAFEGUARDING-REPORT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-TERMINATION-001",
+    "acceptance": "BP-EMPLOYMENT-TERMINATION-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-TRANSFER-001",
+    "acceptance": "BP-EMPLOYMENT-TRANSFER-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-WAGE-RIGHTS-001",
+    "acceptance": "BP-EMPLOYMENT-WAGE-RIGHTS-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPA-EMPLOYMENT-PROTECTED-DECISIONS": [
+   {
+    "requirement": "BP-BLUEPRINT-0246-001",
+    "acceptance": "BP-BLUEPRINT-0246-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-employment-protected-decisions-policy-helper.spec.ts::graph employment protected decisions policy helper BP-BLUEPRINT-0246-AC-001: Enumerate prototype HTTP/job/export/provider paths"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-APPEAL-001",
+    "acceptance": "BP-EMPLOYMENT-APPEAL-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-employment-protected-decisions-policy-helper.spec.ts::graph employment protected decisions policy helper BP-EMPLOYMENT-APPEAL-AC-001: The deciding actor cannot silently self-review a conflicted appeal"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-COMPLAINT-INTAKE-001",
+    "acceptance": "BP-EMPLOYMENT-COMPLAINT-INTAKE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-employment-protected-decisions-policy-helper.spec.ts::graph employment protected decisions policy helper BP-EMPLOYMENT-COMPLAINT-INTAKE-AC-001: Submitting a complaint cannot create a finding, sanction"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-CONTRACT-END-001",
+    "acceptance": "BP-EMPLOYMENT-CONTRACT-END-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-employment-protected-decisions-policy-helper.spec.ts::graph employment protected decisions policy helper BP-EMPLOYMENT-CONTRACT-END-AC-001: A local clock or missing document cannot auto-dismiss"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-DEATH-CLOSE-001",
+    "acceptance": "BP-EMPLOYMENT-DEATH-CLOSE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-employment-protected-decisions-policy-helper.spec.ts::graph employment protected decisions policy helper BP-EMPLOYMENT-DEATH-CLOSE-AC-001: An unverified report cannot terminate accounts or redirect pay"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-DECIDE-001",
+    "acceptance": "BP-EMPLOYMENT-DECIDE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-employment-protected-decisions-policy-helper.spec.ts::graph employment protected decisions policy helper BP-EMPLOYMENT-DECIDE-AC-001: A finding/category cannot select a sanction automatically"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-DISMISS-001",
+    "acceptance": "BP-EMPLOYMENT-DISMISS-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-employment-protected-decisions-policy-helper.spec.ts::graph employment protected decisions policy helper BP-EMPLOYMENT-DISMISS-AC-001: A conduct category, allegation or absence does not authorize"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-EXIT-CUSTODY-001",
+    "acceptance": "BP-EMPLOYMENT-EXIT-CUSTODY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-employment-protected-decisions-policy-helper.spec.ts::graph employment protected decisions policy helper BP-EMPLOYMENT-EXIT-CUSTODY-AC-001: At effective exit revoke specified access at next boundary"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-FINDING-001",
+    "acceptance": "BP-EMPLOYMENT-FINDING-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-employment-protected-decisions-policy-helper.spec.ts::graph employment protected decisions policy helper BP-EMPLOYMENT-FINDING-AC-001: A completed investigation or model score cannot auto-create"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-GRIEVANCE-001",
+    "acceptance": "BP-EMPLOYMENT-GRIEVANCE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-employment-protected-decisions-policy-helper.spec.ts::graph employment protected decisions policy helper BP-EMPLOYMENT-GRIEVANCE-AC-001: Record allegation and sentiment/history without producing"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-INVESTIGATE-001",
+    "acceptance": "BP-EMPLOYMENT-INVESTIGATE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-employment-protected-decisions-policy-helper.spec.ts::graph employment protected decisions policy helper BP-EMPLOYMENT-INVESTIGATE-AC-001: Allegations, sentiment and history cannot predetermine guilt"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-REDUNDANCY-001",
+    "acceptance": "BP-EMPLOYMENT-REDUNDANCY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-employment-protected-decisions-policy-helper.spec.ts::graph employment protected decisions policy helper BP-EMPLOYMENT-REDUNDANCY-AC-001: A role label, cost estimate or model score cannot decide redundancy"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-RESIGN-001",
+    "acceptance": "BP-EMPLOYMENT-RESIGN-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-employment-protected-decisions-policy-helper.spec.ts::graph employment protected decisions policy helper BP-EMPLOYMENT-RESIGN-AC-001: A message or unexplained absence does not constitute resignation"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-RESTORE-001",
+    "acceptance": "BP-EMPLOYMENT-RESTORE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-employment-protected-decisions-policy-helper.spec.ts::graph employment protected decisions policy helper BP-EMPLOYMENT-RESTORE-AC-001: Restoration cannot erase the prior audit trail or silently recreate"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-RETIRE-001",
+    "acceptance": "BP-EMPLOYMENT-RETIRE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-employment-protected-decisions-policy-helper.spec.ts::graph employment protected decisions policy helper BP-EMPLOYMENT-RETIRE-AC-001: An age field alone cannot terminate employment"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-SAFEGUARDING-REPORT-001",
+    "acceptance": "BP-EMPLOYMENT-SAFEGUARDING-REPORT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-employment-protected-decisions-policy-helper.spec.ts::graph employment protected decisions policy helper BP-EMPLOYMENT-SAFEGUARDING-REPORT-AC-001: An HR complaint category cannot automatically contact an external"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-TERMINATION-001",
+    "acceptance": "BP-EMPLOYMENT-TERMINATION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-employment-protected-decisions-policy-helper.spec.ts::graph employment protected decisions policy helper BP-EMPLOYMENT-TERMINATION-AC-001: A resignation cannot execute dismissal/severance defaults"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-TRANSFER-001",
+    "acceptance": "BP-EMPLOYMENT-TRANSFER-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-employment-protected-decisions-policy-helper.spec.ts::graph employment protected decisions policy helper BP-EMPLOYMENT-TRANSFER-AC-001: Changing department/school identifiers cannot transfer employment"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-WAGE-RIGHTS-001",
+    "acceptance": "BP-EMPLOYMENT-WAGE-RIGHTS-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-employment-protected-decisions-policy-helper.spec.ts::graph employment protected decisions policy helper BP-EMPLOYMENT-WAGE-RIGHTS-AC-001: Add disputed debt/missing asset/allegation and request otherwise"
+   }
+  ],
+  "PRODUCT-D3-BPA-EMPLOYMENT-PROTECTED-DECISIONS": [
+   {
+    "requirement": "BP-BLUEPRINT-0246-001",
+    "acceptance": "BP-BLUEPRINT-0246-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff.controller.spec.ts::employment protected decisions server primitives BP-BLUEPRINT-0246-AC-001: Enumerate prototype HTTP/job/export/provider paths"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-APPEAL-001",
+    "acceptance": "BP-EMPLOYMENT-APPEAL-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff.service.spec.ts::employment protected decisions server primitives BP-EMPLOYMENT-APPEAL-AC-001: The deciding actor cannot silently self-review a conflicted appeal"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-COMPLAINT-INTAKE-001",
+    "acceptance": "BP-EMPLOYMENT-COMPLAINT-INTAKE-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff-core.service.spec.ts::employment protected decisions server primitives BP-EMPLOYMENT-COMPLAINT-INTAKE-AC-001: Submitting a complaint cannot create a finding, sanction"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-CONTRACT-END-001",
+    "acceptance": "BP-EMPLOYMENT-CONTRACT-END-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/dto/update-staff.dto.spec.ts::employment protected decisions server primitives BP-EMPLOYMENT-CONTRACT-END-AC-001: A local clock or missing document cannot auto-dismiss"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-DEATH-CLOSE-001",
+    "acceptance": "BP-EMPLOYMENT-DEATH-CLOSE-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff-by-user.service.spec.ts::employment protected decisions server primitives BP-EMPLOYMENT-DEATH-CLOSE-AC-001: An unverified report cannot terminate accounts or redirect pay"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-DECIDE-001",
+    "acceptance": "BP-EMPLOYMENT-DECIDE-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff.service.spec.ts::employment protected decisions server primitives BP-EMPLOYMENT-DECIDE-AC-001: A finding/category cannot select a sanction automatically"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-DISMISS-001",
+    "acceptance": "BP-EMPLOYMENT-DISMISS-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff-offboarding.helper.spec.ts::employment protected decisions server primitives BP-EMPLOYMENT-DISMISS-AC-001: A conduct category, allegation or absence does not authorize"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-EXIT-CUSTODY-001",
+    "acceptance": "BP-EMPLOYMENT-EXIT-CUSTODY-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff-offboarding.helper.spec.ts::employment protected decisions server primitives BP-EMPLOYMENT-EXIT-CUSTODY-AC-001: At effective exit revoke specified access at next boundary"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-FINDING-001",
+    "acceptance": "BP-EMPLOYMENT-FINDING-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff.service.spec.ts::employment protected decisions server primitives BP-EMPLOYMENT-FINDING-AC-001: A completed investigation or model score cannot auto-create"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-GRIEVANCE-001",
+    "acceptance": "BP-EMPLOYMENT-GRIEVANCE-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff-core.service.spec.ts::employment protected decisions server primitives BP-EMPLOYMENT-GRIEVANCE-AC-001: Record allegation and sentiment/history without producing"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-INVESTIGATE-001",
+    "acceptance": "BP-EMPLOYMENT-INVESTIGATE-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff.service.spec.ts::employment protected decisions server primitives BP-EMPLOYMENT-INVESTIGATE-AC-001: Allegations, sentiment and history cannot predetermine guilt"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-REDUNDANCY-001",
+    "acceptance": "BP-EMPLOYMENT-REDUNDANCY-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff.service.spec.ts::employment protected decisions server primitives BP-EMPLOYMENT-REDUNDANCY-AC-001: A role label, cost estimate or model score cannot decide redundancy"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-RESIGN-001",
+    "acceptance": "BP-EMPLOYMENT-RESIGN-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff-core-crud.service.spec.ts::employment protected decisions server primitives BP-EMPLOYMENT-RESIGN-AC-001: A message or unexplained absence does not constitute resignation"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-RESTORE-001",
+    "acceptance": "BP-EMPLOYMENT-RESTORE-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff.service.spec.ts::employment protected decisions server primitives BP-EMPLOYMENT-RESTORE-AC-001: Restoration cannot erase the prior audit trail or silently recreate"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-RETIRE-001",
+    "acceptance": "BP-EMPLOYMENT-RETIRE-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff-core-crud.service.spec.ts::employment protected decisions server primitives BP-EMPLOYMENT-RETIRE-AC-001: An age field alone cannot terminate employment"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-SAFEGUARDING-REPORT-001",
+    "acceptance": "BP-EMPLOYMENT-SAFEGUARDING-REPORT-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff-core.service.spec.ts::employment protected decisions server primitives BP-EMPLOYMENT-SAFEGUARDING-REPORT-AC-001: An HR complaint category cannot automatically contact an external"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-TERMINATION-001",
+    "acceptance": "BP-EMPLOYMENT-TERMINATION-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff-offboarding.helper.spec.ts::employment protected decisions server primitives BP-EMPLOYMENT-TERMINATION-AC-001: A resignation cannot execute dismissal/severance defaults"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-TRANSFER-001",
+    "acceptance": "BP-EMPLOYMENT-TRANSFER-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff-offboarding.organization-scope.spec.ts::employment protected decisions server primitives BP-EMPLOYMENT-TRANSFER-AC-001: Changing department/school identifiers cannot transfer employment"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-WAGE-RIGHTS-001",
+    "acceptance": "BP-EMPLOYMENT-WAGE-RIGHTS-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/leave/leave-balance.service.spec.ts::employment protected decisions server primitives BP-EMPLOYMENT-WAGE-RIGHTS-AC-001: Add disputed debt/missing asset/allegation and request otherwise"
+   }
+  ],
+  "PRODUCT-D4-BPA-EMPLOYMENT-PROTECTED-DECISIONS": [
+   {
+    "requirement": "BP-BLUEPRINT-0246-001",
+    "acceptance": "BP-BLUEPRINT-0246-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff.controller.spec.ts::employment protected decisions joined journey BP-BLUEPRINT-0246-AC-001: Enumerate prototype HTTP/job/export/provider paths"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-APPEAL-001",
+    "acceptance": "BP-EMPLOYMENT-APPEAL-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff.controller.spec.ts::employment protected decisions joined journey BP-EMPLOYMENT-APPEAL-AC-001: The deciding actor cannot silently self-review a conflicted appeal"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-COMPLAINT-INTAKE-001",
+    "acceptance": "BP-EMPLOYMENT-COMPLAINT-INTAKE-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff.controller.spec.ts::employment protected decisions joined journey BP-EMPLOYMENT-COMPLAINT-INTAKE-AC-001: Submitting a complaint cannot create a finding, sanction"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-CONTRACT-END-001",
+    "acceptance": "BP-EMPLOYMENT-CONTRACT-END-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff.controller.spec.ts::employment protected decisions joined journey BP-EMPLOYMENT-CONTRACT-END-AC-001: A local clock or missing document cannot auto-dismiss"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-DEATH-CLOSE-001",
+    "acceptance": "BP-EMPLOYMENT-DEATH-CLOSE-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff-by-user.controller.spec.ts::employment protected decisions joined journey BP-EMPLOYMENT-DEATH-CLOSE-AC-001: An unverified report cannot terminate accounts or redirect pay"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-DECIDE-001",
+    "acceptance": "BP-EMPLOYMENT-DECIDE-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff.controller.spec.ts::employment protected decisions joined journey BP-EMPLOYMENT-DECIDE-AC-001: A finding/category cannot select a sanction automatically"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-DISMISS-001",
+    "acceptance": "BP-EMPLOYMENT-DISMISS-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/staff/StaffDetails.test.tsx::StaffDetails protected employment journey BP-EMPLOYMENT-DISMISS-AC-001: A conduct category, allegation or absence does not authorize"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-EXIT-CUSTODY-001",
+    "acceptance": "BP-EMPLOYMENT-EXIT-CUSTODY-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/staff/StaffDetails.test.tsx::StaffDetails protected employment journey BP-EMPLOYMENT-EXIT-CUSTODY-AC-001: At effective exit revoke specified access at next boundary"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-FINDING-001",
+    "acceptance": "BP-EMPLOYMENT-FINDING-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff.controller.spec.ts::employment protected decisions joined journey BP-EMPLOYMENT-FINDING-AC-001: A completed investigation or model score cannot auto-create"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-GRIEVANCE-001",
+    "acceptance": "BP-EMPLOYMENT-GRIEVANCE-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff.controller.spec.ts::employment protected decisions joined journey BP-EMPLOYMENT-GRIEVANCE-AC-001: Record allegation and sentiment/history without producing"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-INVESTIGATE-001",
+    "acceptance": "BP-EMPLOYMENT-INVESTIGATE-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff.controller.spec.ts::employment protected decisions joined journey BP-EMPLOYMENT-INVESTIGATE-AC-001: Allegations, sentiment and history cannot predetermine guilt"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-REDUNDANCY-001",
+    "acceptance": "BP-EMPLOYMENT-REDUNDANCY-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff.controller.spec.ts::employment protected decisions joined journey BP-EMPLOYMENT-REDUNDANCY-AC-001: A role label, cost estimate or model score cannot decide redundancy"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-RESIGN-001",
+    "acceptance": "BP-EMPLOYMENT-RESIGN-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/staff/StaffDetails.test.tsx::StaffDetails protected employment journey BP-EMPLOYMENT-RESIGN-AC-001: A message or unexplained absence does not constitute resignation"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-RESTORE-001",
+    "acceptance": "BP-EMPLOYMENT-RESTORE-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff.controller.spec.ts::employment protected decisions joined journey BP-EMPLOYMENT-RESTORE-AC-001: Restoration cannot erase the prior audit trail or silently recreate"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-RETIRE-001",
+    "acceptance": "BP-EMPLOYMENT-RETIRE-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/staff/StaffDetails.test.tsx::StaffDetails protected employment journey BP-EMPLOYMENT-RETIRE-AC-001: An age field alone cannot terminate employment"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-SAFEGUARDING-REPORT-001",
+    "acceptance": "BP-EMPLOYMENT-SAFEGUARDING-REPORT-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff.controller.spec.ts::employment protected decisions joined journey BP-EMPLOYMENT-SAFEGUARDING-REPORT-AC-001: An HR complaint category cannot automatically contact an external"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-TERMINATION-001",
+    "acceptance": "BP-EMPLOYMENT-TERMINATION-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/staff/StaffDetails.test.tsx::StaffDetails protected employment journey BP-EMPLOYMENT-TERMINATION-AC-001: A resignation cannot execute dismissal/severance defaults"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-TRANSFER-001",
+    "acceptance": "BP-EMPLOYMENT-TRANSFER-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff-hod.controller.spec.ts::employment protected decisions joined journey BP-EMPLOYMENT-TRANSFER-AC-001: Changing department/school identifiers cannot transfer employment"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-WAGE-RIGHTS-001",
+    "acceptance": "BP-EMPLOYMENT-WAGE-RIGHTS-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/leave/leave.controller.spec.ts::employment protected decisions joined journey BP-EMPLOYMENT-WAGE-RIGHTS-AC-001: Add disputed debt/missing asset/allegation and request otherwise"
+   }
+  ],
+  "PRODUCT-D5-BPA-EMPLOYMENT-PROTECTED-DECISIONS": [
+   {
+    "requirement": "BP-BLUEPRINT-0246-001",
+    "acceptance": "BP-BLUEPRINT-0246-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-employment-protected-decisions-acceptance.spec.ts::employment protected decisions acceptance BP-BLUEPRINT-0246-AC-001: Enumerate prototype HTTP/job/export/provider paths"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-APPEAL-001",
+    "acceptance": "BP-EMPLOYMENT-APPEAL-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-employment-protected-decisions-acceptance.spec.ts::employment protected decisions acceptance BP-EMPLOYMENT-APPEAL-AC-001: The deciding actor cannot silently self-review a conflicted appeal"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-COMPLAINT-INTAKE-001",
+    "acceptance": "BP-EMPLOYMENT-COMPLAINT-INTAKE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-employment-protected-decisions-acceptance.spec.ts::employment protected decisions acceptance BP-EMPLOYMENT-COMPLAINT-INTAKE-AC-001: Submitting a complaint cannot create a finding, sanction"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-CONTRACT-END-001",
+    "acceptance": "BP-EMPLOYMENT-CONTRACT-END-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-employment-protected-decisions-acceptance.spec.ts::employment protected decisions acceptance BP-EMPLOYMENT-CONTRACT-END-AC-001: A local clock or missing document cannot auto-dismiss"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-DEATH-CLOSE-001",
+    "acceptance": "BP-EMPLOYMENT-DEATH-CLOSE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-employment-protected-decisions-acceptance.spec.ts::employment protected decisions acceptance BP-EMPLOYMENT-DEATH-CLOSE-AC-001: An unverified report cannot terminate accounts or redirect pay"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-DECIDE-001",
+    "acceptance": "BP-EMPLOYMENT-DECIDE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-employment-protected-decisions-acceptance.spec.ts::employment protected decisions acceptance BP-EMPLOYMENT-DECIDE-AC-001: A finding/category cannot select a sanction automatically"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-DISMISS-001",
+    "acceptance": "BP-EMPLOYMENT-DISMISS-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-employment-protected-decisions-acceptance.spec.ts::employment protected decisions acceptance BP-EMPLOYMENT-DISMISS-AC-001: A conduct category, allegation or absence does not authorize"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-EXIT-CUSTODY-001",
+    "acceptance": "BP-EMPLOYMENT-EXIT-CUSTODY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-employment-protected-decisions-acceptance.spec.ts::employment protected decisions acceptance BP-EMPLOYMENT-EXIT-CUSTODY-AC-001: At effective exit revoke specified access at next boundary"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-FINDING-001",
+    "acceptance": "BP-EMPLOYMENT-FINDING-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-employment-protected-decisions-acceptance.spec.ts::employment protected decisions acceptance BP-EMPLOYMENT-FINDING-AC-001: A completed investigation or model score cannot auto-create"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-GRIEVANCE-001",
+    "acceptance": "BP-EMPLOYMENT-GRIEVANCE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-employment-protected-decisions-acceptance.spec.ts::employment protected decisions acceptance BP-EMPLOYMENT-GRIEVANCE-AC-001: Record allegation and sentiment/history without producing"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-INVESTIGATE-001",
+    "acceptance": "BP-EMPLOYMENT-INVESTIGATE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-employment-protected-decisions-acceptance.spec.ts::employment protected decisions acceptance BP-EMPLOYMENT-INVESTIGATE-AC-001: Allegations, sentiment and history cannot predetermine guilt"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-REDUNDANCY-001",
+    "acceptance": "BP-EMPLOYMENT-REDUNDANCY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-employment-protected-decisions-acceptance.spec.ts::employment protected decisions acceptance BP-EMPLOYMENT-REDUNDANCY-AC-001: A role label, cost estimate or model score cannot decide redundancy"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-RESIGN-001",
+    "acceptance": "BP-EMPLOYMENT-RESIGN-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-employment-protected-decisions-acceptance.spec.ts::employment protected decisions acceptance BP-EMPLOYMENT-RESIGN-AC-001: A message or unexplained absence does not constitute resignation"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-RESTORE-001",
+    "acceptance": "BP-EMPLOYMENT-RESTORE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-employment-protected-decisions-acceptance.spec.ts::employment protected decisions acceptance BP-EMPLOYMENT-RESTORE-AC-001: Restoration cannot erase the prior audit trail or silently recreate"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-RETIRE-001",
+    "acceptance": "BP-EMPLOYMENT-RETIRE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-employment-protected-decisions-acceptance.spec.ts::employment protected decisions acceptance BP-EMPLOYMENT-RETIRE-AC-001: An age field alone cannot terminate employment"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-SAFEGUARDING-REPORT-001",
+    "acceptance": "BP-EMPLOYMENT-SAFEGUARDING-REPORT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-employment-protected-decisions-acceptance.spec.ts::employment protected decisions acceptance BP-EMPLOYMENT-SAFEGUARDING-REPORT-AC-001: An HR complaint category cannot automatically contact an external"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-TERMINATION-001",
+    "acceptance": "BP-EMPLOYMENT-TERMINATION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-employment-protected-decisions-acceptance.spec.ts::employment protected decisions acceptance BP-EMPLOYMENT-TERMINATION-AC-001: A resignation cannot execute dismissal/severance defaults"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-TRANSFER-001",
+    "acceptance": "BP-EMPLOYMENT-TRANSFER-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-employment-protected-decisions-acceptance.spec.ts::employment protected decisions acceptance BP-EMPLOYMENT-TRANSFER-AC-001: Changing department/school identifiers cannot transfer employment"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-WAGE-RIGHTS-001",
+    "acceptance": "BP-EMPLOYMENT-WAGE-RIGHTS-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-employment-protected-decisions-acceptance.spec.ts::employment protected decisions acceptance BP-EMPLOYMENT-WAGE-RIGHTS-AC-001: Add disputed debt/missing asset/allegation and request otherwise"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D2-BPA-EMPLOYMENT-PROTECTED-DECISIONS": [
+   "backend/src/common/graph-employment-protected-decisions-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D4-BPA-EMPLOYMENT-PROTECTED-DECISIONS": [
+   "apps/portal/src/pages/staff/StaffDetails.test.tsx"
+  ],
+  "PRODUCT-D5-BPA-EMPLOYMENT-PROTECTED-DECISIONS": [
+   "backend/src/common/graph-employment-protected-decisions-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-EMPLOYMENT-PROTECTED-DECISIONS": [
+   "backend/src/staff/employment-protected-decisions.controller.ts",
+   "backend/src/staff/employment-protected-decisions.helper.ts",
+   "backend/src/staff/dto/employment-protected-decisions.dto.ts"
+  ]
+ }
+}

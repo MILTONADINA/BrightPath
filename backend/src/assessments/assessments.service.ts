@@ -4,6 +4,7 @@ import { CreateAssessmentDto } from './dto/create-assessment.dto';
 import { UpdateAssessmentDto } from './dto/update-assessment.dto';
 import { Prisma } from '@prisma/client';
 import { AssessmentsGradesService } from './assessments-grades.service';
+import { requireAssessmentSoftDeleteSchema } from './assessment-soft-delete.proxy';
 import { type AssessmentCaller } from './assessment-ownership';
 import {
   authorizeAssessmentCreate,
@@ -89,17 +90,19 @@ export class AssessmentsService {
     if (filters?.status) where.status = filters.status;
     if (filters?.type) where.type = filters.type;
 
-    return this.prisma.assessments.findMany({
-      where,
-      include: {
-        classes: { select: { name: true } },
-        subjects: { select: { name: true, code: true } },
-        terms: { select: { name: true, is_current: true } },
-        _count: { select: { grades: { where: { deleted_at: null } } } },
-      },
-      orderBy: { due_date: 'desc' },
-      take: 100,
-    });
+    return requireAssessmentSoftDeleteSchema(() =>
+      this.prisma.assessments.findMany({
+        where,
+        include: {
+          classes: { select: { name: true } },
+          subjects: { select: { name: true, code: true } },
+          terms: { select: { name: true, is_current: true } },
+          _count: { select: { grades: { where: { deleted_at: null } } } },
+        },
+        orderBy: { due_date: 'desc' },
+        take: 100,
+      }),
+    );
   }
 
   async findOne(id: string, tenantId: string, caller?: AssessmentReadCaller) {

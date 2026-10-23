@@ -14,31 +14,28 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { AssessmentsService } from './assessments.service';
 import { AssessmentStatisticsResponseDto } from './dto/assessment-statistics-response.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
-
-const ASSESSMENT_READ_ROLES = [
-  UserRole.TEACHER,
-  UserRole.CLASS_TEACHER,
-  UserRole.ADMIN,
-  UserRole.HOD,
-  UserRole.PRINCIPAL,
-  UserRole.DEPUTY_PRINCIPAL,
-  UserRole.EXAM_OFFICER,
-];
+import { requireTenantId } from '../common/require-tenant-id';
+import { ASSESSMENT_READ_ROLES } from './assessment-read-roles';
+import { ApiAssessmentUnavailable } from './assessment-delete-responses.decorator';
 
 @ApiTags('Assessments')
 @ApiBearerAuth('supabase-jwt')
+@ApiAssessmentUnavailable()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('assessments')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AssessmentsReadController {
   constructor(private readonly assessmentsService: AssessmentsService) {}
-
   @Get()
   @Roles(...ASSESSMENT_READ_ROLES)
   @ApiOperation({ summary: 'List all assessments with optional filters' })
@@ -63,7 +60,7 @@ export class AssessmentsReadController {
     @Query('after') after: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.assessmentsService.findAll(
       tenantId,
       {
@@ -78,7 +75,6 @@ export class AssessmentsReadController {
       this.caller(req),
     );
   }
-
   @Get(':id')
   @Roles(...ASSESSMENT_READ_ROLES)
   @ApiOperation({ summary: 'Get a single assessment by ID' })
@@ -89,7 +85,7 @@ export class AssessmentsReadController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.assessmentsService.findOne(id, tenantId, this.caller(req));
   }
 
@@ -107,7 +103,7 @@ export class AssessmentsReadController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.assessmentsService.getStatistics(
       id,
       tenantId,
@@ -130,7 +126,7 @@ export class AssessmentsReadController {
     @Query('after') after: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.assessmentsService.findGrades(
       id,
       tenantId,

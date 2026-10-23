@@ -297,6 +297,11 @@ class PublicationTests(unittest.TestCase):
         with self.assertRaisesRegex(graph.GraphError, "exact current dev"):
             self.publisher.reserve("TASK", "owner", "handoff", 0, "A title")
 
+    def test_reserve_rejects_retired_branch_classes(self):
+        for retired in ("fix", "chore", "release", "hotfix"):
+            with self.subTest(kind=retired), self.assertRaisesRegex(graph.GraphError, "branch class"):
+                self.publisher.reserve("TASK", "owner", "handoff", 0, "Publication test", kind=retired)
+
     def test_out_of_scope_and_changed_reviewed_bytes_refuse_before_commit(self):
         self.reserve_and_bind()
         self.git.paths.append("other.py")
@@ -631,7 +636,7 @@ class RealGitCommitTests(unittest.TestCase):
             (root / "change.py").write_text("old\n")
             cmd("add", ".")
             cmd("commit", "-qm", "base")
-            cmd("switch", "-qc", "chore/fixture")
+            cmd("switch", "-qc", "feature/fixture")
             (root / "proof.test.py").write_text("new proof\n")
             (root / "change.py").write_text("new implementation\n")
             git = publication.Git(root)
@@ -639,14 +644,14 @@ class RealGitCommitTests(unittest.TestCase):
             planned_green = git.preview_tree(temporary, planned_red, ["change.py"])
             red = git.prepare_commit(temporary, ["proof.test.py"], "RED")
             self.assertEqual(red["tree"], planned_red)
-            git.install_commit("chore/fixture", red)
+            git.install_commit("feature/fixture", red)
             self.assertEqual(git.head(), red["head"])
             self.assertEqual(git.dirty(), ["change.py"])
             self.assertEqual(cmd("show", "HEAD:proof.test.py"), "new proof")
             self.assertEqual(cmd("show", "HEAD:change.py"), "old")
             green = git.prepare_commit(temporary, ["change.py"], "GREEN")
             self.assertEqual(green["tree"], planned_green)
-            git.install_commit("chore/fixture", green)
+            git.install_commit("feature/fixture", green)
             self.assertEqual(green["parent"], red["head"])
             self.assertEqual(git.dirty(), [])
 
@@ -815,7 +820,7 @@ class TrackedCommandTests(unittest.TestCase):
 class HostedApiTests(unittest.TestCase):
     def test_pr_contract_is_dedicated_app_commit_status(self):
         hub = publication.GitHub()
-        pull = pr("chore/fixture", ATTEST, "fixture")
+        pull = pr("feature/fixture", ATTEST, "fixture")
         target = "https://github.com/" + publication.REPOSITORY + "/actions/runs/444"
         status = {"id": 333, "context": publication.PR_STATUS, "state": "success",
                   "description": "Trusted route and machine receipt verified", "target_url": target,
@@ -846,7 +851,7 @@ class HostedApiTests(unittest.TestCase):
                 hub.attestation_status(ATTEST, pull)
 
     def fixture(self, expected, opposite):
-        branch = "chore/fixture"
+        branch = "feature/fixture"
         association = pr(branch, RED, "fixture")
         run = {"id": 101, "workflow_id": 9, "head_sha": RED, "event": "pull_request",
                "status": "completed", "conclusion": "failure", "path": publication.WORKFLOW,
@@ -885,6 +890,16 @@ class HostedApiTests(unittest.TestCase):
                     graph.GraphError, "fingerprint"):
             hub.hosted(101, RED, BASE, 17, branch, "failure", 9, expected, opposite)
 
+    def test_branch_names_are_feature_only_and_final_checks_require_secret_scans_not_removed_sast(self):
+        self.assertTrue(publication.BRANCH.fullmatch("feature/fixture"))
+        for retired in ("fix/fixture", "chore/fixture", "release/fixture", "hotfix/fixture",
+                        "dependabot/npm_and_yarn/fixture"):
+            with self.subTest(branch=retired):
+                self.assertIsNone(publication.BRANCH.fullmatch(retired))
+        self.assertNotIn("sast-semgrep", publication.FINAL_CHECKS)
+        for required in ("Secret & Credential Scanning", "Scan for secrets"):
+            self.assertIn(required, publication.FINAL_CHECKS)
+
     def test_protected_branch_push_is_refused_at_git_boundary(self):
         with tempfile.TemporaryDirectory(prefix="brightpath-protected-", dir="/private/tmp") as temporary:
             git = publication.Git(temporary)
@@ -903,20 +918,20 @@ class HostedApiTests(unittest.TestCase):
                          "check_suite": {"id": index + 100}})
             suites[index + 100] = {"id": index + 100, "head_sha": ATTEST,
                                    "app": {"id": 15368, "slug": "github-actions"},
-                                   "pull_requests": [pr("chore/fixture", ATTEST, "fixture")]}
+                                   "pull_requests": [pr("feature/fixture", ATTEST, "fixture")]}
         def api(method, path):
             if "/check-runs?" in path:
                 return {"total_count": len(rows), "check_runs": rows}
             return suites[int(path.rsplit("/", 1)[1])]
         with patch.object(hub, "api", side_effect=api):
-            self.assertEqual(len(hub.final_checks(ATTEST, BASE, "chore/fixture", 17)), len(publication.FINAL_CHECKS))
+            self.assertEqual(len(hub.final_checks(ATTEST, BASE, "feature/fixture", 17)), len(publication.FINAL_CHECKS))
             rows[0]["conclusion"] = "failure"
             with self.assertRaisesRegex(graph.GraphError, "unsuccessful"):
-                hub.final_checks(ATTEST, BASE, "chore/fixture", 17)
+                hub.final_checks(ATTEST, BASE, "feature/fixture", 17)
             rows[0]["conclusion"] = "success"
             suites[101]["pull_requests"][0]["head"]["sha"] = GREEN
             with self.assertRaisesRegex(graph.GraphError, "associated"):
-                hub.final_checks(ATTEST, BASE, "chore/fixture", 17)
+                hub.final_checks(ATTEST, BASE, "feature/fixture", 17)
 
 
 if __name__ == "__main__":

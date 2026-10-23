@@ -16,6 +16,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -29,6 +31,8 @@ import {
   authorizeLmsMaterialTarget,
   lmsMaterialIdentityWhere,
 } from './lms-material-authorization.helper';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 /**
  * LmsMaterialsController — write/management operations on course materials.
@@ -42,6 +46,8 @@ import {
  */
 @ApiTags('LMS')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('lms')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class LmsMaterialsController {
@@ -82,11 +88,11 @@ export class LmsMaterialsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
   ): Promise<{ id: string; deleted: true }> {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     const material = await authorizeLmsMaterialTarget(this.prisma, {
       materialId: id,
       tenantId,
-      userId: req.user?.sub ?? '',
+      userId: requireActorId(req.user?.sub),
       authorizedRoleRows: req.authorizedRoleRows ?? [],
       requireOwner: true,
     });
@@ -117,13 +123,13 @@ export class LmsMaterialsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
   ): Promise<{ id: string; file_url: null }> {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     // Clearing file_url without purging is the same leak: pointer erased,
     // public object still serving.
     const material = await authorizeLmsMaterialTarget(this.prisma, {
       materialId: id,
       tenantId,
-      userId: req.user?.sub ?? '',
+      userId: requireActorId(req.user?.sub),
       authorizedRoleRows: req.authorizedRoleRows ?? [],
       requireOwner: true,
     });

@@ -201,10 +201,10 @@ describe('ReportCardsService', () => {
           deleted_at: null,
           student_id: 'student-1',
           tenant_id: 'tenant-1',
-          assessments: { term_id: 'term-1' },
+          assessments: { term_id: 'term-1', deleted_at: null },
           OR: [
             { verified_at: { not: null } },
-            { assessments: { status: 'released' } },
+            { assessments: { status: 'released', deleted_at: null } },
           ],
         },
         include: {
@@ -597,10 +597,10 @@ describe('ReportCardsService', () => {
           where: expect.objectContaining({
             tenant_id: 'tenant-1',
             student_id: { in: ['stu-1', 'stu-2'] },
-            assessments: { term_id: 'term-1' },
+            assessments: { term_id: 'term-1', deleted_at: null },
             OR: [
               { verified_at: { not: null } },
-              { assessments: { status: 'released' } },
+              { assessments: { status: 'released', deleted_at: null } },
             ],
           }),
         }),

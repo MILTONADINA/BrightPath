@@ -45,7 +45,6 @@
           {"context": "OpenAPI spec freshness", "integration_id": 15368},
           {"context": "God-file line limits", "integration_id": 15368},
           {"context": "No unbounded Prisma queries", "integration_id": 15368},
-          {"context": "sast-semgrep", "integration_id": 15368},
           {"context": "Secret & Credential Scanning", "integration_id": 15368},
           {"context": "Scan for secrets", "integration_id": 15368},
           {"context": "Enforcement machinery", "integration_id": 15368},

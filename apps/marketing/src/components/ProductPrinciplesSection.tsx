@@ -13,13 +13,13 @@ const operatingPrinciples = [
   {
     title: 'Connected workflows',
     description:
-      'Academic, finance, communication, and administration features use one backend contract.',
+      'Academic, finance, and administration features use one backend contract.',
     icon: HubIcon,
   },
   {
-    title: 'Web access today',
+    title: 'Web portal first',
     description:
-      'The administration portal is available through desktop web browsers. Native mobile apps are coming soon.',
+      'The first release is a web portal used in a browser with an internet connection. Native mobile apps are planned.',
     icon: LanguageIcon,
   },
 ];

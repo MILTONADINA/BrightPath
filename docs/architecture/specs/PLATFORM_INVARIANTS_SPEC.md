@@ -848,6 +848,72 @@ fails, then passes once it is restored.
 **Limits:** The gate proves promises are accounted for, not that a `void` reason
 is true or that the handling shows the user a failure (see `INV-TRUTH-009`).
 
+### INV-TRUTH-028 — A public product claim MUST be supported by the release profile
+
+**Applies to:** marketing site pages: visible and accessible copy, the page
+title and page metadata
+
+**Normative:** Public marketing copy and page metadata MUST NOT present a
+payment or communication provider, a price, plan, free tier or trial, a
+supported country, curriculum or examination body, an institution type, a
+response-time guarantee or a capability as available unless the applicable
+approved release profile enables it. A planned capability MAY be described
+only when it is unmistakably labelled planned and unavailable, without implying
+a date, price, geography or provider (`BP-TRUTH-AC-001`, `BP-PLATFORM-AC-001`).
+While no profile is approved, the draft profile in
+`docs/product/release-profiles/` is the ceiling for every such claim. The
+privacy and terms pages are legal texts that MUST be reconciled by the
+qualified legal owner (`OWNER-LEGAL-001`); until that decision they are neutral
+placeholders that MUST be `noindex` and absent from the sitemap. The mechanical
+check reads them, which is not an approval of their content.
+
+**Falsified by:** while no approved profile enables the claim, gate `[21]`
+detects on any checked page or in its metadata: a named payment or
+communication provider (M-Pesa, MTN MoMo, Airtel Money, Orange Money,
+Flutterwave, Paystack, Stripe, Africa's Talking, WhatsApp and the other names
+in the vocabulary); an amount with a listed currency symbol, ISO code, local
+abbreviation or currency word, per-learner or per-period pricing, a price
+lead-in such as "plans start at", or a named plan tier; "free", "no cost", "no
+credit card" or any trial; any of the 54 African states or Western Sahara (the
+portal's country list), or a listed alias or demonym; a listed curriculum or
+examination body (KCSE, WAEC, IGCSE, Cambridge, CBC and others); a response,
+turnaround or uptime promise ("within 24 hours", "24/7", "99.9% uptime", "SLA");
+a dated teaser ("coming soon", "Q1 2027"); a country or market count
+("across 54 countries", "pan-African"); a certification or compliance claim
+("ISO 27001", "GDPR", "certified", "compliant"); an AI or machine-learning
+feature; an outcome promise ("improves results by 40%", "guaranteed"); an
+offline-capability claim ("works fully offline", "offline-first"); or an adoption
+claim ("trusted by", "500 schools", "testimonials"). Look-alike hyphens, no-break
+spaces, full-width forms and invisible characters are folded before matching.
+Only review detects a provider,
+examination body or country outside that vocabulary, a non-African country, a
+capability or institution type presented as available, a claim inside an image,
+and wording that avoids the vocabulary; `BP-TRUTH-AC-001` governs those at the
+LB-27 review of the profile.
+
+**Why:** The launch-blocker census (LB-27) found the pricing page advertising
+a free plan, per-student prices, a 30-day trial and mobile-money acceptance, the
+features page naming KCSE, BECE, WASSCE and Africa's Talking, and page keywords
+naming three countries, while no release profile was approved and the draft
+profile enables only manual payments for one school. The first version of this
+check matched a short list of names on four pages and read three meta tags. An
+independent review then rendered four regressions it passed: a 30-day trial on
+the home page, a KES price on the pricing page, two countries on the features
+page and a country in the site-wide title.
+
+**Enforced by:** gate `[21]`, which runs `pnpm --filter marketing test:e2e`.
+Its contract cases (apps/marketing/src/lib/public-claims.test.ts) prove that
+each detected class above is caught, that today's approved copy is not, and
+that the country list mirrors the portal's. Its Playwright case "public pages
+make no claim the draft release profile does not support"
+(apps/marketing/e2e/marketing.spec.ts) applies the closed vocabulary in
+apps/marketing/src/lib/public-claims.ts to every App Router page, including the
+two legal placeholder pages and the not-found page. It reads the title, the visible text,
+every DOM text node, every meta content value, JSON-LD, and the alt,
+aria-label, title and placeholder attributes. The gate's floors (26 contract
+and 20 browser tests) and its exact-title check fail when a case is skipped,
+renamed or deleted. Wording outside the vocabulary passes this gate.
+
 ---
 
 ## INV-MONEY — amounts, currencies, provider units
@@ -1797,6 +1863,70 @@ bulk-import discovery, admission, and per-row revalidation are covered by
 `backend/src/import/bulk-import-processor.service.spec.ts`;
 gate `[17]` runs both, rejects skipped or shrunken PostgreSQL evidence, and
 destroys the runner-owned database container afterward.
+
+### INV-TENANCY-012 — A missing tenant or actor MUST be refused, never coerced to the empty string
+
+**Applies to:** every `backend/src/**` controller, service and helper that reads
+`tenant_id`, `tenantId`, `sub`, any `*UserId` / `*user_id` key, `actorId`,
+`actor_id` or any other `actor*` key, `sender_id`, `creator_id`, `uploaded_by`,
+`created_by`, `author_id`, any `initiated_by` / `sent_by` / `updated_by` /
+`marked_by` / `approved_by` / `recorded_by` / `assigned_by` / `issued_by` /
+`reviewed_by` / `processed_by` / `deleted_by` / `performed_by` key, `profile_id`
+or `owner_id` from a JWT payload, request context, argument or
+database row (the same key set the Semgrep rule matches)
+
+**Normative:** An authenticated route that needs a tenant MUST obtain it through
+`requireTenantId` (`backend/src/common/require-tenant-id.ts`), which throws 403
+when the tenant is absent, and MUST obtain the acting user through
+`requireActorId` (`backend/src/common/require-actor-id.ts`), which throws 401
+when the actor is absent. Controllers may use the request-level delegates
+`requestTenantId` / `requestActorId` in
+`backend/src/common/request-identity.ts`, which enforce the same refusals.
+A missing tenant or actor MUST NOT be coerced to `''`
+by `?? ''` or `|| ''` (single or double quotes) and forwarded to a service,
+query or audit record: Prisma runs as `service_role` and an empty string is a
+valid-looking but unscoped value. Public and system callers that legitimately
+have no tenant or actor MUST declare an honest optional type (`string |
+undefined`) instead of `''`. Optional non-identity inputs such as a search
+filter `q ?? ''` are outside this clause.
+
+**Falsified by:** `<expr> ?? ''`, `<expr> || ''`, `<expr> ??= ''`,
+`<expr> ||= ''`, the same with an empty template literal, or
+`<expr> ? <expr> : ''`, in single or double quotes, where `<expr>` is a bare or
+member expression, or a computed string key such as `user['tenant_id']`, ending
+in `tenant_id`, `tenantId`, `sub`, `*UserId` / `*user_id` (for example `userId`,
+`user_id`, `ownerUserId`), `actor*` (for example `actorId`, `actor_id`),
+`sender_id`, `creator_id`, `uploaded_by`, `created_by`, `author_id`, the
+`*_by` verbs `initiated`, `sent`, `updated`, `marked`, `approved`, `recorded`,
+`assigned`, `issued`, `reviewed`, `processed`, `deleted` and `performed`
+(camelCase or snake_case), `profile_id` or `owner_id`, optionally wrapped in
+parentheses such as `(user.sub) ?? ''`
+(for example `user.tenantId`, `req.user.tenant_id`, `app_metadata?.tenant_id`,
+`req.user!.sub`, `args.userId`, `row.user_id`), in non-spec `backend/src/**/*.ts`;
+a request with no tenant reaching a service with `''`; a request with no `sub`
+recorded as an actor of `''`. Database-row projections such as
+`row.user_id ?? ''` are NOT exempt: an absent owner column is a missing identity
+and must stay `null`/`undefined`. Object literals that assign an empty string
+(single/double quotes or an empty template literal) to a key matching
+`[tT]enant_?[iI]d`, `[a-zA-Z]*[uU]ser_?[iI]d`, `[aA]ctor[a-zA-Z_]*`, `sender_?[iI]d`,
+`creator_?[iI]d`, `uploaded_?[bB]y`, `created_?[bB]y`, `author_?[iI]d`,
+`(initiated|sent|updated|marked|approved|recorded|assigned|issued|reviewed|processed|deleted|performed)_?[bB]y`,
+`profile_?[iI]d`, `owner_?[iI]d` or `sub`
+also falsify the gate, for example `{ tenantId: '' }` or `{ userId: "" }`, as do
+destructuring defaults to an empty string for those keys, for example
+`const { tenantId = '' } = user`, `{ tenantId: t = '' }` or `({ sub = '' }) =>`.
+
+**Why:** Coercing a missing identity to `''` turns an authorization failure
+into a silent unscoped read or an unattributed write, and the type system no
+longer records that the value may be absent.
+
+**Enforced by:** Semgrep rule `brightpath-no-empty-identity-coercion` in
+`.claude/semgrep/brightpath-invariants.yml`, run by ratchet gate `[8]`
+(`scripts/semgrep-invariants-ratchet.sh`) against a zero baseline, with a
+positive and negative fixture in `scripts/tests/semgrep-gates-regression.sh`;
+helper behavior is covered by
+`backend/src/common/require-request-identity.spec.ts` and the request-level
+delegation tests in `backend/src/common/request-identity.spec.ts`.
 
 ---
 
@@ -3507,6 +3637,77 @@ acknowledgement, bootstrap, failure, pause/wake, and single-loop cases in
 message-hint authoritative-refetch cases in
 `apps/flutter/test/features/messaging/providers/conversation_messages_realtime_test.dart`;
 the complete Flutter suite is executed by gate `[40]`.
+
+### INV-CONTRACT-033 — Health probes MUST bypass throttling only on exact GET paths
+
+**Applies to:** backend HTTP health probes and request throttling
+
+**Normative:** `GET /health`, `GET /api/health`, and `GET /api/v1/health` MUST
+bypass request throttling so monitoring remains available during traffic
+bursts. Every other method or path, including health-like prefixes and child
+paths, MUST remain subject to the configured throttler.
+
+**Falsified by:** throttling any of the three exact GET probes, or exempting a
+non-GET request, a health-like path, or a child path from throttling.
+
+**Why:** Health probes are the platform's availability signal during request
+bursts, while broad prefix exemptions would let unrelated routes bypass their
+configured abuse limits.
+
+**Enforced by:** exact-path and method cases in
+`backend/src/common/guards/app-throttler.guard.spec.ts`, which executes only in
+the canonical backend run (`node scripts/canonical-backend-verification.mjs
+run`). Gate `[28]` of `scripts/ci-local-gates.sh` only proves the verifier
+itself (`scripts/canonical-backend-verification.test.mjs`) and never executes
+the backend suite.
+
+### INV-CONTRACT-031 — A soft-deleted row MUST be invisible to every backend read and write path of its model
+
+**Applies to:** backend (Prisma `assessments` model; any model that adopts
+`deleted_at` tombstones)
+
+**Normative:** A row whose `deleted_at` is set MUST NOT be returned by, counted
+by, aggregated by, updated by, or re-created through any backend read or write
+path of its own model. The live-row predicate MUST be applied centrally to the
+model's Prisma delegate, not per call site, and MUST preserve every tenant and
+school predicate the caller supplied. A delegate `delete`/`deleteMany` MUST
+become a live-row tombstone, and an operation that cannot honour the predicate
+(`upsert`, whose create path would collide with the tombstoned primary key)
+MUST be refused loudly. Reads of the model THROUGH OTHER models' relations are
+not filtered; that is safe only because the delete precondition refuses to
+tombstone an assessment that still has grades (counting tombstoned grades too),
+so no live related row can point at a tombstoned assessment. A relation FILTER
+that qualifies another model by assessment existence (`assessments: { some }`)
+bypasses the proxy and MUST carry `deleted_at: null` itself. RLS does NOT
+filter `deleted_at`: the backend is canonical and Prisma uses `service_role`,
+which bypasses RLS, so the predicate cannot be delegated to the database.
+
+**Falsified by:** a bare `prisma.assessments.findMany()` that returns a
+tombstone; a delegate call that drops the caller's `tenant_id`; `upsert` on a
+tombstoned id raising a raw primary-key violation; a delete path that
+tombstones an assessment which still has grades; a client constructed without
+the proxy.
+
+**Why:** Tombstoned assessments were readable and editable through paths that
+forgot a per-call `deleted_at` filter, and the guard script enforced the proxy
+with no written clause behind it.
+
+**Enforced by:** the central Prisma proxy `applyAssessmentSoftDelete` (applied
+in the `PrismaService` constructor), whose presence and shape are checked by the
+schema-deps guard
+`scripts/check-applied-schema-deps.mjs` at gate `[43]` (`assessmentPrismaProxyIsGuarded` and its
+selftest, which refuses an unwrapped client and a bare unproxied
+`PrismaClient`); the same gate also holds the pending-migration file-existence check: every
+`PENDING_MIGRATION` value in the backend pending-schema helper must name a file
+present in `supabase/migrations/` (selftest: a bogus name fails, the real set passes), because
+the canonical backend run mounts only `backend/`; and the specs
+`backend/src/assessments/assessment-soft-delete.proxy.spec.ts`,
+`backend/src/assessments/assessment-soft-delete-reads.spec.ts`,
+`backend/src/assessments/assessment-soft-delete-index.spec.ts` and
+`backend/src/assessments/assessment-delete-guard.spec.ts`, plus the relation-filter
+case in `backend/src/hod/hod-analytics.service.spec.ts`; and the migration-index
+test `scripts/assessment-soft-delete-migration.test.mjs`, run at gate `[6]` of
+`scripts/ci-local-gates.sh`.
 
 ---
 
@@ -5546,6 +5747,158 @@ without explicit binding risks algorithm confusion or attacker-driven fetches.
 `backend/src/auth/supabase.strategy.spec.ts`.
 
 
+### INV-SEC-037 — Destructive development utilities MUST fail closed outside an explicit non-production flag
+
+**Applies to:** every Edge Function (and any other service-role entrypoint)
+whose purpose is bulk deletion or reset of tenant data for development or test
+convenience, currently `cleanup-test-users`.
+
+**Normative:** Such an entrypoint MUST refuse every request with `403` before
+resolving the caller, building a database client, parsing the body or touching
+any row, unless the deployment carries the exact flag
+`ENVIRONMENT=development`. A credential-free CORS preflight (`OPTIONS`) has no
+effect and MUST be answered first through the shared `handleCors`, so a browser
+sees a normal CORS response rather than an opaque failure; it MUST NOT resolve
+the caller, build a client or touch any row. An unset, empty, differently-cased,
+whitespace-padded or unreadable flag MUST refuse; the absence of a flag MUST NOT
+enable the function. Its responses MUST take `Access-Control-Allow-Origin` from
+the shared exact-match origin allowlist (`_shared/cors.ts`), echoing an
+allowlisted request origin and falling back to the canonical origin otherwise,
+and MUST NOT answer `*`. The flag MUST NOT replace authorization: the
+tenant-wide admin role check and tenant-scoped predicates remain required, the
+role check MUST precede body validation (a non-admin gets `403`, never a `400`
+that describes the body contract), and every delete's `{ error }` MUST be
+inspected before success is reported.
+
+`olderThanDays` MUST default to 7 only when absent or `null`; it MUST accept
+only a finite number, or a string that after trimming surrounding whitespace is
+plain decimal digits optionally followed by a fraction (so `" 30 "` and `"1.5"`
+are honoured), in the closed range 0 to 36500. `""`, `false`, `[]` (which
+`Number()` turns into 0, an immediate cutoff), `"0x10"`, `"1e3"` and any value
+above 36500 (which would make `toISOString()` throw into a `500`) are refused
+with `400`. A request body that is not a JSON object is treated as empty and
+refused with `400`, never `500`.
+
+**Falsified by:** an `olderThanDays` of `" 30 "` or `"1.5"` refused, or of
+`"0x10"`/`"1e3"` accepted; the function deleting, resolving a caller or building a client
+with `ENVIRONMENT` unset, empty, `production` or a case/whitespace variant of
+`development`; a refusal or preflight carrying `Access-Control-Allow-Origin: *`,
+a look-alike origin, or the canonical origin in place of an allowlisted request
+origin; the flag being treated as a substitute for the role check; a body
+validation `400` reaching a non-admin; a delete failure producing a success
+response; `olderThanDays` of `""`, `false`, `[]`, `"0x10"`, `"1e3"` or above
+36500 not being refused with `400`; or a non-object JSON body producing `500`.
+
+**Why:** a development-only service-role deletion path with a wildcard CORS
+policy, or a guard that enables on absence, would let any origin drive bulk
+deletion in production. A retention window that silently coerces to zero, or
+an out-of-range value that surfaces as a server error, turns a typo into total
+data loss or an uninterpretable failure.
+
+**Enforced by:** `supabase/functions/cleanup-test-users/handler_test.ts`
+(behavioural: runs the shipped handler under the flag values unset, empty,
+`production`, `staging`, `Development`, `DEVELOPMENT` and whitespace-padded
+`development`, and under each origin, role, `olderThanDays`, body-shape,
+response-class CORS and delete-error case; the unreadable-flag case is
+exercised only against `isCleanupEnvironmentEnabled` in `environment-guard.ts`,
+because a handler test cannot make the runner's granted `ENVIRONMENT` read
+throw). `supabase/functions/cleanup-test-users/authorization-scope_test.ts`
+adds a source-text structural backstop only; it is not behavioural proof. The
+runner `scripts/test-edge-functions.sh` grants the tests the `ENVIRONMENT`
+variable among the names pinned by INV-VERIFY-057.
+
+
+### INV-SEC-038 — Provider connection-test and invitation-SMS entrypoints MUST authorize, validate and bound their effects
+
+**Applies to:** the Edge Functions `test-email-connection`,
+`test-mpesa-connection` and `send-invitation-sms`.
+
+**Normative:**
+1. `test-email-connection` and `test-mpesa-connection` MUST verify a real user
+   (the anon key and a header-only check are rejected with `401`) before any
+   provider request. The platform's own provider credentials MUST be used only
+   for a verified caller holding a role in `PLATFORM_ADMIN_ROLE_VALUES`
+   (`platform_admin` or `super_admin`, `_shared/invitation-roles.ts`); a caller
+   who supplies no credentials of their own and does not hold one MUST NOT
+   trigger a provider request. The role lookup is skipped only when
+   `test-mpesa-connection` is given a complete caller-supplied credential pair;
+   a role-lookup outage MUST be a `500`, never a `403` or a silent skip.
+   `test-email-connection` MUST answer `403` to a verified caller who holds no
+   platform role, before any provider request.
+2. `test-mpesa-connection` MUST answer `401` before any validation `400`, and
+   `400` when exactly one of `consumer_key`/`consumer_secret` is supplied, for
+   every caller, and MUST NOT complete the pair from the platform secret. A body
+   that is not a JSON object is treated as empty. `environment`, when present,
+   MUST be exactly `"production"` or `"sandbox"` and `is_sandbox`, when present,
+   MUST be a boolean; anything else is a `400` for every caller before any role
+   lookup or provider request. Production is probed only for
+   `environment: "production"` or an explicit `is_sandbox: false`;
+   `environment` takes precedence over `is_sandbox`; a request naming neither
+   probes the sandbox host. The probe MUST be a `GET` of
+   `/oauth/v1/generate?grant_type=client_credentials`. `consumer_key` and
+   `consumer_secret`, when present and not `null`, MUST be strings (anything
+   else is a `400` before any role lookup or provider request); an empty
+   or whitespace-only string is treated as not supplied, and a supplied string
+   is used trimmed. `null` is equivalent to absent, so `null` for one member
+   is a half pair (`400`) and `null` for both is no credentials. A caller with
+   no credentials of their own who holds no platform role receives `200` with
+   `configured: false` and `environment: "simulation"`, with no provider
+   request. `MPESA_ENVIRONMENT` is not read and MUST NOT influence the host.
+3. Provider failure text MUST NOT be reflected to the caller.
+4. `send-invitation-sms` MUST admit only the internal service-role caller. It
+   MUST answer `400` when `X-Idempotency-Key` is missing/blank, when the body
+   is not `{ data: {...} }` (unparseable JSON, `null`, a non-object `data`), when
+   `phone`, `message` or `tenant_id` is missing or not a non-blank string, or
+   when `invitation_id` is present (not absent/`null`) yet not a non-blank
+   string. `invitation_id` is optional: without it the SMS is sent untracked and
+   the response MUST report `data.tracked: false`. For tracked and untracked
+   sends alike, the function MUST answer `500` (never `200`) when the downstream
+   send is unsuccessful: an invoke `{ error }` yields the generic
+   `Failed to send SMS invitation`; `data: null`, `success` not exactly boolean `true` (a truthy `"false"` or `1` included), or
+   `simulation: true` with `success: false` yields the message
+   `SMS invitation not sent`. When `invitation_id` is supplied the function MUST
+   resolve the `user_invitations` tracking row (by id and `tenant_id`) before the
+   billable send, MUST use `phone`, `tenant_id` and `invitation_id` trimmed (the
+   same form validated), MUST inspect the `{ error }` and matched row of the tracking
+   update before reporting success, and MUST record `sms_simulated` alongside
+   `sms_sent` so a simulated send is distinguishable from a delivered one.
+   The caller gate (`_shared/send-auth.ts`) may answer `401`, `403` or `503`
+   to a wrong or unconfigured caller before any read, invoke or write.
+5. Every response of these functions MUST take `Access-Control-Allow-Origin`
+   from the shared exact-match allowlist (echoing an allowlisted request
+   origin, otherwise the canonical origin) and MUST NOT answer `*`.
+
+**Falsified by:** a non-admin or unauthenticated caller causing a provider
+request with platform credentials; a caller-supplied credential pair being
+refused or a platform-credential probe skipping the role lookup; a half-supplied
+M-Pesa pair reaching Safaricom; a bare request, an unknown `environment` or a
+string `is_sandbox` reaching the production host; provider text in a response;
+an SMS sent for a malformed body or a falsy/non-string `invitation_id`, an
+untracked send not reporting `tracked: false`, an unsuccessful send or failed
+tracking write reported as success, or a simulated send recorded as
+indistinguishable from a delivered one; a validation `400` (or any
+body-dependent response) answered before the `401`; an M-Pesa probe that is
+not the `GET` token request; `is_sandbox` overriding an explicit `environment`; a role-lookup
+outage answered `403`, `200` or skipped instead of `500`; `send-invitation-sms`
+proceeding without an `X-Idempotency-Key`, or admitting the anon key or a tenant
+user JWT; a non-string `consumer_key`/`consumer_secret` reaching Safaricom; a
+whitespace-only credential counted as supplied; `MPESA_ENVIRONMENT` selecting
+the host; a truthy non-boolean `success` (`"false"`, `1`) recorded as `sms_sent`
+or answered `200`; a padded `tenant_id`/`invitation_id` used untrimmed in a
+query; a null role count answered other than `500`;
+`test-email-connection` answering a non-platform caller other than `403`; a
+wildcard, look-alike or non-echoed allowlisted CORS origin.
+
+**Why:** these entrypoints spend platform credentials and billable SMS credit.
+A default that reaches production, a truthy-string flag, or a silently
+untracked send each let a caller trigger an effect they cannot observe or
+reason about.
+
+**Enforced by:** `supabase/functions/test-email-connection/handler_test.ts`,
+`supabase/functions/test-mpesa-connection/handler_test.ts` and
+`supabase/functions/send-invitation-sms/handler_test.ts` (behavioural, run
+through `scripts/test-edge-functions.sh`).
+
 ## INV-VERIFY — the integrity of the checks themselves
 
 > This domain is the self-improving half of the loop. A defect here does not
@@ -7382,13 +7735,40 @@ evidence from that tool lineage.
 and every release promotion
 
 **Normative:** The canonical remote MUST retain `main` as the production branch
-and `dev` as the integration branch. Ordinary work MUST use a short-lived
-`feature/*`, `fix/*`, or `chore/*` branch created from `dev` and return through a
-pull request to `dev`; production promotion MUST use a `dev` to `main` pull
-request. An urgent `hotfix/*` MAY branch from and return to `main`, but the exact
-result MUST then be reconciled through a canonical `main` to `dev` pull request.
+and `dev` as the integration branch. Every human change, including an urgent
+production fix, MUST use a short-lived `feature/*` branch created from `dev` and
+return through a pull request to `dev`; production promotion MUST use a `dev`
+to `main` pull request, and no other head MAY target `main`. The retired
+`fix/*`, `chore/*`, `release/*`, and `hotfix/*` prefixes, and every other
+prefix, MUST be rejected on every base. Every main advance MUST then be
+reconciled through a canonical `main` to `dev` pull request.
 Automated dependency updates MAY use `dependabot/*` targeting `dev` only through
-the authenticated route below. Every ordinary PR head MUST descend from its
+the authenticated route below. Every Dependabot ecosystem entry MUST target
+`dev` and use a `monthly` interval. The four version-update entries MUST
+retain the reviewed npm / GitHub Actions / Flutter pub / Dart SDK pub limits
+of `1 / 0 / 1 / 0` respectively, with an aggregate open-PR cap of two, as
+defined in `.github/dependabot.yml`.
+
+Security and scanning workflows (`security.yml`, `security-scan.yml`,
+`gitleaks.yml`, `nuclei-scan.yml`, `zap-scan.yml`, and `portal-coverage.yml`) MUST
+trigger only on a push to `main` plus `workflow_dispatch`, with one disclosed,
+closed exception: `gitleaks.yml` (job `Scan for secrets`) and `security-scan.yml`
+(job `Secret & Credential Scanning`) produce contexts that ruleset 23949090
+requires on every PR to `dev`, so until the owner edits that ruleset they MUST
+also keep exactly `pull_request` (no filter) and `pull_request` with
+`branches: [main, dev]` respectively. The exception is closed: it names those
+two files and values only, and `scripts/test-verification-workflow-guards.py`
+(`SCAN_PR_TRIGGER_EXCEPTIONS`) fails on a stale entry or any deviation. Both run
+on the local self-hosted runner, so the 2026-09-29 Actions-minutes reason does
+not apply to them. The privileged
+`branch-protection-check.yml` is a governance drift verifier, not a scan: it MUST
+keep its weekly `schedule` in addition to push to `main` and the default-branch
+`branch_governance_verify` repository dispatch. Scan workflows MUST NOT have
+`pull_request_target`, `schedule`, or non-`main` push triggers; every scan
+workflow other than the two above MUST NOT have a `pull_request` trigger and
+therefore none of its jobs MAY be a required status context, while the two
+above MUST remain required contexts of the ruleset and of the verifier's
+declared required-check sources. Every ordinary PR head MUST descend from its
 current base SHA; `main` to `dev` reconciliation MAY be diverged but MUST contain
 a current `main` commit absent from `dev`. There MUST NOT be a permanent branch
 named `feature`.
@@ -7417,10 +7797,10 @@ every required workflow, and branch-graph reconciliation. That credential MUST
 exist only as `BRANCH_GOVERNANCE_TOKEN` in a `branch-governance` environment
 whose one custom deployment branch policy is exactly `main`; the same secret
 MUST NOT exist at repository scope. The privileged verifier MUST have only
-schedule and default-branch `branch_governance_verify` repository-dispatch
+its weekly schedule, push-to-`main` and default-branch `branch_governance_verify` repository-dispatch
 triggers, MUST NOT expose selectable-ref or pull-request execution, and MUST
 match the reviewed normalized workflow digest. Every merged
-canonical `dev` or `hotfix/*` main advance MUST have exactly one subsequent
+canonical `dev` main advance MUST have exactly one subsequent
 canonical `main` to `dev` reconciliation whose head contains the main-advance
 merge result before another main advance may merge. For the newest advance this
 MAY be an open PR bound to both current branch-head SHAs; every earlier advance
@@ -7620,7 +8000,7 @@ They MUST instead bind the exact live source-branch SHA, current base SHA,
 canonical repository, allowed event, and pinned governance actor as both PR
 author and event sender; all ordinary required checks MUST still run. The
 change-level lifecycle evidence MUST remain attributable to the source
-work/hotfix PR. A source-branch movement or actor/SHA mismatch MUST fail.
+`feature/*` PR. A source-branch movement or actor/SHA mismatch MUST fail.
 
 The only dependency-update machine route is an untouched Dependabot PR. It MUST be
 authored by GitHub account `dependabot[bot]` ID `49699333`, use a canonical
@@ -7663,7 +8043,15 @@ on a feature/pull-request ref;
 a self-authorizing base/head checkout or mutable privileged action under
 `pull_request_target`; an API read error
 reported as green; an enabled but non-executable fork route; a feature-to-main
-or arbitrary-to-dev pull request; an untracked hotfix reconciliation; a release
+or arbitrary-to-dev pull request; an accepted `fix/*`, `chore/*`,
+`release/*`, `hotfix/*`, or other non-`feature/*` human head; any non-`dev`
+head accepted to `main`; a scan workflow triggered by a schedule or non-`main` push; a scan workflow
+other than the two excepted above that has a pull request trigger or is required
+as a PR status context; either excepted workflow whose `pull_request` trigger
+differs from its listed value or has been removed while its context is still
+required (a stale exception); a governance verifier that lost its weekly schedule; a Dependabot
+ecosystem that is not monthly, allows more than two open PRs, or does not
+target `dev`; an untracked main-advance reconciliation; a release
 merged locally around required checks; a human impersonating a Dependabot branch;
 or an implementation merged with a heading-only clause, body-only receipt,
 unrelated/contradictory RED/GREEN claims, wrong PR/check-suite association,
@@ -7678,6 +8066,13 @@ perform the documented integration flow nor prove that pre-production changes
 passed the same specification gates. Requiring linear history plus squash or
 rebase on both permanent branches also made a second promotion/reconciliation
 cycle impossible because the first promotion discarded shared commit identity.
+On 2026-09-29 the owner narrowed the topology to `main`, `dev`, and short-lived
+`feature/*` (plus bot `dependabot/*`): five human prefixes and a second route
+into production multiplied the states the contract and verifier had to prove
+without adding a capability `feature/*` → `dev` → `main` lacks. The owner also
+moved every scan to pushes on `main` and slowed Dependabot to a monthly,
+two-PR cadence so scheduled and per-PR scan runs stop consuming the limited
+Actions budget while production-bound code is still scanned.
 
 **Enforced by:** `scripts/workflow-concurrency-policy.test.mjs` (runner concurrency, workflow-guard-tests); `scripts/workflow-node-pin.test.mjs` (exact setup-node versions, workflow-guard-tests); `scripts/stdin-read-encoding.test.mjs` (Buffer-only stdin reads, workflow-guard-tests); `.github/workflows/branch-protection-check.yml` and the
 executable missing-ref, bypass, source-binding, approval, API-failure,
@@ -7691,14 +8086,17 @@ issue-upsert scenarios in
 `scripts/spec-clause-grammar.mjs`; the sanitized REST contract fixture in
 `scripts/fixtures/github-ruleset-response.json`; and the signed CAS maintenance
 transaction hostile scenarios executed by
-`scripts/test-verification-workflow-guards.py`.
+`scripts/test-verification-workflow-guards.py`, which also enforces the exact
+scan-workflow trigger set and reviewed Dependabot cadence and limits with
+hostile mutations.
 The signed CAS transaction is implemented by `scripts/branch-governance-maintenance.mjs`.
 The bootstrap additionally enforces the source contract through
 `scripts/check-governance-bootstrap-source.mjs`, with hostile cases in
 `scripts/check-governance-bootstrap-source.test.mjs`, and the two-cycle graph
 behavior through `scripts/test-branch-graph-recurrence.py`, invoked by
 `scripts/run-governance-bootstrap-proof.mjs` in the unfiltered
-`.github/workflows/gate-integrity.yml`. The runner-placement rule in
+`.github/workflows/gate-integrity.yml` and directly by
+`scripts/ci-local-gates.sh` at gate `[30]`. The runner-placement rule in
 `scripts/privileged-runner-rule.mjs` is applied by
 `scripts/check-governance-bootstrap-source.mjs` and proven by
 `scripts/check-governance-bootstrap-source.test.mjs` and, for its zero-job
@@ -8694,7 +9092,9 @@ stable-rendering cases in `scripts/masterpiece/test_loop_learning.py` (gate
 
 **Applies to:** `BLUEPRINT.md`, its reconciliation ledger and machine manifest,
 fresh-sweep anchor readiness, frozen anchor evidence, repeat validation, and
-every `CODE-CONVERGED`, `RELEASE-READY`, or `PRODUCTION-COMPLETE` claim
+every `CODE-CONVERGED`, `RELEASE-READY`, or `PRODUCTION-COMPLETE` claim, except
+the profile-qualified release claim of the single controlled, portal-only
+first-school cohort, which owner direction D6 excludes (scope note below)
 
 **Normative:** The exact `BLUEPRINT.md` bytes MUST be content-addressed and
 partitioned deterministically at top-level chapter boundaries and, where a
@@ -8790,6 +9190,21 @@ and independent-review evidence MUST be copied into frozen anchor evidence and
 revalidated for every repeat. Byte coverage by a general detector is not a
 substitute for requirement extraction and reviewed disposition.
 
+Scope under recorded owner direction D6 of 2026-10-07 (recorded in
+`docs/product/DELIVERY_PLAN.md`): D6 narrows this clause, and the Applies-to
+line above records the exclusion. The complete reconciliation and
+global semantic review required here MUST gate code convergence, general
+availability and every release beyond the single controlled, portal-only
+first-school cohort. This clause does not gate that cohort's release claim,
+which `BP-DONE-AC-001` and the D6 record govern instead: an independently
+reviewed, owner-approved semantic disposition of every requirement row its
+profile enables, with every `PENDING` applicability cell in that subset
+settled (whether the subset includes the control prerequisites those rows
+depend on is open: `OWNER-DOC-001` question 4). This scope note MUST NOT relax
+anchor readiness, freeze, repeat
+validation or any falsifier of this clause; it creates no release state and
+approves no profile.
+
 **Falsified by:** freezing while the human ledger says reconciliation is
 incomplete; accepting a stale blueprint hash; assigning the blueprint to an
 unrelated catch-all audit lens and treating `findings: []` as disposition proof;
@@ -8827,7 +9242,13 @@ given ambient application secrets or unrestricted host filesystem, network,
 write, subprocess, FFI or system access merely to make a suite pass. Every
 canonical Edge Function test path MUST use `scripts/test-edge-functions.sh`.
 That runner MUST pin the exact Deno version, verify the frozen root `deno.lock`,
-start with an empty environment, expose only the named test variables and
+start with an empty environment, expose only the named test variables
+(exactly `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,
+`RESEND_API_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_SECRET_KEY`, `CRON_SECRET`,
+`BACKEND_URL`, `ENCRYPTION_KEY`, `TMPDIR`, `ENVIRONMENT`, `MPESA_CONSUMER_KEY`,
+`MPESA_CONSUMER_SECRET`, `SENDGRID_API_KEY` and `MPESA_ENVIRONMENT`, pinned by
+`scripts/test-edge-functions.test.mjs`; adding a name requires amending this
+clause) and
 read-only repository roots proven necessary, deny permission prompts, accept
 only real paths beneath `supabase/functions`, and grant no runtime network,
 subprocess, FFI or system permission. Test writes MAY target only the runner's
@@ -8903,6 +9324,60 @@ two-axis review instructions tested in `scripts/masterpiece/test_loop_learning.p
 **Limits:** These checks enforce recording and review instructions; the
 truth of the reachability evidence requires semantic review under
 `docs/architecture/MASTERPIECE_WORKFLOW.md`.
+
+### INV-VERIFY-062 — Every repository script test MUST be executed by a registered gate
+
+**Applies to:** every `scripts/**/*.test.mjs` file (excluding `node_modules`) and the
+gates that execute them
+
+**Normative:** A script test that no gate executes proves nothing and rots unseen.
+Every `scripts/**/*.test.mjs` file MUST be executed by a registered gate: a
+`run_proof scripts/<file> <floor>` line in a workflow, a
+`node_test_floor '<label>' scripts/<file> <floor>` line in
+`scripts/ci-local-gates.sh`, or an explicit `node --test` command there or in a
+workflow. A mention in a comment, an `echo`, a `paths:` trigger or a text assertion
+in another test is not execution. A registration MUST name a file that exists. The
+guard's own floor MUST equal its real passing test count, and every other `run_proof`
+or `node_test_floor` floor MUST be at least 1; the guard does not check that those
+floors equal each file's real count, and `node --test` registrations carry no floor.
+Each file's exact count is held by its own registration. The only files exempt are those listed in the guard's
+`UNREGISTERED_DEBT`, which may shrink and never grow; a listed file that gains a
+registration or disappears MUST be removed from it.
+
+**Falsified by:** a `scripts/**/*.test.mjs` file named by no gate; a registration
+naming a file that does not exist; a registered floor below 1 or a guard floor that differs from
+its real test count; a new `UNREGISTERED_DEBT` entry; or a registered test that fails.
+
+**Why:** Eight script tests had no gate that ran them: three true orphans
+(`check-portal-coverage-surface`, `verify-vercel-deployment` and
+`owner-pending-migrations-runbook`) and five run only by the engineering graph
+(three now registered, two in `UNREGISTERED_DEBT`). Separately, two more,
+`check-governance-bootstrap-source` and `branch-governance-maintenance`, already ran
+under `scripts/run-governance-bootstrap-proof.mjs` (invoked by `gate-integrity.yml`)
+with floors 6 and 10, lower than their real counts of 27 and 25; they are now also
+registered in `workflow-guard-tests.yml` with the real counts. One orphan had been
+failing against `docs/OWNER_PENDING_MIGRATIONS.md` without anyone seeing it.
+
+**Enforced by:** `scripts/script-tests-registered.test.mjs` (orphan and stale-entry
+fixtures, workflow-guard-tests), and the former orphans it now registers with
+exact floors in `.github/workflows/workflow-guard-tests.yml`:
+`scripts/branch-governance-maintenance.test.mjs`,
+`scripts/check-governance-bootstrap-source.test.mjs`,
+`scripts/check-portal-coverage-surface.test.mjs`,
+`scripts/verify-vercel-deployment.test.mjs`,
+`scripts/owner-pending-migrations-runbook.test.mjs`, plus the graph-executed
+`scripts/masterpiece/dashboard/server.test.mjs`,
+`scripts/masterpiece/vitest-proof-reporter.mutation.test.mjs` and
+`scripts/mobile-dart-sdk/extract-mobile-openapi.test.mjs`, which run without an
+installed workspace.
+
+**Limits:** The guard enforces floor equality for itself and positivity for the other
+registered floors; each other file's exact count is held by its own registration and
+is not mechanically checked by the guard.
+`UNREGISTERED_DEBT` names two graph-executed tests that need the installed workspace
+or Chromium: `scripts/masterpiece/dashboard/browser.test.mjs` (Playwright Chromium) and
+`scripts/masterpiece/vitest-proof-reporter.test.mjs` (11 of its 49 tests need the
+installed Vitest workspace).
 
 ### INV-DATA-001 — Committed migrations MUST rebuild the full schema from an empty database and cover the Prisma schema (forward drift)
 

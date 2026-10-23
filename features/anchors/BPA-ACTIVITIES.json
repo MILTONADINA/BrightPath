@@ -1,0 +1,181 @@
+{
+ "feature": "BPA-ACTIVITIES",
+ "tasks": {
+  "PRODUCT-D1-BPA-ACTIVITIES": [
+   {
+    "requirement": "BP-ACTIVITY-ACHIEVEMENT-RECORD-001",
+    "acceptance": "BP-ACTIVITY-ACHIEVEMENT-RECORD-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ACTIVITY-EVENT-SCHEDULE-001",
+    "acceptance": "BP-ACTIVITY-EVENT-SCHEDULE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ACTIVITY-MEDIA-PUBLISH-001",
+    "acceptance": "BP-ACTIVITY-MEDIA-PUBLISH-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ACTIVITY-PARTICIPATION-001",
+    "acceptance": "BP-ACTIVITY-PARTICIPATION-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ACTIVITY-PARTICIPATION-RECORD-001",
+    "acceptance": "BP-ACTIVITY-PARTICIPATION-RECORD-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ACTIVITY-RECOGNITION-PUBLISH-001",
+    "acceptance": "BP-ACTIVITY-RECOGNITION-PUBLISH-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPA-ACTIVITIES": [
+   {
+    "requirement": "BP-ACTIVITY-ACHIEVEMENT-RECORD-001",
+    "acceptance": "BP-ACTIVITY-ACHIEVEMENT-RECORD-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-activities-policy-helper.spec.ts::BPA-ACTIVITIES D2 BP-ACTIVITY-ACHIEVEMENT-RECORD-AC-001: Achievement record: a recorded result creates no public recognition or inferred merit/conduct label"
+   },
+   {
+    "requirement": "BP-ACTIVITY-EVENT-SCHEDULE-001",
+    "acceptance": "BP-ACTIVITY-EVENT-SCHEDULE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-activities-policy-helper.spec.ts::BPA-ACTIVITIES D2 BP-ACTIVITY-EVENT-SCHEDULE-AC-001: Event schedule: scheduling an event does not enroll learners, authorize transport, collect media consent or publish"
+   },
+   {
+    "requirement": "BP-ACTIVITY-MEDIA-PUBLISH-001",
+    "acceptance": "BP-ACTIVITY-MEDIA-PUBLISH-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-activities-policy-helper.spec.ts::BPA-ACTIVITIES D2 BP-ACTIVITY-MEDIA-PUBLISH-AC-001: Media publication: activity enrollment or a result cannot authorize an image publication"
+   },
+   {
+    "requirement": "BP-ACTIVITY-PARTICIPATION-001",
+    "acceptance": "BP-ACTIVITY-PARTICIPATION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-activities-policy-helper.spec.ts::BPA-ACTIVITIES D2 BP-ACTIVITY-PARTICIPATION-AC-001: Separation control: record an authorized participation/result without publishing name/photo"
+   },
+   {
+    "requirement": "BP-ACTIVITY-PARTICIPATION-RECORD-001",
+    "acceptance": "BP-ACTIVITY-PARTICIPATION-RECORD-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-activities-policy-helper.spec.ts::BPA-ACTIVITIES D2 BP-ACTIVITY-PARTICIPATION-RECORD-AC-001: Participation record: missing consent/custody/eligibility refuses participation"
+   },
+   {
+    "requirement": "BP-ACTIVITY-RECOGNITION-PUBLISH-001",
+    "acceptance": "BP-ACTIVITY-RECOGNITION-PUBLISH-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-activities-policy-helper.spec.ts::BPA-ACTIVITIES D2 BP-ACTIVITY-RECOGNITION-PUBLISH-AC-001: Recognition publication: a result can remain private while recognition is withheld"
+   }
+  ],
+  "PRODUCT-D3-BPA-ACTIVITIES": [
+   {
+    "requirement": "BP-ACTIVITY-ACHIEVEMENT-RECORD-001",
+    "acceptance": "BP-ACTIVITY-ACHIEVEMENT-RECORD-AC-001",
+    "anchor": "JEST-CASE backend/src/activities/activities-sports-facade.spec.ts::BPA-ACTIVITIES D3 BP-ACTIVITY-ACHIEVEMENT-RECORD-AC-001: Achievement record: a recorded result creates no public recognition or inferred merit/conduct label"
+   },
+   {
+    "requirement": "BP-ACTIVITY-EVENT-SCHEDULE-001",
+    "acceptance": "BP-ACTIVITY-EVENT-SCHEDULE-AC-001",
+    "anchor": "JEST-CASE backend/src/activities/activities-sessions.helpers.spec.ts::BPA-ACTIVITIES D3 BP-ACTIVITY-EVENT-SCHEDULE-AC-001: Event schedule: scheduling an event does not enroll learners, authorize transport, collect media consent or publish"
+   },
+   {
+    "requirement": "BP-ACTIVITY-MEDIA-PUBLISH-001",
+    "acceptance": "BP-ACTIVITY-MEDIA-PUBLISH-AC-001",
+    "anchor": "JEST-CASE backend/src/activities/activities-authorization.spec.ts::BPA-ACTIVITIES D3 BP-ACTIVITY-MEDIA-PUBLISH-AC-001: Media publication: activity enrollment or a result cannot authorize an image publication"
+   },
+   {
+    "requirement": "BP-ACTIVITY-PARTICIPATION-001",
+    "acceptance": "BP-ACTIVITY-PARTICIPATION-AC-001",
+    "anchor": "JEST-CASE backend/src/activities/activities-authorization.spec.ts::BPA-ACTIVITIES D3 BP-ACTIVITY-PARTICIPATION-AC-001: Separation control: record an authorized participation/result without publishing name/photo"
+   },
+   {
+    "requirement": "BP-ACTIVITY-PARTICIPATION-RECORD-001",
+    "acceptance": "BP-ACTIVITY-PARTICIPATION-RECORD-AC-001",
+    "anchor": "JEST-CASE backend/src/activities/activities.service.spec.ts::BPA-ACTIVITIES D3 BP-ACTIVITY-PARTICIPATION-RECORD-AC-001: Participation record: missing consent/custody/eligibility refuses participation"
+   },
+   {
+    "requirement": "BP-ACTIVITY-RECOGNITION-PUBLISH-001",
+    "acceptance": "BP-ACTIVITY-RECOGNITION-PUBLISH-AC-001",
+    "anchor": "JEST-CASE backend/src/activities/activities-authorization.spec.ts::BPA-ACTIVITIES D3 BP-ACTIVITY-RECOGNITION-PUBLISH-AC-001: Recognition publication: a result can remain private while recognition is withheld"
+   }
+  ],
+  "PRODUCT-D4-BPA-ACTIVITIES": [
+   {
+    "requirement": "BP-ACTIVITY-ACHIEVEMENT-RECORD-001",
+    "acceptance": "BP-ACTIVITY-ACHIEVEMENT-RECORD-AC-001",
+    "anchor": "JEST-CASE backend/src/activities/activities.controller.spec.ts::BPA-ACTIVITIES D4 BP-ACTIVITY-ACHIEVEMENT-RECORD-AC-001: Achievement record: a recorded result creates no public recognition or inferred merit/conduct label"
+   },
+   {
+    "requirement": "BP-ACTIVITY-EVENT-SCHEDULE-001",
+    "acceptance": "BP-ACTIVITY-EVENT-SCHEDULE-AC-001",
+    "anchor": "JEST-CASE backend/src/activities/activities.controller.spec.ts::BPA-ACTIVITIES D4 BP-ACTIVITY-EVENT-SCHEDULE-AC-001: Event schedule: scheduling an event does not enroll learners, authorize transport, collect media consent or publish"
+   },
+   {
+    "requirement": "BP-ACTIVITY-MEDIA-PUBLISH-001",
+    "acceptance": "BP-ACTIVITY-MEDIA-PUBLISH-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/activities/ActivitiesDashboard.test.tsx::BPA-ACTIVITIES D4 BP-ACTIVITY-MEDIA-PUBLISH-AC-001: Media publication: activity enrollment or a result cannot authorize an image publication"
+   },
+   {
+    "requirement": "BP-ACTIVITY-PARTICIPATION-001",
+    "acceptance": "BP-ACTIVITY-PARTICIPATION-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/activities/ActivitiesDashboard.test.tsx::BPA-ACTIVITIES D4 BP-ACTIVITY-PARTICIPATION-AC-001: Separation control: record an authorized participation/result without publishing name/photo"
+   },
+   {
+    "requirement": "BP-ACTIVITY-PARTICIPATION-RECORD-001",
+    "acceptance": "BP-ACTIVITY-PARTICIPATION-RECORD-AC-001",
+    "anchor": "JEST-CASE backend/src/activities/activities.controller.spec.ts::BPA-ACTIVITIES D4 BP-ACTIVITY-PARTICIPATION-RECORD-AC-001: Participation record: missing consent/custody/eligibility refuses participation"
+   },
+   {
+    "requirement": "BP-ACTIVITY-RECOGNITION-PUBLISH-001",
+    "acceptance": "BP-ACTIVITY-RECOGNITION-PUBLISH-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/activities/ActivitiesDashboard.test.tsx::BPA-ACTIVITIES D4 BP-ACTIVITY-RECOGNITION-PUBLISH-AC-001: Recognition publication: a result can remain private while recognition is withheld"
+   }
+  ],
+  "PRODUCT-D5-BPA-ACTIVITIES": [
+   {
+    "requirement": "BP-ACTIVITY-ACHIEVEMENT-RECORD-001",
+    "acceptance": "BP-ACTIVITY-ACHIEVEMENT-RECORD-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-activities-acceptance.spec.ts::BPA-ACTIVITIES D5 BP-ACTIVITY-ACHIEVEMENT-RECORD-AC-001: Achievement record: a recorded result creates no public recognition or inferred merit/conduct label"
+   },
+   {
+    "requirement": "BP-ACTIVITY-EVENT-SCHEDULE-001",
+    "acceptance": "BP-ACTIVITY-EVENT-SCHEDULE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-activities-acceptance.spec.ts::BPA-ACTIVITIES D5 BP-ACTIVITY-EVENT-SCHEDULE-AC-001: Event schedule: scheduling an event does not enroll learners, authorize transport, collect media consent or publish"
+   },
+   {
+    "requirement": "BP-ACTIVITY-MEDIA-PUBLISH-001",
+    "acceptance": "BP-ACTIVITY-MEDIA-PUBLISH-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-activities-acceptance.spec.ts::BPA-ACTIVITIES D5 BP-ACTIVITY-MEDIA-PUBLISH-AC-001: Media publication: activity enrollment or a result cannot authorize an image publication"
+   },
+   {
+    "requirement": "BP-ACTIVITY-PARTICIPATION-001",
+    "acceptance": "BP-ACTIVITY-PARTICIPATION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-activities-acceptance.spec.ts::BPA-ACTIVITIES D5 BP-ACTIVITY-PARTICIPATION-AC-001: Separation control: record an authorized participation/result without publishing name/photo"
+   },
+   {
+    "requirement": "BP-ACTIVITY-PARTICIPATION-RECORD-001",
+    "acceptance": "BP-ACTIVITY-PARTICIPATION-RECORD-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-activities-acceptance.spec.ts::BPA-ACTIVITIES D5 BP-ACTIVITY-PARTICIPATION-RECORD-AC-001: Participation record: missing consent/custody/eligibility refuses participation"
+   },
+   {
+    "requirement": "BP-ACTIVITY-RECOGNITION-PUBLISH-001",
+    "acceptance": "BP-ACTIVITY-RECOGNITION-PUBLISH-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-activities-acceptance.spec.ts::BPA-ACTIVITIES D5 BP-ACTIVITY-RECOGNITION-PUBLISH-AC-001: Recognition publication: a result can remain private while recognition is withheld"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D4-BPA-ACTIVITIES": [
+   "apps/portal/src/pages/activities/ActivitiesDashboard.test.tsx"
+  ],
+  "PRODUCT-D2-BPA-ACTIVITIES": [
+   "backend/src/common/graph-activities-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPA-ACTIVITIES": [
+   "backend/src/common/graph-activities-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-ACTIVITIES": [
+   "backend/src/activities/activities.helper.ts"
+  ]
+ }
+}

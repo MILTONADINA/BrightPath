@@ -1,0 +1,467 @@
+{
+ "feature": "BPA-PAYROLL",
+ "tasks": {
+  "PRODUCT-D1-BPA-PAYROLL": [
+   {
+    "requirement": "BP-PAYROLL-APPROVAL-001",
+    "acceptance": "BP-PAYROLL-APPROVAL-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYROLL-BANK-EXPORT-001",
+    "acceptance": "BP-PAYROLL-BANK-EXPORT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYROLL-COHORT-001",
+    "acceptance": "BP-PAYROLL-COHORT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYROLL-CORRECTION-001",
+    "acceptance": "BP-PAYROLL-CORRECTION-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYROLL-DOCUMENT-001",
+    "acceptance": "BP-PAYROLL-DOCUMENT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYROLL-EXACT-LINE-001",
+    "acceptance": "BP-PAYROLL-EXACT-LINE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYROLL-INPUT-VALIDATION-001",
+    "acceptance": "BP-PAYROLL-INPUT-VALIDATION-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYROLL-PAYMENT-INITIATE-001",
+    "acceptance": "BP-PAYROLL-PAYMENT-INITIATE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYROLL-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-PAYROLL-PAYMENT-RECONCILE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYROLL-PAYMENT-RETURN-001",
+    "acceptance": "BP-PAYROLL-PAYMENT-RETURN-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYROLL-PAYMENT-SETTLE-001",
+    "acceptance": "BP-PAYROLL-PAYMENT-SETTLE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYROLL-PAYSLIP-ISSUE-001",
+    "acceptance": "BP-PAYROLL-PAYSLIP-ISSUE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYROLL-POLICY-001",
+    "acceptance": "BP-PAYROLL-POLICY-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYROLL-PRIVACY-001",
+    "acceptance": "BP-PAYROLL-PRIVACY-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYROLL-PROVIDER-ACCEPT-001",
+    "acceptance": "BP-PAYROLL-PROVIDER-ACCEPT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYROLL-EXACT-LINE-001",
+    "acceptance": "BP-PAYROLL-EXACT-LINE-AC-002",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPA-PAYROLL": [
+   {
+    "requirement": "BP-PAYROLL-APPROVAL-001",
+    "acceptance": "BP-PAYROLL-APPROVAL-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-payroll-policy-helper.spec.ts::policy: BP-PAYROLL-APPROVAL-AC-001: Preparer attempts forbidden self-approval or source changes after review"
+   },
+   {
+    "requirement": "BP-PAYROLL-BANK-EXPORT-001",
+    "acceptance": "BP-PAYROLL-BANK-EXPORT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-payroll-policy-helper.spec.ts::policy: BP-PAYROLL-BANK-EXPORT-AC-001: Export bytes bind the approved payroll/account/currency cohort and protected payee projection"
+   },
+   {
+    "requirement": "BP-PAYROLL-COHORT-001",
+    "acceptance": "BP-PAYROLL-COHORT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-payroll-policy-helper.spec.ts::policy: BP-PAYROLL-COHORT-AC-001: Freeze a pay period then change compensation/time/leave/payee scope"
+   },
+   {
+    "requirement": "BP-PAYROLL-CORRECTION-001",
+    "acceptance": "BP-PAYROLL-CORRECTION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-payroll-policy-helper.spec.ts::policy: BP-PAYROLL-CORRECTION-AC-001: Replay a partial export with late return and a retroactive rule"
+   },
+   {
+    "requirement": "BP-PAYROLL-DOCUMENT-001",
+    "acceptance": "BP-PAYROLL-DOCUMENT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-payroll-policy-helper.spec.ts::policy: BP-PAYROLL-DOCUMENT-AC-001: Only approved snapshot can produce a scoped content-addressed payslip/bank export"
+   },
+   {
+    "requirement": "BP-PAYROLL-EXACT-LINE-001",
+    "acceptance": "BP-PAYROLL-EXACT-LINE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-payroll-policy-helper.spec.ts::policy: BP-PAYROLL-EXACT-LINE-AC-001: Calculate earnings, employer contributions, deductions, tax and net as currency-bearing decimal"
+   },
+   {
+    "requirement": "BP-PAYROLL-INPUT-VALIDATION-001",
+    "acceptance": "BP-PAYROLL-INPUT-VALIDATION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-payroll-policy-helper.spec.ts::policy: BP-PAYROLL-INPUT-VALIDATION-AC-001: For each field and line, apply its declared sign, currency and conversion policy"
+   },
+   {
+    "requirement": "BP-PAYROLL-PAYMENT-INITIATE-001",
+    "acceptance": "BP-PAYROLL-PAYMENT-INITIATE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-payroll-policy-helper.spec.ts::policy: BP-PAYROLL-PAYMENT-INITIATE-AC-001: An export cannot implicitly activate a provider"
+   },
+   {
+    "requirement": "BP-PAYROLL-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-PAYROLL-PAYMENT-RECONCILE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-payroll-policy-helper.spec.ts::policy: BP-PAYROLL-PAYMENT-RECONCILE-AC-001: Provider timeout and late status never authorize blind repayment"
+   },
+   {
+    "requirement": "BP-PAYROLL-PAYMENT-RETURN-001",
+    "acceptance": "BP-PAYROLL-PAYMENT-RETURN-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-payroll-policy-helper.spec.ts::policy: BP-PAYROLL-PAYMENT-RETURN-AC-001: A returned instruction does not erase original initiation/settlement history or silently charge"
+   },
+   {
+    "requirement": "BP-PAYROLL-PAYMENT-SETTLE-001",
+    "acceptance": "BP-PAYROLL-PAYMENT-SETTLE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-payroll-policy-helper.spec.ts::policy: BP-PAYROLL-PAYMENT-SETTLE-AC-001: Batch acceptance cannot mark every employee paid"
+   },
+   {
+    "requirement": "BP-PAYROLL-PAYSLIP-ISSUE-001",
+    "acceptance": "BP-PAYROLL-PAYSLIP-ISSUE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-payroll-policy-helper.spec.ts::policy: BP-PAYROLL-PAYSLIP-ISSUE-AC-001: Payroll approval does not expose a payslip to an unrelated employee"
+   },
+   {
+    "requirement": "BP-PAYROLL-POLICY-001",
+    "acceptance": "BP-PAYROLL-POLICY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-payroll-policy-helper.spec.ts::policy: BP-PAYROLL-POLICY-AC-001: Attempt pay calculation with missing/expired employer-country"
+   },
+   {
+    "requirement": "BP-PAYROLL-PRIVACY-001",
+    "acceptance": "BP-PAYROLL-PRIVACY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-payroll-policy-helper.spec.ts::policy: BP-PAYROLL-PRIVACY-AC-001: Probe payslip, bank/tax export and small-cohort aggregates from another purpose/tenant"
+   },
+   {
+    "requirement": "BP-PAYROLL-PROVIDER-ACCEPT-001",
+    "acceptance": "BP-PAYROLL-PROVIDER-ACCEPT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-payroll-policy-helper.spec.ts::policy: BP-PAYROLL-PROVIDER-ACCEPT-AC-001: A file upload response, unsigned callback or wrong environment cannot mark acceptance"
+   },
+   {
+    "requirement": "BP-PAYROLL-EXACT-LINE-001",
+    "acceptance": "BP-PAYROLL-EXACT-LINE-AC-002",
+    "anchor": "JEST-CASE backend/src/common/graph-payroll-policy-helper.spec.ts::policy: BP-PAYROLL-EXACT-LINE-AC-002: The authorized calculation actor obtains one content-addressed result binding the exact frozen"
+   }
+  ],
+  "PRODUCT-D3-BPA-PAYROLL": [
+   {
+    "requirement": "BP-PAYROLL-APPROVAL-001",
+    "acceptance": "BP-PAYROLL-APPROVAL-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/payroll/payroll-approval.spec.ts::primitive: BP-PAYROLL-APPROVAL-AC-001: Preparer attempts forbidden self-approval or source changes after review"
+   },
+   {
+    "requirement": "BP-PAYROLL-BANK-EXPORT-001",
+    "acceptance": "BP-PAYROLL-BANK-EXPORT-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/payroll/payroll-documents.spec.ts::primitive: BP-PAYROLL-BANK-EXPORT-AC-001: Export bytes bind the approved payroll/account/currency cohort and protected payee projection"
+   },
+   {
+    "requirement": "BP-PAYROLL-COHORT-001",
+    "acceptance": "BP-PAYROLL-COHORT-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/payroll/payroll-cohort.spec.ts::primitive: BP-PAYROLL-COHORT-AC-001: Freeze a pay period then change compensation/time/leave/payee scope"
+   },
+   {
+    "requirement": "BP-PAYROLL-CORRECTION-001",
+    "acceptance": "BP-PAYROLL-CORRECTION-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/payroll/payroll-correction.spec.ts::primitive: BP-PAYROLL-CORRECTION-AC-001: Replay a partial export with late return and a retroactive rule"
+   },
+   {
+    "requirement": "BP-PAYROLL-DOCUMENT-001",
+    "acceptance": "BP-PAYROLL-DOCUMENT-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/payroll/payroll-documents.spec.ts::primitive: BP-PAYROLL-DOCUMENT-AC-001: Only approved snapshot can produce a scoped content-addressed payslip/bank export"
+   },
+   {
+    "requirement": "BP-PAYROLL-EXACT-LINE-001",
+    "acceptance": "BP-PAYROLL-EXACT-LINE-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/payroll/payroll-calculation.spec.ts::primitive: BP-PAYROLL-EXACT-LINE-AC-001: Calculate earnings, employer contributions, deductions, tax and net as currency-bearing decimal"
+   },
+   {
+    "requirement": "BP-PAYROLL-INPUT-VALIDATION-001",
+    "acceptance": "BP-PAYROLL-INPUT-VALIDATION-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/payroll/payroll-policy-input.spec.ts::primitive: BP-PAYROLL-INPUT-VALIDATION-AC-001: For each field and line, apply its declared sign, currency and conversion policy"
+   },
+   {
+    "requirement": "BP-PAYROLL-PAYMENT-INITIATE-001",
+    "acceptance": "BP-PAYROLL-PAYMENT-INITIATE-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/payroll/payroll-payment.spec.ts::primitive: BP-PAYROLL-PAYMENT-INITIATE-AC-001: An export cannot implicitly activate a provider"
+   },
+   {
+    "requirement": "BP-PAYROLL-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-PAYROLL-PAYMENT-RECONCILE-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff-offboarding.helper.spec.ts::primitive: BP-PAYROLL-PAYMENT-RECONCILE-AC-001: Provider timeout and late status never authorize blind repayment"
+   },
+   {
+    "requirement": "BP-PAYROLL-PAYMENT-RETURN-001",
+    "acceptance": "BP-PAYROLL-PAYMENT-RETURN-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/payroll/payroll-payment.spec.ts::primitive: BP-PAYROLL-PAYMENT-RETURN-AC-001: A returned instruction does not erase original initiation/settlement history or silently charge"
+   },
+   {
+    "requirement": "BP-PAYROLL-PAYMENT-SETTLE-001",
+    "acceptance": "BP-PAYROLL-PAYMENT-SETTLE-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/payroll/payroll-payment.spec.ts::primitive: BP-PAYROLL-PAYMENT-SETTLE-AC-001: Batch acceptance cannot mark every employee paid"
+   },
+   {
+    "requirement": "BP-PAYROLL-PAYSLIP-ISSUE-001",
+    "acceptance": "BP-PAYROLL-PAYSLIP-ISSUE-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/payroll/payroll-documents.spec.ts::primitive: BP-PAYROLL-PAYSLIP-ISSUE-AC-001: Payroll approval does not expose a payslip to an unrelated employee"
+   },
+   {
+    "requirement": "BP-PAYROLL-POLICY-001",
+    "acceptance": "BP-PAYROLL-POLICY-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/payroll/payroll-policy-input.spec.ts::primitive: BP-PAYROLL-POLICY-AC-001: Attempt pay calculation with missing/expired employer-country"
+   },
+   {
+    "requirement": "BP-PAYROLL-PRIVACY-001",
+    "acceptance": "BP-PAYROLL-PRIVACY-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/payroll/payroll-privacy.spec.ts::primitive: BP-PAYROLL-PRIVACY-AC-001: Probe payslip, bank/tax export and small-cohort aggregates from another purpose/tenant"
+   },
+   {
+    "requirement": "BP-PAYROLL-PROVIDER-ACCEPT-001",
+    "acceptance": "BP-PAYROLL-PROVIDER-ACCEPT-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/payroll/payroll-payment.spec.ts::primitive: BP-PAYROLL-PROVIDER-ACCEPT-AC-001: A file upload response, unsigned callback or wrong environment cannot mark acceptance"
+   },
+   {
+    "requirement": "BP-PAYROLL-EXACT-LINE-001",
+    "acceptance": "BP-PAYROLL-EXACT-LINE-AC-002",
+    "anchor": "JEST-CASE backend/src/staff/payroll/payroll-calculation.spec.ts::primitive: BP-PAYROLL-EXACT-LINE-AC-002: The authorized calculation actor obtains one content-addressed result binding the exact frozen"
+   }
+  ],
+  "PRODUCT-D4-BPA-PAYROLL": [
+   {
+    "requirement": "BP-PAYROLL-APPROVAL-001",
+    "acceptance": "BP-PAYROLL-APPROVAL-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/tests/pages/staff/payroll/PayrollApproval.test.tsx::journey: BP-PAYROLL-APPROVAL-AC-001: Preparer attempts forbidden self-approval or source changes after review"
+   },
+   {
+    "requirement": "BP-PAYROLL-BANK-EXPORT-001",
+    "acceptance": "BP-PAYROLL-BANK-EXPORT-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/tests/pages/staff/payroll/PayrollDocuments.test.tsx::journey: BP-PAYROLL-BANK-EXPORT-AC-001: Export bytes bind the approved payroll/account/currency cohort and protected payee projection"
+   },
+   {
+    "requirement": "BP-PAYROLL-COHORT-001",
+    "acceptance": "BP-PAYROLL-COHORT-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/tests/pages/staff/payroll/PayrollRunCohort.test.tsx::journey: BP-PAYROLL-COHORT-AC-001: Freeze a pay period then change compensation/time/leave/payee scope"
+   },
+   {
+    "requirement": "BP-PAYROLL-CORRECTION-001",
+    "acceptance": "BP-PAYROLL-CORRECTION-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/payroll/payroll-payment.journey.spec.ts::journey: BP-PAYROLL-CORRECTION-AC-001: Replay a partial export with late return and a retroactive rule"
+   },
+   {
+    "requirement": "BP-PAYROLL-DOCUMENT-001",
+    "acceptance": "BP-PAYROLL-DOCUMENT-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/tests/pages/staff/payroll/PayrollDocuments.test.tsx::journey: BP-PAYROLL-DOCUMENT-AC-001: Only approved snapshot can produce a scoped content-addressed payslip/bank export"
+   },
+   {
+    "requirement": "BP-PAYROLL-EXACT-LINE-001",
+    "acceptance": "BP-PAYROLL-EXACT-LINE-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/tests/pages/staff/payroll/PayrollCalculationReview.test.tsx::journey: BP-PAYROLL-EXACT-LINE-AC-001: Calculate earnings, employer contributions, deductions, tax and net as currency-bearing decimal"
+   },
+   {
+    "requirement": "BP-PAYROLL-INPUT-VALIDATION-001",
+    "acceptance": "BP-PAYROLL-INPUT-VALIDATION-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/tests/pages/staff/payroll/PayrollInputs.test.tsx::journey: BP-PAYROLL-INPUT-VALIDATION-AC-001: For each field and line, apply its declared sign, currency and conversion policy"
+   },
+   {
+    "requirement": "BP-PAYROLL-PAYMENT-INITIATE-001",
+    "acceptance": "BP-PAYROLL-PAYMENT-INITIATE-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/payroll/payroll-payment.journey.spec.ts::journey: BP-PAYROLL-PAYMENT-INITIATE-AC-001: An export cannot implicitly activate a provider"
+   },
+   {
+    "requirement": "BP-PAYROLL-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-PAYROLL-PAYMENT-RECONCILE-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/payroll/payroll-payment.journey.spec.ts::journey: BP-PAYROLL-PAYMENT-RECONCILE-AC-001: Provider timeout and late status never authorize blind repayment"
+   },
+   {
+    "requirement": "BP-PAYROLL-PAYMENT-RETURN-001",
+    "acceptance": "BP-PAYROLL-PAYMENT-RETURN-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/payroll/payroll-payment.journey.spec.ts::journey: BP-PAYROLL-PAYMENT-RETURN-AC-001: A returned instruction does not erase original initiation/settlement history or silently charge"
+   },
+   {
+    "requirement": "BP-PAYROLL-PAYMENT-SETTLE-001",
+    "acceptance": "BP-PAYROLL-PAYMENT-SETTLE-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/payroll/payroll-payment.journey.spec.ts::journey: BP-PAYROLL-PAYMENT-SETTLE-AC-001: Batch acceptance cannot mark every employee paid"
+   },
+   {
+    "requirement": "BP-PAYROLL-PAYSLIP-ISSUE-001",
+    "acceptance": "BP-PAYROLL-PAYSLIP-ISSUE-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/tests/pages/staff/payroll/PayrollDocuments.test.tsx::journey: BP-PAYROLL-PAYSLIP-ISSUE-AC-001: Payroll approval does not expose a payslip to an unrelated employee"
+   },
+   {
+    "requirement": "BP-PAYROLL-POLICY-001",
+    "acceptance": "BP-PAYROLL-POLICY-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/tests/pages/staff/payroll/PayrollInputs.test.tsx::journey: BP-PAYROLL-POLICY-AC-001: Attempt pay calculation with missing/expired employer-country"
+   },
+   {
+    "requirement": "BP-PAYROLL-PRIVACY-001",
+    "acceptance": "BP-PAYROLL-PRIVACY-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/tests/pages/staff/payroll/PayrollPrivacy.test.tsx::journey: BP-PAYROLL-PRIVACY-AC-001: Probe payslip, bank/tax export and small-cohort aggregates from another purpose/tenant"
+   },
+   {
+    "requirement": "BP-PAYROLL-PROVIDER-ACCEPT-001",
+    "acceptance": "BP-PAYROLL-PROVIDER-ACCEPT-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/payroll/payroll-payment.journey.spec.ts::journey: BP-PAYROLL-PROVIDER-ACCEPT-AC-001: A file upload response, unsigned callback or wrong environment cannot mark acceptance"
+   },
+   {
+    "requirement": "BP-PAYROLL-EXACT-LINE-001",
+    "acceptance": "BP-PAYROLL-EXACT-LINE-AC-002",
+    "anchor": "VITEST-CASE apps/portal/src/tests/pages/staff/payroll/PayrollCalculationReview.test.tsx::journey: BP-PAYROLL-EXACT-LINE-AC-002: The authorized calculation actor obtains one content-addressed result binding the exact frozen"
+   }
+  ],
+  "PRODUCT-D5-BPA-PAYROLL": [
+   {
+    "requirement": "BP-PAYROLL-APPROVAL-001",
+    "acceptance": "BP-PAYROLL-APPROVAL-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-payroll-acceptance.spec.ts::acceptance: BP-PAYROLL-APPROVAL-AC-001: Preparer attempts forbidden self-approval or source changes after review"
+   },
+   {
+    "requirement": "BP-PAYROLL-BANK-EXPORT-001",
+    "acceptance": "BP-PAYROLL-BANK-EXPORT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-payroll-acceptance.spec.ts::acceptance: BP-PAYROLL-BANK-EXPORT-AC-001: Export bytes bind the approved payroll/account/currency cohort and protected payee projection"
+   },
+   {
+    "requirement": "BP-PAYROLL-COHORT-001",
+    "acceptance": "BP-PAYROLL-COHORT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-payroll-acceptance.spec.ts::acceptance: BP-PAYROLL-COHORT-AC-001: Freeze a pay period then change compensation/time/leave/payee scope"
+   },
+   {
+    "requirement": "BP-PAYROLL-CORRECTION-001",
+    "acceptance": "BP-PAYROLL-CORRECTION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-payroll-acceptance.spec.ts::acceptance: BP-PAYROLL-CORRECTION-AC-001: Replay a partial export with late return and a retroactive rule"
+   },
+   {
+    "requirement": "BP-PAYROLL-DOCUMENT-001",
+    "acceptance": "BP-PAYROLL-DOCUMENT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-payroll-acceptance.spec.ts::acceptance: BP-PAYROLL-DOCUMENT-AC-001: Only approved snapshot can produce a scoped content-addressed payslip/bank export"
+   },
+   {
+    "requirement": "BP-PAYROLL-EXACT-LINE-001",
+    "acceptance": "BP-PAYROLL-EXACT-LINE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-payroll-acceptance.spec.ts::acceptance: BP-PAYROLL-EXACT-LINE-AC-001: Calculate earnings, employer contributions, deductions, tax and net as currency-bearing decimal"
+   },
+   {
+    "requirement": "BP-PAYROLL-INPUT-VALIDATION-001",
+    "acceptance": "BP-PAYROLL-INPUT-VALIDATION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-payroll-acceptance.spec.ts::acceptance: BP-PAYROLL-INPUT-VALIDATION-AC-001: For each field and line, apply its declared sign, currency and conversion policy"
+   },
+   {
+    "requirement": "BP-PAYROLL-PAYMENT-INITIATE-001",
+    "acceptance": "BP-PAYROLL-PAYMENT-INITIATE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-payroll-acceptance.spec.ts::acceptance: BP-PAYROLL-PAYMENT-INITIATE-AC-001: An export cannot implicitly activate a provider"
+   },
+   {
+    "requirement": "BP-PAYROLL-PAYMENT-RECONCILE-001",
+    "acceptance": "BP-PAYROLL-PAYMENT-RECONCILE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-payroll-acceptance.spec.ts::acceptance: BP-PAYROLL-PAYMENT-RECONCILE-AC-001: Provider timeout and late status never authorize blind repayment"
+   },
+   {
+    "requirement": "BP-PAYROLL-PAYMENT-RETURN-001",
+    "acceptance": "BP-PAYROLL-PAYMENT-RETURN-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-payroll-acceptance.spec.ts::acceptance: BP-PAYROLL-PAYMENT-RETURN-AC-001: A returned instruction does not erase original initiation/settlement history or silently charge"
+   },
+   {
+    "requirement": "BP-PAYROLL-PAYMENT-SETTLE-001",
+    "acceptance": "BP-PAYROLL-PAYMENT-SETTLE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-payroll-acceptance.spec.ts::acceptance: BP-PAYROLL-PAYMENT-SETTLE-AC-001: Batch acceptance cannot mark every employee paid"
+   },
+   {
+    "requirement": "BP-PAYROLL-PAYSLIP-ISSUE-001",
+    "acceptance": "BP-PAYROLL-PAYSLIP-ISSUE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-payroll-acceptance.spec.ts::acceptance: BP-PAYROLL-PAYSLIP-ISSUE-AC-001: Payroll approval does not expose a payslip to an unrelated employee"
+   },
+   {
+    "requirement": "BP-PAYROLL-POLICY-001",
+    "acceptance": "BP-PAYROLL-POLICY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-payroll-acceptance.spec.ts::acceptance: BP-PAYROLL-POLICY-AC-001: Attempt pay calculation with missing/expired employer-country"
+   },
+   {
+    "requirement": "BP-PAYROLL-PRIVACY-001",
+    "acceptance": "BP-PAYROLL-PRIVACY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-payroll-acceptance.spec.ts::acceptance: BP-PAYROLL-PRIVACY-AC-001: Probe payslip, bank/tax export and small-cohort aggregates from another purpose/tenant"
+   },
+   {
+    "requirement": "BP-PAYROLL-PROVIDER-ACCEPT-001",
+    "acceptance": "BP-PAYROLL-PROVIDER-ACCEPT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-payroll-acceptance.spec.ts::acceptance: BP-PAYROLL-PROVIDER-ACCEPT-AC-001: A file upload response, unsigned callback or wrong environment cannot mark acceptance"
+   },
+   {
+    "requirement": "BP-PAYROLL-EXACT-LINE-001",
+    "acceptance": "BP-PAYROLL-EXACT-LINE-AC-002",
+    "anchor": "JEST-CASE backend/src/common/graph-payroll-acceptance.spec.ts::acceptance: BP-PAYROLL-EXACT-LINE-AC-002: The authorized calculation actor obtains one content-addressed result binding the exact frozen"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D3-BPA-PAYROLL": [
+   "backend/src/staff/payroll/payroll-approval.spec.ts",
+   "backend/src/staff/payroll/payroll-calculation.spec.ts",
+   "backend/src/staff/payroll/payroll-cohort.spec.ts",
+   "backend/src/staff/payroll/payroll-correction.spec.ts",
+   "backend/src/staff/payroll/payroll-documents.spec.ts",
+   "backend/src/staff/payroll/payroll-payment.spec.ts",
+   "backend/src/staff/payroll/payroll-policy-input.spec.ts",
+   "backend/src/staff/payroll/payroll-privacy.spec.ts"
+  ],
+  "PRODUCT-D4-BPA-PAYROLL": [
+   "apps/portal/src/tests/pages/staff/payroll/PayrollApproval.test.tsx",
+   "apps/portal/src/tests/pages/staff/payroll/PayrollCalculationReview.test.tsx",
+   "apps/portal/src/tests/pages/staff/payroll/PayrollDocuments.test.tsx",
+   "apps/portal/src/tests/pages/staff/payroll/PayrollInputs.test.tsx",
+   "apps/portal/src/tests/pages/staff/payroll/PayrollPrivacy.test.tsx",
+   "apps/portal/src/tests/pages/staff/payroll/PayrollRunCohort.test.tsx",
+   "backend/src/staff/payroll/payroll-payment.journey.spec.ts"
+  ],
+  "PRODUCT-D2-BPA-PAYROLL": [
+   "backend/src/common/graph-payroll-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPA-PAYROLL": [
+   "backend/src/common/graph-payroll-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-PAYROLL": [
+   "backend/src/staff/payroll/payroll-approval.helper.ts",
+   "backend/src/staff/payroll/payroll-calculation.helper.ts",
+   "backend/src/staff/payroll/payroll-cohort.helper.ts",
+   "backend/src/staff/payroll/payroll-correction.helper.ts",
+   "backend/src/staff/payroll/payroll-documents.helper.ts",
+   "backend/src/staff/payroll/payroll-payment.helper.ts",
+   "backend/src/staff/payroll/payroll-policy-input.helper.ts",
+   "backend/src/staff/payroll/payroll-privacy.helper.ts",
+   "backend/src/staff/payroll/payroll.module.ts",
+   "backend/src/staff/payroll/payroll.controller.ts",
+   "backend/src/staff/payroll/payroll.service.ts",
+   "backend/src/staff/payroll/dto/payroll.dto.ts"
+  ],
+  "PRODUCT-D4-BPA-PAYROLL": [
+   "apps/portal/src/pages/staff/payroll/PayrollApproval.tsx",
+   "apps/portal/src/pages/staff/payroll/PayrollCalculationReview.tsx",
+   "apps/portal/src/pages/staff/payroll/PayrollDocuments.tsx",
+   "apps/portal/src/pages/staff/payroll/PayrollInputs.tsx",
+   "apps/portal/src/pages/staff/payroll/PayrollPrivacy.tsx",
+   "apps/portal/src/pages/staff/payroll/PayrollRunCohort.tsx",
+   "apps/portal/src/routes/shared.routes.tsx"
+  ]
+ }
+}

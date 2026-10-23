@@ -68,7 +68,7 @@ export default function Footer() {
               </Typography>
               <Link href="/contact" style={{ textDecoration: 'none' }}>
                 <Typography variant="body2" sx={{ color: '#6B7280', '&:hover': { color: '#0A0A0A' } }}>
-                  Contact Form
+                  Contact page
                 </Typography>
               </Link>
             </Box>
@@ -84,10 +84,10 @@ export default function Footer() {
                 variant="body2"
                 sx={{ color: '#9CA3AF' }}
               >
-                Google Play (Coming Soon)
+                Google Play (Planned)
               </Typography>
               <Typography variant="body2" sx={{ color: '#9CA3AF' }}>
-                App Store (Coming Soon)
+                App Store (Planned)
               </Typography>
             </Box>
           </Grid>
@@ -99,10 +99,10 @@ export default function Footer() {
             </Typography>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Typography variant="body2" sx={{ color: '#9CA3AF' }}>
-                X (Coming Soon)
+                X (Planned)
               </Typography>
               <Typography variant="body2" sx={{ color: '#9CA3AF' }}>
-                LinkedIn (Coming Soon)
+                LinkedIn (Planned)
               </Typography>
             </Box>
           </Grid>

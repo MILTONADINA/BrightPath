@@ -102,7 +102,9 @@ will leave these sixteen P2022 blockers visible in gate `[43]`.
 **Owner action:** first complete the provider quarantine and the rehearsal
 runbook below. Capture the complete pending filename list with the command above
 and require `supabase db push --dry-run` to print that same ordered set and no
-other version. Only after the exact queue succeeds against a
+other version, because
+that exact queue applies in timestamp order. Only after the exact queue succeeds
+against a
 production-representative staging restore may the owner run a normal
 `supabase db push` in the production maintenance window; do **not** use
 `--include-all` or cherry-pick only the contract suppliers above. Then confirm

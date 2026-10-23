@@ -222,7 +222,7 @@ serve(async (req: Request) => {
         entered_at,
         verified_at,
         subject:subjects(name, code),
-        assessment:assessments(name, type, status, weight)
+        assessment:assessments!inner(name, type, status, weight)
       `;
     let allGrades: StudentReportGrade[];
     try {
@@ -232,7 +232,12 @@ serve(async (req: Request) => {
             supabase.from("grades").select(
               gradeSelect,
             ) as unknown as StudentGradeQuery<StudentReportGrade>,
-          { studentId, tenantId, ...(termId ? { termId } : {}) },
+          {
+            studentId,
+            tenantId,
+            ...(termId ? { termId } : {}),
+            liveAssessmentEmbed: "assessment",
+          },
         ),
       );
     } catch (gradesError) {

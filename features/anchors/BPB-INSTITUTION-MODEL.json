@@ -1,0 +1,527 @@
+{
+ "feature": "BPB-INSTITUTION-MODEL",
+ "tasks": {
+  "PRODUCT-D1-BPB-INSTITUTION-MODEL": [
+   {
+    "requirement": "BP-BLUEPRINT-0493-001",
+    "acceptance": "BP-BLUEPRINT-0493-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0494-001",
+    "acceptance": "BP-BLUEPRINT-0494-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0495-001",
+    "acceptance": "BP-BLUEPRINT-0495-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0496-001",
+    "acceptance": "BP-BLUEPRINT-0496-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0497-001",
+    "acceptance": "BP-BLUEPRINT-0497-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0498-001",
+    "acceptance": "BP-BLUEPRINT-0498-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0499-001",
+    "acceptance": "BP-BLUEPRINT-0499-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0500-001",
+    "acceptance": "BP-BLUEPRINT-0500-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0501-001",
+    "acceptance": "BP-BLUEPRINT-0501-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0501-ASSIGNMENT-001",
+    "acceptance": "BP-BLUEPRINT-0501-ASSIGNMENT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001",
+    "acceptance": "BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001",
+    "acceptance": "BP-BLUEPRINT-0710-FRESH023-AC-002",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001",
+    "acceptance": "BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001",
+    "acceptance": "BP-BLUEPRINT-0501-FRESH013-AC-002",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0502-001",
+    "acceptance": "BP-BLUEPRINT-0502-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-TERTIARY-FACULTY-VERSION-001",
+    "acceptance": "BP-TERTIARY-FACULTY-VERSION-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-TERTIARY-DEPARTMENT-VERSION-001",
+    "acceptance": "BP-TERTIARY-DEPARTMENT-VERSION-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-TERTIARY-UNIT-APPOINT-001",
+    "acceptance": "BP-TERTIARY-UNIT-APPOINT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PROFESSIONAL-REGISTRATION-PREPARE-001",
+    "acceptance": "BP-PROFESSIONAL-REGISTRATION-PREPARE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPB-INSTITUTION-MODEL": [
+   {
+    "requirement": "BP-BLUEPRINT-0493-001",
+    "acceptance": "BP-BLUEPRINT-0493-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-institution-model-policy-helper.spec.ts::graph institution-model policy BP-BLUEPRINT-0493-AC-001: Approving registration does not approve research, transcript, exams or TVET"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0494-001",
+    "acceptance": "BP-BLUEPRINT-0494-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-institution-model-policy-helper.spec.ts::graph institution-model policy BP-BLUEPRINT-0494-AC-001: Classification cannot be promoted without matrix evidence"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0495-001",
+    "acceptance": "BP-BLUEPRINT-0495-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-institution-model-policy-helper.spec.ts::graph institution-model policy BP-BLUEPRINT-0495-AC-001: Changing institution type enables nothing"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0496-001",
+    "acceptance": "BP-BLUEPRINT-0496-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-institution-model-policy-helper.spec.ts::graph institution-model policy BP-BLUEPRINT-0496-AC-001: A university is still one school leaf"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0497-001",
+    "acceptance": "BP-BLUEPRINT-0497-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-institution-model-policy-helper.spec.ts::graph institution-model policy BP-BLUEPRINT-0497-AC-001: Policy follows the subject, not the institution type"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0498-001",
+    "acceptance": "BP-BLUEPRINT-0498-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-institution-model-policy-helper.spec.ts::graph institution-model policy BP-BLUEPRINT-0498-AC-001: Two accreditors keep two competency vocabularies"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0499-001",
+    "acceptance": "BP-BLUEPRINT-0499-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-institution-model-policy-helper.spec.ts::graph institution-model policy BP-BLUEPRINT-0499-AC-001: Certification binds to the selected regulator, not a Kenyan default"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0500-001",
+    "acceptance": "BP-BLUEPRINT-0500-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-institution-model-policy-helper.spec.ts::graph institution-model policy BP-BLUEPRINT-0500-AC-001: Polytechnic programmes outside the example are governed by their own rules"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0501-001",
+    "acceptance": "BP-BLUEPRINT-0501-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-institution-model-policy-helper.spec.ts::graph institution-model policy BP-BLUEPRINT-0501-AC-001: A group-root admin without a leaf grant sees only authorized scopes"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0501-ASSIGNMENT-001",
+    "acceptance": "BP-BLUEPRINT-0501-ASSIGNMENT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-institution-model-policy-helper.spec.ts::graph institution-model policy BP-BLUEPRINT-0501-ASSIGNMENT-AC-001: Only the still-current staff assignment permits its operation"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001",
+    "acceptance": "BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-institution-model-policy-helper.spec.ts::graph institution-model policy BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-AC-001: The server derives the audience and rechecks authority before dispatch"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001",
+    "acceptance": "BP-BLUEPRINT-0710-FRESH023-AC-002",
+    "anchor": "JEST-CASE backend/src/common/graph-institution-model-policy-helper.spec.ts::graph institution-model policy BP-BLUEPRINT-0710-FRESH023-AC-002: A withdrawn consent or changed recipient denies a queued thank-you"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001",
+    "acceptance": "BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-institution-model-policy-helper.spec.ts::graph institution-model policy BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-AC-001: Only the reviewed merchant binding becomes effective"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001",
+    "acceptance": "BP-BLUEPRINT-0501-FRESH013-AC-002",
+    "anchor": "JEST-CASE backend/src/common/graph-institution-model-policy-helper.spec.ts::graph institution-model policy BP-BLUEPRINT-0501-FRESH013-AC-002: Payment initiation is bound to the exact verified merchant"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0502-001",
+    "acceptance": "BP-BLUEPRINT-0502-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-institution-model-policy-helper.spec.ts::graph institution-model policy BP-BLUEPRINT-0502-AC-001: Correct tenant but another school or resource is denied"
+   },
+   {
+    "requirement": "BP-TERTIARY-FACULTY-VERSION-001",
+    "acceptance": "BP-TERTIARY-FACULTY-VERSION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-institution-model-policy-helper.spec.ts::graph institution-model policy BP-TERTIARY-FACULTY-VERSION-AC-001: Faculty drafts are idempotent, versioned and grant nothing"
+   },
+   {
+    "requirement": "BP-TERTIARY-DEPARTMENT-VERSION-001",
+    "acceptance": "BP-TERTIARY-DEPARTMENT-VERSION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-institution-model-policy-helper.spec.ts::graph institution-model policy BP-TERTIARY-DEPARTMENT-VERSION-AC-001: Department versions follow the structure model and preserve references"
+   },
+   {
+    "requirement": "BP-TERTIARY-UNIT-APPOINT-001",
+    "acceptance": "BP-TERTIARY-UNIT-APPOINT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-institution-model-policy-helper.spec.ts::graph institution-model policy BP-TERTIARY-UNIT-APPOINT-AC-001: An appointment is a fact that grants nothing and is rechecked"
+   },
+   {
+    "requirement": "BP-PROFESSIONAL-REGISTRATION-PREPARE-001",
+    "acceptance": "BP-PROFESSIONAL-REGISTRATION-PREPARE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-institution-model-policy-helper.spec.ts::graph institution-model policy BP-PROFESSIONAL-REGISTRATION-PREPARE-AC-001: Registration preparation never claims submission, eligibility or a licence"
+   }
+  ],
+  "PRODUCT-D3-BPB-INSTITUTION-MODEL": [
+   {
+    "requirement": "BP-BLUEPRINT-0493-001",
+    "acceptance": "BP-BLUEPRINT-0493-AC-001",
+    "anchor": "JEST-CASE backend/src/organization/organization-config.service.spec.ts::BP-BLUEPRINT-0493-001 BP-BLUEPRINT-0493-AC-001: Approving registration does not approve research, transcript, exams or TVET"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0494-001",
+    "acceptance": "BP-BLUEPRINT-0494-AC-001",
+    "anchor": "JEST-CASE backend/src/organization/organization-config.service.spec.ts::BP-BLUEPRINT-0494-001 BP-BLUEPRINT-0494-AC-001: Classification cannot be promoted without matrix evidence"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0495-001",
+    "acceptance": "BP-BLUEPRINT-0495-AC-001",
+    "anchor": "JEST-CASE backend/src/institution/institution.service.spec.ts::BP-BLUEPRINT-0495-001 BP-BLUEPRINT-0495-AC-001: Changing institution type enables nothing"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0496-001",
+    "acceptance": "BP-BLUEPRINT-0496-AC-001",
+    "anchor": "JEST-CASE backend/src/organization/organization-school-write.service.spec.ts::BP-BLUEPRINT-0496-001 BP-BLUEPRINT-0496-AC-001: A university is still one school leaf"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0497-001",
+    "acceptance": "BP-BLUEPRINT-0497-AC-001",
+    "anchor": "JEST-CASE backend/src/institution/services/institution-scope-edge-cases.spec.ts::BP-BLUEPRINT-0497-001 BP-BLUEPRINT-0497-AC-001: Policy follows the subject, not the institution type"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0498-001",
+    "acceptance": "BP-BLUEPRINT-0498-AC-001",
+    "anchor": "JEST-CASE backend/src/tvet/tvet.service.spec.ts::BP-BLUEPRINT-0498-001 BP-BLUEPRINT-0498-AC-001: Two accreditors keep two competency vocabularies"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0499-001",
+    "acceptance": "BP-BLUEPRINT-0499-AC-001",
+    "anchor": "JEST-CASE backend/src/tvet/tvet-edge-contracts.spec.ts::BP-BLUEPRINT-0499-001 BP-BLUEPRINT-0499-AC-001: Certification binds to the selected regulator, not a Kenyan default"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0500-001",
+    "acceptance": "BP-BLUEPRINT-0500-AC-001",
+    "anchor": "JEST-CASE backend/src/university/university-write.service.spec.ts::BP-BLUEPRINT-0500-001 BP-BLUEPRINT-0500-AC-001: Polytechnic programmes outside the example are governed by their own rules"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0501-001",
+    "acceptance": "BP-BLUEPRINT-0501-AC-001",
+    "anchor": "JEST-CASE backend/src/organization/organization-detail.service.spec.ts::BP-BLUEPRINT-0501-001 BP-BLUEPRINT-0501-AC-001: A group-root admin without a leaf grant sees only authorized scopes"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0501-ASSIGNMENT-001",
+    "acceptance": "BP-BLUEPRINT-0501-ASSIGNMENT-AC-001",
+    "anchor": "JEST-CASE backend/src/organization/organization-transfer-write.service.spec.ts::BP-BLUEPRINT-0501-ASSIGNMENT-001 BP-BLUEPRINT-0501-ASSIGNMENT-AC-001: Only the still-current staff assignment permits its operation"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001",
+    "acceptance": "BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-AC-001",
+    "anchor": "JEST-CASE backend/src/organization/organization-communication-audience.spec.ts::BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001 BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-AC-001: The server derives the audience and rechecks authority before dispatch"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001",
+    "acceptance": "BP-BLUEPRINT-0710-FRESH023-AC-002",
+    "anchor": "JEST-CASE backend/src/organization/organization-communication-audience.spec.ts::BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001 BP-BLUEPRINT-0710-FRESH023-AC-002: A withdrawn consent or changed recipient denies a queued thank-you"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001",
+    "acceptance": "BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-AC-001",
+    "anchor": "JEST-CASE backend/src/organization/organization-merchant-binding.service.spec.ts::BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001 BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-AC-001: Only the reviewed merchant binding becomes effective"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001",
+    "acceptance": "BP-BLUEPRINT-0501-FRESH013-AC-002",
+    "anchor": "JEST-CASE backend/src/organization/organization-merchant-binding.service.spec.ts::BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001 BP-BLUEPRINT-0501-FRESH013-AC-002: Payment initiation is bound to the exact verified merchant"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0502-001",
+    "acceptance": "BP-BLUEPRINT-0502-AC-001",
+    "anchor": "JEST-CASE backend/src/university/university.service.spec.ts::BP-BLUEPRINT-0502-001 BP-BLUEPRINT-0502-AC-001: Correct tenant but another school or resource is denied"
+   },
+   {
+    "requirement": "BP-TERTIARY-FACULTY-VERSION-001",
+    "acceptance": "BP-TERTIARY-FACULTY-VERSION-AC-001",
+    "anchor": "JEST-CASE backend/src/university/university-structure-pages.service.spec.ts::BP-TERTIARY-FACULTY-VERSION-001 BP-TERTIARY-FACULTY-VERSION-AC-001: Faculty drafts are idempotent, versioned and grant nothing"
+   },
+   {
+    "requirement": "BP-TERTIARY-DEPARTMENT-VERSION-001",
+    "acceptance": "BP-TERTIARY-DEPARTMENT-VERSION-AC-001",
+    "anchor": "JEST-CASE backend/src/university/university-department-delete-race.spec.ts::BP-TERTIARY-DEPARTMENT-VERSION-001 BP-TERTIARY-DEPARTMENT-VERSION-AC-001: Department versions follow the structure model and preserve references"
+   },
+   {
+    "requirement": "BP-TERTIARY-UNIT-APPOINT-001",
+    "acceptance": "BP-TERTIARY-UNIT-APPOINT-AC-001",
+    "anchor": "JEST-CASE backend/src/university/university-chair-program-coordinator.w010.spec.ts::BP-TERTIARY-UNIT-APPOINT-001 BP-TERTIARY-UNIT-APPOINT-AC-001: An appointment is a fact that grants nothing and is rechecked"
+   },
+   {
+    "requirement": "BP-PROFESSIONAL-REGISTRATION-PREPARE-001",
+    "acceptance": "BP-PROFESSIONAL-REGISTRATION-PREPARE-AC-001",
+    "anchor": "JEST-CASE backend/src/university/university-professional-registration.service.spec.ts::BP-PROFESSIONAL-REGISTRATION-PREPARE-001 BP-PROFESSIONAL-REGISTRATION-PREPARE-AC-001: Registration preparation never claims submission, eligibility or a licence"
+   }
+  ],
+  "PRODUCT-D4-BPB-INSTITUTION-MODEL": [
+   {
+    "requirement": "BP-BLUEPRINT-0493-001",
+    "acceptance": "BP-BLUEPRINT-0493-AC-001",
+    "anchor": "JEST-CASE backend/src/organization/organization-config.controller.spec.ts::BP-BLUEPRINT-0493-001 BP-BLUEPRINT-0493-AC-001: Approving registration does not approve research, transcript, exams or TVET"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0494-001",
+    "acceptance": "BP-BLUEPRINT-0494-AC-001",
+    "anchor": "JEST-CASE backend/src/organization/organization-config.controller.spec.ts::BP-BLUEPRINT-0494-001 BP-BLUEPRINT-0494-AC-001: Classification cannot be promoted without matrix evidence"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0495-001",
+    "acceptance": "BP-BLUEPRINT-0495-AC-001",
+    "anchor": "JEST-CASE backend/src/institution/portal-route-role-alignment.spec.ts::BP-BLUEPRINT-0495-001 BP-BLUEPRINT-0495-AC-001: Changing institution type enables nothing"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0496-001",
+    "acceptance": "BP-BLUEPRINT-0496-AC-001",
+    "anchor": "JEST-CASE backend/src/organization/organization-school.controller.spec.ts::BP-BLUEPRINT-0496-001 BP-BLUEPRINT-0496-AC-001: A university is still one school leaf"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0497-001",
+    "acceptance": "BP-BLUEPRINT-0497-AC-001",
+    "anchor": "JEST-CASE backend/src/institution/institution.controller.spec.ts::BP-BLUEPRINT-0497-001 BP-BLUEPRINT-0497-AC-001: Policy follows the subject, not the institution type"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0498-001",
+    "acceptance": "BP-BLUEPRINT-0498-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/tvet/CompetencyUnits.test.tsx::CompetencyUnits BP-BLUEPRINT-0498-AC-001: Two accreditors keep two competency vocabularies"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0499-001",
+    "acceptance": "BP-BLUEPRINT-0499-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/tvet/CompetencyAssessments.test.tsx::CompetencyAssessments BP-BLUEPRINT-0499-AC-001: Certification binds to the selected regulator, not a Kenyan default"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0500-001",
+    "acceptance": "BP-BLUEPRINT-0500-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/university/department-chair/CourseOverviewTab.test.tsx::CourseOverviewTab BP-BLUEPRINT-0500-AC-001: Polytechnic programmes outside the example are governed by their own rules"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0501-001",
+    "acceptance": "BP-BLUEPRINT-0501-AC-001",
+    "anchor": "JEST-CASE backend/src/organization/organization-detail.controller.spec.ts::BP-BLUEPRINT-0501-001 BP-BLUEPRINT-0501-AC-001: A group-root admin without a leaf grant sees only authorized scopes"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0501-ASSIGNMENT-001",
+    "acceptance": "BP-BLUEPRINT-0501-ASSIGNMENT-AC-001",
+    "anchor": "JEST-CASE backend/src/organization/organization.controller.spec.ts::BP-BLUEPRINT-0501-ASSIGNMENT-001 BP-BLUEPRINT-0501-ASSIGNMENT-AC-001: Only the still-current staff assignment permits its operation"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001",
+    "acceptance": "BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-AC-001",
+    "anchor": "JEST-CASE backend/src/organization/organization-communication-audience.controller.spec.ts::BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001 BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-AC-001: The server derives the audience and rechecks authority before dispatch"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001",
+    "acceptance": "BP-BLUEPRINT-0710-FRESH023-AC-002",
+    "anchor": "JEST-CASE backend/src/organization/organization-communication-audience.controller.spec.ts::BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001 BP-BLUEPRINT-0710-FRESH023-AC-002: A withdrawn consent or changed recipient denies a queued thank-you"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001",
+    "acceptance": "BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-AC-001",
+    "anchor": "JEST-CASE backend/src/organization/organization-merchant-binding.controller.spec.ts::BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001 BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-AC-001: Only the reviewed merchant binding becomes effective"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001",
+    "acceptance": "BP-BLUEPRINT-0501-FRESH013-AC-002",
+    "anchor": "JEST-CASE backend/src/organization/organization-merchant-binding.controller.spec.ts::BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001 BP-BLUEPRINT-0501-FRESH013-AC-002: Payment initiation is bound to the exact verified merchant"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0502-001",
+    "acceptance": "BP-BLUEPRINT-0502-AC-001",
+    "anchor": "JEST-CASE backend/src/university/university.controller.spec.ts::BP-BLUEPRINT-0502-001 BP-BLUEPRINT-0502-AC-001: Correct tenant but another school or resource is denied"
+   },
+   {
+    "requirement": "BP-TERTIARY-FACULTY-VERSION-001",
+    "acceptance": "BP-TERTIARY-FACULTY-VERSION-AC-001",
+    "anchor": "JEST-CASE backend/src/university/dto/faculty.dto.spec.ts::BP-TERTIARY-FACULTY-VERSION-001 BP-TERTIARY-FACULTY-VERSION-AC-001: Faculty drafts are idempotent, versioned and grant nothing"
+   },
+   {
+    "requirement": "BP-TERTIARY-DEPARTMENT-VERSION-001",
+    "acceptance": "BP-TERTIARY-DEPARTMENT-VERSION-AC-001",
+    "anchor": "JEST-CASE backend/src/university/university.controller.spec.ts::BP-TERTIARY-DEPARTMENT-VERSION-001 BP-TERTIARY-DEPARTMENT-VERSION-AC-001: Department versions follow the structure model and preserve references"
+   },
+   {
+    "requirement": "BP-TERTIARY-UNIT-APPOINT-001",
+    "acceptance": "BP-TERTIARY-UNIT-APPOINT-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/university/department-chair/StaffAllocationTab.test.tsx::StaffAllocationTab BP-TERTIARY-UNIT-APPOINT-AC-001: An appointment is a fact that grants nothing and is rechecked"
+   },
+   {
+    "requirement": "BP-PROFESSIONAL-REGISTRATION-PREPARE-001",
+    "acceptance": "BP-PROFESSIONAL-REGISTRATION-PREPARE-AC-001",
+    "anchor": "JEST-CASE backend/src/university/university-professional-registration.controller.spec.ts::BP-PROFESSIONAL-REGISTRATION-PREPARE-001 BP-PROFESSIONAL-REGISTRATION-PREPARE-AC-001: Registration preparation never claims submission, eligibility or a licence"
+   }
+  ],
+  "PRODUCT-D5-BPB-INSTITUTION-MODEL": [
+   {
+    "requirement": "BP-BLUEPRINT-0493-001",
+    "acceptance": "BP-BLUEPRINT-0493-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-institution-model-acceptance.spec.ts::graph institution-model acceptance BP-BLUEPRINT-0493-AC-001: Approving registration does not approve research, transcript, exams or TVET"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0494-001",
+    "acceptance": "BP-BLUEPRINT-0494-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-institution-model-acceptance.spec.ts::graph institution-model acceptance BP-BLUEPRINT-0494-AC-001: Classification cannot be promoted without matrix evidence"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0495-001",
+    "acceptance": "BP-BLUEPRINT-0495-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-institution-model-acceptance.spec.ts::graph institution-model acceptance BP-BLUEPRINT-0495-AC-001: Changing institution type enables nothing"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0496-001",
+    "acceptance": "BP-BLUEPRINT-0496-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-institution-model-acceptance.spec.ts::graph institution-model acceptance BP-BLUEPRINT-0496-AC-001: A university is still one school leaf"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0497-001",
+    "acceptance": "BP-BLUEPRINT-0497-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-institution-model-acceptance.spec.ts::graph institution-model acceptance BP-BLUEPRINT-0497-AC-001: Policy follows the subject, not the institution type"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0498-001",
+    "acceptance": "BP-BLUEPRINT-0498-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-institution-model-acceptance.spec.ts::graph institution-model acceptance BP-BLUEPRINT-0498-AC-001: Two accreditors keep two competency vocabularies"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0499-001",
+    "acceptance": "BP-BLUEPRINT-0499-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-institution-model-acceptance.spec.ts::graph institution-model acceptance BP-BLUEPRINT-0499-AC-001: Certification binds to the selected regulator, not a Kenyan default"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0500-001",
+    "acceptance": "BP-BLUEPRINT-0500-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-institution-model-acceptance.spec.ts::graph institution-model acceptance BP-BLUEPRINT-0500-AC-001: Polytechnic programmes outside the example are governed by their own rules"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0501-001",
+    "acceptance": "BP-BLUEPRINT-0501-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-institution-model-acceptance.spec.ts::graph institution-model acceptance BP-BLUEPRINT-0501-AC-001: A group-root admin without a leaf grant sees only authorized scopes"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0501-ASSIGNMENT-001",
+    "acceptance": "BP-BLUEPRINT-0501-ASSIGNMENT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-institution-model-acceptance.spec.ts::graph institution-model acceptance BP-BLUEPRINT-0501-ASSIGNMENT-AC-001: Only the still-current staff assignment permits its operation"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001",
+    "acceptance": "BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-institution-model-acceptance.spec.ts::graph institution-model acceptance BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-AC-001: The server derives the audience and rechecks authority before dispatch"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001",
+    "acceptance": "BP-BLUEPRINT-0710-FRESH023-AC-002",
+    "anchor": "JEST-CASE backend/src/common/graph-institution-model-acceptance.spec.ts::graph institution-model acceptance BP-BLUEPRINT-0710-FRESH023-AC-002: A withdrawn consent or changed recipient denies a queued thank-you"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001",
+    "acceptance": "BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-institution-model-acceptance.spec.ts::graph institution-model acceptance BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-AC-001: Only the reviewed merchant binding becomes effective"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001",
+    "acceptance": "BP-BLUEPRINT-0501-FRESH013-AC-002",
+    "anchor": "JEST-CASE backend/src/common/graph-institution-model-acceptance.spec.ts::graph institution-model acceptance BP-BLUEPRINT-0501-FRESH013-AC-002: Payment initiation is bound to the exact verified merchant"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0502-001",
+    "acceptance": "BP-BLUEPRINT-0502-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-institution-model-acceptance.spec.ts::graph institution-model acceptance BP-BLUEPRINT-0502-AC-001: Correct tenant but another school or resource is denied"
+   },
+   {
+    "requirement": "BP-TERTIARY-FACULTY-VERSION-001",
+    "acceptance": "BP-TERTIARY-FACULTY-VERSION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-institution-model-acceptance.spec.ts::graph institution-model acceptance BP-TERTIARY-FACULTY-VERSION-AC-001: Faculty drafts are idempotent, versioned and grant nothing"
+   },
+   {
+    "requirement": "BP-TERTIARY-DEPARTMENT-VERSION-001",
+    "acceptance": "BP-TERTIARY-DEPARTMENT-VERSION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-institution-model-acceptance.spec.ts::graph institution-model acceptance BP-TERTIARY-DEPARTMENT-VERSION-AC-001: Department versions follow the structure model and preserve references"
+   },
+   {
+    "requirement": "BP-TERTIARY-UNIT-APPOINT-001",
+    "acceptance": "BP-TERTIARY-UNIT-APPOINT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-institution-model-acceptance.spec.ts::graph institution-model acceptance BP-TERTIARY-UNIT-APPOINT-AC-001: An appointment is a fact that grants nothing and is rechecked"
+   },
+   {
+    "requirement": "BP-PROFESSIONAL-REGISTRATION-PREPARE-001",
+    "acceptance": "BP-PROFESSIONAL-REGISTRATION-PREPARE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-institution-model-acceptance.spec.ts::graph institution-model acceptance BP-PROFESSIONAL-REGISTRATION-PREPARE-AC-001: Registration preparation never claims submission, eligibility or a licence"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D2-BPB-INSTITUTION-MODEL": [
+   "backend/src/common/graph-institution-model-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D3-BPB-INSTITUTION-MODEL": [
+   "backend/src/organization/organization-communication-audience.spec.ts",
+   "backend/src/organization/organization-merchant-binding.service.spec.ts",
+   "backend/src/university/university-professional-registration.service.spec.ts"
+  ],
+  "PRODUCT-D4-BPB-INSTITUTION-MODEL": [
+   "apps/portal/src/pages/tvet/CompetencyUnits.test.tsx",
+   "apps/portal/src/pages/tvet/CompetencyAssessments.test.tsx",
+   "apps/portal/src/pages/university/department-chair/CourseOverviewTab.test.tsx",
+   "backend/src/organization/organization-communication-audience.controller.spec.ts",
+   "backend/src/organization/organization-merchant-binding.controller.spec.ts",
+   "apps/portal/src/pages/university/department-chair/StaffAllocationTab.test.tsx",
+   "backend/src/university/university-professional-registration.controller.spec.ts"
+  ],
+  "PRODUCT-D5-BPB-INSTITUTION-MODEL": [
+   "backend/src/common/graph-institution-model-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-INSTITUTION-MODEL": [
+   "backend/src/organization/organization-communication-audience.helper.ts",
+   "backend/src/organization/organization-merchant-binding.service.ts",
+   "backend/src/university/university-professional-registration.service.ts",
+   "backend/src/organization/institution-model.controller.ts",
+   "backend/src/organization/institution-model.helper.ts",
+   "backend/src/organization/dto/institution-model.dto.ts"
+  ],
+  "PRODUCT-D4-BPB-INSTITUTION-MODEL": [
+   "backend/src/organization/organization-communication-audience.controller.ts",
+   "backend/src/organization/organization-merchant-binding.controller.ts",
+   "backend/src/university/university-professional-registration.controller.ts"
+  ]
+ }
+}

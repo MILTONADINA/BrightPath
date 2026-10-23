@@ -18,6 +18,8 @@ import {
   ApiParam,
   ApiQuery,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { BoardingService } from './boarding.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -33,9 +35,12 @@ import {
   type BoardingRequest,
   boardingRequestScope,
 } from './boarding-request-scope.helper';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Boarding')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('boarding')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class BoardingAllocationsController {
@@ -46,7 +51,7 @@ export class BoardingAllocationsController {
   @ApiOperation({ summary: 'Allocate a bed to a student' })
   @ApiResponse({ status: 201, description: 'Bed allocated' })
   allocateBed(@Body() data: AllocateBedDto, @Req() req: BoardingRequest) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.boardingService.allocateBed({
       ...data,
       startDate: new Date(data.startDate),
@@ -65,7 +70,7 @@ export class BoardingAllocationsController {
     @Body() data: EndAllocationDto,
     @Req() req: BoardingRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.boardingService.endBedAllocation(
       id,
       tenantId,
@@ -86,7 +91,7 @@ export class BoardingAllocationsController {
     @Body() data: UpdateAllocationStatusDto,
     @Req() req: BoardingRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.boardingService.transitionAllocationStatus(
       id,
       tenantId,
@@ -114,7 +119,7 @@ export class BoardingAllocationsController {
     @Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
     @Query('after') after?: string,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.boardingService.findBedAllocations(
       tenantId,
       { roomId, studentId, status, search, limit, after },

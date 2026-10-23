@@ -1,0 +1,183 @@
+{
+ "feature": "BPB-ALUMNI-JOBS-COMMUNITY",
+ "tasks": {
+  "PRODUCT-D1-BPB-ALUMNI-JOBS-COMMUNITY": [
+   {
+    "requirement": "BP-BLUEPRINT-0720-001",
+    "acceptance": "BP-BLUEPRINT-0720-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0721-001",
+    "acceptance": "BP-BLUEPRINT-0721-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0722-001",
+    "acceptance": "BP-BLUEPRINT-0722-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0723-001",
+    "acceptance": "BP-BLUEPRINT-0723-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0724-001",
+    "acceptance": "BP-BLUEPRINT-0724-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0725-001",
+    "acceptance": "BP-BLUEPRINT-0725-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPB-ALUMNI-JOBS-COMMUNITY": [
+   {
+    "requirement": "BP-BLUEPRINT-0720-001",
+    "acceptance": "BP-BLUEPRINT-0720-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-jobs-community-policy-helper.spec.ts::graph-alumni-jobs-community policy BP-BLUEPRINT-0720-AC-001 Unverified or expired postings never surface and filters assert nothing"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0721-001",
+    "acceptance": "BP-BLUEPRINT-0721-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-jobs-community-policy-helper.spec.ts::graph-alumni-jobs-community policy BP-BLUEPRINT-0721-AC-001 Apply opens a reviewed external notice and collects nothing"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0722-001",
+    "acceptance": "BP-BLUEPRINT-0722-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-jobs-community-policy-helper.spec.ts::graph-alumni-jobs-community policy BP-BLUEPRINT-0722-AC-001 Newsletter dispatch rejects stale or out-of-purpose messages"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0723-001",
+    "acceptance": "BP-BLUEPRINT-0723-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-jobs-community-policy-helper.spec.ts::graph-alumni-jobs-community policy BP-BLUEPRINT-0723-AC-001 Reminder opt-in cannot be reused for fundraising or urgency"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0724-001",
+    "acceptance": "BP-BLUEPRINT-0724-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-jobs-community-policy-helper.spec.ts::graph-alumni-jobs-community policy BP-BLUEPRINT-0724-AC-001 News area does not create an unmoderated forum or gallery"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0725-001",
+    "acceptance": "BP-BLUEPRINT-0725-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-jobs-community-policy-helper.spec.ts::graph-alumni-jobs-community policy BP-BLUEPRINT-0725-AC-001 External community link needs owner, notice and exit"
+   }
+  ],
+  "PRODUCT-D3-BPB-ALUMNI-JOBS-COMMUNITY": [
+   {
+    "requirement": "BP-BLUEPRINT-0720-001",
+    "acceptance": "BP-BLUEPRINT-0720-AC-001",
+    "anchor": "JEST-CASE backend/src/alumni/alumni.controller.spec.ts::graph-alumni-jobs-community D3 contract BP-BLUEPRINT-0720-AC-001 Unverified or expired postings never surface and filters assert nothing"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0721-001",
+    "acceptance": "BP-BLUEPRINT-0721-AC-001",
+    "anchor": "JEST-CASE backend/src/alumni/dto/alumni-dto-bounds.spec.ts::graph-alumni-jobs-community D3 contract BP-BLUEPRINT-0721-AC-001 Apply opens a reviewed external notice and collects nothing"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0722-001",
+    "acceptance": "BP-BLUEPRINT-0722-AC-001",
+    "anchor": "JEST-CASE backend/src/messages/conversation-send-policy.service.spec.ts::graph-alumni-jobs-community D3 contract BP-BLUEPRINT-0722-AC-001 Newsletter dispatch rejects stale or out-of-purpose messages"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0723-001",
+    "acceptance": "BP-BLUEPRINT-0723-AC-001",
+    "anchor": "JEST-CASE backend/src/integrations/integrations-messaging-test.service.spec.ts::graph-alumni-jobs-community D3 contract BP-BLUEPRINT-0723-AC-001 Reminder opt-in cannot be reused for fundraising or urgency"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0724-001",
+    "acceptance": "BP-BLUEPRINT-0724-AC-001",
+    "anchor": "JEST-CASE backend/src/messages/conversations-crud.controller.spec.ts::graph-alumni-jobs-community D3 contract BP-BLUEPRINT-0724-AC-001 News area does not create an unmoderated forum or gallery"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0725-001",
+    "acceptance": "BP-BLUEPRINT-0725-AC-001",
+    "anchor": "JEST-CASE backend/src/alumni/alumni.controller.spec.ts::graph-alumni-jobs-community D3 contract BP-BLUEPRINT-0725-AC-001 External community link needs owner, notice and exit"
+   }
+  ],
+  "PRODUCT-D4-BPB-ALUMNI-JOBS-COMMUNITY": [
+   {
+    "requirement": "BP-BLUEPRINT-0720-001",
+    "acceptance": "BP-BLUEPRINT-0720-AC-001",
+    "anchor": "JEST-CASE backend/src/alumni/alumni.service.spec.ts::graph-alumni-jobs-community D4 behaviour BP-BLUEPRINT-0720-AC-001 Unverified or expired postings never surface and filters assert nothing"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0721-001",
+    "acceptance": "BP-BLUEPRINT-0721-AC-001",
+    "anchor": "JEST-CASE backend/src/integrations/integrations.service.spec.ts::graph-alumni-jobs-community D4 behaviour BP-BLUEPRINT-0721-AC-001 Apply opens a reviewed external notice and collects nothing"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0722-001",
+    "acceptance": "BP-BLUEPRINT-0722-AC-001",
+    "anchor": "JEST-CASE backend/src/messages/messages-send.service.spec.ts::graph-alumni-jobs-community D4 behaviour BP-BLUEPRINT-0722-AC-001 Newsletter dispatch rejects stale or out-of-purpose messages"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0723-001",
+    "acceptance": "BP-BLUEPRINT-0723-AC-001",
+    "anchor": "JEST-CASE backend/src/messages/messages-send.service.spec.ts::graph-alumni-jobs-community D4 behaviour BP-BLUEPRINT-0723-AC-001 Reminder opt-in cannot be reused for fundraising or urgency"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0724-001",
+    "acceptance": "BP-BLUEPRINT-0724-AC-001",
+    "anchor": "JEST-CASE backend/src/messages/conversation-participants.service.spec.ts::graph-alumni-jobs-community D4 behaviour BP-BLUEPRINT-0724-AC-001 News area does not create an unmoderated forum or gallery"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0725-001",
+    "acceptance": "BP-BLUEPRINT-0725-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/tests/pages/alumni/AlumniManager.test.tsx::graph-alumni-jobs-community D4 behaviour BP-BLUEPRINT-0725-AC-001 External community link needs owner, notice and exit"
+   }
+  ],
+  "PRODUCT-D5-BPB-ALUMNI-JOBS-COMMUNITY": [
+   {
+    "requirement": "BP-BLUEPRINT-0720-001",
+    "acceptance": "BP-BLUEPRINT-0720-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-jobs-community-acceptance.spec.ts::graph-alumni-jobs-community acceptance BP-BLUEPRINT-0720-AC-001 Unverified or expired postings never surface and filters assert nothing"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0721-001",
+    "acceptance": "BP-BLUEPRINT-0721-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-jobs-community-acceptance.spec.ts::graph-alumni-jobs-community acceptance BP-BLUEPRINT-0721-AC-001 Apply opens a reviewed external notice and collects nothing"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0722-001",
+    "acceptance": "BP-BLUEPRINT-0722-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-jobs-community-acceptance.spec.ts::graph-alumni-jobs-community acceptance BP-BLUEPRINT-0722-AC-001 Newsletter dispatch rejects stale or out-of-purpose messages"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0723-001",
+    "acceptance": "BP-BLUEPRINT-0723-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-jobs-community-acceptance.spec.ts::graph-alumni-jobs-community acceptance BP-BLUEPRINT-0723-AC-001 Reminder opt-in cannot be reused for fundraising or urgency"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0724-001",
+    "acceptance": "BP-BLUEPRINT-0724-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-jobs-community-acceptance.spec.ts::graph-alumni-jobs-community acceptance BP-BLUEPRINT-0724-AC-001 News area does not create an unmoderated forum or gallery"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0725-001",
+    "acceptance": "BP-BLUEPRINT-0725-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-jobs-community-acceptance.spec.ts::graph-alumni-jobs-community acceptance BP-BLUEPRINT-0725-AC-001 External community link needs owner, notice and exit"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D4-BPB-ALUMNI-JOBS-COMMUNITY": [
+   "apps/portal/src/tests/pages/alumni/AlumniManager.test.tsx"
+  ],
+  "PRODUCT-D2-BPB-ALUMNI-JOBS-COMMUNITY": [
+   "backend/src/common/graph-alumni-jobs-community-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPB-ALUMNI-JOBS-COMMUNITY": [
+   "backend/src/common/graph-alumni-jobs-community-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-ALUMNI-JOBS-COMMUNITY": [
+   "backend/src/alumni/alumni-jobs-community.controller.ts",
+   "backend/src/alumni/alumni-jobs-community.helper.ts",
+   "backend/src/alumni/dto/alumni-jobs-community.dto.ts"
+  ]
+ }
+}

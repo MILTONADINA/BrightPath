@@ -133,7 +133,7 @@ Deno.test("INV-CONTRACT-006: the report projects assessments.weight and subject_
     new URL("./index.ts", import.meta.url),
   );
   assert(
-    source.includes("assessment:assessments(name, type, status, weight)"),
+    source.includes("assessment:assessments!inner(name, type, status, weight)"),
     "the weighted mean needs assessments.weight in the projection",
   );
   assert(source.includes("subject_id,"));

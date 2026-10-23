@@ -1,3 +1,6 @@
+import { AssignStudentDto } from './dto/transport.dto';
+import { requestFixture } from '../../test/request-fixture';
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { TransportStudentAssignmentsController } from './transport-student-assignments.controller';
 import { TransportService } from './transport.service';
@@ -56,12 +59,14 @@ describe('TransportStudentAssignmentsController', () => {
       );
     });
 
-    it('should use empty tenantId when user missing', () => {
-      controller.assignStudent({ routeId: 'r1' } as any, {} as any);
-      expect(mockTransportService.assignStudentToRoute).toHaveBeenCalledWith(
-        expect.objectContaining({ tenantId: '' }),
-        '',
-      );
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
+      await expect(async () =>
+        controller.assignStudent(
+          Object.assign(new AssignStudentDto(), { routeId: 'r1' }),
+          requestFixture({}),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockTransportService.assignStudentToRoute).not.toHaveBeenCalled();
     });
   });
 
@@ -117,12 +122,11 @@ describe('TransportStudentAssignmentsController', () => {
       );
     });
 
-    it('should use empty tenantId when user missing', () => {
-      controller.getStats({} as any);
-      expect(mockTransportService.getTransportStats).toHaveBeenCalledWith(
-        '',
-        '',
-      );
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
+      await expect(async () =>
+        controller.getStats(requestFixture({})),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockTransportService.getTransportStats).not.toHaveBeenCalled();
     });
   });
 });

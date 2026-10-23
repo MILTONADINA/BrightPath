@@ -6,7 +6,6 @@ import {
   UseGuards,
   HttpCode,
   HttpStatus,
-  ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
 import {
@@ -14,6 +13,8 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { ImportLogDto } from './dto/import-log.dto';
@@ -32,6 +33,8 @@ import { assertTenantWideOrganizationScope } from '../common/organization-scope.
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { QUEUE_NAMES } from '../queues/queue.constants';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 /**
  * Records the outcome of a bulk import (staff/students) as an audit_logs row so
@@ -40,6 +43,8 @@ import { QUEUE_NAMES } from '../queues/queue.constants';
  */
 @ApiTags('Admin')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('data')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class DataImportLogController {
@@ -66,7 +71,7 @@ export class DataImportLogController {
   @ApiResponse({
     status: 403,
     description:
-      'Forbidden - role, no tenant-wide authority, or the token carries no tenant or user',
+      'Forbidden - role, no tenant-wide authority, or the token carries no tenant',
   })
   @ApiResponse({
     status: 404,
@@ -90,13 +95,8 @@ export class DataImportLogController {
     @Req() req: Request & RoleScopedRequest,
   ) {
     const caller = req.user as { sub?: string; tenant_id?: string } | undefined;
-    const tenantId = caller?.tenant_id;
-    const userId = caller?.sub;
-    // No `?? ''` coercion: an identity-less token is a 403, never a query for
-    // tenant '' and never an audit row attributed to nobody.
-    if (!tenantId || !userId) {
-      throw new ForbiddenException('No tenant or user context');
-    }
+    const tenantId = requireTenantId(caller?.tenant_id);
+    const userId = requireActorId(caller?.sub);
     // GET /admin/import-history is tenant-wide only (audit_logs has no school
     // column), so recording a row only tenant-wide admins can read is refused.
     assertTenantWideOrganizationScope(

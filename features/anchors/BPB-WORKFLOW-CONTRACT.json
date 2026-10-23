@@ -1,0 +1,99 @@
+{
+ "feature": "BPB-WORKFLOW-CONTRACT",
+ "tasks": {
+  "PRODUCT-D1-BPB-WORKFLOW-CONTRACT": [
+   {
+    "requirement": "BP-BLUEPRINT-0464-001",
+    "acceptance": "BP-BLUEPRINT-0464-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0465-001",
+    "acceptance": "BP-BLUEPRINT-0465-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0466-001",
+    "acceptance": "BP-BLUEPRINT-0466-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPB-WORKFLOW-CONTRACT": [
+   {
+    "requirement": "BP-BLUEPRINT-0464-001",
+    "acceptance": "BP-BLUEPRINT-0464-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-workflow-contract-policy-helper.spec.ts::Graph workflow-contract policy helper BP-BLUEPRINT-0464-AC-001 refuses a happy-path declaration containing an unapproved actor or threshold and names each gap"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0465-001",
+    "acceptance": "BP-BLUEPRINT-0465-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-workflow-contract-policy-helper.spec.ts::Graph workflow-contract policy helper BP-BLUEPRINT-0465-AC-001 refuses a transition removed from the contract in backend, generated client and acceptance"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0466-001",
+    "acceptance": "BP-BLUEPRINT-0466-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-workflow-contract-policy-helper.spec.ts::Graph workflow-contract policy helper BP-BLUEPRINT-0466-AC-001 rejects unknown transition or version and ignores a mutated client-only diagram"
+   }
+  ],
+  "PRODUCT-D3-BPB-WORKFLOW-CONTRACT": [
+   {
+    "requirement": "BP-BLUEPRINT-0464-001",
+    "acceptance": "BP-BLUEPRINT-0464-AC-001",
+    "anchor": "JEST-CASE backend/src/common/controller-contract-invariants.spec.ts::controller contract invariants BP-BLUEPRINT-0464-AC-001 admits a mutating route only when an approved atomic row names its actor and thresholds"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0465-001",
+    "acceptance": "BP-BLUEPRINT-0465-AC-001",
+    "anchor": "JEST-CASE backend/src/common/controller-contract-invariants.spec.ts::controller contract invariants BP-BLUEPRINT-0465-AC-001 refuses a transition removed from the contract in backend, generated client and acceptance"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0466-001",
+    "acceptance": "BP-BLUEPRINT-0466-AC-001",
+    "anchor": "JEST-CASE backend/src/common/filters/http-exception.filter.spec.ts::HttpExceptionFilter BP-BLUEPRINT-0466-AC-001 renders unknown state, transition and version refusals as the typed envelope without revealing the state graph"
+   }
+  ],
+  "PRODUCT-D4-BPB-WORKFLOW-CONTRACT": [
+   {
+    "requirement": "BP-BLUEPRINT-0464-001",
+    "acceptance": "BP-BLUEPRINT-0464-AC-001",
+    "anchor": "JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::ReleaseAdmissionGuard BP-BLUEPRINT-0464-AC-001 keeps an operation known only from a happy-path declaration unreachable"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0465-001",
+    "acceptance": "BP-BLUEPRINT-0465-AC-001",
+    "anchor": "JEST-CASE backend/src/common/errors/index.spec.ts::error code registry BP-BLUEPRINT-0465-AC-001 answers a transition removed from the contract with WORKFLOW.TRANSITION.UNKNOWN"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0466-001",
+    "acceptance": "BP-BLUEPRINT-0466-AC-001",
+    "anchor": "JEST-CASE backend/src/common/interceptors/idempotency.interceptor.spec.ts::IdempotencyInterceptor BP-BLUEPRINT-0466-AC-001 treats a replayed key under a stale base version or changed contract digest as a conflict, not a replay"
+   }
+  ],
+  "PRODUCT-D5-BPB-WORKFLOW-CONTRACT": [
+   {
+    "requirement": "BP-BLUEPRINT-0464-001",
+    "acceptance": "BP-BLUEPRINT-0464-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-workflow-contract-acceptance.spec.ts::Graph workflow-contract acceptance BP-BLUEPRINT-0464-AC-001 refuses a happy-path declaration containing an unapproved actor or threshold and names each gap"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0465-001",
+    "acceptance": "BP-BLUEPRINT-0465-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-workflow-contract-acceptance.spec.ts::Graph workflow-contract acceptance BP-BLUEPRINT-0465-AC-001 refuses a transition removed from the contract in backend, generated client and acceptance"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0466-001",
+    "acceptance": "BP-BLUEPRINT-0466-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-workflow-contract-acceptance.spec.ts::Graph workflow-contract acceptance BP-BLUEPRINT-0466-AC-001 rejects unknown transition or version and ignores a mutated client-only diagram"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D2-BPB-WORKFLOW-CONTRACT": [
+   "backend/src/common/graph-workflow-contract-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPB-WORKFLOW-CONTRACT": [
+   "backend/src/common/graph-workflow-contract-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {}
+}

@@ -19,6 +19,7 @@ import {
   auditClinicRead,
   clinicTenantOrThrow,
 } from './clinic-visits-controller.helper';
+import { requireActorId } from '../common/require-actor-id';
 
 const CLINIC_ROLES = [UserRole.ADMIN, UserRole.NURSE, UserRole.PRINCIPAL];
 type ClinicRequest = Request & RoleScopedRequest;
@@ -45,7 +46,7 @@ export class ClinicVisitsController {
     return this.service.create(
       clinicTenantOrThrow(req),
       dto,
-      req.user?.sub,
+      requireActorId(req.user?.sub),
       clinicScope(req),
     );
   }

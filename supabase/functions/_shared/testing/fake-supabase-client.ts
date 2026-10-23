@@ -25,6 +25,8 @@ export interface PostgrestOp {
   columns?: string;
   /** Second argument of select(), e.g. { count: "exact", head: true }. */
   selectOptions?: Record<string, unknown>;
+  /** Argument of delete(), e.g. { count: "exact" }. */
+  deleteOptions?: Record<string, unknown>;
   filters: PostgrestFilter[];
   single?: "single" | "maybeSingle";
 }
@@ -78,8 +80,9 @@ class QueryBuilder implements PromiseLike<PostgrestResult> {
     return this;
   }
 
-  delete(): QueryBuilder {
+  delete(options?: Record<string, unknown>): QueryBuilder {
     this.op.verb = "delete";
+    if (options) this.op.deleteOptions = options;
     return this;
   }
 
@@ -105,6 +108,9 @@ class QueryBuilder implements PromiseLike<PostgrestResult> {
   }
   lte(column: string, value: unknown) {
     return this.filter("lte", column, value);
+  }
+  like(column: string, value: unknown) {
+    return this.filter("like", column, value);
   }
   is(column: string, value: unknown) {
     return this.filter("is", column, value);

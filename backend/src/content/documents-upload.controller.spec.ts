@@ -7,6 +7,7 @@ import {
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { UnauthorizedException } from '@nestjs/common';
 
 describe('DocumentsUploadController', () => {
   let controller: DocumentsUploadController;
@@ -43,9 +44,10 @@ describe('DocumentsUploadController', () => {
     expect(service.create).toHaveBeenCalledWith('u1', dto, file);
   });
 
-  it('passes empty user id when no JWT user is present', async () => {
-    service.uploadFile.mockResolvedValue({ url: 'http://x' });
-    await controller.uploadFile(file, {} as AuthenticatedRequest);
-    expect(service.uploadFile).toHaveBeenCalledWith('', file);
+  it('rejects with 401 and never calls the service when no JWT user is present', async () => {
+    await expect(async () =>
+      controller.uploadFile(file, {} as AuthenticatedRequest),
+    ).rejects.toThrow(UnauthorizedException);
+    expect(service.uploadFile).not.toHaveBeenCalled();
   });
 });

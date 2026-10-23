@@ -12,6 +12,8 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { EnrollmentsService } from './enrollments.service';
@@ -20,9 +22,12 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { ListEnrollmentsQueryDto } from './dto/list-enrollments-query.dto';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Enrollments')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('enrollments')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class EnrollmentsController {
@@ -38,7 +43,7 @@ export class EnrollmentsController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   async findAll(@Req() req: Request, @Query() query: ListEnrollmentsQueryDto) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.enrollmentsService.findAll(tenantId, {
       classSectionId: query.classSectionId,
       academicYearId: query.academicYearId,
@@ -60,7 +65,7 @@ export class EnrollmentsController {
     @Req() req: Request,
     @Query('academicYearId') academicYearId?: string,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.enrollmentsService.getStats(tenantId, academicYearId);
   }
 
@@ -76,7 +81,7 @@ export class EnrollmentsController {
     @Query('academicYearId', ParseUUIDPipe) academicYearId: string,
     @Query('status') status?: string,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.enrollmentsService.checkExisting(
       tenantId,
       studentId,
@@ -103,7 +108,7 @@ export class EnrollmentsController {
     @Req() req: Request,
     @Param('studentId', ParseUUIDPipe) studentId: string,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.enrollmentsService.findByStudent(tenantId, studentId);
   }
 
@@ -124,7 +129,7 @@ export class EnrollmentsController {
     @Req() req: Request,
     @Param('studentId', ParseUUIDPipe) studentId: string,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.enrollmentsService.findByStudentDetailed(tenantId, studentId);
   }
 }

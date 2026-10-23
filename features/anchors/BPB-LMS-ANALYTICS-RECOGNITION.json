@@ -1,0 +1,117 @@
+{
+ "feature": "BPB-LMS-ANALYTICS-RECOGNITION",
+ "tasks": {
+  "PRODUCT-D1-BPB-LMS-ANALYTICS-RECOGNITION": [
+   {
+    "requirement": "BP-BLUEPRINT-0669-001",
+    "acceptance": "BP-BLUEPRINT-0669-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0670-001",
+    "acceptance": "BP-BLUEPRINT-0670-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0671-001",
+    "acceptance": "BP-BLUEPRINT-0671-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPB-LMS-ANALYTICS-RECOGNITION": [
+   {
+    "requirement": "BP-BLUEPRINT-0669-001",
+    "acceptance": "BP-BLUEPRINT-0669-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-analytics-recognition-policy-helper.spec.ts::graph lms-analytics-recognition policy BP-BLUEPRINT-0669-AC-001: Participation indicators never become a quality judgment"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0670-001",
+    "acceptance": "BP-BLUEPRINT-0670-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-analytics-recognition-policy-helper.spec.ts::graph lms-analytics-recognition policy BP-BLUEPRINT-0670-AC-001: Incomplete activity yields a reviewable cue, never an automatic at-risk state"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0671-001",
+    "acceptance": "BP-BLUEPRINT-0671-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-analytics-recognition-policy-helper.spec.ts::graph lms-analytics-recognition policy BP-BLUEPRINT-0671-AC-001: Recognition needs an approved accessible definition and is correctable"
+   }
+  ],
+  "PRODUCT-D3-BPB-LMS-ANALYTICS-RECOGNITION": [
+   {
+    "requirement": "BP-BLUEPRINT-0669-001",
+    "acceptance": "BP-BLUEPRINT-0669-AC-001",
+    "anchor": "JEST-CASE backend/src/analytics/advanced-engagement.service.spec.ts::BP-BLUEPRINT-0669-001 BP-BLUEPRINT-0669-AC-001: Participation indicators never become a quality judgment"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0670-001",
+    "acceptance": "BP-BLUEPRINT-0670-AC-001",
+    "anchor": "JEST-CASE backend/src/analytics/advanced-engagement-risk.helper.spec.ts::BP-BLUEPRINT-0670-001 BP-BLUEPRINT-0670-AC-001: Incomplete activity yields a reviewable cue, never an automatic at-risk state"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0671-001",
+    "acceptance": "BP-BLUEPRINT-0671-AC-001",
+    "anchor": "JEST-CASE backend/src/analytics/recognition-awards.service.spec.ts::BP-BLUEPRINT-0671-001 BP-BLUEPRINT-0671-AC-001: Recognition needs an approved accessible definition and is correctable"
+   }
+  ],
+  "PRODUCT-D4-BPB-LMS-ANALYTICS-RECOGNITION": [
+   {
+    "requirement": "BP-BLUEPRINT-0669-001",
+    "acceptance": "BP-BLUEPRINT-0669-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/analytics/AdvancedAnalyticsDashboard.test.tsx::AdvancedAnalyticsDashboard BP-BLUEPRINT-0669-AC-001: Participation indicators never become a quality judgment"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0670-001",
+    "acceptance": "BP-BLUEPRINT-0670-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/analytics/AtRiskStudentsTab.test.tsx::AtRiskStudentsTab BP-BLUEPRINT-0670-AC-001: Incomplete activity yields a reviewable cue, never an automatic at-risk state"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0671-001",
+    "acceptance": "BP-BLUEPRINT-0671-AC-001",
+    "anchor": "JEST-CASE backend/src/analytics/recognition.controller.spec.ts::BP-BLUEPRINT-0671-001 BP-BLUEPRINT-0671-AC-001: Recognition needs an approved accessible definition and is correctable"
+   }
+  ],
+  "PRODUCT-D5-BPB-LMS-ANALYTICS-RECOGNITION": [
+   {
+    "requirement": "BP-BLUEPRINT-0669-001",
+    "acceptance": "BP-BLUEPRINT-0669-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-analytics-recognition-acceptance.spec.ts::graph lms-analytics-recognition acceptance BP-BLUEPRINT-0669-AC-001: Participation indicators never become a quality judgment"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0670-001",
+    "acceptance": "BP-BLUEPRINT-0670-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-analytics-recognition-acceptance.spec.ts::graph lms-analytics-recognition acceptance BP-BLUEPRINT-0670-AC-001: Incomplete activity yields a reviewable cue, never an automatic at-risk state"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0671-001",
+    "acceptance": "BP-BLUEPRINT-0671-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-analytics-recognition-acceptance.spec.ts::graph lms-analytics-recognition acceptance BP-BLUEPRINT-0671-AC-001: Recognition needs an approved accessible definition and is correctable"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D2-BPB-LMS-ANALYTICS-RECOGNITION": [
+   "backend/src/common/graph-lms-analytics-recognition-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D3-BPB-LMS-ANALYTICS-RECOGNITION": [
+   "backend/src/analytics/recognition-awards.service.spec.ts"
+  ],
+  "PRODUCT-D4-BPB-LMS-ANALYTICS-RECOGNITION": [
+   "apps/portal/src/pages/analytics/AdvancedAnalyticsDashboard.test.tsx",
+   "apps/portal/src/pages/analytics/AtRiskStudentsTab.test.tsx",
+   "backend/src/analytics/recognition.controller.spec.ts"
+  ],
+  "PRODUCT-D5-BPB-LMS-ANALYTICS-RECOGNITION": [
+   "backend/src/common/graph-lms-analytics-recognition-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-LMS-ANALYTICS-RECOGNITION": [
+   "backend/src/analytics/recognition-awards.service.ts",
+   "backend/src/analytics/lms-analytics-recognition.controller.ts",
+   "backend/src/analytics/lms-analytics-recognition.helper.ts",
+   "backend/src/analytics/dto/lms-analytics-recognition.dto.ts"
+  ],
+  "PRODUCT-D4-BPB-LMS-ANALYTICS-RECOGNITION": [
+   "backend/src/analytics/recognition.controller.ts"
+  ]
+ }
+}

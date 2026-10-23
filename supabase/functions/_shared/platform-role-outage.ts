@@ -7,9 +7,13 @@ import { PlatformRoleLookupUnavailableError } from "./test-connection-auth.ts";
  * clients retry uniformly. Returns null for every other error so the caller's
  * own failure path still runs.
  */
+export const AUTHORIZATION_UNAVAILABLE_BODY = {
+  error: "Authorization check unavailable; please retry",
+} as const;
+
 export function authorizationUnavailableResponse(req: Request): Response {
   return new Response(
-    JSON.stringify({ error: "Authorization check unavailable; please retry" }),
+    JSON.stringify(AUTHORIZATION_UNAVAILABLE_BODY),
     {
       status: 503,
       headers: {

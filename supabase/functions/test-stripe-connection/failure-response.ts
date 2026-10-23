@@ -1,3 +1,4 @@
+import { AUTHORIZATION_UNAVAILABLE_BODY } from "../_shared/platform-role-outage.ts";
 import { PlatformRoleLookupUnavailableError } from "../_shared/test-connection-auth.ts";
 
 export function stripeConnectionFailureResponse(error: unknown): {
@@ -7,7 +8,7 @@ export function stripeConnectionFailureResponse(error: unknown): {
   if (error instanceof PlatformRoleLookupUnavailableError) {
     return {
       status: 503,
-      body: { error: "Authorization check unavailable; please retry" },
+      body: { ...AUTHORIZATION_UNAVAILABLE_BODY },
     };
   }
   return {

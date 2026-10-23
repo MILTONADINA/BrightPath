@@ -16,6 +16,11 @@ import {
 } from "./connection-test-rate-limit.ts";
 import type { ConnectionTestRateLimiter } from "./connection-test-rate-limit.ts";
 import type { reserveRateLimitedAction } from "./identifier-rate-limit.ts";
+import {
+  authorizationUnavailableResponse,
+  platformRoleOutageResponse,
+} from "./platform-role-outage.ts";
+import { PlatformRoleLookupUnavailableError } from "./test-connection-auth.ts";
 import { handleTestEmailConnection } from "../test-email-connection/index.ts";
 import { handleTestMpesaConnection } from "../test-mpesa-connection/index.ts";
 import { handleTestSmsConnection } from "../test-sms-connection/index.ts";
@@ -52,6 +57,12 @@ class UnknownColumnError extends Error {
   }
 }
 
+class InvalidUuidError extends Error {
+  constructor(column: string) {
+    super(`22P02: invalid input syntax for type uuid: "null" (${column})`);
+  }
+}
+
 /** Evaluates the eq./is.null/in.() predicates the code under test sent. */
 function matchingRoles(url: string, rows: RoleRow[]): RoleRow[] {
   const params = new URL(url).searchParams;
@@ -76,6 +87,11 @@ function matchingRoles(url: string, rows: RoleRow[]): RoleRow[] {
       if (predicate === "is.null") {
         if (value !== null) return false;
       } else if (predicate.startsWith("eq.")) {
+        // A uuid column cannot be compared with the literal "null"; PostgREST
+        // answers 22P02, which the code under test must treat as an outage.
+        if (
+          predicate === "eq.null" && column !== "role"
+        ) throw new InvalidUuidError(column);
         if (value !== predicate.slice(3)) return false;
       } else if (predicate.startsWith("in.(") && predicate.endsWith(")")) {
         const allowed = predicate.slice(4, -1).split(",");
@@ -163,6 +179,9 @@ function install(world: World) {
       } catch (error) {
         if (error instanceof UnknownColumnError) {
           return json({ code: "42703", message: error.message }, 400);
+        }
+        if (error instanceof InvalidUuidError) {
+          return json({ code: "22P02", message: error.message }, 400);
         }
         throw error;
       }
@@ -937,4 +956,23 @@ Deno.test("INV-SEC-040: the WhatsApp probe's 503 is byte-identical to the platfo
   assertEquals(probe.status, 503);
   assertEquals(lookup.status, 503);
   assertEquals(await probe.text(), await lookup.text());
+  assertEquals(
+    await authorizationUnavailableResponse(new Request("https://x.test"))
+      .json(),
+    { error: "Authorization check unavailable; please retry" },
+  );
+});
+
+Deno.test("INV-SEC-040: platformRoleOutageResponse maps only a role-lookup outage", async () => {
+  const req = new Request("https://x.test");
+  const outage = platformRoleOutageResponse(
+    new PlatformRoleLookupUnavailableError(),
+    req,
+  );
+  assertEquals(outage?.status, 503);
+  assertEquals(await outage?.json(), {
+    error: "Authorization check unavailable; please retry",
+  });
+  assertEquals(platformRoleOutageResponse(new Error("stripe down"), req), null);
+  assertEquals(platformRoleOutageResponse("boom", req), null);
 });

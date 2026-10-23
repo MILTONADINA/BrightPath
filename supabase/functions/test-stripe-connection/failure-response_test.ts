@@ -1,5 +1,6 @@
 import { assertEquals } from "https://deno.land/std@0.220.0/assert/mod.ts";
 import { PlatformRoleLookupUnavailableError } from "../_shared/test-connection-auth.ts";
+import { AUTHORIZATION_UNAVAILABLE_BODY } from "../_shared/platform-role-outage.ts";
 import { stripeConnectionFailureResponse } from "./failure-response.ts";
 
 Deno.test("authorization lookup outage is 503, not a measured Stripe failure", () => {
@@ -9,6 +10,11 @@ Deno.test("authorization lookup outage is 503, not a measured Stripe failure", (
       status: 503,
       body: { error: "Authorization check unavailable; please retry" },
     },
+  );
+  assertEquals(
+    stripeConnectionFailureResponse(new PlatformRoleLookupUnavailableError())
+      .body,
+    AUTHORIZATION_UNAVAILABLE_BODY,
   );
 });
 

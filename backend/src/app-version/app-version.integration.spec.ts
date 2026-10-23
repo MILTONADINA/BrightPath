@@ -6,7 +6,8 @@
  *
  *   - GET /api/v1/app/version-check returns the expected response shape
  *   - platform-specific version info is returned when platform= is provided
- *   - unknown platforms fall back gracefully
+ *   - `platform` is required and must be one of the advertised enum values;
+ *     anything else (including an omitted platform) is rejected with 400
  *   - isForceUpdate flag is computed correctly from server-side semver comparison
  *   - The endpoint is PUBLIC — no authentication token is required
  *
@@ -336,10 +337,10 @@ describe('App version check contract integration (GET /api/v1/app/version-check)
     });
   });
 
-  // ── 5. Unknown / invalid platform fallback ────────────────────────────
+  // ── 5. Unknown platform value / invalid platform rejection ────────────────────────────
 
-  describe('unknown platform fallback and invalid platform rejection', () => {
-    it('unknown platform returns 200 with a generic fallback response', async () => {
+  describe('advertised `unknown` platform value and invalid platform rejection', () => {
+    it('the advertised `unknown` platform value returns 200 with the generic response', async () => {
       const res = await request(app.getHttpServer())
         .get('/api/v1/app/version-check')
         .query({ platform: 'unknown', currentVersion: '1.0.0' })
@@ -390,6 +391,15 @@ describe('App version check contract integration (GET /api/v1/app/version-check)
       await request(app.getHttpServer())
         .get('/api/v1/app/version-check')
         .query({ platform: 'android', currentVersion: longVersion })
+        .expect(400);
+    });
+
+    it('a currentVersion of exactly 33 characters is rejected with 400', async () => {
+      const edge = `1.2.${'9'.repeat(29)}`;
+      expect(edge).toHaveLength(33);
+      await request(app.getHttpServer())
+        .get('/api/v1/app/version-check')
+        .query({ platform: 'android', currentVersion: edge })
         .expect(400);
     });
 
@@ -454,7 +464,18 @@ describe('App version check contract integration (GET /api/v1/app/version-check)
         .expect(400);
     });
 
-    it.each(['1.2', '1.2.3-beta', 'v1', 'abc', '', '01.2.3', '1.2.3.4'])(
+    it.each([
+      '1.2',
+      '1.2.3-beta',
+      'v1',
+      'abc',
+      '',
+      '01.2.3',
+      '1.2.3.4',
+      'v1.2.3',
+      ' 1.2.3',
+      'x1.2.3',
+    ])(
       'malformed currentVersion %p is rejected with 400, not 500',
       async (currentVersion) => {
         await request(app.getHttpServer())

@@ -3523,8 +3523,7 @@ changes the decision (e.g. a missing app version treated as `0.0.0`). A value
 advertised as an enum in OpenAPI MUST be enforced as that enum, and a
 parameter that selects a fail-open default when omitted MUST be required:
 `platform` on `GET /app/version-check` is required (`required: true` in
-`backend/openapi.json` and the generated Dart SDK, unchanged from the prior
-contract) and is one of `android|ios|windows|macos|unknown`
+`backend/openapi.json` and the generated Dart SDK) and is one of `android|ios|windows|macos|unknown`
 (the server lowercases it before validating, so any letter case is accepted;
 the OpenAPI enum and Dart SDK advertise the lowercase canonical form, which the
 Flutter client always sends). Unknown query parameters are rejected.
@@ -3534,13 +3533,20 @@ returning 500 (or a missing `currentVersion` returning 200 with a forced
 update), or `?platform=fridge`, an omitted `platform`, or a repeated
 `platform`/`currentVersion` returning anything but 400.
 
+**Behaviour change (recorded):** before this clause the handler normalised
+`platform` with `normalizePlatform`, so `linux`, `web` and an omitted `platform`
+returned 200 with the fallback minimum version; they now return 400. The
+OpenAPI declaration was already `required: true`, so the wire declaration is
+unchanged while the runtime behaviour is stricter. A caller that relied on the
+fallback must send `platform=unknown` explicitly.
+
 **Why:** the public Flutter launch check read `currentVersion` as a raw
 `@Query` string; `compareSemver` threw a plain `Error` for any non-strict
 value, so malformed input produced a server error instead of the documented 400
 and a missing value silently forced an update. Specs asserted only `toThrow`,
 cementing the wrong layer.
 
-**Enforced by:** `backend/src/app-version/app-version.integration.spec.ts`
+**Current conformance proof:** `backend/src/app-version/app-version.integration.spec.ts`
 (malformed, missing, over-long and repeated `currentVersion`, and invalid,
 missing and repeated `platform`, and unknown parameters, return 400 through the
 production pipeline installed by `configureApp` in `app-setup.ts`, including its
@@ -3551,12 +3557,16 @@ that the parameter binds to a class-validator DTO and that the global pipe keeps
 its flags — it cannot see the required, enum, format, length, case-normalisation
 or unknown-parameter rules. Those rules are enforced ONLY by the Jest specs above
 (run by the backend test suite, not by a static gate), so each of them is
-`PROCESS`-enforced against deletion: a reviewer MUST show that removing each
-rule in turn (`@IsIn`,
-the lowercase `@Transform` and its `typeof` guard, `@MaxLength`, `@Matches`,
-and an entry of `APP_VERSION_PLATFORMS`) makes at least one of those specs fail
-before this clause may be recorded as conforming. No static gate detects a
-silently removed rule; that residual is visible here rather than implied closed.
+`PROCESS`-controlled against deletion.
+
+**Enforced by:** `PROCESS` — `.claude/agents/verification-gatekeeper.md`
+(APP-VERSION QUERY RULE CONTROL, INV-CONTRACT-038) requires a reviewer to show
+that removing each rule in turn (`@IsIn`, the lowercase `@Transform` and its
+`typeof` guard, `@MaxLength`, `@Matches` and its `^` anchor, and an entry of
+`APP_VERSION_PLATFORMS`) makes at least one of those specs fail, and that moving
+the `@MaxLength` limit by one character also fails, before this clause may be
+recorded as conforming. No static gate detects a silently removed rule; that
+residual is visible here rather than implied closed.
 
 ---
 

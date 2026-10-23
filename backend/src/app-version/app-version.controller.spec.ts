@@ -143,6 +143,23 @@ describe('AppVersionController', () => {
           currentVersion: `1.2.${'9'.repeat(30)}`,
         }),
       ).toEqual(['currentVersion', ['maxLength']]);
+      expect(
+        await rule({
+          platform: 'android',
+          currentVersion: `1.2.${'9'.repeat(29)}`,
+        }),
+      ).toEqual(['currentVersion', ['maxLength']]);
+      expect(
+        await run({
+          platform: 'android',
+          currentVersion: `1.2.${'9'.repeat(28)}`,
+        }),
+      ).toHaveLength(0);
+      for (const bad of ['v1.2.3', ' 1.2.3', 'x1.2.3']) {
+        expect(
+          await rule({ platform: 'android', currentVersion: bad }),
+        ).toEqual(['currentVersion', ['matches']]);
+      }
       expect(await rule({ currentVersion: '1.2.3' })).toEqual([
         'platform',
         ['isIn'],

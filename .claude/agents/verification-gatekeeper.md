@@ -44,6 +44,13 @@ negative/fractional value is accepted, or an unsafe JSON-number projection is
 emitted, verdict REOPEN. Search for the same flow shape across all surfaces
 before accepting the class fix.
 
+APP-VERSION QUERY RULE CONTROL (INV-CONTRACT-038): gate [54] cannot see the
+rules of `VersionCheckQueryDto`. For any change to it, remove each rule in turn
+(`@IsIn`, the lowercase `@Transform` and its `typeof` guard, `@MaxLength`,
+`@Matches` and the `^` anchor of `STRICT_VERSION`, one `APP_VERSION_PLATFORMS`
+entry), run `jest src/app-version`, and require a red run for each; also change
+the `@MaxLength` limit by one. A surviving mutation is verdict REOPEN.
+
 DELEGATED-PROMPT ADMISSION CONTROL (INV-VERIFY-043): before accepting evidence
 from a new or repaired audit dispatcher, independently render every pending
 child prompt and prove that both its character count and UTF-8 byte count are at

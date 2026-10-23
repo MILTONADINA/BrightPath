@@ -307,18 +307,10 @@ describe('api/data-ops', () => {
 
   it('logImportExecution calls POST /data/import/log', async () => {
     mockPost.mockResolvedValue({});
-    await logImportExecution({
-      action: 'log_history',
-      import_type: 'students',
-      file_name: 'students.csv',
-      records_total: 50,
-      records_success: 48,
-      records_failed: 2,
+    await logImportExecution({ job_id: '11111111-1111-4111-8111-111111111111' });
+    expect(mockPost).toHaveBeenCalledWith('/data/import/log', {
+      job_id: '11111111-1111-4111-8111-111111111111',
     });
-    expect(mockPost).toHaveBeenCalledWith(
-      '/data/import/log',
-      expect.objectContaining({ import_type: 'students', records_total: 50 })
-    );
   });
 
   // ---- School Data ----

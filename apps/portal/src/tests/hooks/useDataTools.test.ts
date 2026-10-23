@@ -60,6 +60,7 @@ import {
   useStudentsImport,
 } from '@/hooks/useDataTools';
 import { backendApi } from '@/lib/backend-api';
+import { logImportExecution } from '@/lib/api/data-ops';
 
 const wrapper = ({ children }: { children: React.ReactNode }) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -205,5 +206,20 @@ describe('useDataTools', () => {
       expect.any(Array),
       expect.objectContaining({ tenantDay: '2026-08-22' }),
     );
+  });
+
+  it.each([
+    ['staff', useStaffImport],
+    ['students', useStudentsImport],
+  ] as const)('%s import never posts a client-authored log_history body', async (_name, useHook) => {
+    const { result } = renderHook(() => useHook(), { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync([{ admission_number: 'A-1' }]);
+    });
+    expect(backendApi.post).not.toHaveBeenCalledWith(
+      '/data/import/log',
+      expect.anything(),
+    );
+    expect(logImportExecution).not.toHaveBeenCalled();
   });
 });

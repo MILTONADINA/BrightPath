@@ -44,13 +44,9 @@ export interface CreateStaffParams {
   p_hire_date: string;
 }
 
+/** Backend ImportLogDto: the server derives type/counts from the completed job. */
 export interface ImportLogBody {
-  action: 'log_history';
-  import_type: string;
-  file_name: string;
-  records_total: number;
-  records_success: number;
-  records_failed: number;
+  job_id: string;
 }
 
 /** Generate a deterministic-ish code from a name (uppercase, alnum, capped). */

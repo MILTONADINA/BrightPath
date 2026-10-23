@@ -145,6 +145,30 @@ describe('DataImportLogController', () => {
       );
     });
 
+    it('rejects the legacy portal log_history body with 400 naming action and job_id', async () => {
+      const error = await thrown(
+        body({
+          action: 'log_history',
+          import_type: 'students',
+          file_name: 'Manual Import',
+          records_total: 1,
+          records_success: 1,
+          records_failed: 0,
+        }),
+      );
+      expect(error).toBeInstanceOf(BadRequestException);
+      const fields = (
+        error.getResponse() as { errors: { field: string }[] }
+      ).errors.map((e) => e.field);
+      expect(fields).toEqual(expect.arrayContaining(['job_id', 'action']));
+    });
+
+    it('accepts exactly the portal body { job_id }', async () => {
+      await expect(body({ job_id: dto.job_id })).resolves.toMatchObject({
+        job_id: dto.job_id,
+      });
+    });
+
     it('rejects a job_id that is not a UUID with 400', async () => {
       const error = await thrown(body({ job_id: 'not-a-uuid' }));
       expect(error).toBeInstanceOf(BadRequestException);

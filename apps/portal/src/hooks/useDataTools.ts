@@ -5,8 +5,6 @@ import { runHealthChecks } from "@/lib/data-health";
 import { bulkImportStaff, bulkImportStudents } from "@/lib/csvParser";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
-import * as dataOps from "@/lib/api/data-ops";
-import { prodConsole } from "@/lib/production-logger";
 import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { tenantToday } from "@/lib/date/tenant-day";
 import { toImportHistoryPage, type ImportHistoryPage } from "@/lib/api/import-history";
@@ -67,18 +65,9 @@ export function useStaffImport() {
 
       const result = await bulkImportStaff(data, context);
 
-      try {
-        await dataOps.logImportExecution({
-           action: 'log_history',
-           import_type: 'staff',
-           file_name: 'Manual Import',
-           records_total: data.length,
-           records_success: result.success,
-           records_failed: result.failed
-        });
-      } catch (err) {
-        prodConsole.warn("Failed to log import history:", err);
-      }
+      // The backend records import history only from a completed server job
+      // (POST /data/import/log { job_id }); a client-run import has no job and
+      // never authors its own outcome.
 
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "staff.bulk_imported", entityType: "staff_import", details: { total: data.length, success: result.success, failed: result.failed } });
       return result;
@@ -109,18 +98,7 @@ export function useStudentsImport() {
 
       const result = await bulkImportStudents(data, context);
 
-      try {
-         await dataOps.logImportExecution({
-            action: 'log_history',
-            import_type: 'students',
-            file_name: 'Manual Import',
-            records_total: data.length,
-            records_success: result.success,
-            records_failed: result.failed
-         });
-      } catch (err) {
-        prodConsole.warn("Failed to log import history:", err);
-      }
+      // See useStaffImport: no server job, so no client-authored history row.
 
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "students.bulk_imported", entityType: "student_import", details: { total: data.length, success: result.success, failed: result.failed } });
       return result;

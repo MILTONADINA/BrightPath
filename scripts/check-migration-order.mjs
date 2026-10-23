@@ -25,7 +25,9 @@
  *
  * Usage:
  *   node scripts/check-migration-order.mjs [--base <rev>]
- * Any other argument is rejected (exit 2).
+ * Any other argument is rejected (exit 2), as is a repeated --base or a
+ * --base value starting with "-". Control characters in file names are
+ * escaped in the violation output.
  * --base defaults to origin/dev, falling back to dev. An unresolvable base or
  * an empty migrations directory fails closed (exit 2), never passes. So does a
  * merge-base listing that has migration files but none with a parseable name.
@@ -116,10 +118,18 @@ function main(argv) {
     console.error(`check-migration-order: unknown argument ${unknown.join(' ')}`);
     return 2;
   }
+  if (argv.filter((a) => a === '--base').length > 1) {
+    console.error('check-migration-order: --base given more than once');
+    return 2;
+  }
   const i = argv.indexOf('--base');
   const requested = i >= 0 ? argv[i + 1] : undefined;
   if (i >= 0 && !requested) {
     console.error('check-migration-order: --base needs a revision');
+    return 2;
+  }
+  if (requested?.startsWith('-')) {
+    console.error('check-migration-order: --base value must not start with "-"');
     return 2;
   }
   const base = resolveBase(requested);
@@ -168,7 +178,9 @@ function main(argv) {
     return 2;
   }
   const { violations, newest, added } = checkMigrationOrder({ current, baseNames, nonRegular });
-  for (const v of violations) console.error(`VIOLATION ${join(DIR, v)}`);
+  // Control characters in a file name (e.g. a newline) are escaped so a name cannot forge an output line.
+  const printable = (s) => s.replace(/[\u0000-\u001f\u007f]/g, (c) => `\\x${c.charCodeAt(0).toString(16).padStart(2, '0')}`);
+  for (const v of violations) console.error(`VIOLATION ${printable(join(DIR, v))}`);
   if (violations.length > 0) {
     console.error(`check-migration-order: FAIL (${violations.length} violation(s))`);
     return 1;

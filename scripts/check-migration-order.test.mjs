@@ -2,8 +2,8 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { devNull, tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -17,6 +17,9 @@ const scratch = () => mkdtempSync(join(ROOT, `f${seq++}-`));
 function cleanEnv() {
   const env = { ...process.env };
   for (const k of ['GIT_DIR', 'GIT_INDEX_FILE', 'GIT_WORK_TREE']) delete env[k];
+  // Pin git config so a user's global/system settings cannot change fixture behaviour.
+  env.GIT_CONFIG_GLOBAL = devNull;
+  env.GIT_CONFIG_NOSYSTEM = '1';
   return env;
 }
 
@@ -579,4 +582,67 @@ test('importing the gate under a non-file argv[1] does not throw', () => {
   );
   assert.equal(r.status, 0, `${r.stdout}${r.stderr}`);
   assert.match(r.stdout, /imported/);
+});
+
+test('a repeated --base fails closed instead of ignoring the later one', () => {
+  const dir = fixture(BASE);
+  for (const args of [['--base', 'main', '--base', 'nonexist'], ['--base', 'main', '--base', 'main'], ['--base', '--base']]) {
+    const r = runUncommitted(dir, ...args);
+    assert.equal(r.code, 2, `${args.join(' ')}: ${r.out}`);
+    assert.match(r.out, /--base given more than once/);
+  }
+});
+
+test('a --base value that starts with a dash fails closed as an option-like value', () => {
+  const dir = fixture(BASE);
+  for (const value of ['--extra', '-x']) {
+    const r = runUncommitted(dir, '--base', value);
+    assert.equal(r.code, 2, `${value}: ${r.out}`);
+    assert.match(r.out, /--base value must not start with "-"/);
+  }
+});
+
+test('an executable (100755) migration is a regular file and passes', () => {
+  const dir = fixture(BASE);
+  add(dir, '20261019000000_exec.sql');
+  chmodSync(join(dir, 'supabase/migrations/20261019000000_exec.sql'), 0o755);
+  const r = run(dir);
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /PASS \(3 migrations, 1 added vs merge base/);
+});
+
+test('README.txt and README without .md are flagged, only README.md is exempt', () => {
+  const dir = fixture(BASE);
+  add(dir, 'README.txt');
+  add(dir, 'README');
+  const r = run(dir);
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /supabase\/migrations\/README\.txt: malformed name/);
+  assert.match(r.out, /supabase\/migrations\/README: malformed name/);
+});
+
+test('a newline in a name is flagged, not dropped, and cannot forge a VIOLATION line', () => {
+  const dir = fixture(BASE);
+  add(dir, '20261019000000_a\nVIOLATION forged.sql');
+  const r = run(dir);
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /FAIL \(1 violation\(s\)\)/);
+  assert.ok(r.out.includes('20261019000000_a\\x0aVIOLATION forged.sql: malformed name'), r.out);
+  assert.ok(!r.out.split('\n').some((l) => l.startsWith('VIOLATION forged')), r.out);
+});
+
+test('a gitlink (160000) entry at a migration name is flagged as not a regular file', () => {
+  const dir = fixture(BASE);
+  const sha = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: dir, env: cleanEnv(), encoding: 'utf8' }).trim();
+  git(dir, 'update-index', '--add', '--cacheinfo', `160000,${sha},supabase/migrations/20261019000000_sub.sql`);
+  git(dir, 'commit', '-q', '-m', 'gitlink');
+  const r = runUncommitted(dir);
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /20261019000000_sub\.sql: not a regular file/);
+});
+
+test('fixture git calls are pinned away from the global and system git config', () => {
+  const env = cleanEnv();
+  assert.equal(env.GIT_CONFIG_GLOBAL, devNull);
+  assert.equal(env.GIT_CONFIG_NOSYSTEM, '1');
 });

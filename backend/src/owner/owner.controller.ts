@@ -9,7 +9,13 @@ import {
   Req,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { OwnerService } from './owner.service';
 import { OwnerOrganizationService } from './owner-organization.service';
@@ -22,9 +28,13 @@ import {
   OwnerNetworkMetricsResponse,
   OwnerNetworkStatsResponse,
 } from './owner-money.swagger';
+import { requireActorId } from '../common/require-actor-id';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Owner')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('owner')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class OwnerController {
@@ -37,7 +47,7 @@ export class OwnerController {
   @ApiOperation({ summary: 'List organizations' })
   @Roles(UserRole.OWNER)
   findOrganizations(@Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.ownerService.findOrganizations(tenantId);
   }
 
@@ -48,7 +58,7 @@ export class OwnerController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.ownerService.findOrganization(id, tenantId);
   }
 
@@ -60,7 +70,7 @@ export class OwnerController {
     @Body() dto: UpdateOrganizationDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.organizationService.updateOrganization(id, tenantId, dto);
   }
 
@@ -68,7 +78,7 @@ export class OwnerController {
   @OwnerNetworkStatsResponse()
   @Roles(UserRole.OWNER)
   getNetworkStats(@Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.ownerService.getNetworkStats(tenantId);
   }
 
@@ -76,7 +86,7 @@ export class OwnerController {
   @ApiOperation({ summary: 'Get network subscription details' })
   @Roles(UserRole.OWNER)
   getNetworkSubscription(@Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.ownerService.getNetworkSubscription(tenantId);
   }
 
@@ -88,7 +98,7 @@ export class OwnerController {
     @Query('end') end?: string,
     @Req() req?: Request,
   ) {
-    const tenantId = req?.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req?.user?.tenant_id);
     // 400 a malformed start/end instead of 500ing when it hits a Prisma date
     // filter (validate; the service consumes the original ISO strings).
     toValidDate(start, 'start');
@@ -103,7 +113,12 @@ export class OwnerController {
   getOwnerContext(@Req() req: Request) {
     const user = req.user as
       { sub?: string; userId?: string; tenant_id?: string } | undefined;
-    const userId = user?.sub ?? user?.userId ?? '';
-    return this.ownerService.getOwnerContext(userId, user?.tenant_id ?? '');
+    const userId = requireActorId(user?.sub ?? user?.userId);
+    // Tenant is optional here: the service falls back to profiles.tenant_id
+    // and refuses (403) when neither source has one.
+    return this.ownerService.getOwnerContext(
+      userId,
+      user?.tenant_id || undefined,
+    );
   }
 }

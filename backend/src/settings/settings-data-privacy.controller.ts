@@ -7,13 +7,21 @@ import {
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { SettingsDataPrivacyService } from './settings-data-privacy.service';
 import { RequestDataDeletionDto } from './dto/data-privacy.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 type AuthedReq = Request & { user?: { sub?: string; tenant_id?: string } };
 
@@ -25,6 +33,8 @@ type AuthedReq = Request & { user?: { sub?: string; tenant_id?: string } };
  */
 @ApiTags('Settings')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('settings')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class SettingsDataPrivacyController {
@@ -37,7 +47,11 @@ export class SettingsDataPrivacyController {
     summary: "Record a data deletion request for the caller's tenant",
   })
   requestDeletion(@Body() dto: RequestDataDeletionDto, @Req() req: AuthedReq) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.service.requestDataDeletion(tenantId, req.user?.sub, dto);
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    return this.service.requestDataDeletion(
+      tenantId,
+      requireActorId(req.user?.sub),
+      dto,
+    );
   }
 }

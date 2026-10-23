@@ -1,3 +1,4 @@
+import { UpdateGradeDto } from './dto/update-grade.dto';
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { GradesController } from './grades.controller';
@@ -247,15 +248,12 @@ describe('GradesController', () => {
   // ============ EDGE CASES ============
 
   describe('tenant_id fallback', () => {
-    it('should default tenant_id to empty string when missing', () => {
+    it('rejects with 403 and never calls the service when tenant_id is missing', async () => {
       const noTenantReq = { user: { sub: 'user-1' } } as any;
-      mockGradesService.findAll.mockReturnValue({ data: [] });
-      controller.findAll({} as any, noTenantReq);
-      expect(mockGradesService.findAll).toHaveBeenCalledWith(
-        '',
-        expect.any(Object),
-        { userId: 'user-1', roles: [] },
-      );
+      await expect(async () =>
+        controller.findAll({}, noTenantReq),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockGradesService.findAll).not.toHaveBeenCalled();
     });
   });
 
@@ -265,49 +263,39 @@ describe('GradesController', () => {
   const noTenantReq2 = { user: { sub: 'u1' } } as any;
 
   describe('branch: findByStudent with no tenant_id', () => {
-    it('should fall back to empty string', () => {
-      mockGradesService.findByStudent.mockReturnValue([]);
+    it('rejects with 403 and never calls the service when tenant_id is missing', async () => {
       const query = { termId: 't1' } as any;
-      controller.findByStudent('s1', query, noTenantReq2);
-      expect(mockGradesService.findByStudent).toHaveBeenCalledWith(
-        's1',
-        '',
-        't1',
-        false,
-        query,
-        { userId: 'u1', roles: [] },
-      );
+      await expect(async () =>
+        controller.findByStudent('s1', query, noTenantReq2),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockGradesService.findByStudent).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: calculateAverage with no tenant_id', () => {
-    it('should fall back to empty string', () => {
-      mockGradesService.calculateStudentAverage.mockReturnValue({});
-      controller.calculateAverage('s1', 'sub1', 't1', noTenantReq2);
-      expect(mockGradesService.calculateStudentAverage).toHaveBeenCalledWith(
-        's1',
-        'sub1',
-        't1',
-        '',
-        false,
-        { userId: 'u1', roles: [] },
-      );
+    it('rejects with 403 and never calls the service when tenant_id is missing', async () => {
+      await expect(async () =>
+        controller.calculateAverage('s1', 'sub1', 't1', noTenantReq2),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockGradesService.calculateStudentAverage).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: update with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
-      mockGradesService.update.mockReturnValue({});
-      await controller.update('g1', {} as any, noTenantReq2);
-      expect(mockGradesService.update).toHaveBeenCalledWith('g1', '', {}, 'u1');
+    it('rejects with 403 and never calls the service when tenant_id is missing', async () => {
+      await expect(async () =>
+        controller.update('g1', new UpdateGradeDto(), noTenantReq2),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockGradesService.update).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: remove with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
-      mockGradesService.remove.mockReturnValue({});
-      await controller.remove('g1', noTenantReq2);
-      expect(mockGradesService.remove).toHaveBeenCalledWith('g1', '', 'u1');
+    it('rejects with 403 and never calls the service when tenant_id is missing', async () => {
+      await expect(async () =>
+        controller.remove('g1', noTenantReq2),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockGradesService.remove).not.toHaveBeenCalled();
     });
   });
 

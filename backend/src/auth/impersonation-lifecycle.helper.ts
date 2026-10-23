@@ -14,7 +14,7 @@ export async function endImpersonationSession(
   prisma: Pick<PrismaService, '$queryRaw' | '$executeRaw'>,
   sessionId: string,
   actorId: string,
-  tenantId: string,
+  tenantId: string | undefined,
   scope?: ActorOrganizationScope,
   allowGlobalPlatformAdmin = false,
 ) {

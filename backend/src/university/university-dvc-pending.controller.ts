@@ -12,6 +12,8 @@ import {
   ApiOperation,
   ApiParam,
   ApiTags,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -22,9 +24,12 @@ import {
   DVCPendingKind,
   DVCPendingQueryDto,
 } from './dto/dvc-pending-query.dto';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('University')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('university/dvc/pending')
 @UseGuards(SupabaseGuard, RolesGuard)
 @Roles(
@@ -43,6 +48,10 @@ export class UniversityDVCPendingController {
     @Param('kind', new ParseEnumPipe(DVCPendingKind)) kind: DVCPendingKind,
     @Query() query: DVCPendingQueryDto,
   ) {
-    return this.dashboard.getDVCPending(req.user?.tenant_id ?? '', kind, query);
+    return this.dashboard.getDVCPending(
+      requireTenantId(req.user?.tenant_id),
+      kind,
+      query,
+    );
   }
 }

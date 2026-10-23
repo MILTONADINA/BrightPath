@@ -700,3 +700,46 @@ rules:
       exclude: ["apps/flutter/lib/core/monitoring/sentry_bootstrap.dart"]
     pattern-regex: >-
       (?m)^(?:r'[^'\n]*'|r"[^"\n]*"|[^/'"\n]|'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|/\*(?:(?!\*/)[^\n])*\*/|/(?!/))*?\bSentryNavigatorObserver\b
+
+  - id: brightpath-no-empty-identity-coercion
+    languages: [ts]
+    severity: ERROR
+    message: >
+      INV-TENANCY-012: a missing tenant or actor must be refused, not coerced
+      to ''. Use requireTenantId (403) / requireActorId (401) from
+      backend/src/common, or an honest optional type for public/system callers.
+    paths:
+      include: ["backend/src"]
+      exclude: ["**/*.spec.ts"]
+    pattern-either:
+      - patterns:
+          - pattern-either:
+              - pattern: $X ?? ''
+              - pattern: $X || ''
+              - pattern: "$X ? $X : ''"
+              - pattern: $X ?? ``
+              - pattern: $X || ``
+              - pattern: $X ??= ''
+              - pattern: $X ||= ''
+              - pattern: $X ??= ``
+              - pattern: $X ||= ``
+          # Dotted/optional/non-null member access OR a computed string key
+          # such as user['tenant_id'].
+          - metavariable-regex:
+              metavariable: $X
+              regex: '^(.*[.?!])?([tT]enant_?[iI]d|sub|[a-zA-Z]*[uU]ser_?[iI]d|[aA]ctor[a-zA-Z_]*|sender_?[iI]d|creator_?[iI]d|uploaded_?[bB]y|created_?[bB]y|author_?[iI]d|(initiated|sent|updated|marked|approved|recorded|assigned|issued|reviewed|processed|deleted|performed)_?[bB]y|profile_?[iI]d|owner_?[iI]d)$|^\(+(.*[.?!])?([tT]enant_?[iI]d|sub|[a-zA-Z]*[uU]ser_?[iI]d|[aA]ctor[a-zA-Z_]*|sender_?[iI]d|creator_?[iI]d|uploaded_?[bB]y|created_?[bB]y|author_?[iI]d|(initiated|sent|updated|marked|approved|recorded|assigned|issued|reviewed|processed|deleted|performed)_?[bB]y|profile_?[iI]d|owner_?[iI]d)\)+$|^.*\[\s*["''`]([tT]enant_?[iI]d|sub|[a-zA-Z]*[uU]ser_?[iI]d|[aA]ctor[a-zA-Z_]*|sender_?[iI]d|creator_?[iI]d|uploaded_?[bB]y|created_?[bB]y|author_?[iI]d|(initiated|sent|updated|marked|approved|recorded|assigned|issued|reviewed|processed|deleted|performed)_?[bB]y|profile_?[iI]d|owner_?[iI]d)["''`]\s*\]$|^\(+.*\[\s*["''`]([tT]enant_?[iI]d|sub|[a-zA-Z]*[uU]ser_?[iI]d|[aA]ctor[a-zA-Z_]*|sender_?[iI]d|creator_?[iI]d|uploaded_?[bB]y|created_?[bB]y|author_?[iI]d|(initiated|sent|updated|marked|approved|recorded|assigned|issued|reviewed|processed|deleted|performed)_?[bB]y|profile_?[iI]d|owner_?[iI]d)["''`]\s*\]\)+$'
+      # Object-literal coercion: { tenantId: '' }, { userId: "" }.
+      - patterns:
+          - pattern-either:
+              - pattern: "{ ..., $K: '', ... }"
+              - pattern: '{ ..., $K: "", ... }'
+              - pattern: "{ ..., $K: ``, ... }"
+          - metavariable-regex:
+              metavariable: $K
+              regex: '^([tT]enant_?[iI]d|[a-zA-Z]*[uU]ser_?[iI]d|[aA]ctor[a-zA-Z_]*|sender_?[iI]d|creator_?[iI]d|uploaded_?[bB]y|created_?[bB]y|author_?[iI]d|(initiated|sent|updated|marked|approved|recorded|assigned|issued|reviewed|processed|deleted|performed)_?[bB]y|profile_?[iI]d|owner_?[iI]d|sub)$'
+      # Destructuring default: const { tenantId = '' } = user, a renamed
+      # { tenantId: t = '' }, and function/arrow parameter destructuring. A
+      # regex because the structural `$K: $V = ''` pattern also matches a
+      # plain shorthand property.
+      - pattern-regex: |-
+          [{,]\s*([tT]enant_?[iI]d|[a-zA-Z]*[uU]ser_?[iI]d|[aA]ctor[a-zA-Z_]*|sender_?[iI]d|creator_?[iI]d|uploaded_?[bB]y|created_?[bB]y|author_?[iI]d|(initiated|sent|updated|marked|approved|recorded|assigned|issued|reviewed|processed|deleted|performed)_?[bB]y|profile_?[iI]d|owner_?[iI]d|sub)\s*(:\s*[\w$]+\s*)?=\s*(''|""|``)\s*[,}]

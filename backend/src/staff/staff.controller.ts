@@ -16,6 +16,8 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { StaffService } from './staff.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -25,9 +27,13 @@ import { CreateStaffDto } from './dto/create-staff.dto';
 import { UpdateStaffDto } from './dto/update-staff.dto';
 import { StaffQueryDto, StaffStatsQueryDto } from './dto/staff-query.dto';
 import { NO_STAFF_ORGANIZATION_SCOPE } from './staff-organization-scope.helper';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Staff')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('staff')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class StaffController {
@@ -40,7 +46,7 @@ export class StaffController {
   create(@Body() data: CreateStaffDto, @Req() req: RoleScopedRequest) {
     return this.staffService.create(
       data,
-      req.user?.sub || '',
+      requireActorId(req.user?.sub),
       req.user?.tenant_id,
       String(
         req.headers?.['idempotency-key'] ??
@@ -58,19 +64,12 @@ export class StaffController {
     @Req() req: RoleScopedRequest,
     @Query() query: StaffStatsQueryDto = {},
   ) {
-    return query.organizationId
-      ? this.staffService.getStats(
-          req.user?.tenant_id ?? '',
-          query.organizationId,
-          req.user?.sub ?? '',
-          req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
-        )
-      : this.staffService.getStats(
-          req.user?.tenant_id ?? '',
-          undefined,
-          undefined,
-          req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
-        );
+    return this.staffService.getStats(
+      requireTenantId(req.user?.tenant_id),
+      query.organizationId,
+      query.organizationId ? requireActorId(req.user?.sub) : undefined,
+      req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
+    );
   }
 
   @Get()
@@ -80,7 +79,7 @@ export class StaffController {
   findAll(@Req() req: RoleScopedRequest, @Query() query: StaffQueryDto) {
     return this.staffService.findAll({
       search: query.search,
-      tenantId: req.user?.tenant_id ?? '',
+      tenantId: requireTenantId(req.user?.tenant_id),
       page: query.page ?? 1,
       limit: query.limit ?? 25,
       organizationScope: req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
@@ -104,7 +103,7 @@ export class StaffController {
   ) {
     return this.staffService.findOne(
       id,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
     );
   }
@@ -126,7 +125,7 @@ export class StaffController {
   ) {
     return this.staffService.update(
       id,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       data,
       req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
     );
@@ -143,8 +142,8 @@ export class StaffController {
   ) {
     return this.staffService.remove(
       id,
-      req.user?.tenant_id ?? '',
-      req.user?.sub ?? '',
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
     );
   }
 }

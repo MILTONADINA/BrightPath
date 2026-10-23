@@ -14,6 +14,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { GradesService } from './grades.service';
 import { GradesQueryDto } from './dto/grades-query.dto';
@@ -26,9 +28,12 @@ import {
   gradeRouteCaller,
   learnerOnlyGradeRoute,
 } from './grades-route-caller.helper';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Grades')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('grades')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class GradesReadController {
@@ -46,7 +51,7 @@ export class GradesReadController {
   @ApiOperation({ summary: 'List grades with optional filters' })
   @ApiResponse({ status: 200, description: 'Filtered grade list' })
   findAll(@Query() query: GradesQueryDto, @Req() req: RoleScopedRequest) {
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     // A parent/student-only caller must scope to a specific (linked) student;
     // otherwise the guard's "no studentId -> allow" branch would return a
     // tenant-wide list. Staff roles (hierarchy < 80) are unaffected.
@@ -83,7 +88,7 @@ export class GradesReadController {
     @Query() query: GradesQueryDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     const learnerOnly = learnerOnlyGradeRoute(req);
     return this.gradesService.findByStudent(
       studentId,
@@ -110,7 +115,7 @@ export class GradesReadController {
     @Param('termId', ParseUUIDPipe) termId: string,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     if (learnerOnlyGradeRoute(req)) {
       return this.gradesService.calculateStudentAverage(
         studentId,

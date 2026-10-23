@@ -45,17 +45,18 @@ export async function findPaymentsList(
     };
   }
 
+  const tenantId = profile.tenant_id;
   const where: Prisma.paymentsWhereInput = {
-    tenant_id: profile.tenant_id,
+    tenant_id: tenantId,
     deleted_at: null,
-    ...paymentOrganizationWhere(actorScope, profile.tenant_id),
+    ...paymentOrganizationWhere(actorScope, tenantId),
     ...(query.student_id ? { student_id: query.student_id } : {}),
     ...(query.status ? { status: csv(query.status) } : {}),
     ...(query.method ? { payment_method: csv(query.method) } : {}),
   };
   const createdAt = await buildCreatedAtRange(
     prisma,
-    profile.tenant_id,
+    tenantId,
     query.start_date,
     query.end_date,
   );
@@ -73,7 +74,7 @@ export async function findPaymentsList(
         'Invalid payment pagination cursor',
       );
       const generation = await paymentListGeneration(tx, {
-        tenantId: profile.tenant_id!,
+        tenantId,
         studentId: query.student_id,
         status: query.status,
         method: query.method,

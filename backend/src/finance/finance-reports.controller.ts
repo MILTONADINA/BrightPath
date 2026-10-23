@@ -12,6 +12,8 @@ import {
   ApiOperation,
   ApiBearerAuth,
   ApiOkResponse,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -26,6 +28,7 @@ import { InvoicesService } from './invoices.service';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { FinanceTermReportQueryDto } from './dto/finance-student-pagination-query.dto';
 import { TermFinancialReportResponseDto } from './dto/finance-paged-response.dto';
+import { requireActorId } from '../common/require-actor-id';
 
 const REPORT_ROLES = [
   UserRole.ADMIN,
@@ -37,6 +40,8 @@ const REPORT_ROLES = [
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('finance')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinanceReportsController {
@@ -54,7 +59,7 @@ export class FinanceReportsController {
     @Query() query: FinanceTermReportQueryDto,
   ) {
     return this.invoices.getReportByTerm(
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       query.termId,
       req.organizationScope,
       { limit: query.limit ?? 100, after: query.after },
@@ -69,7 +74,7 @@ export class FinanceReportsController {
     @Res() res: Response,
     @Query() query: FinanceReportExportQueryDto = {},
   ) {
-    const userId = req.user.sub;
+    const userId = requireActorId(req.user?.sub);
     const profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },

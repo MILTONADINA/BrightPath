@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ActivityFeedService } from './activity-feed.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -43,9 +44,11 @@ describe('ActivityFeedService', () => {
       await expect(service.resolveTenantId('user-1')).resolves.toBe('tenant-1');
     });
 
-    it('returns empty string when profile is missing', async () => {
+    it('refuses with a 403 when profile is missing', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(null);
-      await expect(service.resolveTenantId('user-1')).resolves.toBe('');
+      await expect(service.resolveTenantId('user-1')).rejects.toThrow(
+        ForbiddenException,
+      );
     });
   });
 
@@ -127,8 +130,8 @@ describe('ActivityFeedService', () => {
 
       expect(result.data[0]).toEqual(
         expect.objectContaining({
-          tenant_id: '',
-          user_id: '',
+          tenant_id: 'tenant-1',
+          user_id: null,
           entity_id: '',
           details: undefined,
         }),
@@ -255,10 +258,12 @@ describe('ActivityFeedService', () => {
   });
 
   describe('getUserFeed', () => {
-    it('returns an empty array when no tenant resolves', async () => {
+    it('refuses with a 403 when no tenant resolves and does not query', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(null);
-      const result = await service.getUserFeed('user-1', '');
-      expect(result).toEqual([]);
+      await expect(service.getUserFeed('user-1', '')).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(mockPrisma.audit_logs.findMany).not.toHaveBeenCalled();
     });
 
     it('scopes the query to the user when tenant is provided', async () => {

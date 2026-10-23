@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException } from '@nestjs/common';
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { OrganizationBillingController } from './organization-billing.controller';
 import { OrganizationPlanWriteService } from './organization-plan-write.service';
 import { OrganizationTransferWriteService } from './organization-transfer-write.service';
@@ -17,7 +17,10 @@ describe('OrganizationBillingController', () => {
     cancelTransferRequest: jest.fn(),
     decideTransferRequest: jest.fn(),
   };
-  const user = (tenant_id?: string) => ({ sub: 'rev-1', tenant_id }) as any;
+  const user = (tenant_id?: string, sub: string | undefined = 'rev-1') => ({
+    sub,
+    tenant_id,
+  });
 
   beforeEach(async () => {
     jest.clearAllMocks();
@@ -96,18 +99,16 @@ describe('OrganizationBillingController', () => {
   it('rejects every route when tenant context is missing', () => {
     const u = user(undefined);
     expect(() => controller.upgradePlan(u, { planId: 'p' })).toThrow(
-      BadRequestException,
+      ForbiddenException,
     );
     expect(() => controller.downgradePlan(u, { planId: 'p' })).toThrow(
-      BadRequestException,
+      ForbiddenException,
     );
-    expect(() => controller.cancelPlan(u, {})).toThrow(BadRequestException);
-    expect(() => controller.cancelTransfer(u, 'r')).toThrow(
-      BadRequestException,
-    );
+    expect(() => controller.cancelPlan(u, {})).toThrow(ForbiddenException);
+    expect(() => controller.cancelTransfer(u, 'r')).toThrow(ForbiddenException);
     expect(() =>
       controller.decideTransfer(u, 'r', { approved: false }),
-    ).toThrow(BadRequestException);
+    ).toThrow(ForbiddenException);
     // none of the write services should have been reached on the reject path
     expect(planCheckout.requestUpgrade).not.toHaveBeenCalled();
     expect(planWrite.changePlan).not.toHaveBeenCalled();
@@ -119,17 +120,15 @@ describe('OrganizationBillingController', () => {
   it('rejects every route when tenant context is an empty string (falsy branch)', () => {
     const u = user('');
     expect(() => controller.upgradePlan(u, { planId: 'p' })).toThrow(
-      BadRequestException,
+      ForbiddenException,
     );
     expect(() => controller.downgradePlan(u, { planId: 'p' })).toThrow(
-      BadRequestException,
+      ForbiddenException,
     );
-    expect(() => controller.cancelPlan(u, {})).toThrow(BadRequestException);
-    expect(() => controller.cancelTransfer(u, 'r')).toThrow(
-      BadRequestException,
-    );
+    expect(() => controller.cancelPlan(u, {})).toThrow(ForbiddenException);
+    expect(() => controller.cancelTransfer(u, 'r')).toThrow(ForbiddenException);
     expect(() => controller.decideTransfer(u, 'r', { approved: true })).toThrow(
-      BadRequestException,
+      ForbiddenException,
     );
   });
 
@@ -167,5 +166,19 @@ describe('OrganizationBillingController', () => {
       'rev-1',
       false,
     );
+  });
+
+  it('rejects the actor-recording routes with 401 when sub is missing', () => {
+    const u = user('t1', '');
+    expect(() => controller.cancelPlan(u, {})).toThrow(UnauthorizedException);
+    expect(() => controller.cancelTransfer(u, 'r')).toThrow(
+      UnauthorizedException,
+    );
+    expect(() => controller.decideTransfer(u, 'r', { approved: true })).toThrow(
+      UnauthorizedException,
+    );
+    expect(planWrite.cancelPlan).not.toHaveBeenCalled();
+    expect(transferWrite.cancelTransferRequest).not.toHaveBeenCalled();
+    expect(transferWrite.decideTransferRequest).not.toHaveBeenCalled();
   });
 });

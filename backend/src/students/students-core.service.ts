@@ -27,8 +27,18 @@ export class StudentsCoreService {
   constructor(private prisma: PrismaService) {}
 
   async findAll(options?: FindAllOptions) {
+    if (!options?.userId)
+      throw new DomainException(
+        ErrorCode.TENANT_NOT_FOUND,
+        'User tenant not found',
+      );
+    const {
+      userId,
+      organizationScope = NO_STUDENT_ORGANIZATION_SCOPE,
+      ...filters
+    } = options;
     const user = await this.prisma.profiles.findUnique({
-      where: { id: options?.userId },
+      where: { id: userId },
       select: { tenant_id: true },
     });
     if (!user?.tenant_id)
@@ -36,11 +46,6 @@ export class StudentsCoreService {
         ErrorCode.TENANT_NOT_FOUND,
         'User tenant not found',
       );
-    const {
-      userId: _ignoredUserId,
-      organizationScope = NO_STUDENT_ORGANIZATION_SCOPE,
-      ...filters
-    } = options ?? { userId: '' };
     return listStudentsPage(
       this.prisma,
       user.tenant_id,

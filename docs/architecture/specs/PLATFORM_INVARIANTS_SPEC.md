@@ -914,7 +914,7 @@ aria-label, title and placeholder attributes. The gate's floors (26 contract
 and 20 browser tests) and its exact-title check fail when a case is skipped,
 renamed or deleted. Wording outside the vocabulary passes this gate.
 
-### INV-TRUTH-030 — A year-scoped aggregate MUST count every row that belongs to the year, however it is attributed
+### INV-TRUTH-032 — A year-scoped aggregate MUST count every row that belongs to the year, however it is attributed
 
 **Applies to:** backend (house leaderboard; any aggregate that accepts an
 `academicYearId`)

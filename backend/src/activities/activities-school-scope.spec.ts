@@ -255,7 +255,7 @@ describe('activities school scope (INV-TENANCY-002)', () => {
       expect(prisma.activity_sessions.update).toHaveBeenCalledTimes(1);
     });
 
-    describe('session list roster visibility', () => {
+    describe('session list audience and projection', () => {
       const row = (organization_id: string) => ({
         id: `s-${organization_id}`,
         tenant_id: 't1',
@@ -264,47 +264,49 @@ describe('activities school scope (INV-TENANCY-002)', () => {
         session_time: null,
         duration_minutes: null,
         status: 'scheduled',
+        attendance_present_count: 3,
+        attendance_total_count: 4,
         created_at: new Date('2026-10-01T00:00:00Z'),
         updated_at: new Date('2026-10-01T00:00:00Z'),
         extra_curricular_activities: { organization_id },
-        activity_session_attendance: [
-          { student_id: 'classmate', present: true },
-        ],
       });
 
-      it('withholds the attendance roster from a student', async () => {
+      it('refuses a student with 403 and reads no session', async () => {
         prisma.user_roles.findMany.mockResolvedValue([
           { role: 'student', organization_id: 'org-A' },
         ]);
-        prisma.activity_sessions.findMany.mockResolvedValue([row('org-A')]);
-        prisma.activity_sessions.count.mockResolvedValue(1);
-        const page = await sessions.findSessions('t1', undefined, 'u1');
-        expect(page.data).toHaveLength(1);
-        expect(page.data[0].attendees).toEqual([]);
+        await expect(
+          sessions.findSessions('t1', undefined, 'u1'),
+        ).rejects.toBeInstanceOf(ForbiddenException);
+        expect(prisma.activity_sessions.findMany).not.toHaveBeenCalled();
+        expect(prisma.activity_sessions.count).not.toHaveBeenCalled();
       });
 
-      it('shows the roster to staff of the same school', async () => {
-        teacherAtA();
-        prisma.activity_sessions.findMany.mockResolvedValue([row('org-A')]);
-        prisma.activity_sessions.count.mockResolvedValue(1);
-        const page = await sessions.findSessions('t1', undefined, 'u1');
-        expect(page.data[0].attendees).toEqual([
-          { studentId: 'classmate', present: true },
-        ]);
-      });
-
-      it('shows the roster only in the schools where the caller is staff', async () => {
+      it('does not let a student role row ride alongside staff in another school', async () => {
         prisma.user_roles.findMany.mockResolvedValue([
           { role: 'teacher', organization_id: 'org-A' },
           { role: 'student', organization_id: 'org-B' },
         ]);
-        prisma.activity_sessions.findMany.mockResolvedValue([
-          row('org-A'),
-          row('org-B'),
-        ]);
-        prisma.activity_sessions.count.mockResolvedValue(2);
+        prisma.activity_sessions.findMany.mockResolvedValue([]);
+        prisma.activity_sessions.count.mockResolvedValue(0);
+        await sessions.findSessions('t1', undefined, 'u1');
+        const where = prisma.activity_sessions.findMany.mock.calls[0][0].where;
+        expect(JSON.stringify(where)).toContain('org-A');
+        expect(JSON.stringify(where)).not.toContain('org-B');
+      });
+
+      it('never loads the attendance relation and returns counts, not a roster', async () => {
+        teacherAtA();
+        prisma.activity_sessions.findMany.mockResolvedValue([row('org-A')]);
+        prisma.activity_sessions.count.mockResolvedValue(1);
         const page = await sessions.findSessions('t1', undefined, 'u1');
-        expect(page.data.map((r) => r.attendees.length)).toEqual([1, 0]);
+        const args = prisma.activity_sessions.findMany.mock.calls[0][0];
+        expect(args.include).toEqual({ extra_curricular_activities: true });
+        expect(page.data[0]).not.toHaveProperty('attendees');
+        expect(page.data[0]).toMatchObject({
+          attendance_present_count: 3,
+          attendance_total_count: 4,
+        });
       });
     });
 

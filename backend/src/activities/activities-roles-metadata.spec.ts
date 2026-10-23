@@ -105,10 +105,10 @@ describe('activities session routes @Roles metadata (exact sets)', () => {
     UserRole.PATRON,
   ];
 
-  it('the sessions list admits the operators and students, and nobody else', () => {
+  it('the sessions list admits the operators only: no student, no guardian', () => {
     expect(
       rolesFor(ActivitiesSessionsController.prototype.findSessions),
-    ).toEqual([...OPERATORS, UserRole.STUDENT]);
+    ).toEqual(OPERATORS);
   });
 
   it.each([

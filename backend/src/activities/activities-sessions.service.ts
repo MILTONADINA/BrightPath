@@ -7,6 +7,7 @@ import {
   toSessionDate,
   toSessionTime,
   durationMinutes,
+  toSessionListResponse,
   toSessionResponse,
 } from './activities-sessions.helpers';
 import { buildSessionUpdate } from './activities-session-update.helper';
@@ -28,14 +29,7 @@ import {
   assertOperableActivity,
   resolveSessionScopeWhere,
 } from './activities-scope.helper';
-import {
-  canSeeRoster,
-  resolveSessionReadScope,
-} from './activities-sessions-visibility.helper';
-import { ACTIVITIES_OPERATOR_ROLES } from './activities-access';
-import { UserRole } from '../auth/roles.decorator';
-
-const SESSION_READ_ROLES = [...ACTIVITIES_OPERATOR_ROLES, UserRole.STUDENT];
+import { resolveSessionReadWhere } from './activities-sessions-visibility.helper';
 
 export type { SessionCreateInput, SessionUpdateInput };
 
@@ -99,16 +93,10 @@ export class ActivitiesSessionsService {
     filters: SessionListFilters | undefined,
     actorUserId: string,
   ) {
-    const read = await resolveSessionReadScope(
-      this.prisma,
-      tenantId,
-      actorUserId,
-      SESSION_READ_ROLES,
-    );
     const where = await sessionListWhere(
       this.prisma,
       tenantId,
-      read.where,
+      await resolveSessionReadWhere(this.prisma, tenantId, actorUserId),
       filters,
     );
 
@@ -119,11 +107,7 @@ export class ActivitiesSessionsService {
     // view renders start_time/end_time/notes/status instead of blank cells.
     return {
       ...page,
-      data: page.data.map((row) => ({
-        ...toSessionResponse(row),
-        // Only staff of the session's school may see who attended.
-        ...(canSeeRoster(read.rosterScope, row) ? {} : { attendees: [] }),
-      })),
+      data: page.data.map(toSessionListResponse),
     };
   }
 

@@ -62,11 +62,6 @@ export class ParticipationRowDto {
   students!: ParticipantStudentDto;
 }
 
-class SessionAttendeeRowDto {
-  @ApiProperty({ format: 'uuid' }) studentId!: string;
-  @ApiProperty() present!: boolean;
-}
-
 export class SessionRowDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ format: 'uuid' }) tenant_id!: string;
@@ -93,8 +88,6 @@ export class SessionRowDto {
   attendance_present_count!: number | null;
   @ApiProperty({ nullable: true, type: Number })
   attendance_total_count!: number | null;
-  @ApiProperty({ type: [SessionAttendeeRowDto] })
-  attendees!: SessionAttendeeRowDto[];
   @ApiProperty({
     type: ActivityBaseDto,
     description: 'The activity row (without counts)',

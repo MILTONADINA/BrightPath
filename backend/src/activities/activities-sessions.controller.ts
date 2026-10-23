@@ -30,7 +30,7 @@ import { Request } from 'express';
 import { ActivitiesService } from './activities.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
 import { ACTIVITIES_OPERATOR_ROLES } from './activities-access';
 import {
   CreateSessionDto,
@@ -78,7 +78,7 @@ export class ActivitiesSessionsController {
   }
 
   @Get('sessions/list')
-  @Roles(...ACTIVITIES_OPERATOR_ROLES, UserRole.STUDENT)
+  @Roles(...ACTIVITIES_OPERATOR_ROLES)
   @ApiOperation({ summary: 'List activity sessions with optional filters' })
   @ApiIdKeysetPage(
     'Keyset page `{ data, meta }` of sessions, ordered by id',

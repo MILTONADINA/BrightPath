@@ -63,19 +63,23 @@ function endTimeStr(start: Date | null, minutes: number | null): string | null {
     .slice(11, 16);
 }
 
-type SessionRow = Prisma.activity_sessionsGetPayload<{
-  include: {
-    extra_curricular_activities: true;
-    activity_session_attendance: true;
-  };
+type SessionListRow = Prisma.activity_sessionsGetPayload<{
+  include: { extra_curricular_activities: true };
 }>;
 
+type SessionRow = SessionListRow &
+  Prisma.activity_sessionsGetPayload<{
+    include: { activity_session_attendance: true };
+  }>;
+
 /**
- * Normalise an activity_sessions row into the JSON the portal consumes. Emits
- * both the real columns AND the wire vocabulary (start_time/end_time/notes/
- * status) so ExtraCurricularManager's table renders real data instead of blanks.
+ * List projection: the session columns plus the attendance COUNTS. The
+ * per-student roster is never part of a list row — it is neither fetched nor
+ * returned, so a page of sessions cannot over-fetch or disclose who attended.
+ * Emits both the real columns AND the wire vocabulary (start_time/end_time/
+ * notes/status) so ExtraCurricularManager's table renders real data.
  */
-export function toSessionResponse(row: SessionRow) {
+export function toSessionListResponse(row: SessionListRow) {
   const start = timeStr(row.session_time);
   return {
     id: row.id,
@@ -95,12 +99,19 @@ export function toSessionResponse(row: SessionRow) {
     attendance_taken: row.attendance_taken,
     attendance_present_count: row.attendance_present_count,
     attendance_total_count: row.attendance_total_count,
+    extra_curricular_activities: row.extra_curricular_activities,
+    created_at: row.created_at.toISOString(),
+    updated_at: row.updated_at.toISOString(),
+  };
+}
+
+/** Single-session response: the list projection plus the attendance roster. */
+export function toSessionResponse(row: SessionRow) {
+  return {
+    ...toSessionListResponse(row),
     attendees: (row.activity_session_attendance ?? []).map((entry) => ({
       studentId: entry.student_id,
       present: entry.present,
     })),
-    extra_curricular_activities: row.extra_curricular_activities,
-    created_at: row.created_at.toISOString(),
-    updated_at: row.updated_at.toISOString(),
   };
 }

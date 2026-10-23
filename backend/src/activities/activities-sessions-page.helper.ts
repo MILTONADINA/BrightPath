@@ -81,10 +81,7 @@ export async function findActivitySessionPage(
         ...where,
         ...(filters?.after ? { id: { gt: filters.after } } : {}),
       },
-      include: {
-        extra_curricular_activities: true,
-        activity_session_attendance: { orderBy: { student_id: 'asc' } },
-      },
+      include: { extra_curricular_activities: true },
       orderBy: { id: 'asc' },
       take: limit + 1,
     }),

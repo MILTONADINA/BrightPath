@@ -2,7 +2,7 @@
 // per-caller, per-function rate-limit ticket before it probes a provider (the
 // platform secrets or caller-supplied credentials). Fails closed: a counter
 // outage answers 503, never "allowed".
-import { corsHeaders } from "./cors.ts";
+import { connectionTestJson } from "./connection-test-responses.ts";
 import {
   createSupabaseIdentifierLockStore,
   type IdentifierRateLimitStore,
@@ -33,10 +33,6 @@ export async function connectionTestRateLimitResponse(
   userId: string,
   dependencies: ConnectionTestRateLimitDependencies = DEFAULT_DEPENDENCIES,
 ): Promise<Response | null> {
-  const headers = {
-    ...corsHeaders(req.headers.get("origin")),
-    "Content-Type": "application/json",
-  };
   try {
     const slot = await dependencies.reserveAction({
       store: dependencies.store(),
@@ -48,19 +44,12 @@ export async function connectionTestRateLimitResponse(
       reserve: () => Promise.resolve(true),
     });
     if (slot.allowed) return null;
-    return new Response(JSON.stringify({ error: "Too many requests" }), {
-      status: 429,
-      headers: {
-        ...headers,
-        "Retry-After": String(CONNECTION_TEST_WINDOW_MS / 1000),
-      },
+    return connectionTestJson(req, 429, { error: "Too many requests" }, {
+      "Retry-After": String(CONNECTION_TEST_WINDOW_MS / 1000),
     });
   } catch (error) {
     console.error("Connection-test rate limit unavailable:", error);
-    return new Response(
-      JSON.stringify({ error: "Rate limit unavailable" }),
-      { status: 503, headers },
-    );
+    return connectionTestJson(req, 503, { error: "Rate limit unavailable" });
   }
 }
 

@@ -2,6 +2,11 @@
 import { serve } from "../_shared/release-contained-serve.ts";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import {
+  authRefusalResponse,
+  connectionTestJson,
+  connectionTestRefusal,
+} from "../_shared/connection-test-responses.ts";
 import { platformRoleOutageResponse } from "../_shared/platform-role-outage.ts";
 import {
   type ConnectionTestRateLimiter,
@@ -27,13 +32,7 @@ export async function handleTestEmailConnection(
     // AuthN: verify a real user (reject the anon key / a header-only check).
     const auth = await verifyUser(req);
     if ("error" in auth) {
-      return new Response(JSON.stringify({ error: auth.error }), {
-        status: auth.status,
-        headers: {
-          ...corsHeaders(req.headers.get("origin")),
-          "Content-Type": "application/json",
-        },
-      });
+      return authRefusalResponse(req, auth);
     }
 
     // INV-SEC-041: durable per-caller rate limit before any provider probe.
@@ -48,33 +47,18 @@ export async function handleTestEmailConnection(
     // behind platform_admin. A non-admin caller must not silently trigger an
     // outbound probe with the platform's keys.
     if (!(await isPlatformAdmin(serviceClient(), auth.userId))) {
-      return new Response(JSON.stringify({ error: "Forbidden" }), {
-        status: 403,
-        headers: {
-          ...corsHeaders(req.headers.get("origin")),
-          "Content-Type": "application/json",
-        },
-      });
+      return connectionTestRefusal(req, "forbidden");
     }
 
     const resendKey = Deno.env.get("RESEND_API_KEY");
     const sendgridKey = Deno.env.get("SENDGRID_API_KEY");
 
     if (!resendKey && !sendgridKey) {
-      return new Response(
-        JSON.stringify({
-          success: false,
-          configured: false,
-          message: "No email provider configured",
-        }),
-        {
-          status: 200,
-          headers: {
-            ...corsHeaders(req.headers.get("origin")),
-            "Content-Type": "application/json",
-          },
-        },
-      );
+      return connectionTestJson(req, 200, {
+        success: false,
+        configured: false,
+        message: "No email provider configured",
+      });
     }
 
     let provider = "";
@@ -106,51 +90,27 @@ export async function handleTestEmailConnection(
     }
 
     if (provider) {
-      return new Response(
-        JSON.stringify({
-          success: true,
-          configured: true,
-          provider,
-          message: "Email connection successful",
-        }),
-        {
-          status: 200,
-          headers: {
-            ...corsHeaders(req.headers.get("origin")),
-            "Content-Type": "application/json",
-          },
-        },
-      );
+      return connectionTestJson(req, 200, {
+        success: true,
+        configured: true,
+        provider,
+        message: "Email connection successful",
+      });
     }
 
-    return new Response(
-      JSON.stringify({
-        success: false,
-        configured: true,
-        message: "Email connection test failed",
-      }),
-      {
-        status: 200,
-        headers: {
-          ...corsHeaders(req.headers.get("origin")),
-          "Content-Type": "application/json",
-        },
-      },
-    );
+    return connectionTestJson(req, 200, {
+      success: false,
+      configured: true,
+      message: "Email connection test failed",
+    });
   } catch (error) {
     const outage = platformRoleOutageResponse(error, req);
     if (outage) return outage;
     console.error("Email test error:", error);
-    return new Response(
-      JSON.stringify({ success: false, error: "Connection test failed" }),
-      {
-        status: 500,
-        headers: {
-          ...corsHeaders(req.headers.get("origin")),
-          "Content-Type": "application/json",
-        },
-      },
-    );
+    return connectionTestJson(req, 500, {
+      success: false,
+      error: "Connection test failed",
+    });
   }
 }
 

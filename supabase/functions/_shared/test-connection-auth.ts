@@ -42,6 +42,7 @@ import {
   createClient,
   SupabaseClient,
 } from "https://esm.sh/@supabase/supabase-js@2";
+import { CONNECTION_TEST_REFUSALS as REFUSALS } from "./connection-test-responses.ts";
 import { isInactiveTenant } from "./edge-principal.ts";
 import { PLATFORM_ADMIN_ROLE_VALUES } from "./invitation-roles.ts";
 import { isDisabledProfileStatus } from "./profile-access.ts";
@@ -61,12 +62,12 @@ export type VerifyUserResult =
 export async function verifyUser(req: Request): Promise<VerifyUserResult> {
   const authHeader = req.headers.get("Authorization");
   if (!authHeader) {
-    return { error: "Missing authorization header", status: 401 };
+    return { ...REFUSALS.missingAuthorization };
   }
 
   const token = authHeader.replace(/^Bearer\s+/i, "").trim();
   if (!token) {
-    return { error: "Missing authorization header", status: 401 };
+    return { ...REFUSALS.missingAuthorization };
   }
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
@@ -77,7 +78,7 @@ export async function verifyUser(req: Request): Promise<VerifyUserResult> {
   // The anon/publishable key is itself a structurally valid JWT but does NOT
   // identify a user. Reject it explicitly so it can never be treated as auth.
   if (anonKey && timingSafeEqual(token, anonKey)) {
-    return { error: "Invalid or expired token", status: 401 };
+    return { ...REFUSALS.invalidToken };
   }
 
   const authClient = createClient(supabaseUrl, anonKey, {
@@ -85,7 +86,7 @@ export async function verifyUser(req: Request): Promise<VerifyUserResult> {
   });
   const { data: userData, error: userErr } = await authClient.auth.getUser();
   if (userErr || !userData?.user) {
-    return { error: "Invalid or expired token", status: 401 };
+    return { ...REFUSALS.invalidToken };
   }
 
   const userId = userData.user.id;
@@ -108,14 +109,14 @@ async function requireActiveAccount(
     .eq("id", userId)
     .maybeSingle();
   if (profileErr) {
-    return { error: "Unable to verify account status", status: 503 };
+    return { ...REFUSALS.accountStatusUnavailable };
   }
   if (!profile) {
-    return { error: "Account is not active", status: 401 };
+    return { ...REFUSALS.accountInactive };
   }
   // An archived profile (soft-deleted) is disabled whatever its status says.
   if (profile.archived_at !== null && profile.archived_at !== undefined) {
-    return { error: "Account is not active", status: 401 };
+    return { ...REFUSALS.accountInactive };
   }
   // `profiles.status` is nullable (default 'active'): null is the legacy
   // active default, but any other non-string value is unknown and fails closed.
@@ -123,13 +124,13 @@ async function requireActiveAccount(
     profile.status !== null && profile.status !== undefined &&
     typeof profile.status !== "string"
   ) {
-    return { error: "Account is not active", status: 401 };
+    return { ...REFUSALS.accountInactive };
   }
   const status = typeof profile.status === "string"
     ? profile.status.trim().toLowerCase()
     : "";
   if (status === "locked" || isDisabledProfileStatus(status)) {
-    return { error: "Account is not active", status: 401 };
+    return { ...REFUSALS.accountInactive };
   }
 
   const tenantId = profile.tenant_id;
@@ -140,10 +141,10 @@ async function requireActiveAccount(
       .eq("id", tenantId)
       .maybeSingle();
     if (tenantErr) {
-      return { error: "Unable to verify tenant status", status: 503 };
+      return { ...REFUSALS.tenantStatusUnavailable };
     }
     if (isInactiveTenant(tenant)) {
-      return { error: "Organisation is not active", status: 401 };
+      return { ...REFUSALS.organisationInactive };
     }
     return { userId };
   }
@@ -152,9 +153,9 @@ async function requireActiveAccount(
     if (await isPlatformAdmin(db, userId)) return { userId };
   } catch (error) {
     if (!(error instanceof PlatformRoleLookupUnavailableError)) throw error;
-    return { error: "Unable to verify account status", status: 503 };
+    return { ...REFUSALS.accountStatusUnavailable };
   }
-  return { error: "No tenant for user", status: 403 };
+  return { ...REFUSALS.noTenant };
 }
 
 /**

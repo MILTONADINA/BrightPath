@@ -5211,6 +5211,7 @@
 "supabase/functions/_shared/canonical-provisioning.ts",
 "supabase/functions/_shared/canonical-stripe-settlement.ts",
 "supabase/functions/_shared/connection-test-rate-limit.ts",
+"supabase/functions/_shared/connection-test-responses.ts",
 "supabase/functions/_shared/consent-optout.ts",
 "supabase/functions/_shared/constant-time.ts",
 "supabase/functions/_shared/cors.ts",

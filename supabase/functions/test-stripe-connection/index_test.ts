@@ -315,8 +315,8 @@ for (const fn of CONNECTION_FNS) {
 Deno.test("R44-01: test-stripe-connection returns 403 for a non-platform-admin", async () => {
   const src = await read("test-stripe-connection");
   assert(
-    /isPlatformAdmin\([\s\S]*?\)\)\s*\)\s*\{[\s\S]*?status:\s*403/.test(src) ||
-      (src.includes("isPlatformAdmin") && src.includes("status: 403")),
+    /isPlatformAdmin\([\s\S]*?\)\)\s*\)\s*\{[\s\S]*?connectionTestRefusal\(req, "forbidden"\)/
+      .test(src),
     "test-stripe-connection must 403 when the caller is not a platform_admin",
   );
 });

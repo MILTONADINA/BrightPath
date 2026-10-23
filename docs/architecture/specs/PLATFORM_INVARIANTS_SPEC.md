@@ -5688,7 +5688,7 @@ without explicit binding risks algorithm confusion or attacker-driven fetches.
 `backend/src/auth/supabase.strategy.spec.ts`.
 
 
-### INV-SEC-039 — A platform role MUST be a tenant-less, school-less grant
+### INV-SEC-039 — A platform role MUST be a tenant-less, organization-less grant
 
 **Applies to:** edge
 
@@ -5752,8 +5752,10 @@ probing providers after the account or tenant had been disabled.
 email, whatsapp) MUST spend a durable per-caller, per-function rate-limit ticket
 (`_shared/connection-test-rate-limit.ts`) after authentication and before any
 provider probe. The limit is 10 requests per caller per function per 15
-minutes (900 000 ms window). An exhausted caller MUST receive 429 with
-`Retry-After: 900`; a counter outage MUST receive 503, never an admission.
+minutes (900 000 ms window). A caller whose quota is exhausted, or whose
+counter slot is contended (`busy`), MUST receive 429 with `Retry-After: 900`
+and the body `{"error":"Too many requests"}`; a counter outage MUST receive 503
+with `{"error":"Rate limit unavailable"}`, never an admission.
 Raising the limit or the window requires editing this clause.
 
 **Falsified by:** a connection-test function that reaches its provider `fetch`
@@ -5765,6 +5767,33 @@ brute-force credentials or exhaust provider quotas.
 
 **Enforced by:** `supabase/functions/_shared/connection-test-guards_test.ts`
 (pins `CONNECTION_TEST_LIMIT` = 10 and `CONNECTION_TEST_WINDOW_MS` = 900 000).
+
+### INV-SEC-042 — Connection-test refusals MUST come from one closed table and one response constructor
+
+**Applies to:** edge
+
+**Normative:** Every refusal that `verifyUser` or a connection-test handler
+authorization gate returns (missing authorization, invalid token, inactive
+account, inactive organisation, account or tenant status outage, no tenant,
+forbidden) MUST be a member of `CONNECTION_TEST_REFUSALS` in
+`_shared/connection-test-responses.ts`, each with one fixed status and error
+text. Every non-preflight JSON response of the five handlers and of the shared
+rate-limit and role-outage guards MUST be built by `connectionTestJson`, so
+status, body, `Content-Type` and CORS headers have one construction site. A
+handler MUST NOT construct a `Response` other than the `OPTIONS` preflight, and
+`verifyUser` MUST NOT hold refusal text or a refusal status of its own.
+
+**Falsified by:** a handler that hardcodes a refusal status or text, a
+`verifyUser` branch that returns a string not in the table, a handler catch
+path that drops `Content-Type` or the CORS headers, or two refusals whose text
+or status were swapped without a spec failing.
+
+**Why:** rounds 9 to 11 each found another refusal body that no spec pinned;
+a closed table pinned literally per branch and per handler removes the class.
+
+**Enforced by:** `supabase/functions/_shared/connection-test-guards_test.ts`
+(per-branch and per-handler exact status, body and headers; source-grammar
+checks that no handler or guard builds a response of its own).
 
 ## INV-VERIFY — the integrity of the checks themselves
 

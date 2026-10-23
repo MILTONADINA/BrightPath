@@ -7,6 +7,14 @@ import {
   selectWhatsAppProbeCredentials,
 } from "./tenant-probe.ts";
 
+/** Handler source with comments removed, so a comment cannot satisfy a check. */
+async function codeOfHandler(): Promise<string> {
+  const source = await Deno.readTextFile(
+    new URL("./index.ts", import.meta.url),
+  );
+  return source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+}
+
 Deno.test("R97-43: tenant admins probe the credentials submitted by the dialog", () => {
   assert(canProbeTenantWhatsApp([{ role: "admin" }]));
   assert(canProbeTenantWhatsApp([{ role: "principal" }]));
@@ -43,9 +51,7 @@ Deno.test("R97-43: partial submitted credentials fail instead of falling back to
 });
 
 Deno.test("R97-43: the handler wires tenant-scoped authorization before probing submitted credentials", async () => {
-  const source = await Deno.readTextFile(
-    new URL("./index.ts", import.meta.url),
-  );
+  const source = await codeOfHandler();
   const body = source.indexOf("await req.json()");
   const tenantRole = source.lastIndexOf("canProbeTenantWhatsApp");
   const probe = source.indexOf("credentials.accessToken");
@@ -66,11 +72,11 @@ Deno.test("R97-43: the handler wires tenant-scoped authorization before probing 
 });
 
 Deno.test("INV-SEC-039: the tenant probe role lookup counts only tenant-wide (organization-less) rows", async () => {
-  const source = await Deno.readTextFile(
-    new URL("./index.ts", import.meta.url),
-  );
+  const source = await codeOfHandler();
   assert(
-    source.includes('.is("organization_id", null)'),
+    /\.eq\("tenant_id", tenantId\)\s*\.is\("organization_id", null\)/.test(
+      source,
+    ),
     "a school-scoped admin/principal row must not authorise the tenant probe",
   );
   assert(

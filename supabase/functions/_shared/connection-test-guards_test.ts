@@ -9,6 +9,8 @@ import {
   assertEquals,
   assertFalse,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
+import { AUTHORIZATION_UNAVAILABLE_BODY } from "./platform-role-outage.ts";
+import { CONNECTION_TEST_REFUSALS } from "./connection-test-responses.ts";
 import {
   CONNECTION_TEST_LIMIT,
   CONNECTION_TEST_WINDOW_MS,
@@ -124,6 +126,8 @@ interface World {
    * count), so the real rate limiter runs end to end.
    */
   counters?: Map<string, Map<string, number>>;
+  /** Make the auth server reject the bearer token. */
+  authFails?: boolean;
   /** Request URLs seen, for predicate assertions. */
   seen: string[];
 }
@@ -145,6 +149,7 @@ function install(world: World) {
         }),
       );
     if (url.includes("/auth/v1/user")) {
+      if (world.authFails) return json({ message: "bad jwt" }, 401);
       return json({ id: "user-1", aud: "authenticated" });
     }
     if (url.includes("/rest/v1/profiles")) {
@@ -557,6 +562,17 @@ async function assertJsonBody(
   );
 }
 
+interface Refusal {
+  status: number;
+  error: string;
+}
+
+/** Exact status, JSON body, Content-Type and CORS origin of a refusal. */
+async function assertRefusal(response: Response, refusal: Refusal) {
+  assertEquals(response.status, refusal.status);
+  await assertJsonBody(response, { error: refusal.error });
+}
+
 Deno.test("INV-SEC-041: the 429 body, Content-Type and CORS headers are exact", async () => {
   const response = await connectionTestRateLimitResponse(
     originRequest(),
@@ -652,6 +668,7 @@ async function callHandler(
   providerCalls: string[],
   overrides: Partial<World> = {},
   body: Record<string, unknown> = testCase.body,
+  authorization: string | null = "Bearer valid-user",
 ): Promise<Response> {
   return await withWorld(
     {
@@ -682,8 +699,11 @@ async function callHandler(
           new Request("https://fn.local/test", {
             method: "POST",
             headers: {
-              Authorization: "Bearer valid-user",
+              ...(authorization === null
+                ? {}
+                : { Authorization: authorization }),
               "Content-Type": "application/json",
+              origin: "http://localhost:8080",
             },
             body: JSON.stringify(body),
           }),
@@ -711,9 +731,11 @@ for (const testCase of HANDLERS) {
   for (const status of [429, 503]) {
     Deno.test(`INV-SEC-041: ${testCase.fn} returns the limiter's ${status} and makes no provider call`, async () => {
       const providerCalls: string[] = [];
+      const returned = new Response("{}", { status });
       const limiter: ConnectionTestRateLimiter = () =>
-        Promise.resolve(new Response("{}", { status }));
+        Promise.resolve(returned);
       const response = await callHandler(testCase, limiter, providerCalls);
+      assert(response === returned, "the limiter's response is returned as is");
       assertEquals(response.status, status);
       assertEquals(providerCalls, []);
     });
@@ -750,15 +772,24 @@ for (const testCase of HANDLERS) {
 const CALLER_CHARGED = "caller was charged";
 
 for (const testCase of HANDLERS) {
-  const lockedOrOutage: Array<[string, Partial<World>]> = [
-    ["a locked profile", { profile: { ...ACTIVE, status: "locked" } }],
-    ["a profile read outage", { profileError: true }],
-    ["a tenant read outage", { tenantError: true }],
+  const lockedOrOutage: Array<[string, Partial<World>, Refusal]> = [
+    ["a locked profile", { profile: { ...ACTIVE, status: "locked" } }, {
+      status: 401,
+      error: "Account is not active",
+    }],
+    ["a profile read outage", { profileError: true }, {
+      status: 503,
+      error: "Unable to verify account status",
+    }],
+    ["a tenant read outage", { tenantError: true }, {
+      status: 503,
+      error: "Unable to verify tenant status",
+    }],
     ["an inactive tenant", {
       tenant: { status: "suspended", is_active: true },
-    }],
+    }, { status: 401, error: "Organisation is not active" }],
   ];
-  for (const [label, overrides] of lockedOrOutage) {
+  for (const [label, overrides, refusal] of lockedOrOutage) {
     Deno.test(`INV-SEC-041: ${testCase.fn} does not charge the limiter for ${label}`, async () => {
       let charged = 0;
       const limiter: ConnectionTestRateLimiter = () => {
@@ -772,7 +803,7 @@ for (const testCase of HANDLERS) {
         providerCalls,
         overrides,
       );
-      assert(response.status >= 400, "request must be refused");
+      await assertRefusal(response, refusal);
       assertEquals(charged, 0, CALLER_CHARGED);
       assertEquals(providerCalls, []);
     });
@@ -830,7 +861,7 @@ for (const testCase of [HANDLERS[0], HANDLERS[3]]) {
     const response = await callHandler(testCase, limiter, providerCalls, {
       roles: [],
     });
-    assertEquals(response.status, 403);
+    await assertRefusal(response, { status: 403, error: "Forbidden" });
     assertEquals(charged, 1);
     assertEquals(providerCalls, []);
   });
@@ -867,6 +898,7 @@ for (const testCase of HANDLERS) {
       limited.headers.get("Retry-After"),
       String(CONNECTION_TEST_WINDOW_MS / 1000),
     );
+    await assertJsonBody(limited, { error: "Too many requests" });
     // Ten calls reached the provider; the 11th did not add another.
     const reached = providerCalls.length;
     assert(reached >= 10, "the admitted calls must have probed the provider");
@@ -888,6 +920,7 @@ for (const testCase of HANDLERS) {
       testCase.lookupBody,
     );
     assertEquals(response.status, 503);
+    await assertJsonBody(response, { ...AUTHORIZATION_UNAVAILABLE_BODY });
     assertEquals(providerCalls, []);
   });
 }
@@ -1008,4 +1041,345 @@ Deno.test("INV-SEC-040: platformRoleOutageResponse maps only a role-lookup outag
   });
   assertEquals(platformRoleOutageResponse(new Error("stripe down"), req), null);
   assertEquals(platformRoleOutageResponse("boom", req), null);
+});
+
+// ---- INV-SEC-042: closed refusal grammar, pinned literally -----------------
+//
+// Every refusal is a member of CONNECTION_TEST_REFUSALS and is built by the one
+// response constructor. The expectations below are literals, not table reads,
+// so renaming a string, swapping two refusals or changing a status fails.
+
+const REFUSAL = {
+  missingAuthorization: { status: 401, error: "Missing authorization header" },
+  invalidToken: { status: 401, error: "Invalid or expired token" },
+  accountInactive: { status: 401, error: "Account is not active" },
+  organisationInactive: { status: 401, error: "Organisation is not active" },
+  accountStatusUnavailable: {
+    status: 503,
+    error: "Unable to verify account status",
+  },
+  tenantStatusUnavailable: {
+    status: 503,
+    error: "Unable to verify tenant status",
+  },
+  noTenant: { status: 403, error: "No tenant for user" },
+  forbidden: { status: 403, error: "Forbidden" },
+} satisfies Record<string, Refusal>;
+
+Deno.test("INV-SEC-042: the refusal table is closed and literal", () => {
+  assertEquals({ ...CONNECTION_TEST_REFUSALS }, REFUSAL);
+});
+
+interface AuthBranch {
+  label: string;
+  authorization: string | null;
+  world: Partial<World>;
+  refusal: Refusal;
+}
+
+const TENANTLESS = { tenant_id: null, status: "active" };
+
+/** Every refusal verifyUser can return, one world per branch. */
+const AUTH_BRANCHES: AuthBranch[] = [
+  {
+    label: "no Authorization header",
+    authorization: null,
+    world: {},
+    refusal: REFUSAL.missingAuthorization,
+  },
+  {
+    label: "the public anon key",
+    authorization: `Bearer ${ANON_KEY}`,
+    world: {},
+    refusal: REFUSAL.invalidToken,
+  },
+  {
+    label: "a token the auth server rejects",
+    authorization: "Bearer valid-user",
+    world: { authFails: true },
+    refusal: REFUSAL.invalidToken,
+  },
+  {
+    label: "a profile read outage",
+    authorization: "Bearer valid-user",
+    world: { profileError: true },
+    refusal: REFUSAL.accountStatusUnavailable,
+  },
+  {
+    label: "a missing profile",
+    authorization: "Bearer valid-user",
+    world: { profile: null },
+    refusal: REFUSAL.accountInactive,
+  },
+  {
+    label: "an archived profile",
+    authorization: "Bearer valid-user",
+    world: { profile: { ...ACTIVE, archived_at: "2026-01-01T00:00:00Z" } },
+    refusal: REFUSAL.accountInactive,
+  },
+  {
+    label: "a locked profile",
+    authorization: "Bearer valid-user",
+    world: { profile: { ...ACTIVE, status: "locked" } },
+    refusal: REFUSAL.accountInactive,
+  },
+  {
+    label: "a suspended profile",
+    authorization: "Bearer valid-user",
+    world: { profile: { ...ACTIVE, status: "Suspended " } },
+    refusal: REFUSAL.accountInactive,
+  },
+  {
+    label: "a non-string profile status",
+    authorization: "Bearer valid-user",
+    world: { profile: { ...ACTIVE, status: 5 } },
+    refusal: REFUSAL.accountInactive,
+  },
+  {
+    label: "a tenant read outage",
+    authorization: "Bearer valid-user",
+    world: { tenantError: true },
+    refusal: REFUSAL.tenantStatusUnavailable,
+  },
+  {
+    label: "a suspended tenant",
+    authorization: "Bearer valid-user",
+    world: { tenant: { status: "suspended", is_active: true } },
+    refusal: REFUSAL.organisationInactive,
+  },
+  {
+    label: "a missing tenant row",
+    authorization: "Bearer valid-user",
+    world: { tenant: null },
+    refusal: REFUSAL.organisationInactive,
+  },
+  {
+    label: "a tenant-less profile without the platform grant",
+    authorization: "Bearer valid-user",
+    world: { profile: TENANTLESS, roles: [] },
+    refusal: REFUSAL.noTenant,
+  },
+  {
+    label: "a tenant-less profile with only a tenant-scoped platform row",
+    authorization: "Bearer valid-user",
+    world: {
+      profile: TENANTLESS,
+      roles: [grant("platform_admin", { tenant_id: "tenant-1" })],
+    },
+    refusal: REFUSAL.noTenant,
+  },
+  {
+    label: "a tenant-less profile whose role lookup fails",
+    authorization: "Bearer valid-user",
+    world: { profile: TENANTLESS, roleError: true },
+    refusal: REFUSAL.accountStatusUnavailable,
+  },
+];
+
+Deno.test("INV-SEC-042: the branch list covers every table entry that verifyUser returns", () => {
+  const covered = new Set(AUTH_BRANCHES.map((branch) => branch.refusal));
+  const verifyUserRefusals = Object.values(REFUSAL).filter((refusal) =>
+    refusal !== REFUSAL.forbidden
+  );
+  for (const refusal of verifyUserRefusals) {
+    assert(covered.has(refusal), `uncovered refusal ${refusal.error}`);
+  }
+});
+
+for (const branch of AUTH_BRANCHES) {
+  Deno.test(`INV-SEC-042: verifyUser returns exactly ${branch.refusal.status} "${branch.refusal.error}" for ${branch.label}`, async () => {
+    const headers: Record<string, string> = branch.authorization === null
+      ? {}
+      : { Authorization: branch.authorization };
+    await withWorld(
+      { profile: ACTIVE, tenant: ACTIVE_TENANT, ...branch.world },
+      async () => {
+        assertEquals(
+          await verifyUser(
+            new Request("https://fn.local/test", { method: "POST", headers }),
+          ),
+          { ...branch.refusal },
+        );
+      },
+    );
+  });
+
+  for (const testCase of HANDLERS) {
+    Deno.test(`INV-SEC-042: ${testCase.fn} answers ${branch.label} with exactly ${branch.refusal.status} "${branch.refusal.error}"`, async () => {
+      let charged = 0;
+      const providerCalls: string[] = [];
+      const response = await callHandler(
+        testCase,
+        () => {
+          charged++;
+          return Promise.resolve(null);
+        },
+        providerCalls,
+        branch.world,
+        testCase.lookupBody,
+        branch.authorization,
+      );
+      await assertRefusal(response, branch.refusal);
+      assertEquals(charged, 0);
+      assertEquals(providerCalls, []);
+    });
+  }
+}
+
+// ---- INV-SEC-042: handler authorization gates and catch paths --------------
+
+for (const testCase of [HANDLERS[0], HANDLERS[3]]) {
+  Deno.test(`INV-SEC-042: ${testCase.fn} refuses a non-admin with exactly 403 "Forbidden"`, async () => {
+    const response = await callHandler(
+      testCase,
+      () => Promise.resolve(null),
+      [],
+      { roles: [] },
+    );
+    await assertRefusal(response, REFUSAL.forbidden);
+  });
+}
+
+Deno.test('INV-SEC-042: test-whatsapp-connection refuses with exactly 403 "Forbidden" on all three gates', async () => {
+  // 1. A body-less request would use the platform credential; no platform grant.
+  await assertRefusal(
+    await callHandler(
+      whatsapp,
+      () => Promise.resolve(null),
+      [],
+      { roles: [] },
+      {},
+    ),
+    REFUSAL.forbidden,
+  );
+  // 2. Submitted credentials, profile tenant-less or disabled when re-read.
+  for (
+    const probeProfile of [
+      { tenant_id: null, status: "active" },
+      { tenant_id: "tenant-1", status: "disabled" },
+    ]
+  ) {
+    await assertRefusal(
+      await tenantProbe({
+        roles: [grant("admin", { tenant_id: "tenant-1" })],
+        probeProfile,
+      }, []),
+      REFUSAL.forbidden,
+    );
+  }
+  // 3. Submitted credentials, no tenant-wide admin row.
+  await assertRefusal(
+    await tenantProbe({ roles: [] }, []),
+    REFUSAL.forbidden,
+  );
+});
+
+Deno.test("INV-SEC-042: test-whatsapp-connection answers partial credentials with exactly 400", async () => {
+  const response = await callHandler(
+    whatsapp,
+    () => Promise.resolve(null),
+    [],
+    {},
+    { access_token: "token" },
+  );
+  await assertRefusal(response, {
+    status: 400,
+    error: "Both WhatsApp credentials are required",
+  });
+});
+
+for (const testCase of HANDLERS) {
+  Deno.test(`INV-SEC-042: ${testCase.fn} role-lookup outage body, Content-Type and CORS are exact`, async () => {
+    const response = await callHandler(
+      testCase,
+      () => Promise.resolve(null),
+      [],
+      { roleError: true },
+      testCase.lookupBody,
+    );
+    assertEquals(response.status, 503);
+    await assertJsonBody(response, { ...AUTHORIZATION_UNAVAILABLE_BODY });
+  });
+}
+
+Deno.test("INV-SEC-042: the WhatsApp tenant probe's read outages answer the exact 503 body", async () => {
+  for (
+    const overrides of [
+      { profileErrorFromRead: 2 },
+      { tenantRoleReadError: true },
+    ] as Partial<World>[]
+  ) {
+    const response = await tenantProbe({
+      roles: [grant("admin", { tenant_id: "tenant-1" })],
+      ...overrides,
+    }, []);
+    assertEquals(response.status, 503);
+    await assertJsonBody(response, { ...AUTHORIZATION_UNAVAILABLE_BODY });
+  }
+});
+
+const CATCH_RESPONSES: Array<[HandlerCase, number, Record<string, unknown>]> = [
+  [HANDLERS[0], 200, {
+    success: false,
+    configured: true,
+    message: "Stripe connection failed",
+    error: "Connection test failed",
+  }],
+  [HANDLERS[1], 500, {
+    success: false,
+    message: "Connection test failed",
+    error: "Connection test failed",
+  }],
+  [HANDLERS[2], 500, { success: false, error: "Connection test failed" }],
+  [HANDLERS[3], 500, { success: false, error: "Connection test failed" }],
+  [HANDLERS[4], 500, { success: false, error: "Connection test failed" }],
+];
+
+for (const [testCase, status, expected] of CATCH_RESPONSES) {
+  Deno.test(`INV-SEC-042: ${testCase.fn} answers an unexpected failure with the exact ${status} body`, async () => {
+    const limiter: ConnectionTestRateLimiter = () =>
+      Promise.reject(new Error("boom"));
+    const response = await callHandler(testCase, limiter, []);
+    assertEquals(response.status, status);
+    await assertJsonBody(response, expected);
+  });
+}
+
+// ---- INV-SEC-042: no response is constructed outside the one site ----------
+
+/** Source with line and block comments removed, so a comment cannot satisfy a check. */
+async function codeOf(relative: string): Promise<string> {
+  const source = await Deno.readTextFile(new URL(relative, import.meta.url));
+  return source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+}
+
+for (const fn of HANDLERS.map((testCase) => testCase.fn)) {
+  Deno.test(`INV-SEC-042: ${fn} constructs no Response beyond the OPTIONS preflight`, async () => {
+    const code = await codeOf(`../${fn}/index.ts`);
+    const constructed = code.match(/new Response\(/g) ?? [];
+    assertEquals(constructed.length, 1);
+    assert(
+      code.includes('new Response("ok"'),
+      "the sole Response is the preflight",
+    );
+    assert(code.includes("authRefusalResponse(req, auth)"));
+  });
+}
+
+for (
+  const shared of [
+    "./connection-test-rate-limit.ts",
+    "./platform-role-outage.ts",
+    "./test-connection-auth.ts",
+  ]
+) {
+  Deno.test(`INV-SEC-042: ${shared} constructs no Response`, async () => {
+    assertFalse(/new Response\(/.test(await codeOf(shared)));
+  });
+}
+
+Deno.test("INV-SEC-042: verifyUser holds no literal refusal text or status", async () => {
+  const code = await codeOf("./test-connection-auth.ts");
+  assertFalse(/error:\s*["'`]/.test(code), "refusal text lives in the table");
+  assertFalse(/status:\s*(401|403|429|503)\b/.test(code));
 });

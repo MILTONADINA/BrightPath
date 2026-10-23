@@ -2,6 +2,10 @@
 import { serve } from "../_shared/release-contained-serve.ts";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import {
+  authRefusalResponse,
+  connectionTestJson,
+} from "../_shared/connection-test-responses.ts";
 import { platformRoleOutageResponse } from "../_shared/platform-role-outage.ts";
 import {
   type ConnectionTestRateLimiter,
@@ -28,13 +32,7 @@ export async function handleTestSmsConnection(
     // AuthN: verify a real user (reject the anon key / a header-only check).
     const auth = await verifyUser(req);
     if ("error" in auth) {
-      return new Response(JSON.stringify({ error: auth.error }), {
-        status: auth.status,
-        headers: {
-          ...corsHeaders(req.headers.get("origin")),
-          "Content-Type": "application/json",
-        },
-      });
+      return authRefusalResponse(req, auth);
     }
 
     // INV-SEC-041: durable per-caller rate limit before any provider probe.
@@ -84,27 +82,15 @@ export async function handleTestSmsConnection(
       twilioAuthToken: body.auth_token,
     });
 
-    return new Response(JSON.stringify(result), {
-      status: 200,
-      headers: {
-        ...corsHeaders(req.headers.get("origin")),
-        "Content-Type": "application/json",
-      },
-    });
+    return connectionTestJson(req, 200, result);
   } catch (error) {
     const outage = platformRoleOutageResponse(error, req);
     if (outage) return outage;
     console.error("SMS test error:", error);
-    return new Response(
-      JSON.stringify({ success: false, error: "Connection test failed" }),
-      {
-        status: 500,
-        headers: {
-          ...corsHeaders(req.headers.get("origin")),
-          "Content-Type": "application/json",
-        },
-      },
-    );
+    return connectionTestJson(req, 500, {
+      success: false,
+      error: "Connection test failed",
+    });
   }
 }
 

@@ -1,4 +1,4 @@
-import { corsHeaders } from "./cors.ts";
+import { connectionTestJson } from "./connection-test-responses.ts";
 import { PlatformRoleLookupUnavailableError } from "./test-connection-auth.ts";
 
 /**
@@ -12,16 +12,7 @@ export const AUTHORIZATION_UNAVAILABLE_BODY = {
 } as const;
 
 export function authorizationUnavailableResponse(req: Request): Response {
-  return new Response(
-    JSON.stringify(AUTHORIZATION_UNAVAILABLE_BODY),
-    {
-      status: 503,
-      headers: {
-        ...corsHeaders(req.headers.get("origin")),
-        "Content-Type": "application/json",
-      },
-    },
-  );
+  return connectionTestJson(req, 503, AUTHORIZATION_UNAVAILABLE_BODY);
 }
 
 export function platformRoleOutageResponse(

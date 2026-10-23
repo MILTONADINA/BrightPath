@@ -37,9 +37,8 @@ describe('TransportFuelService', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  const withTenant = () =>
-    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
-  const noTenant = () => prisma.profiles.findUnique.mockResolvedValue(null);
+  // Tenant and actor come from the request (required-actor API), never a lookup.
+  const actor = { tenantId: 'tenant-1', userId: 'u1' };
 
   const row = (over: Record<string, unknown> = {}) => ({
     id: 'fl1',
@@ -61,18 +60,26 @@ describe('TransportFuelService', () => {
   it('is defined', () => expect(service).toBeDefined());
 
   describe('list', () => {
-    it('fails distinctly with no tenant', async () => {
-      noTenant();
-      await expect(service.list('u1')).rejects.toBeInstanceOf(
-        NotFoundException,
+    it('takes the tenant from the actor and never reads the profile table', async () => {
+      prisma.fuel_logs.findMany.mockResolvedValue([]);
+      await service.list(actor);
+      expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
+      expect(prisma.fuel_logs.findMany.mock.calls[0][0].where.tenant_id).toBe(
+        'tenant-1',
       );
-      expect(prisma.fuel_logs.findMany).not.toHaveBeenCalled();
+    });
+
+    it('pages: a total order and skip = (page - 1) * take reach older logs', async () => {
+      prisma.fuel_logs.findMany.mockResolvedValue([]);
+      await service.list(actor, 10, 3);
+      const arg = prisma.fuel_logs.findMany.mock.calls[0][0];
+      expect(arg.orderBy).toEqual([{ date: 'desc' }, { id: 'asc' }]);
+      expect([arg.take, arg.skip]).toEqual([10, 20]);
     });
 
     it('scopes by tenant, caps take, and keeps fuel cost exact', async () => {
-      withTenant();
       prisma.fuel_logs.findMany.mockResolvedValue([row()]);
-      const res = await service.list('u1', 9999);
+      const res = await service.list(actor, 9999);
       const arg = prisma.fuel_logs.findMany.mock.calls[0][0];
       expect(arg.where).toEqual({
         tenant_id: 'tenant-1',
@@ -86,23 +93,25 @@ describe('TransportFuelService', () => {
   });
 
   describe('create', () => {
-    it('throws when no tenant', async () => {
-      noTenant();
-      await expect(
-        service.create('u1', {
-          vehicle_id: 'v1',
-          date: '2026-07-14',
-          liters: 1,
-          cost: '2.00',
-        }),
-      ).rejects.toBeInstanceOf(NotFoundException);
+    it('takes the tenant from the actor and never reads the profile table', async () => {
+      prisma.transport_vehicles.findFirst.mockResolvedValue({ id: 'v1' });
+      prisma.fuel_logs.create.mockResolvedValue(row());
+      await service.create(actor, {
+        vehicle_id: 'v1',
+        date: '2026-07-14',
+        liters: 1,
+        cost: '2.00',
+      });
+      expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
+      expect(prisma.fuel_logs.create.mock.calls[0][0].data.tenant_id).toBe(
+        'tenant-1',
+      );
     });
 
     it('rejects a vehicle outside the tenant', async () => {
-      withTenant();
       prisma.transport_vehicles.findFirst.mockResolvedValue(null);
       await expect(
-        service.create('u1', {
+        service.create(actor, {
           vehicle_id: 'v-other',
           date: '2026-07-14',
           liters: 1,
@@ -113,12 +122,11 @@ describe('TransportFuelService', () => {
     });
 
     it('refuses with 400 when the vehicle vanishes between the scope check and the write', async () => {
-      withTenant();
       prisma.transport_vehicles.findFirst
         .mockResolvedValueOnce({ organization_id: 'org-1' })
         .mockResolvedValueOnce(null);
       await expect(
-        service.create('u1', {
+        service.create(actor, {
           vehicle_id: 'v1',
           date: '2026-07-14',
           liters: 1,
@@ -129,10 +137,9 @@ describe('TransportFuelService', () => {
     });
 
     it('stamps tenant_id + recorded_by, coerces date, and returns exact cost', async () => {
-      withTenant();
       prisma.transport_vehicles.findFirst.mockResolvedValue({ id: 'v1' });
       prisma.fuel_logs.create.mockResolvedValue(row());
-      const res = await service.create('u1', {
+      const res = await service.create(actor, {
         vehicle_id: 'v1',
         date: '2026-07-14',
         liters: 45.5,
@@ -151,10 +158,9 @@ describe('TransportFuelService', () => {
     });
 
     it('nulls optional fields when omitted', async () => {
-      withTenant();
       prisma.transport_vehicles.findFirst.mockResolvedValue({ id: 'v1' });
       prisma.fuel_logs.create.mockResolvedValue(row({ notes: null }));
-      await service.create('u1', {
+      await service.create(actor, {
         vehicle_id: 'v1',
         date: '2026-07-14',
         liters: 10,

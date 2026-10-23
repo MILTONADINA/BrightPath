@@ -2,6 +2,10 @@ import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  resolveActorRoleRows,
+  scopeFromRoleRowsForCapabilities,
+} from '../common/organization-scope.helper';
 import { createRouteStopWithNextOrder } from './route-stop-order.helper';
 import { latestPublishedVersion } from './transport.helper';
 import {
@@ -14,6 +18,16 @@ import {
   resolveTransportOrganizationScope,
   transportOrganizationWhere,
 } from './transport-read-organization-scope.helper';
+
+/** Roles whose own school may see a route's learner roster. */
+export const ROUTE_ROSTER_ROLES = [
+  'admin',
+  'school_admin',
+  'principal',
+  'owner',
+  'teacher',
+  'hod',
+] as const;
 
 const toTime = (time?: string | null): Date | undefined => {
   if (!time) return undefined;
@@ -43,6 +57,14 @@ export async function findTransportRouteForActor(
     id,
     transportOrganizationWhere(scope),
   );
+  // The roster is authorized by the roster roles held in THIS route's school,
+  // never by a roster role the caller holds in another school of the tenant.
+  const rosterScope = scopeFromRoleRowsForCapabilities(
+    includeRoster && published
+      ? await resolveActorRoleRows(prisma, tenantId, actorUserId)
+      : [],
+    ROUTE_ROSTER_ROLES,
+  );
   const route = await prisma.transport_routes.findFirst({
     where: { id, tenant_id: tenantId, ...transportOrganizationWhere(scope) },
     include: {
@@ -50,7 +72,11 @@ export async function findTransportRouteForActor(
       ...(includeRoster &&
         published && {
           transport_assignments: {
-            where: { is_active: true, students: { deleted_at: null } },
+            where: {
+              is_active: true,
+              students: { deleted_at: null },
+              transport_routes: transportOrganizationWhere(rosterScope),
+            },
             include: { students: { select: STUDENT_IDENTITY_SELECT } },
           },
         }),

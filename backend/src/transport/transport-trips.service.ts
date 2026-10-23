@@ -27,12 +27,14 @@ import { assertTransportTripOrganizations } from './transport-operation-scope.he
 import {
   TRANSPORT_TRIPS_UNAPPLIED_OMIT,
   TransportCustodyOperations,
+  type TransportContext,
   assertTripRouteUnpinned,
 } from './transport.helper';
 
 /**
- * Transport trips (portal TransportTrip). Tenant is resolved from the caller's
- * profile — never trusted from the client — and every query is tenant-scoped.
+ * Transport trips (portal TransportTrip). Tenant and actor come from the
+ * request's required-actor API (never the client body) and every query is
+ * tenant-scoped.
  * A referenced vehicle must belong to the caller's tenant, blocking a client
  * from attaching a trip to another tenant's vehicle.
  */
@@ -44,17 +46,8 @@ export class TransportTripsService extends TransportCustodyOperations {
     super(prisma);
   }
 
-  private async tenant(userId: string): Promise<string | null> {
-    const u = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    return u?.tenant_id ?? null;
-  }
-
-  async list(userId: string, limit = 20, page = 1) {
-    const tenantId = await this.tenant(userId);
-    if (!tenantId) throw new NotFoundException('No tenant for user');
+  async list(actor: TransportContext, limit = 20, page = 1) {
+    const { tenantId, userId } = actor;
     const vehicleIds = await authorizedTransportVehicleIds(
       this.prisma,
       tenantId,
@@ -65,12 +58,11 @@ export class TransportTripsService extends TransportCustodyOperations {
   }
 
   async today(
-    userId: string,
+    actor: TransportContext,
     limit = TransportTripsService.MAX_TAKE,
     page = 1,
   ) {
-    const tenantId = await this.tenant(userId);
-    if (!tenantId) throw new NotFoundException('No tenant for user');
+    const { tenantId, userId } = actor;
     const vehicleIds = await authorizedTransportVehicleIds(
       this.prisma,
       tenantId,
@@ -80,29 +72,24 @@ export class TransportTripsService extends TransportCustodyOperations {
     return todayTripsPage(this.prisma, tenantId, vehicleIds, limit, page);
   }
 
-  async findOne(userId: string, id: string) {
-    const tenantId = await this.tenant(userId);
-    const vehicleIds = tenantId
-      ? await authorizedTransportVehicleIds(
-          this.prisma,
-          tenantId,
-          userId,
-          TRANSPORT_OPERATION_ROLES,
-        )
-      : [];
-    const row = tenantId
-      ? await this.prisma.transport_trips.findFirst({
-          where: { id, tenant_id: tenantId, vehicle_id: { in: vehicleIds } },
-          omit: TRANSPORT_TRIPS_UNAPPLIED_OMIT,
-        })
-      : null;
+  async findOne(actor: TransportContext, id: string) {
+    const { tenantId, userId } = actor;
+    const vehicleIds = await authorizedTransportVehicleIds(
+      this.prisma,
+      tenantId,
+      userId,
+      TRANSPORT_OPERATION_ROLES,
+    );
+    const row = await this.prisma.transport_trips.findFirst({
+      where: { id, tenant_id: tenantId, vehicle_id: { in: vehicleIds } },
+      omit: TRANSPORT_TRIPS_UNAPPLIED_OMIT,
+    });
     if (!row) throw new NotFoundException('Trip not found');
     return row;
   }
 
-  async create(userId: string, dto: CreateTripDto) {
-    const tenantId = await this.tenant(userId);
-    if (!tenantId) throw new NotFoundException('No tenant for user');
+  async create(actor: TransportContext, dto: CreateTripDto) {
+    const { tenantId, userId } = actor;
     const { organizationId } = await assertTransportTripOrganizations(
       this.prisma,
       tenantId,
@@ -138,11 +125,10 @@ export class TransportTripsService extends TransportCustodyOperations {
     );
   }
 
-  async update(userId: string, id: string, dto: UpdateTripDto) {
+  async update(actor: TransportContext, id: string, dto: UpdateTripDto) {
     // Re-assert tenant ownership of the trip before mutating.
-    const tenantId = await this.tenant(userId);
-    if (!tenantId) throw new NotFoundException('Trip not found');
-    const existing = await this.findOne(userId, id);
+    const { tenantId, userId } = actor;
+    const existing = await this.findOne(actor, id);
     await assertTransportTripOrganizations(
       this.prisma,
       tenantId,

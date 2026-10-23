@@ -49,7 +49,6 @@ describe('transport.helper barrel', () => {
       'recordTransportSignal',
       'refusalException',
       'refusalReason',
-      'resolveActorTenant',
       'resolveHandover',
       'resolveTripAccess',
       'runTransportOperation',
@@ -63,6 +62,12 @@ describe('transport.helper barrel', () => {
       (name) => (barrel as Record<string, unknown>)[name] === undefined,
     );
     expect(missing).toEqual([]);
+  });
+
+  it('no longer exports a profile-based tenant lookup (tenant comes from the request)', () => {
+    expect(
+      (barrel as Record<string, unknown>)['resolveActorTenant'],
+    ).toBeUndefined();
   });
 });
 

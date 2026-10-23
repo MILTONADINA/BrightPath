@@ -51,7 +51,8 @@ const BY_ID: Handler[] = [
     ['400', '404'],
   ],
   [TransportFuelController.prototype, 'create', ['400', '403', '404']],
-  [TransportFuelController.prototype, 'list', ['400', '403', '404']],
+  // No tenant lookup any more (tenant comes from the request): list has no 404.
+  [TransportFuelController.prototype, 'list', ['400', '403']],
 ];
 
 const BODY_ONLY: Handler[] = [

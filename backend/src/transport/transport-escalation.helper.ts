@@ -15,6 +15,7 @@ import {
   isUniqueViolation,
   orConflict,
   refusalException,
+  TransportContext,
 } from './transport-core.helper';
 import { runTransportOperation } from './transport-custody-events.helper';
 import { EscalationInput } from './transport-incidents.helper';
@@ -60,11 +61,11 @@ export function findEscalation(
  */
 export function escalateIncident(
   prisma: PrismaService,
-  userId: string,
+  actor: TransportContext,
   incidentId: string,
   dto: EscalationInput,
 ) {
-  return runTransportOperation(prisma, userId, 'incident', (ctx) =>
+  return runTransportOperation(prisma, actor, 'incident', (ctx) =>
     requireAppliedSchema(...TRANSPORT_SCHEMA, async () => {
       const incident = await prisma.transport_incidents.findFirst({
         where: { id: incidentId, tenant_id: ctx.tenantId },

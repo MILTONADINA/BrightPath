@@ -1,3 +1,4 @@
+import { publishEnforcedBounds } from './transport-published-bounds';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
@@ -41,3 +42,5 @@ export class ListTransportDriversQueryDto {
   @MaxLength(100)
   search?: string;
 }
+
+publishEnforcedBounds(ListTransportDriversQueryDto);

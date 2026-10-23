@@ -1250,6 +1250,10 @@ describe('BPA-TRANSPORT D3', () => {
       guardian_assignment_enabled: false,
     };
     const guardianLinks: Row[] = [];
+    // guardians.user_id is NOT unique: one account may own several rows.
+    const guardianProfiles: Row[] = [
+      { id: 'guardian-row-1', tenant_id: TENANT, user_id: 'u-parent' },
+    ];
     let version = 0;
     const db: any = {
       assignments,
@@ -1259,6 +1263,7 @@ describe('BPA-TRANSPORT D3', () => {
       roles,
       settings,
       guardianLinks,
+      guardianProfiles,
       $transaction: jest.fn(async (work: (tx: unknown) => unknown) => {
         const startVersion = version;
         const staged: Row[] = [];
@@ -1403,13 +1408,20 @@ describe('BPA-TRANSPORT D3', () => {
             : [{ kind: 'capacity', expires_at: PAST, reference: 'plate-2' }],
         ),
       },
-      guardians: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'guardian-row-1' }),
-      },
       student_guardians: {
-        findFirst: jest.fn(
-          async ({ where }: Row) =>
-            guardianLinks.find((l) => matches(l, where)) ?? null,
+        findMany: jest.fn(async ({ where }: Row) =>
+          guardianLinks
+            .filter(
+              (l) =>
+                matches(l, {
+                  tenant_id: where.tenant_id,
+                  student_id: where.student_id,
+                }) &&
+                guardianProfiles.some(
+                  (g) => g.id === l.guardian_id && matches(g, where.guardians),
+                ),
+            )
+            .map((l) => ({ guardian_id: l.guardian_id })),
         ),
       },
       transport_trip_assignment_intents: {
@@ -1891,10 +1903,47 @@ describe('BPA-TRANSPORT D3', () => {
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 
+  it('finds the custody link through ANY guardian row of the account, not an arbitrary first one', async () => {
+    const db = makeDb({ capacity: 5, seatsTaken: 0 });
+    db.settings.guardian_assignment_enabled = true;
+    // The account owns two guardian rows; only the SECOND is linked to the learner.
+    db.guardianProfiles.unshift({
+      id: 'guardian-row-0',
+      tenant_id: TENANT,
+      user_id: 'u-parent',
+    });
+    db.guardianLinks.push({
+      tenant_id: TENANT,
+      student_id: uid(1011),
+      guardian_id: 'guardian-row-1',
+    });
+    db.authorities.push({
+      tenant_id: TENANT,
+      organization_id: ORG,
+      student_id: uid(1011),
+      recipient_ref: 'guardian-row-1',
+      revoked_at: null,
+      valid_from: PAST,
+      valid_to: FUTURE,
+    });
+    const result: any = await assign(
+      assigner(db),
+      uid(1011),
+      {},
+      'u-parent',
+    ).catch((e) => e);
+    expect(result).not.toBeInstanceOf(Error);
+    expect(db.student_guardians.findMany.mock.calls[0][0].where).toMatchObject({
+      tenant_id: TENANT,
+      student_id: uid(1011),
+      guardians: { tenant_id: TENANT, user_id: 'u-parent' },
+    });
+  });
+
   it('refuses the guardian path for a user who has no guardian profile at all', async () => {
     const db = makeDb({ capacity: 5, seatsTaken: 0 });
     db.settings.guardian_assignment_enabled = true;
-    db.guardians.findFirst.mockResolvedValueOnce(null);
+    db.guardianProfiles.length = 0;
     const refused: any = await assign(
       assigner(db),
       uid(1006),
@@ -1905,7 +1954,7 @@ describe('BPA-TRANSPORT D3', () => {
     expect(refused.getResponse()).toMatchObject({
       code: 'TRANSPORT.CONSENT.REQUIRED',
     });
-    expect(db.student_guardians.findFirst).not.toHaveBeenCalled();
+    expect(db.transport_handover_authorities.findMany).not.toHaveBeenCalled();
     expect(db.assignments).toHaveLength(0);
   });
 
@@ -1916,14 +1965,14 @@ describe('BPA-TRANSPORT D3', () => {
     const learner = uid(1101);
     const at = '2026-10-12T06:40:00.000Z';
     const board = (eventId: string, student = learner) =>
-      trips.recordBoarding('u-officer', TRIP, {
+      trips.recordBoarding({ tenantId: TENANT, userId: 'u-officer' }, TRIP, {
         event_id: eventId,
         student_id: student,
         captured_at: at,
         location_present: false,
       });
     const alight = (eventId: string, extra: Row = {}) =>
-      trips.recordAlighting('u-officer', TRIP, {
+      trips.recordAlighting({ tenantId: TENANT, userId: 'u-officer' }, TRIP, {
         event_id: eventId,
         student_id: learner,
         captured_at: at,

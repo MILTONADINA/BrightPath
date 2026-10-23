@@ -43,6 +43,8 @@ export interface AssignLearnerInput {
   intentId: string;
 }
 
+const GUARDIAN_LINK_LIMIT = 20;
+
 /** Custody of the learner by THIS guardian: a link plus a CURRENT authority. */
 export async function guardianCustodyVerified(
   db: Db,
@@ -51,28 +53,31 @@ export async function guardianCustodyVerified(
   studentId: string,
   now: Date,
 ): Promise<boolean> {
-  const guardian = await db.guardians.findFirst({
-    where: { tenant_id: ctx.tenantId, user_id: ctx.userId },
-    select: { id: true },
-  });
-  if (!guardian) return false;
-  const link = await db.student_guardians.findFirst({
+  // guardians.user_id is not unique: one account can own several guardian
+  // rows, so the learner is reached through the LINK, never through an
+  // arbitrary first guardian row.
+  const links = await db.student_guardians.findMany({
     where: {
       tenant_id: ctx.tenantId,
       student_id: studentId,
-      guardian_id: guardian.id,
+      guardians: { tenant_id: ctx.tenantId, user_id: ctx.userId },
     },
-    select: { id: true },
+    select: { guardian_id: true },
+    take: GUARDIAN_LINK_LIMIT,
   });
-  if (!link) return false;
-  const authorities = await loadAuthorities(
-    db,
-    schoolScope(ctx.tenantId, organizationId),
-    studentId,
-    guardian.id,
-    now,
-  );
-  return authorities.some((authority) => isAuthorityCurrent(authority, now));
+  for (const { guardian_id: guardianId } of links) {
+    const authorities = await loadAuthorities(
+      db,
+      schoolScope(ctx.tenantId, organizationId),
+      studentId,
+      guardianId,
+      now,
+    );
+    if (authorities.some((authority) => isAuthorityCurrent(authority, now))) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /**

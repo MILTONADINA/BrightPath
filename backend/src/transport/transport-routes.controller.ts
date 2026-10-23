@@ -40,16 +40,10 @@ import {
   TransportUnavailableResponse,
 } from './transport-conflict-response.swagger';
 import { TransportByIdErrors } from './transport-client-error-response.swagger';
+import { ROUTE_ROSTER_ROLES } from './transport-routes-scoped-write.helper';
 import { TransportTenantScopedApi } from './transport-tenant-controller.swagger';
 type RoleAwareRequest = Request & { authorizedRoles?: string[] };
-const STAFF_ROSTER_ROLES = new Set([
-  'admin',
-  'school_admin',
-  'principal',
-  'owner',
-  'teacher',
-  'hod',
-]);
+const STAFF_ROSTER_ROLES = new Set<string>(ROUTE_ROSTER_ROLES);
 @TransportTenantScopedApi()
 @Controller('transport')
 @UseGuards(SupabaseGuard, RolesGuard)

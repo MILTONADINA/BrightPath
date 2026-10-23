@@ -1,3 +1,4 @@
+import { TransportErrorResponseDto } from './dto/transport-error-response.dto';
 import { applyDecorators } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -11,6 +12,7 @@ export const TransportBearerAuth = () =>
   applyDecorators(
     ApiBearerAuth('supabase-jwt'),
     ApiUnauthorizedResponse({
+      type: TransportErrorResponseDto,
       description:
         'Missing, expired or invalid bearer token; Authenticated actor required',
     }),

@@ -43,19 +43,20 @@ describe('transport contract: 401, operation summaries, reorder schema', () => {
     expect(op?.summary).toEqual(expect.any(String));
   });
 
-  it('documents a typed 200, 403 and 404 on officer-stats', () => {
+  it('documents a typed 200 and 403 on officer-stats (no tenant lookup, so no 404)', () => {
     const meta = Reflect.getMetadata(
       API_RESPONSE,
       handler(TransportOfficerStatsController.prototype, 'officerStats'),
     ) as Record<string, { type?: unknown }>;
     expect(meta['200'].type).toBeDefined();
-    expect(Object.keys(meta)).toEqual(expect.arrayContaining(['403', '404']));
+    expect(Object.keys(meta)).toEqual(expect.arrayContaining(['403']));
+    expect(Object.keys(meta)).not.toContain('404');
   });
 
   it('keeps the fuel list handler default equal to the documented default', () => {
     const list = jest.fn();
     const controller = new TransportFuelController({ list } as never);
-    controller.list({ user: { sub: 'u' } } as never, {});
+    controller.list({ user: { sub: 'u', tenant_id: 't' } } as never, {});
     const documented = (
       Reflect.getMetadata(
         'swagger/apiModelPropertiesArray',
@@ -68,7 +69,11 @@ describe('transport contract: 401, operation summaries, reorder schema', () => {
       ListLimitQueryDto.prototype,
       'limit',
     ) as { default?: number };
-    expect(list).toHaveBeenCalledWith('u', meta.default);
+    expect(list).toHaveBeenCalledWith(
+      { tenantId: 't', userId: 'u' },
+      meta.default,
+      undefined,
+    );
   });
 
   it('documents a schema on the stop-reorder 200', () => {

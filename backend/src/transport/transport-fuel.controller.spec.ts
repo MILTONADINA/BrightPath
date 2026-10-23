@@ -10,7 +10,10 @@ describe('TransportFuelController', () => {
 
   const svc = { list: jest.fn(), create: jest.fn() };
   const req = (sub = 'user-1') =>
-    ({ user: { sub } }) as unknown as AuthenticatedRequest;
+    ({
+      user: { sub, tenant_id: 'tenant-1' },
+    }) as unknown as AuthenticatedRequest;
+  const actor = (userId: string) => ({ tenantId: 'tenant-1', userId });
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -29,20 +32,25 @@ describe('TransportFuelController', () => {
 
   it('is defined', () => expect(controller).toBeDefined());
 
-  it('list → service.list(sub, 20) by default, the documented default', () => {
+  it('list → service.list(actor, 20) by default, the documented default', () => {
     svc.list.mockReturnValue('l');
     expect(controller.list(req('a'), {})).toBe('l');
-    expect(svc.list).toHaveBeenCalledWith('a', 20);
+    expect(svc.list).toHaveBeenCalledWith(actor('a'), 20, undefined);
   });
 
   it('list → explicit limit', () => {
     controller.list(req('a'), { limit: 5 });
-    expect(svc.list).toHaveBeenCalledWith('a', 5);
+    expect(svc.list).toHaveBeenCalledWith(actor('a'), 5, undefined);
   });
 
-  it('create → service.create(sub, dto)', () => {
+  it('list → forwards the page so older fuel logs are reachable', () => {
+    controller.list(req('a'), { limit: 5, page: 4 });
+    expect(svc.list).toHaveBeenCalledWith(actor('a'), 5, 4);
+  });
+
+  it('create → service.create(actor, dto)', () => {
     const dto = { vehicle_id: 'v1', date: '2026-07-14', liters: 1, cost: 2 };
     controller.create(req('a'), dto);
-    expect(svc.create).toHaveBeenCalledWith('a', dto);
+    expect(svc.create).toHaveBeenCalledWith(actor('a'), dto);
   });
 });

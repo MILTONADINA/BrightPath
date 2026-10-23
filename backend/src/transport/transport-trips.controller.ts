@@ -35,10 +35,10 @@ import {
   TransportTripsErrors,
   TransportManifestLimitResponse,
 } from './transport-write-response.swagger';
-import { requireActorId } from '../common/require-actor-id';
+import { transportActorOf } from './transport-request-actor';
 import { TransportUnavailableResponse } from './transport-conflict-response.swagger';
 
-const actorOf = (req: AuthenticatedRequest) => requireActorId(req.user?.sub);
+const actorOf = transportActorOf;
 /** Transport trips (portal /transport/trips). */
 @TransportTripsErrors()
 @Controller('transport/trips')

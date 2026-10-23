@@ -34855,22 +34855,64 @@
             }
           },
           "400": {
-            "description": "Request validation failed (malformed id or body)"
+            "description": "Request validation failed (malformed id or body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Organization not found in the authorized scope"
+            "description": "Organization not found in the authorized scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "409": {
-            "description": "a vehicle with this registration already exists in the tenant, or the request repeats an evidence kind for one vehicle (CONFLICT: A record with these details already exists.)"
+            "description": "a vehicle with this registration already exists in the tenant, or the request repeats an evidence kind for one vehicle (CONFLICT: A record with these details already exists.)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "503": {
-            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied"
+            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -34913,6 +34955,7 @@
             "required": false,
             "in": "query",
             "schema": {
+              "maxLength": 50,
               "type": "string"
             }
           },
@@ -34921,6 +34964,7 @@
             "required": false,
             "in": "query",
             "schema": {
+              "maxLength": 100,
               "type": "string"
             }
           },
@@ -34971,13 +35015,34 @@
             }
           },
           "400": {
-            "description": "Request validation failed (malformed id or body)"
+            "description": "Request validation failed (malformed id or body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -35042,16 +35107,44 @@
             }
           },
           "400": {
-            "description": "Request validation failed (malformed id or body)"
+            "description": "Request validation failed (malformed id or body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Organization not found in the authorized scope"
+            "description": "Organization not found in the authorized scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -35097,6 +35190,7 @@
             "required": false,
             "in": "query",
             "schema": {
+              "maxLength": 100,
               "type": "string"
             }
           },
@@ -35152,13 +35246,34 @@
             }
           },
           "400": {
-            "description": "Request validation failed (malformed id or body)"
+            "description": "Request validation failed (malformed id or body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -35223,16 +35338,44 @@
             }
           },
           "400": {
-            "description": "Request validation failed (malformed id or body)"
+            "description": "Request validation failed (malformed id or body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Vehicle not found in the authorized scope"
+            "description": "Vehicle not found in the authorized scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -35305,22 +35448,64 @@
             }
           },
           "400": {
-            "description": "Request validation failed (malformed id or body)"
+            "description": "Request validation failed (malformed id or body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Vehicle not found in the authorized scope"
+            "description": "Vehicle not found in the authorized scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "409": {
-            "description": "a vehicle with this registration already exists in the tenant, or the request repeats an evidence kind for one vehicle (CONFLICT: A record with these details already exists.)"
+            "description": "a vehicle with this registration already exists in the tenant, or the request repeats an evidence kind for one vehicle (CONFLICT: A record with these details already exists.)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "503": {
-            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied"
+            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -35380,19 +35565,54 @@
             }
           },
           "400": {
-            "description": "Request validation failed (malformed id or body)"
+            "description": "Request validation failed (malformed id or body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Vehicle not found in the authorized scope"
+            "description": "Vehicle not found in the authorized scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "409": {
-            "description": "fuel logs or trips still reference the vehicle; retire it instead"
+            "description": "fuel logs or trips still reference the vehicle; retire it instead",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -35457,19 +35677,54 @@
             }
           },
           "400": {
-            "description": "Request validation failed (malformed id or body)"
+            "description": "Request validation failed (malformed id or body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Vehicle not found in the authorized scope"
+            "description": "Vehicle not found in the authorized scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "503": {
-            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied"
+            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -35531,16 +35786,44 @@
             }
           },
           "400": {
-            "description": "Request validation failed (malformed id or body)"
+            "description": "Request validation failed (malformed id or body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Organization or staff member not found in the authorized scope"
+            "description": "Organization or staff member not found in the authorized scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -35586,6 +35869,7 @@
             "required": false,
             "in": "query",
             "schema": {
+              "maxLength": 50,
               "type": "string"
             }
           },
@@ -35594,6 +35878,7 @@
             "required": false,
             "in": "query",
             "schema": {
+              "maxLength": 100,
               "type": "string"
             }
           }
@@ -35632,13 +35917,34 @@
             }
           },
           "400": {
-            "description": "Request validation failed (malformed id or body)"
+            "description": "Request validation failed (malformed id or body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -35703,16 +36009,44 @@
             }
           },
           "400": {
-            "description": "Request validation failed (malformed id or body)"
+            "description": "Request validation failed (malformed id or body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Driver not found in the authorized scope"
+            "description": "Driver not found in the authorized scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -35785,16 +36119,44 @@
             }
           },
           "400": {
-            "description": "Request validation failed (malformed id or body)"
+            "description": "Request validation failed (malformed id or body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Driver not found in the authorized scope"
+            "description": "Driver not found in the authorized scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -35857,19 +36219,54 @@
             }
           },
           "400": {
-            "description": "Request validation failed (malformed id or body)"
+            "description": "Request validation failed (malformed id or body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Driver not found in the authorized scope"
+            "description": "Driver not found in the authorized scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "409": {
-            "description": "trips or vehicle assignments still reference the driver; mark them inactive instead"
+            "description": "trips or vehicle assignments still reference the driver; mark them inactive instead",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -35934,19 +36331,54 @@
             }
           },
           "400": {
-            "description": "Request validation failed (malformed id or body)"
+            "description": "Request validation failed (malformed id or body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Route not found in the authorized scope"
+            "description": "Route not found in the authorized scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "503": {
-            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied"
+            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -36016,19 +36448,54 @@
             }
           },
           "400": {
-            "description": "Request validation failed (malformed id or body)"
+            "description": "Request validation failed (malformed id or body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Route not found in the authorized scope"
+            "description": "Route not found in the authorized scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "503": {
-            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied"
+            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -36088,22 +36555,64 @@
             }
           },
           "400": {
-            "description": "Request validation failed (malformed id or body)"
+            "description": "Request validation failed (malformed id or body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Route not found in the authorized scope"
+            "description": "Route not found in the authorized scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "409": {
-            "description": "student transport assignments still reference the route; reassign or remove them first; the route has published versions, which are immutable history; trips and riders may reference them, so it cannot be deleted"
+            "description": "student transport assignments still reference the route; reassign or remove them first; the route has published versions, which are immutable history; trips and riders may reference them, so it cannot be deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "503": {
-            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied"
+            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -36175,19 +36684,54 @@
             }
           },
           "400": {
-            "description": "Request validation failed (malformed id or body)"
+            "description": "Request validation failed (malformed id or body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Route not found in the authorized scope"
+            "description": "Route not found in the authorized scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "409": {
-            "description": "stop_order is already used by another stop on this route (unique per route)"
+            "description": "stop_order is already used by another stop on this route (unique per route)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -36262,19 +36806,54 @@
             }
           },
           "400": {
-            "description": "Request validation failed (malformed id or body)"
+            "description": "Request validation failed (malformed id or body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Route stop not found in the authorized scope"
+            "description": "Route stop not found in the authorized scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "409": {
-            "description": "stop_order is already used by another stop on this route (unique per route)"
+            "description": "stop_order is already used by another stop on this route (unique per route)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -36337,19 +36916,54 @@
             }
           },
           "400": {
-            "description": "Request validation failed (malformed id or body)"
+            "description": "Request validation failed (malformed id or body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Route stop not found in the authorized scope"
+            "description": "Route stop not found in the authorized scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "409": {
-            "description": "student transport assignments still use the stop as their boarding point"
+            "description": "student transport assignments still use the stop as their boarding point",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -36424,19 +37038,54 @@
             }
           },
           "400": {
-            "description": "Request validation failed (malformed id or body)"
+            "description": "Request validation failed (malformed id or body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Route not found in the authorized scope"
+            "description": "Route not found in the authorized scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "409": {
-            "description": "stop_order is already used by another stop on this route (unique per route)"
+            "description": "stop_order is already used by another stop on this route (unique per route)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -36511,22 +37160,64 @@
             }
           },
           "400": {
-            "description": "Request validation failed (malformed id or body)"
+            "description": "Request validation failed (malformed id or body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Route not found in the authorized scope"
+            "description": "Route not found in the authorized scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "409": {
-            "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request; a concurrent change won the race and bounded retries ran out; nothing was written, retry the request"
+            "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request; a concurrent change won the race and bounded retries ran out; nothing was written, retry the request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "503": {
-            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied"
+            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -36570,6 +37261,8 @@
             "in": "query",
             "description": "Return versions older than this one",
             "schema": {
+              "minimum": 1,
+              "maximum": 2147483647,
               "type": "number"
             }
           }
@@ -36608,19 +37301,54 @@
             }
           },
           "400": {
-            "description": "Request validation failed (malformed id or body)"
+            "description": "Request validation failed (malformed id or body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Route not found in the authorized scope"
+            "description": "Route not found in the authorized scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "503": {
-            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied"
+            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -36692,19 +37420,54 @@
             }
           },
           "400": {
-            "description": "Request validation failed (malformed id or body)"
+            "description": "Request validation failed (malformed id or body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Driver, vehicle or assignment not found in the authorized scope"
+            "description": "Driver, vehicle or assignment not found in the authorized scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "409": {
-            "description": "a concurrent change won the race and bounded retries ran out; nothing was written, retry the request"
+            "description": "a concurrent change won the race and bounded retries ran out; nothing was written, retry the request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -36769,16 +37532,44 @@
             }
           },
           "400": {
-            "description": "Request validation failed (malformed id or body)"
+            "description": "Request validation failed (malformed id or body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Driver, vehicle or assignment not found in the authorized scope"
+            "description": "Driver, vehicle or assignment not found in the authorized scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -36843,22 +37634,64 @@
             }
           },
           "400": {
-            "description": "Request validation failed (malformed id or body)"
+            "description": "Request validation failed (malformed id or body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Transport role or school access required"
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Learner not found in the authorized scope"
+            "description": "Learner not found in the authorized scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "409": {
-            "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request"
+            "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "503": {
-            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied"
+            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -36891,6 +37724,7 @@
             "in": "query",
             "description": "Opaque cursor from meta.nextCursor",
             "schema": {
+              "maxLength": 300,
               "type": "string"
             }
           }
@@ -36929,16 +37763,44 @@
             }
           },
           "400": {
-            "description": "Request validation failed (malformed id or body)"
+            "description": "Request validation failed (malformed id or body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Transport operator role required"
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "503": {
-            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied"
+            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -37011,22 +37873,64 @@
             }
           },
           "400": {
-            "description": "Request validation failed (malformed id or body)"
+            "description": "Request validation failed (malformed id or body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "403": {
-            "description": "TRANSPORT.ACTOR.NOT_AUTHORIZED: This action needs a different authorized person."
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written; TRANSPORT.ACTOR.NOT_AUTHORIZED: This action needs a different authorized person.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Incident not found in the authorized scope"
+            "description": "Incident not found in the authorized scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "409": {
-            "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request"
+            "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "503": {
-            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied"
+            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -37089,22 +37993,64 @@
             }
           },
           "400": {
-            "description": "Transport route is at full capacity (route path; the trip path answers 409 TRANSPORT.CAPACITY.EXCEEDED), or the request failed validation"
+            "description": "Transport route is at full capacity (route path; the trip path answers 409 TRANSPORT.CAPACITY.EXCEEDED), or the request failed validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "403": {
-            "description": "TRANSPORT.CONSENT.REQUIRED: Guardian custody and consent are required for this assignment.; TRANSPORT.ACTOR.NOT_AUTHORIZED: This action needs a different authorized person.; Tenant context required: the caller carries no tenant, so nothing was read or written"
+            "description": "TRANSPORT.CONSENT.REQUIRED: Guardian custody and consent are required for this assignment.; TRANSPORT.ACTOR.NOT_AUTHORIZED: This action needs a different authorized person.; Tenant context required: the caller carries no tenant, so nothing was read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Student, trip or route not found in the authorized scope"
+            "description": "Student, trip or route not found in the authorized scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "409": {
-            "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request; TRANSPORT.CAPACITY.EXCEEDED: This trip has no free seat.; TRANSPORT.VEHICLE.RECORDS_INCOMPLETE: The vehicle records are incomplete.; TRANSPORT.ROUTE.NOT_PUBLISHED: The route has no published version.; a concurrent change won the race and bounded retries ran out; nothing was written, retry the request"
+            "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request; TRANSPORT.CAPACITY.EXCEEDED: This trip has no free seat.; TRANSPORT.VEHICLE.RECORDS_INCOMPLETE: The vehicle records are incomplete.; TRANSPORT.ROUTE.NOT_PUBLISHED: The route has no published version.; a concurrent change won the race and bounded retries ran out; nothing was written, retry the request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "503": {
-            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied"
+            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -37210,13 +38156,34 @@
             }
           },
           "400": {
-            "description": "Request validation failed (malformed id or body)"
+            "description": "Request validation failed (malformed id or body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -37282,22 +38249,64 @@
             }
           },
           "400": {
-            "description": "Request validation failed (malformed id or body)"
+            "description": "Request validation failed (malformed id or body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Assignment not found in the authorized scope"
+            "description": "Assignment not found in the authorized scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "409": {
-            "description": "TRANSPORT.CUSTODY.OPEN: This learner is on board; record the handover before ending the seat."
+            "description": "TRANSPORT.CUSTODY.OPEN: This learner is on board; record the handover before ending the seat.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "503": {
-            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied"
+            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -37359,16 +38368,44 @@
             }
           },
           "400": {
-            "description": "Request validation failed (malformed id or body)"
+            "description": "Request validation failed (malformed id or body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Assignment not found in the authorized scope"
+            "description": "Assignment not found in the authorized scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -37423,10 +38460,24 @@
             }
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -37481,13 +38532,24 @@
             }
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "403": {
-            "description": "The caller lacks a role allowed to read transport stats"
-          },
-          "404": {
-            "description": "Caller tenant not found in the authorized scope"
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -37568,16 +38630,44 @@
             }
           },
           "400": {
-            "description": "Request validation failed or a referenced transport resource is invalid"
+            "description": "Request validation failed or a referenced transport resource is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Transport role or school access required"
+            "description": "Transport role or school access required; Tenant context required: the caller carries no tenant, so nothing was read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Trip, learner, vehicle or custody event not found in the authorized scope"
+            "description": "Trip, learner, vehicle or custody event not found in the authorized scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -37640,22 +38730,64 @@
             }
           },
           "400": {
-            "description": "Request validation failed or a referenced transport resource is invalid"
+            "description": "Request validation failed or a referenced transport resource is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Transport role or school access required"
+            "description": "Transport role or school access required; Tenant context required: the caller carries no tenant, so nothing was read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Trip, learner, vehicle or custody event not found in the authorized scope"
+            "description": "Trip, learner, vehicle or custody event not found in the authorized scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "409": {
-            "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request; the vehicle status is not schedulable"
+            "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request; the vehicle status is not schedulable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "503": {
-            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied"
+            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -37733,16 +38865,44 @@
             }
           },
           "400": {
-            "description": "Request validation failed or a referenced transport resource is invalid"
+            "description": "Request validation failed or a referenced transport resource is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Transport role or school access required"
+            "description": "Transport role or school access required; Tenant context required: the caller carries no tenant, so nothing was read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Trip, learner, vehicle or custody event not found in the authorized scope"
+            "description": "Trip, learner, vehicle or custody event not found in the authorized scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -37817,22 +38977,64 @@
             }
           },
           "400": {
-            "description": "Request validation failed or a referenced transport resource is invalid"
+            "description": "Request validation failed or a referenced transport resource is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Transport role or school access required"
+            "description": "Transport role or school access required; Tenant context required: the caller carries no tenant, so nothing was read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Trip, learner, vehicle or custody event not found in the authorized scope"
+            "description": "Trip, learner, vehicle or custody event not found in the authorized scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "409": {
-            "description": "the trip changed during this update; reload and retry; TRANSPORT.TRIP.ROUTE_VERSION_PINNED: the trip was scheduled on a published route version, so its route cannot change"
+            "description": "the trip changed during this update; reload and retry; TRANSPORT.TRIP.ROUTE_VERSION_PINNED: the trip was scheduled on a published route version, so its route cannot change",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "503": {
-            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied"
+            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -37904,22 +39106,64 @@
             }
           },
           "400": {
-            "description": "Request validation failed or a referenced transport resource is invalid"
+            "description": "Request validation failed or a referenced transport resource is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Transport role or school access required"
+            "description": "Transport role or school access required; Tenant context required: the caller carries no tenant, so nothing was read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Trip, learner, vehicle or custody event not found in the authorized scope"
+            "description": "Trip, learner, vehicle or custody event not found in the authorized scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "409": {
-            "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request; TRANSPORT.TRIP.WRONG: This learner is not assigned to this trip.; TRANSPORT.AUTHORITY.STALE: The pickup authority is not current."
+            "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request; TRANSPORT.TRIP.WRONG: This learner is not assigned to this trip.; TRANSPORT.AUTHORITY.STALE: The pickup authority is not current.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "503": {
-            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied"
+            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -37991,22 +39235,64 @@
             }
           },
           "400": {
-            "description": "Request validation failed or a referenced transport resource is invalid"
+            "description": "Request validation failed or a referenced transport resource is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "403": {
-            "description": "TRANSPORT.HANDOVER.UNVERIFIED: The recipient could not be verified for release."
+            "description": "TRANSPORT.HANDOVER.UNVERIFIED: The recipient could not be verified for release.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Trip, learner, vehicle or custody event not found in the authorized scope"
+            "description": "Trip, learner, vehicle or custody event not found in the authorized scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "409": {
-            "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request; TRANSPORT.TRIP.WRONG: This learner is not assigned to this trip.; TRANSPORT.CUSTODY.NOT_BOARDED: This learner has not been recorded as boarded.; TRANSPORT.HANDOVER.UNCERTAIN_OPEN: An uncertain handover is open and needs a named human resolution.; TRANSPORT.AUTHORITY.STALE: The pickup authority is not current.; TRANSPORT.INTENT.CONFLICT: a new request id asked to release a learner already released to a different recipient; the recorded handover is unchanged"
+            "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request; TRANSPORT.TRIP.WRONG: This learner is not assigned to this trip.; TRANSPORT.CUSTODY.NOT_BOARDED: This learner has not been recorded as boarded.; TRANSPORT.HANDOVER.UNCERTAIN_OPEN: An uncertain handover is open and needs a named human resolution.; TRANSPORT.AUTHORITY.STALE: The pickup authority is not current.; TRANSPORT.INTENT.CONFLICT: a new request id asked to release a learner already released to a different recipient; the recorded handover is unchanged",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "503": {
-            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied"
+            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -38068,22 +39354,64 @@
             }
           },
           "400": {
-            "description": "Request validation failed or a referenced transport resource is invalid"
+            "description": "Request validation failed or a referenced transport resource is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Transport role or school access required"
+            "description": "Transport role or school access required; Tenant context required: the caller carries no tenant, so nothing was read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Trip, learner, vehicle or custody event not found in the authorized scope"
+            "description": "Trip, learner, vehicle or custody event not found in the authorized scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "413": {
-            "description": "The complete trip manifest exceeds the supported size; no partial roster is returned"
+            "description": "The complete trip manifest exceeds the supported size; no partial roster is returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "503": {
-            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied"
+            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -38164,22 +39492,64 @@
             }
           },
           "400": {
-            "description": "Request validation failed or a referenced transport resource is invalid"
+            "description": "Request validation failed or a referenced transport resource is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "403": {
-            "description": "TRANSPORT.ACTOR.NOT_AUTHORIZED: This action needs a different authorized person.; TRANSPORT.HANDOVER.UNVERIFIED: The recipient could not be verified for release."
+            "description": "TRANSPORT.ACTOR.NOT_AUTHORIZED: This action needs a different authorized person.; TRANSPORT.HANDOVER.UNVERIFIED: The recipient could not be verified for release.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Trip, learner, vehicle or custody event not found in the authorized scope"
+            "description": "Trip, learner, vehicle or custody event not found in the authorized scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "409": {
-            "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request; TRANSPORT.HANDOVER.NOT_OPEN: There is no open uncertain handover to resolve."
+            "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request; TRANSPORT.HANDOVER.NOT_OPEN: There is no open uncertain handover to resolve.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "503": {
-            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied"
+            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -38205,6 +39575,17 @@
               "minimum": 1,
               "maximum": 100,
               "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 1,
               "type": "number"
             }
           }
@@ -38246,16 +39627,34 @@
             }
           },
           "400": {
-            "description": "Request validation failed (malformed id or body)"
+            "description": "Request validation failed (malformed id or body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "403": {
-            "description": "The caller lacks a role allowed to read or record transport fuel logs"
-          },
-          "404": {
-            "description": "Caller tenant not found in the authorized scope"
+            "description": "The caller lacks a role allowed to read or record transport fuel logs; Tenant context required: the caller carries no tenant, so nothing was read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -38318,16 +39717,44 @@
             }
           },
           "400": {
-            "description": "Request validation failed (malformed id or body)"
+            "description": "Request validation failed (malformed id or body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "403": {
-            "description": "The caller lacks a role allowed to read or record transport fuel logs"
+            "description": "The caller lacks a role allowed to read or record transport fuel logs; Tenant context required: the caller carries no tenant, so nothing was read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Caller tenant or vehicle not found in the authorized scope"
+            "description": "Vehicle not found in the authorized scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -94018,6 +95445,77 @@
           }
         }
       },
+      "TransportErrorBodyDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "TRANSPORT.INTENT.CONFLICT",
+            "description": "Machine-readable discriminator, e.g. TRANSPORT.INTENT.CONFLICT or a TRANSPORT.* refusal code; VALIDATION.FAILED for a 400"
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable text; carries no detail"
+          },
+          "errors": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Per-field validation errors, present on a 400"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      },
+      "TransportErrorMetaDto": {
+        "type": "object",
+        "properties": {
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "path": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "timestamp",
+          "path",
+          "method"
+        ]
+      },
+      "TransportErrorResponseDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              false
+            ]
+          },
+          "data": {
+            "type": "string",
+            "nullable": true,
+            "example": null
+          },
+          "error": {
+            "$ref": "#/components/schemas/TransportErrorBodyDto"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/TransportErrorMetaDto"
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "error",
+          "meta"
+        ]
+      },
       "VehicleEvidenceDto": {
         "type": "object",
         "properties": {
@@ -94048,18 +95546,21 @@
           "vehicle_registration": {
             "type": "string",
             "description": "Vehicle registration number",
-            "example": "KAA 123B"
+            "example": "KAA 123B",
+            "maxLength": 50
           },
           "vehicle_type": {
             "type": "string",
             "description": "Vehicle type",
-            "example": "bus"
+            "example": "bus",
+            "maxLength": 50
           },
           "capacity": {
             "type": "number",
             "description": "Seating capacity",
             "example": 30,
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 100000
           },
           "organization_id": {
             "type": "string",
@@ -94069,12 +95570,14 @@
           "make": {
             "type": "string",
             "description": "Vehicle make",
-            "example": "Toyota"
+            "example": "Toyota",
+            "maxLength": 100
           },
           "model": {
             "type": "string",
             "description": "Vehicle model",
-            "example": "HiAce"
+            "example": "HiAce",
+            "maxLength": 100
           },
           "year": {
             "type": "number",
@@ -94086,11 +95589,13 @@
           "status": {
             "type": "string",
             "description": "Vehicle status",
-            "example": "active"
+            "example": "active",
+            "maxLength": 50
           },
           "insurance_policy": {
             "type": "string",
-            "description": "Insurance policy number"
+            "description": "Insurance policy number",
+            "maxLength": 100
           },
           "insurance_expiry": {
             "type": "string",
@@ -94099,12 +95604,14 @@
           "fuel_type": {
             "type": "string",
             "description": "Fuel type",
-            "example": "diesel"
+            "example": "diesel",
+            "maxLength": 50
           },
           "condition": {
             "type": "string",
             "description": "Vehicle condition",
-            "example": "good"
+            "example": "good",
+            "maxLength": 50
           },
           "notes": {
             "type": "string",
@@ -94301,7 +95808,8 @@
           "route_name": {
             "type": "string",
             "description": "Route name",
-            "example": "Westlands Route"
+            "example": "Westlands Route",
+            "maxLength": 255
           },
           "organization_id": {
             "type": "string",
@@ -94310,7 +95818,8 @@
           },
           "vehicle_registration": {
             "type": "string",
-            "description": "Vehicle registration for this route"
+            "description": "Vehicle registration for this route",
+            "maxLength": 100
           },
           "is_active": {
             "type": "boolean",
@@ -94324,20 +95833,24 @@
           },
           "route_code": {
             "type": "string",
-            "description": "Route code"
+            "description": "Route code",
+            "maxLength": 50
           },
           "driver_name": {
             "type": "string",
-            "description": "Driver name"
+            "description": "Driver name",
+            "maxLength": 255
           },
           "driver_phone": {
             "type": "string",
-            "description": "Driver phone"
+            "description": "Driver phone",
+            "maxLength": 20
           },
           "capacity": {
             "type": "number",
             "description": "Capacity",
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 100000
           },
           "monthly_fee": {
             "type": "string",
@@ -94652,19 +96165,23 @@
         "properties": {
           "vehicle_registration": {
             "type": "string",
-            "description": "Vehicle registration number"
+            "description": "Vehicle registration number",
+            "maxLength": 50
           },
           "vehicle_type": {
             "type": "string",
-            "description": "Vehicle type"
+            "description": "Vehicle type",
+            "maxLength": 50
           },
           "make": {
             "type": "string",
-            "description": "Vehicle make"
+            "description": "Vehicle make",
+            "maxLength": 100
           },
           "model": {
             "type": "string",
-            "description": "Vehicle model"
+            "description": "Vehicle model",
+            "maxLength": 100
           },
           "year": {
             "type": "number",
@@ -94675,11 +96192,13 @@
           "capacity": {
             "type": "number",
             "description": "Seating capacity",
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 100000
           },
           "status": {
             "type": "string",
-            "description": "Vehicle status"
+            "description": "Vehicle status",
+            "maxLength": 50
           },
           "insurance_expiry": {
             "type": "string",
@@ -94687,11 +96206,13 @@
           },
           "fuel_type": {
             "type": "string",
-            "description": "Fuel type"
+            "description": "Fuel type",
+            "maxLength": 50
           },
           "condition": {
             "type": "string",
-            "description": "Vehicle condition"
+            "description": "Vehicle condition",
+            "maxLength": 50
           },
           "notes": {
             "type": "string",
@@ -94766,21 +96287,25 @@
           "first_name": {
             "type": "string",
             "description": "Driver first name",
-            "example": "John"
+            "example": "John",
+            "maxLength": 100
           },
           "last_name": {
             "type": "string",
             "description": "Driver last name",
-            "example": "Doe"
+            "example": "Doe",
+            "maxLength": 100
           },
           "phone": {
             "type": "string",
             "description": "Phone number",
-            "example": "+254712345678"
+            "example": "+254712345678",
+            "maxLength": 20
           },
           "license_number": {
             "type": "string",
-            "description": "License number"
+            "description": "License number",
+            "maxLength": 100
           },
           "license_expiry": {
             "type": "string",
@@ -94798,16 +96323,19 @@
           },
           "national_id": {
             "type": "string",
-            "description": "National ID number"
+            "description": "National ID number",
+            "maxLength": 100
           },
           "license_class": {
             "type": "string",
-            "description": "License class"
+            "description": "License class",
+            "maxLength": 50
           },
           "status": {
             "type": "string",
             "description": "Driver status",
-            "example": "active"
+            "example": "active",
+            "maxLength": 50
           },
           "notes": {
             "type": "string",
@@ -95254,19 +96782,23 @@
         "properties": {
           "first_name": {
             "type": "string",
-            "description": "Driver first name"
+            "description": "Driver first name",
+            "maxLength": 100
           },
           "last_name": {
             "type": "string",
-            "description": "Driver last name"
+            "description": "Driver last name",
+            "maxLength": 100
           },
           "phone": {
             "type": "string",
-            "description": "Phone number"
+            "description": "Phone number",
+            "maxLength": 20
           },
           "license_number": {
             "type": "string",
-            "description": "License number"
+            "description": "License number",
+            "maxLength": 100
           },
           "license_expiry": {
             "type": "string",
@@ -95274,7 +96806,8 @@
           },
           "status": {
             "type": "string",
-            "description": "Driver status"
+            "description": "Driver status",
+            "maxLength": 50
           },
           "notes": {
             "type": "string",
@@ -95707,11 +97240,13 @@
         "properties": {
           "route_name": {
             "type": "string",
-            "description": "Route name"
+            "description": "Route name",
+            "maxLength": 255
           },
           "vehicle_registration": {
             "type": "string",
-            "description": "Vehicle registration"
+            "description": "Vehicle registration",
+            "maxLength": 100
           },
           "is_active": {
             "type": "boolean",
@@ -95724,20 +97259,24 @@
           },
           "route_code": {
             "type": "string",
-            "description": "Route code"
+            "description": "Route code",
+            "maxLength": 50
           },
           "driver_name": {
             "type": "string",
-            "description": "Driver name"
+            "description": "Driver name",
+            "maxLength": 255
           },
           "driver_phone": {
             "type": "string",
-            "description": "Driver phone"
+            "description": "Driver phone",
+            "maxLength": 20
           },
           "capacity": {
             "type": "number",
             "description": "Capacity",
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 100000
           },
           "monthly_fee": {
             "type": "string",
@@ -95754,12 +97293,15 @@
           "stop_name": {
             "type": "string",
             "description": "Stop name",
-            "example": "Westlands Junction"
+            "example": "Westlands Junction",
+            "maxLength": 255
           },
           "stop_order": {
             "type": "number",
             "description": "Stop order / sequence number",
-            "example": 1
+            "example": 1,
+            "maximum": 10000,
+            "minimum": 1
           },
           "pickup_time": {
             "type": "string",
@@ -95785,11 +97327,14 @@
         "properties": {
           "stop_name": {
             "type": "string",
-            "description": "Stop name"
+            "description": "Stop name",
+            "maxLength": 255
           },
           "stop_order": {
             "type": "number",
-            "description": "Stop order"
+            "description": "Stop order",
+            "maximum": 10000,
+            "minimum": 1
           },
           "pickup_time": {
             "type": "string",
@@ -95817,7 +97362,9 @@
           "order": {
             "type": "number",
             "description": "New order",
-            "example": 1
+            "example": 1,
+            "maximum": 10000,
+            "minimum": 1
           }
         },
         "required": [
@@ -96329,7 +97876,8 @@
           },
           "reason": {
             "type": "string",
-            "maxLength": 1000
+            "maxLength": 1000,
+            "minLength": 1
           }
         },
         "required": [
@@ -96437,7 +97985,8 @@
           "consentRef": {
             "type": "string",
             "description": "Reference to the recorded guardian consent (required with tripId)",
-            "maxLength": 100
+            "maxLength": 100,
+            "minLength": 1
           },
           "intentId": {
             "type": "string",
@@ -96939,14 +98488,17 @@
           },
           "departure_time": {
             "type": "string",
-            "example": "08:00"
+            "example": "08:00",
+            "maxLength": 50
           },
           "arrival_time": {
             "type": "string",
-            "example": "09:15"
+            "example": "09:15",
+            "maxLength": 50
           },
           "purpose": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 255
           },
           "status": {
             "type": "string",
@@ -96960,10 +98512,13 @@
           },
           "passengers": {
             "type": "number",
-            "example": 32
+            "example": 32,
+            "maximum": 2147483647,
+            "minimum": 0
           },
           "notes": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 2000
           }
         },
         "required": [
@@ -96997,20 +98552,26 @@
             "example": "2026-07-14"
           },
           "departure_time": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 50
           },
           "arrival_time": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 50
           },
           "purpose": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 255
           },
           "passengers": {
             "type": "number",
-            "example": 32
+            "example": 32,
+            "maximum": 2147483647,
+            "minimum": 0
           },
           "notes": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 2000
           }
         }
       },
@@ -97313,11 +98874,13 @@
           },
           "reason": {
             "type": "string",
-            "maxLength": 1000
+            "maxLength": 1000,
+            "minLength": 1
           },
           "verification_ref": {
             "type": "string",
-            "maxLength": 100
+            "maxLength": 100,
+            "minLength": 1
           },
           "recipient_ref": {
             "type": "string",
@@ -97439,7 +99002,9 @@
           },
           "liters": {
             "type": "number",
-            "example": 45.5
+            "example": 45.5,
+            "maximum": 99999999.99,
+            "minimum": 0
           },
           "cost": {
             "type": "string",
@@ -97447,20 +99012,26 @@
           },
           "odometer_reading": {
             "type": "number",
-            "example": 84210
+            "example": 84210,
+            "maximum": 2147483647,
+            "minimum": 0
           },
           "fuel_type": {
             "type": "string",
-            "example": "diesel"
+            "example": "diesel",
+            "maxLength": 50
           },
           "station": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 255
           },
           "receipt_number": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 100
           },
           "notes": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 2000
           }
         },
         "required": [

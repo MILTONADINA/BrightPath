@@ -118,19 +118,6 @@ export const scopeCovers = (
   organizationId: string,
 ) => scope.tenantWide || scope.organizationIds.includes(organizationId);
 
-/** The tenant comes from the caller's profile, never from the client. */
-export async function resolveActorTenant(
-  prisma: Db,
-  userId: string,
-): Promise<string> {
-  const profile = await prisma.profiles.findUnique({
-    where: { id: userId },
-    select: { tenant_id: true },
-  });
-  if (!profile?.tenant_id) throw new NotFoundException('No tenant for user');
-  return profile.tenant_id;
-}
-
 export const VEHICLE_SELECT = {
   id: true,
   organization_id: true,

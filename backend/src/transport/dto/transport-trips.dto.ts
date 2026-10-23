@@ -1,3 +1,4 @@
+import { publishEnforcedBounds } from './transport-published-bounds';
 import { applyDecorators } from '@nestjs/common';
 import {
   ApiCreatedResponse,
@@ -122,13 +123,13 @@ export class UpdateTripDto {
 
   @ApiPropertyOptional({ format: 'uuid' })
   @ValidateIf((o: UpdateTripDto) => o.route_id !== undefined)
-  @Transform(emptyToUndefined)
   @IsUUID()
   route_id?: string;
 
+  // No "" -> undefined coercion on an UPDATE: an empty string would silently
+  // mean "no change" and answer 200 for a repoint the caller asked for.
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()
-  @Transform(emptyToUndefined)
   @IsUUID()
   driver_id?: string;
 
@@ -252,6 +253,9 @@ export class ListTripsQueryDto extends ListLimitQueryDto {
   @Max(1000)
   page?: number;
 }
+
+/** Fuel logs are paged like trips: clients request page 2.. until a short page. */
+export class ListFuelLogsQueryDto extends ListTripsQueryDto {}
 
 /** Today's trips are paged: clients request page 2.. until a short page. */
 export class TodayTripsQueryDto {
@@ -899,3 +903,13 @@ export class AssignStudentResponseDto {
   })
   updated_at?: string;
 }
+
+publishEnforcedBounds(
+  CreateFuelLogDto,
+  CreateTripDto,
+  EscalateIncidentDto,
+  IncidentListQueryDto,
+  ResolveHandoverDto,
+  RouteVersionListQueryDto,
+  UpdateTripDto,
+);

@@ -1,23 +1,17 @@
 import { Controller, Get, Req, UseGuards } from '@nestjs/common';
-import {
-  ApiTags,
-  ApiOperation,
-  ApiOkResponse,
-  ApiForbiddenResponse,
-} from '@nestjs/swagger';
+import { ApiOperation, ApiOkResponse } from '@nestjs/swagger';
 import { TransportOfficerStatsResponseDto } from './dto/transport-officer-stats-response.dto';
-import { TransportNotFoundResponse } from './transport-client-error-response.swagger';
-import { TransportBearerAuth } from './transport-tenant-controller.swagger';
+import { TransportForbiddenResponse } from './transport-conflict-response.swagger';
+import { TransportTenantScopedApi } from './transport-tenant-controller.swagger';
 import { TransportOfficerStatsService } from './transport-officer-stats.service';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { requireActorId } from '../common/require-actor-id';
+import { transportActorOf } from './transport-request-actor';
 
 /** Transport-officer dashboard aggregate stats. */
-@ApiTags('Transport')
-@TransportBearerAuth()
+@TransportTenantScopedApi()
 @Controller('transport')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TransportOfficerStatsController {
@@ -32,11 +26,8 @@ export class TransportOfficerStatsController {
   )
   @ApiOperation({ summary: 'Transport-officer dashboard headline counters' })
   @ApiOkResponse({ type: TransportOfficerStatsResponseDto })
-  @ApiForbiddenResponse({
-    description: 'The caller lacks a role allowed to read transport stats',
-  })
-  @TransportNotFoundResponse('Caller tenant')
+  @TransportForbiddenResponse('tenant_required')
   officerStats(@Req() req: AuthenticatedRequest) {
-    return this.service.officerStats(requireActorId(req.user?.sub));
+    return this.service.officerStats(transportActorOf(req));
   }
 }

@@ -1,5 +1,6 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import type { TransportContext } from './transport-core.helper';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import {
   TRANSPORT_OPERATION_ROLES,
@@ -25,18 +26,9 @@ export interface TransportOfficerStats {
 export class TransportOfficerStatsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private async tenant(userId: string): Promise<string | null> {
-    const u = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    return u?.tenant_id ?? null;
-  }
-
   /** Headline counters for the transport-officer dashboard. */
-  async officerStats(userId: string): Promise<TransportOfficerStats> {
-    const tenantId = await this.tenant(userId);
-    if (!tenantId) throw new NotFoundException('No tenant for user');
+  async officerStats(actor: TransportContext): Promise<TransportOfficerStats> {
+    const { tenantId, userId } = actor;
     const [scope, vehicleIds] = await Promise.all([
       resolveTransportOrganizationScope(
         this.prisma,

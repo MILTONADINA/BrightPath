@@ -141,11 +141,11 @@ export function boardOnce(
 /** FR-005/FR-006/FR-007: boarding is its own transition against the current trip. */
 export function recordBoarding(
   prisma: PrismaService,
-  userId: string,
+  actor: TransportContext,
   tripId: string,
   dto: BoardingInput,
 ) {
-  return runTransportOperation(prisma, userId, 'board', async (ctx) => {
+  return runTransportOperation(prisma, actor, 'board', async (ctx) => {
     const access = await resolveTripAccess(prisma, ctx, tripId);
     return settleLostRace(() => boardOnce(prisma, ctx, access, dto));
   });
@@ -262,11 +262,11 @@ export function alightOnce(
 /** FR-001/FR-002: release needs a verified recipient on a current authority. */
 export function recordAlighting(
   prisma: PrismaService,
-  userId: string,
+  actor: TransportContext,
   tripId: string,
   dto: AlightingInput,
 ) {
-  return runTransportOperation(prisma, userId, 'alight', async (ctx) => {
+  return runTransportOperation(prisma, actor, 'alight', async (ctx) => {
     const access = await resolveTripAccess(prisma, ctx, tripId);
     return settleLostRace(() => alightOnce(prisma, ctx, access, dto));
   });

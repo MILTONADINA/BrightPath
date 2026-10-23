@@ -14,7 +14,6 @@ import {
   ApiOperation,
   ApiParam,
   ApiOkResponse,
-  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { TransportBearerAuth } from './transport-tenant-controller.swagger';
 import { Request } from 'express';
@@ -36,8 +35,7 @@ import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { TransportIncidentsService } from './transport-incidents.service';
 import { TRANSPORT_OPERATION_ROLES } from './transport-read-organization-scope.helper';
 import { TRANSPORT_OPERATOR_ROLES } from './transport.helper';
-import { requireTenantId } from '../common/require-tenant-id';
-import { requireActorId } from '../common/require-actor-id';
+import { transportActorOf } from './transport-request-actor';
 import { TransportIntentCreatedResponse } from './transport-read-response.swagger';
 import {
   TransportNotFoundResponse,
@@ -70,10 +68,10 @@ export class TransportAssignmentsController {
     @Body() data: AssignDriverToVehicleDto,
     @Req() req: Request,
   ) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
+    const { tenantId, userId } = transportActorOf(req);
     return this.transportService.assignDriverToVehicle(
       { driverId, vehicleId: data.vehicleId, tenantId },
-      requireActorId(req.user?.sub),
+      userId,
     );
   }
 
@@ -86,12 +84,8 @@ export class TransportAssignmentsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: Request,
   ) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.transportService.endDriverAssignment(
-      id,
-      tenantId,
-      requireActorId(req.user?.sub),
-    );
+    const { tenantId, userId } = transportActorOf(req);
+    return this.transportService.endDriverAssignment(id, tenantId, userId);
   }
 
   // ===== BPA-TRANSPORT incidents: a report, never a finding; no outbound call =====
@@ -101,15 +95,13 @@ export class TransportAssignmentsController {
   @ApiOperation({ summary: 'Record a transport incident report' })
   @TransportIntentCreatedResponse(RecordIncidentResponseDto)
   @TransportValidationResponse()
-  @ApiForbiddenResponse({
-    description: 'Transport role or school access required',
-  })
+  @TransportForbiddenResponse('tenant_required')
   @TransportNotFoundResponse('Learner')
   recordIncident(
     @Req() req: AuthenticatedRequest,
     @Body() dto: RecordIncidentDto,
   ) {
-    return this.incidents.record(requireActorId(req.user?.sub), dto);
+    return this.incidents.record(transportActorOf(req), dto);
   }
 
   @Get('incidents')
@@ -118,13 +110,13 @@ export class TransportAssignmentsController {
   @ApiOperation({ summary: 'List incident reports (minimum fields, no text)' })
   @ApiOkResponse({ type: IncidentListResponseDto })
   @TransportValidationResponse()
-  @ApiForbiddenResponse({ description: 'Transport operator role required' })
+  @TransportForbiddenResponse('tenant_required')
   @TransportUnavailableResponse()
   listIncidents(
     @Req() req: AuthenticatedRequest,
     @Query() query: IncidentListQueryDto,
   ) {
-    return this.incidents.list(requireActorId(req.user?.sub), query);
+    return this.incidents.list(transportActorOf(req), query);
   }
 
   @Post('incidents/:id/escalations')
@@ -138,13 +130,13 @@ export class TransportAssignmentsController {
   @TransportIntentCreatedResponse(EscalationResponseDto)
   @TransportValidationResponse()
   @TransportNotFoundResponse('Incident')
-  @TransportForbiddenResponse('actor_not_authorized')
+  @TransportForbiddenResponse('tenant_required', 'actor_not_authorized')
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   escalateIncident(
     @Req() req: AuthenticatedRequest,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: EscalateIncidentDto,
   ) {
-    return this.incidents.escalate(requireActorId(req.user?.sub), id, dto);
+    return this.incidents.escalate(transportActorOf(req), id, dto);
   }
 }

@@ -1,3 +1,4 @@
+import { publishEnforcedBounds } from './transport-published-bounds';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   ArrayMaxSize,
@@ -725,3 +726,16 @@ export class AssignmentPageResponseDto {
   @ApiProperty({ type: () => AssignmentPageMetaDto })
   meta!: AssignmentPageMetaDto;
 }
+
+publishEnforcedBounds(
+  AssignStudentDto,
+  CreateDriverDto,
+  CreateRouteDto,
+  CreateRouteStopDto,
+  CreateVehicleDto,
+  StopOrderItemDto,
+  UpdateDriverDto,
+  UpdateRouteDto,
+  UpdateRouteStopDto,
+  UpdateVehicleDto,
+);

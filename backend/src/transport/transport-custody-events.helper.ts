@@ -18,7 +18,6 @@ import {
   TripAccess,
   auditTransport,
   recordTransportSignal,
-  resolveActorTenant,
   schoolScope,
   withDenialAudit,
 } from './transport-access.helper';
@@ -69,14 +68,13 @@ export const eventView = (row: CustodyRow) => ({
 
 export async function runTransportOperation<T>(
   prisma: PrismaService,
-  userId: string,
+  ctx: TransportContext,
   operation: CustodyOperation,
   work: (ctx: TransportContext) => Promise<T>,
 ): Promise<T> {
-  return guardOutage(operation, async () => {
-    const ctx = { tenantId: await resolveActorTenant(prisma, userId), userId };
-    return withDenialAudit(prisma, ctx, operation, () => work(ctx));
-  });
+  return guardOutage(operation, () =>
+    withDenialAudit(prisma, ctx, operation, () => work(ctx)),
+  );
 }
 
 /**

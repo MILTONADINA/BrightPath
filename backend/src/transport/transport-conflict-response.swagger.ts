@@ -1,3 +1,4 @@
+import { TransportErrorResponseDto } from './dto/transport-error-response.dto';
 import { applyDecorators } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
@@ -73,6 +74,7 @@ export function TransportConflictResponse(
   ...reasons: TransportConflictReason[]
 ): MethodDecorator {
   return ApiConflictResponse({
+    type: TransportErrorResponseDto,
     description: reasons.map(describeConflict).join('; '),
   });
 }
@@ -97,6 +99,7 @@ export function TransportForbiddenResponse(
   ...reasons: Array<TransportForbiddenRefusal | 'tenant_required'>
 ): MethodDecorator {
   return ApiForbiddenResponse({
+    type: TransportErrorResponseDto,
     description: reasons
       .map((r) =>
         r === 'tenant_required'
@@ -110,6 +113,7 @@ export function TransportForbiddenResponse(
 /** 503 for a write the server could not confirm, or whose migration is not applied; nothing is recorded. */
 export function TransportUnavailableResponse(): MethodDecorator {
   return ApiServiceUnavailableResponse({
+    type: TransportErrorResponseDto,
     description: `${TRANSPORT_OUTAGE.code}: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied`,
   });
 }
@@ -117,6 +121,7 @@ export function TransportUnavailableResponse(): MethodDecorator {
 /** 400 when a route-path assignment finds the route full (the trip path answers 409). */
 export function TransportRouteFullResponse(): MethodDecorator {
   return ApiBadRequestResponse({
+    type: TransportErrorResponseDto,
     description:
       'Transport route is at full capacity (route path; the trip path answers 409 TRANSPORT.CAPACITY.EXCEEDED), or the request failed validation',
   });

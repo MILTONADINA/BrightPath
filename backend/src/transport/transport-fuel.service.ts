@@ -1,8 +1,4 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-} from '@nestjs/common';
+import { Injectable, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   CreateFuelLogDto,
@@ -14,6 +10,7 @@ import {
   authorizedTransportVehicleIds,
 } from './transport-read-organization-scope.helper';
 import { assertTransportTripOrganizations } from './transport-operation-scope.helper';
+import type { TransportContext } from './transport-core.helper';
 
 export interface FuelLogView {
   id: string;
@@ -43,14 +40,6 @@ export class TransportFuelService {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  private async tenant(userId: string): Promise<string | null> {
-    const u = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    return u?.tenant_id ?? null;
-  }
-
   private view(row: fuel_logs): FuelLogView {
     return {
       ...row,
@@ -59,26 +48,34 @@ export class TransportFuelService {
     };
   }
 
-  async list(userId: string, limit = 20): Promise<FuelLogView[]> {
-    const tenantId = await this.tenant(userId);
-    if (!tenantId) throw new NotFoundException('No tenant for user');
+  /** One page, newest first; clients read page N+1 until a short page. */
+  async list(
+    actor: TransportContext,
+    limit = 20,
+    page = 1,
+  ): Promise<FuelLogView[]> {
+    const { tenantId, userId } = actor;
     const vehicleIds = await authorizedTransportVehicleIds(
       this.prisma,
       tenantId,
       userId,
       TRANSPORT_OPERATION_ROLES,
     );
+    const take = Math.min(limit, TransportFuelService.MAX_TAKE);
     const rows = await this.prisma.fuel_logs.findMany({
       where: { tenant_id: tenantId, vehicle_id: { in: vehicleIds } },
-      orderBy: { date: 'desc' },
-      take: Math.min(limit, TransportFuelService.MAX_TAKE),
+      orderBy: [{ date: 'desc' }, { id: 'asc' }],
+      take,
+      skip: (page - 1) * take,
     });
     return rows.map((r) => this.view(r));
   }
 
-  async create(userId: string, dto: CreateFuelLogDto): Promise<FuelLogView> {
-    const tenantId = await this.tenant(userId);
-    if (!tenantId) throw new NotFoundException('No tenant for user');
+  async create(
+    actor: TransportContext,
+    dto: CreateFuelLogDto,
+  ): Promise<FuelLogView> {
+    const { tenantId, userId } = actor;
     await assertTransportTripOrganizations(
       this.prisma,
       tenantId,

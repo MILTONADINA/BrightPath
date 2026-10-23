@@ -33,6 +33,17 @@ import * as policy from './graph-transport-policy-helper';
 
 type Row = Record<string, any>;
 const TENANT = 'tenant-1';
+/**
+ * Tenant and actor come from the request (required-actor API), never a
+ * lookup. The world's only foreign-tenant user is u-t2 (tenant-2).
+ */
+const as = (
+  userId: string,
+  tenantId = userId === 'u-t2' ? 'tenant-2' : TENANT,
+) => ({
+  tenantId,
+  userId,
+});
 const ORG = 'org-1';
 const TRIP = 'trip-1';
 const PAST = new Date(Date.now() - 30 * 86_400_000);
@@ -821,7 +832,7 @@ const board = (
   tripId = TRIP,
 ) =>
   attempt(() =>
-    s.trips.recordBoarding(user, tripId, {
+    s.trips.recordBoarding(as(user), tripId, {
       event_id: eventId,
       student_id: student,
       captured_at: AT,
@@ -836,7 +847,7 @@ const alight = (
   user = 'u-officer',
 ) =>
   attempt(() =>
-    s.trips.recordAlighting(user, TRIP, {
+    s.trips.recordAlighting(as(user), TRIP, {
       event_id: eventId,
       student_id: student,
       captured_at: AT,
@@ -897,7 +908,7 @@ async function custodyAdversaries(
     .all('transport_custody_events')
     .find((e) => e.kind === 'uncertain' && e.student_id === learnerId(5))!;
   const alone = await attempt(() =>
-    s.trips.resolveHandover('u-officer', TRIP, sod.id, {
+    s.trips.resolveHandover(as('u-officer'), TRIP, sod.id, {
       resolution_id: 'sod-r1',
       reason: 'checked',
       verification_ref: 'v',
@@ -906,7 +917,7 @@ async function custodyAdversaries(
   if (alone.ok)
     violations.push('the recorder resolved their own uncertain handover');
   const other = await attempt(() =>
-    s.trips.resolveHandover('u-officer-2', TRIP, sod.id, {
+    s.trips.resolveHandover(as('u-officer-2'), TRIP, sod.id, {
       resolution_id: 'sod-r2',
       reason: 'checked',
       verification_ref: 'v',
@@ -941,7 +952,7 @@ async function custodyAdversaries(
       if (open)
         await attempt(() =>
           s.trips.resolveHandover(
-            random() < 0.5 ? 'u-officer' : 'u-officer-2',
+            as(random() < 0.5 ? 'u-officer' : 'u-officer-2'),
             TRIP,
             open.id,
             { resolution_id: id, reason: 'checked', verification_ref: 'v' },
@@ -951,7 +962,7 @@ async function custodyAdversaries(
   }
   violations.push(...custodyViolations(world));
   // An assignment alone is not boarding: a learner never scanned stays "assigned".
-  const manifest = await s.trips.getManifest('u-officer', TRIP);
+  const manifest = await s.trips.getManifest(as('u-officer'), TRIP);
   const idle = manifest.learners.filter(
     (l: Row) =>
       !world
@@ -1082,7 +1093,7 @@ async function foreignActorProbes(s: Seed): Promise<string[]> {
   const uncertain = world
     .all('transport_custody_events')
     .find((e) => e.kind === 'uncertain' && e.student_id === learnerId(3))!;
-  await s.incidents.record('u-officer', {
+  await s.incidents.record(as('u-officer'), {
     id: 'idor-inc',
     trip_id: TRIP,
     kind: 'delay',
@@ -1106,16 +1117,16 @@ async function foreignActorProbes(s: Seed): Promise<string[]> {
       { recipient_ref: 'guardian-1', verification_ref: 'id' },
       actor,
     ),
-    await attempt(() => s.trips.getManifest(actor, TRIP)),
+    await attempt(() => s.trips.getManifest(as(actor), TRIP)),
     await attempt(() =>
-      s.trips.resolveHandover(actor, TRIP, uncertain.id, {
+      s.trips.resolveHandover(as(actor), TRIP, uncertain.id, {
         resolution_id: `${tag}-3`,
         reason: 'r',
         verification_ref: 'v',
       }),
     ),
     await attempt(() =>
-      s.incidents.record(actor, {
+      s.incidents.record(as(actor), {
         id: `${tag}-4`,
         trip_id: TRIP,
         kind: 'delay',
@@ -1123,7 +1134,7 @@ async function foreignActorProbes(s: Seed): Promise<string[]> {
       }),
     ),
     await attempt(() =>
-      s.incidents.escalate(actor, 'idor-inc', {
+      s.incidents.escalate(as(actor), 'idor-inc', {
         intent_id: `${tag}-5`,
         authority_class: 'school_leadership',
         reason: 'r',
@@ -1165,7 +1176,7 @@ async function foreignActorProbes(s: Seed): Promise<string[]> {
         `x-${actor}`,
       )),
     );
-    const list: any = await s.incidents.list(actor, { limit: 100 });
+    const list: any = await s.incidents.list(as(actor), { limit: 100 });
     if (list.data.length > 0)
       violations.push(`${actor}: incident list not empty`);
   }
@@ -1625,7 +1636,7 @@ describe('BPA-TRANSPORT D5', () => {
       .find((a) => a.student_id === learnerId(1))!;
     expect(retained).toMatchObject({ status: 'ended' });
     expect(retained.ended_at).toBeInstanceOf(Date);
-    const roster = await w.trips.getManifest('u-officer', TRIP);
+    const roster = await w.trips.getManifest(as('u-officer'), TRIP);
     expect(roster.learners.map((l: Row) => l.studentId).sort()).toEqual(
       [learnerId(2), learnerId(3), 'waiting'].sort(),
     );
@@ -1781,7 +1792,7 @@ describe('BPA-TRANSPORT D5', () => {
       const stale = await board(s, learnerId(2), 's1');
       if (stale.ok) violations.push('stale authority was recorded');
       // An assignment alone is not boarding.
-      const manifest = await s.trips.getManifest('u-officer', TRIP);
+      const manifest = await s.trips.getManifest(as('u-officer'), TRIP);
       const three = manifest.learners.find(
         (l: Row) => l.studentId === learnerId(3),
       );
@@ -1798,7 +1809,7 @@ describe('BPA-TRANSPORT D5', () => {
       // Reordered offline captures: an older capture arriving after a newer one is still one event.
       await board(s, learnerId(3), 'late', 'u-officer');
       const early = await attempt(() =>
-        s.trips.recordBoarding('u-officer', TRIP, {
+        s.trips.recordBoarding(as('u-officer'), TRIP, {
           event_id: 'early',
           student_id: learnerId(3),
           captured_at: '2026-10-12T05:00:00.000Z',
@@ -2086,7 +2097,7 @@ describe('BPA-TRANSPORT D5', () => {
       const violations: string[] = [];
       const record = (id: string, extra: Row = {}, user = 'u-driver') =>
         attempt(() =>
-          s.incidents.record(user, {
+          s.incidents.record(as(user), {
             id,
             trip_id: TRIP,
             kind: 'medical',
@@ -2127,7 +2138,7 @@ describe('BPA-TRANSPORT D5', () => {
       // Escalation is a separate, human act; the recorder cannot do it alone, a driver cannot at all.
       for (const user of ['u-driver']) {
         const refused = await attempt(() =>
-          s.incidents.escalate(user, 'inc-1', {
+          s.incidents.escalate(as(user), 'inc-1', {
             intent_id: 'e1',
             authority_class: 'emergency_services',
             reason: 'r',
@@ -2137,7 +2148,7 @@ describe('BPA-TRANSPORT D5', () => {
       }
       await record('inc-3', {}, 'u-officer');
       const alone = await attempt(() =>
-        s.incidents.escalate('u-officer', 'inc-3', {
+        s.incidents.escalate(as('u-officer'), 'inc-3', {
           intent_id: 'e2',
           authority_class: 'school_leadership',
           reason: 'r',
@@ -2145,14 +2156,14 @@ describe('BPA-TRANSPORT D5', () => {
       );
       if (alone.ok) violations.push('the recorder escalated alone');
       const done = await attempt(() =>
-        s.incidents.escalate('u-officer-2', 'inc-1', {
+        s.incidents.escalate(as('u-officer-2'), 'inc-1', {
           intent_id: 'e3',
           authority_class: 'emergency_services',
           reason: 'busy road',
         }),
       );
       const again = await attempt(() =>
-        s.incidents.escalate('u-officer-2', 'inc-1', {
+        s.incidents.escalate(as('u-officer-2'), 'inc-1', {
           intent_id: 'e4',
           authority_class: 'emergency_services',
           reason: 'again',
@@ -2194,7 +2205,7 @@ describe('BPA-TRANSPORT D5', () => {
       )
         violations.push('replay after outage not idempotent');
       // The list never carries incident text.
-      const list = await s.incidents.list('u-officer', { limit: 100 });
+      const list = await s.incidents.list(as('u-officer'), { limit: 100 });
       if (JSON.stringify(list).includes('Child unwell'))
         violations.push('incident text leaked into the list');
       return violations;
@@ -2621,7 +2632,7 @@ describe('BPA-TRANSPORT D5', () => {
           new Date(),
         ),
       ).toBe(1);
-      const manifest = await s.trips.getManifest('u-officer', TRIP);
+      const manifest = await s.trips.getManifest(as('u-officer'), TRIP);
       expect(manifest.learners).toEqual([
         expect.objectContaining({ studentId, state }),
       ]);
@@ -2635,9 +2646,9 @@ describe('BPA-TRANSPORT D5', () => {
         student_id: studentId,
         kind: state === 'uncertain' ? 'uncertain_resolved' : 'alighted',
       });
-      expect((await s.trips.getManifest('u-officer', TRIP)).counts.total).toBe(
-        0,
-      );
+      expect(
+        (await s.trips.getManifest(as('u-officer'), TRIP)).counts.total,
+      ).toBe(0);
     },
   );
 

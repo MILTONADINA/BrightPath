@@ -1,3 +1,4 @@
+import { publishEnforcedBounds } from './transport-published-bounds';
 import { Transform } from 'class-transformer';
 import {
   IsBoolean,
@@ -30,3 +31,5 @@ export class TransportRouteListQueryDto extends TransportCursorQueryDto {
   @IsUUID()
   organizationId?: string;
 }
+
+publishEnforcedBounds(TransportRouteListQueryDto);

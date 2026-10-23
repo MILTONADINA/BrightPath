@@ -13,7 +13,6 @@ import { custodyEventKind } from './transport-custody-kind.helper';
 import {
   TripAccess,
   auditTransport,
-  resolveActorTenant,
   resolveTripAccess,
   schoolScope,
 } from './transport-access.helper';
@@ -118,12 +117,12 @@ export function resolveOnce(
  */
 export function resolveHandover(
   prisma: PrismaService,
-  userId: string,
+  actor: TransportContext,
   tripId: string,
   eventId: string,
   dto: HandoverResolutionInput,
 ) {
-  return runTransportOperation(prisma, userId, 'alight', async (ctx) => {
+  return runTransportOperation(prisma, actor, 'alight', async (ctx) => {
     const access = await resolveTripAccess(prisma, ctx, tripId);
     return settleLostRace(() => resolveOnce(prisma, ctx, access, eventId, dto));
   });
@@ -180,10 +179,10 @@ export const manifestTooLarge = () =>
 /** US-38.4/5: the operator's minimum manifest; counts, never "all aboard". */
 export async function getManifest(
   prisma: PrismaService,
-  userId: string,
+  actor: TransportContext,
   tripId: string,
 ) {
-  const ctx = { tenantId: await resolveActorTenant(prisma, userId), userId };
+  const ctx = actor;
   const access = await resolveTripAccess(prisma, ctx, tripId);
   return requireAppliedSchema(...TRANSPORT_SCHEMA, async () => {
     const base = schoolScope(ctx.tenantId, access.organizationId);
@@ -262,24 +261,28 @@ export async function getManifest(
 export abstract class TransportCustodyOperations {
   protected constructor(protected readonly prisma: PrismaService) {}
 
-  recordBoarding(userId: string, tripId: string, dto: BoardingInput) {
-    return recordBoarding(this.prisma, userId, tripId, dto);
+  recordBoarding(actor: TransportContext, tripId: string, dto: BoardingInput) {
+    return recordBoarding(this.prisma, actor, tripId, dto);
   }
 
-  recordAlighting(userId: string, tripId: string, dto: AlightingInput) {
-    return recordAlighting(this.prisma, userId, tripId, dto);
+  recordAlighting(
+    actor: TransportContext,
+    tripId: string,
+    dto: AlightingInput,
+  ) {
+    return recordAlighting(this.prisma, actor, tripId, dto);
   }
 
   resolveHandover(
-    userId: string,
+    actor: TransportContext,
     tripId: string,
     eventId: string,
     dto: HandoverResolutionInput,
   ) {
-    return resolveHandover(this.prisma, userId, tripId, eventId, dto);
+    return resolveHandover(this.prisma, actor, tripId, eventId, dto);
   }
 
-  getManifest(userId: string, tripId: string) {
-    return getManifest(this.prisma, userId, tripId);
+  getManifest(actor: TransportContext, tripId: string) {
+    return getManifest(this.prisma, actor, tripId);
   }
 }

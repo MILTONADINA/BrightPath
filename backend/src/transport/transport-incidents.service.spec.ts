@@ -17,6 +17,8 @@ import {
 const uid = (n: number) =>
   `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const TENANT = 'tenant-1';
+/** Tenant and actor come from the request (required-actor API), never a lookup. */
+const as = (userId: string) => ({ tenantId: TENANT, userId });
 const ORG = 'org-1';
 const TRIP = uid(100);
 type Row = Record<string, any>;
@@ -73,6 +75,13 @@ function makeDb() {
           : null,
       ),
     },
+    // Seats and custody on TRIP: the learner named by the tests is seated.
+    transport_trip_assignments: {
+      findFirst: jest.fn(async ({ where }: Row) =>
+        where.trip_id === TRIP ? { id: 'seat-1' } : null,
+      ),
+    },
+    transport_custody_events: { findFirst: jest.fn().mockResolvedValue(null) },
     transport_incidents: {
       findFirst: jest.fn(
         async ({ where }: Row) =>
@@ -136,7 +145,7 @@ describe('BPA-TRANSPORT D3', () => {
       const db = makeDb();
       const service = serviceFor(db);
       const report = (extra: Row = {}, user = 'u-driver') =>
-        service.record(user, {
+        service.record(as(user), {
           id: uid(1),
           trip_id: TRIP,
           kind: 'breakdown',
@@ -214,7 +223,7 @@ describe('BPA-TRANSPORT D3', () => {
 
       // Escalation is a separate human act by someone other than the recorder.
       const driverTries: any = await service
-        .escalate('u-driver', uid(1), {
+        .escalate(as('u-driver'), uid(1), {
           intent_id: uid(50),
           authority_class: 'emergency_services',
           reason: 'Child unwell',
@@ -226,7 +235,7 @@ describe('BPA-TRANSPORT D3', () => {
       });
       await report({ id: uid(3) }, 'u-officer');
       const alone: any = await service
-        .escalate('u-officer', uid(3), {
+        .escalate(as('u-officer'), uid(3), {
           intent_id: uid(51),
           authority_class: 'school_leadership',
           reason: 'Own report',
@@ -235,7 +244,7 @@ describe('BPA-TRANSPORT D3', () => {
       expect(alone).toBeInstanceOf(ForbiddenException);
       expect(db.escalations).toHaveLength(0);
 
-      const escalated = await service.escalate('u-officer-2', uid(1), {
+      const escalated = await service.escalate(as('u-officer-2'), uid(1), {
         intent_id: uid(52),
         authority_class: 'emergency_services',
         reason: 'Breakdown beside a busy road',
@@ -273,7 +282,7 @@ describe('BPA-TRANSPORT D3', () => {
         expect(db.transport_incidents[method]).not.toHaveBeenCalled();
       }
       // A replay of the escalation returns the first one: one record only.
-      const again = await service.escalate('u-officer-2', uid(1), {
+      const again = await service.escalate(as('u-officer-2'), uid(1), {
         intent_id: uid(53),
         authority_class: 'emergency_services',
         reason: 'Retry',
@@ -313,7 +322,7 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
     const db = makeDb();
     const service = serviceFor(db);
     await expect(
-      service.record('u-officer', {
+      service.record(as('u-officer'), {
         id: uid(9),
         trip_id: uid(999),
         kind: 'delay',
@@ -330,7 +339,7 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
       },
     ]);
     await expect(
-      service.record('u-driver', {
+      service.record(as('u-driver'), {
         id: uid(9),
         trip_id: TRIP,
         kind: 'delay',
@@ -338,14 +347,14 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
       }),
     ).rejects.toBeInstanceOf(NotFoundException);
     await expect(
-      service.escalate('u-officer', uid(404), {
+      service.escalate(as('u-officer'), uid(404), {
         intent_id: uid(60),
         authority_class: 'school_leadership',
         reason: 'x',
       }),
     ).rejects.toBeInstanceOf(NotFoundException);
     // Reusing a report id for a different trip is a conflict, never an overwrite.
-    await service.record('u-officer', {
+    await service.record(as('u-officer'), {
       id: uid(10),
       trip_id: TRIP,
       kind: 'delay',
@@ -353,7 +362,7 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
     });
     db.incidents[0].trip_id = uid(777);
     await expect(
-      service.record('u-officer', {
+      service.record(as('u-officer'), {
         id: uid(10),
         trip_id: TRIP,
         kind: 'delay',
@@ -365,7 +374,7 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
   it('lets an unexpected trip-access failure surface instead of masking it as a missing incident', async () => {
     const db = makeDb();
     const service = serviceFor(db);
-    await service.record('u-driver', {
+    await service.record(as('u-driver'), {
       id: uid(1),
       trip_id: TRIP,
       kind: 'delay',
@@ -374,7 +383,7 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
     const failure = new Error('database unavailable');
     db.transport_vehicles.findFirst.mockRejectedValueOnce(failure);
     await expect(
-      service.escalate('u-officer-2', uid(1), {
+      service.escalate(as('u-officer-2'), uid(1), {
         intent_id: uid(60),
         authority_class: 'school_leadership',
         reason: 'Needs leadership',
@@ -388,7 +397,7 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
     const service = serviceFor(db);
     db.transport_incidents.findMany.mockResolvedValue([]);
     for (const payload of ['null', '"text"', '7']) {
-      await service.list('u-officer', {
+      await service.list(as('u-officer'), {
         after: Buffer.from(payload, 'utf8').toString('base64url'),
       });
     }
@@ -403,7 +412,7 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
     const service = serviceFor(db);
     db.transport_incidents.findMany.mockResolvedValue([]);
     const forged = JSON.stringify({ c: '2026-10-12T07:00:00.000Z', i: "x'--" });
-    await service.list('u-officer', {
+    await service.list(as('u-officer'), {
       after: Buffer.from(forged, 'utf8').toString('base64url'),
     });
     expect(
@@ -428,7 +437,7 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
     });
     db.transport_incidents.findMany.mockResolvedValue([row(3), row(2), row(1)]);
 
-    const page = await service.list('u-officer', { limit: 2 });
+    const page = await service.list(as('u-officer'), { limit: 2 });
     const args = db.transport_incidents.findMany.mock.calls[0][0];
     expect(args.where).toMatchObject({
       tenant_id: TENANT,
@@ -449,21 +458,21 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
     ]);
 
     // The cursor round-trips into a keyset predicate; a bad cursor is ignored.
-    await service.list('u-officer', {
+    await service.list(as('u-officer'), {
       limit: 2,
       after: page.meta.nextCursor as string,
     });
     expect(
       db.transport_incidents.findMany.mock.calls[1][0].where.OR,
     ).toHaveLength(2);
-    await service.list('u-officer', { after: 'not-a-cursor' });
+    await service.list(as('u-officer'), { after: 'not-a-cursor' });
     expect(
       db.transport_incidents.findMany.mock.calls[2][0].where.OR,
     ).toBeUndefined();
     expect(db.transport_incidents.findMany.mock.calls[2][0].take).toBe(26);
 
     // A driver sees only what they recorded themselves.
-    await service.list('u-driver', {});
+    await service.list(as('u-driver'), {});
     expect(
       db.transport_incidents.findMany.mock.calls[3][0].where,
     ).toMatchObject({
@@ -471,7 +480,7 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
       recorded_by: 'u-driver',
     });
     // Unrelated users see nothing at all.
-    await expect(service.list('u-nobody', {})).resolves.toMatchObject({
+    await expect(service.list(as('u-nobody'), {})).resolves.toMatchObject({
       data: [],
     });
   });
@@ -501,7 +510,7 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
       });
       throw unique();
     });
-    const twin = await service.record('u-driver', {
+    const twin = await service.record(as('u-driver'), {
       id: uid(30),
       trip_id: TRIP,
       kind: 'delay',
@@ -524,7 +533,7 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
         throw unique();
       },
     );
-    const raced = await service.escalate('u-officer', uid(30), {
+    const raced = await service.escalate(as('u-officer'), uid(30), {
       intent_id: uid(70),
       authority_class: 'school_leadership',
       reason: 'r',
@@ -547,7 +556,7 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
     db.escalations.splice(0, db.escalations.length);
     db.incidents[0].escalation_state = 'none';
     await expect(
-      service.escalate('u-officer-2', uid(30), {
+      service.escalate(as('u-officer-2'), uid(30), {
         intent_id: uid(71),
         authority_class: 'school_leadership',
         reason: 'r',
@@ -555,7 +564,7 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
     ).rejects.toBeInstanceOf(TypeError);
     db.transport_incidents.create.mockRejectedValueOnce(new TypeError('bug'));
     await expect(
-      service.record('u-driver', {
+      service.record(as('u-driver'), {
         id: uid(31),
         trip_id: TRIP,
         kind: 'delay',
@@ -567,7 +576,7 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
   it('looks up a prior report within the trip school only, never another school of the tenant', async () => {
     const db = makeDb();
     const service = serviceFor(db);
-    await service.record('u-driver', {
+    await service.record(as('u-driver'), {
       id: uid(50),
       trip_id: TRIP,
       kind: 'delay',
@@ -602,13 +611,61 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
       captured_at: new Date(at),
     });
     await expect(
-      service.record('u-driver', {
+      service.record(as('u-driver'), {
         id: uid(51),
         trip_id: TRIP,
         kind: 'delay',
         captured_at: at,
       }),
     ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('refuses a learner of the school who has no seat and no custody on THIS trip', async () => {
+    const db = makeDb();
+    db.students = { findFirst: jest.fn().mockResolvedValue({ id: uid(5) }) };
+    db.transport_trip_assignments.findFirst.mockResolvedValue(null);
+    const service = serviceFor(db);
+    await expect(
+      service.record(as('u-driver'), {
+        id: uid(60),
+        trip_id: TRIP,
+        kind: 'medical',
+        student_id: uid(5),
+        captured_at: at,
+      }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(db.transport_incidents.create).not.toHaveBeenCalled();
+    expect(
+      db.transport_trip_assignments.findFirst.mock.calls[0][0].where,
+    ).toMatchObject({
+      tenant_id: TENANT,
+      organization_id: ORG,
+      trip_id: TRIP,
+      student_id: uid(5),
+    });
+    expect(
+      db.transport_custody_events.findFirst.mock.calls[0][0].where,
+    ).toMatchObject({
+      tenant_id: TENANT,
+      organization_id: ORG,
+      trip_id: TRIP,
+      student_id: uid(5),
+    });
+  });
+
+  it('accepts a learner whose custody is recorded on the trip although the seat has ended', async () => {
+    const db = makeDb();
+    db.students = { findFirst: jest.fn().mockResolvedValue({ id: uid(5) }) };
+    db.transport_trip_assignments.findFirst.mockResolvedValue(null);
+    db.transport_custody_events.findFirst.mockResolvedValue({ id: 'ev-1' });
+    const stored = await serviceFor(db).record(as('u-driver'), {
+      id: uid(61),
+      trip_id: TRIP,
+      kind: 'medical',
+      student_id: uid(5),
+      captured_at: at,
+    });
+    expect(stored.duplicate).toBe(false);
   });
 
   it('checks the named learner belongs to the trip school and refuses a reused escalation intent', async () => {
@@ -621,7 +678,7 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
     };
     const service = serviceFor(db);
     await expect(
-      service.record('u-driver', {
+      service.record(as('u-driver'), {
         id: uid(40),
         trip_id: TRIP,
         kind: 'medical',
@@ -629,7 +686,7 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
         captured_at: at,
       }),
     ).rejects.toBeInstanceOf(NotFoundException);
-    const stored = await service.record('u-driver', {
+    const stored = await service.record(as('u-driver'), {
       id: uid(41),
       trip_id: TRIP,
       kind: 'medical',
@@ -645,19 +702,19 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
       organization_id: ORG,
       deleted_at: null,
     });
-    await service.record('u-driver', {
+    await service.record(as('u-driver'), {
       id: uid(42),
       trip_id: TRIP,
       kind: 'delay',
       captured_at: at,
     });
-    await service.escalate('u-officer', uid(41), {
+    await service.escalate(as('u-officer'), uid(41), {
       intent_id: uid(80),
       authority_class: 'school_leadership',
       reason: 'r',
     });
     await expect(
-      service.escalate('u-officer', uid(42), {
+      service.escalate(as('u-officer'), uid(42), {
         intent_id: uid(80),
         authority_class: 'school_leadership',
         reason: 'r',
@@ -703,7 +760,7 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
         throw unique();
       },
     );
-    const result = await service.escalate('u-officer', uid(33), {
+    const result = await service.escalate(as('u-officer'), uid(33), {
       intent_id: uid(91),
       authority_class: 'school_leadership',
       reason: 'second thoughts',
@@ -732,7 +789,7 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
     db.incidents.push(stored(34));
     db.transport_incident_escalations.create.mockRejectedValueOnce(unique());
     const refused: any = await service
-      .escalate('u-officer', uid(34), {
+      .escalate(as('u-officer'), uid(34), {
         intent_id: uid(92),
         authority_class: 'school_leadership',
         reason: 'r',
@@ -746,7 +803,7 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
     const service = serviceFor(db);
     db.transport_incidents.create.mockRejectedValueOnce(unique());
     const refused: any = await service
-      .record('u-driver', {
+      .record(as('u-driver'), {
         id: uid(35),
         trip_id: TRIP,
         kind: 'delay',
@@ -765,7 +822,7 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
       throw unique();
     });
     const refused: any = await service
-      .record('u-driver', {
+      .record(as('u-driver'), {
         id: uid(36),
         trip_id: TRIP,
         kind: 'delay',
@@ -781,7 +838,7 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
     const service = serviceFor(db);
     db.incidents.push(stored(36));
     const escalate = (extra: Row = {}) =>
-      service.escalate('u-officer', uid(36), {
+      service.escalate(as('u-officer'), uid(36), {
         intent_id: uid(93),
         authority_class: 'school_leadership',
         reason: 'Bus stuck at the gate',
@@ -838,7 +895,7 @@ describe('TransportIncidentsService replay payload', () => {
     const db = makeDb();
     const service = serviceFor(db);
     const report = (extra: Row = {}) =>
-      service.record('u-driver', {
+      service.record(as('u-driver'), {
         id: uid(80),
         trip_id: TRIP,
         kind: 'breakdown',
@@ -879,17 +936,17 @@ describe('BPA-TRANSPORT incident escalation school scope', () => {
   it('an officer of another school gets the same 404 as for an absent incident', async () => {
     const db = makeDb();
     const service = serviceFor(db);
-    await service.record('u-driver', {
+    await service.record(as('u-driver'), {
       id: uid(1),
       trip_id: TRIP,
       kind: 'delay',
       captured_at: at,
     });
     const other: any = await service
-      .escalate('u-officer-other', uid(1), escalation(70))
+      .escalate(as('u-officer-other'), uid(1), escalation(70))
       .catch((e) => e);
     const absent: any = await service
-      .escalate('u-officer-other', uid(404), escalation(71))
+      .escalate(as('u-officer-other'), uid(404), escalation(71))
       .catch((e) => e);
     expect(other).toBeInstanceOf(NotFoundException);
     expect(other.message).toBe('Incident not found');
@@ -900,7 +957,7 @@ describe('BPA-TRANSPORT incident escalation school scope', () => {
   it('an incident filed under another school than its trip is not found', async () => {
     const db = makeDb();
     const service = serviceFor(db);
-    await service.record('u-driver', {
+    await service.record(as('u-driver'), {
       id: uid(1),
       trip_id: TRIP,
       kind: 'delay',
@@ -908,7 +965,7 @@ describe('BPA-TRANSPORT incident escalation school scope', () => {
     });
     db.incidents[0].organization_id = 'org-other';
     await expect(
-      service.escalate('u-officer-2', uid(1), escalation(72)),
+      service.escalate(as('u-officer-2'), uid(1), escalation(72)),
     ).rejects.toThrow('Incident not found');
     expect(db.escalations).toHaveLength(0);
   });

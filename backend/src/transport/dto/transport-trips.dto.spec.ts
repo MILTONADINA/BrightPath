@@ -101,10 +101,37 @@ describe('UpdateTripDto', () => {
     expect(await validate(dto)).toHaveLength(0);
   });
 
+  it.each(['route_id', 'driver_id'])(
+    'rejects an empty-string %s instead of reading it as "no change"',
+    async (field) => {
+      const dto = plainToInstance(UpdateTripDto, { [field]: '' });
+      expect(dto[field as 'route_id' | 'driver_id']).toBe('');
+      const errors = await validate(dto);
+      expect(errors.some((e) => e.property === field)).toBe(true);
+    },
+  );
+
   it('rejects a negative passengers count', async () => {
     const dto = plainToInstance(UpdateTripDto, { passengers: -3 });
     const errors = await validate(dto);
     expect(errors.some((e) => e.property === 'passengers')).toBe(true);
+  });
+});
+
+describe('ListFuelLogsQueryDto', () => {
+  it('pages like trips: limit up to 100 and page from 1', async () => {
+    const ok = plainToInstance(tripDtos.ListFuelLogsQueryDto, {
+      limit: '100',
+      page: '3',
+    });
+    expect(await validate(ok)).toHaveLength(0);
+    expect([ok.limit, ok.page]).toEqual([100, 3]);
+    for (const bad of [{ limit: '101' }, { page: '0' }, { page: '1001' }]) {
+      const errors = await validate(
+        plainToInstance(tripDtos.ListFuelLogsQueryDto, bad),
+      );
+      expect(errors).not.toHaveLength(0);
+    }
   });
 });
 

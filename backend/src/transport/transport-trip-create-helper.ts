@@ -41,7 +41,7 @@ export interface TripIntent {
 export async function createTripWithLockedVehicle(
   prisma: PrismaService,
   tenantId: string,
-  organizationId: string | null,
+  organizationId: string,
   vehicleId: string,
   data: Prisma.transport_tripsUncheckedCreateInput,
   intent: TripIntent,
@@ -80,20 +80,20 @@ export async function createTripWithLockedVehicle(
 async function createLockedTrip(
   tx: Prisma.TransactionClient,
   tenantId: string,
-  organizationId: string | null,
+  organizationId: string,
   vehicleId: string,
   data: Prisma.transport_tripsUncheckedCreateInput,
   intent: TripIntent,
 ) {
   const vehicles = await tx.$queryRaw<
-    Array<{ id: string; status: string | null; organization_id: string | null }>
+    Array<{ id: string; status: string | null; organization_id: string }>
   >(
     Prisma.sql`
       SELECT id, status, organization_id
       FROM public.transport_vehicles
       WHERE id = ${vehicleId}::uuid
         AND tenant_id = ${tenantId}::uuid
-        AND organization_id IS NOT DISTINCT FROM ${organizationId}::uuid
+        AND organization_id = ${organizationId}::uuid
       FOR UPDATE
     `,
   );

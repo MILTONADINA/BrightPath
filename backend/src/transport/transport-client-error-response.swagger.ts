@@ -1,3 +1,4 @@
+import { TransportErrorResponseDto } from './dto/transport-error-response.dto';
 import { applyDecorators } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
@@ -8,6 +9,7 @@ import {
 /** 400 from DTO or UUID-pipe validation, which every handler with a body or an id runs. */
 export const TransportValidationResponse = (): MethodDecorator =>
   ApiBadRequestResponse({
+    type: TransportErrorResponseDto,
     description: 'Request validation failed (malformed id or body)',
   });
 
@@ -17,6 +19,7 @@ export const TransportValidationResponse = (): MethodDecorator =>
  */
 export const TransportNotFoundResponse = (what: string): MethodDecorator =>
   ApiNotFoundResponse({
+    type: TransportErrorResponseDto,
     description: `${what} not found in the authorized scope`,
   });
 

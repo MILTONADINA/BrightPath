@@ -11,7 +11,9 @@ describe('TransportOfficerStatsController', () => {
   const mockService = { officerStats: jest.fn() };
 
   const mockReq = (sub = 'user-1') =>
-    ({ user: { sub } }) as unknown as AuthenticatedRequest;
+    ({
+      user: { sub, tenant_id: 'tenant-1' },
+    }) as unknown as AuthenticatedRequest;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -44,7 +46,10 @@ describe('TransportOfficerStatsController', () => {
       };
       mockService.officerStats.mockReturnValue(result);
       expect(controller.officerStats(mockReq('officer-9'))).toBe(result);
-      expect(mockService.officerStats).toHaveBeenCalledWith('officer-9');
+      expect(mockService.officerStats).toHaveBeenCalledWith({
+        tenantId: 'tenant-1',
+        userId: 'officer-9',
+      });
     });
   });
 });

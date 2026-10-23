@@ -18,7 +18,6 @@ import { transportOrganizationWhere } from './transport-read-organization-scope.
 import {
   TripAccess,
   auditTransport,
-  resolveActorTenant,
   resolveTripAccess,
   schoolScope,
 } from './transport-access.helper';
@@ -28,6 +27,7 @@ import {
   intentConflict,
   isUniqueViolation,
   foreignIntent,
+  TransportContext,
 } from './transport-core.helper';
 import { runTransportOperation } from './transport-custody-events.helper';
 
@@ -93,10 +93,10 @@ export const incidentReplay = (
  */
 export function recordIncident(
   prisma: PrismaService,
-  userId: string,
+  actor: TransportContext,
   dto: IncidentInput,
 ) {
-  return runTransportOperation(prisma, userId, 'incident', (ctx) =>
+  return runTransportOperation(prisma, actor, 'incident', (ctx) =>
     requireAppliedSchema(...TRANSPORT_SCHEMA, async () => {
       const access = await resolveTripAccess(prisma, ctx, dto.trip_id);
       const scope = schoolScope(ctx.tenantId, access.organizationId);
@@ -120,11 +120,27 @@ export function recordIncident(
       });
       if (prior) return incidentReplay(prior, access, expected);
       if (dto.student_id) {
-        const learner = await prisma.students.findFirst({
-          where: { id: dto.student_id, ...scope, deleted_at: null },
-          select: { id: true },
-        });
-        if (!learner) throw new NotFoundException('Student not found');
+        // A report may name only a learner who has a seat on THIS trip or
+        // custody recorded on it; any other learner of the school is
+        // indistinguishable from an unknown id.
+        const seat = { ...scope, trip_id: access.trip.id };
+        const [learner, assigned, custody] = await Promise.all([
+          prisma.students.findFirst({
+            where: { id: dto.student_id, ...scope, deleted_at: null },
+            select: { id: true },
+          }),
+          prisma.transport_trip_assignments.findFirst({
+            where: { ...seat, student_id: dto.student_id },
+            select: { id: true },
+          }),
+          prisma.transport_custody_events.findFirst({
+            where: { ...seat, student_id: dto.student_id },
+            select: { id: true },
+          }),
+        ]);
+        if (!learner || (!assigned && !custody)) {
+          throw new NotFoundException('Student not found');
+        }
       }
       try {
         const row = await prisma.$transaction(async (tx) => {
@@ -207,10 +223,10 @@ export function decodeCursor(
 /** Minimum fields, no incident text; officers by school, drivers by their own reports. */
 export async function listIncidents(
   prisma: PrismaService,
-  userId: string,
+  actor: TransportContext,
   query: { limit?: number; after?: string } = {},
 ) {
-  const tenantId = await resolveActorTenant(prisma, userId);
+  const { tenantId, userId } = actor;
   const roles = await resolveActorRoleRows(prisma, tenantId, userId);
   const officer = scopeFromRoleRowsForCapabilities(
     roles,

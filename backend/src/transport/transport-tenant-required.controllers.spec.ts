@@ -3,6 +3,9 @@ import { ROUTE_ARGS_METADATA } from '@nestjs/common/constants';
 import { RouteParamtypes } from '@nestjs/common/enums/route-paramtypes.enum';
 import type { PrismaService } from '../prisma/prisma.service';
 import { TransportAssignmentsController } from './transport-assignments.controller';
+import { TransportFuelController } from './transport-fuel.controller';
+import { TransportOfficerStatsController } from './transport-officer-stats.controller';
+import { TransportTripsController } from './transport-trips.controller';
 import { TransportCreationController } from './transport-creation.controller';
 import { TransportDriversController } from './transport-drivers.controller';
 import { TransportRouteStopsController } from './transport-route-stops.controller';
@@ -58,7 +61,37 @@ const cases: Array<[string, Record<string, unknown> & object, string[]]> = [
       service as never,
       incidents as never,
     ) as never,
-    ['assignDriverToVehicle', 'endDriverAssignment'],
+    [
+      'assignDriverToVehicle',
+      'endDriverAssignment',
+      'recordIncident',
+      'listIncidents',
+      'escalateIncident',
+    ],
+  ],
+  [
+    'TransportTripsController',
+    new TransportTripsController(service as never) as never,
+    [
+      'list',
+      'today',
+      'create',
+      'update',
+      'board',
+      'alight',
+      'manifest',
+      'resolveHandover',
+    ],
+  ],
+  [
+    'TransportFuelController',
+    new TransportFuelController(service as never) as never,
+    ['list', 'create'],
+  ],
+  [
+    'TransportOfficerStatsController',
+    new TransportOfficerStatsController(service as never) as never,
+    ['officerStats'],
   ],
   [
     'TransportCreationController',

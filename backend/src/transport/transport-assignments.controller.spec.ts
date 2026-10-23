@@ -115,7 +115,8 @@ describe('TransportAssignmentsController', () => {
   });
 
   describe('BPA-TRANSPORT incidents', () => {
-    const authed = (sub = 'u-9') => ({ user: { sub } });
+    const authed = (sub = 'u-9') => ({ user: { sub, tenant_id: 'tenant-1' } });
+    const actor = (userId: string) => ({ tenantId: 'tenant-1', userId });
 
     it('recordIncident delegates the actor and body to the incidents service', () => {
       mockIncidents.record.mockReturnValue('recorded');
@@ -126,13 +127,15 @@ describe('TransportAssignmentsController', () => {
         captured_at: '2026-10-12T06:40:00Z',
       };
       expect(controller.recordIncident(authed(), dto)).toBe('recorded');
-      expect(mockIncidents.record).toHaveBeenCalledWith('u-9', dto);
+      expect(mockIncidents.record).toHaveBeenCalledWith(actor('u-9'), dto);
     });
 
     it('listIncidents delegates the actor and query', () => {
       mockIncidents.list.mockReturnValue('page');
       expect(controller.listIncidents(authed(), { limit: 5 })).toBe('page');
-      expect(mockIncidents.list).toHaveBeenCalledWith('u-9', { limit: 5 });
+      expect(mockIncidents.list).toHaveBeenCalledWith(actor('u-9'), {
+        limit: 5,
+      });
     });
 
     it('escalateIncident delegates the actor, incident id and body', () => {
@@ -145,7 +148,11 @@ describe('TransportAssignmentsController', () => {
       expect(controller.escalateIncident(authed('u-2'), 'i1', dto)).toBe(
         'escalated',
       );
-      expect(mockIncidents.escalate).toHaveBeenCalledWith('u-2', 'i1', dto);
+      expect(mockIncidents.escalate).toHaveBeenCalledWith(
+        actor('u-2'),
+        'i1',
+        dto,
+      );
     });
   });
 });

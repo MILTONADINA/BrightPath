@@ -1,3 +1,4 @@
+import { publishEnforcedBounds } from './transport-published-bounds';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
@@ -54,3 +55,5 @@ export class ListTransportVehiclesQueryDto {
   @IsBoolean()
   serviceDue?: boolean;
 }
+
+publishEnforcedBounds(ListTransportVehiclesQueryDto);

@@ -283,6 +283,40 @@ describe('TransportRoutesService', () => {
       expect(arg.include.transport_assignments.where).toEqual({
         is_active: true,
         students: { deleted_at: null },
+        transport_routes: {},
+      });
+    });
+
+    describe("the roster is authorized in the ROUTE's school", () => {
+      // First read: the route-detail scope; second read: the roster-role scope.
+      const rosterWhere = async (rows: Array<Record<string, unknown>>) => {
+        mockPrismaService.user_roles.findMany
+          .mockResolvedValueOnce([
+            { role: 'teacher', organization_id: 'org-a' },
+            { role: 'parent', organization_id: 'org-b' },
+          ])
+          .mockResolvedValueOnce(rows);
+        mockPrismaService.transport_routes.findFirst.mockResolvedValue({
+          id: 'r1',
+        });
+        await service.findRouteById('r1', 'tenant-1', true, 'actor-1');
+        return mockPrismaService.transport_routes.findFirst.mock.calls[0][0]
+          .include.transport_assignments.where.transport_routes;
+      };
+
+      it('a teacher role held in school A does not unlock the roster of a route in school B', async () => {
+        expect(
+          await rosterWhere([
+            { role: 'teacher', organization_id: 'org-a' },
+            { role: 'parent', organization_id: 'org-b' },
+          ]),
+        ).toEqual({ organization_id: { in: ['org-a'] } });
+      });
+
+      it('a caller with no roster role anywhere gets no roster rows at all', async () => {
+        expect(
+          await rosterWhere([{ role: 'parent', organization_id: 'org-b' }]),
+        ).toEqual({ organization_id: { in: [] } });
       });
     });
   });

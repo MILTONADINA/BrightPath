@@ -1,3 +1,4 @@
+import { TransportErrorResponseDto } from './dto/transport-error-response.dto';
 import { applyDecorators, Type } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -28,6 +29,7 @@ import {
   TransportValidationResponse,
 } from './transport-client-error-response.swagger';
 import {
+  TRANSPORT_TENANT_REQUIRED,
   TransportConflictReason,
   TransportConflictResponse,
   TransportForbiddenRefusal,
@@ -156,17 +158,21 @@ export const TransportTripsErrors = () =>
     ApiTags('Transport'),
     ApiBearerAuth('supabase-jwt'),
     ApiUnauthorizedResponse({
+      type: TransportErrorResponseDto,
       description:
         'Missing, expired or invalid bearer token; Authenticated actor required',
     }),
     ApiBadRequestResponse({
+      type: TransportErrorResponseDto,
       description:
         'Request validation failed or a referenced transport resource is invalid',
     }),
     ApiForbiddenResponse({
-      description: 'Transport role or school access required',
+      type: TransportErrorResponseDto,
+      description: `Transport role or school access required; ${TRANSPORT_TENANT_REQUIRED}`,
     }),
     ApiNotFoundResponse({
+      type: TransportErrorResponseDto,
       description:
         'Trip, learner, vehicle or custody event not found in the authorized scope',
     }),
@@ -175,6 +181,7 @@ export const TransportTripsErrors = () =>
 export const TransportManifestLimitResponse = () =>
   ApiResponse({
     status: 413,
+    type: TransportErrorResponseDto,
     description:
       'The complete trip manifest exceeds the supported size; no partial roster is returned',
   });

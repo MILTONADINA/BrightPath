@@ -6,6 +6,7 @@ import {
   recordIncident,
   type EscalationInput,
   type IncidentInput,
+  type TransportContext,
 } from './transport.helper';
 
 export type { EscalationInput, IncidentInput } from './transport.helper';
@@ -22,17 +23,20 @@ export class TransportIncidentsService {
   constructor(private readonly prisma: PrismaService) {}
 
   /** Record a report (idempotent per client id); outage keeps the manual process. */
-  record(userId: string, dto: IncidentInput) {
-    return recordIncident(this.prisma, userId, dto);
+  record(actor: TransportContext, dto: IncidentInput) {
+    return recordIncident(this.prisma, actor, dto);
   }
 
   /** Cursor-paginated reports, minimum fields and no incident text. */
-  list(userId: string, query: { limit?: number; after?: string } = {}) {
-    return listIncidents(this.prisma, userId, query);
+  list(
+    actor: TransportContext,
+    query: { limit?: number; after?: string } = {},
+  ) {
+    return listIncidents(this.prisma, actor, query);
   }
 
   /** A different named officer escalates; replay returns the first escalation. */
-  escalate(userId: string, incidentId: string, dto: EscalationInput) {
-    return escalateIncident(this.prisma, userId, incidentId, dto);
+  escalate(actor: TransportContext, incidentId: string, dto: EscalationInput) {
+    return escalateIncident(this.prisma, actor, incidentId, dto);
   }
 }

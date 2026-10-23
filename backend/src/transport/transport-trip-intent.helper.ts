@@ -56,7 +56,7 @@ export function tripCreateDigest(payload: TripCreatePayload): string {
 export async function findCommittedTrip(
   db: Db,
   tenantId: string,
-  organizationId: string | null,
+  organizationId: string,
   intentId: string,
   digest: string,
 ) {

@@ -41,12 +41,46 @@ export function classifyCanary(status: number, text: string): CanaryVerdict {
   return { local: false, reason: `the backend answered the canary with an unexpected HTTP ${status}` };
 }
 
+/**
+ * Loopback hosts alone do not prove the database and the Auth API belong to
+ * one stack (a tunnel to a hosted database also answers on 127.0.0.1). A user
+ * just created through the Auth API must be visible in the database we are
+ * about to write to; otherwise they are different stacks.
+ */
+export function assertSameStack(visibleInDatabase: boolean): void {
+  if (!visibleInDatabase) {
+    throw new Error(
+      'Refusing to seed: a user created through the Supabase API is not in the database; the API and the database are not the same local stack.',
+    );
+  }
+}
+
+type CleanupStep = { label: string; run: () => unknown };
+
+/**
+ * Run every step even when an earlier one throws, so a failed profile delete
+ * cannot leave the canary Auth user behind. Failures are reported together.
+ */
+export async function runCleanup(steps: CleanupStep[]): Promise<void> {
+  const failures: string[] = [];
+  for (const step of steps) {
+    try {
+      await step.run();
+    } catch (error) {
+      failures.push(`${step.label}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+  if (failures.length > 0) throw new Error(`Canary cleanup failed (${failures.join('; ')}).`);
+}
+
 export async function assertBackendUsesLocalStack(env: LocalEnv): Promise<void> {
   const email = `e2e.canary.${randomBytes(6).toString('hex')}@e2e.brightpath.test`;
   const password = `Cn-${randomBytes(12).toString('base64url')}-9a`;
   let userId: string | undefined;
+  let failed = false;
   try {
     userId = await ensureAuthUser(env, email, password);
+    assertSameStack(sql(env, `select 1 from auth.users where id = ${q(userId)}`).length === 1);
     sql(
       env,
       `insert into profiles (id, tenant_id, full_name, email, status, onboarding_complete)
@@ -58,10 +92,26 @@ export async function assertBackendUsesLocalStack(env: LocalEnv): Promise<void> 
     if (!verdict.local) {
       throw new Error(`Refusing to seed: ${verdict.reason}. The role E2E seed only writes to the local stack.`);
     }
+  } catch (error) {
+    failed = true;
+    throw error;
   } finally {
     if (userId) {
-      sql(env, `delete from profiles where id = ${q(userId)};`);
-      await gotrue(env, `/auth/v1/admin/users/${userId}`, { method: 'DELETE' });
+      const id = userId;
+      await runCleanup([
+        { label: 'profile delete', run: () => sql(env, `delete from profiles where id = ${q(id)};`) },
+        {
+          label: 'auth user delete',
+          run: async () => {
+            const res = await gotrue(env, `/auth/v1/admin/users/${id}`, { method: 'DELETE' });
+            if (res.status < 200 || res.status >= 300) throw new Error(`HTTP ${res.status}`);
+          },
+        },
+      ]).catch((error: unknown) => {
+        // Never hide the reason the canary stopped behind a cleanup failure.
+        if (!failed) throw error;
+        console.error(error instanceof Error ? error.message : String(error));
+      });
     }
   }
 }

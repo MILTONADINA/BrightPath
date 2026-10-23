@@ -1,20 +1,24 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { BUGS } from './bugs.ts';
+import { BUGS, toleranceFor, unexplainedErrors } from './bugs.ts';
+import { TEST_ROLES } from '../seed/accounts.ts';
+import { ENDPOINTS } from './matrix.ts';
 import {
   ISOLATION_READ_ROLES,
   ISOLATION_WRITE_ROLES,
   endpointExpectation,
   foreignScopes,
+  isRefusalStatus,
   isolationExpectation,
+  permittedMeaning,
   relativeLabel,
   type Endpoint,
 } from './policy.ts';
 
-const sessionSettings: Endpoint = {
-  id: 'session-settings', method: 'PATCH', path: () => '/auth/session-settings',
-  roles: ['admin', 'principal', 'owner'], scopeRefused: ['admin', 'principal'], okStatus: 200,
-};
+// The matrix itself, not a copy: if its session-settings entry drifts, these checks fail.
+const found = ENDPOINTS.find((e) => e.id === 'session-settings');
+if (!found) throw new Error('matrix.ts has no session-settings endpoint');
+const sessionSettings: Endpoint = found;
 
 describe('endpoint expectations name the reason for a refusal', () => {
   it('refuses admin and principal inside the handler, not at @Roles', () => {
@@ -46,12 +50,42 @@ describe('isolation expectations', () => {
     }
     assert.deepEqual([...ISOLATION_READ_ROLES.student], ['admin', 'teacher', 'parent']);
     assert.deepEqual([...ISOLATION_WRITE_ROLES.student], ['admin']);
+    assert.deepEqual([...ISOLATION_READ_ROLES.class], ['admin', 'teacher', 'principal']);
+    assert.deepEqual([...ISOLATION_WRITE_ROLES.class], ['admin', 'principal']);
+    assert.deepEqual([...ISOLATION_READ_ROLES.school], [...TEST_ROLES]);
   });
   it('uses the other tenant and the sibling school as foreign scopes, for either caller tenant', () => {
     assert.deepEqual(foreignScopes('A').map((s) => `${s.tenant}${s.school}`), ['As2', 'Bs1', 'Bs2']);
     assert.deepEqual(foreignScopes('B').map((s) => `${s.tenant}${s.school}`), ['As1', 'As2', 'Bs2']);
     assert.equal(relativeLabel({ tenant: 'B', school: 's2' }, 'B'), 'tenant A school 2');
     assert.equal(relativeLabel({ tenant: 'A', school: 's1' }, 'B'), 'tenant B school 1');
+  });
+});
+
+describe('isRefusalStatus is the only definition of "refused"', () => {
+  it('accepts 403 and 404 and nothing else', () => {
+    assert.equal(isRefusalStatus(403), true);
+    assert.equal(isRefusalStatus(404), true);
+    for (const status of [200, 201, 204, 301, 400, 401, 405, 409, 422, 429, 500, 502, 503]) {
+      assert.equal(isRefusalStatus(status), false, String(status));
+    }
+  });
+});
+
+describe('the matrix pins what each endpoint proves', () => {
+  it('names the role-gate-only meaning of 400/404 and the success meaning of 200', () => {
+    const byId = (id: string) => ENDPOINTS.find((e) => e.id === id) as Endpoint;
+    assert.equal(permittedMeaning(byId('staff-list')), 'returns 200');
+    assert.match(permittedMeaning(byId('staff-create')), /^passes the role gate \(empty body rejected with 400\)$/);
+    assert.match(permittedMeaning(byId('student-delete')), /^passes the role gate \(unknown id answers 404\)$/);
+  });
+  it('sends no valid payload to a role-gate-only entry (a wrongly permitted call writes nothing)', () => {
+    for (const ep of ENDPOINTS.filter((e) => e.okStatus === 400)) {
+      assert.deepEqual(ep.body ?? {}, {}, ep.id);
+    }
+  });
+  it('declares every entry\'s scope-refused roles inside its role allowlist', () => {
+    for (const ep of ENDPOINTS) for (const role of ep.scopeRefused ?? []) assert.ok(ep.roles.includes(role), `${ep.id} ${role}`);
   });
 });
 
@@ -89,5 +123,34 @@ describe('a known-bug pin applies only to the documented symptom', () => {
   it('BUG-03 is not pinned for the tenant-wide owner (its own tenant school is a legitimate read)', () => {
     assert.equal(BUGS['owner:iso:school:tenant A school 2'], undefined);
     assert.notEqual(BUGS['admin:iso:school:tenant A school 2'], undefined);
+  });
+});
+
+describe('a pinned UI bug excuses only what the bug causes', () => {
+  const crash = BUGS['student:ui:/student/attendance'];
+  const settings = BUGS['admin:ui:/admin/school-settings'];
+
+  it('BUG-06 tolerates the refused communication/settings call and no other console error', () => {
+    const observed = { text: 'School Settings', errors: ['HTTP 403 GET /api/v1/communication/settings', 'HTTP 500 GET /api/v1/students', 'pageerror: boom'] };
+    const tolerance = toleranceFor(settings, observed);
+    assert.ok(tolerance);
+    assert.equal(tolerance.crashPage, false, 'the heading and text assertions stay strict');
+    assert.deepEqual(unexplainedErrors(observed.errors, tolerance), ['HTTP 500 GET /api/v1/students', 'pageerror: boom']);
+  });
+  it('BUG-05 tolerates the crash page and its own error lines, not an unrelated failure', () => {
+    const observed = {
+      text: 'Something went wrong',
+      errors: ['pageerror: x.filter is not a function', 'The above error occurred in the <ChildAttendance> component:', 'HTTP 500 GET /api/v1/attendance'],
+    };
+    const tolerance = toleranceFor(crash, observed);
+    assert.equal(tolerance?.crashPage, true);
+    assert.deepEqual(unexplainedErrors(observed.errors, tolerance), ['HTTP 500 GET /api/v1/attendance']);
+  });
+  it('applies no tolerance when the documented symptom is absent, so a fixed bug is judged strictly', () => {
+    const observed = { text: 'fine', errors: ['HTTP 500 GET /api/v1/x'] };
+    assert.equal(toleranceFor(crash, observed), undefined);
+    assert.equal(toleranceFor(settings, observed), undefined);
+    assert.equal(toleranceFor(undefined, observed), undefined);
+    assert.deepEqual(unexplainedErrors(observed.errors, undefined), observed.errors);
   });
 });

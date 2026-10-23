@@ -11,9 +11,8 @@ export type Endpoint = {
   id: string;
   method: 'GET' | 'POST' | 'PATCH' | 'DELETE';
   path: () => string;
-  /** Body for refused calls (and for allowed calls unless okBody is set). */
+  /** Body sent for both refused and permitted calls (empty bodies are rejected, so nothing is written). */
   body?: unknown;
-  okBody?: unknown;
   /** The `@Roles(...)` allowlist of the handler; anything else is a role-gate 403. */
   roles: TestRole[];
   /** On the allowlist but refused INSIDE the handler by a scope helper (403). */
@@ -21,6 +20,18 @@ export type Endpoint = {
   /** Status an authorised caller gets (200 reads, 400 empty-body writes, 404 for the random id). */
   okStatus: number;
 };
+
+/**
+ * What a permitted call proves. 200 is a success path; 400/404 only prove the
+ * caller passed the role gate (the empty body / unknown id was then rejected
+ * by validation or lookup), and the title must not claim more.
+ */
+export function permittedMeaning(ep: Endpoint): string {
+  if (ep.okStatus === 200) return 'returns 200';
+  if (ep.okStatus === 400) return 'passes the role gate (empty body rejected with 400)';
+  if (ep.okStatus === 404) return 'passes the role gate (unknown id answers 404)';
+  return `returns ${ep.okStatus}`;
+}
 
 export type EndpointExpectation = { status: number; reason: 'role-gate' | 'scope-helper' | 'permitted' };
 

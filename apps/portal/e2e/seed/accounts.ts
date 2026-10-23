@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { requireUuid } from './seed-io';
@@ -71,10 +71,20 @@ export function readAccounts(): AccountsFile {
   return JSON.parse(readFileSync(ACCOUNTS_PATH, 'utf8')) as AccountsFile;
 }
 
-export function writeAccounts(file: AccountsFile): void {
+/**
+ * The secrets are written to a NEW file created with mode 0600 and renamed over
+ * the target, so they are never readable by others, not even between create and
+ * chmod, and a looser file left over from an earlier run is replaced.
+ */
+export function writeSecretFile(target: string, content: string): void {
+  const staging = `${target}.${process.pid}.tmp`;
+  writeFileSync(staging, content, { mode: 0o600, flag: 'wx' });
+  renameSync(staging, target);
+}
+
+export function writeAccounts(file: AccountsFile, target: string = ACCOUNTS_PATH): void {
   for (const a of file.accounts) requireUuid(`user id of ${a.key}`, a.userId);
-  writeFileSync(ACCOUNTS_PATH, JSON.stringify(file, null, 2));
-  chmodSync(ACCOUNTS_PATH, 0o600);
+  writeSecretFile(target, JSON.stringify(file, null, 2));
 }
 
 export function accountFor(file: AccountsFile, tenant: TenantKey, role: TestRole | 'seeder' | 'seeder2'): Account {

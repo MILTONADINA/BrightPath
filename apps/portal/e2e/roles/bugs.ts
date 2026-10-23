@@ -11,12 +11,29 @@
  * Pure data: no I/O at import time, so policy.check.ts can exercise it.
  */
 export type Observed = { status?: number; text: string; errors?: string[] };
+/**
+ * What a UI bug legitimately changes on the page. Everything else the route
+ * test asserts stays strict even while the bug is pinned: only console lines
+ * matching `errors` are the bug's own noise, and only a `crashPage` bug
+ * replaces the heading and body text with the error boundary.
+ */
+export type Tolerance = { errors: RegExp[]; crashPage: boolean };
+
 export type KnownBug = {
   id: string;
   title: string;
   /** True only when `observed` shows exactly the documented failure. */
   symptom: (observed: Observed, marker?: string) => boolean;
+  tolerance?: Tolerance;
 };
+
+/** The tolerance in force: only when the observation IS the documented symptom. */
+export const toleranceFor = (bug: KnownBug | undefined, observed: Observed): Tolerance | undefined =>
+  bug && bug.symptom(observed) ? bug.tolerance : undefined;
+
+/** Console lines the pinned bug does not explain; they keep failing the test. */
+export const unexplainedErrors = (errors: string[], tolerance?: Tolerance): string[] =>
+  tolerance ? errors.filter((e) => !tolerance.errors.some((re) => re.test(e))) : errors;
 
 const dataField = (text: string): unknown => {
   try {
@@ -54,11 +71,19 @@ const ATTENDANCE: KnownBug = {
   title: 'attendance page crashes: attendanceRecords.filter is not a function (error boundary)',
   symptom: (o) =>
     o.text.includes('Something went wrong') || (o.errors ?? []).some((e) => /filter is not a function/.test(e)),
+  // The crash renders the error boundary, which logs the thrown error (see
+  // components/shared/ErrorBoundary.tsx) and React's component-stack line.
+  tolerance: {
+    errors: [/filter is not a function/, /^The above error occurred in the </, /\[ErrorBoundary\]|ErrorBoundary caught an error/],
+    crashPage: true,
+  },
 };
 const SETTINGS_403: KnownBug = {
   id: 'BUG-06',
   title: '/admin/school-settings calls GET /communication/settings which the admin is refused (403)',
   symptom: (o) => (o.errors ?? []).some((e) => /HTTP 403 GET \S*communication\/settings/.test(e)),
+  // Only the refused request itself; the page must still render its heading and text.
+  tolerance: { errors: [/^HTTP 403 GET \S*communication\/settings$/], crashPage: false },
 };
 
 export const BUGS: Record<string, KnownBug> = {

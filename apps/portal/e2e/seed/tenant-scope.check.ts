@@ -1,0 +1,49 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import {
+  activateProfileSql,
+  assertE2eEmail,
+  deleteTenantRolesSql,
+  foreignTenantGuardSql,
+  linkGuardianUserSql,
+  releaseIdentitySql,
+} from './tenant-scope.ts';
+
+const USER = '3f2b8c1e-9a4d-4e57-8b21-0c6d5a7e9f10';
+const TENANT = '7a1c2d3e-4b5f-4a6b-8c7d-9e0f1a2b3c4d';
+
+describe('identity SQL is tenant scoped', () => {
+  it('deletes only this tenant\'s role rows, never by user id alone', () => {
+    const sql = deleteTenantRolesSql(USER, TENANT);
+    assert.match(sql, new RegExp(`user_id = '${USER}' and tenant_id = '${TENANT}';$`));
+  });
+  it('releases roles and profile only inside the tenant, after the foreign-tenant guard', () => {
+    const sql = releaseIdentitySql(USER, TENANT);
+    assert.ok(sql.indexOf('raise exception') < sql.indexOf('delete from user_roles'), 'guard runs before any delete');
+    assert.match(sql, new RegExp(`delete from user_roles where user_id = '${USER}' and tenant_id = '${TENANT}'`));
+    assert.match(sql, new RegExp(`delete from profiles where id = '${USER}' and \\(tenant_id = '${TENANT}' or tenant_id is null\\)`));
+    assert.doesNotMatch(sql, /delete from user_roles where user_id = '[^']+';/);
+    assert.match(sql, /^begin;[\s\S]*commit;$/);
+  });
+  it('the guard refuses a profile OR a role row of another tenant (also a tenant-less role row)', () => {
+    const sql = foreignTenantGuardSql(USER, TENANT);
+    assert.match(sql, /from profiles where id = .* tenant_id <> /);
+    assert.match(sql, /from user_roles where user_id = .* tenant_id is distinct from /);
+  });
+  it('scopes profile activation and the guardian link to the tenant', () => {
+    assert.match(activateProfileSql(USER, TENANT), new RegExp(`and tenant_id = '${TENANT}';$`));
+    assert.match(linkGuardianUserSql(USER, USER, TENANT), new RegExp(`and tenant_id = '${TENANT}';$`));
+  });
+  it('rejects a non-UUID id before it can reach a SQL literal', () => {
+    assert.throws(() => releaseIdentitySql("x'; drop table profiles; --", TENANT), /not a UUID/);
+    assert.throws(() => deleteTenantRolesSql(USER, ''), /not a UUID/);
+  });
+});
+
+describe('only the seed\'s own accounts may be reset or deleted', () => {
+  it('accepts the e2e domain and refuses any other email', () => {
+    assert.equal(assertE2eEmail('e2e.teacher.a@e2e.brightpath.test'), 'e2e.teacher.a@e2e.brightpath.test');
+    assert.throws(() => assertE2eEmail('admin@school.example'), /Refusing/);
+    assert.throws(() => assertE2eEmail('x@e2e.brightpath.test.evil.com'), /Refusing/);
+  });
+});

@@ -70,20 +70,25 @@ export async function gotrue(env: LocalEnv, pathname: string, init: RequestInit 
 }
 
 /** Create the auth user, or reset the password of the existing one. */
-export async function ensureAuthUser(env: LocalEnv, email: string, password: string): Promise<string> {
+export async function ensureAuthUser(
+  env: LocalEnv,
+  email: string,
+  password: string,
+  lookupId: (email: string) => string | undefined = (e) => sql(env, `select id from auth.users where email = ${q(e)}`)[0]?.[0],
+): Promise<string> {
   const created = await gotrue(env, '/auth/v1/admin/users', {
     method: 'POST',
     body: JSON.stringify({ email, password, email_confirm: true }),
   });
   if (created.status === 200 && typeof created.body.id === 'string') return created.body.id;
-  const rows = sql(env, `select id from auth.users where email = ${q(email)}`);
-  if (!rows[0]) throw new Error(`Could not create auth user (HTTP ${created.status}).`);
-  const updated = await gotrue(env, `/auth/v1/admin/users/${rows[0][0]}`, {
+  const existingId = lookupId(email);
+  if (!existingId) throw new Error(`Could not create auth user (HTTP ${created.status}).`);
+  const updated = await gotrue(env, `/auth/v1/admin/users/${existingId}`, {
     method: 'PUT',
     body: JSON.stringify({ password, email_confirm: true }),
   });
   if (updated.status !== 200) throw new Error(`Could not reset auth user password (HTTP ${updated.status}).`);
-  return rows[0][0];
+  return existingId;
 }
 
 export async function signIn(env: LocalEnv, email: string, password: string): Promise<string> {

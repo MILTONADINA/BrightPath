@@ -1,9 +1,11 @@
 import { test, expect, request as pwRequest, type APIRequestContext, type Page } from '@playwright/test';
 import type { TenantKey, TestRole } from '../seed/accounts';
-import { BUGS, type Observed } from './bugs';
-import { ENDPOINTS, ISOLATION_TARGETS, ISOLATION_WRITES, LIST_LEAK_ENDPOINTS, foreignResources, leakMarkers } from './matrix';
+import { BUGS, toleranceFor, type Observed } from './bugs';
 import {
-  ISOLATION_READ_ROLES, ISOLATION_WRITE_ROLES, endpointExpectation, isRefusalStatus, isolationExpectation,
+  ENDPOINTS, ISOLATION_TARGETS, ISOLATION_WRITES, LIST_LEAK_ENDPOINTS, foreignResources, leakMarkers, ownMarkers,
+} from './matrix';
+import {
+  ISOLATION_READ_ROLES, ISOLATION_WRITE_ROLES, endpointExpectation, isRefusalStatus, isolationExpectation, permittedMeaning,
 } from './policy';
 import {
   acct, assertRouteRenders, call, loginViaPortal, logoutAndAssertCleared, observeRoute, tokenFor, trackConsoleErrors,
@@ -23,6 +25,8 @@ export type RoleConfig = {
 /** Headline of each protected page; its absence proves the refused role saw none of it. */
 const PROTECTED_HEADINGS: Record<string, RegExp> = {
   '/admin/dashboard': /Admin Dashboard/,
+  '/owner/console': /Organization Owner Console/,
+  '/parent/home': /Parent Dashboard/,
   '/finance/dashboard': /Finance Dashboard/,
   '/principal/dashboard': /Principal Dashboard/,
   '/teacher/home': /Teacher Dashboard/,
@@ -78,7 +82,12 @@ export function defineRoleSuite(cfg: RoleConfig): void {
     for (const route of cfg.allowed) {
       test(`[allowed] ${route.path} renders data without errors`, async () => {
         const observed = await observeRoute(page, errors, route);
-        pinBug(`${role}:ui:${route.path}`, observed);
+        const key = `${role}:ui:${route.path}`;
+        // 1. Everything the pinned bug does NOT explain is asserted BEFORE the pin is
+        //    applied, so an unrelated failure on the route stays a real failure.
+        await assertRouteRenders(page, observed, route, toleranceFor(BUGS[key], observed));
+        // 2. The pin covers only the full assertion, which fails exactly because of the bug.
+        pinBug(key, observed);
         await assertRouteRenders(page, observed, route);
       });
     }
@@ -87,10 +96,10 @@ export function defineRoleSuite(cfg: RoleConfig): void {
       const want = endpointExpectation(ep, role);
       const permitted = want.reason === 'permitted';
       const title = permitted
-        ? `[allowed] API ${ep.method} ${ep.id} returns ${want.status}`
+        ? `[allowed] API ${ep.method} ${ep.id} ${permittedMeaning(ep)}`
         : `[refused] API ${ep.method} ${ep.id} is refused by the backend (403, ${want.reason})`;
       test(title, async () => {
-        const res = await call(api, tokens.A, ep.method, ep.path(), permitted ? ep.okBody ?? ep.body : ep.body);
+        const res = await call(api, tokens.A, ep.method, ep.path(), ep.body);
         pinBug(`${role}:api:${ep.id}`, res);
         expect(res.status, res.text.slice(0, 200)).toBe(want.status);
       });
@@ -154,9 +163,15 @@ export function defineRoleSuite(cfg: RoleConfig): void {
       for (const target of ISOLATION_WRITES) {
         if (!ISOLATION_WRITE_ROLES[target.kind].includes(role)) continue;
         for (const foreign of foreignResources(target.kind, callerTenant)) {
-          test(`[isolation] ${who}PATCH ${target.kind} of ${foreign.label} is refused (403/404)`, async () => {
+          test(`[isolation] ${who}PATCH ${target.kind} of ${foreign.label} is refused (403/404) and changes nothing`, async () => {
+            // Read-back as the foreign tenant's own tenant-wide seeder: the record must be byte-identical.
+            const owner = await tokenFor(api, acct(foreign.tenant, 'seeder'));
+            const before = await call(api, owner, 'GET', target.path(foreign.id));
+            expect(before.status, 'the seeder must be able to read the target').toBe(200);
             const res = await call(api, tokens[callerTenant], 'PATCH', target.path(foreign.id), {});
             expect(isRefusalStatus(res.status), `${res.status} ${res.text.slice(0, 160)}`).toBe(true);
+            const after = await call(api, owner, 'GET', target.path(foreign.id));
+            expect(after.text, 'a refused write must not change the record').toBe(before.text);
           });
         }
       }
@@ -168,6 +183,9 @@ export function defineRoleSuite(cfg: RoleConfig): void {
           const res = await call(api, tokens[callerTenant], 'GET', `${listPath}?limit=100`);
           pinBug(`${role}:iso:list:${listPath}`, res);
           expect(res.status).toBe(200);
+          // The caller's own school-1 record must be there, otherwise an empty list passes.
+          const present = ownMarkers(callerTenant, listPath).filter((m) => res.text.includes(m));
+          expect(present, `${listPath} lacks the caller's own school-1 record`).not.toEqual([]);
           for (const marker of leakMarkers(callerTenant)) expect(res.text).not.toContain(marker);
         });
       }

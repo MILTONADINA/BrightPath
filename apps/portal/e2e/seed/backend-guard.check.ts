@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { classifyCanary } from './backend-guard.ts';
+import { assertSameStack, classifyCanary, runCleanup } from './backend-guard.ts';
 
 describe('backend canary verdict (the seed must only write to the local stack)', () => {
   it('accepts exactly the answer only a locally wired backend can give', () => {
@@ -20,5 +20,31 @@ describe('backend canary verdict (the seed must only write to the local stack)',
   });
   it('fails closed on anything else', () => {
     for (const status of [404, 429, 500, 502, 503]) assert.equal(classifyCanary(status, '').local, false, String(status));
+  });
+});
+
+describe('the database and the Auth API must be one stack', () => {
+  it('passes only when a user created through the API is visible in the database', () => {
+    assert.doesNotThrow(() => assertSameStack(true));
+    assert.throws(() => assertSameStack(false), /not the same local stack/);
+  });
+});
+
+describe('canary cleanup is guarded step by step', () => {
+  it('still runs the Auth user delete when the profile delete throws, and reports both', async () => {
+    const ran: string[] = [];
+    await assert.rejects(
+      runCleanup([
+        { label: 'profile delete', run: () => { ran.push('profile'); throw new Error('db down'); } },
+        { label: 'auth user delete', run: async () => { ran.push('auth'); throw new Error('HTTP 500'); } },
+      ]),
+      /profile delete: db down; auth user delete: HTTP 500/,
+    );
+    assert.deepEqual(ran, ['profile', 'auth']);
+  });
+  it('is silent when every step succeeds', async () => {
+    const ran: string[] = [];
+    await runCleanup([{ label: 'a', run: () => ran.push('a') }, { label: 'b', run: async () => ran.push('b') }]);
+    assert.deepEqual(ran, ['a', 'b']);
   });
 });

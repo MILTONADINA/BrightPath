@@ -1,6 +1,7 @@
 import type { SchoolRefs, TenantKey } from '../seed/accounts';
 import { foreignScopes, relativeLabel, SCOPE_LABEL, type Endpoint, type Kind } from './policy';
 import { getData } from './support';
+import type { Account } from '../seed/accounts';
 
 /**
  * Backend endpoint matrix. `roles` is derived from the `@Roles(...)` decorator
@@ -10,10 +11,13 @@ import { getData } from './support';
  * Bodies are empty so a refused call that wrongly succeeded would fail
  * validation instead of writing data.
  *
- * Statuses 400/404/409 are asserted although OpenAPI documents only 201/401/403
- * (and 503) for those operations: the documented spec omits the global
- * ValidationPipe 400 and the lookup 404. That is a backend documentation gap,
- * not something this test-only branch can change.
+ * `okStatus` 400/404 is what an AUTHORISED caller gets for an empty body or an
+ * unknown id. Those entries prove the role gate (a refused role gets 403 instead)
+ * and are titled that way; the success path of the same endpoints is exercised by
+ * the seed. OpenAPI documents 400 for POST /staff, /students, /classes and
+ * /guardians/link, but not for POST /finance/invoices and not the 404 of
+ * DELETE /students/:id: a backend documentation gap this test-only branch
+ * cannot change.
  */
 const A = (): { s1: SchoolRefs } => getData().tenants.A.schools;
 const NO_SUCH_ID = '00000000-0000-4000-8000-000000000001';
@@ -62,6 +66,21 @@ export const ISOLATION_TARGETS: { kind: Kind; path: (id: string) => string }[] =
   { kind: 'class', path: (id) => `/classes/${id}` },
   { kind: 'school', path: (id) => `/organization/schools/${id}/basic` },
 ];
+
+/**
+ * Strings of which at least one MUST appear in the list a school-1 caller of
+ * `callerTenant` reads: its own school's record. Without it, an empty list
+ * (or a failing filter) would pass the no-leak check. Staff lists carry the
+ * school-1 teacher the seed provisioned through POST /staff.
+ */
+export function ownMarkers(callerTenant: TenantKey, listPath: (typeof LIST_LEAK_ENDPOINTS)[number]): string[] {
+  const own = refsOf(callerTenant, 's1');
+  if (listPath === '/students') return [own.admissionNumber];
+  if (listPath === '/classes') return [own.classId];
+  const teacher: Account | undefined = getData().accounts.find((a) => a.tenant === callerTenant && a.role === 'teacher');
+  if (!teacher) throw new Error(`No seeded teacher for tenant ${callerTenant}.`);
+  return [teacher.userId, teacher.email, `E2E Teacher ${callerTenant}`];
+}
 
 /** Cross-scope writes: `{}` is a no-op update, so a refused call changes nothing. */
 export const ISOLATION_WRITES: { kind: 'student' | 'class'; path: (id: string) => string }[] = [

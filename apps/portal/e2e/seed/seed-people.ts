@@ -1,6 +1,7 @@
 import type { Account, NewAccount, SchoolKey, TenantKey, TenantRefs, TestRole } from './accounts';
 import type { LocalEnv } from './local-env';
 import { api, dataOf, ensureAuthUser, newPassword, q, requireUuid, signIn, sql, uuidOrNull } from './seed-io';
+import { deleteTenantRolesSql, foreignTenantGuardSql } from './tenant-scope';
 
 /** Roles written to user_roles per account (bootstrap rows, not an API). */
 const ROLE_ROWS: Record<TestRole | 'seeder' | 'seeder2', string[]> = {
@@ -50,9 +51,11 @@ export function ensureSubscription(env: LocalEnv, tenantId: string): void {
 
 /**
  * Two leaf schools under the group root. No API creates schools: bootstrap SQL.
- * Looked up by the globally unique code (organizations.code / schools.code),
- * not by name, so a re-run finds its own rows and a code owned by another
- * tenant is an error instead of a unique-violation halfway through the seed.
+ * Looked up by `schools.code`, the only globally unique code column
+ * (`organizations.code` has no unique constraint, so it is never the key), and
+ * the match must be this tenant's school under this tenant's root. A re-run
+ * finds its own rows; a code owned by another tenant is an error instead of a
+ * unique-violation halfway through the seed.
  */
 export function ensureSchools(env: LocalEnv, t: TenantKey, tenantId: string, rootOrgId: string) {
   requireUuid('tenant id', tenantId);
@@ -61,9 +64,12 @@ export function ensureSchools(env: LocalEnv, t: TenantKey, tenantId: string, roo
   for (const [i, key] of (['s1', 's2'] as SchoolKey[]).entries()) {
     const name = `E2E ${t} School ${i + 1}`;
     const code = `E2E${t}${i + 1}`;
-    const existing = sql(env, `select o.id, s.id, o.tenant_id from organizations o join schools s on s.organization_id = o.id where o.code = ${q(code)}`);
+    const existing = sql(env, `select o.id, s.id, o.tenant_id, s.tenant_id, o.parent_organization_id from schools s join organizations o on o.id = s.organization_id where s.code = ${q(code)}`);
     if (existing[0]) {
-      if (existing[0][2] !== tenantId) throw new Error(`School code ${code} already belongs to another tenant; refusing to reuse it.`);
+      const [, , orgTenant, schoolTenant, parent] = existing[0];
+      if (orgTenant !== tenantId || schoolTenant !== tenantId || parent !== rootOrgId) {
+        throw new Error(`School code ${code} already belongs to another tenant or group root; refusing to reuse it.`);
+      }
       out[key] = { orgId: existing[0][0], schoolId: existing[0][1] };
       continue;
     }
@@ -86,9 +92,9 @@ export function ensureSchools(env: LocalEnv, t: TenantKey, tenantId: string, roo
 
 /**
  * Auth user + profile + role rows. `orgId === null` is the only way to write a
- * tenant-wide row. An existing profile of ANOTHER tenant is an error: the
- * upsert never moves a profile between tenants, and the role rows of a user are
- * only replaced once the tenant matches.
+ * tenant-wide row. A profile or role row of ANOTHER tenant is an error: the
+ * upsert never moves a profile between tenants, and only this tenant's role
+ * rows of the user are replaced.
  */
 export async function ensureMember(
   env: LocalEnv,
@@ -102,16 +108,12 @@ export async function ensureMember(
   const userId = await ensureAuthUser(env, a.email, a.password);
   sql(env, `
     begin;
-    do $guard$ begin
-      if exists (select 1 from profiles where id = ${q(userId)} and tenant_id is not null and tenant_id <> ${q(tenantId)}) then
-        raise exception 'profile already belongs to another tenant';
-      end if;
-    end $guard$;
+    ${foreignTenantGuardSql(userId, tenantId)}
     insert into profiles (id, tenant_id, school_id, organization_id, full_name, email, status, onboarding_complete, must_change_password)
     values (${q(userId)}, ${q(tenantId)}, ${org}, ${org}, ${q(fullName)}, ${q(a.email)}, 'active', true, false)
     on conflict (id) do update set tenant_id = excluded.tenant_id, school_id = excluded.school_id,
       organization_id = excluded.organization_id, status = 'active', onboarding_complete = true, must_change_password = false;
-    delete from user_roles where user_id = ${q(userId)};
+    ${deleteTenantRolesSql(userId, tenantId)}
     ${ROLE_ROWS[a.role as TestRole | 'seeder' | 'seeder2'].map((r) => `insert into user_roles (user_id, tenant_id, organization_id, role) values (${q(userId)}, ${q(tenantId)}, ${org}, ${q(r)});`).join('\n    ')}
     commit;`);
   return userId;

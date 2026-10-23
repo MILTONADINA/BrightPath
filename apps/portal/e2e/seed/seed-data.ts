@@ -2,6 +2,9 @@ import type { NewAccount, SchoolKey, SchoolRefs, TenantKey, TenantRefs } from '.
 import type { LocalEnv } from './local-env';
 import { api, dataOf, gotrue, q, signIn, sql } from './seed-io';
 import { ensureMember, mkAccount } from './seed-people';
+import {
+  activateProfileSql, assertE2eEmail, linkGuardianUserSql, mirrorUserTenantSql, releaseIdentitySql, upsertMirrorUserSql,
+} from './tenant-scope';
 
 type Row = { id?: string };
 
@@ -38,12 +41,15 @@ export async function ensureStaffAccount(
   fullName: string,
   staffRole: string,
 ): Promise<string> {
+  assertE2eEmail(acct.email);
   let userId = one(env, `select id from auth.users where email = ${q(acct.email)}`);
-  if (!userId || !one(env, `select id from staff where user_id = ${q(userId)}`)) {
-    // No staff row yet: clear any bootstrap-only identity and failed provisioning
-    // attempt from an earlier run so POST /staff can provision the account.
+  if (!userId || !one(env, `select id from staff where tenant_id = ${q(tenantId)} and user_id = ${q(userId)}`)) {
+    // No staff row of THIS tenant yet: clear any bootstrap-only identity and failed
+    // provisioning attempt from an earlier run so POST /staff can provision the
+    // account. The release is tenant-scoped and refuses (before deleting anything)
+    // a user that has a profile or role rows in another tenant.
     if (userId) {
-      sql(env, `delete from user_roles where user_id = ${q(userId)}; delete from profiles where id = ${q(userId)};`);
+      sql(env, releaseIdentitySql(userId, tenantId));
       await gotrue(env, `/auth/v1/admin/users/${userId}`, { method: 'DELETE' });
       userId = undefined;
     }
@@ -67,7 +73,7 @@ export async function ensureStaffAccount(
     body: JSON.stringify({ password: acct.password, email_confirm: true }),
   });
   if (reset.status !== 200) throw new Error(`Could not set password for ${acct.key} (HTTP ${reset.status}).`);
-  sql(env, `update profiles set must_change_password = false, onboarding_complete = true, status = 'active' where id = ${q(userId)};`);
+  sql(env, activateProfileSql(userId, tenantId));
   return userId;
 }
 
@@ -86,14 +92,14 @@ type SchoolSeed = {
 };
 
 async function ensureClass(x: SchoolSeed): Promise<{ classId: string; gradeLevelId: string }> {
-  let gradeLevelId = one(x.env, `select id from grade_levels where organization_id = ${q(x.orgId)} and code = 'F1'`);
+  let gradeLevelId = one(x.env, `select id from grade_levels where tenant_id = ${q(x.tenantId)} and organization_id = ${q(x.orgId)} and code = 'F1'`);
   if (!gradeLevelId) {
     const r = await api(x.env, x.adminToken, 'POST', '/classes/grade-levels', { name: 'Form 1', code: 'F1', level: 9, education_level: 'secondary' });
     gradeLevelId = must('grade level', r).id as string;
   }
   // Class names are unique per tenant+year, so each school gets its own.
   const className = x.s === 's1' ? '1A' : '1B';
-  let classId = one(x.env, `select id from classes where organization_id = ${q(x.orgId)} and name = ${q(className)}`);
+  let classId = one(x.env, `select id from classes where tenant_id = ${q(x.tenantId)} and organization_id = ${q(x.orgId)} and name = ${q(className)}`);
   if (!classId) {
     const r = await api(x.env, x.adminToken, 'POST', '/classes', {
       name: className, organization_id: x.orgId, academic_year_id: x.yearId, grade_level_id: gradeLevelId, capacity: 40,
@@ -101,7 +107,7 @@ async function ensureClass(x: SchoolSeed): Promise<{ classId: string; gradeLevel
     classId = must('class', r).id as string;
   }
   if (x.teacherUserId) {
-    const staffId = one(x.env, `select id from staff where user_id = ${q(x.teacherUserId)}`);
+    const staffId = one(x.env, `select id from staff where tenant_id = ${q(x.tenantId)} and user_id = ${q(x.teacherUserId)}`);
     if (!staffId) throw new Error('Teacher has no staff row after provisioning.');
     must('class teacher', await api(x.env, x.adminToken, 'PATCH', `/classes/${classId}`, { class_teacher_id: staffId }));
     const code = `MATH-${x.t}${x.s.toUpperCase()}`;
@@ -110,10 +116,11 @@ async function ensureClass(x: SchoolSeed): Promise<{ classId: string; gradeLevel
       subjectId = must('subject', await api(x.env, x.seederToken, 'POST', '/academic/subjects', { name: `Mathematics ${x.t}${x.s}`, code })).id as string;
     }
     // The teacher's class list is built from class_subjects (see /teacher/classes), which
-    // POST /timetables/assign-teacher writes. POST /staff/assignments returns 500 (BUG-04).
-    const section = one(x.env, `select id from class_sections where class_id = ${q(classId)}`);
+    // POST /timetables/assign-teacher writes. POST /staff/assignments answered 500 while
+    // this seed was written; it is not a pinned bug in bugs.ts, so the seed avoids it.
+    const section = one(x.env, `select id from class_sections where tenant_id = ${q(x.tenantId)} and class_id = ${q(classId)}`);
     if (!section) throw new Error(`No class section for class in school ${x.s}.`);
-    if (!one(x.env, `select id from class_subjects where class_section_id = ${q(section)} and teacher_id = ${q(x.teacherUserId)}`)) {
+    if (!one(x.env, `select id from class_subjects where tenant_id = ${q(x.tenantId)} and class_section_id = ${q(section)} and teacher_id = ${q(x.teacherUserId)}`)) {
       must('teacher assignment', await api(x.env, x.adminToken, 'POST', '/timetables/assign-teacher', {
         userId: x.teacherUserId, subjectId, classId: section,
       }));
@@ -125,7 +132,7 @@ async function ensureClass(x: SchoolSeed): Promise<{ classId: string; gradeLevel
 async function ensureStudent(x: SchoolSeed, classId: string, gradeLevelId: string): Promise<{ studentId: string; admissionNumber: string }> {
   let admissionNumber = `E2E-${x.t}-${x.s.toUpperCase()}-001`;
   const byAccount = x.studentAccount
-    ? sql(x.env, `select id, admission_number from students where profile_id = ${q(x.studentAccount.userId)}`)[0]
+    ? sql(x.env, `select id, admission_number from students where tenant_id = ${q(x.tenantId)} and profile_id = ${q(x.studentAccount.userId)}`)[0]
     : undefined;
   if (byAccount) admissionNumber = byAccount[1];
   let studentId = byAccount?.[0] ?? one(x.env, `select id from students where tenant_id = ${q(x.tenantId)} and admission_number = ${q(admissionNumber)}`);
@@ -142,8 +149,8 @@ async function ensureStudent(x: SchoolSeed, classId: string, gradeLevelId: strin
     }
   }
   // POST /academic/enrollment returns 500 (see bug list), so placement uses the bulk endpoint.
-  if (!one(x.env, `select id from student_enrollments where student_id = ${q(studentId)} and deleted_at is null`)) {
-    const section = one(x.env, `select id from class_sections where class_id = ${q(classId)}`);
+  if (!one(x.env, `select id from student_enrollments where tenant_id = ${q(x.tenantId)} and student_id = ${q(studentId)} and deleted_at is null`)) {
+    const section = one(x.env, `select id from class_sections where tenant_id = ${q(x.tenantId)} and class_id = ${q(classId)}`);
     if (!section) throw new Error(`No class section for class in school ${x.s}.`);
     must('enrolment', await api(x.env, x.adminToken, 'POST', '/enrollments/bulk-students', {
       studentIds: [studentId], classSectionId: section, gradeLevelId, academicYearId: x.yearId,
@@ -155,7 +162,7 @@ async function ensureStudent(x: SchoolSeed, classId: string, gradeLevelId: strin
 
 /** Guardian row is tenant-wide (seeder); the account link is a bootstrap column write. */
 async function linkParent(x: SchoolSeed, studentId: string, parent: { acct: NewAccount; userId: string }) {
-  const linked = one(x.env, `select sg.id from student_guardians sg join guardians g on g.id = sg.guardian_id where sg.student_id = ${q(studentId)} and g.user_id = ${q(parent.userId)}`);
+  const linked = one(x.env, `select sg.id from student_guardians sg join guardians g on g.id = sg.guardian_id and g.tenant_id = sg.tenant_id where sg.tenant_id = ${q(x.tenantId)} and sg.student_id = ${q(studentId)} and g.user_id = ${q(parent.userId)}`);
   if (linked) return;
   let guardianId = one(x.env, `select id from guardians where tenant_id = ${q(x.tenantId)} and email = ${q(parent.acct.email)}`);
   if (!guardianId) {
@@ -164,9 +171,14 @@ async function linkParent(x: SchoolSeed, studentId: string, parent: { acct: NewA
     });
     guardianId = must('guardian', r).id as string;
   }
-  sql(x.env, `insert into public.users (id, tenant_id, email, first_name, last_name)
-    values (${q(parent.userId)}, ${q(x.tenantId)}, ${q(parent.acct.email)}, 'Parent', ${q(`E2E${x.t}`)}) on conflict do nothing;
-    update guardians set user_id = ${q(parent.userId)} where id = ${q(guardianId)};`);
+  sql(x.env, upsertMirrorUserSql(parent.userId, x.tenantId, parent.acct.email, `E2E${x.t}`));
+  // `on conflict do nothing` keeps a row of another tenant silently; name that case here
+  // instead of letting the guardian update fail later with a foreign-key error.
+  const mirrorTenant = one(x.env, mirrorUserTenantSql(parent.userId));
+  if (mirrorTenant !== x.tenantId) {
+    throw new Error(`public.users already has a row for the ${parent.acct.key} account in another tenant; refusing to link it.`);
+  }
+  sql(x.env, linkGuardianUserSql(guardianId, parent.userId, x.tenantId));
   must('guardian link', await api(x.env, x.adminToken, 'POST', '/guardians/link', {
     student_id: studentId, guardian_id: guardianId, relationship: 'mother',
   }));

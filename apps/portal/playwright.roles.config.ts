@@ -34,7 +34,8 @@ export default defineConfig({
   reporter: [['list'], ['html', { outputFolder: 'playwright-report-roles', open: 'never' }]],
   use: {
     baseURL: local.portalUrl,
-    trace: 'retain-on-failure',
+    // Traces record every filled value, i.e. the generated account passwords typed into the login form.
+    trace: 'off',
     screenshot: 'only-on-failure',
   },
   webServer: {

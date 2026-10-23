@@ -36,6 +36,22 @@ export function assertLocalHost(label: string, rawUrl: string): void {
   }
 }
 
+/**
+ * A loopback host does not make the endpoint local: an SSH tunnel or a TLS
+ * forward to a hosted project also listens on 127.0.0.1. The local stack's
+ * HTTP services are plain http, so `https:` on loopback is refused, and the
+ * database must speak the postgres protocol. That the database and the Auth
+ * API are the SAME stack is proven at runtime by `assertSameStack`
+ * (backend-guard.ts) before any write.
+ */
+export function assertLocalEndpoint(label: string, rawUrl: string, protocols: readonly string[]): void {
+  assertLocalHost(label, rawUrl);
+  const protocol = new URL(rawUrl).protocol;
+  if (!protocols.includes(protocol)) {
+    throw new Error(`${label} uses "${protocol}"; the local stack only uses ${protocols.join(' or ')}. Refusing to run.`);
+  }
+}
+
 function supabaseStatus(): Record<string, string> {
   const bin = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../node_modules/.bin/supabase');
   const raw = execFileSync(bin, ['status', '-o', 'env'], {
@@ -61,10 +77,10 @@ export function resolveLocalEnv(env: NodeJS.ProcessEnv = process.env): LocalEnv 
   }
   const backendUrl = env.E2E_BACKEND_URL ?? 'http://127.0.0.1:3000';
   const portalUrl = env.APP_URL ?? 'http://localhost:8080';
-  assertLocalHost('Database', dbUrl);
-  assertLocalHost('Supabase API', apiUrl);
-  assertLocalHost('Backend', backendUrl);
-  assertLocalHost('Portal', portalUrl);
+  assertLocalEndpoint('Database', dbUrl, ['postgresql:', 'postgres:']);
+  assertLocalEndpoint('Supabase API', apiUrl, ['http:']);
+  assertLocalEndpoint('Backend', backendUrl, ['http:']);
+  assertLocalEndpoint('Portal', portalUrl, ['http:']);
   return {
     apiUrl,
     dbUrl,

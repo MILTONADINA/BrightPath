@@ -8,7 +8,7 @@ import {
   type TestRole,
 } from '../seed/accounts';
 import { resolveLocalEnv, type LocalEnv } from '../seed/local-env';
-import type { Observed } from './bugs';
+import { unexplainedErrors, type Observed, type Tolerance } from './bugs';
 
 /**
  * Shared helpers for the per-role journeys. Sessions: this tree still uses
@@ -24,7 +24,7 @@ let cachedLocal: LocalEnv | undefined;
 let cachedData: AccountsFile | undefined;
 export const getLocal = (): LocalEnv => (cachedLocal ??= resolveLocalEnv());
 export const getData = (): AccountsFile => (cachedData ??= readAccounts());
-export const acct = (tenant: TenantKey, role: TestRole): Account => accountFor(getData(), tenant, role);
+export const acct = (tenant: TenantKey, role: TestRole | 'seeder'): Account => accountFor(getData(), tenant, role);
 
 export async function tokenFor(request: APIRequestContext, account: Account): Promise<string> {
   const local = getLocal();
@@ -123,15 +123,24 @@ export async function observeRoute(page: Page, errors: string[], route: RouteSpe
   return { text: await page.locator('body').innerText(), errors: [...errors] };
 }
 
-/** An allowed route renders: stays on the URL, no error boundary, a heading, expected text, no console errors. */
-export async function assertRouteRenders(page: Page, observed: Observed, route: RouteSpec): Promise<void> {
+/**
+ * An allowed route renders: stays on the URL, no error boundary, a heading,
+ * expected text, no console errors. A `tolerance` (a pinned known bug that is
+ * present right now) excuses exactly what the bug causes and nothing else:
+ * the other assertions still run and can fail the test for real.
+ */
+export async function assertRouteRenders(
+  page: Page, observed: Observed, route: RouteSpec, tolerance?: Tolerance,
+): Promise<void> {
   expect(new URL(page.url()).pathname, `${route.path} must not redirect away`).toBe(route.path);
-  await expect(page.getByText('Something went wrong')).toHaveCount(0);
+  if (!tolerance?.crashPage) await expect(page.getByText('Something went wrong')).toHaveCount(0);
   await expect(page.locator('main, [role="main"], #root').first()).toBeVisible();
-  // A page with no heading is a blank shell or an error state, never "renders data".
-  await expect(page.getByRole('heading').first(), `${route.path} has no heading`).toBeVisible();
-  if (route.text) await expect(page.locator('body')).toContainText(route.text);
-  expect(observed.errors, `console errors on ${route.path}`).toEqual([]);
+  if (!tolerance?.crashPage) {
+    // A page with no heading is a blank shell or an error state, never "renders data".
+    await expect(page.getByRole('heading').first(), `${route.path} has no heading`).toBeVisible();
+    if (route.text) await expect(page.locator('body')).toContainText(route.text);
+  }
+  expect(unexplainedErrors(observed.errors ?? [], tolerance), `console errors on ${route.path}`).toEqual([]);
 }
 
 const AUTH_KEY = /^sb-|supabase|auth-token/i;
@@ -150,20 +159,52 @@ export async function leftoverAuthState(page: Page, context: BrowserContext): Pr
   return [...stored, ...cookies];
 }
 
+const SESSION_STORAGE_KEY = /^sb-.*-auth-token$/;
+
+/** The access token the portal keeps in localStorage (legacy browser session, see the header). */
+async function storedAccessToken(page: Page): Promise<string | undefined> {
+  return page.evaluate((source) => {
+    const re = new RegExp(source);
+    for (const key of Object.keys(localStorage)) {
+      if (!re.test(key)) continue;
+      try {
+        const token = (JSON.parse(localStorage.getItem(key) ?? 'null') as { access_token?: unknown } | null)?.access_token;
+        if (typeof token === 'string') return token;
+      } catch {
+        // not JSON: not a session entry
+      }
+    }
+    return undefined;
+  }, SESSION_STORAGE_KEY.source);
+}
+
 /**
- * Log out through the UI and prove Back shows nothing protected. Every wait is
- * an assertion with a timeout: nothing is swallowed and nothing is a fixed sleep.
+ * Log out through the UI, prove the Auth SERVER revoked the session (the old
+ * access token is refused, not merely forgotten by the browser) and prove Back
+ * shows nothing protected. Every wait is an assertion with a timeout: nothing
+ * is swallowed and nothing is a fixed sleep.
  */
 export async function logoutAndAssertCleared(page: Page, protectedPath: string, protectedText?: RegExp): Promise<void> {
   const context = page.context();
   await page.goto(protectedPath, { waitUntil: 'domcontentloaded' });
   // Sidebar item "Logout" (all roles) or header menu "Sign Out".
   const control = page.getByText(/^(logout|sign out)$/i).first();
-  const menu = page.getByRole('button', { name: /account|profile|user|menu|^[A-Z]{2,3}$/i }).first();
+  // Initials avatar: two or three CAPITALS, matched case-sensitively (no `i` flag).
+  const menu = page
+    .getByRole('button', { name: /account|profile|user|menu/i })
+    .or(page.getByRole('button', { name: /^[A-Z]{2,3}$/ }))
+    .first();
   await expect(control.or(menu), 'no logout control or account menu').toBeVisible({ timeout: 30_000 });
+  const accessToken = await storedAccessToken(page);
+  expect(accessToken, 'no stored session to revoke').toBeTruthy();
   if (!(await control.isVisible())) await menu.click();
   await control.click();
   await page.waitForURL((url) => url.pathname === '/' || url.pathname.startsWith('/auth'), { timeout: 20_000 });
+  const local = getLocal();
+  const revoked = await context.request.get(`${local.apiUrl}/auth/v1/user`, {
+    headers: { apikey: local.anonKey, Authorization: `Bearer ${accessToken}` },
+  });
+  expect([401, 403], 'the signed-out access token must be refused by the Auth server').toContain(revoked.status());
   expect(await leftoverAuthState(page, context), 'auth state left after logout').toEqual([]);
 
   await page.goBack();

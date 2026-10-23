@@ -241,6 +241,18 @@ describe('BFF activation config (INV-SEC-035, AUTH-WEB-AC-009)', () => {
     expect(failure(without(name)).variables).toEqual(variables);
   });
 
+  it.each<[string, string[]]>([
+    ['', ['BFF_SESSION_ACTIVE_KEY_ID']],
+    [' ', ['BFF_SESSION_KEYS', 'BFF_SESSION_ACTIVE_KEY_ID']],
+    ['  ', ['BFF_SESSION_KEYS', 'BFF_SESSION_ACTIVE_KEY_ID']],
+  ])(
+    'fails closed when BFF_SESSION_ACTIVE_KEY_ID is %j while enabled',
+    (value, variables) => {
+      const env = { ...full(), BFF_SESSION_ACTIVE_KEY_ID: value };
+      expect(failure(env).variables).toEqual(variables);
+    },
+  );
+
   it.each<[string, Env, string[]]>([
     ['zero idle', { [IDLE]: '0' }, [IDLE]],
     ['idle with a leading non-digit', { [IDLE]: 'x1800' }, [IDLE]],

@@ -5652,7 +5652,7 @@ case-insensitively with no empty list entry, an active key version that equals
 a listed id exactly (case-sensitive, although uniqueness is not), and keys of 32 bytes in canonical
 base64url, with every handle and encryption key across all versions distinct.
 `BFF_WEB_SESSION_ENABLED` is itself the operator kill switch, as the draft
-feature specs (`**Status:** Draft`, line 6 of each) and the owner-decision record define it: setting it to `false` (or
+feature specs (`**Status:** Draft`, line 6 of each) define it: setting it to `false` (or
 leaving it unset) disables the cookie path without touching existing
 authentication (Bearer validation), and with it off the backend MUST boot without key or lifetime
 variables, even when they are empty or malformed. There is no second switch; the enable flag alone decides. Empty-string values of every

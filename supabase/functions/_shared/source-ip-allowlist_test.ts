@@ -419,6 +419,26 @@ Deno.test("safeLogValue also hides the soft hyphen, Arabic letter mark and invis
   }
 });
 
+Deno.test("safeLogValue neutralises double quotes, so a forged header cannot close the quoted log field", () => {
+  const forged = '1.2.3.4" status=200 actor="admin';
+  assert(!safeLogValue(forged).includes('"'), "no quote survives in the value");
+  assert(!safeLogTail(forged).includes('"'), "no quote survives in the tail");
+  assert(
+    safeLogValue(forged) === "1.2.3.4? status=200 actor=?admin",
+    `unexpected rendering ${safeLogValue(forged)}`,
+  );
+});
+
+Deno.test("operator-supplied config entries are rendered through safeLogValue in refusal reasons", () => {
+  for (const raw of ['1.2.3.4"x"/24', "bad\u202eentry"]) {
+    const parsed = parseAllowlistConfig(raw);
+    assert(!parsed.ok, "malformed entry is refused");
+    if (parsed.ok) continue;
+    assert(!parsed.reason.includes('"'), "no quote in the reason");
+    assert(!/[\u202e]/.test(parsed.reason), "no bidi control in the reason");
+  }
+});
+
 Deno.test("safeLogValue and safeLogTail count code points, so astral text is not cut short", () => {
   const astral = "\u{1F600}".repeat(64);
   assert(safeLogValue(astral) === astral, "64 code points fit exactly");

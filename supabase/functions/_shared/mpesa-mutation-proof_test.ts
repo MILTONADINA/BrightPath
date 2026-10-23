@@ -449,7 +449,7 @@ const MUTANTS: readonly (Mutant & {
   {
     id: "LOG-C1 (C1 controls reach logs)",
     file: "_shared/source-ip-allowlist.ts",
-    from: "/[\\p{Cc}",
+    from: '/["\\p{Cc}',
     to: "/[",
     oracle: "allowlist",
   },

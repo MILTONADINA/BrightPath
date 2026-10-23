@@ -140,7 +140,11 @@ export interface MpesaWebhookDependencies {
   ) => Promise<MpesaVerification>;
 }
 
-/** Safaricom stops on a 4xx; when its durable record could not land, retry. */
+/**
+ * A 4xx is assumed to end the provider's delivery attempts (retry behaviour is
+ * not verified, docs/api/WEBHOOKS.md); when the durable record could not land,
+ * answer a retryable 503 so the callback is not lost.
+ */
 function recordUnavailableResponse(): Response {
   return new Response(
     JSON.stringify({
@@ -324,6 +328,10 @@ export const handleMpesaWebhook = async (
   // as a lookup key before that.
   let rawForErrorLog: unknown = null;
   let boundTenantId: string | null = null;
+  // Tenant of the alias-proven local reservation the reference repair read,
+  // set before any repair write, so a repair failure's durable error record is
+  // still attributed to it instead of being written with a null tenant.
+  let reservationTenantId: string | null = null;
   let confirmedFacts: CallbackFacts | null = null;
   let unconfirmedFacts: CallbackFacts | null = null;
 
@@ -459,6 +467,7 @@ export const handleMpesaWebhook = async (
           // amount/currency rule is applied to the reservation row first: a
           // confirmed callback with the wrong amount repairs nothing.
           acceptLocalReservation: (row) => {
+            reservationTenantId = row.tenant_id ?? null;
             const accepted = row.currency === undefined ||
                 row.currency === null || row.currency === "KES"
               ? !(ResultCode === 0 && facts.amount !== null) ||
@@ -750,8 +759,9 @@ export const handleMpesaWebhook = async (
       );
     }
 
-    // Safaricom STOPS retrying once we return ResultCode 0, so a callback
-    // that fails here would otherwise be lost forever (money received, the
+    // A ResultCode 0 ACK is assumed to end delivery attempts (Safaricom's
+    // retry behaviour is not verified), so a callback that fails here would
+    // otherwise be lost (money received, the
     // invoice never credited, unrecoverable). Persist the raw callback to
     // webhook_logs with status 'error' BEFORE returning so it is always
     // recoverable for manual reconciliation — matching the MTN/Airtel
@@ -761,7 +771,7 @@ export const handleMpesaWebhook = async (
       rawForErrorLog,
       clientIP,
       error,
-      boundTenantId,
+      boundTenantId ?? reservationTenantId,
     );
 
     // This class is emitted only while the payment is still pending: its

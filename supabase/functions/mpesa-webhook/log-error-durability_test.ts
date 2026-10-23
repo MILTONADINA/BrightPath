@@ -18,7 +18,7 @@ import {
   assert,
   assertEquals,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
-import { logError, logUnverifiedCallback } from "./index.ts";
+import { logCallback, logError, logUnverifiedCallback } from "./index.ts";
 
 function makeClient(
   behavior: {
@@ -232,4 +232,28 @@ Deno.test("round 5: a duplicate unverified record (23505) counts as recorded, an
     await logUnverifiedCallback(down, facts, "1.1.1.1", "o", "d", null),
     false,
   );
+});
+
+Deno.test("round 13: a tenant-less callback record never takes the bare event_id a tenant-attributed record needs", async () => {
+  const callback = {
+    Body: {
+      stkCallback: {
+        MerchantRequestID: "m-1",
+        CheckoutRequestID: "ws_CO_1",
+        ResultCode: 1032,
+        ResultDesc: "x",
+      },
+    },
+  };
+  const unowned = makeClient({});
+  await logCallback(unowned.client, callback, "1.1.1.1", null);
+  const owned = makeClient({});
+  await logCallback(owned.client, callback, "1.1.1.1", "tenant-a");
+  assertEquals(owned.inserted[0].event_id, "ws_CO_1");
+  assertEquals(owned.inserted[0].tenant_id, "tenant-a");
+  assert(
+    unowned.inserted[0].event_id !== owned.inserted[0].event_id,
+    "the null-tenant record must not pre-empt the attributed one",
+  );
+  assertEquals(unowned.inserted[0].tenant_id, null);
 });

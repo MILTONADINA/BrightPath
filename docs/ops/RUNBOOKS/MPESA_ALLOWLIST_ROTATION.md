@@ -65,6 +65,19 @@ validation (the test command at the end) is always allowed.
    Safaricom. Reconcile affected pending payments against the Daraja
    transaction status query.
 
+## Daraja status query answers a 4xx
+
+The status re-query (`supabase/functions/_shared/mpesa-stk-query.ts`) treats a
+4xx other than 401/403 (and other than 408/429) as a retryable non-credit
+(callback answer 503) reported as an operator problem, not as a verdict about
+the payment. Daraja may use a 4xx for an unknown CheckoutRequestID, but it may
+equally be our own wrong shortcode, passkey, timestamp or base URL, and which
+status Daraja uses for which is not verified here. Treating it as definitive
+would permanently drop real payments over our own misconfiguration. A forged
+callback is still never credited, because no confirmation ever arrives. When the
+log shows `M-Pesa status query rejected (HTTP 4xx)`, check `MPESA_SHORTCODE`,
+`MPESA_PASSKEY` and `MPESA_ENVIRONMENT`; do not deploy code.
+
 Test a value offline first:
 `bash scripts/test-edge-functions.sh supabase/functions/_shared/source-ip-allowlist_test.ts`.
 

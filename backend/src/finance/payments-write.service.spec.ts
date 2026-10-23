@@ -874,6 +874,45 @@ describe('PaymentsWriteService', () => {
       });
     });
 
+    it('R-M2: settles an M-Pesa payment whose webhook callback was refused (still pending, no receipt)', async () => {
+      // State the mpesa-webhook leaves after a permanent 403: the row is
+      // untouched (status pending, receipt_number null, reference = the
+      // CheckoutRequestID). A finance user's reconcile settles it.
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrisma.payments.findFirst.mockResolvedValueOnce({
+        id: 'p1',
+        status: 'pending',
+        payment_method: 'mpesa',
+        payment_reference: 'ws_CO_REFUSED_CALLBACK',
+        receipt_number: null,
+        amount: 10000,
+        invoices: { id: 'inv-1', amount_paid: 0, total_amount: 10000 },
+      });
+      // No other payment already owns the receipt.
+      mockPrisma.payments.findFirst.mockResolvedValue(null);
+      mockPrisma.invoices.findFirst.mockResolvedValue({
+        amount_paid: 10000,
+        total_amount: 10000,
+      });
+      mockPrisma.payments.update.mockResolvedValue({});
+      const result = await service.reconcile(userId, 'p1', 'TGP7ABC123');
+      expect(result).toEqual({ success: true });
+      expect(mockPrisma.payments.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            id: 'p1',
+            tenant_id: tenantId,
+            status: 'pending',
+          }),
+          data: expect.objectContaining({ status: 'completed' }),
+        }),
+      );
+      expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'inv-1', tenant_id: tenantId, deleted_at: null },
+        data: expect.objectContaining({ status: 'paid' }),
+      });
+    });
+
     it('sets invoice to paid when fully paid and logs audit', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
       mockPrisma.payments.findFirst.mockResolvedValue({

@@ -197,7 +197,8 @@ export async function settleFeePayment(
   client: FeeSettlementClient,
   pendingPayment: PendingFeePayment,
   status: string,
-  receiptNumber: string | undefined,
+  /** Reference data only (INV-SEC-036): stored later, never read here. */
+  _receiptNumber: string | undefined,
   isCreditableCompletion: boolean,
   providerAmount: string | null,
   settlementClient: MobileMoneySettlementClient =
@@ -205,14 +206,14 @@ export async function settleFeePayment(
   explicitReference?: string,
 ): Promise<SettlementResult> {
   // ResultCode 0 without CallbackMetadata is not safe to settle: there is no
-  // provider amount/receipt to validate and therefore no invoice credit can
+  // provider amount to validate and therefore no invoice credit can
   // follow. Crucially, do this BEFORE the pending->completed compare-and-set.
   // Leaving the row pending keeps it visible to stale-payment reconciliation;
   // the caller also writes a checked, durable webhook_logs anomaly while
   // still ACKing Daraja so provider retries remain stopped.
   if (
     status === "completed" &&
-    (!isCreditableCompletion || !receiptNumber || !providerAmount)
+    (!isCreditableCompletion || !providerAmount)
   ) {
     return "deferred-non-creditable";
   }

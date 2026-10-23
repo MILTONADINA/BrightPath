@@ -5758,20 +5758,29 @@ provider callback (currently `mpesa-webhook`, Daraja STK Push).
    after the provider has confirmed the callback.
    A Daraja answer that contradicts the callback stays a PERMANENT 403 (CTO
    ruling R-M2, 2026-10-22): making it retryable would let a forged callback
-   be retried. The callback is dropped and never retried; a genuine payment
-   whose callback was refused is NOT settled by the webhook. The backend STK
+   be retried. The callback is dropped and never retried, and the webhook does
+   not settle it; the row stays untouched (status `pending`, `receipt_number`
+   null), which the contradiction test in
+   `supabase/functions/mpesa-webhook/authenticity_test.ts` asserts. A genuine
+   payment whose callback was refused is then settled by the finance user's
+   reconcile (`POST payments/:id/reconcile`) against the `webhook_logs`
+   record, proven for a pending M-Pesa payment with no receipt by
+   `backend/src/finance/payments-write.service.spec.ts` ("R-M2: settles an
+   M-Pesa payment whose webhook callback was refused"). The backend STK
    status path (`FinancialMpesaStatusService.checkMpesaStatus`) treats a
-   status-only success as an observation and does not credit it, so such a
-   payment is recovered by a finance user's manual reconcile
-   (`POST payments/:id/reconcile`) against the `webhook_logs` record; whether
-   an automatic reconciliation path must exist is an OPEN owner item, not
+   status-only success as an observation and does not credit it; an AUTOMATIC
+   STK-query settlement path does not exist and is an OPEN owner item, not
    something this clause claims.
-   OPEN (not a CTO acceptance): `settleFeePayment` still returns
-   `deferred-non-creditable` for a success without a receipt string, and
-   `extractMetadata` requires a non-empty `MpesaReceiptNumber` as part of the
-   Daraja success shape. That is a payload well-formedness check, not an
-   authority, but the round-3 ruling (no credit decision may depend on the
-   receipt) has not been ruled to cover it; the decision is the CTO's.
+   `MpesaReceiptNumber` is reference data and gates nothing: a success with an
+   absent or malformed receipt is settled on amount and CheckoutRequestID
+   after the re-query, and the receipt is stored only when present and only
+   after settlement. A `webhook_logs` row with no tenant is keyed
+   `unowned:<CheckoutRequestID>` so it never occupies the bare
+   `CheckoutRequestID` key of the tenant-attributed row, and the durable error
+   record of a failed reference repair is attributed to the alias-proven
+   reservation's tenant. Untrusted text in logs (including operator config
+   entries in refusal reasons) is rendered by `safeLogValue`, which also
+   neutralises the double quote that frames the denied-IP log field.
 4. `MPESA_WEBHOOK_SECRET` is MANDATORY and MUST be at least 32 characters
    (CTO ruling R-M1, 2026-10-22): an unset secret or one shorter than 32
    characters answers 503 before any other processing, and a missing or wrong

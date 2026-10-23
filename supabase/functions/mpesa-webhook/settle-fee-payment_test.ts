@@ -323,8 +323,8 @@ Deno.test("R8-14: a missing tenant fails closed before every write", async () =>
   assertEquals(rpcCalls.length, 0);
 });
 
-Deno.test("R8-14: a success without receipt remains pending", async () => {
-  const { client, updates } = fakeClient(true);
+Deno.test("round 13: a success without a receipt still settles; the receipt is reference data, never an authority", async () => {
+  const { client, rpcCalls, updates } = fakeClient(true);
 
   const result = await settleFeePayment(
     client,
@@ -333,6 +333,23 @@ Deno.test("R8-14: a success without receipt remains pending", async () => {
     undefined,
     true,
     "150.50",
+  );
+
+  assertEquals(result, "claimed-and-credited");
+  assertEquals(rpcCalls.length, 1, "the canonical settlement ran");
+  assertEquals(updates.length, 0, "no receipt write precedes settlement");
+});
+
+Deno.test("R8-14: a success without a provider amount remains pending", async () => {
+  const { client, updates } = fakeClient(true);
+
+  const result = await settleFeePayment(
+    client,
+    pending(),
+    "completed",
+    "R4",
+    true,
+    null,
   );
 
   assertEquals(result, "deferred-non-creditable");

@@ -130,9 +130,13 @@ function unionSize(cidrs: readonly Ipv4Cidr[]): number {
 function breadthProblem(entry: string, c: Ipv4Cidr): string | null {
   const prefix = 32 - Math.log2((~c.mask >>> 0) + 1);
   if (prefix < MIN_PREFIX_LENGTH) {
-    return `range too broad (shorter than /${MIN_PREFIX_LENGTH}): ${entry}`;
+    return `range too broad (shorter than /${MIN_PREFIX_LENGTH}): ${
+      safeLogValue(entry)
+    }`;
   }
-  if (touchesNonPublic(c)) return `non-public range refused: ${entry}`;
+  if (touchesNonPublic(c)) {
+    return `non-public range refused: ${safeLogValue(entry)}`;
+  }
   return null;
 }
 
@@ -192,11 +196,17 @@ export function parseAllowlistConfig(
   const cidrs: Ipv4Cidr[] = [];
   for (const entry of entries) {
     if (isAllowAll(entry)) {
-      return { ok: false, reason: `allow-all prefix refused: ${entry}` };
+      return {
+        ok: false,
+        reason: `allow-all prefix refused: ${safeLogValue(entry)}`,
+      };
     }
     const cidr = parseCidr(entry);
     if (!cidr) {
-      return { ok: false, reason: `invalid CIDR entry: ${entry}` };
+      return {
+        ok: false,
+        reason: `invalid CIDR entry: ${safeLogValue(entry)}`,
+      };
     }
     cidrs.push(cidr);
   }
@@ -261,10 +271,12 @@ export function trustedClientIp(
 // Everything that can hide or forge text in a log line from an untrusted
 // header: all control (Cc), format (Cf: soft hyphen, zero-width, bidi, the
 // invisible operators, the BOM and the U+E0000 tag block), line/paragraph
-// separator, private-use, surrogate and unassigned code points, plus the
+// separator, private-use, surrogate and unassigned code points, the double
+// quote (the denied-IP log wraps the value in quotes, so a forged header must
+// not be able to close them and imitate log fields), plus the
 // invisible fillers, combining grapheme joiner and variation selectors.
 const UNSAFE_LOG_CHAR =
-  /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Co}\p{Cs}\p{Cn}\u034f\u115f\u1160\u180b-\u180d\u3164\ufe00-\ufe0f\uffa0]/u;
+  /["\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Co}\p{Cs}\p{Cn}\u034f\u115f\u1160\u180b-\u180d\u3164\ufe00-\ufe0f\uffa0]/u;
 
 /** Bounded, control-free rendering of an untrusted value for logs. */
 export function safeLogValue(value: string, max = 64): string {

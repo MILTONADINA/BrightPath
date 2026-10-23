@@ -122,6 +122,8 @@ async function drive(
     failLogs?: boolean;
     /** The canonical settlement transport fails after binding. */
     failSettlement?: boolean;
+    /** The reference-repair write on subscription_payments resolves with { error }. */
+    failRepairWrite?: boolean;
     /** Runs once, right after the binding's last read (a racing insert). */
     afterBinding?: (tables: ReturnType<typeof createFakeDb>["tables"]) => void;
     verify?: Parameters<typeof handleMpesaWebhook>[2] extends infer D
@@ -145,10 +147,30 @@ async function drive(
       },
     }
     : db.client;
-  const client = options.failLogs
+  const failingWrite = () => {
+    const chain = {
+      eq: () => chain,
+      select: () => chain,
+      then: <T>(resolve: (value: unknown) => T) =>
+        Promise.resolve({ data: null, error: { message: "write down" } })
+          .then(resolve),
+    };
+    return chain;
+  };
+  const repairBase = options.failRepairWrite
     ? {
       from(table: string) {
         const query = base.from(table);
+        return table === "subscription_payments"
+          ? { ...query, update: failingWrite }
+          : query;
+      },
+    }
+    : base;
+  const client = options.failLogs
+    ? {
+      from(table: string) {
+        const query = repairBase.from(table);
         return table === "webhook_logs"
           ? {
             ...query,
@@ -158,7 +180,7 @@ async function drive(
           : query;
       },
     }
-    : base;
+    : repairBase;
   const settlement = createFakeSettlement(timeline);
   const res = await handleMpesaWebhook(
     new Request(url, {
@@ -849,5 +871,49 @@ Deno.test("round 5: a confirmed callback with the right amount still repairs the
   assertEquals(
     run.db.tables.subscription_payments[0].payment_reference,
     CHECKOUT,
+  );
+});
+
+Deno.test("round 13: a repair-write failure keeps the aliased reservation's tenant on the durable error record", async () => {
+  const run = await drive(
+    body(1032),
+    confirms(1032),
+    { subscription_payments: [unmappedSub()], webhook_logs: [aliasLog()] },
+    HINTED_URL,
+    { failRepairWrite: true },
+  );
+  assertEquals(run.res.status, 500);
+  assertEquals((await run.res.json()).ResultCode, 1, "retryable, not an ACK");
+  const logs = run.db.writesTo("webhook_logs");
+  assertEquals(logs.length, 1, "exactly one durable record");
+  assertEquals(logs[0].values?.status, "error");
+  assertEquals(logs[0].values?.tenant_id, TENANT);
+});
+
+Deno.test("round 13: a confirmed success with no MpesaReceiptNumber settles on amount + CheckoutRequestID; a forged receipt decides nothing", async () => {
+  const noReceipt = body(0);
+  const items = noReceipt.Body.stkCallback.CallbackMetadata?.Item ?? [];
+  noReceipt.Body.stkCallback.CallbackMetadata = {
+    Item: items.filter((item) => item.Name !== "MpesaReceiptNumber"),
+  };
+  const credited = await drive(noReceipt, confirms(), {
+    payments: [feeRow()],
+  });
+  assertEquals(credited.res.status, 200);
+  assertEquals(credited.settlement.requests.length, 1, "credited once");
+  assertEquals(credited.db.writesTo("payments").length, 0, "no receipt stored");
+
+  const forgedReceipt = body(0);
+  forgedReceipt.Body.stkCallback.CallbackMetadata = {
+    Item: (forgedReceipt.Body.stkCallback.CallbackMetadata?.Item ?? []).map((
+      item,
+    ) => item.Name === "MpesaReceiptNumber" ? { ...item, Value: 12345 } : item),
+  };
+  const run = await drive(forgedReceipt, confirms(), { payments: [feeRow()] });
+  assertEquals(run.res.status, 200);
+  assertEquals(
+    run.settlement.requests.length,
+    1,
+    "malformed receipt is ignored",
   );
 });

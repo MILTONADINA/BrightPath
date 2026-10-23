@@ -54,8 +54,8 @@ MUTANTS = [
      'if (error instanceof MpesaStatusUnavailableError) throw error;\n    throw new MpesaStatusUnavailableError("M-Pesa status query unavailable");',
      "throw error;", 1),
     ("4xx-treated-as-permanent-403", Q,
-     "if (res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429) {",
-     "if (false) {", 1),
+     "res.status >= 400 && res.status < 500 && res.status !== 408 &&\n      res.status !== 429",
+     "false", 1),
     ("binding-both-tables-allowed", B, "if (fee && subscription) {", "if (false) {", 1),
     ("startup-report-removed", H, "if (startupProblem) console.error(startupProblem);", "", 1),
     ("unrecorded-403-not-retryable", H, "if (!recorded) return recordUnavailableResponse();", "", 3),
@@ -89,6 +89,12 @@ MUTANTS = [
     ("revert-tenant-scope-removed", S, '    .eq("tenant_id", tenantId)\n    .eq("status", "completed");',
      '    .eq("status", "completed");', 1),
     ("startup-report-blames-allowlist-always", A, "    ? TRUSTED_HOPS_ENV\n    : ", '    ? "MPESA_CALLBACK_ALLOWED_CIDRS"\n    : ', 1),
+    ("log-quote-not-neutralised", A, '/["\\p{Cc}', '/[\\p{Cc}', 1),
+    ("config-reason-raw-entry", A, "invalid CIDR entry: ${safeLogValue(entry)}", "invalid CIDR entry: ${entry}", 1),
+    ("receipt-gates-credit", S, "(!isCreditableCompletion || !providerAmount)", "(!isCreditableCompletion || !receiptNumber || !providerAmount)", 1),
+    ("receipt-required-in-payload", P, 'new Set(["Amount", "TransactionDate", "PhoneNumber"])', 'new Set(["Amount", "TransactionDate", "PhoneNumber", "MpesaReceiptNumber"])', 1),
+    ("unowned-log-takes-bare-event-id", L, "tenantId ? checkoutRequestId : `unowned:${checkoutRequestId}`", "checkoutRequestId", 1),
+    ("repair-failure-tenant-dropped", H, "boundTenantId ?? reservationTenantId,", "boundTenantId,", 1),
     ("unverified-log-no-dedup-key", L, "event_id: `unverified:${outcome}:${facts.checkoutRequestId}`", "event_id: null", 1),
 ]
 

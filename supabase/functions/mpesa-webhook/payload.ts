@@ -130,24 +130,27 @@ export function extractMetadata(callback: MpesaCallback) {
   const metadata = callback.Body.stkCallback.CallbackMetadata;
   if (!metadata || !Array.isArray(metadata.Item)) return null;
 
-  const required = new Set([
-    "Amount",
-    "MpesaReceiptNumber",
-    "TransactionDate",
-    "PhoneNumber",
-  ]);
-  if (metadata.Item.length !== required.size) return null;
+  // Amount, TransactionDate and PhoneNumber are the Daraja success shape.
+  // MpesaReceiptNumber is REFERENCE DATA only (INV-SEC-036, round-3 ruling 1):
+  // no credit decision may depend on it, so its absence or a malformed value
+  // never makes a success unusable; it is simply not stored.
+  const required = new Set(["Amount", "TransactionDate", "PhoneNumber"]);
+  const known = new Set([...required, "MpesaReceiptNumber"]);
   const values = new Map<string, string | number>();
   for (const item of metadata.Item) {
-    if (!required.has(item.Name) || values.has(item.Name)) return null;
+    if (!known.has(item.Name) || values.has(item.Name)) return null;
     values.set(item.Name, item.Value);
   }
+  for (const name of required) if (!values.has(name)) return null;
   const amount = canonicalAuthenticatedProviderAmount(values.get("Amount"));
-  const receipt = values.get("MpesaReceiptNumber");
+  const rawReceipt = values.get("MpesaReceiptNumber");
+  const receipt = typeof rawReceipt === "string" && rawReceipt.trim()
+    ? rawReceipt.trim()
+    : undefined;
   const transactionDate = values.get("TransactionDate");
   const phoneNumber = values.get("PhoneNumber");
   if (
-    !amount || typeof receipt !== "string" || !receipt.trim() ||
+    !amount ||
     (typeof transactionDate !== "string" &&
       typeof transactionDate !== "number") ||
     !String(transactionDate).trim() ||
@@ -159,7 +162,7 @@ export function extractMetadata(callback: MpesaCallback) {
 
   return {
     amount,
-    mpesaReceiptNumber: receipt.trim(),
+    mpesaReceiptNumber: receipt,
     transactionDate: String(transactionDate),
     phoneNumber: String(phoneNumber),
   };

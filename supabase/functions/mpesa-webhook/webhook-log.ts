@@ -69,7 +69,10 @@ export async function logCallback(
     tenant_id: tenantId,
     provider: "mpesa",
     event_type: "stk_callback",
-    event_id: checkoutRequestId,
+    // A tenant-less record gets its own key: under the unique (provider,
+    // event_id) index it must never pre-empt (23505, swallowed below) the
+    // tenant-attributed record of the same CheckoutRequestID.
+    event_id: tenantId ? checkoutRequestId : `unowned:${checkoutRequestId}`,
     payload: { ...callback, _meta: { sourceIP } },
     status: "received",
     processed_at: new Date().toISOString(),

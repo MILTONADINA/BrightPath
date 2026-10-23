@@ -41,6 +41,7 @@
 "apps/flutter/lib/core/database/database_provider.dart",
 "apps/flutter/lib/core/database/tables.dart",
 "apps/flutter/lib/core/debug/sync_debug_overlay.dart",
+"apps/flutter/lib/core/monitoring/error_handlers.dart",
 "apps/flutter/lib/core/monitoring/sentry_bootstrap.dart",
 "apps/flutter/lib/core/monitoring/sentry_privacy.dart",
 "apps/flutter/lib/core/monitoring/sentry_scrub.dart",

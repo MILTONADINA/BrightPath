@@ -66,7 +66,7 @@ export function useUpdateBook() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: Partial<libraryApi.LibraryBook> }) => {
+    mutationFn: async ({ id, data }: { id: string; data: libraryApi.UpdateBookInput }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "update", "library_books", id);
       const result = await libraryApi.updateBook(id, data);

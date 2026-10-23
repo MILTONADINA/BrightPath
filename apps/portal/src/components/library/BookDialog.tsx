@@ -91,7 +91,7 @@ export function AddBookDialog({ open, onOpenChange }: AddBookDialogProps) {
         shelf_location: values.location,
         purchase_price: purchasePrice,
         notes: values.description,
-      } as unknown as Parameters<typeof addBook.mutateAsync>[0]);
+      });
 
       form.reset();
       onOpenChange(false);

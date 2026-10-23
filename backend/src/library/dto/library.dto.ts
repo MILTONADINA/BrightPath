@@ -1,8 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  IsDateString,
   IsString,
   IsOptional,
-  IsDateString,
   IsBoolean,
   IsInt,
   IsUUID,
@@ -13,6 +13,7 @@ import {
   Min,
   Max,
 } from 'class-validator';
+import { ISO_DATE_OR_DATE_TIME } from './library-calendar-day.validator';
 import { IsExactMoney } from '../../common/exact-money.decorator';
 
 // ============ BOOKS ============
@@ -147,7 +148,11 @@ export class CreateBookDto {
   @MaxLength(50)
   condition?: string;
 
-  @ApiPropertyOptional({ description: 'Date of purchase' })
+  @ApiPropertyOptional({
+    description: 'Date of purchase: ISO 8601 date or date-time',
+    example: '2026-04-15',
+    pattern: ISO_DATE_OR_DATE_TIME.source,
+  })
   @IsOptional()
   @IsDateString()
   purchase_date?: string;
@@ -281,7 +286,11 @@ export class UpdateBookDto {
   @MaxLength(50)
   condition?: string;
 
-  @ApiPropertyOptional({ description: 'Date of purchase' })
+  @ApiPropertyOptional({
+    description: 'Date of purchase: ISO 8601 date or date-time',
+    example: '2026-04-15',
+    pattern: ISO_DATE_OR_DATE_TIME.source,
+  })
   @IsOptional()
   @IsDateString()
   purchase_date?: string;
@@ -327,7 +336,11 @@ export class BorrowBookDto {
   @IsEnum(['student', 'staff'])
   borrowerType!: 'student' | 'staff';
 
-  @ApiProperty({ description: 'Due date for return', example: '2026-04-15' })
+  @ApiProperty({
+    description: 'Due date for return: ISO 8601 date or date-time',
+    example: '2026-04-15',
+    pattern: ISO_DATE_OR_DATE_TIME.source,
+  })
   @IsDateString()
   dueDate!: string;
 }

@@ -1,5 +1,6 @@
 import {
   ExecutionContext,
+  ForbiddenException,
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
@@ -66,10 +67,14 @@ describe('LibraryLegacyCirculationGuard (rollout step 4: one source of truth per
     ).toMatchObject({ code: 'LIBRARY.CIRCULATION_MODE.UNAVAILABLE' });
   });
 
-  it('asks about the verified tenant, or the global flag when there is no principal', async () => {
-    isEnabled.mockResolvedValue(false);
-    await guard.canActivate(contextFor(undefined));
-    expect(isEnabled).toHaveBeenCalledWith(LIBRARY_CUSTODY_FLAG, undefined);
+  it('refuses a principal with no tenant before the flag is ever read', async () => {
+    await expect(
+      guard.canActivate(contextFor(undefined)),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(guard.canActivate(contextFor({}))).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    expect(isEnabled).not.toHaveBeenCalled();
   });
 });
 

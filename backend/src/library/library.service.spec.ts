@@ -26,17 +26,17 @@ import {
   createFakeLibraryDb,
 } from '../../test/support/library-fake-db';
 
-// PENDING-MIGRATION-COVERAGE: library_titles @ 20261009002300_bpa_library.sql
-// PENDING-MIGRATION-COVERAGE: library_copies @ 20261009002300_bpa_library.sql
-// PENDING-MIGRATION-COVERAGE: library_licences @ 20261009002300_bpa_library.sql
-// PENDING-MIGRATION-COVERAGE: library_custody_transitions @ 20261009002300_bpa_library.sql
-// PENDING-MIGRATION-COVERAGE: library_loans @ 20261009002300_bpa_library.sql
-// PENDING-MIGRATION-COVERAGE: library_losses @ 20261009002300_bpa_library.sql
-// PENDING-MIGRATION-COVERAGE: library_loss_versions @ 20261009002300_bpa_library.sql
-// PENDING-MIGRATION-COVERAGE: library_fine_policy_versions @ 20261009002300_bpa_library.sql
-// PENDING-MIGRATION-COVERAGE: library_fine_obligations @ 20261009002300_bpa_library.sql
-// PENDING-MIGRATION-COVERAGE: library_fine_appeals @ 20261009002300_bpa_library.sql
-// PENDING-MIGRATION-COVERAGE: library_intents @ 20261009002300_bpa_library.sql
+// PENDING-MIGRATION-COVERAGE: library_titles @ 20261018030000_bpa_library.sql
+// PENDING-MIGRATION-COVERAGE: library_copies @ 20261018030000_bpa_library.sql
+// PENDING-MIGRATION-COVERAGE: library_licences @ 20261018030000_bpa_library.sql
+// PENDING-MIGRATION-COVERAGE: library_custody_transitions @ 20261018030000_bpa_library.sql
+// PENDING-MIGRATION-COVERAGE: library_loans @ 20261018030000_bpa_library.sql
+// PENDING-MIGRATION-COVERAGE: library_losses @ 20261018030000_bpa_library.sql
+// PENDING-MIGRATION-COVERAGE: library_loss_versions @ 20261018030000_bpa_library.sql
+// PENDING-MIGRATION-COVERAGE: library_fine_policy_versions @ 20261018030000_bpa_library.sql
+// PENDING-MIGRATION-COVERAGE: library_fine_obligations @ 20261018030000_bpa_library.sql
+// PENDING-MIGRATION-COVERAGE: library_fine_appeals @ 20261018030000_bpa_library.sql
+// PENDING-MIGRATION-COVERAGE: library_intents @ 20261018030000_bpa_library.sql
 
 type CreateBookInput = Parameters<LibraryService['createBook']>[0];
 type CasCopy = Parameters<typeof casCopyTransition>[2]['copy'];

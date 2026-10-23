@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { Roles } from '../auth/roles.decorator';
 import { APP_ROLES } from '../auth/app-roles';
+import { requireTenantId } from '../common/require-tenant-id';
 import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 
 /**
@@ -36,9 +37,12 @@ async function custodyModeOn(
 ): Promise<boolean> {
   const request = context
     .switchToHttp()
-    .getRequest<{ user?: { tenant_id?: string } }>();
+    .getRequest<{ user?: { tenant_id?: string | null } }>();
+  // A principal with no tenant is refused (403) before any flag read: the flag is
+  // evaluated per tenant and must never see an undefined one.
+  const tenantId = requireTenantId(request.user?.tenant_id);
   try {
-    return await flags.isEnabled(LIBRARY_CUSTODY_FLAG, request.user?.tenant_id);
+    return await flags.isEnabled(LIBRARY_CUSTODY_FLAG, tenantId);
   } catch {
     throw new ServiceUnavailableException({
       code: 'LIBRARY.CIRCULATION_MODE.UNAVAILABLE',

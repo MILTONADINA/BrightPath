@@ -74,9 +74,6 @@ describe('own-fine lookup carries the borrower school', () => {
 describe('shared-resource writes repeat the authorized tenant and school', () => {
   function build(resourceOrg: string | null) {
     const prisma = {
-      profiles: {
-        findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT }),
-      },
       user_roles: { findMany: jest.fn().mockResolvedValue([]) },
       shared_resources: {
         findFirst: jest.fn().mockResolvedValue({
@@ -97,7 +94,7 @@ describe('shared-resource writes repeat the authorized tenant and school', () =>
 
   it('publish updates only the tenant and school that were authorized', async () => {
     const { prisma, service } = build(SCHOOL_A);
-    await service.publish('res-1', 'u1');
+    await service.publish('res-1', 'u1', TENANT);
     expect(prisma.shared_resources.update).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { id: 'res-1', tenant_id: TENANT, organization_id: SCHOOL_A },
@@ -107,7 +104,7 @@ describe('shared-resource writes repeat the authorized tenant and school', () =>
 
   it('publish of a tenant-wide (no school) resource pins organization_id to null', async () => {
     const { prisma, service } = build(null);
-    await service.publish('res-1', 'u1');
+    await service.publish('res-1', 'u1', TENANT);
     expect(prisma.shared_resources.update).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { id: 'res-1', tenant_id: TENANT, organization_id: null },
@@ -120,6 +117,7 @@ describe('shared-resource writes repeat the authorized tenant and school', () =>
     await service.grantPermission(
       { resource_id: 'res-1', access_level: 'view', user_id: 'u2' } as never,
       'u1',
+      TENANT,
     );
     expect(prisma.resource_permissions.update).toHaveBeenCalledWith({
       where: { id: 'perm-1', tenant_id: TENANT },

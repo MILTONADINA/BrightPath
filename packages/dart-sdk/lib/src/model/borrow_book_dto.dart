@@ -15,7 +15,7 @@ part 'borrow_book_dto.g.dart';
 /// * [bookId] - Book ID
 /// * [borrowerId] - Borrower user ID
 /// * [borrowerType] - Borrower type
-/// * [dueDate] - Due date for return
+/// * [dueDate] - Due date for return: ISO 8601 date or date-time
 @BuiltValue()
 abstract class BorrowBookDto
     implements Built<BorrowBookDto, BorrowBookDtoBuilder> {
@@ -32,7 +32,7 @@ abstract class BorrowBookDto
   BorrowBookDtoBorrowerTypeEnum get borrowerType;
   // enum borrowerTypeEnum {  student,  staff,  };
 
-  /// Due date for return
+  /// Due date for return: ISO 8601 date or date-time
   @BuiltValueField(wireName: r'dueDate')
   String get dueDate;
 

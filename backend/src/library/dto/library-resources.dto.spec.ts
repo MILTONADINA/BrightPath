@@ -26,10 +26,21 @@ describe('CreateSharedResourceDto', () => {
       file_paths: ['t1/a.pdf'],
       tags: ['biology'],
       is_published: true,
-      school_id: UUID,
       organization_id: UUID,
     });
     expect(await validate(dto)).toHaveLength(0);
+  });
+
+  it('rejects a client-supplied school_id, which the API no longer accepts', async () => {
+    const dto = plainToInstance(CreateSharedResourceDto, {
+      title: 'Notes',
+      school_id: UUID,
+    });
+    const errors = await validate(dto, {
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    });
+    expect(errors.map((e) => e.property)).toContain('school_id');
   });
 
   it('rejects a missing title', async () => {

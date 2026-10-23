@@ -20,7 +20,6 @@ part 'create_shared_resource_dto.g.dart';
 /// * [filePaths] - Relative storage object paths for attached files (no leading slash, no \".\" or \"..\" segments, no backslashes or control characters)
 /// * [tags] - Search tags
 /// * [isPublished] - Publish immediately
-/// * [schoolId] - Owning school
 /// * [organizationId] - Owning organization
 @BuiltValue()
 abstract class CreateSharedResourceDto
@@ -52,10 +51,6 @@ abstract class CreateSharedResourceDto
   /// Publish immediately
   @BuiltValueField(wireName: r'is_published')
   bool? get isPublished;
-
-  /// Owning school
-  @BuiltValueField(wireName: r'school_id')
-  String? get schoolId;
 
   /// Owning organization
   @BuiltValueField(wireName: r'organization_id')
@@ -140,13 +135,6 @@ class _$CreateSharedResourceDtoSerializer
       yield serializers.serialize(
         object.isPublished,
         specifiedType: const FullType(bool),
-      );
-    }
-    if (object.schoolId != null) {
-      yield r'school_id';
-      yield serializers.serialize(
-        object.schoolId,
-        specifiedType: const FullType(String),
       );
     }
     if (object.organizationId != null) {
@@ -234,13 +222,6 @@ class _$CreateSharedResourceDtoSerializer
             specifiedType: const FullType(bool),
           ) as bool;
           result.isPublished = valueDes;
-          break;
-        case r'school_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.schoolId = valueDes;
           break;
         case r'organization_id':
           final valueDes = serializers.deserialize(

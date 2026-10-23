@@ -24,7 +24,7 @@ part 'update_book_dto.g.dart';
 /// * [availableCopies] - Number of available copies
 /// * [shelfLocation] - Shelf/location identifier
 /// * [condition] - Physical condition of the book
-/// * [purchaseDate] - Date of purchase
+/// * [purchaseDate] - Date of purchase: ISO 8601 date or date-time
 /// * [purchasePrice] - Exact decimal purchase price
 /// * [isActive] - Whether the book is active
 /// * [coverImageUrl] - URL to cover image
@@ -84,7 +84,7 @@ abstract class UpdateBookDto
   @BuiltValueField(wireName: r'condition')
   String? get condition;
 
-  /// Date of purchase
+  /// Date of purchase: ISO 8601 date or date-time
   @BuiltValueField(wireName: r'purchase_date')
   String? get purchaseDate;
 

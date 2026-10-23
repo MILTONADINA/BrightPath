@@ -24,6 +24,7 @@ import {
   LIBRARY_LOSS_KINDS,
   LIBRARY_BORROWER_TYPES,
 } from './library-intent.dto';
+import { IsRealCalendarDay } from './library-calendar-day.validator';
 
 export class CreateReservationDto extends LibraryIntentDto {
   @ApiProperty({ enum: LIBRARY_TARGET_KINDS })
@@ -88,10 +89,12 @@ export class CommitLibraryLoanDto extends LibraryIntentDto {
   @ApiProperty({
     description: 'School-local calendar day',
     example: '2026-04-15',
+    format: 'date',
     pattern: CALENDAR_DAY.source,
   })
   @IsString()
   @Matches(CALENDAR_DAY)
+  @IsRealCalendarDay()
   due_on!: string;
 
   @ApiPropertyOptional({ format: 'uuid' })

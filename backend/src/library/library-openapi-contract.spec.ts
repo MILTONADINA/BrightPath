@@ -218,6 +218,19 @@ describe('BPA-LIBRARY OpenAPI contract', () => {
     expect(props('CommitLibraryLoanDto').due_on.pattern).toBe(
       '^\\d{4}-\\d{2}-\\d{2}$',
     );
+    expect(props('CommitLibraryLoanDto').due_on.format).toBe('date');
+    expect(props('CreateBookDto').publication_year.type).toBe('integer');
+    expect(props('UpdateBookDto').publication_year.type).toBe('integer');
+    for (const dto of ['CreateBookDto', 'UpdateBookDto']) {
+      expect(props(dto).purchase_date.pattern).toBeDefined();
+    }
+    expect(props('BorrowBookDto').dueDate.pattern).toBeDefined();
+    expect(props('GrantResourcePermissionDto').expires_at.format).toBe(
+      'date-time',
+    );
+    expect(props('AssessLibraryFineDto').currency.description).toMatch(
+      /supported-currency catalogue/,
+    );
     expect(props('AssessLibraryFineDto').currency).toMatchObject({
       minLength: 3,
       maxLength: 3,

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # BPA-LIBRARY (feature 23): real-PostgreSQL proof.
 #
-# INV-VERIFY-001/002: both proofs run under a test-count floor, so an empty or
-# shrunken suite fails. INV-AUTHZ-003: the grants are proven under a GRANT-ALL
-# default ACL. INV-TENANCY-009: the school-scoped migration is executed for real.
+# INV-VERIFY-002: both proofs run under a test-count floor, so an empty or
+# shrunken suite fails. The grants are proven under a GRANT-ALL default ACL and the
+# school-scoped migration is executed for real.
 #
 # Provisions ONE dedicated database on a disposable local PostgreSQL server you
 # already run (superuser URL on loopback), replays the repository's migration ledger
@@ -113,7 +113,7 @@ for tool in psql node; do
   command -v "$tool" >/dev/null 2>&1 || { echo "FAIL: $tool is required"; exit 1; }
 done
 for file in "$BOOTSTRAP" "$BASELINE" "$APPLIED_DDL" "$PGLITE_TEST" "backend/$JEST_SPEC" \
-    "$MIGRATIONS_DIR/20261009002300_bpa_library.sql"; do
+    "$MIGRATIONS_DIR/20261018030000_bpa_library.sql"; do
   [ -f "$file" ] || { echo "FAIL: required input is missing: $file"; exit 1; }
 done
 

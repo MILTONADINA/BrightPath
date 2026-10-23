@@ -3,7 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { runLibraryIntent } from './library-core.helper';
 import { double } from '../../test/support/test-double';
 
-// PENDING-MIGRATION-COVERAGE: library_intents @ 20261009002300_bpa_library.sql
+// PENDING-MIGRATION-COVERAGE: library_intents @ 20261018030000_bpa_library.sql
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const ACTOR = '22222222-2222-4222-8222-222222222222';

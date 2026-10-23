@@ -31,7 +31,7 @@ export abstract class LibraryTitleFieldsDto extends LibraryIntentDto {
   @MaxLength(255)
   publisher?: string;
 
-  @ApiPropertyOptional({ minimum: 1000, maximum: 2100 })
+  @ApiPropertyOptional({ type: 'integer', minimum: 1000, maximum: 2100 })
   @IsOptional()
   @IsInt()
   @Min(1000)

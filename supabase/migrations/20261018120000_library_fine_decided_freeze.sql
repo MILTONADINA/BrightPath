@@ -1,6 +1,6 @@
 -- BPA-LIBRARY (feature 23): freeze decided appeals and the financial identity of a fine.
 --
--- library_fine_appeals_decided_shape_check (20261009002300_bpa_library.sql)
+-- library_fine_appeals_decided_shape_check (20261018030000_bpa_library.sql)
 -- accepts DECIDED -> DECIDED with a different decision, so only the backend
 -- `WHERE state = 'OPEN'` kept a decided appeal from being flipped. A decided
 -- appeal is now immutable below the application.

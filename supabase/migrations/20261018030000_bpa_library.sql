@@ -672,8 +672,26 @@ SELECT b.tenant_id, b.organization_id, b.id,
 FROM public.library_books b
 LEFT JOIN open_loans o ON o.book_id = b.id
 CROSS JOIN LATERAL generate_series(
-  1, greatest(b.total_copies, coalesce(o.open_count, 0))
+  1,
+  CASE
+    WHEN b.total_copies BETWEEN 0 AND 1000000
+      THEN greatest(b.total_copies, coalesce(o.open_count, 0))
+    ELSE coalesce(o.open_count, 0)
+  END
 ) AS n;
+
+-- The database never capped legacy total_copies (the 1,000,000 cap is an API rule
+-- and the old browser-role write policies admitted any int4).  A title whose count
+-- is outside 0..1000000 generates only the copies its open borrowings prove are
+-- physically out, and is quarantined for review instead of exploding the backfill
+-- or being silently clamped.
+INSERT INTO public.library_backfill_quarantine (
+  tenant_id, organization_id, source_table, source_id, reason
+)
+SELECT b.tenant_id, b.organization_id, 'library_books', b.id,
+       'total_copies_out_of_range'
+FROM public.library_books b
+WHERE b.total_copies NOT BETWEEN 0 AND 1000000;
 
 INSERT INTO public.library_loans (
   tenant_id, organization_id, copy_id, borrower_type, borrower_id, due_on,

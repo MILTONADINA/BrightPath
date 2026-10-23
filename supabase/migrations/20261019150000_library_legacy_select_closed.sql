@@ -3,7 +3,7 @@
 -- 20260404000002_close_rls_gaps.sql left a tenant-only SELECT policy on each of
 -- library_books, library_borrowings, library_fines and library_reservations:
 --   FOR SELECT USING (tenant_id = public.get_user_tenant_id() OR public.is_platform_admin())
--- 20261009002300_bpa_library.sql dropped the INSERT / UPDATE / DELETE policies but kept
+-- 20261018030000_bpa_library.sql dropped the INSERT / UPDATE / DELETE policies but kept
 -- these. Fines, loans and custody claims are now school- and borrower-scoped data owned
 -- by the backend (service_role bypasses RLS), so a tenant-wide read through PostgREST
 -- would expose every school's loans and every borrower's fines. RLS stays enabled and

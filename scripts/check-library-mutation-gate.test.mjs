@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import {
   LIBRARY_MUTANT_FLOOR,
@@ -58,4 +59,44 @@ test('the real tree passes at the pinned floor and fails one above the catalogue
   const fail = run('--floor', '62');
   assert.equal(fail.status, 1);
   assert.match(fail.stderr, /floor is 62/);
+});
+
+test('the spec states the same floor the gate pins', () => {
+  const spec = readFileSync(
+    new URL(
+      '../docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md',
+      import.meta.url,
+    ),
+    'utf8',
+  );
+  const stated = /gate `\[62\]` pins a (\d+)-mutant floor/.exec(spec);
+  assert.ok(stated, 'the spec must state the gate [62] mutant floor');
+  assert.equal(Number(stated[1]), LIBRARY_MUTANT_FLOOR);
+});
+
+test('the clauses the library gate scripts cite are the ones the spec names for gate [62]', () => {
+  const spec = readFileSync(
+    new URL(
+      '../docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md',
+      import.meta.url,
+    ),
+    'utf8',
+  );
+  const named = (id) => {
+    const start = spec.indexOf(`### ${id} `);
+    assert.notEqual(start, -1, `${id} must exist`);
+    const next = spec.indexOf('\n### ', start + 1);
+    return spec.slice(start, next === -1 ? undefined : next).includes('`[62]`');
+  };
+  for (const file of [
+    'check-library-mutation-gate.mjs',
+    'library-mutation-catalogue.py',
+    'library-mutation-proof.mjs',
+    'run-r23-library-postgres-proof.sh',
+  ]) {
+    const text = readFileSync(new URL(`./${file}`, import.meta.url), 'utf8');
+    for (const id of new Set(text.match(/INV-[A-Z]+-\d{3}/g) ?? [])) {
+      assert.ok(named(id), `${file} cites ${id}, which the spec does not name for gate [62]`);
+    }
+  }
 });

@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 import { LibraryResourcesService } from './library-resources.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ResourceAccessLevel } from './dto/library-resources.dto';
@@ -145,7 +145,6 @@ describe('LibraryResourcesService', () => {
 
   beforeEach(async () => {
     prisma = {
-      profiles: { findUnique: jest.fn() },
       user_roles: { findMany: jest.fn() },
       shared_resources: {
         findFirst: jest.fn(),
@@ -169,7 +168,6 @@ describe('LibraryResourcesService', () => {
       ],
     }).compile();
     service = module.get(LibraryResourcesService);
-    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
     // Default caller: a plain TEACHER — the role the draft leak exposed.
     prisma.user_roles.findMany.mockResolvedValue([{ role: 'teacher' }]);
     prisma.resource_permissions.findMany.mockResolvedValue([]);
@@ -212,7 +210,7 @@ describe('LibraryResourcesService', () => {
     it("hides another author's unpublished draft from a teacher with no grant", async () => {
       wireData([]);
 
-      const { data: rows } = await service.list('u1', {});
+      const { data: rows } = await service.list('u1', 't1', {});
       const ids = idsOf(rows);
 
       expect(ids.length).toBeGreaterThan(0);
@@ -232,7 +230,7 @@ describe('LibraryResourcesService', () => {
     it('reveals a draft to the grantee, and only for a live in-tenant grant', async () => {
       wireData();
 
-      const ids = idsOf((await service.list('u1', {})).data);
+      const ids = idsOf((await service.list('u1', 't1', {})).data);
 
       expect(ids).toContain('draft-granted');
       expect(ids).not.toContain('draft-other');
@@ -242,7 +240,7 @@ describe('LibraryResourcesService', () => {
     it('still returns published resources to a teacher holding no grants', async () => {
       wireData([]);
 
-      const { data: rows } = await service.list('u1', {});
+      const { data: rows } = await service.list('u1', 't1', {});
 
       expect(rows.length).toBeGreaterThan(0);
       expect(idsOf(rows)).toContain('pub-1');
@@ -252,7 +250,7 @@ describe('LibraryResourcesService', () => {
       wireData([]);
       prisma.user_roles.findMany.mockResolvedValue([{ role: 'headmaster' }]);
 
-      const ids = idsOf((await service.list('u1', {})).data);
+      const ids = idsOf((await service.list('u1', 't1', {})).data);
 
       expect(ids).toContain('draft-other');
       expect(ids).toContain('draft-mine');
@@ -263,7 +261,7 @@ describe('LibraryResourcesService', () => {
       wireData([]);
 
       const ids = idsOf(
-        (await service.list('u1', { resource_type: 'assessment' })).data,
+        (await service.list('u1', 't1', { resource_type: 'assessment' })).data,
       );
 
       expect(ids).toEqual(['draft-mine']);
@@ -275,7 +273,7 @@ describe('LibraryResourcesService', () => {
     it('pages with a lookahead row, a stable order and an honest hasMore', async () => {
       wireData([]);
 
-      const first = await service.list('u1', { limit: 1 });
+      const first = await service.list('u1', 't1', { limit: 1 });
       expect(first.data).toHaveLength(1);
       expect(first.meta).toEqual({ page: 1, limit: 1, hasMore: true });
       const args = prisma.shared_resources.findMany.mock.calls[0][0];
@@ -283,7 +281,7 @@ describe('LibraryResourcesService', () => {
       expect(args.skip).toBe(0);
       expect(args.orderBy).toEqual([{ created_at: 'desc' }, { id: 'desc' }]);
 
-      await service.list('u1', { page: 3, limit: 10 });
+      await service.list('u1', 't1', { page: 3, limit: 10 });
       const third = prisma.shared_resources.findMany.mock.calls[1][0];
       expect(third.skip).toBe(20);
       expect(third.take).toBe(11);
@@ -293,7 +291,7 @@ describe('LibraryResourcesService', () => {
       wireData([]);
       prisma.shared_resources.findMany.mockResolvedValue([]);
 
-      await expect(service.list('u1', {})).resolves.toEqual({
+      await expect(service.list('u1', 't1', {})).resolves.toEqual({
         success: true,
         data: [],
         meta: { page: 1, limit: 25, hasMore: false },
@@ -314,6 +312,7 @@ describe('LibraryResourcesService', () => {
           is_published: true,
         },
         'u1',
+        't1',
       );
 
       expect(prisma.shared_resources.create).toHaveBeenCalledWith({
@@ -331,21 +330,10 @@ describe('LibraryResourcesService', () => {
 
     it('defaults published_at to null when not publishing and defaults arrays', async () => {
       prisma.shared_resources.create.mockResolvedValue({ id: 'new2' });
-      await service.create({ title: 'Draft', is_published: false }, 'u1');
+      await service.create({ title: 'Draft', is_published: false }, 'u1', 't1');
       const data = prisma.shared_resources.create.mock.calls[0][0].data;
       expect(data.published_at).toBeNull();
       expect(data.content).toEqual({ tags: [], file_paths: [] });
-    });
-
-    it('never stores a client-supplied school_id that no check covered', async () => {
-      prisma.shared_resources.create.mockResolvedValue({ id: 'new3' });
-      await service.create(
-        { title: 'X', is_published: false, school_id: 'school-unchecked' },
-        'u1',
-      );
-      expect(
-        prisma.shared_resources.create.mock.calls[0][0].data.school_id,
-      ).toBeNull();
     });
 
     it('stamps school_id from the validated organization_id only', async () => {
@@ -359,9 +347,9 @@ describe('LibraryResourcesService', () => {
           title: 'X',
           is_published: false,
           organization_id: 'org1',
-          school_id: 'school-unchecked',
         },
         'u1',
+        't1',
       );
       expect(
         prisma.shared_resources.create.mock.calls[0][0].data.school_id,
@@ -374,6 +362,7 @@ describe('LibraryResourcesService', () => {
         service.create(
           { title: 'X', is_published: false, organization_id: 'org-other' },
           'u1',
+          't1',
         ),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(prisma.shared_resources.create).not.toHaveBeenCalled();
@@ -394,7 +383,7 @@ describe('LibraryResourcesService', () => {
       });
       prisma.user_roles.findMany.mockResolvedValue([{ role: 'teacher' }]);
 
-      await expect(service.publish('res1', 'u1')).rejects.toBeInstanceOf(
+      await expect(service.publish('res1', 'u1', 't1')).rejects.toBeInstanceOf(
         NotFoundException,
       );
       expect(prisma.shared_resources.update).not.toHaveBeenCalled();
@@ -411,6 +400,7 @@ describe('LibraryResourcesService', () => {
         service.grantPermission(
           { resource_id: 'res1', access_level: 'view', user_id: 'u1' } as never,
           'u1',
+          't1',
         ),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(prisma.resource_permissions.create).not.toHaveBeenCalled();
@@ -423,7 +413,7 @@ describe('LibraryResourcesService', () => {
       });
       prisma.user_roles.findMany.mockResolvedValue([{ role: 'teacher' }]);
 
-      await expect(service.publish('res1', 'u1')).rejects.toThrow(
+      await expect(service.publish('res1', 'u1', 't1')).rejects.toThrow(
         'Shared resource not found',
       );
     });
@@ -436,7 +426,7 @@ describe('LibraryResourcesService', () => {
       prisma.user_roles.findMany.mockResolvedValue([{ role: 'principal' }]);
       prisma.shared_resources.update.mockResolvedValue({ id: 'res1' });
 
-      await expect(service.publish('res1', 'u1')).resolves.toBeDefined();
+      await expect(service.publish('res1', 'u1', 't1')).resolves.toBeDefined();
       expect(prisma.shared_resources.update).toHaveBeenCalled();
     });
   });
@@ -450,7 +440,7 @@ describe('LibraryResourcesService', () => {
       });
       prisma.shared_resources.update.mockResolvedValue({ id: 'res1' });
 
-      await service.publish('res1', 'u1');
+      await service.publish('res1', 'u1', 't1');
 
       expect(prisma.shared_resources.findFirst).toHaveBeenCalledWith({
         where: { id: 'res1', tenant_id: 't1', deleted_at: null },
@@ -467,17 +457,10 @@ describe('LibraryResourcesService', () => {
 
     it('throws 404 for a resource outside the caller tenant', async () => {
       prisma.shared_resources.findFirst.mockResolvedValue(null);
-      await expect(service.publish('res1', 'u1')).rejects.toBeInstanceOf(
+      await expect(service.publish('res1', 'u1', 't1')).rejects.toBeInstanceOf(
         NotFoundException,
       );
       expect(prisma.shared_resources.update).not.toHaveBeenCalled();
-    });
-
-    it('rejects a caller with no tenant', async () => {
-      prisma.profiles.findUnique.mockResolvedValue(null);
-      await expect(service.publish('res1', 'u1')).rejects.toBeInstanceOf(
-        BadRequestException,
-      );
     });
   });
 
@@ -496,6 +479,7 @@ describe('LibraryResourcesService', () => {
           expires_at: '2026-12-31T00:00:00.000Z',
         },
         'u1',
+        't1',
       );
 
       expect(prisma.resource_permissions.create).toHaveBeenCalledWith({
@@ -520,6 +504,7 @@ describe('LibraryResourcesService', () => {
       await service.grantPermission(
         { resource_id: 'res1', access_level: ResourceAccessLevel.VIEW },
         'u1',
+        't1',
       );
 
       const data = prisma.resource_permissions.create.mock.calls[0][0].data;
@@ -533,6 +518,7 @@ describe('LibraryResourcesService', () => {
         service.grantPermission(
           { resource_id: 'res1', access_level: ResourceAccessLevel.VIEW },
           'u1',
+          't1',
         ),
       ).rejects.toBeInstanceOf(NotFoundException);
     });
@@ -553,6 +539,7 @@ describe('LibraryResourcesService', () => {
           expires_at: '2027-01-01T00:00:00.000Z',
         },
         'u1',
+        't1',
       );
 
       expect(result).toEqual({ id: 'perm1' });
@@ -578,7 +565,7 @@ describe('LibraryResourcesService', () => {
       wireData([]);
       prisma.resource_usage_logs.create.mockResolvedValue({ id: 'log1' });
 
-      await service.logUsage('pub-1', { action: 'download' }, 'u1');
+      await service.logUsage('pub-1', { action: 'download' }, 'u1', 't1');
 
       expect(prisma.resource_usage_logs.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
@@ -594,7 +581,12 @@ describe('LibraryResourcesService', () => {
       wireData([]);
       prisma.resource_usage_logs.create.mockResolvedValue({ id: 'log2' });
 
-      await service.logUsage('pub-1', { metadata: { ip: '1.2.3.4' } }, 'u1');
+      await service.logUsage(
+        'pub-1',
+        { metadata: { ip: '1.2.3.4' } },
+        'u1',
+        't1',
+      );
 
       const data = prisma.resource_usage_logs.create.mock.calls[0][0].data;
       expect(data.action).toBeNull();
@@ -604,7 +596,7 @@ describe('LibraryResourcesService', () => {
     it('throws 404 when the resource is not in the caller tenant', async () => {
       wireData([]);
       await expect(
-        service.logUsage('other-tenant', {}, 'u1'),
+        service.logUsage('other-tenant', {}, 'u1', 't1'),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(prisma.resource_usage_logs.create).not.toHaveBeenCalled();
     });
@@ -616,7 +608,7 @@ describe('LibraryResourcesService', () => {
       wireData([]);
 
       await expect(
-        service.logUsage('draft-other', { action: 'view' }, 'u1'),
+        service.logUsage('draft-other', { action: 'view' }, 'u1', 't1'),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(prisma.resource_usage_logs.create).not.toHaveBeenCalled();
     });
@@ -625,7 +617,7 @@ describe('LibraryResourcesService', () => {
       wireData([]);
       prisma.resource_usage_logs.create.mockResolvedValue({ id: 'log3' });
 
-      await service.logUsage('draft-mine', { action: 'view' }, 'u1');
+      await service.logUsage('draft-mine', { action: 'view' }, 'u1', 't1');
 
       expect(prisma.resource_usage_logs.create).toHaveBeenCalledTimes(1);
     });
@@ -634,7 +626,7 @@ describe('LibraryResourcesService', () => {
       wireData();
       prisma.resource_usage_logs.create.mockResolvedValue({ id: 'log4' });
 
-      await service.logUsage('draft-granted', { action: 'view' }, 'u1');
+      await service.logUsage('draft-granted', { action: 'view' }, 'u1', 't1');
 
       expect(prisma.resource_usage_logs.create).toHaveBeenCalledTimes(1);
     });
@@ -644,7 +636,7 @@ describe('LibraryResourcesService', () => {
       prisma.user_roles.findMany.mockResolvedValue([{ role: 'school_admin' }]);
       prisma.resource_usage_logs.create.mockResolvedValue({ id: 'log5' });
 
-      await service.logUsage('draft-other', { action: 'view' }, 'u1');
+      await service.logUsage('draft-other', { action: 'view' }, 'u1', 't1');
 
       expect(prisma.resource_usage_logs.create).toHaveBeenCalledTimes(1);
     });

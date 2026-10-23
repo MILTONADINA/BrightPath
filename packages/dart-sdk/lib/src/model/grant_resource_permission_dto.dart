@@ -35,7 +35,7 @@ abstract class GrantResourcePermissionDto
 
   /// Expiry timestamp (ISO 8601)
   @BuiltValueField(wireName: r'expires_at')
-  String? get expiresAt;
+  DateTime? get expiresAt;
 
   GrantResourcePermissionDto._();
 
@@ -88,7 +88,7 @@ class _$GrantResourcePermissionDtoSerializer
       yield r'expires_at';
       yield serializers.serialize(
         object.expiresAt,
-        specifiedType: const FullType(String),
+        specifiedType: const FullType(DateTime),
       );
     }
   }
@@ -144,8 +144,8 @@ class _$GrantResourcePermissionDtoSerializer
         case r'expires_at':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.expiresAt = valueDes;
           break;
         default:

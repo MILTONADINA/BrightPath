@@ -94875,7 +94875,9 @@
           },
           "purchase_date": {
             "type": "string",
-            "description": "Date of purchase"
+            "description": "Date of purchase: ISO 8601 date or date-time",
+            "example": "2026-04-15",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}([Tt ]\\S+)?$"
           },
           "purchase_price": {
             "type": "string",
@@ -95094,7 +95096,9 @@
           },
           "purchase_date": {
             "type": "string",
-            "description": "Date of purchase"
+            "description": "Date of purchase: ISO 8601 date or date-time",
+            "example": "2026-04-15",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}([Tt ]\\S+)?$"
           },
           "purchase_price": {
             "type": "string",
@@ -95212,7 +95216,7 @@
             "maxLength": 255
           },
           "publication_year": {
-            "type": "number",
+            "type": "integer",
             "minimum": 1000,
             "maximum": 2100
           },
@@ -95344,7 +95348,7 @@
             "maxLength": 255
           },
           "publication_year": {
-            "type": "number",
+            "type": "integer",
             "minimum": 1000,
             "maximum": 2100
           },
@@ -95534,8 +95538,9 @@
           },
           "dueDate": {
             "type": "string",
-            "description": "Due date for return",
-            "example": "2026-04-15"
+            "description": "Due date for return: ISO 8601 date or date-time",
+            "example": "2026-04-15",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}([Tt ]\\S+)?$"
           }
         },
         "required": [
@@ -95769,6 +95774,7 @@
             "type": "string",
             "description": "School-local calendar day",
             "example": "2026-04-15",
+            "format": "date",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
           },
           "reservation_id": {
@@ -96458,7 +96464,7 @@
           "currency": {
             "type": "string",
             "example": "KES",
-            "description": "ISO 4217 code; case-insensitive, normalised to upper case",
+            "description": "ISO 4217 code from the platform supported-currency catalogue (backend/src/common/iso-currency.ts); case-insensitive, normalised to upper case. An unsupported code is rejected with 400.",
             "minLength": 3,
             "maxLength": 3,
             "pattern": "^[A-Za-z]{3}$"
@@ -96964,11 +96970,6 @@
             "description": "Publish immediately",
             "default": false
           },
-          "school_id": {
-            "type": "string",
-            "description": "Owning school",
-            "format": "uuid"
-          },
           "organization_id": {
             "type": "string",
             "description": "Owning organization",
@@ -97004,7 +97005,8 @@
           },
           "expires_at": {
             "type": "string",
-            "description": "Expiry timestamp (ISO 8601)"
+            "description": "Expiry timestamp (ISO 8601)",
+            "format": "date-time"
           }
         },
         "required": [

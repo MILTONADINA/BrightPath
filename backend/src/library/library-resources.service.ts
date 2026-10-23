@@ -1,4 +1,4 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
 import {
@@ -17,25 +17,11 @@ import {
 
 /**
  * LibraryResourcesService — shared-resource publish / permission / usage ops.
- * Tenant is ALWAYS resolved from the caller's JWT, never from the body.
+ * Actor and tenant come from the required-actor API (the JWT), never from the body.
  */
 @Injectable()
 export class LibraryResourcesService {
   constructor(private readonly prisma: PrismaService) {}
-
-  /** Resolve the caller's tenant from their user id (req.user.sub). */
-  private async resolveTenantId(userId: string): Promise<string> {
-    const profile = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    if (!profile?.tenant_id) {
-      throw new BadRequestException(
-        'User not found or not associated with a tenant',
-      );
-    }
-    return profile.tenant_id;
-  }
 
   /**
    * List the shared resources in the caller's tenant that the caller may
@@ -44,8 +30,11 @@ export class LibraryResourcesService {
    * on tenancy alone, handing every tenant draft (and its content JSON) to any
    * teacher and leaving every issued grant inert.
    */
-  async list(userId: string, query: ListSharedResourcesQueryDto) {
-    const tenantId = await this.resolveTenantId(userId);
+  async list(
+    userId: string,
+    tenantId: string,
+    query: ListSharedResourcesQueryDto,
+  ) {
     const where = await buildResourceListWhere(this.prisma, {
       tenantId,
       userId,
@@ -65,8 +54,7 @@ export class LibraryResourcesService {
   }
 
   /** Create a shared resource owned by the caller's tenant. */
-  async create(dto: CreateSharedResourceDto, userId: string) {
-    const tenantId = await this.resolveTenantId(userId);
+  async create(dto: CreateSharedResourceDto, userId: string, tenantId: string) {
     await assertOrganizationInTenant(
       this.prisma,
       tenantId,
@@ -100,8 +88,7 @@ export class LibraryResourcesService {
   }
 
   /** Flip is_published=true + stamp published_at for a shared resource. */
-  async publish(resourceId: string, userId: string) {
-    const tenantId = await this.resolveTenantId(userId);
+  async publish(resourceId: string, userId: string, tenantId: string) {
     // Publishing makes a draft readable by the whole tenant, so tenancy alone
     // is not authorization — only the creator or a library manager may do it.
     const resource = await resolveManageableResource(this.prisma, {
@@ -126,8 +113,11 @@ export class LibraryResourcesService {
   }
 
   /** Grant a tenant/user an access level on a shared resource. */
-  async grantPermission(dto: GrantResourcePermissionDto, userId: string) {
-    const tenantId = await this.resolveTenantId(userId);
+  async grantPermission(
+    dto: GrantResourcePermissionDto,
+    userId: string,
+    tenantId: string,
+  ) {
     // A grant IS read access. Gating this on tenancy alone let any teacher mint
     // themselves access to a colleague's draft, and let a view-grantee re-grant
     // at a higher level — the read predicate bypassing itself.
@@ -178,8 +168,12 @@ export class LibraryResourcesService {
    * the same 404 as an out-of-tenant id — tenancy alone is not access, and
    * STUDENT reaches this route.
    */
-  async logUsage(resourceId: string, dto: LogResourceUsageDto, userId: string) {
-    const tenantId = await this.resolveTenantId(userId);
+  async logUsage(
+    resourceId: string,
+    dto: LogResourceUsageDto,
+    userId: string,
+    tenantId: string,
+  ) {
     await assertResourceReadable(this.prisma, {
       resourceId,
       tenantId,

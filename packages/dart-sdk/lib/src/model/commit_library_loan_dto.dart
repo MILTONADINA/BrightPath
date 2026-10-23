@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:brightpath_api/src/model/date.dart';
 import 'package:built_collection/built_collection.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
@@ -38,7 +39,7 @@ abstract class CommitLibraryLoanDto
 
   /// School-local calendar day
   @BuiltValueField(wireName: r'due_on')
-  String get dueOn;
+  Date get dueOn;
 
   @BuiltValueField(wireName: r'reservation_id')
   String? get reservationId;
@@ -99,7 +100,7 @@ class _$CommitLibraryLoanDtoSerializer
     yield r'due_on';
     yield serializers.serialize(
       object.dueOn,
-      specifiedType: const FullType(String),
+      specifiedType: const FullType(Date),
     );
     if (object.reservationId != null) {
       yield r'reservation_id';
@@ -173,8 +174,8 @@ class _$CommitLibraryLoanDtoSerializer
         case r'due_on':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType(Date),
+          ) as Date;
           result.dueOn = valueDes;
           break;
         case r'reservation_id':

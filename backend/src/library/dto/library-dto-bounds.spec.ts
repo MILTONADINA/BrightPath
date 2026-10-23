@@ -405,3 +405,28 @@ describe('ListLibraryTitlesQueryDto page size', () => {
     }
   });
 });
+
+describe('CommitLibraryLoanDto.due_on is a real calendar day', () => {
+  const base = {
+    intent_id: '11111111-2222-4333-8444-555555555555',
+    copy_id: '11111111-2222-4333-8444-555555555556',
+    borrower_type: 'student',
+    borrower_id: '11111111-2222-4333-8444-555555555557',
+  };
+  const errorsFor = async (due_on: string) =>
+    (
+      await validate(plainToInstance(CommitLibraryLoanDto, { ...base, due_on }))
+    ).map((e) => e.property);
+
+  it('accepts a real day, including 29 February of a leap year', async () => {
+    expect(await errorsFor('2026-04-15')).not.toContain('due_on');
+    expect(await errorsFor('2028-02-29')).not.toContain('due_on');
+  });
+
+  it.each(['2026-13-45', '2026-02-30', '2027-02-29', '2026-00-10'])(
+    'rejects the shape-valid but impossible day %s',
+    async (day) => {
+      expect(await errorsFor(day)).toContain('due_on');
+    },
+  );
+});

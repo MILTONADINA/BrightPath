@@ -75,7 +75,10 @@ export class GrantResourcePermissionDto {
   // an authorization scope that does nothing. Add a real column + persistence
   // before reintroducing it.
 
-  @ApiPropertyOptional({ description: 'Expiry timestamp (ISO 8601)' })
+  @ApiPropertyOptional({
+    description: 'Expiry timestamp (ISO 8601)',
+    format: 'date-time',
+  })
   @IsOptional()
   @IsDateString()
   expires_at?: string;
@@ -146,11 +149,6 @@ export class CreateSharedResourceDto {
   @IsOptional()
   @IsBoolean()
   is_published?: boolean;
-
-  @ApiPropertyOptional({ description: 'Owning school', format: 'uuid' })
-  @IsOptional()
-  @IsUUID()
-  school_id?: string;
 
   @ApiPropertyOptional({ description: 'Owning organization', format: 'uuid' })
   @IsOptional()

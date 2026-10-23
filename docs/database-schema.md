@@ -252,9 +252,9 @@ Academic performance tracking.
 Copy-level custody, derived availability, licences, reservations, loans, losses,
 policy-versioned fines and appeals. The migration chain is:
 
-- `supabase/migrations/20261009002300_bpa_library.sql`: base schema, legacy
+- `supabase/migrations/20261018030000_bpa_library.sql`: base schema, legacy
   backfill and restricted write grants.
-- `supabase/migrations/20261017120000_library_fine_appeal_reversal_ref_check.sql`:
+- `supabase/migrations/20261018040000_library_fine_appeal_reversal_ref_check.sql`:
   a reversed decision requires a non-blank correction ledger reference.
 - `supabase/migrations/20261018120000_library_fine_decided_freeze.sql`: freezes
   decided appeals and the fine's amount, currency, policy version and ledger reference.

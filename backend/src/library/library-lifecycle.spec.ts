@@ -27,14 +27,14 @@ import {
   createFakeLibraryDb,
 } from '../../test/support/library-fake-db';
 
-// PENDING-MIGRATION-COVERAGE: library_titles @ 20261009002300_bpa_library.sql
-// PENDING-MIGRATION-COVERAGE: library_copies @ 20261009002300_bpa_library.sql
-// PENDING-MIGRATION-COVERAGE: library_licences @ 20261009002300_bpa_library.sql
-// PENDING-MIGRATION-COVERAGE: library_custody_transitions @ 20261009002300_bpa_library.sql
-// PENDING-MIGRATION-COVERAGE: library_loans @ 20261009002300_bpa_library.sql
-// PENDING-MIGRATION-COVERAGE: library_losses @ 20261009002300_bpa_library.sql
-// PENDING-MIGRATION-COVERAGE: library_loss_versions @ 20261009002300_bpa_library.sql
-// PENDING-MIGRATION-COVERAGE: library_intents @ 20261009002300_bpa_library.sql
+// PENDING-MIGRATION-COVERAGE: library_titles @ 20261018030000_bpa_library.sql
+// PENDING-MIGRATION-COVERAGE: library_copies @ 20261018030000_bpa_library.sql
+// PENDING-MIGRATION-COVERAGE: library_licences @ 20261018030000_bpa_library.sql
+// PENDING-MIGRATION-COVERAGE: library_custody_transitions @ 20261018030000_bpa_library.sql
+// PENDING-MIGRATION-COVERAGE: library_loans @ 20261018030000_bpa_library.sql
+// PENDING-MIGRATION-COVERAGE: library_losses @ 20261018030000_bpa_library.sql
+// PENDING-MIGRATION-COVERAGE: library_loss_versions @ 20261018030000_bpa_library.sql
+// PENDING-MIGRATION-COVERAGE: library_intents @ 20261018030000_bpa_library.sql
 
 /**
  * Supporting cases for the converge findings of feature 23 (BPA-LIBRARY), run over

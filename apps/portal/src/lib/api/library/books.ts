@@ -50,11 +50,26 @@ export interface LibraryReturnResult extends LibraryBorrowing {
     fineAmount: string;
 }
 
-export async function addBook(input: Omit<LibraryBook, 'id' | 'tenant_id' | 'created_at' | 'updated_at'>): Promise<LibraryBook> {
+/**
+ * Wire body of POST /library/books (CreateBookDto). organization_id is optional
+ * and validated server-side; tenant and actor come from the session, never the body.
+ */
+export interface CreateBookInput {
+    organization_id?: string; title: string; author?: string; isbn?: string; publisher?: string;
+    publication_year?: number; edition?: string; category: string; subject?: string; language?: string;
+    total_copies?: number; available_copies?: number; shelf_location?: string; condition?: string;
+    purchase_date?: string; purchase_price?: string; is_active?: boolean;
+    cover_image_url?: string; notes?: string;
+}
+
+/** Wire body of PATCH /library/books/:id (UpdateBookDto): the same fields, all optional, no organization_id. */
+export type UpdateBookInput = Partial<Omit<CreateBookInput, 'organization_id'>>;
+
+export async function addBook(input: CreateBookInput): Promise<LibraryBook> {
     const { data } = await backendApi.post('/library/books', input); return data;
 }
 
-export async function updateBook(id: string, updates: Partial<LibraryBook>): Promise<LibraryBook> {
+export async function updateBook(id: string, updates: UpdateBookInput): Promise<LibraryBook> {
     const { data } = await backendApi.patch(`/library/books/${id}`, updates); return data;
 }
 

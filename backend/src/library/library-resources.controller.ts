@@ -34,7 +34,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
-import { actorIdOf } from './library-request-identity.helper';
+import { actorIdOf, tenantIdOf } from './library-request-identity.helper';
 
 const RESOURCE_MANAGERS = [
   UserRole.ADMIN,
@@ -47,7 +47,7 @@ const RESOURCE_MANAGERS = [
 
 /**
  * LibraryResourcesController — shared-library resource publish / permission /
- * usage routes. Tenant is resolved from the JWT, never from the request.
+ * usage routes. Actor and tenant come from the required-actor API, never from the request.
  */
 @LibraryApi()
 @Controller('library/resources')
@@ -63,7 +63,7 @@ export class LibraryResourcesController {
     @Query() query: ListSharedResourcesQueryDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.resourcesService.list(actorIdOf(req), query);
+    return this.resourcesService.list(actorIdOf(req), tenantIdOf(req), query);
   }
 
   @Post()
@@ -74,7 +74,7 @@ export class LibraryResourcesController {
     @Body() dto: CreateSharedResourceDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.resourcesService.create(dto, actorIdOf(req));
+    return this.resourcesService.create(dto, actorIdOf(req), tenantIdOf(req));
   }
 
   @Post('permissions')
@@ -89,7 +89,11 @@ export class LibraryResourcesController {
     @Body() dto: GrantResourcePermissionDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.resourcesService.grantPermission(dto, actorIdOf(req));
+    return this.resourcesService.grantPermission(
+      dto,
+      actorIdOf(req),
+      tenantIdOf(req),
+    );
   }
 
   @Post(':resourceId/publish')
@@ -106,7 +110,11 @@ export class LibraryResourcesController {
     @Param('resourceId', ParseUUIDPipe) resourceId: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.resourcesService.publish(resourceId, actorIdOf(req));
+    return this.resourcesService.publish(
+      resourceId,
+      actorIdOf(req),
+      tenantIdOf(req),
+    );
   }
 
   @Post(':resourceId/usage')
@@ -131,6 +139,11 @@ export class LibraryResourcesController {
     @Body() dto: LogResourceUsageDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.resourcesService.logUsage(resourceId, dto, actorIdOf(req));
+    return this.resourcesService.logUsage(
+      resourceId,
+      dto,
+      actorIdOf(req),
+      tenantIdOf(req),
+    );
   }
 }

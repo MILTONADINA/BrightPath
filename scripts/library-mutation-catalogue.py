@@ -16,8 +16,7 @@ self-contained. `scripts/library-mutation-proof.mjs` applies it to the anchor
 suites; `backend/src/library/library-mutation-receipts.spec.ts` checks the
 catalogue still applies and still covers every predicate and audit write.
 
-INV-VERIFY-001 (a gate MUST be proven able to fail) and INV-VERIFY-013 (a fix MUST
-address the class): the catalogue is derived from every predicate and audit write.
+INV-VERIFY-013 (a fix MUST address the class): the catalogue is derived from every predicate and audit write.
 CI coverage of the catalogue is backend/src/library/library-mutation-receipts.spec.ts,
 which runs in the backend jest suite.
 

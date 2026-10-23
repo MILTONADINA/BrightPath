@@ -36,7 +36,8 @@ export class AssessLibraryFineDto extends LibraryIntentDto {
 
   @ApiProperty({
     example: 'KES',
-    description: 'ISO 4217 code; case-insensitive, normalised to upper case',
+    description:
+      'ISO 4217 code from the platform supported-currency catalogue (backend/src/common/iso-currency.ts); case-insensitive, normalised to upper case. An unsupported code is rejected with 400.',
     minLength: 3,
     maxLength: 3,
     pattern: '^[A-Za-z]{3}$',

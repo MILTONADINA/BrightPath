@@ -1940,7 +1940,7 @@ hr; echo "[62] BPA-LIBRARY mutation catalogue and real-PostgreSQL proof runner a
 # The verdict (stale catalogue, floor 61, unreadable listing) is a pure function
 # with its own negative tests, so this gate is proven able to fail.
 node_test_floor 'library mutation gate negative proof' \
-  scripts/check-library-mutation-gate.test.mjs 7
+  scripts/check-library-mutation-gate.test.mjs 9
 [ $? -ne 0 ] && fail=1
 node_test_floor 'library real-PostgreSQL proof is wired into the migration gate' \
   scripts/r23-library-proof-wiring.test.mjs 3

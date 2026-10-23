@@ -39,7 +39,7 @@ abstract class ReviseLibraryTitleDto
   String? get publisher;
 
   @BuiltValueField(wireName: r'publication_year')
-  num? get publicationYear;
+  int? get publicationYear;
 
   @BuiltValueField(wireName: r'edition')
   String? get edition;
@@ -120,7 +120,7 @@ class _$ReviseLibraryTitleDtoSerializer
       yield r'publication_year';
       yield serializers.serialize(
         object.publicationYear,
-        specifiedType: const FullType(num),
+        specifiedType: const FullType(int),
       );
     }
     if (object.edition != null) {
@@ -221,8 +221,8 @@ class _$ReviseLibraryTitleDtoSerializer
         case r'publication_year':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.publicationYear = valueDes;
           break;
         case r'edition':

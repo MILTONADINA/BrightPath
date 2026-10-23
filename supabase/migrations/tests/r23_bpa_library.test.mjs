@@ -8,7 +8,7 @@ import { PGlite } from '@electric-sql/pglite';
 /**
  * BPA-LIBRARY (feature 23) migration, executed for real: the constraints, triggers,
  * grants, backfill and the rehearsed rollback of
- * supabase/migrations/20261009002300_bpa_library.sql on PostgreSQL (PGlite).
+ * supabase/migrations/20261018030000_bpa_library.sql on PostgreSQL (PGlite).
  *
  * The base schema below is only what the migration reads or alters: the tenant and
  * school tables and the four legacy library tables with their applied columns. The
@@ -18,12 +18,12 @@ import { PGlite } from '@electric-sql/pglite';
  */
 const here = dirname(fileURLToPath(import.meta.url));
 const migration = await readFile(
-  join(here, '..', '20261009002300_bpa_library.sql'),
+  join(here, '..', '20261018030000_bpa_library.sql'),
   'utf8',
 );
 
 const reversalRefMigration = await readFile(
-  join(here, '..', '20261017120000_library_fine_appeal_reversal_ref_check.sql'),
+  join(here, '..', '20261018040000_library_fine_appeal_reversal_ref_check.sql'),
   'utf8',
 );
 
@@ -319,6 +319,55 @@ test('R23 never lets a copy that is physically out look available, and quarantin
   } finally {
     await db.close();
   }
+});
+
+test('R23 bounds the copy backfill: an unbounded legacy total_copies is quarantined and generates only the open-loan copies', async () => {
+  const db = await baseSchema();
+  try {
+    await seedLegacy(db);
+    await db.exec(`
+      INSERT INTO public.library_books
+        (id, tenant_id, organization_id, title, category, total_copies, available_copies, is_active)
+      VALUES
+        ('${uuid(41)}', '${ids.tenantKes}', '${ids.schoolA}', 'Huge', 'fiction', 2147483647, 0, true),
+        ('${uuid(42)}', '${ids.tenantKes}', '${ids.schoolA}', 'Negative', 'fiction', -5, 0, true),
+        ('${uuid(43)}', '${ids.tenantKes}', '${ids.schoolA}', 'AtCap', 'fiction', 0, 0, true);
+      INSERT INTO public.library_borrowings
+        (id, tenant_id, book_id, borrower_type, borrower_id, borrowed_date, due_date, returned_date, issued_by)
+      VALUES
+        ('${uuid(44)}', '${ids.tenantKes}', '${uuid(41)}', 'student', '${ids.student}', '2026-04-01', '2026-04-15', NULL, '${ids.user}');
+    `);
+    await db.exec(migration);
+    assert.deepEqual(
+      await rows(db, `SELECT custody_state FROM public.library_copies WHERE title_id = '${uuid(41)}'`),
+      [{ custody_state: 'ON_LOAN' }],
+    );
+    assert.equal(
+      (await rows(db, `SELECT count(*)::int AS n FROM public.library_copies WHERE title_id = '${uuid(42)}'`))[0].n,
+      0,
+    );
+    assert.deepEqual(
+      await rows(db, `SELECT source_table, source_id::text, reason, organization_id::text FROM public.library_backfill_quarantine WHERE reason = 'total_copies_out_of_range' ORDER BY source_id`),
+      [
+        { source_table: 'library_books', source_id: uuid(41), reason: 'total_copies_out_of_range', organization_id: ids.schoolA },
+        { source_table: 'library_books', source_id: uuid(42), reason: 'total_copies_out_of_range', organization_id: ids.schoolA },
+      ],
+    );
+  } finally {
+    await db.close();
+  }
+});
+
+test('R23 library migrations sort after every migration already at the base', async () => {
+  const names = (await readdir(join(here, '..'))).filter((n) => /^\d{14}_.*\.sql$/.test(n));
+  const baseLatest = '20261018020000_assessment_soft_delete.sql';
+  assert.ok(names.includes(baseLatest));
+  const mine = names.filter((n) => /_(bpa_library|library_.*)\.sql$/.test(n) && n !== '20260718040000_library_reservations_active_unique_index.sql');
+  assert.ok(mine.length >= 7, 'the library migrations must exist');
+  for (const n of mine) assert.ok(n > baseLatest, `${n} must sort after the newest base migration`);
+  assert.ok(
+    names.indexOf('20261018030000_bpa_library.sql') < names.indexOf('20261018040000_library_fine_appeal_reversal_ref_check.sql'),
+  );
 });
 
 test('R23 keeps the legacy tables unchanged (expand only) apart from the extended reservations', async () => {

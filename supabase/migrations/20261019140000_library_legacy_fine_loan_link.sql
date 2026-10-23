@@ -1,6 +1,6 @@
 -- BPA-LIBRARY (feature 23): legacy fine obligations name the loan they belong to.
 --
--- 20261009002300_bpa_library.sql backfilled every legacy pending fine as
+-- 20261018030000_bpa_library.sql backfilled every legacy pending fine as
 -- source_kind 'LOAN' with source_id = the legacy library_borrowings.id.  That id
 -- is not a library_loans.id: only OPEN borrowings became loans (their own id is
 -- kept in library_loans.legacy_borrowing_id).  The assess path treats source_id

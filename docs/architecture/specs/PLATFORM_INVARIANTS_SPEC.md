@@ -9179,12 +9179,13 @@ of order on environments that already passed it. No gate caught either case.
 **Enforced by:** `scripts/check-migration-order.mjs` (`--base <rev>`, default
 `origin/dev` then `dev`), its fixture proofs in `scripts/check-migration-order.test.mjs`
 (duplicate, older, equal, correct addition, renames, re-versioning and deletion of a base
-migration, malformed names including `.SQL`, `.bak` and `.txt`, unresolvable base,
+migration, deletion of a base file with a malformed or non-ASCII name, malformed names including `.SQL`, `.bak` and `.txt`, unresolvable base,
 missing directory, a merge-base listing that parses to nothing, structurally valid
 far-future and calendar-invalid versions passing, `--base` without a value, default `origin/dev`-then-`dev` fallback,
 merge base older than the base tip),
-wired as gate [61] of `scripts/ci-local-gates.sh` and as a step of the required
-`Enforcement machinery` job in `.github/workflows/gate-integrity.yml`.
+wired as gate [61] of `scripts/ci-local-gates.sh` (floor 42), as a step of the required
+`Enforcement machinery` job in `.github/workflows/gate-integrity.yml`, and as a proof run
+in `.github/workflows/workflow-guard-tests.yml` (`run_proof scripts/check-migration-order.test.mjs 42`).
 
 ## Enforcement debt
 

@@ -12,7 +12,9 @@
  *   2. every 14-digit version prefix is unique;
  *   3. every migration present at the merge base of --base and HEAD keeps its
  *      version (a suffix-only rename is allowed; deleting or re-versioning it
- *      is a violation, because environments already applied that version);
+ *      is a violation, because environments already applied that version). A base
+ *      file whose name is malformed has no parseable version, so it must keep its
+ *      exact name;
  *   4. every migration file added relative to that merge base has a version
  *      greater than the newest version there. Equal is unreachable by rules 2
  *      and 3 (a duplicate or a kept-version rename), so only older is tested.
@@ -75,9 +77,11 @@ export function checkMigrationOrder({ current, baseNames, nonRegular = [] }) {
     }
   }
   const baseByVersion = new Map();
+  const currentSet = new Set(current);
   for (const n of baseNames) {
     const v = NAME.exec(n)?.[1];
     if (v) baseByVersion.set(v, [...(baseByVersion.get(v) ?? []), n]);
+    else if (!currentSet.has(n)) violations.push(`${n}: base migration with a malformed name was deleted or renamed`);
   }
   const newest = [...baseByVersion.keys()].sort().at(-1) ?? null;
   const currentVersions = new Set(byVersion.keys());
@@ -130,12 +134,11 @@ function main(argv) {
   const current = migrationFiles(entries.map((e) => e.name));
   // README.md is exempt only as a regular file: a symlinked README.md is flagged like any other.
   const nonRegular = entries.filter((e) => !e.isFile()).map((e) => e.name);
-  // git quotes only names with non-ASCII or control bytes in plain ls-tree output. Such a name
-  // fails NAME whether quoted or not, and the Supabase CLI never applies a malformed name, so
-  // rule 3 (which tracks applied versions) has nothing to lose by not seeing it.
+  // -z prints raw, unquoted names, so a base file with a non-ASCII or otherwise malformed name is
+  // still seen: rule 3 requires it to survive by exact name (it cannot be tracked by version).
   const baseNames = migrationFiles(
-    git(['ls-tree', mergeBase, `${DIR}/`])
-      .split('\n')
+    git(['ls-tree', '-z', mergeBase, `${DIR}/`])
+      .split('\0')
       .filter((l) => /^\d+ blob /.test(l))
       .map((l) => l.slice(l.indexOf('\t') + 1).slice(DIR.length + 1)),
   );

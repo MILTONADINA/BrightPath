@@ -113,7 +113,7 @@ export function sourceProblems({ gate, quality, verifier, prWorkflow, root, spec
       steps[5]?.run !== "node scripts/check-direct-db-calls.mjs --selftest && node scripts/check-direct-db-calls.mjs" ||
       createHash('sha256').update(steps[6]?.run ?? '').digest('hex') !== 'ef446244ebf42ac9b1daf2a21f9bbd473a97d80862303f6cac8c75ee95465f91' ||
       steps[6]?.env?.BASE_REF !== "${{ github.base_ref || 'dev' }}" ||
-      createHash('sha256').update(steps[7]?.run ?? '').digest('hex') !== 'a5f9db2fef4c2d096cddfbb2bb7cb93b4130f30261156bf05057e7b7a76e4720' ||
+      createHash('sha256').update(steps[7]?.run ?? '').digest('hex') !== 'a6e7a173bd97a09652678461810209fa2b82e234aa5b8da3934ff6d585cb745f' ||
       createHash('sha256').update(steps[8]?.run ?? '').digest('hex') !== '6c53da89fa6af8e30240515e133ebf67123d370a9499d3c6f34b2d4345d6455a' ||
       steps[9]?.run !== "python3 scripts/check-flutter-money-scale.py" ||
       steps[10]?.run !== "node scripts/check-governance-bootstrap-source.mjs" ||

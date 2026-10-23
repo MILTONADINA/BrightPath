@@ -2,7 +2,7 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -13,9 +13,17 @@ after(() => rmSync(ROOT, { recursive: true, force: true }));
 let seq = 0;
 const scratch = () => mkdtempSync(join(ROOT, `f${seq++}-`));
 
+// Ambient repo variables (e.g. inside a git hook) would redirect fixture git calls to the outer repo.
+function cleanEnv() {
+  const env = { ...process.env };
+  for (const k of ['GIT_DIR', 'GIT_INDEX_FILE', 'GIT_WORK_TREE']) delete env[k];
+  return env;
+}
+
 function git(cwd, ...args) {
   execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', ...args], {
     cwd,
+    env: cleanEnv(),
     stdio: 'ignore',
   });
 }
@@ -39,7 +47,7 @@ function add(dir, name) {
 }
 
 function run(dir) {
-  const r = spawnSync(process.execPath, [GATE, '--base', 'main'], { cwd: dir, encoding: 'utf8' });
+  const r = spawnSync(process.execPath, [GATE, '--base', 'main'], { cwd: dir, env: cleanEnv(), encoding: 'utf8' });
   return { code: r.status, out: `${r.stdout}${r.stderr}` };
 }
 
@@ -135,14 +143,14 @@ test('a malformed name fails', () => {
 
 test('an unresolvable base fails closed', () => {
   const dir = fixture(BASE);
-  const r = spawnSync(process.execPath, [GATE, '--base', 'no-such-rev'], { cwd: dir, encoding: 'utf8' });
+  const r = spawnSync(process.execPath, [GATE, '--base', 'no-such-rev'], { cwd: dir, env: cleanEnv(), encoding: 'utf8' });
   assert.equal(r.status, 2);
   assert.match(r.stderr, /cannot resolve base no-such-rev/);
 });
 
 test('an unresolvable explicit --base does not fall back to dev', () => {
   const dir = fixture(BASE, 'dev');
-  const r = spawnSync(process.execPath, [GATE, '--base', 'no-such-rev'], { cwd: dir, encoding: 'utf8' });
+  const r = spawnSync(process.execPath, [GATE, '--base', 'no-such-rev'], { cwd: dir, env: cleanEnv(), encoding: 'utf8' });
   assert.equal(r.status, 2, `${r.stdout}${r.stderr}`);
   assert.match(r.stderr, /cannot resolve base no-such-rev/);
 });
@@ -159,7 +167,7 @@ test('the gate has no clock rule: structurally valid far-future and calendar-odd
 
 // Any clock, timer or time-formatting API makes the verdict depend on when it runs.
 const CLOCK_API =
-  /\b(Date|performance|hrtime|setTimeout|setInterval|setImmediate|uptime|Intl|toISOString|getTime|toLocale\w*|Temporal)\b/;
+  /\b(Date|performance|hrtime|setTimeout|setInterval|setImmediate|uptime|Intl|toISOString|getTime|toLocale\w*|Temporal|mtime\w*|birthtime\w*|ctime\w*|atime\w*|timeout|toUTCString|toDateString|toTimeString|getUTC\w*|getFullYear|getMonth|getDate|getDay|getHours|getMinutes|getSeconds|getTimezoneOffset|statSync|lstatSync|fstatSync|stat)\b/;
 
 test('the clock-API guard recognises every way to read time', () => {
   for (const bad of [
@@ -176,6 +184,14 @@ test('the clock-API guard recognises every way to read time', () => {
     'x.getTime()',
     'x.toISOString()',
     'Intl.DateTimeFormat()',
+    'statSync(f).mtimeMs',
+    'st.mtime',
+    'st.birthtimeMs',
+    'st.ctimeMs',
+    'AbortSignal.timeout(5)',
+    'x.toUTCString()',
+    'x.getUTCFullYear()',
+    'x.getFullYear()',
   ]) {
     assert.match(bad, CLOCK_API, bad);
   }
@@ -243,7 +259,7 @@ test('the gate still runs, and fails closed, when its own path contains a space'
   mkdirSync(spaced, { recursive: true });
   const copy = join(spaced, 'check-migration-order.mjs');
   copyFileSync(GATE, copy);
-  const r = spawnSync(process.execPath, [copy, '--base', 'no-such-rev'], { cwd: dir, encoding: 'utf8' });
+  const r = spawnSync(process.execPath, [copy, '--base', 'no-such-rev'], { cwd: dir, env: cleanEnv(), encoding: 'utf8' });
   assert.equal(r.status, 2, `${r.stdout}${r.stderr}`);
   assert.match(r.stderr, /cannot resolve base/);
 });
@@ -346,7 +362,7 @@ test('a missing migrations directory fails closed', () => {
 
 test('--base without a value fails closed', () => {
   const dir = fixture(BASE);
-  const r = spawnSync(process.execPath, [GATE, '--base'], { cwd: dir, encoding: 'utf8' });
+  const r = spawnSync(process.execPath, [GATE, '--base'], { cwd: dir, env: cleanEnv(), encoding: 'utf8' });
   assert.equal(r.status, 2);
   assert.match(r.stderr, /--base needs a revision/);
 });
@@ -354,7 +370,7 @@ test('--base without a value fails closed', () => {
 /** dev tip holds a newer migration than origin/dev; the branch starts at the dev tip. */
 function defaultBaseFixture() {
   const dir = fixture(BASE, 'dev');
-  const old = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: dir, encoding: 'utf8' }).trim();
+  const old = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: dir, env: cleanEnv(), encoding: 'utf8' }).trim();
   git(dir, 'switch', '-q', 'dev');
   writeFileSync(join(dir, 'supabase/migrations/20261019120000_dev_tip.sql'), 'select 1;\n');
   git(dir, 'add', '-A');
@@ -365,7 +381,7 @@ function defaultBaseFixture() {
 }
 
 const runDefault = (dir) => {
-  const r = spawnSync(process.execPath, [GATE], { cwd: dir, encoding: 'utf8' });
+  const r = spawnSync(process.execPath, [GATE], { cwd: dir, env: cleanEnv(), encoding: 'utf8' });
   return { code: r.status, out: `${r.stdout}${r.stderr}` };
 };
 
@@ -393,7 +409,7 @@ test('the default base fails closed when neither origin/dev nor dev resolves', (
 
 test('--base with an empty value fails closed', () => {
   const dir = fixture(BASE);
-  const r = spawnSync(process.execPath, [GATE, '--base', ''], { cwd: dir, encoding: 'utf8' });
+  const r = spawnSync(process.execPath, [GATE, '--base', ''], { cwd: dir, env: cleanEnv(), encoding: 'utf8' });
   assert.equal(r.status, 2, `${r.stdout}${r.stderr}`);
   assert.match(r.stderr, /--base needs a revision/);
 });
@@ -407,18 +423,57 @@ test('a base with migrations and a working tree with none fails closed, not as d
   assert.match(r.out, /scanned 0 migrations/);
 });
 
-test('a git-quoted non-ASCII filename at the base is tolerated and does not hide real violations', () => {
+test('deleting a base file with a non-ASCII name is reported by its raw, unquoted name', () => {
   const odd = '20261019000000_caf\u00e9.sql';
   const dir = fixture([...BASE, odd]);
   const m = join(dir, 'supabase/migrations');
   rmSync(join(m, odd));
-  const pass = run(dir);
-  assert.equal(pass.code, 0, pass.out);
-  assert.match(pass.out, /PASS \(2 migrations, 0 added vs merge base, base newest 20261018020000\)/);
+  const r = run(dir);
+  assert.equal(r.code, 1, r.out);
+  // git would print "caf\303\251" without -z; the raw name proves the quoting is not in play.
+  assert.ok(r.out.includes(`${odd}: base migration with a malformed name was deleted`), r.out);
+  assert.doesNotMatch(r.out, /\\303/);
   rmSync(join(m, '20261001000000_first.sql'));
-  const fail = run(dir);
-  assert.equal(fail.code, 1, fail.out);
-  assert.match(fail.out, /20261001000000_first\.sql: base migration version 20261001000000 was deleted/);
+  const both = run(dir);
+  assert.equal(both.code, 1, both.out);
+  assert.match(both.out, /20261001000000_first\.sql: base migration version 20261001000000 was deleted/);
+});
+
+test('deleting or renaming a base file with a malformed name fails; keeping it by name is not a deletion', () => {
+  const bad = '20261030000000_Big.sql';
+  const dir = fixture([...BASE, bad]);
+  const m = join(dir, 'supabase/migrations');
+  rmSync(join(m, bad));
+  const del = run(dir);
+  assert.equal(del.code, 1, del.out);
+  assert.match(del.out, /20261030000000_Big\.sql: base migration with a malformed name was deleted or renamed/);
+  const kept = fixture([...BASE, bad]);
+  const keptRun = run(kept);
+  assert.equal(keptRun.code, 1, keptRun.out);
+  assert.match(keptRun.out, /20261030000000_Big\.sql: malformed name/);
+  assert.doesNotMatch(keptRun.out, /was deleted or renamed/);
+});
+
+test('ambient GIT_DIR, GIT_INDEX_FILE and GIT_WORK_TREE do not redirect the fixtures', () => {
+  const outer = scratch();
+  const saved = {};
+  for (const k of ['GIT_DIR', 'GIT_INDEX_FILE', 'GIT_WORK_TREE']) saved[k] = process.env[k];
+  process.env.GIT_DIR = join(outer, 'nope.git');
+  process.env.GIT_INDEX_FILE = join(outer, 'nope-index');
+  process.env.GIT_WORK_TREE = outer;
+  try {
+    const dir = fixture(BASE);
+    add(dir, '20261019000000_later.sql');
+    const r = run(dir);
+    assert.equal(r.code, 0, r.out);
+    assert.ok(existsSync(join(dir, '.git')), 'fixture must own its .git');
+    assert.ok(!existsSync(join(outer, 'nope.git')), 'ambient GIT_DIR must not receive the fixture repo');
+  } finally {
+    for (const [k, v] of Object.entries(saved)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+  }
 });
 
 test('dangling and directory symlinks at migration names are flagged', () => {
@@ -467,7 +522,7 @@ test('the gate runs when started through a symlink to it (realpath branch of isM
   add(dir, '20261019000000_later.sql');
   const link = join(scratch(), 'gate-link.mjs');
   symlinkSync(GATE, link);
-  const r = spawnSync(process.execPath, [link, '--base', 'main'], { cwd: dir, encoding: 'utf8' });
+  const r = spawnSync(process.execPath, [link, '--base', 'main'], { cwd: dir, env: cleanEnv(), encoding: 'utf8' });
   assert.equal(r.status, 0, `${r.stdout}${r.stderr}`);
   assert.match(r.stdout, /PASS \(3 migrations/);
 });

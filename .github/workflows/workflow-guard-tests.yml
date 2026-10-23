@@ -175,7 +175,7 @@ jobs:
           run_proof scripts/masterpiece/dashboard/server.test.mjs 27
           run_proof scripts/masterpiece/vitest-proof-reporter.mutation.test.mjs 5
           run_proof scripts/mobile-dart-sdk/extract-mobile-openapi.test.mjs 3
-          run_proof scripts/check-migration-order.test.mjs 40
+          run_proof scripts/check-migration-order.test.mjs 42
           exit "$status"
 
       - name: Semgrep ratchet regression tests

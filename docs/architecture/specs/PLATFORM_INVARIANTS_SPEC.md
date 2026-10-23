@@ -3525,8 +3525,9 @@ parameter that selects a fail-open default when omitted MUST be required:
 `platform` on `GET /app/version-check` is required (`required: true` in
 `backend/openapi.json` and the generated Dart SDK) and is one of `android|ios|windows|macos|unknown`
 (the server lowercases it before validating, so any letter case is accepted;
-the OpenAPI enum and Dart SDK advertise the lowercase canonical form, which the
-Flutter client always sends). Unknown query parameters are rejected.
+the OpenAPI `enum` advertises the lowercase canonical form and the Dart SDK
+documents it only in a doc comment, "Send lowercase"; the Flutter client always
+sends lowercase). Unknown query parameters are rejected.
 
 **Falsified by:** `GET /app/version-check?platform=android&currentVersion=1.2`
 returning 500 (or a missing `currentVersion` returning 200 with a forced
@@ -3536,11 +3537,12 @@ update), or `?platform=fridge`, an omitted `platform`, or a repeated
 **Behaviour change (recorded):** before this clause the handler normalised
 `platform` with `normalizePlatform`, so `linux`, `web` and an omitted `platform`
 returned 200 with the fallback minimum version; they now return 400. The
-OpenAPI declaration was already `required: true`; only that `required: true` is
-unchanged. The regenerated spec and SDKs also add `maxLength: 32`, a
-`currentVersion` `pattern`, the typed 400 schema `VersionCheckErrorResponseDto`
-and the lowercase-normalisation description, and the runtime behaviour is
-stricter. A caller that relied on the
+OpenAPI declaration and the Dart SDK already declared `required: true` for
+`platform`, and that is unchanged. `backend/openapi.json` adds `maxLength: 32`,
+the `currentVersion` `pattern`, the typed 400 schema
+`VersionCheckErrorResponseDto` and the lowercase-normalisation description. The
+Dart SDK gains only doc comments and the error models (no `maxLength`, `pattern`
+or enum); the runtime behaviour is what became stricter. A caller that relied on the
 fallback must send `platform=unknown` explicitly.
 
 **Why:** the public Flutter launch check read `currentVersion` as a raw

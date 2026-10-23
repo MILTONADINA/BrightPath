@@ -33,7 +33,13 @@ import {
  *   APP_VERSION_WINDOWS_MINIMUM   (default: "1.0.0")
  *   APP_STORE_URL_ANDROID         (default: Google Play URL)
  *   APP_STORE_URL_IOS             (default: App Store URL)
+ *   APP_VERSION_MACOS_CURRENT / _MINIMUM, APP_VERSION_UNKNOWN_CURRENT / _MINIMUM
+ *                                 (default: "1.0.0")
  *   APP_STORE_URL_WINDOWS         (default: Microsoft Store URL)
+ *   APP_STORE_URL_MACOS / APP_STORE_URL_UNKNOWN (default: download page URL)
+ *
+ * The "1.0.0" defaults apply to Android and iOS only outside production; in
+ * production their CURRENT and MINIMUM variables are required.
  */
 @ApiTags('App')
 @Controller('app')

@@ -325,6 +325,50 @@ describe('AnalyticsRiskService', () => {
       );
       expect(decoded).toEqual({ version: 2, id: 'v1' });
     });
+
+    it('an empty capped page cursor names the last examined row and resumes without a 400', async () => {
+      const H = '22222222-2222-4222-8222-222222222222';
+      prisma.risk_alerts.findMany.mockImplementation(async () => [
+        alert('h1', 'gone'),
+        alert('h2', 'gone'),
+        alert(H, 'gone'),
+        alert('h4', 'gone'),
+      ]);
+      prisma.students.findMany.mockResolvedValue([]);
+      const out = await service.listAlerts(
+        'u1',
+        undefined,
+        undefined,
+        schoolContext,
+        { limit: 2 },
+      );
+      expect(out.data).toEqual([]);
+      const decoded = JSON.parse(
+        Buffer.from(out.meta.nextCursor as string, 'base64url').toString(),
+      );
+      // Fails if the cursor names the unexamined peek row ('h4').
+      expect(decoded).toEqual({ version: 2, id: H });
+      // A resume-after cursor on an examined hidden row must not 400.
+      prisma.risk_alerts.findFirst.mockResolvedValue({
+        id: H,
+        student_id: 'gone',
+      });
+      prisma.students.findFirst.mockResolvedValue(null);
+      prisma.risk_alerts.findMany.mockResolvedValue([]);
+      const resumed = await service.listAlerts(
+        'u1',
+        undefined,
+        undefined,
+        schoolContext,
+        {
+          after: Buffer.from(JSON.stringify({ version: 2, id: H })).toString(
+            'base64url',
+          ),
+        },
+      );
+      expect(resumed.data).toEqual([]);
+      expect(prisma.students.findFirst).not.toHaveBeenCalled();
+    });
   });
 
   describe('calculate', () => {

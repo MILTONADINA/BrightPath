@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { UpdateValidationRulesDto } from './dto/update-validation-rules.dto';
@@ -20,7 +20,11 @@ export class AnalyticsValidationRulesService {
       where: { id: userId },
       select: { tenant_id: true },
     });
-    return profile?.tenant_id || '';
+    // Never upsert system_settings under an empty tenant: fail closed.
+    if (!profile?.tenant_id) {
+      throw new ForbiddenException('User does not have a tenant assigned');
+    }
+    return profile.tenant_id;
   }
 
   async update(userId: string, rules: UpdateValidationRulesDto) {

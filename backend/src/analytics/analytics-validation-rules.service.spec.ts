@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AnalyticsValidationRulesService } from './analytics-validation-rules.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -54,17 +55,12 @@ describe('AnalyticsValidationRulesService', () => {
     expect(result).toBe(rules);
   });
 
-  it('resolves an empty tenant when the profile is missing (no cross-tenant write)', async () => {
+  it('fails closed with 403 and never upserts when the profile has no tenant', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue(null);
 
-    await service.update('ghost', {} as any);
-
-    expect(mockPrisma.system_settings.upsert).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: {
-          tenant_id_category_key: expect.objectContaining({ tenant_id: '' }),
-        },
-      }),
+    await expect(service.update('ghost', {} as any)).rejects.toBeInstanceOf(
+      ForbiddenException,
     );
+    expect(mockPrisma.system_settings.upsert).not.toHaveBeenCalled();
   });
 });

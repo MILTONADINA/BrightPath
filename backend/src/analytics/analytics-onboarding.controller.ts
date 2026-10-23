@@ -5,6 +5,7 @@ import {
   Body,
   UseGuards,
   UnauthorizedException,
+  Req,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -14,20 +15,28 @@ import {
 } from '@nestjs/swagger';
 import { StatsService } from './stats.service';
 import { AnalyticsOnboardingStateService } from './analytics-onboarding-state.service';
+import {
+  OnboardingStateDto,
+  OnboardingStatsDto,
+} from './dto/analytics-onboarding-response.dto';
 import { CreateOnboardingStateDto } from './dto/create-onboarding-state.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
+import { analyticsAccessContext } from './analytics-access-scope.helper';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import type { OnboardingCaller } from './onboarding-event-write.helper';
 import { CurrentUser } from '../auth/current-user.decorator';
 
 type OnboardingUser = { userId: string; sub?: string; tenant_id?: string };
 
-const callerOf = (user: OnboardingUser): OnboardingCaller => ({
+const callerOf = (user: OnboardingUser): OnboardingCaller => {
   // Same precedence as SupabaseGuard (`sub` first) so identities cannot diverge.
-  userId: user.sub ?? user.userId ?? '',
-  tenantId: user.tenant_id,
-});
+  const userId = user.sub ?? user.userId;
+  if (!userId) {
+    throw new UnauthorizedException('Authenticated user context required');
+  }
+  return { userId, tenantId: user.tenant_id };
+};
 
 @ApiTags('Analytics')
 @ApiBearerAuth('supabase-jwt')
@@ -41,21 +50,36 @@ export class AnalyticsOnboardingController {
 
   @Get('onboarding/stats')
   @ApiOperation({ summary: 'Get onboarding statistics' })
-  @ApiResponse({ status: 200, description: 'Success' })
+  @ApiResponse({
+    status: 200,
+    description: 'Success',
+    type: OnboardingStatsDto,
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Role or tenant not permitted' })
   @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN)
-  async getOnboardingStats(@CurrentUser() user: { userId: string }) {
+  async getOnboardingStats(
+    @CurrentUser() user: { userId: string },
+    @Req() req: RoleScopedRequest,
+  ) {
     // An empty id would resolve to an empty tenant; fail closed instead.
     if (!user.userId) {
       throw new UnauthorizedException('Authenticated user context required');
     }
-    return this.statsService.getOnboardingStats(user.userId);
+    return this.statsService.getOnboardingStats(
+      user.userId,
+      analyticsAccessContext(req),
+    );
   }
 
   @Get('onboarding/incomplete')
   @ApiOperation({ summary: 'Get incomplete onboarding status' })
-  @ApiResponse({ status: 200, description: 'Success' })
+  @ApiResponse({
+    status: 200,
+    description:
+      'The caller incomplete state; an empty body when there is none',
+    type: OnboardingStateDto,
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Role or tenant not permitted' })
   @Roles(
@@ -72,7 +96,11 @@ export class AnalyticsOnboardingController {
 
   @Post('onboarding/state')
   @ApiOperation({ summary: 'Create onboarding state' })
-  @ApiResponse({ status: 201, description: 'Created successfully' })
+  @ApiResponse({
+    status: 201,
+    description: 'Created successfully',
+    type: OnboardingStateDto,
+  })
   @ApiResponse({ status: 400, description: 'Invalid onboarding state' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Tenant context required' })

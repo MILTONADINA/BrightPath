@@ -691,11 +691,11 @@ totals from a page reports a plausible but false population.
 `apps/portal/src/tests/pages/platform/SupportTicketsDashboard.test.tsx`,
 `apps/portal/src/tests/hooks/usePaymentPlans.test.ts`,
 `apps/portal/src/tests/hooks/useInvoicesContinuation.test.ts`,
-`apps/portal/src/tests/hooks/queries/useRefundsContinuation.test.ts`, and
+`apps/portal/src/tests/hooks/queries/useRefundsContinuation.test.ts`,
 `apps/portal/src/tests/hooks/useFeeReminderRulesContinuation.test.tsx`,
 `backend/src/analytics/analytics-risk.service.spec.ts`,
 `backend/src/analytics/report-templates.service.spec.ts`,
-`backend/src/analytics/analytics-list-query.http.spec.ts`, and
+`backend/src/analytics/analytics-list-query.http.spec.ts` and
 `apps/portal/src/tests/lib/api/analytics-keyset-walk.test.ts`.
 
 ### INV-TRUTH-023 — Optimistic durable state MUST expose acknowledgement and recovery
@@ -3545,7 +3545,7 @@ the complete Flutter suite is executed by gate `[40]`.
 
 ### INV-CONTRACT-036 — A numeric query input MUST be range-bounded before arithmetic
 
-**Applies to:** backend controllers
+**Applies to:** controllers under `backend/src/analytics` (other backend modules are not yet covered by this clause or its tests; for example `immunizations.controller.ts` still parses `daysAhead` with a bare `ParseIntPipe`)
 
 **Normative:** A client-supplied number that feeds date, offset, or size
 arithmetic MUST be declared on a validated DTO with an integer type and both a

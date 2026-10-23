@@ -4,9 +4,10 @@ import {
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma, type onboarding_state } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { OnboardingCaller } from './onboarding-event-write.helper';
+import { toOnboardingStateView } from './onboarding-state-view.helper';
 import type { CreateOnboardingStateDto } from './dto/create-onboarding-state.dto';
 
 const UUID_RE =
@@ -55,7 +56,7 @@ export class AnalyticsOnboardingStateService {
     const correlation = uuidCorrelation ? key : null;
     const completed = dto.completed_steps.map(String);
     const metadata = JSON.stringify(dto.metadata);
-    const rows = await this.prisma.$queryRaw<unknown[]>(Prisma.sql`
+    const rows = await this.prisma.$queryRaw<onboarding_state[]>(Prisma.sql`
       INSERT INTO public.onboarding_state AS os
         (user_id, tenant_id, persona, current_step, total_steps,
          completed_steps, skipped_steps, correlation_id, metadata,
@@ -99,7 +100,7 @@ export class AnalyticsOnboardingStateService {
           os.metadata->'applied_correlation_ids' @> to_jsonb(${key}::text),
           false)
       RETURNING os.*`);
-    if (rows.length) return rows[0];
+    if (rows.length) return toOnboardingStateView(rows[0]);
     // No row written: an idempotent replay or a completed row owned by this
     // tenant is returned as stored; anything else belongs to another scope.
     const owned = await this.prisma.onboarding_state.findFirst({
@@ -110,14 +111,15 @@ export class AnalyticsOnboardingStateService {
         'Onboarding state conflicts with an existing record',
       );
     }
-    return owned;
+    return toOnboardingStateView(owned);
   }
 
   async findIncomplete(caller: OnboardingCaller) {
     const { userId, tenantId } = this.require(caller);
-    return this.prisma.onboarding_state.findFirst({
+    const row = await this.prisma.onboarding_state.findFirst({
       where: { user_id: userId, tenant_id: tenantId, completed_at: null },
       orderBy: { last_updated_at: 'desc' },
     });
+    return row ? toOnboardingStateView(row) : null;
   }
 }

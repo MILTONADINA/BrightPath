@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { StatsService } from './stats.service';
 import { StatsDashboardService } from './stats-dashboard.service';
@@ -144,22 +145,43 @@ describe('StatsService', () => {
       expect(result).toBe('tenant-1');
     });
 
-    it('should return empty string if user has no tenant', async () => {
+    it('should fail closed (403) if user has no tenant', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(null);
 
-      const result = await service.getTenantId('user-1');
-
-      expect(result).toBe('');
+      await expect(service.getTenantId('user-1')).rejects.toThrow(
+        'User does not have a tenant assigned',
+      );
     });
 
-    it('should return empty string if tenant_id is empty string', async () => {
+    it('should fail closed (403) if tenant_id is empty string', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: '',
       });
 
-      const result = await service.getTenantId('user-1');
+      await expect(service.getTenantId('user-1')).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
+    });
 
-      expect(result).toBe('');
+    it('requireTenant: tenant reads never query with an unresolved tenant', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(null);
+
+      await expect(service.getRecentSignups('ghost')).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
+      await expect(service.getOnboardingStats('ghost')).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
+      await expect(
+        service.fetchValidationRules('ghost'),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(
+        service.calculateRealTimeUsage('ghost'),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockPrismaService.profiles.findMany).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.onboarding_state.aggregate,
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -738,6 +760,66 @@ describe('StatsService', () => {
       await service.getRecentSignups('user-1', 7);
 
       expect(mockPrismaService.profiles.findMany).toHaveBeenCalled();
+    });
+  });
+
+  describe('school-scoped onboarding stats and signups', () => {
+    const schoolCtx = {
+      tenantId: 'jwt-tenant',
+      userId: 'user-1',
+      authorizedRoleRows: [{ role: 'school_admin', organization_id: 'org-1' }],
+      organizationScope: { tenantWide: false, organizationIds: ['org-1'] },
+    };
+
+    it('onboarding stats use the JWT tenant and the school predicate, never a profile lookup', async () => {
+      mockPrismaService.onboarding_state.aggregate.mockResolvedValue({
+        _count: { id: 2 },
+      });
+      mockPrismaService.onboarding_state.count.mockResolvedValue(1);
+      mockPrismaService.profiles.findUnique.mockClear();
+
+      await service.getOnboardingStats('user-1', schoolCtx);
+
+      const scope = {
+        users: { profiles: { organization_id: { in: ['org-1'] } } },
+      };
+      expect(mockPrismaService.onboarding_state.aggregate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: 'jwt-tenant', ...scope },
+        }),
+      );
+      expect(mockPrismaService.onboarding_state.count).toHaveBeenCalledWith({
+        where: { tenant_id: 'jwt-tenant', current_step: { gt: 10 }, ...scope },
+      });
+      expect(mockPrismaService.profiles.findUnique).not.toHaveBeenCalled();
+    });
+
+    it('recent signups use the JWT tenant and the school predicate', async () => {
+      mockPrismaService.profiles.findMany.mockResolvedValue([]);
+      mockPrismaService.profiles.findUnique.mockClear();
+
+      await service.getRecentSignups('user-1', 7, schoolCtx);
+
+      expect(mockPrismaService.profiles.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: 'jwt-tenant',
+            organization_id: { in: ['org-1'] },
+          }),
+        }),
+      );
+      expect(mockPrismaService.profiles.findUnique).not.toHaveBeenCalled();
+    });
+
+    it('tenant-wide actors get no school predicate', async () => {
+      mockPrismaService.profiles.findMany.mockResolvedValue([]);
+      await service.getRecentSignups('user-1', 7, {
+        ...schoolCtx,
+        organizationScope: { tenantWide: true, organizationIds: [] },
+      });
+      const where =
+        mockPrismaService.profiles.findMany.mock.calls.at(-1)[0].where;
+      expect(where).not.toHaveProperty('organization_id');
     });
   });
 

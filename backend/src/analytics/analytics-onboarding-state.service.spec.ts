@@ -71,6 +71,26 @@ describe('AnalyticsOnboardingStateService', () => {
     expect(sqlOf().values.some((v: unknown) => v instanceof Date)).toBe(false);
   });
 
+  it('returns integer steps and no replay bookkeeping on every success path', async () => {
+    const stored = {
+      id: 'row-1',
+      completed_steps: ['1', '2'],
+      metadata: { source: 'wizard', applied_correlation_ids: ['x'] },
+    };
+    const expected = {
+      id: 'row-1',
+      completed_steps: [1, 2],
+      metadata: { source: 'wizard' },
+    };
+    prisma.$queryRaw.mockResolvedValueOnce([stored]);
+    await expect(service.upsert(caller, dto)).resolves.toEqual(expected);
+    prisma.$queryRaw.mockResolvedValueOnce([]);
+    prisma.onboarding_state.findFirst.mockResolvedValueOnce(stored);
+    await expect(service.upsert(caller, dto)).resolves.toEqual(expected);
+    prisma.onboarding_state.findFirst.mockResolvedValueOnce(stored);
+    await expect(service.findIncomplete(caller)).resolves.toEqual(expected);
+  });
+
   it('returns the tenant-owned stored row when the write was a replay', async () => {
     prisma.$queryRaw.mockResolvedValue([]);
     prisma.onboarding_state.findFirst.mockResolvedValue({ id: 'stored' });

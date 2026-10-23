@@ -67,6 +67,13 @@ function NoNul(target: object, propertyKey: string) {
   });
 }
 
+/** `total_steps` of the DTO under validation; undefined for any other object. */
+function totalStepsOf(object: object): unknown {
+  return object instanceof CreateOnboardingStateDto
+    ? object.total_steps
+    : undefined;
+}
+
 /**
  * Cross-field bound: every step index must be below `total_steps`, so a
  * client cannot mark a step that does not exist as done (which would complete
@@ -80,7 +87,7 @@ function StepsBelowTotal(target: object, propertyKey: string) {
     options: { message: `${propertyKey} must all be below total_steps` },
     validator: {
       validate: (value: unknown, args: ValidationArguments) => {
-        const total = (args.object as { total_steps?: unknown }).total_steps;
+        const total = totalStepsOf(args.object);
         return (
           Array.isArray(value) &&
           typeof total === 'number' &&
@@ -100,7 +107,7 @@ function AtMostTotalSteps(target: object, propertyKey: string) {
     options: { message: `${propertyKey} must not exceed total_steps` },
     validator: {
       validate: (value: unknown, args: ValidationArguments) => {
-        const total = (args.object as { total_steps?: unknown }).total_steps;
+        const total = totalStepsOf(args.object);
         return (
           typeof value === 'number' &&
           typeof total === 'number' &&

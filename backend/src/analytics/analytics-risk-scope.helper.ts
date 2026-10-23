@@ -47,6 +47,10 @@ export async function listVisibleRiskAlerts(
         select: { id: true, student_id: true },
       });
       if (!alert) return null;
+      // A resume-after cursor (no `inclusive`) is issued by this helper after
+      // examined rows the actor may not see, so it proves tenant membership
+      // only; a first-unseen cursor must name a row the actor can see.
+      if (!cursor?.inclusive) return { id: alert.id };
       const student = await prisma.students.findFirst({
         where: { tenant_id: tenantId, id: alert.student_id, ...orgScope },
         select: { id: true },
@@ -61,6 +65,7 @@ export async function listVisibleRiskAlerts(
   }> = [];
   let position = createdAtCursorArgs(cursor);
   let resume: { id: string; created_at: Date | null } | undefined;
+  let lastExamined: (typeof items)[number]['row'] | undefined;
   for (let round = 0; round < MAX_FILTER_ROUNDS; round += 1) {
     const rows = await prisma.risk_alerts.findMany({
       where,
@@ -71,6 +76,7 @@ export async function listVisibleRiskAlerts(
     const examined = rows.slice(0, limit + 1);
     const peek = rows[limit + 1];
     resume = peek;
+    lastExamined = examined.at(-1) ?? lastExamined;
     const students = await prisma.students.findMany({
       where: {
         tenant_id: tenantId,
@@ -94,6 +100,12 @@ export async function listVisibleRiskAlerts(
     position = { cursor: { id: peek.id }, skip: 0 };
   }
   // Round cap reached with rows still unexamined: short page. The cursor
-  // resumes after the last returned row so it never names an unexamined row.
-  return { items, limit, next: resume, after: items.at(-1)?.row };
+  // resumes after the last returned row (or, for an empty page, the last
+  // examined row) so it never names an unexamined row.
+  return {
+    items,
+    limit,
+    next: resume,
+    after: items.at(-1)?.row ?? lastExamined,
+  };
 }

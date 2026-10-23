@@ -65,12 +65,16 @@ export class StatsService {
     );
   }
 
-  getOnboardingStats(userId: string) {
-    return this.dashboardService.getOnboardingStats(userId);
+  getOnboardingStats(userId: string, context?: AnalyticsAccessContext) {
+    return this.dashboardService.getOnboardingStats(userId, context);
   }
 
-  getRecentSignups(userId: string, days?: number) {
-    return this.dashboardService.getRecentSignups(userId, days);
+  getRecentSignups(
+    userId: string,
+    days?: number,
+    context?: AnalyticsAccessContext,
+  ) {
+    return this.dashboardService.getRecentSignups(userId, days, context);
   }
 
   fetchValidationRules(userId: string) {

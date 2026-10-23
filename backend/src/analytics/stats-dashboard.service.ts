@@ -6,6 +6,7 @@ import { getScopedDashboardStats } from './analytics-dashboard-stats.helper';
 import {
   AnalyticsAccessContext,
   analyticsOrganizationSql,
+  analyticsOrganizationWhere,
 } from './analytics-access-scope.helper';
 
 @Injectable()
@@ -17,21 +18,16 @@ export class StatsDashboardService {
     private readonly usageMetrics: UsageMetricsService,
   ) {}
 
-  async getTenantId(userId: string) {
+  /** Tenant for a tenant-predicated query; an unresolved tenant fails closed. */
+  async getTenantId(userId: string): Promise<string> {
     const profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
-    return profile?.tenant_id || '';
-  }
-
-  /** Tenant for a tenant-predicated read; an unresolved tenant fails closed. */
-  private async requireTenantId(userId: string): Promise<string> {
-    const tenantId = await this.getTenantId(userId);
-    if (!tenantId) {
+    if (!profile?.tenant_id) {
       throw new ForbiddenException('User does not have a tenant assigned');
     }
-    return tenantId;
+    return profile.tenant_id;
   }
 
   async getDashboardStats(
@@ -47,7 +43,7 @@ export class StatsDashboardService {
     termId?: string,
     context?: AnalyticsAccessContext,
   ) {
-    const tenantId = context?.tenantId ?? (await this.requireTenantId(userId));
+    const tenantId = context?.tenantId ?? (await this.getTenantId(userId));
     // Aggregate the FULL grade set DB-side — a take:100 unordered page is a
     // random slice that drops subjects/biases averages; studentCount is DISTINCT
     // students (not grade rows). Null percentage -> 0 (prior semantics).
@@ -91,14 +87,22 @@ export class StatsDashboardService {
     }));
   }
 
-  async getOnboardingStats(userId: string) {
-    const tenantId = await this.requireTenantId(userId);
+  async getOnboardingStats(userId: string, context?: AnalyticsAccessContext) {
+    const tenantId = context?.tenantId ?? (await this.getTenantId(userId));
+    // A school-scoped actor sees only users whose profile is in their schools.
+    const scope = context
+      ? {
+          users: {
+            profiles: analyticsOrganizationWhere(context.organizationScope),
+          },
+        }
+      : {};
     const stats = await this.prisma.onboarding_state.aggregate({
-      where: { tenant_id: tenantId },
+      where: { tenant_id: tenantId, ...scope },
       _count: { id: true },
     });
     const completed = await this.prisma.onboarding_state.count({
-      where: { tenant_id: tenantId, current_step: { gt: 10 } },
+      where: { tenant_id: tenantId, current_step: { gt: 10 }, ...scope },
     });
     return {
       totalProfiles: stats._count.id,
@@ -111,12 +115,22 @@ export class StatsDashboardService {
     };
   }
 
-  async getRecentSignups(userId: string, days = 30) {
-    const tenantId = await this.requireTenantId(userId);
+  async getRecentSignups(
+    userId: string,
+    days = 30,
+    context?: AnalyticsAccessContext,
+  ) {
+    const tenantId = context?.tenantId ?? (await this.getTenantId(userId));
     const startDate = new Date();
     startDate.setDate(startDate.getDate() - days);
     return this.prisma.profiles.findMany({
-      where: { tenant_id: tenantId, created_at: { gte: startDate } },
+      where: {
+        tenant_id: tenantId,
+        created_at: { gte: startDate },
+        ...(context
+          ? analyticsOrganizationWhere(context.organizationScope)
+          : {}),
+      },
       orderBy: { created_at: 'desc' },
       select: { created_at: true, status: true },
       take: 100,
@@ -124,7 +138,7 @@ export class StatsDashboardService {
   }
 
   async fetchValidationRules(userId: string) {
-    const tenantId = await this.requireTenantId(userId);
+    const tenantId = await this.getTenantId(userId);
     const setting = await this.prisma.system_settings.findFirst({
       where: { tenant_id: tenantId, key: 'validation_rules' },
     });
@@ -132,7 +146,7 @@ export class StatsDashboardService {
   }
 
   async calculateRealTimeUsage(userId: string) {
-    const tenantId = await this.requireTenantId(userId);
+    const tenantId = await this.getTenantId(userId);
     return this.usageMetrics.calculateRealTimeUsage(tenantId);
   }
 }

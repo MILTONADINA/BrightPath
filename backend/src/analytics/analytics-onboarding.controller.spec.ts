@@ -4,7 +4,7 @@ import { AnalyticsOnboardingController } from './analytics-onboarding.controller
 import { AnalyticsOnboardingStateService } from './analytics-onboarding-state.service';
 import { StatsService } from './stats.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { CreateOnboardingStateDto } from './dto/create-onboarding-state.dto';
 
 describe('AnalyticsOnboardingController', () => {
@@ -19,6 +19,10 @@ describe('AnalyticsOnboardingController', () => {
   };
 
   const mockUser = { userId: 'user-1', tenant_id: 'tenant-1' };
+  const req = {
+    user: { sub: 'user-1', tenant_id: 'tenant-1' },
+    authorizedRoleRows: [{ role: 'school_admin', organization_id: 'org-1' }],
+  } as unknown as RoleScopedRequest;
   const caller = { userId: 'user-1', tenantId: 'tenant-1' };
 
   beforeEach(async () => {
@@ -54,15 +58,19 @@ describe('AnalyticsOnboardingController', () => {
   describe('getOnboardingStats', () => {
     it('should return onboarding stats', async () => {
       mockStatsService.getOnboardingStats.mockResolvedValue({});
-      await controller.getOnboardingStats(mockUser);
+      await controller.getOnboardingStats(mockUser, req);
       expect(mockStatsService.getOnboardingStats).toHaveBeenCalledWith(
         'user-1',
+        expect.objectContaining({
+          tenantId: 'tenant-1',
+          organizationScope: { tenantWide: false, organizationIds: ['org-1'] },
+        }),
       );
     });
 
     it('getOnboardingStats — falsy userId is rejected before any tenant lookup', async () => {
       await expect(
-        controller.getOnboardingStats({ userId: '' }),
+        controller.getOnboardingStats({ userId: '' }, req),
       ).rejects.toThrow(UnauthorizedException);
       expect(mockStatsService.getOnboardingStats).not.toHaveBeenCalled();
     });
@@ -100,15 +108,19 @@ describe('AnalyticsOnboardingController', () => {
       });
     });
 
-    it('hands the service an empty user id when neither sub nor userId is set, so it rejects', async () => {
-      mockStateService.findIncomplete.mockResolvedValue(null);
-      await controller.getIncompleteOnboarding({
-        tenant_id: 'tenant-1',
-      } as unknown as typeof mockUser);
-      expect(mockStateService.findIncomplete).toHaveBeenCalledWith({
-        userId: '',
-        tenantId: 'tenant-1',
-      });
+    it('throws Unauthorized at the edge when neither sub nor userId is set', async () => {
+      const anonymous = { tenant_id: 'tenant-1' } as unknown as typeof mockUser;
+      expect(() => controller.getIncompleteOnboarding(anonymous)).toThrow(
+        UnauthorizedException,
+      );
+      expect(() =>
+        controller.createOnboardingState(
+          anonymous,
+          {} as CreateOnboardingStateDto,
+        ),
+      ).toThrow(UnauthorizedException);
+      expect(mockStateService.findIncomplete).not.toHaveBeenCalled();
+      expect(mockStateService.upsert).not.toHaveBeenCalled();
     });
 
     it('hands the service no tenant when the token has none, so it rejects', async () => {

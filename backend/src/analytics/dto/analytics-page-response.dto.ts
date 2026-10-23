@@ -41,7 +41,8 @@ export class RiskAlertPageDto {
 export class ReportTemplateItemDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ format: 'uuid' }) tenant_id!: string;
-  @ApiProperty({ type: String, nullable: true }) organization_id!: null;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  organization_id!: string | null;
   @ApiProperty() name!: string;
   @ApiProperty({ type: String, nullable: true }) description!: string | null;
   @ApiProperty() report_type!: string;

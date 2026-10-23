@@ -31,7 +31,14 @@ describe('GET /analytics/signups/recent query validation', () => {
         },
       })
       .overrideGuard(RolesGuard)
-      .useValue({ canActivate: () => true })
+      .useValue({
+        canActivate: (ctx: ExecutionContext) => {
+          ctx.switchToHttp().getRequest().authorizedRoleRows = [
+            { role: 'admin', organization_id: null },
+          ];
+          return true;
+        },
+      })
       .compile();
     app = moduleRef.createNestApplication();
     app.useGlobalPipes(
@@ -63,10 +70,18 @@ describe('GET /analytics/signups/recent query validation', () => {
       .get('/analytics/signups/recent')
       .query({ days: '7' })
       .expect(200);
-    expect(stats.getRecentSignups).toHaveBeenLastCalledWith('u1', 7);
+    expect(stats.getRecentSignups).toHaveBeenLastCalledWith(
+      'u1',
+      7,
+      expect.objectContaining({ tenantId: 't1' }),
+    );
     await request(app.getHttpServer())
       .get('/analytics/signups/recent')
       .expect(200);
-    expect(stats.getRecentSignups).toHaveBeenLastCalledWith('u1', 30);
+    expect(stats.getRecentSignups).toHaveBeenLastCalledWith(
+      'u1',
+      30,
+      expect.objectContaining({ tenantId: 't1' }),
+    );
   });
 });

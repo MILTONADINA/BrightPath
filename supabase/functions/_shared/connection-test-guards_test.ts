@@ -538,15 +538,48 @@ Deno.test("INV-SEC-041: an exhausted caller gets 429 with Retry-After", async ()
   );
 });
 
+function originRequest(): Request {
+  return new Request("https://edge.test/fn", {
+    method: "POST",
+    headers: { origin: "http://localhost:8080" },
+  });
+}
+
+async function assertJsonBody(
+  response: Response,
+  expected: Record<string, unknown>,
+) {
+  assertEquals(await response.json(), expected);
+  assertEquals(response.headers.get("Content-Type"), "application/json");
+  assertEquals(
+    response.headers.get("Access-Control-Allow-Origin"),
+    "http://localhost:8080",
+  );
+}
+
+Deno.test("INV-SEC-041: the 429 body, Content-Type and CORS headers are exact", async () => {
+  const response = await connectionTestRateLimitResponse(
+    originRequest(),
+    "test-email-connection",
+    "user-1",
+    dependencies("limit", []),
+  );
+  assert(response);
+  assertEquals(response.status, 429);
+  await assertJsonBody(response, { error: "Too many requests" });
+});
+
 Deno.test("INV-SEC-041: a counter outage fails closed with 503", async () => {
   const response = await connectionTestRateLimitResponse(
-    request(),
+    originRequest(),
     "test-email-connection",
     "user-1",
     dependencies("throw", []),
   );
   assert(response);
   assertEquals(response.status, 503);
+  assertFalse(response.headers.has("Retry-After"));
+  await assertJsonBody(response, { error: "Rate limit unavailable" });
 });
 
 // ---- INV-SEC-041: real handlers are rate-limited, per user and function ----

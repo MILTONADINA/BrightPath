@@ -1,4 +1,4 @@
-import { UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { StudentsProfileController } from './students-profile.controller';
 import { StudentsService } from './students.service';
@@ -101,12 +101,11 @@ describe('StudentsProfileController', () => {
       );
     });
 
-    it('should default tenant_id to empty string when missing', () => {
-      controller.getCertificates('s1', noTenantReq);
-      expect(mockStudentsService.getCertificates).toHaveBeenCalledWith(
-        's1',
-        '',
+    it('refuses a caller with no tenant before any service call', () => {
+      expect(() => controller.getCertificates('s1', noTenantReq)).toThrow(
+        ForbiddenException,
       );
+      expect(mockStudentsService.getCertificates).not.toHaveBeenCalled();
     });
   });
 
@@ -121,13 +120,11 @@ describe('StudentsProfileController', () => {
       );
     });
 
-    it('should fall back to empty string when no tenant_id', async () => {
-      mockStudentsService.getAchievements.mockResolvedValue([]);
-      await controller.getAchievements('s1', noTenantReq);
-      expect(mockStudentsService.getAchievements).toHaveBeenCalledWith(
-        's1',
-        '',
+    it('refuses a caller with no tenant before any service call', () => {
+      expect(() => controller.getAchievements('s1', noTenantReq)).toThrow(
+        ForbiddenException,
       );
+      expect(mockStudentsService.getAchievements).not.toHaveBeenCalled();
     });
   });
 
@@ -235,16 +232,11 @@ describe('StudentsProfileController', () => {
       );
     });
 
-    it('should fall back to empty string when no tenant_id', async () => {
-      mockStudentsService.getCounselingSessions.mockResolvedValue([]);
-      await controller.getCounselingSessions(noTenantReq, {});
-      expect(mockStudentsService.getCounselingSessions).toHaveBeenCalledWith(
-        '',
-        NO_SCOPE,
-        undefined,
-        undefined,
-        {},
+    it('refuses a caller with no tenant before any service call', () => {
+      expect(() => controller.getCounselingSessions(noTenantReq, {})).toThrow(
+        ForbiddenException,
       );
+      expect(mockStudentsService.getCounselingSessions).not.toHaveBeenCalled();
     });
 
     it('should pass studentId and counselorId', async () => {
@@ -274,13 +266,11 @@ describe('StudentsProfileController', () => {
       );
     });
 
-    it('should fall back to empty string when no tenant_id', async () => {
-      mockStudentsService.getCoursesCount.mockResolvedValue(0);
-      await controller.getCoursesCount('s1', noTenantReq);
-      expect(mockStudentsService.getCoursesCount).toHaveBeenCalledWith(
-        's1',
-        '',
+    it('refuses a caller with no tenant before any service call', () => {
+      expect(() => controller.getCoursesCount('s1', noTenantReq)).toThrow(
+        ForbiddenException,
       );
+      expect(mockStudentsService.getCoursesCount).not.toHaveBeenCalled();
     });
   });
 

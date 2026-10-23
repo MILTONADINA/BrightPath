@@ -26,7 +26,7 @@ import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { StudentSchoolScopeGuard } from '../common/guards/school-scoped-resource.guards';
 import {
-  ApiStudentScopeNotFound,
+  ApiBadRequestUnauthorized,
   ApiStudentScopeResponses,
 } from '../common/decorators/api-student-scope-responses.decorator';
 import { AuditService } from '../audit/audit.service';
@@ -34,7 +34,10 @@ import {
   COUNSELING_ROLES,
   auditCounseling,
 } from '../counseling/counseling.access';
-import { requireRequestUserId } from '../common/guards/request-user-id';
+import {
+  requireRequestTenantId,
+  requireRequestUserId,
+} from '../common/guards/request-user-id';
 
 @ApiTags('Students')
 @ApiBearerAuth('supabase-jwt')
@@ -50,32 +53,32 @@ export class StudentsProfileController {
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT, UserRole.STUDENT)
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get certificates for a student' })
-  @ApiResponse({
-    status: 403,
-    description: 'Parent/student not linked to this student',
-  })
-  @ApiStudentScopeNotFound()
+  @ApiStudentScopeResponses('Certificates returned')
+  @ApiBadRequestUnauthorized()
   getCertificates(
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: AuthenticatedRequest,
   ) {
-    return this.studentsService.getCertificates(id, req.user?.tenant_id ?? '');
+    return this.studentsService.getCertificates(
+      id,
+      requireRequestTenantId(req),
+    );
   }
 
   @Get(':id/achievements')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT, UserRole.STUDENT)
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get achievements for a student' })
-  @ApiResponse({
-    status: 403,
-    description: 'Parent/student not linked to this student',
-  })
-  @ApiStudentScopeNotFound()
+  @ApiStudentScopeResponses('Achievements returned')
+  @ApiBadRequestUnauthorized()
   getAchievements(
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: AuthenticatedRequest,
   ) {
-    return this.studentsService.getAchievements(id, req.user?.tenant_id ?? '');
+    return this.studentsService.getAchievements(
+      id,
+      requireRequestTenantId(req),
+    );
   }
 
   // Two-segment path avoids StudentsController's GET :id (ParseUUIDPipe).
@@ -92,7 +95,7 @@ export class StudentsProfileController {
     const { studentId, counselorId } = query;
     auditCounseling(this.auditService, req, 'READ', 'students-list', studentId);
     return this.studentsService.getCounselingSessions(
-      req.user?.tenant_id ?? '',
+      requireRequestTenantId(req),
       req.organizationScope ?? NO_STUDENT_ORGANIZATION_SCOPE,
       studentId,
       counselorId,
@@ -117,7 +120,10 @@ export class StudentsProfileController {
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: AuthenticatedRequest,
   ) {
-    return this.studentsService.getCoursesCount(id, req.user?.tenant_id ?? '');
+    return this.studentsService.getCoursesCount(
+      id,
+      requireRequestTenantId(req),
+    );
   }
 
   @Post('counseling/sessions')

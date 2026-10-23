@@ -554,9 +554,9 @@ describe('EnrollmentsController', () => {
 
     it('findAll with missing tenant_id and default pagination is refused (no tenant, no service call)', async () => {
       getSvc().findAll = jest.fn();
-      await expect(
-        controller.findAll(reqNoTenant(), {} as any),
-      ).rejects.toThrow(ForbiddenException);
+      await expect(controller.findAll(reqNoTenant(), {})).rejects.toThrow(
+        ForbiddenException,
+      );
       expect(getSvc().findAll).not.toHaveBeenCalled();
     });
 
@@ -569,7 +569,7 @@ describe('EnrollmentsController', () => {
           classSectionId: 'cs1',
           academicYearId: 'ay1',
           status: 'active',
-        } as any),
+        }),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().findAll).not.toHaveBeenCalled();
     });
@@ -817,7 +817,7 @@ describe('EnrollmentsController', () => {
 
     it('findAll with undefined req.user is refused (no tenant, no service call)', async () => {
       getSvc().findAll = jest.fn();
-      await expect(controller.findAll(reqNoUser(), {} as any)).rejects.toThrow(
+      await expect(controller.findAll(reqNoUser(), {})).rejects.toThrow(
         ForbiddenException,
       );
       expect(getSvc().findAll).not.toHaveBeenCalled();

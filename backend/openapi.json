@@ -2335,8 +2335,17 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "Certificates returned"
+          },
+          "400": {
+            "description": "Invalid path or query parameter\n\nInvalid path or query parameter"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
           "403": {
-            "description": "Parent/student not linked to this student"
+            "description": "Forbidden - insufficient role"
           },
           "404": {
             "description": "Student not found in the caller scope"
@@ -2370,8 +2379,17 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "Achievements returned"
+          },
+          "400": {
+            "description": "Invalid path or query parameter\n\nInvalid path or query parameter"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
           "403": {
-            "description": "Parent/student not linked to this student"
+            "description": "Forbidden - insufficient role"
           },
           "404": {
             "description": "Student not found in the caller scope"

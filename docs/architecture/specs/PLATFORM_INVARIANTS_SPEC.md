@@ -3564,12 +3564,15 @@ or unknown-parameter rules. Those rules are enforced ONLY by the Jest specs abov
 (run by the backend test suite, not by a static gate), so each of them is
 `PROCESS`-controlled against deletion.
 
-**Enforced by:** `PROCESS` — `.claude/agents/verification-gatekeeper.md`
+**Enforced by:** `scripts/check-endpoint-dto-binding.mjs` (gate `[54]`, binding
+only) and `PROCESS` — `.claude/agents/verification-gatekeeper.md`
 (APP-VERSION QUERY RULE CONTROL, INV-CONTRACT-038) requires a reviewer to show
 that removing each rule in turn (`@IsIn`, the lowercase `@Transform` and its
-`typeof` guard, `@MaxLength`, `@Matches` and its `^` anchor, and an entry of
-`APP_VERSION_PLATFORMS`) makes at least one of those specs fail, and that moving
-the `@MaxLength` limit by one character also fails, before this clause may be
+`typeof` guard, `@MaxLength`, `@Matches`, the `^` anchor, the `$` anchor, each
+of the three `(0|[1-9]\d*)` leading-zero alternations of `STRICT_VERSION`, and
+an entry of `APP_VERSION_PLATFORMS`) makes at least one of those specs fail, and
+that moving the `@MaxLength` limit or `APP_VERSION_MAX_LENGTH` by one character
+also fails, before this clause may be
 recorded as conforming. No static gate detects a silently removed rule; that
 residual is visible here rather than implied closed.
 

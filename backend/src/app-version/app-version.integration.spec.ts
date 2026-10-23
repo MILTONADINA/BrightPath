@@ -349,7 +349,9 @@ describe('App version check contract integration (GET /api/v1/app/version-check)
       // Should still return the standard shape — not crash
       expect(res.body.success).toBe(true);
       expect(res.body.data).toHaveProperty('currentVersion');
-      expect(res.body.data).toHaveProperty('updateUrl');
+      expect(res.body.data.updateUrl).toContain(
+        'marketing-plum-sigma.vercel.app/download',
+      );
     });
 
     it.each(['fridge', 'blackberry', '', 'x'.repeat(33)])(
@@ -475,6 +477,10 @@ describe('App version check contract integration (GET /api/v1/app/version-check)
       'v1.2.3',
       ' 1.2.3',
       'x1.2.3',
+      '1.2.3abc',
+      '1.2.3\n',
+      '1.02.3',
+      '1.2.03',
     ])(
       'malformed currentVersion %p is rejected with 400, not 500',
       async (currentVersion) => {

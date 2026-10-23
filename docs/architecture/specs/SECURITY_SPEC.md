@@ -160,8 +160,9 @@ The additive server-side custody/transition implementation contract is
 [`BFF_SESSION_STORAGE_SPEC.md`](BFF_SESSION_STORAGE_SPEC.md). Its component
 tests do not authorize cookie-auth activation or close the joined web journey.
 The activation config (`INV-SEC-035` in `PLATFORM_INVARIANTS_SPEC.md`) uses
-`BFF_COOKIE_AUTH_DISABLED` as the operator kill switch, which differs from the
-feature specs that name `BFF_WEB_SESSION_ENABLED`; runbooks follow that clause.
+`BFF_WEB_SESSION_ENABLED` as both the enable flag and the operator kill switch
+(false or unset disables cookie auth, Bearer is untouched), as the feature specs
+define it.
 
 ### 1.4 Input Sanitization
 

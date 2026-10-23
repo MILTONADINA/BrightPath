@@ -32,14 +32,15 @@ export interface BffLifetimeSeconds {
 }
 
 export interface BffConfig {
+  /**
+   * BFF_WEB_SESSION_ENABLED. It is also the operator kill switch: false or
+   * unset disables cookie auth only, never Bearer. The only flag later slices
+   * may consult.
+   */
   enabled: boolean;
-  /** Operator kill switch: disables cookie auth only, never Bearer. */
-  cookieAuthKilled: boolean;
-  /** enabled && !cookieAuthKilled. The only flag later slices may consult. */
-  cookieAuthActive: boolean;
-  /** Present only when cookieAuthActive. */
+  /** Present only when enabled. */
   lifetime: BffLifetimeSeconds | null;
-  /** Present only when cookieAuthActive. */
+  /** Present only when enabled. */
   keys: { activeKeyId: string; versions: readonly BffKeyRef[] } | null;
 }
 
@@ -54,7 +55,7 @@ type Env = Record<string, string | undefined>;
 
 const KEY_ID = /^[A-Za-z0-9]{1,32}$/;
 const MIN_IDLE_SECONDS = 60;
-const MAX_ABSOLUTE_SECONDS = 30 * 24 * 60 * 60;
+const MAX_ABSOLUTE_SECONDS = 90 * 24 * 60 * 60;
 const BASE64URL = /^[A-Za-z0-9_-]+$/;
 
 const refName = (kind: 'HANDLE' | 'ENCRYPTION', id: string): string =>
@@ -67,15 +68,6 @@ function enableFlag(env: Env, bad: string[]): boolean {
   if (raw === 'true') return true;
   bad.push('BFF_WEB_SESSION_ENABLED');
   return false;
-}
-
-/**
- * Kill switch fails toward containment: only unset, blank or exactly 'false'
- * leave cookie auth running; any other value ('true', '1', 'TRUE') kills it.
- */
-function killSwitch(env: Env): boolean {
-  const raw = env.BFF_COOKIE_AUTH_DISABLED;
-  return !(raw === undefined || raw === '' || raw === 'false');
 }
 
 function seconds(env: Env, name: string, bad: string[]): number | null {
@@ -147,26 +139,18 @@ function keys(env: Env, bad: string[]): BffConfig['keys'] {
 }
 
 /**
- * Fail-closed loader. Activation requires BFF_WEB_SESSION_ENABLED=true. While the kill
- * switch is on, cookie auth is off and key/lifetime variables are not
- * required, so missing keys never block containment. A mistyped enable flag
- * still refuses boot, even with the kill switch on (INV-SEC-035).
+ * Fail-closed loader. BFF_WEB_SESSION_ENABLED is both the enable flag and the
+ * kill switch: unset, blank or false means cookie auth is off and key/lifetime
+ * variables are not read, so missing keys never block containment. true
+ * requires every key and lifetime. A mistyped value refuses boot (INV-SEC-035).
  */
 export function loadBffConfig(env: Env): BffConfig {
   const bad: string[] = [];
   const enabled = enableFlag(env, bad);
-  const cookieAuthKilled = killSwitch(env);
-  const cookieAuthActive = enabled && !cookieAuthKilled;
-  const policy = cookieAuthActive ? lifetime(env, bad) : null;
-  const keyset = cookieAuthActive ? keys(env, bad) : null;
+  const policy = enabled ? lifetime(env, bad) : null;
+  const keyset = enabled ? keys(env, bad) : null;
   if (bad.length > 0) throw new BffConfigError([...new Set(bad)]);
-  return {
-    enabled,
-    cookieAuthKilled,
-    cookieAuthActive,
-    lifetime: policy,
-    keys: keyset,
-  };
+  return { enabled, lifetime: policy, keys: keyset };
 }
 
 /** Reads key values by reference name at call time; for later slices. */
@@ -174,13 +158,8 @@ export function resolveBffKeyVersions(
   config: BffConfig,
   env: Env,
 ): BffKeyVersion[] {
-  // Resolving keys while cookie auth is off or killed is a caller bug.
-  if (!config.keys) {
-    throw new BffConfigError([
-      'BFF_WEB_SESSION_ENABLED',
-      'BFF_COOKIE_AUTH_DISABLED',
-    ]);
-  }
+  // Resolving keys while cookie auth is off is a caller bug.
+  if (!config.keys) throw new BffConfigError(['BFF_WEB_SESSION_ENABLED']);
   return config.keys.versions.map((ref) => {
     const handleKey = keyBytes(env, ref.handleKeyRef);
     const encryptionKey = keyBytes(env, ref.encryptionKeyRef);
@@ -198,7 +177,6 @@ export const bffEnvConfig = {
   // no default is declared because @nestjs/config copies defaults into
   // process.env (disabled mode must not write anything).
   BFF_WEB_SESSION_ENABLED: Joi.string().allow(''),
-  BFF_COOKIE_AUTH_DISABLED: Joi.string().allow(''),
   BFF_SESSION_ACTIVE_KEY_ID: Joi.string().allow(''),
   BFF_SESSION_KEYS: Joi.string().allow(''),
   BFF_IDLE_TIMEOUT_SECONDS: Joi.string().allow(''),

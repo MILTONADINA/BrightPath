@@ -49,13 +49,7 @@ const failure = (env: Env): BffConfigError => {
 };
 const IDLE = 'BFF_IDLE_TIMEOUT_SECONDS';
 const ABS = 'BFF_ABSOLUTE_TIMEOUT_SECONDS';
-const OFF = {
-  enabled: false,
-  cookieAuthKilled: false,
-  cookieAuthActive: false,
-  lifetime: null,
-  keys: null,
-};
+const OFF = { enabled: false, lifetime: null, keys: null };
 
 /** Versions with pairwise-distinct key material; the first id is active. */
 const manyVersions = (ids: string[]): Env => {
@@ -84,14 +78,14 @@ describe('BFF activation config (INV-SEC-035, AUTH-WEB-AC-009)', () => {
       expect(loadBffConfig(env)).toEqual(OFF);
     }
     // Garbage in dormant key/lifetime variables cannot break a disabled boot.
-    expect(
-      loadBffConfig({ [IDLE]: 'x', BFF_SESSION_KEYS: '!!' }).cookieAuthActive,
-    ).toBe(false);
+    expect(loadBffConfig({ [IDLE]: 'x', BFF_SESSION_KEYS: '!!' }).enabled).toBe(
+      false,
+    );
   });
 
   it('activates only with BFF_WEB_SESSION_ENABLED=true and complete material', () => {
     const config = loadBffConfig(full());
-    expect(config.cookieAuthActive).toBe(true);
+    expect(config.enabled).toBe(true);
     expect(config.lifetime).toEqual({
       idleSeconds: 1800,
       absoluteSeconds: 43200,
@@ -111,72 +105,41 @@ describe('BFF activation config (INV-SEC-035, AUTH-WEB-AC-009)', () => {
     ]);
   });
 
-  it('kill switch disables cookie auth even with bad or absent material', () => {
-    expect(
-      loadBffConfig({ ...full(), BFF_COOKIE_AUTH_DISABLED: 'true' }),
-    ).toEqual({ ...OFF, enabled: true, cookieAuthKilled: true });
-    expect(
-      loadBffConfig({
-        BFF_WEB_SESSION_ENABLED: 'true',
-        BFF_COOKIE_AUTH_DISABLED: 'true',
-      }),
-    ).toEqual({ ...OFF, enabled: true, cookieAuthKilled: true });
-    expect(
-      loadBffConfig({
-        BFF_WEB_SESSION_ENABLED: 'true',
-        BFF_COOKIE_AUTH_DISABLED: 'true',
-        [IDLE]: 'x',
-      }).cookieAuthActive,
-    ).toBe(false);
-  });
-
-  it.each([['true'], ['1'], ['TRUE'], ['yes'], [' ']])(
-    'kill switch value %p contains instead of refusing boot',
+  it.each([[undefined], [''], ['false']])(
+    'BFF_WEB_SESSION_ENABLED=%p is the kill switch: cookie auth off, boots without keys or lifetimes',
     (value) => {
+      const env: Record<string, string | undefined> = {
+        BFF_WEB_SESSION_ENABLED: value,
+      };
+      expect(loadBffConfig(env)).toEqual(OFF);
+      // Complete material and garbage alike are ignored while off.
+      expect(loadBffConfig({ ...full(), ...env })).toEqual(OFF);
+      expect(
+        loadBffConfig({ ...env, [IDLE]: 'x', BFF_SESSION_KEYS: '!!' }),
+      ).toEqual(OFF);
+    },
+  );
+
+  it('there is no second kill switch: a leftover BFF_COOKIE_AUTH_DISABLED changes nothing', () => {
+    for (const value of ['true', '1', 'false', '']) {
       const config = loadBffConfig({
         ...full(),
         BFF_COOKIE_AUTH_DISABLED: value,
       });
-      expect(config.cookieAuthKilled).toBe(true);
-      expect(config.cookieAuthActive).toBe(false);
-    },
-  );
+      expect(config.enabled).toBe(true);
+      expect(config.keys?.activeKeyId).toBe('v2');
+      expect(config.lifetime).not.toBeNull();
+      expect(loadBffConfig({ BFF_COOKIE_AUTH_DISABLED: value })).toEqual(OFF);
+    }
+  });
 
-  it.each([[undefined], [''], ['false']])(
-    'kill switch value %p leaves cookie auth running',
-    (value) => {
-      const env: Record<string, string | undefined> = full();
-      env.BFF_COOKIE_AUTH_DISABLED = value;
-      const config = loadBffConfig(env);
-      expect(config.cookieAuthKilled).toBe(false);
-      expect(config.cookieAuthActive).toBe(true);
-    },
-  );
-
-  it('enabled and not killed requires every key and lifetime', () => {
-    const error = failure({ BFF_WEB_SESSION_ENABLED: 'true' });
-    expect(error.variables).toEqual([
+  it('BFF_WEB_SESSION_ENABLED=true requires every key and lifetime', () => {
+    expect(failure({ BFF_WEB_SESSION_ENABLED: 'true' }).variables).toEqual([
       IDLE,
       ABS,
       'BFF_SESSION_ACTIVE_KEY_ID',
       'BFF_SESSION_KEYS',
     ]);
-    expect(
-      failure({
-        BFF_WEB_SESSION_ENABLED: 'true',
-        BFF_COOKIE_AUTH_DISABLED: 'false',
-      }).variables,
-    ).toEqual(error.variables);
-  });
-
-  it('kill switch alone engages containment while BFF is not enabled', () => {
-    for (const enabled of [undefined, '', 'false']) {
-      const env: Record<string, string | undefined> = {
-        BFF_COOKIE_AUTH_DISABLED: 'true',
-        BFF_WEB_SESSION_ENABLED: enabled,
-      };
-      expect(loadBffConfig(env)).toEqual({ ...OFF, cookieAuthKilled: true });
-    }
   });
 
   it('this module has no path to Bearer validation: it imports only joi and the custody constants', () => {
@@ -190,19 +153,18 @@ describe('BFF activation config (INV-SEC-035, AUTH-WEB-AC-009)', () => {
     expect(imports.sort()).toEqual(['./bff-session-crypto.helper', 'joi']);
   });
 
-  describe('Bearer validation with the kill switch engaged', () => {
+  describe('Bearer validation with cookie auth off (BFF_WEB_SESSION_ENABLED=false)', () => {
     const previous = { ...process.env };
     afterEach(() => {
       process.env = { ...previous };
     });
-    it.each([['true'], ['1']])(
-      'still verifies a valid Bearer and refuses a forged one (kill=%p)',
-      async (kill) => {
+    it.each([['false'], ['']])(
+      'still verifies a valid Bearer and refuses a forged one (enable=%p)',
+      async (flag) => {
         process.env.SUPABASE_URL = 'https://unit.supabase.co';
         process.env.SUPABASE_JWT_SECRET = 'unit-test-legacy-secret';
-        process.env.BFF_WEB_SESSION_ENABLED = 'true';
-        process.env.BFF_COOKIE_AUTH_DISABLED = kill;
-        expect(loadBffConfig(process.env).cookieAuthActive).toBe(false);
+        process.env.BFF_WEB_SESSION_ENABLED = flag;
+        expect(loadBffConfig(process.env).enabled).toBe(false);
         const claims = { sub: 'u1', role: 'authenticated' };
         const options = {
           audience: 'authenticated',
@@ -225,15 +187,12 @@ describe('BFF activation config (INV-SEC-035, AUTH-WEB-AC-009)', () => {
 
   it('the kill switch is cookie-only: the config surface is a closed set with no Bearer control', () => {
     expect(Object.keys(loadBffConfig(full())).sort()).toEqual([
-      'cookieAuthActive',
-      'cookieAuthKilled',
       'enabled',
       'keys',
       'lifetime',
     ]);
     expect(Object.keys(bffEnvConfig).sort()).toEqual([
       'BFF_ABSOLUTE_TIMEOUT_SECONDS',
-      'BFF_COOKIE_AUTH_DISABLED',
       'BFF_IDLE_TIMEOUT_SECONDS',
       'BFF_SESSION_ACTIVE_KEY_ID',
       'BFF_SESSION_KEYS',
@@ -266,7 +225,7 @@ describe('BFF activation config (INV-SEC-035, AUTH-WEB-AC-009)', () => {
     ['leading zero absolute', { [ABS]: '0043200' }, [ABS]],
     ['11-digit idle', { [IDLE]: '12345678901' }, [IDLE]],
     ['11-digit absolute', { [ABS]: '12345678901' }, [ABS]],
-    ['absolute 2592001 (above 30 days)', { [ABS]: '2592001' }, [ABS]],
+    ['absolute 7776001 (above 90 days)', { [ABS]: '7776001' }, [ABS]],
     ['idle above absolute', { [IDLE]: '43201' }, [IDLE, ABS]],
     [
       'active not listed',
@@ -353,16 +312,10 @@ describe('BFF activation config (INV-SEC-035, AUTH-WEB-AC-009)', () => {
   });
 
   it.each([['1'], ['yes'], ['TRUE'], [' ']])(
-    'an unrecognised enable flag %p refuses boot even with the kill switch on',
+    'an unrecognised enable flag %p refuses boot (no containment by mistyping)',
     (value) => {
-      // Pinned (INV-SEC-035): the enable value is validated before, and
-      // independently of, the kill switch. Containment is the kill value,
-      // not a mistyped enable value.
       expect(
-        failure({
-          BFF_WEB_SESSION_ENABLED: value,
-          BFF_COOKIE_AUTH_DISABLED: 'true',
-        }).variables,
+        failure({ ...full(), BFF_WEB_SESSION_ENABLED: value }).variables,
       ).toEqual(['BFF_WEB_SESSION_ENABLED']);
     },
   );
@@ -372,12 +325,12 @@ describe('BFF activation config (INV-SEC-035, AUTH-WEB-AC-009)', () => {
       loadBffConfig({ ...full(), [IDLE]: '60' }).lifetime?.idleSeconds,
     ).toBe(60);
     expect(
-      loadBffConfig({ ...full(), [ABS]: '2592000' }).lifetime?.absoluteSeconds,
-    ).toBe(2592000);
+      loadBffConfig({ ...full(), [ABS]: '7776000' }).lifetime?.absoluteSeconds,
+    ).toBe(7776000);
     expect(
-      loadBffConfig({ ...full(), [IDLE]: '2592000', [ABS]: '2592000' })
+      loadBffConfig({ ...full(), [IDLE]: '7776000', [ABS]: '7776000' })
         .lifetime,
-    ).toEqual({ idleSeconds: 2592000, absoluteSeconds: 2592000 });
+    ).toEqual({ idleSeconds: 7776000, absoluteSeconds: 7776000 });
     expect(
       loadBffConfig({ ...full(), [IDLE]: '43200', [ABS]: '43200' }).lifetime,
     ).toEqual({ idleSeconds: 43200, absoluteSeconds: 43200 });
@@ -446,7 +399,7 @@ describe('BFF activation config (INV-SEC-035, AUTH-WEB-AC-009)', () => {
       BFF_ENCRYPTION_KEY_V2: under,
     };
     const config = loadBffConfig(env);
-    expect(config.cookieAuthActive).toBe(true);
+    expect(config.enabled).toBe(true);
     const resolved = resolveBffKeyVersions(config, env);
     expect(resolved[0].handleKey.equals(Buffer.alloc(32, 0xfb))).toBe(true);
     expect(resolved[0].encryptionKey.equals(Buffer.alloc(32, 0xff))).toBe(true);
@@ -531,7 +484,7 @@ describe('BFF activation config (INV-SEC-035, AUTH-WEB-AC-009)', () => {
     );
     for (const inactive of [
       {},
-      { ...full(), BFF_COOKIE_AUTH_DISABLED: 'true' },
+      { ...full(), BFF_WEB_SESSION_ENABLED: 'false' },
     ]) {
       let inactiveError: unknown;
       try {
@@ -542,7 +495,6 @@ describe('BFF activation config (INV-SEC-035, AUTH-WEB-AC-009)', () => {
       expect(inactiveError).toBeInstanceOf(BffConfigError);
       expect((inactiveError as BffConfigError).variables).toEqual([
         'BFF_WEB_SESSION_ENABLED',
-        'BFF_COOKIE_AUTH_DISABLED',
       ]);
     }
     const brokenHandle = { ...env, BFF_HANDLE_KEY_V2: 'short' };
@@ -635,13 +587,13 @@ describe('BFF activation config (INV-SEC-035, AUTH-WEB-AC-009)', () => {
     const run = (extra: Env) =>
       schema.validate({ ...APP_ENV, ...extra }, options);
 
-    it('registers the six BFF variables in the app schema', () => {
+    it('registers the five BFF variables in the app schema', () => {
       expect(
         Object.keys(schema.describe().keys)
           .filter((n) => n.startsWith('BFF_'))
           .sort(),
       ).toEqual(Object.keys(bffEnvConfig).sort());
-      expect(Object.keys(bffEnvConfig)).toHaveLength(6);
+      expect(Object.keys(bffEnvConfig)).toHaveLength(5);
     });
 
     it('boots with no BFF variables and writes no BFF default', () => {
@@ -654,7 +606,6 @@ describe('BFF activation config (INV-SEC-035, AUTH-WEB-AC-009)', () => {
 
     it.each([
       ['BFF_WEB_SESSION_ENABLED'],
-      ['BFF_COOKIE_AUTH_DISABLED'],
       ['BFF_SESSION_ACTIVE_KEY_ID'],
       ['BFF_SESSION_KEYS'],
       [IDLE],
@@ -669,22 +620,23 @@ describe('BFF activation config (INV-SEC-035, AUTH-WEB-AC-009)', () => {
       expect(run(blank).error).toBeUndefined();
     });
 
-    it('boots killed with blank key and lifetime variables', () => {
+    it('boots with BFF_WEB_SESSION_ENABLED=false and blank or malformed key and lifetime variables', () => {
       expect(
         run({
-          BFF_WEB_SESSION_ENABLED: 'true',
-          BFF_COOKIE_AUTH_DISABLED: 'true',
+          BFF_WEB_SESSION_ENABLED: 'false',
           BFF_SESSION_KEYS: '',
-          [IDLE]: '',
+          [IDLE]: 'x',
         }).error,
-      ).toBeUndefined();
-      expect(
-        run({ BFF_WEB_SESSION_ENABLED: 'true', BFF_COOKIE_AUTH_DISABLED: '1' })
-          .error,
       ).toBeUndefined();
     });
 
-    it('refuses an enabled, not-killed boot without lifetimes, naming variables only', () => {
+    it('refuses BFF_WEB_SESSION_ENABLED=1 at boot', () => {
+      expect(run({ BFF_WEB_SESSION_ENABLED: '1' }).error?.message).toContain(
+        'BFF_WEB_SESSION_ENABLED',
+      );
+    });
+
+    it('refuses an enabled boot without lifetimes, naming variables only', () => {
       const message = run(without(IDLE)).error?.message;
       expect(message).toContain(IDLE);
       for (const secret of SECRETS) expect(message).not.toContain(secret);

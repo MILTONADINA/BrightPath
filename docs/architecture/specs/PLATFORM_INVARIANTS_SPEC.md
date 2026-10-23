@@ -5634,58 +5634,53 @@ session (`AUTH-WEB-AC-009`).
 off; while off, no behaviour changes, no BFF guard or route is registered, and the
 validated environment gains no default value. Unset, the empty string and
 `false` all mean off; any other enable value (`yes`, `1`, `TRUE`, a single
-space) MUST refuse boot, and does so even when the kill switch is engaged: the
-enable value is validated independently of the kill switch, and containment is
-the kill value, not a mistyped enable value. Whitespace is never trimmed, so a
-whitespace-only value is neither empty nor `false`. With the flag on and the kill
-switch off, every key-version reference, the active key version and every
+space) MUST refuse boot. Whitespace is never trimmed, so a whitespace-only
+value is neither empty nor `false`. With the flag `true`, every key-version reference, the active key version and every
 lifetime (for BFF: idle and absolute timeout) MUST be explicit with no default,
 and startup MUST refuse any missing or malformed one, naming variables only.
 The actual lifetimes are an owner decision recorded in
 `docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07.md` (starting values
 idle 3600 s, absolute 43200 s, provisional, calibrated on staging) and stay
 owner-supplied environment values with no code default; ADR-005 Decision item 4 requires idle/absolute
-expiry but carries no lifetime values. This clause fixes validation limits only: idle at least 60 seconds, absolute at
-most 30 days (the record's rail is idle <= absolute <= 90 days with no idle
-floor; this clause is deliberately stricter on both counts: 30 days instead of
-90 and a 60 s idle floor, and the record's login, refresh and provider-timeout
-rails are not configured here), idle not above absolute, plain decimal seconds without leading
+expiry but carries no lifetime values. This clause fixes validation limits only
+and they never refuse a value the record permits: idle at least 60 seconds (a
+sanity floor; the record's rail has none), absolute at most 90 days (7776000 s)
+and idle not above absolute (the record's rail is idle <= absolute <= 90 days;
+its login, refresh and provider-timeout rails are not configured here), plain decimal seconds without leading
 zeros, at most 8 key versions, ids of 1-32 `[A-Za-z0-9]` characters unique
 case-insensitively with no empty list entry, an active key version that equals
 a listed id exactly (case-sensitive, although uniqueness is not), and keys of 32 bytes in canonical
 base64url, with every handle and encryption key across all versions distinct.
-An operator kill switch MUST disable the added path without touching existing
-authentication (Bearer validation). It fails toward containment: unset, the
-empty string or `false` leave the path running and every other value (`true`,
-`1`, `TRUE`, a single space) engages it, whether or not the enable flag is on. With it engaged the backend MUST boot without key or lifetime
-variables, even when they are empty or malformed. Empty-string values of every
-BFF variable MUST pass the startup schema while the path is off or killed. Secrets
+`BFF_WEB_SESSION_ENABLED` is itself the operator kill switch, as the approved
+feature specs and the owner-decision record define it: setting it to `false` (or
+leaving it unset) disables the cookie path without touching existing
+authentication (Bearer validation), and with it off the backend MUST boot without key or lifetime
+variables, even when they are empty or malformed. There is no second switch; the enable flag alone decides. Empty-string values of every
+BFF variable MUST pass the startup schema while the path is off. Secrets
 MUST be referenced by variable name; the loader decodes them at boot only to
 validate shape and distinctness, later slices read values by name at use, and
 they MUST never appear in logs, errors or serialised config. Key-size and
 version-count limits are shared with the credential custody helper so the two
 cannot drift, and the custody helper's constructor itself MUST refuse any key
 material reused across slots or versions, so the guarantee does not depend on
-the loader having run. Variable names follow that record: `BFF_WEB_SESSION_ENABLED` (enable flag),
-`BFF_SESSION_KEYS` (comma list of key-version ids, never key material) and
-`BFF_SESSION_ACTIVE_KEY_ID`. The record's custody entry names `BFF_SESSION_KEYS`
-without saying whether it holds ids or material; this slice reads it as ids and
-keeps material in the per-id variables, so the owner must confirm that reading; the lifetime variables
+the loader having run. Variable names follow that record: `BFF_WEB_SESSION_ENABLED` (enable flag and
+kill switch), `BFF_SESSION_KEYS` and `BFF_SESSION_ACTIVE_KEY_ID`. Decided (CTO
+ruling R-B): `BFF_SESSION_KEYS` is a comma-separated list of non-secret key
+IDS, and the key material lives in per-id Sensitive variables
+`BFF_HANDLE_KEY_<ID>`/`BFF_ENCRYPTION_KEY_<ID>` read by name only. The
+custody rules of OPS-KEYS-001-CUSTODY apply to those material variables:
+generate locally on the owner's machine, paste once into Vercel as Sensitive,
+never write to a file, note or backup, record only the key id, creation time
+and a 12-hex fingerprint prefix, and rotate every 90 days by overlap (add,
+switch active, keep the old key at least the absolute lifetime and until no
+rollback target predates the addition, then remove). The lifetime variables
 `BFF_IDLE_TIMEOUT_SECONDS`/`BFF_ABSOLUTE_TIMEOUT_SECONDS` are unnamed in the
-record and are this slice's choice. The record does not define the per-id key
-material variables `BFF_HANDLE_KEY_<ID>`/`BFF_ENCRYPTION_KEY_<ID>` (this
-slice's choice, owner to confirm against OPS-KEYS-001-CUSTODY). The key list
-and active id implement ADR-005 Decision item 3 (key custody: versioned keys,
-rotation by overlap, new sessions use the active version only). Documented
-divergence: `features/feature-42-web-native-credentials.md` (lines 293, 325) and
-`features/feature-05-auth-ceremonies.md` (line 376) treat the single `BFF_WEB_SESSION_ENABLED` as the kill
-switch and says disabling revokes BFF rows and cookies; this slice adds a
-separate `BFF_COOKIE_AUTH_DISABLED` that only sets `cookieAuthKilled`, so that
-containment never needs keys, and revokes nothing. Revocation of rows and
-cookies belongs to a later slice. Those feature files lie outside this slice's
-write scope, so runbook authors MUST read this clause: the incident switch is
-`BFF_COOKIE_AUTH_DISABLED`, not `BFF_WEB_SESSION_ENABLED` (owner to reconcile
-the feature specs). Validated lifetimes are in seconds
+record and are this slice's choice. The key list and active id implement
+ADR-005 Decision item 3 (key custody: versioned keys, rotation by overlap, new
+sessions use the active version only). `features/feature-42-web-native-credentials.md`
+(lines 293, 325) and `features/feature-05-auth-ceremonies.md` (line 376) define
+`BFF_WEB_SESSION_ENABLED` as the kill switch, and this clause agrees with them. Revocation of
+rows and cookies belongs to a later slice. Validated lifetimes are in seconds
 (`BffLifetimeSeconds`); the lifecycle helper's millisecond policy is a different
 type, and a later slice MUST convert explicitly and supply its login and
 refresh attempt windows (not configured here).
@@ -5693,24 +5688,24 @@ refresh attempt windows (not configured here).
 This clause is partial groundwork for `AUTH-WEB-AC-009` only: no guard consults
 the kill switch yet, and AC-009's metrics, audit and revocation, and
 `AUTH-WEB-AC-002`/`AUTH-WEB-AC-003`, are untouched and belong to later slices.
-The numeric limits above are validation bounds, not the owner's lifetime
-decision; the Bearer-untouched property is a design constraint of this module
+The numeric limits above are validation bounds only; the lifetimes are the
+owner's decision and stay owner-supplied with no default; the Bearer-untouched property is a design constraint of this module
 (it imports no strategy or guard, pinned by its spec) and is proven end to end
 only when a guard slice lands.
 
 **Falsified by:** activation with the flag unset; a defaulted lifetime or a
 default written into the environment; startup succeeding with a missing or
-malformed key or lifetime while enabled and not killed; startup refusing with
-the kill switch engaged for want of keys or lifetimes, or for a blank or
-mistyped kill value; an empty BFF variable aborting boot while off or killed; a mistyped enable
-value being accepted, or the kill switch changing which enable values refuse
-boot; an active key version matching case-insensitively;
-idle below 60 s, absolute above 30 days or idle above absolute being accepted;
+malformed key or lifetime while `BFF_WEB_SESSION_ENABLED=true`; startup refusing with
+the flag false or unset for want of keys or lifetimes; any second kill-switch
+variable existing or changing the outcome; an empty BFF variable aborting boot while off; a mistyped enable
+value being accepted; an active key version matching case-insensitively;
+idle below 60 s, absolute above 90 days (7776000 s) or idle above absolute being accepted,
+or an absolute of exactly 7776000 s being refused;
 a lifetime with a leading zero, a non-digit or more than 10 digits being accepted;
 more than 8 key versions, an id outside 1-32 `[A-Za-z0-9]`, a duplicate id
 (any case) or an empty list entry being accepted; a key that is not 32 bytes
 (31 or 33) or not canonical base64url being accepted, or a valid key containing
-`-` or `_` being refused; the kill switch affecting Bearer authentication; a key value in an error, log
+`-` or `_` being refused; disabling cookie auth affecting Bearer authentication; a key value in an error, log
 or serialised config; a key reused across slots or versions being accepted by the loader or by the
 custody constructor.
 

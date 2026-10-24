@@ -760,10 +760,7 @@ class EnrollmentsApi {
   ///
   /// Parameters:
   /// * [limit] - Number of items per page
-  /// * [after] - Cursor for forward pagination (opaque string from previous response)
-  /// * [before] - Cursor for backward pagination
   /// * [page] - Page number (1-based) — use for offset pagination on admin screens
-  /// * [sort] - Sort field and direction (e.g., created_at:desc)
   /// * [classSectionId] - Filter by class section
   /// * [academicYearId] - Filter by academic year
   /// * [status] - Filter by enrollment status
@@ -778,10 +775,7 @@ class EnrollmentsApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> enrollmentsControllerFindAll({
     int? limit = 25,
-    String? after,
-    String? before,
     int? page,
-    String? sort,
     String? classSectionId,
     String? academicYearId,
     String? status,
@@ -812,26 +806,8 @@ class EnrollmentsApi {
           limit,
           const FullType(int),
         ),
-      if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
-      if (before != null)
-        r'before': encodeQueryParameter(
-          _serializers,
-          before,
-          const FullType(String),
-        ),
       if (page != null)
         r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
-      if (sort != null)
-        r'sort': encodeQueryParameter(
-          _serializers,
-          sort,
-          const FullType(String),
-        ),
       if (classSectionId != null)
         r'classSectionId': encodeQueryParameter(
           _serializers,

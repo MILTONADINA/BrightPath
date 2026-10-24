@@ -757,6 +757,8 @@ import 'package:brightpath_api/src/model/stop_order_item_dto.dart';
 import 'package:brightpath_api/src/model/stripe_intent_dto.dart';
 import 'package:brightpath_api/src/model/stripe_refund_dto.dart';
 import 'package:brightpath_api/src/model/stripe_settings_dto.dart';
+import 'package:brightpath_api/src/model/student_achievement_response_dto.dart';
+import 'package:brightpath_api/src/model/student_certificate_response_dto.dart';
 import 'package:brightpath_api/src/model/student_create_counseling_session_dto.dart';
 import 'package:brightpath_api/src/model/student_financial_summary_response_dto.dart';
 import 'package:brightpath_api/src/model/student_financial_summary_totals_response_dto.dart';
@@ -766,12 +768,15 @@ import 'package:brightpath_api/src/model/student_grade_subject_dto.dart';
 import 'package:brightpath_api/src/model/student_grade_term_dto.dart';
 import 'package:brightpath_api/src/model/student_grades_detailed_meta_dto.dart';
 import 'package:brightpath_api/src/model/student_grades_detailed_response_dto.dart';
+import 'package:brightpath_api/src/model/student_record_owner_response_dto.dart';
 import 'package:brightpath_api/src/model/student_statement_invoice_response_dto.dart';
 import 'package:brightpath_api/src/model/student_statement_meta_response_dto.dart';
 import 'package:brightpath_api/src/model/student_statement_payment_response_dto.dart';
 import 'package:brightpath_api/src/model/student_statement_response_dto.dart';
 import 'package:brightpath_api/src/model/student_statement_snapshot_response_dto.dart';
 import 'package:brightpath_api/src/model/student_statement_summary_response_dto.dart';
+import 'package:brightpath_api/src/model/students_profile_controller_get_achievements200_response.dart';
+import 'package:brightpath_api/src/model/students_profile_controller_get_certificates200_response.dart';
 import 'package:brightpath_api/src/model/submit_assignment_dto.dart';
 import 'package:brightpath_api/src/model/submit_practice_test_result_dto.dart';
 import 'package:brightpath_api/src/model/subscribe_to_plan_dto.dart';
@@ -1725,6 +1730,8 @@ part 'serializers.g.dart';
   StripeIntentDto,
   StripeRefundDto,
   StripeSettingsDto,
+  StudentAchievementResponseDto,
+  StudentCertificateResponseDto,
   StudentCreateCounselingSessionDto,
   StudentFinancialSummaryResponseDto,
   StudentFinancialSummaryTotalsResponseDto,
@@ -1734,12 +1741,15 @@ part 'serializers.g.dart';
   StudentGradeTermDto,
   StudentGradesDetailedMetaDto,
   StudentGradesDetailedResponseDto,
+  StudentRecordOwnerResponseDto,
   StudentStatementInvoiceResponseDto,
   StudentStatementMetaResponseDto,
   StudentStatementPaymentResponseDto,
   StudentStatementResponseDto,
   StudentStatementSnapshotResponseDto,
   StudentStatementSummaryResponseDto,
+  StudentsProfileControllerGetAchievements200Response,
+  StudentsProfileControllerGetCertificates200Response,
   SubmitAssignmentDto,
   SubmitPracticeTestResultDto,
   SubscribeToPlanDto,

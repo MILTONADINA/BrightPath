@@ -1,4 +1,4 @@
-import { ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiPropertyOptional, OmitType } from '@nestjs/swagger';
 import {
   IsOptional,
   IsInt,
@@ -77,3 +77,16 @@ export class PaginationQueryDto {
   })
   sort?: string = 'created_at:desc';
 }
+
+/**
+ * Offset-only pagination (`limit` + `page`) for list routes whose service
+ * does not implement cursors or a client-chosen sort. Extending
+ * `PaginationQueryDto` would publish `after`/`before`/`sort` that the service
+ * ignores, so a client following a cursor would get the same page again; with
+ * the global `forbidNonWhitelisted` pipe those keys are refused (400) instead.
+ */
+export class OffsetPaginationQueryDto extends OmitType(PaginationQueryDto, [
+  'after',
+  'before',
+  'sort',
+] as const) {}

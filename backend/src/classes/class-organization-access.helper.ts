@@ -36,6 +36,22 @@ export async function assertClassInOrganizationScope(
 }
 
 /**
+ * Class predicate of a section lookup. A school-scoped reader sees only
+ * sections of a class in its schools. A section with no class belongs to no
+ * school, so only a tenant-wide reader may see it: the predicate is omitted
+ * for tenant-wide scope (same rule as `ClassSectionSchoolScopeGuard`).
+ */
+export function classSectionOrganizationWhere(
+  tenantId: string,
+  scope: ActorOrganizationScope,
+): Prisma.class_sectionsWhereInput {
+  if (scope.tenantWide) return {};
+  return {
+    classes: { is: { tenant_id: tenantId, ...classOrganizationWhere(scope) } },
+  };
+}
+
+/**
  * INV-TENANCY-013: a section read carries tenant + id + the caller's school
  * predicate in ONE query. A sibling-school or foreign-tenant section matches
  * nothing and is the same 404 as a missing one (no existence oracle).
@@ -50,9 +66,7 @@ export async function assertClassSectionInOrganizationScope(
     where: {
       id: sectionId,
       tenant_id: tenantId,
-      classes: {
-        is: { tenant_id: tenantId, ...classOrganizationWhere(scope) },
-      },
+      ...classSectionOrganizationWhere(tenantId, scope),
     },
     select: { id: true },
   });

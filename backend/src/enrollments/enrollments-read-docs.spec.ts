@@ -4,6 +4,9 @@ import { EnrollmentsController } from './enrollments.controller';
 import { StudentEnrollmentsCompatController } from './student-enrollments-compat.controller';
 import { StudentsLifecycleController } from '../students/students-lifecycle.controller';
 import { StudentsByProfileController } from '../students/students-by-profile.controller';
+import { StudentsController } from '../students/students.controller';
+import { StudentsEnrollOpsController } from '../students/students-enroll-ops.controller';
+import { StudentsProfileController } from '../students/students-profile.controller';
 
 /**
  * The published error responses of the school-scoped read routes: a route that
@@ -48,20 +51,66 @@ describe('school-scoped read routes publish their error responses', () => {
       ['200', '400', '401', '403', '404'],
     ],
     [StudentEnrollmentsCompatController, 'list', ['200', '400', '401', '403']],
-    [StudentsLifecycleController, 'updateStatus', ['200', '400', '403', '404']],
-    [StudentsLifecycleController, 'remove', ['200', '400', '403', '404']],
-    [StudentsByProfileController, 'getByProfile', ['200', '401', '403']],
+    [
+      StudentsLifecycleController,
+      'updateStatus',
+      ['200', '400', '401', '403', '404'],
+    ],
+    [
+      StudentsLifecycleController,
+      'remove',
+      ['200', '400', '401', '403', '404'],
+    ],
+    [StudentsByProfileController, 'getByProfile', ['200', '400', '401', '403']],
     [
       StudentsByProfileController,
       'getByProfileWithEnrollments',
-      ['200', '401', '403'],
+      ['200', '400', '401', '403'],
     ],
     [
       StudentsByProfileController,
       'getStudentIdByProfile',
-      ['200', '401', '403'],
+      ['200', '400', '401', '403'],
+    ],
+    [EnrollmentsController, 'getStats', ['200', '400', '401', '403']],
+    [
+      EnrollmentsClassQueriesController,
+      'findOne',
+      ['200', '400', '401', '403', '404'],
+    ],
+    [StudentsController, 'findAll', ['200', '400', '401', '403']],
+    [StudentsController, 'countStudents', ['200', '400', '401', '403']],
+    [StudentsController, 'findOne', ['200', '400', '401', '403', '404']],
+    [
+      StudentsEnrollOpsController,
+      'assignClass',
+      ['200', '400', '401', '403', '404'],
+    ],
+    [
+      StudentsProfileController,
+      'getCertificates',
+      ['200', '400', '401', '403', '404'],
+    ],
+    [
+      StudentsProfileController,
+      'getAchievements',
+      ['200', '400', '401', '403', '404'],
     ],
   ] as const)('%p.%s', (controller, method, expected) => {
     expect(codes(controller, method)).toEqual([...expected]);
   });
+});
+
+describe('student record lists publish a typed 200 (INV-CONTRACT-023)', () => {
+  it.each(['getCertificates', 'getAchievements'] as const)(
+    '%s 200 carries an array schema, not a bare description',
+    (method) => {
+      const meta = Reflect.getMetadata(
+        'swagger/apiResponse',
+        StudentsProfileController.prototype[method],
+      );
+      expect(meta['200']).toMatchObject({ isArray: true });
+      expect(meta['200'].type).toBeDefined();
+    },
+  );
 });

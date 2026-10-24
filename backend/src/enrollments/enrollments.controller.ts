@@ -67,7 +67,7 @@ export class EnrollmentsController {
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Get enrollment statistics' })
   @ApiResponse({ status: 200, description: 'Enrollment statistics returned' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiBadRequestUnauthorized()
   @ApiForbiddenRole()
   async getStats(
     @Req() req: RoleScopedRequest,
@@ -85,7 +85,6 @@ export class EnrollmentsController {
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   @ApiOperation({ summary: 'Check if an enrollment already exists' })
   @ApiResponse({ status: 200, description: 'Enrollment, or null if none' })
-  @ApiBadRequestUnauthorized()
   @ApiSchoolScopeResponses('Student')
   async checkExisting(
     @Req() req: RoleScopedRequest,
@@ -109,7 +108,6 @@ export class EnrollmentsController {
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get enrollments for a student' })
   @ApiResponse({ status: 200, description: 'Student enrollments returned' })
-  @ApiBadRequestUnauthorized()
   @ApiSchoolScopeResponses('Student')
   async findByStudent(
     @Req() req: RoleScopedRequest,
@@ -132,7 +130,6 @@ export class EnrollmentsController {
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get detailed enrollments for a student' })
   @ApiResponse({ status: 200, description: 'Detailed enrollments returned' })
-  @ApiBadRequestUnauthorized()
   @ApiSchoolScopeResponses('Student')
   async findByStudentDetailed(
     @Req() req: RoleScopedRequest,

@@ -13,6 +13,7 @@ import {
   studentReadScopeWhere,
 } from '../common/guards/school-scoped-resource.guards';
 import { ForbiddenException } from '@nestjs/common';
+import { EnrollmentWriteScopeGuard } from './enrollment-write-scope.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 
 /** No scope on the request: fails closed to an empty school set. */
@@ -46,6 +47,8 @@ describe('EnrollmentsController', () => {
       .overrideGuard(ClassSectionSchoolScopeGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(EnrollmentSchoolScopeGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(EnrollmentWriteScopeGuard)
       .useValue({ canActivate: () => true })
       .compile();
 
@@ -691,121 +694,119 @@ describe('EnrollmentsController', () => {
       expect(getSvc().findOne).not.toHaveBeenCalled();
     });
 
-    it('create with missing tenant_id', async () => {
-      getSvc().create = jest.fn().mockResolvedValue({});
-      await controller.create({ student_id: 's1' } as any, reqNoTenant());
-      expect(getSvc().create).toHaveBeenCalledWith(
-        expect.objectContaining({ tenant_id: '' }),
-      );
+    it('create with missing tenant_id is refused (no tenant, no service call)', async () => {
+      getSvc().create = jest.fn();
+      await expect(
+        controller.create({ student_id: 's1' } as any, reqNoTenant()),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().create).not.toHaveBeenCalled();
     });
 
-    it('bulkEnroll with missing tenant_id', async () => {
-      getSvc().bulkEnroll = jest.fn().mockResolvedValue([]);
-      await controller.bulkEnroll(
-        { enrollments: [{ student_id: 's1' }] } as any,
-        reqNoTenant(),
-      );
-      expect(getSvc().bulkEnroll).toHaveBeenCalledWith([
-        expect.objectContaining({ tenant_id: '' }),
-      ]);
+    it('bulkEnroll with missing tenant_id is refused (no tenant, no service call)', async () => {
+      getSvc().bulkEnroll = jest.fn();
+      await expect(
+        controller.bulkEnroll(
+          { enrollments: [{ student_id: 's1' }] } as any,
+          reqNoTenant(),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().bulkEnroll).not.toHaveBeenCalled();
     });
 
-    it('bulkEnrollStudents with missing tenant_id', async () => {
-      getSvc().bulkEnrollStudents = jest.fn().mockResolvedValue([]);
-      await controller.bulkEnrollStudents(
-        {
-          studentIds: ['s1'],
-          classSectionId: 'cs1',
-          gradeLevelId: 'gl1',
+    it('bulkEnrollStudents with missing tenant_id is refused (no tenant, no service call)', async () => {
+      getSvc().bulkEnrollStudents = jest.fn();
+      await expect(
+        controller.bulkEnrollStudents(
+          {
+            studentIds: ['s1'],
+            classSectionId: 'cs1',
+            gradeLevelId: 'gl1',
+            academicYearId: 'ay1',
+          } as any,
+          reqNoTenant(),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().bulkEnrollStudents).not.toHaveBeenCalled();
+    });
+
+    it('promote with missing tenant_id is refused (no tenant, no service call)', async () => {
+      getSvc().promote = jest.fn();
+      await expect(
+        controller.promote(reqNoTenant(), {
+          fromClassSectionId: 'cs1',
+          toClassSectionId: 'cs2',
+          toGradeLevelId: 'gl2',
           academicYearId: 'ay1',
-        } as any,
-        reqNoTenant(),
+        } as any),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().promote).not.toHaveBeenCalled();
+    });
+
+    it('batchPromote with missing tenant_id is refused (no tenant, no service call)', async () => {
+      getSvc().batchPromote = jest.fn();
+      await expect(
+        controller.batchPromote(reqNoTenant(), {
+          enrollmentIds: ['e1'],
+          toClassSectionId: 'cs2',
+          toGradeLevelId: 'gl2',
+          academicYearId: 'ay1',
+        } as any),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().batchPromote).not.toHaveBeenCalled();
+    });
+
+    it('batchWithdraw with missing tenant_id is refused (no tenant, no service call)', async () => {
+      getSvc().batchWithdraw = jest.fn();
+      await expect(
+        controller.batchWithdraw(reqNoTenant(), {
+          enrollmentIds: ['e1'],
+          reason: 'left',
+        } as any),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().batchWithdraw).not.toHaveBeenCalled();
+    });
+
+    it('update with missing tenant_id is refused (no tenant, no service call)', async () => {
+      getSvc().update = jest.fn();
+      await expect(
+        controller.update(reqNoTenant(), 'e1', { status: 'active' } as any),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().update).not.toHaveBeenCalled();
+    });
+
+    it('withdraw with missing tenant_id is refused (no tenant, no service call)', async () => {
+      getSvc().withdraw = jest.fn();
+      await expect(
+        controller.withdraw(reqNoTenant(), 'e1', { reason: 'left' } as any),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().withdraw).not.toHaveBeenCalled();
+    });
+
+    it('transfer with missing tenant_id is refused (no tenant, no service call)', async () => {
+      getSvc().transfer = jest.fn();
+      await expect(
+        controller.transfer(reqNoTenant(), 'e1', {
+          newClassSectionId: 'cs2',
+          newGradeLevelId: 'gl2',
+        } as any),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().transfer).not.toHaveBeenCalled();
+    });
+
+    it('complete with missing tenant_id is refused (no tenant, no service call)', async () => {
+      getSvc().complete = jest.fn();
+      await expect(controller.complete(reqNoTenant(), 'e1')).rejects.toThrow(
+        ForbiddenException,
       );
-      expect(getSvc().bulkEnrollStudents).toHaveBeenCalledWith(
-        ['s1'],
-        'cs1',
-        'gl1',
-        'ay1',
-        '',
+      expect(getSvc().complete).not.toHaveBeenCalled();
+    });
+
+    it('delete with missing tenant_id is refused (no tenant, no service call)', async () => {
+      getSvc().delete = jest.fn();
+      await expect(controller.delete(reqNoTenant(), 'e1')).rejects.toThrow(
+        ForbiddenException,
       );
-    });
-
-    it('promote with missing tenant_id', async () => {
-      getSvc().promote = jest.fn().mockResolvedValue([]);
-      await controller.promote(reqNoTenant(), {
-        fromClassSectionId: 'cs1',
-        toClassSectionId: 'cs2',
-        toGradeLevelId: 'gl2',
-        academicYearId: 'ay1',
-      } as any);
-      expect(getSvc().promote).toHaveBeenCalledWith(
-        '',
-        'cs1',
-        'cs2',
-        'gl2',
-        'ay1',
-      );
-    });
-
-    it('batchPromote with missing tenant_id', async () => {
-      getSvc().batchPromote = jest.fn().mockResolvedValue([]);
-      await controller.batchPromote(reqNoTenant(), {
-        enrollmentIds: ['e1'],
-        toClassSectionId: 'cs2',
-        toGradeLevelId: 'gl2',
-        academicYearId: 'ay1',
-      } as any);
-      expect(getSvc().batchPromote).toHaveBeenCalledWith(
-        '',
-        ['e1'],
-        'cs2',
-        'gl2',
-        'ay1',
-      );
-    });
-
-    it('batchWithdraw with missing tenant_id', async () => {
-      getSvc().batchWithdraw = jest.fn().mockResolvedValue([]);
-      await controller.batchWithdraw(reqNoTenant(), {
-        enrollmentIds: ['e1'],
-        reason: 'left',
-      } as any);
-      expect(getSvc().batchWithdraw).toHaveBeenCalledWith('', ['e1'], 'left');
-    });
-
-    it('update with missing tenant_id', async () => {
-      getSvc().update = jest.fn().mockResolvedValue({});
-      await controller.update(reqNoTenant(), 'e1', { status: 'active' } as any);
-      expect(getSvc().update).toHaveBeenCalledWith('', 'e1', {
-        status: 'active',
-      });
-    });
-
-    it('withdraw with missing tenant_id', async () => {
-      getSvc().withdraw = jest.fn().mockResolvedValue({});
-      await controller.withdraw(reqNoTenant(), 'e1', { reason: 'left' } as any);
-      expect(getSvc().withdraw).toHaveBeenCalledWith('', 'e1', 'left');
-    });
-
-    it('transfer with missing tenant_id', async () => {
-      getSvc().transfer = jest.fn().mockResolvedValue({});
-      await controller.transfer(reqNoTenant(), 'e1', {
-        newClassSectionId: 'cs2',
-        newGradeLevelId: 'gl2',
-      } as any);
-      expect(getSvc().transfer).toHaveBeenCalledWith('', 'e1', 'cs2', 'gl2');
-    });
-
-    it('complete with missing tenant_id', async () => {
-      getSvc().complete = jest.fn().mockResolvedValue({});
-      await controller.complete(reqNoTenant(), 'e1');
-      expect(getSvc().complete).toHaveBeenCalledWith('', 'e1');
-    });
-
-    it('delete with missing tenant_id', async () => {
-      getSvc().delete = jest.fn().mockResolvedValue({});
-      await controller.delete(reqNoTenant(), 'e1');
-      expect(getSvc().delete).toHaveBeenCalledWith('', 'e1');
+      expect(getSvc().delete).not.toHaveBeenCalled();
     });
   });
 
@@ -899,121 +900,119 @@ describe('EnrollmentsController', () => {
       expect(getSvc().findOne).not.toHaveBeenCalled();
     });
 
-    it('create with undefined req.user', async () => {
-      getSvc().create = jest.fn().mockResolvedValue({});
-      await controller.create({ student_id: 's1' } as any, reqNoUser());
-      expect(getSvc().create).toHaveBeenCalledWith(
-        expect.objectContaining({ tenant_id: '' }),
-      );
+    it('create with undefined req.user is refused (no tenant, no service call)', async () => {
+      getSvc().create = jest.fn();
+      await expect(
+        controller.create({ student_id: 's1' } as any, reqNoUser()),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().create).not.toHaveBeenCalled();
     });
 
-    it('bulkEnroll with undefined req.user', async () => {
-      getSvc().bulkEnroll = jest.fn().mockResolvedValue([]);
-      await controller.bulkEnroll(
-        { enrollments: [{ student_id: 's1' }] } as any,
-        reqNoUser(),
-      );
-      expect(getSvc().bulkEnroll).toHaveBeenCalledWith([
-        expect.objectContaining({ tenant_id: '' }),
-      ]);
+    it('bulkEnroll with undefined req.user is refused (no tenant, no service call)', async () => {
+      getSvc().bulkEnroll = jest.fn();
+      await expect(
+        controller.bulkEnroll(
+          { enrollments: [{ student_id: 's1' }] } as any,
+          reqNoUser(),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().bulkEnroll).not.toHaveBeenCalled();
     });
 
-    it('bulkEnrollStudents with undefined req.user', async () => {
-      getSvc().bulkEnrollStudents = jest.fn().mockResolvedValue([]);
-      await controller.bulkEnrollStudents(
-        {
-          studentIds: ['s1'],
-          classSectionId: 'cs1',
-          gradeLevelId: 'gl1',
+    it('bulkEnrollStudents with undefined req.user is refused (no tenant, no service call)', async () => {
+      getSvc().bulkEnrollStudents = jest.fn();
+      await expect(
+        controller.bulkEnrollStudents(
+          {
+            studentIds: ['s1'],
+            classSectionId: 'cs1',
+            gradeLevelId: 'gl1',
+            academicYearId: 'ay1',
+          } as any,
+          reqNoUser(),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().bulkEnrollStudents).not.toHaveBeenCalled();
+    });
+
+    it('promote with undefined req.user is refused (no tenant, no service call)', async () => {
+      getSvc().promote = jest.fn();
+      await expect(
+        controller.promote(reqNoUser(), {
+          fromClassSectionId: 'cs1',
+          toClassSectionId: 'cs2',
+          toGradeLevelId: 'gl2',
           academicYearId: 'ay1',
-        } as any,
-        reqNoUser(),
+        } as any),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().promote).not.toHaveBeenCalled();
+    });
+
+    it('batchPromote with undefined req.user is refused (no tenant, no service call)', async () => {
+      getSvc().batchPromote = jest.fn();
+      await expect(
+        controller.batchPromote(reqNoUser(), {
+          enrollmentIds: ['e1'],
+          toClassSectionId: 'cs2',
+          toGradeLevelId: 'gl2',
+          academicYearId: 'ay1',
+        } as any),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().batchPromote).not.toHaveBeenCalled();
+    });
+
+    it('batchWithdraw with undefined req.user is refused (no tenant, no service call)', async () => {
+      getSvc().batchWithdraw = jest.fn();
+      await expect(
+        controller.batchWithdraw(reqNoUser(), {
+          enrollmentIds: ['e1'],
+          reason: 'left',
+        } as any),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().batchWithdraw).not.toHaveBeenCalled();
+    });
+
+    it('update with undefined req.user is refused (no tenant, no service call)', async () => {
+      getSvc().update = jest.fn();
+      await expect(
+        controller.update(reqNoUser(), 'e1', { status: 'active' } as any),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().update).not.toHaveBeenCalled();
+    });
+
+    it('withdraw with undefined req.user is refused (no tenant, no service call)', async () => {
+      getSvc().withdraw = jest.fn();
+      await expect(
+        controller.withdraw(reqNoUser(), 'e1', { reason: 'left' } as any),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().withdraw).not.toHaveBeenCalled();
+    });
+
+    it('transfer with undefined req.user is refused (no tenant, no service call)', async () => {
+      getSvc().transfer = jest.fn();
+      await expect(
+        controller.transfer(reqNoUser(), 'e1', {
+          newClassSectionId: 'cs2',
+          newGradeLevelId: 'gl2',
+        } as any),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().transfer).not.toHaveBeenCalled();
+    });
+
+    it('complete with undefined req.user is refused (no tenant, no service call)', async () => {
+      getSvc().complete = jest.fn();
+      await expect(controller.complete(reqNoUser(), 'e1')).rejects.toThrow(
+        ForbiddenException,
       );
-      expect(getSvc().bulkEnrollStudents).toHaveBeenCalledWith(
-        ['s1'],
-        'cs1',
-        'gl1',
-        'ay1',
-        '',
+      expect(getSvc().complete).not.toHaveBeenCalled();
+    });
+
+    it('delete with undefined req.user is refused (no tenant, no service call)', async () => {
+      getSvc().delete = jest.fn();
+      await expect(controller.delete(reqNoUser(), 'e1')).rejects.toThrow(
+        ForbiddenException,
       );
-    });
-
-    it('promote with undefined req.user', async () => {
-      getSvc().promote = jest.fn().mockResolvedValue([]);
-      await controller.promote(reqNoUser(), {
-        fromClassSectionId: 'cs1',
-        toClassSectionId: 'cs2',
-        toGradeLevelId: 'gl2',
-        academicYearId: 'ay1',
-      } as any);
-      expect(getSvc().promote).toHaveBeenCalledWith(
-        '',
-        'cs1',
-        'cs2',
-        'gl2',
-        'ay1',
-      );
-    });
-
-    it('batchPromote with undefined req.user', async () => {
-      getSvc().batchPromote = jest.fn().mockResolvedValue([]);
-      await controller.batchPromote(reqNoUser(), {
-        enrollmentIds: ['e1'],
-        toClassSectionId: 'cs2',
-        toGradeLevelId: 'gl2',
-        academicYearId: 'ay1',
-      } as any);
-      expect(getSvc().batchPromote).toHaveBeenCalledWith(
-        '',
-        ['e1'],
-        'cs2',
-        'gl2',
-        'ay1',
-      );
-    });
-
-    it('batchWithdraw with undefined req.user', async () => {
-      getSvc().batchWithdraw = jest.fn().mockResolvedValue([]);
-      await controller.batchWithdraw(reqNoUser(), {
-        enrollmentIds: ['e1'],
-        reason: 'left',
-      } as any);
-      expect(getSvc().batchWithdraw).toHaveBeenCalledWith('', ['e1'], 'left');
-    });
-
-    it('update with undefined req.user', async () => {
-      getSvc().update = jest.fn().mockResolvedValue({});
-      await controller.update(reqNoUser(), 'e1', { status: 'active' } as any);
-      expect(getSvc().update).toHaveBeenCalledWith('', 'e1', {
-        status: 'active',
-      });
-    });
-
-    it('withdraw with undefined req.user', async () => {
-      getSvc().withdraw = jest.fn().mockResolvedValue({});
-      await controller.withdraw(reqNoUser(), 'e1', { reason: 'left' } as any);
-      expect(getSvc().withdraw).toHaveBeenCalledWith('', 'e1', 'left');
-    });
-
-    it('transfer with undefined req.user', async () => {
-      getSvc().transfer = jest.fn().mockResolvedValue({});
-      await controller.transfer(reqNoUser(), 'e1', {
-        newClassSectionId: 'cs2',
-        newGradeLevelId: 'gl2',
-      } as any);
-      expect(getSvc().transfer).toHaveBeenCalledWith('', 'e1', 'cs2', 'gl2');
-    });
-
-    it('complete with undefined req.user', async () => {
-      getSvc().complete = jest.fn().mockResolvedValue({});
-      await controller.complete(reqNoUser(), 'e1');
-      expect(getSvc().complete).toHaveBeenCalledWith('', 'e1');
-    });
-
-    it('delete with undefined req.user', async () => {
-      getSvc().delete = jest.fn().mockResolvedValue({});
-      await controller.delete(reqNoUser(), 'e1');
-      expect(getSvc().delete).toHaveBeenCalledWith('', 'e1');
+      expect(getSvc().delete).not.toHaveBeenCalled();
     });
   });
 

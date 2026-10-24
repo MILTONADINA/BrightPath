@@ -15,6 +15,11 @@ import {
   ApiResponse,
   ApiBearerAuth,
 } from '@nestjs/swagger';
+import { ApiStudentRecordList } from './student-records-api.decorator';
+import {
+  StudentAchievementResponseDto,
+  StudentCertificateResponseDto,
+} from './dto/student-records-response.dto';
 import { StudentCreateCounselingSessionDto } from './dto/create-counseling-session.dto';
 import { StudentsService } from './students.service';
 import { CounselingSessionsQueryDto } from './dto/students-read-queries.dto';
@@ -25,10 +30,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { StudentSchoolScopeGuard } from '../common/guards/school-scoped-resource.guards';
-import {
-  ApiBadRequestUnauthorized,
-  ApiStudentScopeResponses,
-} from '../common/decorators/api-student-scope-responses.decorator';
+import { ApiStudentScopeResponses } from '../common/decorators/api-student-scope-responses.decorator';
 import { AuditService } from '../audit/audit.service';
 import {
   COUNSELING_ROLES,
@@ -53,8 +55,7 @@ export class StudentsProfileController {
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT, UserRole.STUDENT)
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get certificates for a student' })
-  @ApiStudentScopeResponses('Certificates returned')
-  @ApiBadRequestUnauthorized()
+  @ApiStudentRecordList('Certificates returned', StudentCertificateResponseDto)
   getCertificates(
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: AuthenticatedRequest,
@@ -69,8 +70,7 @@ export class StudentsProfileController {
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT, UserRole.STUDENT)
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get achievements for a student' })
-  @ApiStudentScopeResponses('Achievements returned')
-  @ApiBadRequestUnauthorized()
+  @ApiStudentRecordList('Achievements returned', StudentAchievementResponseDto)
   getAchievements(
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: AuthenticatedRequest,

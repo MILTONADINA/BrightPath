@@ -27,7 +27,11 @@ import {
   requestSchoolScope,
   StudentSchoolScopeGuard,
 } from '../common/guards/school-scoped-resource.guards';
-import { ApiForbiddenRole } from '../common/decorators/api-student-scope-responses.decorator';
+import {
+  ApiBadRequestUnauthorized,
+  ApiForbiddenRole,
+  ApiUnauthorized,
+} from '../common/decorators/api-student-scope-responses.decorator';
 import {
   requiresWardenStudentIdentity,
   STUDENT_LIST_ROLES,
@@ -46,6 +50,7 @@ export class StudentsController {
   @ApiOperation({ summary: 'Create a new student' })
   @ApiResponse({ status: 201, description: 'Student created successfully' })
   @ApiResponse({ status: 400, description: 'Invalid input data' })
+  @ApiUnauthorized()
   create(@Body() data: CreateStudentDto, @Request() req: RoleScopedRequest) {
     return this.studentsService.create(data, req.user.sub);
   }
@@ -54,6 +59,8 @@ export class StudentsController {
   @Roles(...STUDENT_LIST_ROLES)
   @ApiOperation({ summary: 'List all students with optional filters' })
   @ApiResponse({ status: 200, description: 'Paginated list of students' })
+  @ApiBadRequestUnauthorized()
+  @ApiForbiddenRole()
   async findAll(
     @Request() req: RoleScopedRequest,
     @Query() query: ListStudentsQueryDto,
@@ -75,6 +82,7 @@ export class StudentsController {
   @Roles(...STUDENT_STATS_ROLES)
   @ApiOperation({ summary: 'Get student statistics' })
   @ApiResponse({ status: 200, description: 'Student statistics returned' })
+  @ApiUnauthorized()
   @ApiForbiddenRole()
   getStats(@Request() req: RoleScopedRequest) {
     return this.studentsService.getStats(req.user.sub, req);
@@ -84,6 +92,7 @@ export class StudentsController {
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Count students (optionally by enrollment status)' })
   @ApiResponse({ status: 200, description: 'Student count returned' })
+  @ApiBadRequestUnauthorized()
   @ApiForbiddenRole()
   countStudents(
     @Request() req: RoleScopedRequest,
@@ -101,6 +110,7 @@ export class StudentsController {
   @UseGuards(StudentSchoolScopeGuard, ParentChildGuard)
   @ApiOperation({ summary: 'Get a student by ID' })
   @ApiResponse({ status: 200, description: 'Student details returned' })
+  @ApiBadRequestUnauthorized()
   @ApiResponse({ status: 403, description: 'Parent not linked to student' })
   @ApiResponse({ status: 404, description: 'Student not found' })
   findOne(

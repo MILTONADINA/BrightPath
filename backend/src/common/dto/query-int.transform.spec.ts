@@ -13,6 +13,13 @@ describe('queryInt', () => {
     expect(queryInt(7)).toBe(7);
   });
 
+  it.each([['1abc'], ['1.9'], [''], [' 1'], ['-1'], ['1e3'], ['0x10']])(
+    'is NaN for the non-integer string %p (parseInt would truncate it)',
+    (value) => {
+      expect(queryInt(value)).toBeNaN();
+    },
+  );
+
   it.each([[['1', '2']], [{ a: 1 }], [undefined], [null], [true]])(
     'is NaN for the non-scalar %p',
     (value) => {
@@ -34,6 +41,11 @@ describe.each([
 
   it('rejects ?limit=1&limit=2 (an array must not parse as "1,2" -> 1)', async () => {
     const errors = await errorsFor({ limit: ['1', '2'] });
+    expect(errors.map((e) => e.property)).toContain('limit');
+  });
+
+  it.each(['1abc', '1.9'])('rejects ?limit=%s', async (limit) => {
+    const errors = await errorsFor({ limit });
     expect(errors.map((e) => e.property)).toContain('limit');
   });
 

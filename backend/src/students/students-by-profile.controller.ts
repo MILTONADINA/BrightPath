@@ -16,7 +16,10 @@ import { StudentsService } from './students.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { ApiForbiddenRole } from '../common/decorators/api-student-scope-responses.decorator';
+import {
+  ApiBadRequestParams,
+  ApiForbiddenRole,
+} from '../common/decorators/api-student-scope-responses.decorator';
 import {
   requireRequestTenantId,
   requireRequestUserId,
@@ -38,6 +41,7 @@ export class StudentsByProfileController {
       'Student record, or null when the profile has no student record visible to the caller',
   })
   @ApiResponse({ status: 401, description: 'Authentication required' })
+  @ApiBadRequestParams()
   @ApiForbiddenRole()
   getByProfile(
     @Param('profileId', ParseUUIDPipe) profileId: string,
@@ -71,6 +75,7 @@ export class StudentsByProfileController {
       'Student record with enrollments, or null when the profile has no student record visible to the caller',
   })
   @ApiResponse({ status: 401, description: 'Authentication required' })
+  @ApiBadRequestParams()
   @ApiForbiddenRole()
   getByProfileWithEnrollments(
     @Param('profileId', ParseUUIDPipe) profileId: string,
@@ -97,6 +102,7 @@ export class StudentsByProfileController {
       'Student id, or null when the profile has no student record visible to the caller',
   })
   @ApiResponse({ status: 401, description: 'Authentication required' })
+  @ApiBadRequestParams()
   @ApiForbiddenRole()
   getStudentIdByProfile(
     @Param('profileId', ParseUUIDPipe) profileId: string,

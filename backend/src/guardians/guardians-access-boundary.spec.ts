@@ -215,6 +215,11 @@ describe('guardian capability-paired organization boundary', () => {
       [0, 20],
       [20, 20],
     ]);
+    // Offset paging is only sound over a total order: created_at alone can tie,
+    // so the id tiebreaker is what keeps pages from overlapping or skipping.
+    for (const [args] of calls) {
+      expect(args.orderBy).toEqual([{ created_at: 'desc' }, { id: 'asc' }]);
+    }
   });
 
   it('stops paging at the first short page and denies a teacher of none of them', async () => {

@@ -21,7 +21,11 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
-import { ApiForbiddenRole } from '../common/decorators/api-student-scope-responses.decorator';
+import {
+  ApiBadRequestUnauthorized,
+  ApiForbiddenRole,
+  ApiUnauthorized,
+} from '../common/decorators/api-student-scope-responses.decorator';
 import {
   ImportStudentRecordDto,
   AssignStudentClassDto,
@@ -44,6 +48,7 @@ export class StudentsEnrollOpsController {
     summary: 'Create a student from an imported record (existing profile)',
   })
   @ApiResponse({ status: 201, description: 'Student record created' })
+  @ApiUnauthorized()
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 404, description: 'Profile not found' })
   importRecord(
@@ -62,6 +67,7 @@ export class StudentsEnrollOpsController {
   @ApiOperation({ summary: 'Assign a student (by profile id) to a class' })
   @ApiParam({ name: 'id', description: 'Profile id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Student assigned to class' })
+  @ApiBadRequestUnauthorized()
   @ApiForbiddenRole()
   @ApiResponse({ status: 404, description: 'Student or class not found' })
   assignClass(

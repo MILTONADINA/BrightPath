@@ -50,6 +50,8 @@ const prisma = asPrisma({
       tenant_id: 'tenant-b',
       classes: { tenant_id: 'tenant-b', organization_id: 'school-b' },
     },
+    // Section with no class: belongs to no school.
+    { id: 'sec-no-class', tenant_id: 'tenant-a', classes: null },
   ]),
 });
 
@@ -149,6 +151,25 @@ describe('assertClassSectionInOrganizationScope (class reads)', () => {
       assertClassSectionInOrganizationScope(
         prisma,
         'sec-mismatch',
+        'tenant-a',
+        school1,
+      ),
+    ).rejects.toThrow(NotFoundException);
+  });
+
+  it('admits a section with no class to a tenant-wide reader only', async () => {
+    await expect(
+      assertClassSectionInOrganizationScope(
+        prisma,
+        'sec-no-class',
+        'tenant-a',
+        tenantWide,
+      ),
+    ).resolves.toMatchObject({ id: 'sec-no-class' });
+    await expect(
+      assertClassSectionInOrganizationScope(
+        prisma,
+        'sec-no-class',
         'tenant-a',
         school1,
       ),

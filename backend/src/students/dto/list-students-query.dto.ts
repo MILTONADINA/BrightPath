@@ -1,7 +1,7 @@
 import { IsIn, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { STUDENT_STATUSES } from './update-student-status.dto';
-import { PaginationQueryDto } from '../../common/dto/pagination.dto';
+import { OffsetPaginationQueryDto } from '../../common/dto/pagination.dto';
 
 /**
  * Query DTO for GET /students.
@@ -12,7 +12,7 @@ import { PaginationQueryDto } from '../../common/dto/pagination.dto';
  * finding FE-1 follow-up: useStudents({status:'active'}) callers were
  * silently broken; the portal shipped client-side filtering as a stopgap).
  */
-export class ListStudentsQueryDto extends PaginationQueryDto {
+export class ListStudentsQueryDto extends OffsetPaginationQueryDto {
   @ApiPropertyOptional({
     description: 'Free-text filter (name, admission number, guardian)',
   })

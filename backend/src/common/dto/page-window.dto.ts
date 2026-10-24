@@ -5,6 +5,8 @@ import { queryInt } from './query-int.transform';
 
 export const PAGE_WINDOW_DEFAULT_LIMIT = 100;
 export const PAGE_WINDOW_MAX_LIMIT = 100;
+/** Cap on `page` so a huge value cannot emit an unbounded SQL OFFSET. */
+export const PAGE_WINDOW_MAX_PAGE = 100000;
 
 /**
  * Page window for plain-array list routes whose response is not an envelope.
@@ -13,8 +15,6 @@ export const PAGE_WINDOW_MAX_LIMIT = 100;
  * the contract: a page shorter than `limit` is the last one, a full page means
  * "request page + 1". Ordering is total (id tiebreaker) so pages never overlap.
  */
-export const PAGE_WINDOW_MAX_PAGE = 100000;
-
 export class PageWindowQueryDto {
   @ApiPropertyOptional({
     description:

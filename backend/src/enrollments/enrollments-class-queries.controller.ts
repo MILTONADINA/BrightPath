@@ -25,7 +25,7 @@ import {
 import { requireRequestTenantId } from '../common/guards/request-user-id';
 import { ClassRosterQueryDto } from './dto/enrollment-read-queries.dto';
 import {
-  ApiBadRequestParams,
+  ApiBadRequestUnauthorized,
   ApiSchoolScopeResponses,
 } from '../common/decorators/api-student-scope-responses.decorator';
 
@@ -45,7 +45,6 @@ export class EnrollmentsClassQueriesController {
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   @ApiOperation({ summary: 'Get enrollments for a class section' })
   @ApiResponse({ status: 200, description: 'Class enrollments returned' })
-  @ApiBadRequestParams()
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiSchoolScopeResponses('Class section')
   async findByClass(
@@ -70,7 +69,6 @@ export class EnrollmentsClassQueriesController {
     status: 200,
     description: 'Detailed class enrollments returned',
   })
-  @ApiBadRequestParams()
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiSchoolScopeResponses('Class section')
   async findByClassDetailed(
@@ -132,7 +130,7 @@ export class EnrollmentsClassQueriesController {
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   @ApiOperation({ summary: 'Get a single enrollment by ID' })
   @ApiResponse({ status: 200, description: 'Enrollment returned successfully' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiBadRequestUnauthorized()
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   @ApiResponse({ status: 404, description: 'Enrollment not found' })
   async findOne(

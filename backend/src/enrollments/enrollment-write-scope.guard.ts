@@ -1,0 +1,139 @@
+import {
+  CanActivate,
+  ExecutionContext,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import { classSectionOrganizationWhere } from '../classes/class-organization-access.helper';
+import { requestSchoolScope } from '../common/guards/school-scoped-resource.guards';
+import { requiredOrganizationRecordScopeWhere } from '../common/organization-scope.helper';
+import { requireRequestTenantId } from '../common/guards/request-user-id';
+import { PrismaService } from '../prisma/prisma.service';
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+type WriteRequest = RoleScopedRequest & {
+  params?: Record<string, unknown>;
+  body?: Record<string, unknown>;
+};
+
+/** Every UUID-shaped string in `value` (a scalar or an array); others are left to DTO validation. */
+function uuids(value: unknown): string[] {
+  const list = Array.isArray(value) ? value : [value];
+  return list.filter((v): v is string => typeof v === 'string' && UUID.test(v));
+}
+
+function field(source: unknown, key: string): unknown {
+  return source !== null && typeof source === 'object'
+    ? (source as Record<string, unknown>)[key]
+    : undefined;
+}
+
+/**
+ * INV-TENANCY-013 for enrollment WRITES. A write names enrollments, students
+ * and sections by id (path, body, or items of a bulk body); each must be a row
+ * of the caller's tenant AND school. One tenant + school + id query per kind;
+ * any id that matches nothing - missing, another tenant, a sibling school - is
+ * the same 404 for the whole request (no existence oracle, no partial write).
+ * Ids that are not UUIDs are skipped here and refused by the DTO pipe (400).
+ */
+@Injectable()
+export class EnrollmentWriteScopeGuard implements CanActivate {
+  private readonly logger = new Logger(EnrollmentWriteScopeGuard.name);
+
+  constructor(private readonly prisma: PrismaService) {}
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const req = context.switchToHttp().getRequest<WriteRequest>();
+    const tenantId = requireRequestTenantId(req);
+    const body = req.body ?? {};
+    const items = Array.isArray(body.enrollments) ? body.enrollments : [];
+
+    const enrollmentIds = uuids([req.params?.id, body.enrollmentIds].flat());
+    const studentIds = [
+      ...uuids(body.student_id),
+      ...uuids(body.studentIds),
+      ...items.flatMap((item) => uuids(field(item, 'student_id'))),
+    ];
+    const sectionIds = [
+      body.class_section_id,
+      body.classSectionId,
+      body.newClassSectionId,
+      body.fromClassSectionId,
+      body.toClassSectionId,
+      ...items.map((item) => field(item, 'class_section_id')),
+    ].flatMap(uuids);
+
+    const [enrollmentsOk, studentsOk, sectionsOk] = await Promise.all([
+      this.allEnrollmentsInScope(req, tenantId, enrollmentIds),
+      this.allStudentsInScope(req, tenantId, studentIds),
+      this.allSectionsInScope(req, tenantId, sectionIds),
+    ]);
+    if (enrollmentsOk && studentsOk && sectionsOk) return true;
+    this.logger.warn(
+      'School-scope denial: enrollment write not in caller scope',
+    );
+    throw new NotFoundException('Enrollment target not found');
+  }
+
+  private async allEnrollmentsInScope(
+    req: WriteRequest,
+    tenantId: string,
+    ids: string[],
+  ) {
+    const wanted = [...new Set(ids)];
+    if (wanted.length === 0) return true;
+    const found = await this.prisma.student_enrollments.count({
+      where: {
+        id: { in: wanted },
+        tenant_id: tenantId,
+        deleted_at: null,
+        students: {
+          is: {
+            tenant_id: tenantId,
+            deleted_at: null,
+            ...requiredOrganizationRecordScopeWhere(requestSchoolScope(req)),
+          },
+        },
+      },
+    });
+    return found === wanted.length;
+  }
+
+  private async allStudentsInScope(
+    req: WriteRequest,
+    tenantId: string,
+    ids: string[],
+  ) {
+    const wanted = [...new Set(ids)];
+    if (wanted.length === 0) return true;
+    const found = await this.prisma.students.count({
+      where: {
+        id: { in: wanted },
+        tenant_id: tenantId,
+        deleted_at: null,
+        ...requiredOrganizationRecordScopeWhere(requestSchoolScope(req)),
+      },
+    });
+    return found === wanted.length;
+  }
+
+  private async allSectionsInScope(
+    req: WriteRequest,
+    tenantId: string,
+    ids: string[],
+  ) {
+    const wanted = [...new Set(ids)];
+    if (wanted.length === 0) return true;
+    const found = await this.prisma.class_sections.count({
+      where: {
+        id: { in: wanted },
+        tenant_id: tenantId,
+        ...classSectionOrganizationWhere(tenantId, requestSchoolScope(req)),
+      },
+    });
+    return found === wanted.length;
+  }
+}

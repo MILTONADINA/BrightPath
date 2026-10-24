@@ -20,8 +20,6 @@ const documented = (target: object): string[] =>
  * shrink: the test below fails when an entry gains a 2xx so it must be removed.
  */
 const BASE_NO_2XX = [
-  'get /api/v1/students/{id}/certificates',
-  'get /api/v1/students/{id}/achievements',
   'post /api/v1/staff',
   'delete /api/v1/staff/{id}',
   'post /api/v1/attendance/records',

@@ -98,13 +98,18 @@ describe('StudentsByProfileController', () => {
       ['getByProfileWithEnrollments'],
       ['getStudentIdByProfile'],
     ] as const)(
-      '%s documents the 200 (null when none), 401 and 403',
+      '%s documents the 200 (null when none), 400, 401 and 403',
       (name) => {
         const responses = Reflect.getMetadata(
           'swagger/apiResponse',
           StudentsByProfileController.prototype[name],
         );
-        expect(Object.keys(responses).sort()).toEqual(['200', '401', '403']);
+        expect(Object.keys(responses).sort()).toEqual([
+          '200',
+          '400',
+          '401',
+          '403',
+        ]);
         expect(responses['200'].description).toMatch(/null/);
       },
     );

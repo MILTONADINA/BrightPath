@@ -1,3 +1,4 @@
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { StudentsBulkImportController } from './students-bulk-import.controller';
 import { StudentsService } from './students.service';
@@ -62,15 +63,24 @@ describe('StudentsBulkImportController', () => {
       );
     });
 
-    it('should default tenant_id to empty string when missing', () => {
+    it('refuses a caller with no tenant instead of passing an empty string', () => {
+      mockStudentsService.bulkImport.mockClear();
       const dto = { students: [] } as never;
       const req = { user: { sub: 'user-1' } } as never;
-      controller.bulkImportStudents(dto, req);
-      expect(mockStudentsService.bulkImport).toHaveBeenCalledWith(
-        [],
-        '',
-        'user-1',
+      expect(() => controller.bulkImportStudents(dto, req)).toThrow(
+        ForbiddenException,
       );
+      expect(mockStudentsService.bulkImport).not.toHaveBeenCalled();
+    });
+
+    it('refuses a caller with no user id instead of passing an empty string', () => {
+      mockStudentsService.bulkImport.mockClear();
+      const dto = { students: [] } as never;
+      const req = { user: { tenant_id: 'tenant-1' } } as never;
+      expect(() => controller.bulkImportStudents(dto, req)).toThrow(
+        UnauthorizedException,
+      );
+      expect(mockStudentsService.bulkImport).not.toHaveBeenCalled();
     });
 
     it('should propagate errors from bulkImport', async () => {

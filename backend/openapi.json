@@ -1948,6 +1948,9 @@
           "400": {
             "description": "Invalid input data"
           },
+          "401": {
+            "description": "Unauthorized"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -1978,24 +1981,6 @@
             }
           },
           {
-            "name": "after",
-            "required": false,
-            "in": "query",
-            "description": "Cursor for forward pagination (opaque string from previous response)",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "before",
-            "required": false,
-            "in": "query",
-            "description": "Cursor for backward pagination",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
             "name": "page",
             "required": false,
             "in": "query",
@@ -2004,16 +1989,6 @@
               "minimum": 1,
               "maximum": 100000,
               "type": "integer"
-            }
-          },
-          {
-            "name": "sort",
-            "required": false,
-            "in": "query",
-            "description": "Sort field and direction (e.g., created_at:desc)",
-            "schema": {
-              "example": "created_at:desc",
-              "type": "string"
             }
           },
           {
@@ -2058,6 +2033,15 @@
           "200": {
             "description": "Paginated list of students"
           },
+          "400": {
+            "description": "Invalid path or query parameter"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - insufficient role"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -2080,6 +2064,9 @@
         "responses": {
           "200": {
             "description": "Student statistics returned"
+          },
+          "401": {
+            "description": "Unauthorized"
           },
           "403": {
             "description": "Forbidden - insufficient role"
@@ -2126,6 +2113,12 @@
           "200": {
             "description": "Student count returned"
           },
+          "400": {
+            "description": "Invalid path or query parameter"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
           "403": {
             "description": "Forbidden - insufficient role"
           },
@@ -2160,6 +2153,12 @@
         "responses": {
           "200": {
             "description": "Student details returned"
+          },
+          "400": {
+            "description": "Invalid path or query parameter"
+          },
+          "401": {
+            "description": "Unauthorized"
           },
           "403": {
             "description": "Parent not linked to student"
@@ -2210,6 +2209,9 @@
           "400": {
             "description": "Invalid path or query parameter"
           },
+          "401": {
+            "description": "Unauthorized"
+          },
           "403": {
             "description": "Forbidden - insufficient role"
           },
@@ -2248,6 +2250,9 @@
           },
           "400": {
             "description": "Invalid path or query parameter"
+          },
+          "401": {
+            "description": "Unauthorized"
           },
           "403": {
             "description": "Forbidden - insufficient role"
@@ -2300,6 +2305,9 @@
           "400": {
             "description": "Invalid path or query parameter"
           },
+          "401": {
+            "description": "Unauthorized"
+          },
           "403": {
             "description": "Forbidden - insufficient role"
           },
@@ -2336,10 +2344,42 @@
         ],
         "responses": {
           "200": {
-            "description": "Certificates returned"
+            "description": "Certificates returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/StudentCertificateResponseDto"
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
-            "description": "Invalid path or query parameter\n\nInvalid path or query parameter"
+            "description": "Invalid path or query parameter"
           },
           "401": {
             "description": "Unauthorized"
@@ -2380,10 +2420,42 @@
         ],
         "responses": {
           "200": {
-            "description": "Achievements returned"
+            "description": "Achievements returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/StudentAchievementResponseDto"
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
-            "description": "Invalid path or query parameter\n\nInvalid path or query parameter"
+            "description": "Invalid path or query parameter"
           },
           "401": {
             "description": "Unauthorized"
@@ -2465,6 +2537,9 @@
           "400": {
             "description": "Invalid path or query parameter"
           },
+          "401": {
+            "description": "Unauthorized"
+          },
           "403": {
             "description": "Forbidden - insufficient role"
           },
@@ -2504,6 +2579,9 @@
           },
           "400": {
             "description": "Invalid path or query parameter"
+          },
+          "401": {
+            "description": "Unauthorized"
           },
           "403": {
             "description": "Forbidden - insufficient role"
@@ -2545,6 +2623,9 @@
           },
           "400": {
             "description": "Invalid path or query parameter"
+          },
+          "401": {
+            "description": "Unauthorized"
           },
           "403": {
             "description": "Forbidden - insufficient role"
@@ -2623,6 +2704,9 @@
           "200": {
             "description": "Student record, or null when the profile has no student record visible to the caller"
           },
+          "400": {
+            "description": "Invalid path or query parameter"
+          },
           "401": {
             "description": "Authentication required"
           },
@@ -2661,6 +2745,9 @@
           "200": {
             "description": "Student record with enrollments, or null when the profile has no student record visible to the caller"
           },
+          "400": {
+            "description": "Invalid path or query parameter"
+          },
           "401": {
             "description": "Authentication required"
           },
@@ -2698,6 +2785,9 @@
         "responses": {
           "200": {
             "description": "Student id, or null when the profile has no student record visible to the caller"
+          },
+          "400": {
+            "description": "Invalid path or query parameter"
           },
           "401": {
             "description": "Authentication required"
@@ -2741,6 +2831,9 @@
           "400": {
             "description": "Invalid path or query parameter"
           },
+          "401": {
+            "description": "Unauthorized"
+          },
           "403": {
             "description": "Forbidden - insufficient role"
           },
@@ -2783,6 +2876,9 @@
           "400": {
             "description": "Invalid path or query parameter"
           },
+          "401": {
+            "description": "Unauthorized"
+          },
           "403": {
             "description": "Forbidden - insufficient role"
           },
@@ -2824,6 +2920,9 @@
           },
           "400": {
             "description": "Validation failed"
+          },
+          "401": {
+            "description": "Unauthorized"
           },
           "404": {
             "description": "Profile not found"
@@ -2872,6 +2971,12 @@
           "200": {
             "description": "Student assigned to class"
           },
+          "400": {
+            "description": "Invalid path or query parameter"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
           "403": {
             "description": "Forbidden - insufficient role"
           },
@@ -2914,6 +3019,9 @@
           "400": {
             "description": "Invalid path or query parameter"
           },
+          "401": {
+            "description": "Unauthorized"
+          },
           "403": {
             "description": "Forbidden - insufficient role"
           },
@@ -2955,6 +3063,9 @@
           },
           "400": {
             "description": "Invalid path or query parameter"
+          },
+          "401": {
+            "description": "Unauthorized"
           },
           "403": {
             "description": "Forbidden - insufficient role"
@@ -60900,24 +61011,6 @@
             }
           },
           {
-            "name": "after",
-            "required": false,
-            "in": "query",
-            "description": "Cursor for forward pagination (opaque string from previous response)",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "before",
-            "required": false,
-            "in": "query",
-            "description": "Cursor for backward pagination",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
             "name": "page",
             "required": false,
             "in": "query",
@@ -60926,16 +61019,6 @@
               "minimum": 1,
               "maximum": 100000,
               "type": "integer"
-            }
-          },
-          {
-            "name": "sort",
-            "required": false,
-            "in": "query",
-            "description": "Sort field and direction (e.g., created_at:desc)",
-            "schema": {
-              "example": "created_at:desc",
-              "type": "string"
             }
           },
           {
@@ -61029,6 +61112,9 @@
           "403": {
             "description": "Forbidden - insufficient role"
           },
+          "404": {
+            "description": "Referenced record not found in the caller scope"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -61062,6 +61148,9 @@
         "responses": {
           "200": {
             "description": "Enrollment statistics returned"
+          },
+          "400": {
+            "description": "Invalid path or query parameter"
           },
           "401": {
             "description": "Unauthorized"
@@ -61138,7 +61227,7 @@
             "description": "Enrollment, or null if none"
           },
           "400": {
-            "description": "Invalid path or query parameter\n\nInvalid path or query parameter"
+            "description": "Invalid path or query parameter"
           },
           "401": {
             "description": "Unauthorized"
@@ -61206,7 +61295,7 @@
             "description": "Student enrollments returned"
           },
           "400": {
-            "description": "Invalid path or query parameter\n\nInvalid path or query parameter"
+            "description": "Invalid path or query parameter"
           },
           "401": {
             "description": "Unauthorized"
@@ -61274,7 +61363,7 @@
             "description": "Detailed enrollments returned"
           },
           "400": {
-            "description": "Invalid path or query parameter\n\nInvalid path or query parameter"
+            "description": "Invalid path or query parameter"
           },
           "401": {
             "description": "Unauthorized"
@@ -61359,10 +61448,10 @@
             "description": "Class enrollments returned"
           },
           "400": {
-            "description": "Invalid path or query parameter\n\nInvalid path or query parameter"
+            "description": "Invalid path or query parameter"
           },
           "401": {
-            "description": "Unauthorized"
+            "description": "Unauthorized\n\nUnauthorized"
           },
           "403": {
             "description": "Forbidden - insufficient role"
@@ -61444,10 +61533,10 @@
             "description": "Detailed class enrollments returned"
           },
           "400": {
-            "description": "Invalid path or query parameter\n\nInvalid path or query parameter"
+            "description": "Invalid path or query parameter"
           },
           "401": {
-            "description": "Unauthorized"
+            "description": "Unauthorized\n\nUnauthorized"
           },
           "403": {
             "description": "Forbidden - insufficient role"
@@ -61491,7 +61580,7 @@
             "description": "Invalid path or query parameter"
           },
           "401": {
-            "description": "Unauthorized"
+            "description": "Unauthorized\n\nUnauthorized"
           },
           "403": {
             "description": "Forbidden - insufficient role"
@@ -61535,7 +61624,7 @@
             "description": "Invalid path or query parameter"
           },
           "401": {
-            "description": "Unauthorized"
+            "description": "Unauthorized\n\nUnauthorized"
           },
           "403": {
             "description": "Forbidden - insufficient role"
@@ -61574,6 +61663,9 @@
         "responses": {
           "200": {
             "description": "Enrollment returned successfully"
+          },
+          "400": {
+            "description": "Invalid path or query parameter"
           },
           "401": {
             "description": "Unauthorized"
@@ -61625,7 +61717,7 @@
             "description": "Enrollment updated successfully"
           },
           "400": {
-            "description": "Bad request - invalid data"
+            "description": "Invalid path or query parameter"
           },
           "401": {
             "description": "Unauthorized"
@@ -61665,6 +61757,9 @@
         "responses": {
           "200": {
             "description": "Enrollment deleted successfully"
+          },
+          "400": {
+            "description": "Invalid path or query parameter"
           },
           "401": {
             "description": "Unauthorized"
@@ -61717,6 +61812,9 @@
           "403": {
             "description": "Forbidden - admin only"
           },
+          "404": {
+            "description": "Referenced record not found in the caller scope"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -61758,6 +61856,9 @@
           },
           "403": {
             "description": "Forbidden - admin only"
+          },
+          "404": {
+            "description": "Referenced record not found in the caller scope"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -61801,6 +61902,9 @@
           "403": {
             "description": "Forbidden - insufficient role"
           },
+          "404": {
+            "description": "Referenced record not found in the caller scope"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -61842,6 +61946,9 @@
           },
           "403": {
             "description": "Forbidden - insufficient role"
+          },
+          "404": {
+            "description": "Referenced record not found in the caller scope"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -61885,6 +61992,9 @@
           "403": {
             "description": "Forbidden - admin only"
           },
+          "404": {
+            "description": "Referenced record not found in the caller scope"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -61926,6 +62036,9 @@
         "responses": {
           "201": {
             "description": "Enrollment withdrawn successfully"
+          },
+          "400": {
+            "description": "Invalid path or query parameter"
           },
           "401": {
             "description": "Unauthorized"
@@ -61978,6 +62091,9 @@
           "201": {
             "description": "Transfer completed successfully"
           },
+          "400": {
+            "description": "Invalid path or query parameter"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -62018,6 +62134,9 @@
         "responses": {
           "201": {
             "description": "Enrollment marked as complete"
+          },
+          "400": {
+            "description": "Invalid path or query parameter"
           },
           "401": {
             "description": "Unauthorized"
@@ -70499,6 +70618,219 @@
         },
         "required": [
           "status"
+        ]
+      },
+      "StudentRecordOwnerResponseDto": {
+        "type": "object",
+        "properties": {
+          "first_name": {
+            "type": "string"
+          },
+          "last_name": {
+            "type": "string"
+          },
+          "admission_number": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "first_name",
+          "last_name",
+          "admission_number"
+        ]
+      },
+      "StudentCertificateResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "certificate_type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "issued_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "issued_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "valid_until": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "certificate_number": {
+            "type": "string",
+            "nullable": true
+          },
+          "certificate_url": {
+            "type": "string",
+            "nullable": true
+          },
+          "verification_code": {
+            "type": "string",
+            "nullable": true
+          },
+          "is_verified": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "students": {
+            "$ref": "#/components/schemas/StudentRecordOwnerResponseDto"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "student_id",
+          "certificate_type",
+          "title",
+          "description",
+          "issued_date",
+          "issued_by",
+          "valid_until",
+          "certificate_number",
+          "certificate_url",
+          "verification_code",
+          "is_verified",
+          "metadata",
+          "created_at",
+          "updated_at",
+          "students"
+        ]
+      },
+      "StudentAchievementResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "achievement_type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "achievement_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "academic_year_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "term_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "awarded_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "award_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "competition_level": {
+            "type": "string",
+            "nullable": true
+          },
+          "position": {
+            "type": "string",
+            "nullable": true
+          },
+          "points_earned": {
+            "type": "number",
+            "nullable": true
+          },
+          "certificate_url": {
+            "type": "string",
+            "nullable": true
+          },
+          "is_public": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "students": {
+            "$ref": "#/components/schemas/StudentRecordOwnerResponseDto"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "student_id",
+          "achievement_type",
+          "title",
+          "description",
+          "achievement_date",
+          "academic_year_id",
+          "term_id",
+          "awarded_by",
+          "award_name",
+          "competition_level",
+          "position",
+          "points_earned",
+          "certificate_url",
+          "is_public",
+          "created_at",
+          "updated_at",
+          "students"
         ]
       },
       "StudentCreateCounselingSessionDto": {

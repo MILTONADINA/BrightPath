@@ -3,6 +3,12 @@ import { describe, it } from 'node:test';
 import {
   activateProfileSql,
   assertE2eEmail,
+  deleteCanaryProfileSql,
+  organizationInTenantSql,
+  staleMirrorEmailSql,
+  upsertCanaryProfileSql,
+  upsertMirrorUserSql,
+  upsertProfileSql,
   deleteTenantRolesSql,
   foreignTenantGuardSql,
   linkGuardianUserSql,
@@ -89,5 +95,45 @@ describe('the foreign-tenant guard can also pin the organization to the tenant',
     assert.doesNotMatch(foreignTenantGuardSql(USER, TENANT, null), /from organizations/);
     assert.doesNotMatch(foreignTenantGuardSql(USER, TENANT), /from organizations/);
     assert.throws(() => foreignTenantGuardSql(USER, TENANT, "x'; --"), /not a UUID/);
+  });
+});
+
+const EMAIL = 'e2e.canary.ab12@e2e.brightpath.test';
+
+describe('the canary profile never touches a real profile', () => {
+  it('rewrites a conflicting row only while it is tenant-less', () => {
+    const sql = upsertCanaryProfileSql(USER, EMAIL);
+    assert.match(sql, /on conflict \(id\) do update set status = 'suspended' where profiles\.tenant_id is null;$/);
+    assert.doesNotMatch(sql, /set [^;]*tenant_id =/);
+  });
+  it('deletes only the tenant-less suspended row of that id', () => {
+    assert.match(deleteCanaryProfileSql(USER), new RegExp(`where id = '${USER}' and tenant_id is null and status = 'suspended';$`));
+  });
+  it('rejects a non-UUID id and a non-e2e email', () => {
+    assert.throws(() => deleteCanaryProfileSql("x'; --"), /not a UUID/);
+    assert.throws(() => upsertCanaryProfileSql(USER, 'a@school.example'), /Refusing/);
+  });
+});
+
+describe('re-running the seed refreshes the rows it owns', () => {
+  it('the profile upsert refreshes full_name and email', () => {
+    const sql = upsertProfileSql(USER, TENANT, null, 'New Name', EMAIL);
+    assert.match(sql, /do update set[\s\S]*full_name = excluded\.full_name, email = excluded\.email/);
+  });
+  it('the mirror upsert updates only a row of the same tenant', () => {
+    const sql = upsertMirrorUserSql(USER, TENANT, EMAIL, 'E2EA');
+    assert.doesNotMatch(sql, /do nothing/);
+    assert.match(sql, /on conflict \(id\) do update set email = excluded\.email[\s\S]*where public\.users\.tenant_id = excluded\.tenant_id;$/);
+  });
+  it('finds a mirror row that holds the email under another id', () => {
+    assert.match(staleMirrorEmailSql(USER, EMAIL), new RegExp(`from public\\.users where lower\\(email\\) = lower\\('${EMAIL}'\\) and id <> '${USER}'$`));
+  });
+});
+
+describe('an organization is looked up inside its tenant', () => {
+  it('selects the organization by id AND tenant', () => {
+    const ORG = '9b8a7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d';
+    assert.match(organizationInTenantSql(ORG, TENANT), new RegExp(`where id = '${ORG}' and tenant_id = '${TENANT}'$`));
+    assert.throws(() => organizationInTenantSql("x'", TENANT), /not a UUID/);
   });
 });

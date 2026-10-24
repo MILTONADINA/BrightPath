@@ -31,6 +31,8 @@ export default defineConfig({
   retries: 0,
   workers: 1,
   forbidOnly: true,
+  // Proves the backend and the database are the local stack even when seedRoles() was not run first.
+  globalSetup: listOnly ? undefined : './e2e/global-setup.ts',
   reporter: [['list'], ['html', { outputFolder: 'playwright-report-roles', open: 'never' }]],
   use: {
     baseURL: local.portalUrl,

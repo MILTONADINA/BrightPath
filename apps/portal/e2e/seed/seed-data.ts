@@ -4,7 +4,8 @@ import { api, dataOf, firstId, gotrue, provisioningKey, q, requireUuid, signIn, 
 import { admissionNumberOf, className, storedAdmissionNumber, invoiceNumberOf, learnerFirstName, siblingClassName, siblingFirstName } from './names';
 import { ensureMember, mkAccount } from './seed-people';
 import {
-  activateProfileSql, assertE2eEmail, linkGuardianUserSql, mirrorTenantProblem, mirrorUserTenantSql, releaseIdentitySql, upsertMirrorUserSql,
+  activateProfileSql, assertE2eEmail, linkGuardianUserSql, mirrorTenantProblem, mirrorUserTenantSql, organizationInTenantSql, releaseIdentitySql,
+  staleMirrorEmailSql, upsertMirrorUserSql,
 } from './tenant-scope';
 
 type Row = { id?: string };
@@ -27,6 +28,7 @@ function mustId(label: string, r: { status: number; body: unknown }): string {
 
 /** Academic year is tenant-wide, so the tenant-wide seeder creates it. */
 export async function ensureYear(env: LocalEnv, tenantId: string, seederToken: string): Promise<string> {
+  requireUuid('tenant id', tenantId);
   const known = one(env, `select id from academic_years where tenant_id = ${q(tenantId)} and name = 'E2E 2026'`);
   if (known) return known;
   const r = await api(env, seederToken, 'POST', '/academic-years', {
@@ -49,6 +51,12 @@ export async function ensureStaffAccount(
   staffRole: string,
 ): Promise<string> {
   assertE2eEmail(acct.email);
+  requireUuid('tenant id', tenantId);
+  requireUuid('organization id', orgId);
+  // POST /staff would write the account into whichever organization it is given.
+  if (!one(env, organizationInTenantSql(orgId, tenantId))) {
+    throw new Error(`Organization of ${acct.key} does not belong to the tenant; refusing to provision staff into it.`);
+  }
   let userId = one(env, `select id from auth.users where email = ${q(acct.email)}`);
   if (!userId || !one(env, `select id from staff where tenant_id = ${q(tenantId)} and user_id = ${q(userId)}`)) {
     // No staff row of THIS tenant yet: clear any bootstrap-only identity from an
@@ -186,8 +194,10 @@ async function linkParent(x: SchoolSeed, studentId: string, parent: { acct: NewA
     });
     guardianId = mustId('guardian', r);
   }
+  const stale = sql(x.env, staleMirrorEmailSql(parent.userId, parent.acct.email));
+  if (stale.length > 0) throw new Error(`public.users already holds the email of the ${parent.acct.key} account under another id; refusing to link it.`);
   sql(x.env, upsertMirrorUserSql(parent.userId, x.tenantId, parent.acct.email, `E2E${x.t}`));
-  // `on conflict do nothing` keeps a row of another tenant silently; name that case here
+  // The upsert leaves a row of another tenant untouched; name that case here
   // instead of letting the guardian update fail later with a foreign-key error.
   const problem = mirrorTenantProblem(sql(x.env, mirrorUserTenantSql(parent.userId))[0]?.[0], x.tenantId, parent.acct.key);
   if (problem) throw new Error(problem);
@@ -216,6 +226,10 @@ export async function seedSchool(
   yearId: string, tokens: { admin: string; seeder: string },
   people: Pick<SchoolSeed, 'teacherUserId' | 'studentAccount' | 'parent'>,
 ): Promise<SchoolRefs> {
+  // Every id below is written into SQL literals by the helpers: validate them once, before any I/O.
+  requireUuid('tenant id', tenant.id);
+  requireUuid('school organization id', org.orgId);
+  requireUuid('academic year id', yearId);
   const x: SchoolSeed = { env, t, s, tenantId: tenant.id, orgId: org.orgId, yearId, adminToken: tokens.admin, seederToken: tokens.seeder, ...people };
   const { classId, gradeLevelId } = await ensureClass(x, className(s), people.teacherUserId !== undefined);
   const sibling = await ensureClass(x, siblingClassName(s), false);

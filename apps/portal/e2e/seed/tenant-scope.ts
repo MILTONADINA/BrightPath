@@ -68,10 +68,56 @@ export function activateProfileSql(userId: string, tenantId: string): string {
   return `update profiles set must_change_password = false, onboarding_complete = true, status = 'active' where id = ${q(requireUuid('user id', userId))} and tenant_id = ${q(requireUuid('tenant id', tenantId))};`;
 }
 
-/** Mirror row of a guardian account in public.users, tenant-scoped. */
+/**
+ * Mirror row of a guardian account in public.users, tenant-scoped. A re-run
+ * refreshes the row it owns (same id, same tenant) and never touches a row of
+ * another tenant. A row with the same email but ANOTHER id is a different fault:
+ * see staleMirrorEmailSql.
+ */
 export function upsertMirrorUserSql(userId: string, tenantId: string, email: string, lastName: string): string {
   return `insert into public.users (id, tenant_id, email, first_name, last_name)
-    values (${q(requireUuid('user id', userId))}, ${q(requireUuid('tenant id', tenantId))}, ${q(email)}, 'Parent', ${q(lastName)}) on conflict (id) do nothing;`;
+    values (${q(requireUuid('user id', userId))}, ${q(requireUuid('tenant id', tenantId))}, ${q(email)}, 'Parent', ${q(lastName)})
+    on conflict (id) do update set email = excluded.email, last_name = excluded.last_name
+    where public.users.tenant_id = excluded.tenant_id;`;
+}
+
+/** Ids of public.users rows that hold this email under ANOTHER id: they would raise a unique violation on the upsert. */
+export function staleMirrorEmailSql(userId: string, email: string): string {
+  return `select id from public.users where lower(email) = lower(${q(assertE2eEmail(email))}) and id <> ${q(requireUuid('user id', userId))}`;
+}
+
+/** The organization, only when it belongs to the tenant (one row or none). */
+export function organizationInTenantSql(orgId: string, tenantId: string): string {
+  return `select id from organizations where id = ${q(requireUuid('organization id', orgId))} and tenant_id = ${q(requireUuid('tenant id', tenantId))}`;
+}
+
+/**
+ * Bootstrap profile of a seed account. A re-run refreshes name and email too,
+ * and the guard before it has already refused a profile of another tenant.
+ */
+export function upsertProfileSql(userId: string, tenantId: string, orgId: string | null, fullName: string, email: string): string {
+  const org = orgId === null ? 'null' : q(requireUuid('organization id', orgId));
+  return `insert into profiles (id, tenant_id, school_id, organization_id, full_name, email, status, onboarding_complete, must_change_password)
+    values (${q(requireUuid('user id', userId))}, ${q(requireUuid('tenant id', tenantId))}, ${org}, ${org}, ${q(fullName)}, ${q(assertE2eEmail(email))}, 'active', true, false)
+    on conflict (id) do update set tenant_id = excluded.tenant_id, school_id = excluded.school_id,
+      organization_id = excluded.organization_id, full_name = excluded.full_name, email = excluded.email,
+      status = 'active', onboarding_complete = true, must_change_password = false;`;
+}
+
+/**
+ * The backend canary's profile: tenant-less and suspended. The conflict branch
+ * only rewrites a row that is itself tenant-less, so a clash with a real
+ * profile never clears that profile's tenant.
+ */
+export function upsertCanaryProfileSql(userId: string, email: string): string {
+  return `insert into profiles (id, tenant_id, full_name, email, status, onboarding_complete)
+    values (${q(requireUuid('user id', userId))}, null, 'E2E canary', ${q(assertE2eEmail(email))}, 'suspended', true)
+    on conflict (id) do update set status = 'suspended' where profiles.tenant_id is null;`;
+}
+
+/** Removes the canary profile only while it is still the tenant-less suspended row the canary wrote. */
+export function deleteCanaryProfileSql(userId: string): string {
+  return `delete from profiles where id = ${q(requireUuid('user id', userId))} and tenant_id is null and status = 'suspended';`;
 }
 
 /** What `mirrorUserTenantSql` returns for a row whose tenant_id is NULL. */

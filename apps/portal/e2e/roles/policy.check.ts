@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { BUGS, toleranceFor, unexplainedErrors } from './bugs.ts';
 import { TEST_ROLES } from '../seed/accounts.ts';
@@ -6,7 +7,9 @@ import { ENDPOINTS, ISOLATION_TARGETS, ISOLATION_WRITES, LIST_LEAK_ENDPOINTS, fo
 import { displayNameOf } from '../seed/names.ts';
 import type { Account } from '../seed/accounts.ts';
 import {
+  ISOLATION_PATCH_BODY,
   ISOLATION_READ_ROLES,
+  TAMPER_MARKER,
   ISOLATION_WRITE_ROLES,
   endpointExpectation,
   foreignScopes,
@@ -197,5 +200,24 @@ describe('the list leak check also looks for foreign display names', () => {
     const markers = foreignAccountMarkers(accounts, 'A');
     assert.ok(!markers.includes(displayNameOf('teacher', 'A')));
     assert.ok(!markers.includes('teacher.A@e2e.test'));
+  });
+});
+
+describe('the cross-scope PATCH probe sends a real change', () => {
+  it('has a non-empty body with the tamper marker for every isolation write', () => {
+    for (const target of ISOLATION_WRITES) {
+      const body = ISOLATION_PATCH_BODY[target.kind];
+      assert.ok(Object.keys(body).length > 0, `${target.kind} body is empty`);
+      assert.ok(Object.values(body).includes(TAMPER_MARKER), target.kind);
+    }
+  });
+});
+
+describe('every known bug is named in a comment (CTO ruling R1)', () => {
+  it('has a BUG-0n comment directly above each definition', () => {
+    const source = readFileSync(new URL('./bugs.ts', import.meta.url), 'utf8');
+    const ids = [...source.matchAll(/^\s+id: '(BUG-\d+)',$/gm)].map((m) => m[1]);
+    assert.equal(ids.length, 6);
+    for (const id of ids) assert.match(source, new RegExp(`// ${id}: [^\\n]*\\nconst \\w+: KnownBug = \\{\\n  id: '${id}'`), id);
   });
 });

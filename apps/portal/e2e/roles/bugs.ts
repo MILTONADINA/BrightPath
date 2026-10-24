@@ -46,26 +46,31 @@ const dataField = (text: string): unknown => {
 const leaksMarker = (o: Observed, marker?: string): boolean =>
   o.status === 200 && marker !== undefined && JSON.stringify(dataField(o.text) ?? null).includes(marker);
 
+// BUG-01: pinned with test.fail() (CTO ruling R1) until the fixing PR merges.
 const CLASS_NULL: KnownBug = {
   id: 'BUG-01',
   title: 'GET /classes/:id answers 200 {data:null} for an out-of-scope id instead of 403/404',
   symptom: (o) => o.status === 200 && dataField(o.text) === null,
 };
+// BUG-02: pinned with test.fail() (CTO ruling R1) until the fixing PR merges.
 const SIBLING_STUDENT: KnownBug = {
   id: 'BUG-02',
   title: 'GET /students/:id returns the full record of a sibling school (school-scoped caller)',
   symptom: leaksMarker,
 };
+// BUG-03: pinned with test.fail() (CTO ruling R1) until the fixing PR merges.
 const SCHOOL_BASIC: KnownBug = {
   id: 'BUG-03',
   title: 'GET /organization/schools/:id/basic returns a sibling school to any school-scoped role',
   symptom: leaksMarker,
 };
+// BUG-04: pinned with test.fail() (CTO ruling R1) until the fixing PR merges.
 const LOCK_500: KnownBug = {
   id: 'BUG-04',
   title: 'withNaturalKeyLock: SELECT pg_advisory_xact_lock via $queryRaw -> HTTP 500 (void column)',
   symptom: (o) => o.status === 500,
 };
+// BUG-05: pinned with test.fail() (CTO ruling R1) until the fixing PR merges.
 const ATTENDANCE: KnownBug = {
   id: 'BUG-05',
   title: 'attendance page crashes: attendanceRecords.filter is not a function (error boundary)',
@@ -79,6 +84,7 @@ const ATTENDANCE: KnownBug = {
     crashPage: true,
   },
 };
+// BUG-06: pinned with test.fail() (CTO ruling R1) until the fixing PR merges.
 const SETTINGS_403: KnownBug = {
   id: 'BUG-06',
   title: '/admin/school-settings calls GET /communication/settings which the admin is refused (403)',

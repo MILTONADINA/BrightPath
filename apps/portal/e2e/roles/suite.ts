@@ -5,7 +5,7 @@ import {
   ENDPOINTS, ISOLATION_TARGETS, ISOLATION_WRITES, LIST_LEAK_ENDPOINTS, foreignResources, leakMarkers, ownMarkers,
 } from './matrix';
 import {
-  ISOLATION_READ_ROLES, ISOLATION_WRITE_ROLES, endpointExpectation, isRefusalStatus, isolationExpectation, permittedMeaning,
+  ISOLATION_PATCH_BODY, ISOLATION_READ_ROLES, ISOLATION_WRITE_ROLES, TAMPER_MARKER, endpointExpectation, isRefusalStatus, isolationExpectation, permittedMeaning,
 } from './policy';
 import {
   acct, assertRouteRenders, call, getData, getLocal, loginViaPortal, logoutAndAssertCleared, observeRoute, tokenFor,
@@ -45,6 +45,7 @@ const TENANTS: TenantKey[] = ['A', 'B'];
  */
 export const pinBug = (key: string, observed: Observed, marker?: string): void => {
   const bug = BUGS[key];
+  // BUG-01..BUG-06 (bugs.ts): the id and title travel in the test.fail() description, which shows in the report.
   if (bug) test.fail(bug.symptom(observed, marker), `${bug.id}: ${bug.title}`);
 };
 
@@ -172,10 +173,12 @@ export function defineRoleSuite(cfg: RoleConfig): void {
             const owner = await tokenFor(api, acct(foreign.tenant, 'seeder'));
             const before = await call(api, owner, 'GET', target.path(foreign.id));
             expect(before.status, 'the seeder must be able to read the target').toBe(200);
-            const res = await call(api, tokens[callerTenant], 'PATCH', target.path(foreign.id), {});
+            expect(before.text, 'the probe field must not already hold the marker').not.toContain(TAMPER_MARKER);
+            const res = await call(api, tokens[callerTenant], 'PATCH', target.path(foreign.id), ISOLATION_PATCH_BODY[target.kind]);
             expect(isRefusalStatus(res.status), `${res.status} ${res.text.slice(0, 160)}`).toBe(true);
             const after = await call(api, owner, 'GET', target.path(foreign.id));
             expect(after.text, 'a refused write must not change the record').toBe(before.text);
+            expect(after.text).not.toContain(TAMPER_MARKER);
           });
         }
       }

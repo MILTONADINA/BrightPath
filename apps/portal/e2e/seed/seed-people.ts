@@ -2,7 +2,7 @@ import type { Account, NewAccount, SchoolKey, TenantKey, TenantRefs, TestRole } 
 import type { LocalEnv } from './local-env';
 import { api, dataOf, ensureAuthUser, newPassword, q, requireUuid, signIn, sql, uuidOrNull } from './seed-io';
 import { displayNameOf } from './names';
-import { deleteTenantRolesSql, foreignTenantGuardSql } from './tenant-scope';
+import { deleteTenantRolesSql, foreignTenantGuardSql, upsertProfileSql } from './tenant-scope';
 
 /** Roles written to user_roles per account (bootstrap rows, not an API). */
 const ROLE_ROWS: Record<TestRole | 'seeder' | 'seeder2', string[]> = {
@@ -111,10 +111,7 @@ export async function ensureMember(
   sql(env, `
     begin;
     ${foreignTenantGuardSql(userId, tenantId, orgId)}
-    insert into profiles (id, tenant_id, school_id, organization_id, full_name, email, status, onboarding_complete, must_change_password)
-    values (${q(userId)}, ${q(tenantId)}, ${org}, ${org}, ${q(fullName)}, ${q(a.email)}, 'active', true, false)
-    on conflict (id) do update set tenant_id = excluded.tenant_id, school_id = excluded.school_id,
-      organization_id = excluded.organization_id, status = 'active', onboarding_complete = true, must_change_password = false;
+    ${upsertProfileSql(userId, tenantId, orgId, fullName, a.email)}
     ${deleteTenantRolesSql(userId, tenantId)}
     ${ROLE_ROWS[a.role as TestRole | 'seeder' | 'seeder2'].map((r) => `insert into user_roles (user_id, tenant_id, organization_id, role) values (${q(userId)}, ${q(tenantId)}, ${org}, ${q(r)});`).join('\n    ')}
     commit;`);

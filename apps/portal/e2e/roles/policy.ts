@@ -91,3 +91,16 @@ export function foreignScopes(callerTenant: TenantKey): Scope[] {
 
 /** Refusal statuses an isolation check accepts. */
 export const isRefusalStatus = (status: number): boolean => status === 403 || status === 404;
+
+/**
+ * Body of each cross-scope PATCH probe. It sets a real field, so a backend that
+ * wrongly accepted the call would change the record; an empty body changes
+ * nothing either way and proves nothing. Fields are those of the backend
+ * Update*Dto (student first_name, class name, invoice notes).
+ */
+export const TAMPER_MARKER = 'E2E-TAMPERED';
+export const ISOLATION_PATCH_BODY: Record<'student' | 'class' | 'invoice', Record<string, string>> = {
+  student: { first_name: TAMPER_MARKER },
+  class: { name: TAMPER_MARKER },
+  invoice: { notes: TAMPER_MARKER },
+};

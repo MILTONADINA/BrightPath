@@ -98,7 +98,7 @@ export function ownMarkers(callerTenant: TenantKey, listPath: (typeof LIST_LEAK_
   return { all: [teacher.email, teacherName(callerTenant)], any: [] };
 }
 
-/** Cross-scope writes: `{}` is a no-op update, so a refused call changes nothing. */
+/** Cross-scope writes; suite.ts sends ISOLATION_PATCH_BODY (a real field change) and reads the record back. */
 export const ISOLATION_WRITES: { kind: Exclude<Kind, 'school'>; path: (id: string) => string }[] = [
   { kind: 'student', path: (id) => `/students/${id}` },
   { kind: 'class', path: (id) => `/classes/${id}` },

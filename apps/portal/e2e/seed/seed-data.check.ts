@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, it } from 'node:test';
+import { ensureStaffAccount, ensureYear, seedSchool } from './seed-data.ts';
+import type { LocalEnv } from './local-env.ts';
 import { fileURLToPath } from 'node:url';
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
@@ -30,5 +32,28 @@ describe('no id from the database reaches a SQL literal unvalidated', () => {
     const data = sources.find((s) => s.f === 'seed-data.ts')?.text ?? '';
     assert.doesNotMatch(data, /if \(x\.teacherUserId\)/);
     assert.match(data, /requireUuid\('teacher user id', x\.teacherUserId\)/);
+  });
+});
+
+describe('ids are validated before any SQL or API call', () => {
+  // The env is never reached: each function must throw first.
+  const env = {} as LocalEnv;
+  const UUID = '3f2b8c1e-9a4d-4e57-8b21-0c6d5a7e9f10';
+  const acct = { key: 'A.teacher', role: 'teacher', tenant: 'A', school: 's1', email: 'e2e.teacher.a@e2e.brightpath.test', password: 'x' } as const;
+  it('ensureYear and ensureStaffAccount refuse a non-UUID tenant or organization', async () => {
+    await assert.rejects(ensureYear(env, "x' or '1'='1", 't'), /not a UUID/);
+    await assert.rejects(ensureStaffAccount(env, 't', acct, "x'", UUID, 'n', 'teacher'), /not a UUID/);
+    await assert.rejects(ensureStaffAccount(env, 't', acct, UUID, "x'", 'n', 'teacher'), /not a UUID/);
+  });
+  it('seedSchool refuses non-UUID tenant, organization and year ids', async () => {
+    const org = { orgId: UUID, schoolId: UUID };
+    const tokens = { admin: 't', seeder: 't' };
+    await assert.rejects(seedSchool(env, 'A', 's1', { id: "x'" }, org, UUID, tokens, {}), /not a UUID/);
+    await assert.rejects(seedSchool(env, 'A', 's1', { id: UUID }, { orgId: "x'", schoolId: UUID }, UUID, tokens, {}), /not a UUID/);
+    await assert.rejects(seedSchool(env, 'A', 's1', { id: UUID }, org, "x'", tokens, {}), /not a UUID/);
+  });
+  it('POST /staff is preceded by an organization-in-tenant lookup', () => {
+    const data = sources.find((s) => s.f === 'seed-data.ts')?.text ?? '';
+    assert.ok(data.indexOf('organizationInTenantSql(orgId, tenantId)') < data.indexOf("'/staff',"));
   });
 });

@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import type { LocalEnv } from './local-env';
 import { api, ensureAuthUser, gotrue, q, signIn, sql } from './seed-io';
+import { deleteCanaryProfileSql, upsertCanaryProfileSql } from './tenant-scope';
 
 /**
  * `assertLocalHost` only proves that the URLs WE were given are loopback. Most
@@ -81,12 +82,7 @@ export async function assertBackendUsesLocalStack(env: LocalEnv): Promise<void> 
   try {
     userId = await ensureAuthUser(env, email, password);
     assertSameStack(sql(env, `select 1 from auth.users where id = ${q(userId)}`).length === 1);
-    sql(
-      env,
-      `insert into profiles (id, tenant_id, full_name, email, status, onboarding_complete)
-       values (${q(userId)}, null, 'E2E canary', ${q(email)}, 'suspended', true)
-       on conflict (id) do update set status = 'suspended', tenant_id = null;`,
-    );
+    sql(env, upsertCanaryProfileSql(userId, email));
     const res = await api(env, await signIn(env, email, password), 'GET', '/students');
     const verdict = classifyCanary(res.status, JSON.stringify(res.body));
     if (!verdict.local) {
@@ -99,7 +95,7 @@ export async function assertBackendUsesLocalStack(env: LocalEnv): Promise<void> 
     if (userId) {
       const id = userId;
       await runCleanup([
-        { label: 'profile delete', run: () => sql(env, `delete from profiles where id = ${q(id)} and tenant_id is null;`) },
+        { label: 'profile delete', run: () => sql(env, deleteCanaryProfileSql(id)) },
         {
           label: 'auth user delete',
           run: async () => {

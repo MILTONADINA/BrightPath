@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { assertSameStack, classifyCanary, runCleanup } from './backend-guard.ts';
 
@@ -46,5 +47,12 @@ describe('canary cleanup is guarded step by step', () => {
     const ran: string[] = [];
     await runCleanup([{ label: 'a', run: () => ran.push('a') }, { label: 'b', run: async () => ran.push('b') }]);
     assert.deepEqual(ran, ['a', 'b']);
+  });
+});
+
+describe('the canary profile SQL comes from the tenant-scope builders', () => {
+  it('backend-guard.ts has no inline profile insert or delete', () => {
+    const source = readFileSync(new URL('./backend-guard.ts', import.meta.url), 'utf8');
+    assert.doesNotMatch(source, /insert into profiles|delete from profiles/);
   });
 });

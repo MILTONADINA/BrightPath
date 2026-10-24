@@ -973,8 +973,10 @@ const FORMAT_OPERAND = new RegExp(String.raw`^\s*format\s*\(\s*(e?'(?:[^']|'')*'
 const CREATE_NEXT = /^create\s+(?:or\s+replace\s+)?(?:policy|(?:unique\s+)?index|trigger|function|schema|extension|type|view|sequence|role)\b/i;
 
 const PROTECTED_OBJECT_DDL = /\b(?:create|alter|drop)\s+(?:or\s+replace\s+)?(?:recursive\s+)?(?:function|procedure|routine|view|rule|schema|owned)\b/i;
+/** One format() placeholder prefix: `%`, optional `n$` position, optional `-` flag, optional width (`10`, `*`, `*n$`). */
+const FMT = String.raw`%(?:\d+\$)?-?(?:\*(?:\d+\$)?|\d+)?`;
 // `INTO [TEMP] [TABLE] %I`, `INTO %I.%I`, `DROP [COLUMN] [IF EXISTS] %I`, `RENAME [COLUMN] %I`.
-const SENSITIVE_PLACEHOLDER = /\binto\s+(?:(?:temp|temporary|unlogged)\s+)?(?:table\s+)?(?:%(?:\d+\$)?[IL]|(?:[\w$"]+\s*\.\s*)%(?:\d+\$)?[IL])|\bdrop\s+(?:column\s+)?(?:if\s+exists\s+)?%(?:\d+\$)?[IL]|\brename\s+(?:column\s+)?%(?:\d+\$)?[IL]/i;
+const SENSITIVE_PLACEHOLDER = new RegExp(String.raw`\binto\s+(?:(?:temp|temporary|unlogged)\s+)?(?:table\s+)?(?:${FMT}[IL]|(?:[\w$"]+\s*\.\s*)${FMT}[IL])|\bdrop\s+(?:column\s+)?(?:if\s+exists\s+)?${FMT}[IL]|\brename\s+(?:column\s+)?${FMT}[IL]`, 'i');
 const FORMAT_LITERAL_ARG = /^(?:e?'((?:[^']|'')*)'|(-?\d+(?:\.\d+)?))$/i;
 
 /**
@@ -986,12 +988,17 @@ function expandFormat(template, argsText) {
   const args = topLevelItems(foldConcat(argsText)).map((a) => a.trim()).filter((a) => a !== '');
   const values = args.map((a) => {
     const lit = FORMAT_LITERAL_ARG.exec(a);
-    return lit === null ? null : (lit[1] !== undefined ? lit[1].replace(/''/g, "'") : lit[2]);
+    if (lit === null) return null;
+    // E'h\x31' spells a name the text does not show: not a literal the lint can read.
+    if (lit[1] !== undefined && !readableLiteral(/^e/i.test(a), lit[1])) return null;
+    return lit[1] !== undefined ? lit[1].replace(/''/g, "'") : lit[2];
   });
   let next = 0;
   let failed = false;
-  const out = template.replace(/%(?:(\d+)\$)?([ILs%])/g, (all, position, kind) => {
+  const out = template.replace(/%(?:(\d+)\$)?(-?)(?:(\*)(?:(\d+)\$)?|\d+)?([ILs%])/g, (all, position, _flag, star, widthPosition, kind) => {
     if (kind === '%') return '%';
+    // `*` takes the width from an argument (the next one, or `*n$`); it is consumed before the value.
+    if (star !== undefined) { if (widthPosition === undefined) next += 1; }
     const at = position === undefined ? next++ : Number(position) - 1;
     if (values[at] === undefined || values[at] === null) { failed = true; return all; }
     return values[at];
@@ -1020,14 +1027,14 @@ function safeFormatOperand(operand, relaxed = false) {
   const allPlain = formatArgs.every(plainArg);
   // %s splices raw text: a variable (or E'\u..' / dollar-quoted) argument can spell any statement, so it is refused
   // in every template. That includes a tail after `;`, which the guards never see.
-  if (!relaxed && /%(?:\d+\$)?s/.test(lit) && !allPlain) return false;
+  if (!relaxed && new RegExp(`${FMT}s`).test(lit) && !allPlain) return false;
   // R-E items 1, 3 and 4: a placeholder that a variable fills must not name a SELECT INTO target, a dropped or renamed
   // column (`DROP tenant_id`), or a function, view, rule or schema the guards then cannot see.
-  if (!relaxed && !allPlain && (SENSITIVE_PLACEHOLDER.test(lit) || (PROTECTED_OBJECT_DDL.test(lit) && /%(?:\d+\$)?[IL]/.test(lit)))) return false;
+  if (!relaxed && !allPlain && (SENSITIVE_PLACEHOLDER.test(lit) || (PROTECTED_OBJECT_DDL.test(lit) && new RegExp(`${FMT}[IL]`).test(lit)))) return false;
   if (PROTECTED_OBJECT_DDL.test(lit) && expandFormat(lit, m[3] ?? '') === null) return false;
   // Only %s splices raw text; %I and %L quote what they insert and cannot spell a keyword.
-  if (/\b(?:foreign|import)\b/i.test(lit) || /[A-Za-z]%(?:\d+\$)?s|%(?:\d+\$)?s[A-Za-z]/.test(lit)) return false;
-  if (/%(?:\d+\$)?s\s+(?:\w+\s+)*?table\b/i.test(lit)) return false;
+  if (/\b(?:foreign|import)\b/i.test(lit) || new RegExp(`[A-Za-z]${FMT}s|${FMT}s[A-Za-z]`).test(lit)) return false;
+  if (new RegExp(`${FMT}s\\s+(?:\\w+\\s+)*?table\\b`, 'i').test(lit)) return false;
   const creates = lit.match(/\bcreate\b/gi) ?? [];
   const allowed = lit.split(/(?=\bcreate\b)/i).filter((c) => CREATE_NEXT.test(c));
   if (creates.length !== allowed.length || /creat\s*$/i.test(lit)) return false;
@@ -1130,7 +1137,7 @@ const PROTECTION_DDL = [
   ['DROP COLUMN tenant_id', /\bdrop\s+column\b[\s\S]*?\btenant_id\b/i],
   ['DROP tenant_id (COLUMN keyword omitted)', DROP_TENANT_COLUMN],
 ];
-const PLACEHOLDER = /%(?:\d+\$)?[ILs]|\|\|/;
+const PLACEHOLDER = new RegExp(`${FMT}[ILs]|\\|\\|`);
 
 /**
  * Protection-removing DDL the replay cannot follow: any such statement inside a
@@ -1890,7 +1897,7 @@ const SEARCH_PATH_SET = /^\s*set\s+(?:local\s+|session\s+)?search_path\b/i;
 // Words that precede a `(` in a policy without being a function call.
 const NOT_A_CALL = new Set(['using', 'check', 'in', 'exists', 'any', 'all', 'some', 'select', 'and', 'or', 'not', 'case', 'when', 'then', 'else', 'array', 'values', 'from', 'where', 'on', 'as', 'to', 'for', 'over', 'filter', 'row', 'cast', 'with', 'by', 'join', 'limit', 'distinct', 'between', 'is', 'like', 'ilike', 'union', 'intersect', 'except']);
 const POLICY_PIECE = /(?<![\w$."])(?:create|alter)\s+policy\b/i;
-const PLACEHOLDER_IN_CODE = /%(?:\d+\$)?[Is]\s*\(/;
+const PLACEHOLDER_IN_CODE = new RegExp(`${FMT}[Is]\\s*\\(`);
 const FORMAT_POLICY_LABEL = 'CREATE/ALTER POLICY built by format() from a variable (the policy functions it calls are hidden)';
 /**
  * Names (lower-case, schema dropped) of the functions one CREATE/ALTER POLICY in a piece calls, however deeply nested.

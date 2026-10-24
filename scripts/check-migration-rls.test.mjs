@@ -1175,3 +1175,24 @@ test('round 45 (findings 2 and 3): a policy inside a DO block registers its help
   assert.ok(after(dyn("'k1'", ''), replace('k1')).length > 0, 'control: literal %I');
   assert.ok(after(dyn('n'), '').length > 0, 'variable %I alone');
 });
+
+test('round 46 (finding 1): padded, flagged and starred format() placeholders still register the policy helper', () => {
+  const after = (policy, tail) => privilegeProblems([{ name: FILE, sql: `${policy} ${tail}` }], {}, {}, {}).filter((p) => p.includes('unrecognised construct'));
+  const replace = "CREATE OR REPLACE FUNCTION public.h1() RETURNS boolean LANGUAGE sql AS 'select true';";
+  const dyn = (spec, arg, declare = "DECLARE n text := 'h1';") => `DO $$ ${declare} BEGIN EXECUTE format('CREATE POLICY pw ON public.t1 FOR ALL TO authenticated USING (tenant_id = public.get_user_tenant_id() AND public.${spec}())', ${arg}); END $$;`;
+  // Controls: the plain placeholder forms are refused (variable) and register the helper (literal).
+  assert.ok(after(dyn('%I', 'n'), replace).length > 0, 'control: %I variable');
+  assert.ok(after(dyn('%I', "'h1'", ''), replace).length > 0, 'control: %I literal');
+  for (const [spec, arg, declare] of [
+    ['%-10I', 'n'],
+    ['%10s', 'n'],
+    ['%1$-5I', 'n'],
+    ['%*I', '5, n'],
+    ['%-10I', "'h1'", ''],
+    ['%10s', "'h1'", ''],
+    ['%*I', "5, 'h1'", ''],
+    ['%I', "E'h\\x31'", ''],
+  ]) assert.ok(after(dyn(spec, arg, declare), replace).length > 0, `${spec} ${arg}`);
+  // A padded placeholder naming an unrelated function does not protect h1.
+  assert.deepEqual(after(dyn('%-10I', "'other'", ''), replace), []);
+});

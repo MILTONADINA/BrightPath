@@ -15,6 +15,7 @@ describe('MiscGuardianVerifyService', () => {
   let service: MiscGuardianVerifyService;
   const prisma = {
     $queryRaw: jest.fn().mockResolvedValue([{ locked: true }]),
+    $executeRaw: jest.fn().mockResolvedValue(1),
     $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn(prisma)),
     profiles: { findUnique: jest.fn(), findFirst: jest.fn() },
     user_roles: { findMany: jest.fn() },
@@ -103,8 +104,9 @@ describe('MiscGuardianVerifyService', () => {
         status: 'pending',
       }),
     });
-    expect(prisma.$queryRaw).toHaveBeenCalledTimes(2);
-    const studentLock = prisma.$queryRaw.mock.calls[1][0] as {
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+    const studentLock = prisma.$queryRaw.mock.calls[0][0] as {
       values: unknown[];
     };
     expect(studentLock.values).toEqual(['s1', 't1', 'school-a']);

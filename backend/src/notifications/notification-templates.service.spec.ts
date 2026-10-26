@@ -16,6 +16,7 @@ describe('NotificationTemplatesService', () => {
       updateMany: jest.Mock;
     };
     $queryRaw: jest.Mock;
+    $executeRaw: jest.Mock;
     $transaction: jest.Mock;
   };
   let notifications: { sendNotification: jest.Mock };
@@ -33,6 +34,7 @@ describe('NotificationTemplatesService', () => {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       $queryRaw: jest.fn().mockResolvedValue([{ locked: true }]),
+      $executeRaw: jest.fn().mockResolvedValue(1),
       $transaction: jest.fn(),
     };
     prisma.$transaction.mockImplementation(
@@ -168,7 +170,7 @@ describe('NotificationTemplatesService', () => {
 
       expect(results.map((result) => result.id)).toEqual(['winner', 'winner']);
       expect(prisma.message_templates.create).toHaveBeenCalledTimes(1);
-      expect(prisma.$queryRaw).toHaveBeenCalledTimes(2);
+      expect(prisma.$executeRaw).toHaveBeenCalledTimes(2);
     });
 
     it('throws when the caller has no tenant', async () => {

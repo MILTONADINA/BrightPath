@@ -6,6 +6,8 @@
 import { assertEquals } from "https://deno.land/std@0.220.0/assert/mod.ts";
 import { selectSmsCredentials } from "./credentials.ts";
 
+const SID = "AC" + "0123456789abcdef".repeat(2);
+
 Deno.test("INV-SEC-044: no credentials (or a non-object body) selects the platform path", () => {
   for (
     const body of [{}, null, [], "x", 5, { api_key: "", auth_token: "  " }]
@@ -24,10 +26,10 @@ Deno.test("INV-SEC-044: a complete Africa's Talking or Twilio set is submitted, 
     credentials: { api_key: "k" },
   });
   assertEquals(
-    selectSmsCredentials({ account_sid: "AC1", auth_token: "t" }),
+    selectSmsCredentials({ account_sid: ` ${SID} `, auth_token: "t" }),
     {
       kind: "submitted",
-      credentials: { account_sid: "AC1", auth_token: "t" },
+      credentials: { account_sid: SID, auth_token: "t" },
     },
   );
 });
@@ -43,6 +45,13 @@ Deno.test("INV-SEC-044: half-supplied or mistyped credentials are invalid", () =
       { api_key: "k", username: {} },
       { account_sid: "AC1", auth_token: false },
       { api_key: "k", account_sid: "AC1" },
+      // Both providers together are not "exactly one" set.
+      { api_key: "k", account_sid: SID, auth_token: "t" },
+      // account_sid must be a Twilio SID, never a path-steering string.
+      { account_sid: "..", auth_token: "t" },
+      { account_sid: "AC1", auth_token: "t" },
+      { account_sid: SID.toUpperCase(), auth_token: "t" },
+      { account_sid: `${SID}/x`, auth_token: "t" },
     ]
   ) {
     assertEquals(

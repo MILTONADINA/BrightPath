@@ -6093,26 +6093,36 @@ and whatsapp, and the tenant-administrator-with-body-credentials `403` cases
 cover stripe and email, all in
 `supabase/functions/_shared/connection-test-guards_test.ts`.
 
-### INV-SEC-044 — `test-sms-connection` MUST probe exactly one complete, string-typed credential set
+### INV-SEC-044 — `test-sms-connection` MUST probe exactly one complete, string-typed credential set; connection tests MUST NOT let a credential steer a provider URL
 
 **Applies to:** the Edge Function `test-sms-connection`; its URL-encoding
 obligation also covers `test-whatsapp-connection`.
 
 **Normative:** The body MAY supply Africa's Talking credentials (`api_key`,
 optionally `username`) or Twilio credentials (`account_sid` AND `auth_token`
-together). A `username` without an `api_key`, exactly one of `account_sid` and
-`auth_token`, or any non-string credential MUST be answered 400 before any role
-lookup or provider request, for every caller. A blank string counts as not
-supplied. Submitted credentials MUST NOT be combined with a platform value, and
-the platform credentials MUST be used only when the body supplies none and the
-caller holds the tenant-less platform grant. The probe MUST percent-encode the
-`username` and `account_sid` it places in a provider URL, and
-`test-whatsapp-connection` MUST percent-encode `phone_number_id` in the Graph
-URL path.
+together), never both providers in one request. A `username` without an
+`api_key`, exactly one of `account_sid` and `auth_token`, a body carrying both
+an `api_key` and an `account_sid`, an `account_sid` that is not a Twilio SID
+(`AC` followed by 32 lowercase hexadecimal digits), or any non-string
+credential MUST be answered 400 before any role lookup or provider request, for
+every caller. A blank string counts as not supplied. Submitted credentials MUST
+NOT be combined with a platform value, and the platform credentials MUST be
+used only when the body supplies none and the caller holds the tenant-less
+platform grant. The probe MUST percent-encode the `username` and `account_sid`
+it places in a provider URL. `test-whatsapp-connection` MUST refuse with 400,
+before any role lookup or provider request, a `phone_number_id` that is not
+all ASCII digits (`^\d+$`), and MUST NOT rely on percent-encoding alone
+because `encodeURIComponent("..")` returns `..`.
 
 **Falsified by:** a half-supplied pair completed from a platform key or
-username, a lone `account_sid` or `auth_token` accepted, or a `username` or
-`account_sid` containing `&`, `#`, `/` or `?` altering the provider request.
+username, a lone `account_sid` or `auth_token` accepted, a `username` without
+an `api_key` accepted, a non-string credential accepted, a body with both an
+`api_key` and an `account_sid` probed, an `account_sid` that is not
+`AC` plus 32 lowercase hex digits (for example `..`) accepted, a 400 answered
+only after a role lookup or provider request, a `username` or `account_sid`
+containing `&`, `#`, `/` or `?` altering the provider request, or a WhatsApp
+`phone_number_id` such as `..`, `1/x`, `12a` or `%2e%2e` accepted (loosening
+the digits-only rule).
 
 **Why:** a mixed credential set tests nothing the operator typed and spends the
 platform key on a caller's behalf; an unencoded identifier lets a caller steer

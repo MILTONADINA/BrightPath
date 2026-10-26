@@ -341,7 +341,7 @@ Deno.test("Safaricom rejecting is reported without reflecting its text", async (
   }
 });
 
-Deno.test("a throwing provider fetch is a generic 500", async () => {
+Deno.test("a throwing provider fetch is a generic 200 success:false", async () => {
   const scenario = startScenario({
     ...USER,
     provider: () => {
@@ -353,10 +353,11 @@ Deno.test("a throwing provider fetch is a generic 500", async () => {
       consumer_key: "k",
       consumer_secret: "s",
     }));
-    assertEquals(response.status, 500);
+    assertEquals(response.status, 200);
     const text = await response.text();
+    assertEquals(JSON.parse(text).success, false);
     assertEquals(JSON.parse(text).error, "Connection test failed");
-    assertEquals(JSON.parse(text).message, "Connection test failed");
+    assertEquals(JSON.parse(text).message, "M-Pesa connection failed");
     assert(!text.includes("SECRET-DETAIL"));
   } finally {
     scenario.restore();
@@ -502,7 +503,7 @@ Deno.test("every response class answers the allowlisted origin", async () => {
     creds,
   );
   await hit(
-    500,
+    200,
     () =>
       startScenario({
         ...USER,
@@ -785,7 +786,7 @@ Deno.test("a half-pair body with an invalid environment reports the half-pair 40
   }
 });
 
-Deno.test("a Safaricom 200 with a non-JSON body is a generic 500", async () => {
+Deno.test("a Safaricom 200 with a non-JSON body is a generic 200 success:false", async () => {
   const scenario = startScenario({
     ...USER,
     provider: () => new Response("<html>SECRET-DETAIL</html>", { status: 200 }),
@@ -795,8 +796,9 @@ Deno.test("a Safaricom 200 with a non-JSON body is a generic 500", async () => {
       consumer_key: "k",
       consumer_secret: "s",
     }));
-    assertEquals(response.status, 500);
+    assertEquals(response.status, 200);
     const text = await response.text();
+    assertEquals(JSON.parse(text).success, false);
     assertEquals(JSON.parse(text).error, "Connection test failed");
     assert(!text.includes("SECRET-DETAIL"));
   } finally {

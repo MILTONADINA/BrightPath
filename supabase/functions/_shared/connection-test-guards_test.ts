@@ -23,6 +23,7 @@ import {
   platformRoleOutageResponse,
 } from "./platform-role-outage.ts";
 import { PlatformRoleLookupUnavailableError } from "./test-connection-auth.ts";
+import { maySubmitProbeCredentials } from "./connection-test-tenant-admin.ts";
 import { handleTestEmailConnection } from "../test-email-connection/index.ts";
 import { handleTestMpesaConnection } from "../test-mpesa-connection/index.ts";
 import { handleTestSmsConnection } from "../test-sms-connection/index.ts";
@@ -1484,6 +1485,51 @@ Deno.test("INV-SEC-039: a null/null row with a non-platform role admits nothing,
 });
 
 // ---- INV-SEC-043: caller-supplied credentials need a tenant/platform admin --
+//
+// The tenant gate reads the caller's rows together: capability and scope come
+// from the SAME row, and another row never adds or removes authority.
+
+const mayProbe = (roles: RoleRow[], tenantId = "tenant-1") =>
+  withWorld(
+    { roles },
+    () => maySubmitProbeCredentials({ userId: "user-1", tenantId }),
+  );
+
+Deno.test("INV-SEC-043: a school-scoped admin row beside a tenant-wide non-admin row is refused", async () => {
+  assertFalse(
+    await mayProbe([
+      grant("admin", { tenant_id: "tenant-1", organization_id: "school-1" }),
+      grant("teacher", { tenant_id: "tenant-1" }),
+    ]),
+  );
+});
+
+Deno.test("INV-SEC-043: a school-scoped admin row beside a tenant-wide admin row is admitted", async () => {
+  assert(
+    await mayProbe([
+      grant("admin", { tenant_id: "tenant-1", organization_id: "school-1" }),
+      grant("school_admin", { tenant_id: "tenant-1" }),
+    ]),
+  );
+});
+
+Deno.test("INV-SEC-043: a tenant-wide admin row for a different tenant is refused", async () => {
+  assertFalse(
+    await mayProbe([
+      grant("admin", { tenant_id: "tenant-2" }),
+      grant("teacher", { tenant_id: "tenant-1" }),
+    ]),
+  );
+});
+
+Deno.test("INV-SEC-043: a tenant-wide admin row for the caller's tenant beside another tenant's non-admin row is admitted", async () => {
+  assert(
+    await mayProbe([
+      grant("teacher", { tenant_id: "tenant-2" }),
+      grant("principal", { tenant_id: "tenant-1" }),
+    ]),
+  );
+});
 
 const TENANT_ADMIN_ROLES_FOR_EAS = [grant("admin", { tenant_id: "tenant-1" })];
 
@@ -1570,8 +1616,6 @@ const OWN_CREDENTIALS = {
   consumer_key: "k",
   consumer_secret: "s",
   api_key: "k",
-  account_sid: "AC1",
-  auth_token: "t",
   access_token: "token",
   phone_number_id: "123",
   secret_key: "sk_test_caller",
@@ -1649,24 +1693,27 @@ for (
     "12a",
   ]
 ) {
-  Deno.test(`INV-SEC-044: test-whatsapp-connection refuses non-numeric phone_number_id ${
-    JSON.stringify(phoneNumberId)
-  } with 400 and no provider call`, async () => {
-    for (
-      const roles of [[grant("platform_admin")], TENANT_ADMIN_ROLES]
-    ) {
-      const providerCalls: string[] = [];
-      const response = await callHandler(
-        whatsapp,
-        () => Promise.resolve(null),
-        providerCalls,
-        { roles },
-        { access_token: "token", phone_number_id: phoneNumberId },
-      );
-      assertEquals(response.status, 400);
-      assertEquals(providerCalls, []);
-    }
-  });
+  Deno.test(
+    `INV-SEC-044: test-whatsapp-connection refuses non-numeric phone_number_id ${
+      JSON.stringify(phoneNumberId)
+    } with 400 and no provider call`,
+    async () => {
+      for (
+        const roles of [[grant("platform_admin")], TENANT_ADMIN_ROLES]
+      ) {
+        const providerCalls: string[] = [];
+        const response = await callHandler(
+          whatsapp,
+          () => Promise.resolve(null),
+          providerCalls,
+          { roles },
+          { access_token: "token", phone_number_id: phoneNumberId },
+        );
+        assertEquals(response.status, 400);
+        assertEquals(providerCalls, []);
+      }
+    },
+  );
 }
 
 Deno.test("INV-SEC-044: test-whatsapp-connection probes a numeric phone_number_id at an unmodified Graph path", async () => {
@@ -1685,6 +1732,7 @@ Deno.test("INV-SEC-044: test-whatsapp-connection probes a numeric phone_number_i
 // ---- INV-SEC-044: test-sms-connection credential shape --------------------
 
 const sms = HANDLERS[2];
+const TWILIO_SID = "AC" + "0123456789abcdef".repeat(2);
 const TENANT_ADMIN_ROLES = [grant("admin", { tenant_id: "tenant-1" })];
 
 for (
@@ -1695,6 +1743,14 @@ for (
     ["a username with a lone auth_token", { username: "u", auth_token: "t" }],
     ["a non-string api_key", { api_key: { nested: true } }],
     ["a numeric auth_token", { account_sid: "AC1", auth_token: 5 }],
+    [
+      "an account_sid that is not a Twilio SID",
+      { account_sid: "..", auth_token: "t" },
+    ],
+    [
+      "both Africa's Talking and Twilio credentials",
+      { api_key: "k", account_sid: TWILIO_SID, auth_token: "t" },
+    ],
   ] as Array<[string, Record<string, unknown>]>
 ) {
   for (

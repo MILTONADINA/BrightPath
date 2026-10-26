@@ -153,37 +153,50 @@ export async function handleTestMpesaConnection(
 
     // Test by getting access token
     const authString = btoa(`${consumerKey}:${consumerSecret}`);
-    const response = await fetch(
-      `${baseUrl}/oauth/v1/generate?grant_type=client_credentials`,
-      {
-        method: "GET",
-        headers: {
-          Authorization: `Basic ${authString}`,
-        },
-      },
-    );
-
-    if (response.ok) {
-      const data = await response.json();
-      return connectionTestJson(req, 200, {
-        success: true,
-        configured: true,
-        environment,
-        message: "M-Pesa connection successful",
-        token_expires_in: data.expires_in,
-      });
-    } else {
-      // Do NOT reflect the raw Safaricom error text back to the caller — log it
-      // server-side and return a generic failure.
-      const detail = await response.text().catch(() => "");
-      console.error("M-Pesa connection test failed:", response.status, detail);
-      return connectionTestJson(req, 200, {
+    // Only a failure of the Safaricom request itself (network error, non-JSON
+    // 200) is a connection-test result (200), like the other four handlers;
+    // everything before it is authentication/authorization and falls through
+    // to the catch below.
+    const failure = () =>
+      connectionTestJson(req, 200, {
         success: false,
         configured: true,
         environment,
         message: "M-Pesa connection failed",
         error: "Connection test failed",
       });
+    let response: Response;
+    let data: { expires_in?: unknown } | null = null;
+    try {
+      response = await fetch(
+        `${baseUrl}/oauth/v1/generate?grant_type=client_credentials`,
+        {
+          method: "GET",
+          headers: {
+            Authorization: `Basic ${authString}`,
+          },
+        },
+      );
+      if (response.ok) data = await response.json();
+    } catch (error) {
+      console.error("M-Pesa connection test error:", error);
+      return failure();
+    }
+
+    if (response.ok) {
+      return connectionTestJson(req, 200, {
+        success: true,
+        configured: true,
+        environment,
+        message: "M-Pesa connection successful",
+        token_expires_in: data?.expires_in,
+      });
+    } else {
+      // Do NOT reflect the raw Safaricom error text back to the caller — log it
+      // server-side and return a generic failure.
+      const detail = await response.text().catch(() => "");
+      console.error("M-Pesa connection test failed:", response.status, detail);
+      return failure();
     }
   } catch (error) {
     const outage = platformRoleOutageResponse(error, req);

@@ -6,7 +6,7 @@ import path from 'node:path';
 import { NULL_TENANT, mirrorTenantProblem } from './tenant-scope.ts';
 import { bindAccount, writeSecretFile } from './accounts.ts';
 import type { LocalEnv } from './local-env.ts';
-import { api, ensureAuthUser, firstId, parseRows, provisioningKey, psqlArgs, psqlEnv, q, requireUuid, sql, uuidOrNull } from './seed-io.ts';
+import { api, ensureAuthUser, gotrue, firstId, parseRows, provisioningKey, psqlArgs, psqlEnv, q, requireUuid, sql, uuidOrNull } from './seed-io.ts';
 
 const UUID = '3f2b8c1e-9a4d-4e57-8b21-0c6d5a7e9f10';
 
@@ -46,13 +46,13 @@ const ENV: LocalEnv = {
   portalUrl: 'http://localhost:8080', anonKey: 'anon', serviceKey: 'service', publishableKey: 'pub',
 };
 
-type Call = { url: string; method?: string; headers: Record<string, string> };
+type Call = { url: string; method?: string; redirect?: RequestRedirect; headers: Record<string, string> };
 
 async function withFetch<T>(replies: { status: number; body: unknown }[], run: (calls: Call[]) => Promise<T>): Promise<T> {
   const original = globalThis.fetch;
   const calls: Call[] = [];
   globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
-    calls.push({ url: String(input), method: init?.method, headers: { ...(init?.headers as Record<string, string> | undefined) } });
+    calls.push({ url: String(input), method: init?.method, redirect: init?.redirect, headers: { ...(init?.headers as Record<string, string> | undefined) } });
     const reply = replies.shift();
     if (!reply) throw new Error('unexpected extra request');
     return new Response(JSON.stringify(reply.body), { status: reply.status });
@@ -136,6 +136,14 @@ describe('the psql child ignores startup files and a smuggled database name', ()
   });
 });
 
+describe('psql prints result rows only, not command tags', () => {
+  it('passes -q so a delete ... returning id yields one line per row', () => {
+    const args = psqlArgs('postgresql://u:***@127.0.0.1:54322/postgres', 'delete from t returning id');
+    assert.ok(args.includes('-q'));
+    assert.ok(args.indexOf('-q') < args.indexOf('-c'));
+  });
+});
+
 describe('a NULL tenant_id survives psql output parsing and gets its own message', () => {
   it('goes through parseRows as the marker, not as a dropped empty line', () => {
     const rows = parseRows(`${NULL_TENANT}\n`);
@@ -161,6 +169,23 @@ describe('ids read back from the database are UUIDs before they reach a URL or a
     await withFetch([{ status: 422, body: {} }], async (calls) => {
       await assert.rejects(ensureAuthUser(ENV, 'a@e2e.brightpath.test', 'pw', () => '../../admin/users'), /stored auth user id is not a UUID/);
       assert.equal(calls.length, 1, 'only the create attempt was made; no PUT with a hostile path');
+    });
+  });
+});
+
+describe('every HTTP call re-asserts the local host and refuses redirects', () => {
+  it('api and gotrue throw for a non-local URL before any request is made', async () => {
+    await withFetch([{ status: 200, body: {} }], async (calls) => {
+      await assert.rejects(api({ ...ENV, backendUrl: 'https://example.com' }, 'tok', 'GET', '/x'), /Backend/);
+      await assert.rejects(gotrue({ ...ENV, apiUrl: 'https://example.com' }, '/auth/v1/x', {}), /Auth API/);
+      assert.equal(calls.length, 0);
+    });
+  });
+  it('sets redirect: error so a 3xx cannot leave the validated host', async () => {
+    await withFetch([{ status: 200, body: {} }, { status: 200, body: {} }], async (calls) => {
+      await api(ENV, 'tok', 'GET', '/x');
+      await gotrue(ENV, '/auth/v1/x', {});
+      assert.deepEqual(calls.map((c) => c.redirect), ['error', 'error']);
     });
   });
 });

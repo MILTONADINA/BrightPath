@@ -32,7 +32,8 @@ export function psqlArgs(dbUrl: string, statement: string): string[] {
     '-U', decodeURIComponent(url.username),
     '-d', assertDbName(url.pathname.slice(1)),
     '-v', 'ON_ERROR_STOP=1',
-    '-At', '-F', '\t',
+    // -q: without it psql also prints the command tag ("DELETE 1") after a `returning` result.
+    '-q', '-At', '-F', '\t',
     '-c', statement,
   ];
 }
@@ -90,8 +91,11 @@ type Json = Record<string, unknown>;
 
 export async function gotrue(env: LocalEnv, pathname: string, init: RequestInit & { key?: string }) {
   const key = init.key ?? env.serviceKey;
+  assertLocalHost('Auth API', env.apiUrl);
+  // A redirect could leave the loopback host that was just validated.
   const res = await fetch(env.apiUrl + pathname, {
     ...init,
+    redirect: 'error',
     headers: { apikey: key, Authorization: `Bearer ${key}`, 'content-type': 'application/json' },
   });
   return { status: res.status, body: (await res.json().catch(() => ({}))) as Json };
@@ -146,8 +150,10 @@ export async function api(
   body?: unknown,
   extraHeaders: Record<string, string> = {},
 ): Promise<ApiResult> {
+  assertLocalHost('Backend', env.backendUrl);
   const res = await fetch(`${env.backendUrl}/api/v1${route}`, {
     method,
+    redirect: 'error',
     headers: { Authorization: `Bearer ${token}`, 'content-type': 'application/json', ...extraHeaders },
     body: body === undefined ? undefined : JSON.stringify(body),
   });

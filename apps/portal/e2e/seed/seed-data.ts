@@ -229,7 +229,10 @@ async function linkParent(x: SchoolSeed, studentId: string, parent: { acct: NewA
   // instead of letting the guardian update fail later with a foreign-key error.
   const problem = mirrorTenantProblem(sql(x.env, mirrorUserTenantSql(parent.userId))[0]?.[0], x.tenantId, parent.acct.key);
   if (problem) throw new Error(problem);
-  sql(x.env, linkGuardianUserSql(guardianId, parent.userId, x.tenantId));
+  // The statement only claims a guardian without an account (or the same one): zero rows means it belongs to another user.
+  if (sql(x.env, linkGuardianUserSql(guardianId, parent.userId, x.tenantId)).length !== 1) {
+    throw new Error(`The guardian of the ${parent.acct.key} account is linked to another user; refusing to overwrite it.`);
+  }
   must('guardian link', await api(x.env, x.adminToken, 'POST', '/guardians/link', {
     student_id: studentId, guardian_id: guardianId, relationship: 'mother',
   }));

@@ -7,7 +7,7 @@ import { WRITE_INVOICE_PREFIX, createdId, deletePlacementsSql, deleteWriteInvoic
 /**
  * Success paths of the write endpoints. matrix.ts sends empty bodies, so it
  * proves the role gate only; here a VALID body is sent and a 2xx is asserted,
- * then the records are undone again (newest first, and a failed cleanup fails
+ * then the records are cleaned up again (newest first, and a failed cleanup fails
  * the test). Where the API only soft-deletes (students) or cancels (invoices),
  * the cleanup also removes the row that API leaves behind, by local SQL scoped
  * to the tenant and to the one record the test created: enrollment_history rows
@@ -17,7 +17,7 @@ import { WRITE_INVOICE_PREFIX, createdId, deletePlacementsSql, deleteWriteInvoic
 const tenant = () => getData().tenants.A;
 const s1 = () => tenant().schools.s1;
 
-test.describe('write paths succeed with a valid body and are undone', () => {
+test.describe('write paths succeed with a valid body and are cleaned up', () => {
   let api: APIRequestContext;
   let admin: string;
   let finance: string;
@@ -63,7 +63,7 @@ test.describe('write paths succeed with a valid body and are undone', () => {
     expect2xx(await call(api, token, 'DELETE', route), what);
   };
 
-  test('[allowed] admin POST /students creates a student that can be read, and DELETE /students/:id removes it', async () => {
+  test('[allowed] admin POST /students creates a student that can be read, and DELETE /students/:id soft-deletes it', async () => {
     await withCleanup(async (defer) => {
       const admission = `E2E-W-${unique()}`;
       const id = createdId(await call(api, admin, 'POST', '/students', studentBody(admission)), 'create student');
@@ -108,7 +108,7 @@ test.describe('write paths succeed with a valid body and are undone', () => {
     });
   });
 
-  test('[allowed] admin POST /guardians/link links a new guardian to a new student, and unlinking removes both', async () => {
+  test('[allowed] admin POST /guardians/link links a new guardian to a new student, and the cleanup unlinks and deletes both', async () => {
     await withCleanup(async (defer) => {
       const studentId = createdId(await call(api, admin, 'POST', '/students', studentBody(`E2E-W-${unique()}`)), 'create student');
       defer('delete student', () => removeOk(admin, `/students/${studentId}`, 'delete student'));
@@ -120,7 +120,7 @@ test.describe('write paths succeed with a valid body and are undone', () => {
     });
   });
 
-  test('[allowed] finance POST /finance/invoices creates an invoice that can be read, then it is cancelled and its row removed', async () => {
+  test('[allowed] finance POST /finance/invoices creates an invoice that can be read, then it is cancelled and its row deleted by cleanup', async () => {
     await withCleanup(async (defer) => {
       const number = `${WRITE_INVOICE_PREFIX}-${unique()}`;
       const id = createdId(await call(api, finance, 'POST', '/finance/invoices', invoiceBody(number)), 'create invoice');
@@ -158,7 +158,7 @@ test.describe('write paths succeed with a valid body and are undone', () => {
     });
   });
 
-  test('[allowed] principal POST /guardians/link links a guardian to a student, and unlinking removes both', async () => {
+  test('[allowed] principal POST /guardians/link links a guardian to a student, and the cleanup unlinks and deletes both', async () => {
     await withCleanup(async (defer) => {
       const studentId = createdId(await call(api, admin, 'POST', '/students', studentBody(`E2E-W-${unique()}`)), 'create student');
       defer('delete student', () => removeOk(admin, `/students/${studentId}`, 'delete student'));
@@ -170,7 +170,7 @@ test.describe('write paths succeed with a valid body and are undone', () => {
     });
   });
 
-  test('[allowed] admin POST /finance/invoices creates an invoice that can be read, then it is cancelled and its row removed', async () => {
+  test('[allowed] admin POST /finance/invoices creates an invoice that can be read, then it is cancelled and its row deleted by cleanup', async () => {
     await withCleanup(async (defer) => {
       const number = `${WRITE_INVOICE_PREFIX}A-${unique()}`;
       const id = createdId(await call(api, admin, 'POST', '/finance/invoices', invoiceBody(number)), 'admin create invoice');
@@ -184,7 +184,7 @@ test.describe('write paths succeed with a valid body and are undone', () => {
     });
   });
 
-  test('[allowed] admin POST /academic/enrollment places a student that has no placement (201), and the placement row is removed', async () => {
+  test('[allowed] admin POST /academic/enrollment places a student that has no placement (201), and the cleanup deletes the placement row', async () => {
     await withCleanup(async (defer) => {
       const studentId = createdId(await call(api, admin, 'POST', '/students', studentBody(`E2E-W-${unique()}`)), 'create student');
       defer('delete student', () => removeOk(admin, `/students/${studentId}`, 'delete student'));

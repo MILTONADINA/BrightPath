@@ -23,7 +23,7 @@ const cfg: RoleConfig = {
       // later run replays that row (also 201, no 409 branch). That is one row for
       // the seeded student, not one per run, so the class capacity is not eaten.
       // A working endpoint answers 201 and nothing else is acceptable. A placement
-      // of a fresh student, removed again afterwards, is asserted in writes.spec.ts.
+      // of a fresh student, cleaned up afterwards, is asserted in writes.spec.ts.
       id: 'enrollment-create',
       method: 'POST',
       path: () => '/academic/enrollment',

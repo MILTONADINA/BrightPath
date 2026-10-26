@@ -44,7 +44,7 @@ describe('identity SQL is tenant scoped', () => {
   });
   it('scopes profile activation and the guardian link to the tenant', () => {
     assert.match(activateProfileSql(USER, TENANT), new RegExp(`and tenant_id = '${TENANT}';$`));
-    assert.match(linkGuardianUserSql(USER, USER, TENANT), new RegExp(`and tenant_id = '${TENANT}';$`));
+    assert.match(linkGuardianUserSql(USER, USER, TENANT), new RegExp(`and tenant_id = '${TENANT}' and \\(user_id is null or user_id = '${USER}'\\) returning id;$`));
   });
   it('rejects a non-UUID id before it can reach a SQL literal', () => {
     assert.throws(() => releaseIdentitySql("x'; drop table profiles; --", TENANT, SCHOOL), /not a UUID/);
@@ -162,14 +162,15 @@ describe('releasing an identity is bound to the school as well as the tenant', (
 describe('release covers the school guard and the public.users mirror row', () => {
   it('the school guard refuses a student account or a guardian of another school', () => {
     const sql = foreignSchoolGuardSql(USER, TENANT, SCHOOL);
-    assert.match(sql, new RegExp(`from students where profile_id = '${USER}' and tenant_id = '${TENANT}' and organization_id <> '${SCHOOL}'`));
-    assert.match(sql, new RegExp(`where g\\.user_id = '${USER}' and g\\.tenant_id = '${TENANT}' and s\\.organization_id <> '${SCHOOL}'`));
+    assert.match(sql, new RegExp(`from students where profile_id = '${USER}' and tenant_id = '${TENANT}' and organization_id is distinct from '${SCHOOL}'`));
+    assert.match(sql, new RegExp(`where g\\.user_id = '${USER}' and g\\.tenant_id = '${TENANT}' and s\\.organization_id is distinct from '${SCHOOL}'`));
   });
   it('deletes only this tenant\'s mirror row, after the guard, in the same transaction', () => {
     assert.match(deleteTenantMirrorSql(USER, TENANT), new RegExp(`^delete from public\\.users where id = '${USER}' and tenant_id = '${TENANT}';$`));
     const sql = releaseIdentitySql(USER, TENANT, SCHOOL);
     assert.ok(sql.indexOf('raise exception') < sql.indexOf('delete from public.users'), 'guard runs before the mirror delete');
     assert.ok(sql.indexOf('delete from public.users') < sql.indexOf('commit;'), 'mirror delete is inside the transaction');
+    assert.ok(sql.indexOf('delete from public.users') < sql.indexOf('delete from profiles'), 'mirror (cascades staff) goes before the profile that staff.profile_id references');
     assert.throws(() => deleteTenantMirrorSql(USER, ''), /not a UUID/);
   });
 });

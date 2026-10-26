@@ -3,7 +3,7 @@
 > Branch `audit/launch-final`. Phase A `c0de1682` → Phase B `a534e8d1` → Phase C `ba88f0a9`.
 > Detect / fix / verify kept separate by gate. Every CLOSED has a passing command (Definition of Done owned by the verification-gatekeeper, which has authority to reject).
 
-## Verdict: 72/76 CLOSED · 3 RESIDUAL (F-029, F-030, F-012) · F-012 (HIGH) OPEN, listed under RESIDUAL (honest, not dropped)
+## Verdict: 72/76 CLOSED · 4 RESIDUAL (F-029, F-030, F-012, and the owner launch-gate list below; 72 + 4 = 76, base was 73 + 3) · F-012 (HIGH) OPEN, listed under RESIDUAL (honest, not dropped)
 
 Independent Phase-C re-verification (clean context) **CONFIRMED every CRITICAL + HIGH fix except F-012 (HIGH, still open: see RESIDUAL)** and the gates. It REJECTED one claim (F-034 god-file — the F-035-auth fix had pushed auth.controller.ts to 155); that is now fixed (107 lines) and re-verified.
 
@@ -27,7 +27,7 @@ Independent Phase-C re-verification (clean context) **CONFIRMED every CRITICAL +
 - **F-002 / F-072** OTP self-scoped to `req.user.sub` (live: cross-id → 404).
 - **F-013** role fetch uses `backendApi.defaults.baseURL` (0 relative `/api/v1` in source + built bundle).
 - **F-014** analytics tenant-scoped (live: `active=19`, was cross-tenant 21). **F-015** get-network-usage JWT-verified + platform_admin-gated, fabrication removed.
-- **F-011** payment fns fail-closed (0 simulation). **F-031/F-064** atomic credit RPC / stripe tenant_id. (F-012, the M-Pesa webhook, is NOT listed here: its control is branch work, undeployed, and stays open until deployed and verified; open round-12 item R-M2 (no automatic reconciliation for a callback refused with the permanent 403) is recorded in FINDINGS_REGISTER.)
+- **F-011** payment fns fail-closed (0 simulation). **F-031/F-064** atomic credit RPC / stripe tenant_id. (F-012, the M-Pesa webhook, is NOT listed here: its control is branch work, undeployed, and stays open until deployed and verified; open item R-M2 (CTO ruling 2026-10-22) (no automatic reconciliation for a callback refused with the permanent 403) is recorded in FINDINGS_REGISTER.)
 - **F-003/F-004/F-005** assessment-delete guard / CSV guardian link / atomic+idempotent signup. **F-009/F-010** student-details endpoint + 24 dead-nav fixes. **F-006/F-007/F-008** flutter force-update/offline-retry/logout-flush.
 - **F-017** 12 duplicate routes deduped (live: `?limit=99999` → 400). **F-035-auth** auth/** error-returns → exceptions.
 

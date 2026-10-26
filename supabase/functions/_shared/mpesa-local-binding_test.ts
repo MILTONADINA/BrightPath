@@ -139,3 +139,67 @@ Deno.test("the binding reports the STORED amount in canonical form, not the call
   assertEquals(result.kind, "bound");
   if (result.kind === "bound") assertEquals(result.storedAmount, "150.50");
 });
+
+Deno.test("a row planted by another tenant cannot make the genuine pending payment ambiguous (round 22)", async () => {
+  const planted = (id: string, tenant: string, table = "payments") =>
+    [table, row({ id, tenant_id: tenant, status: "completed" })] as const;
+  const genuine = row({ id: "p-real", status: "pending" });
+
+  // Three planted completed rows exceed the 2-row probe; the pending row still wins.
+  const sameTable = createFakeDb({
+    payments: [
+      planted("x-1", "tenant-b")[1],
+      planted("x-2", "tenant-c")[1],
+      planted("x-3", "tenant-d")[1],
+      genuine,
+    ],
+  });
+  assertEquals(
+    await bindCallbackToLocalPayment(sameTable.client, facts("150.50")),
+    { kind: "bound", flow: "fee", tenantId: "tenant-a", storedAmount: "150.50" },
+  );
+
+  // Planted manual subscription row, genuine pending fee row.
+  const crossTable = createFakeDb({
+    payments: [genuine],
+    subscription_payments: [planted("x-4", "tenant-b", "subscription_payments")[1]],
+  });
+  assertEquals(
+    await bindCallbackToLocalPayment(crossTable.client, facts("150.50")),
+    { kind: "bound", flow: "fee", tenantId: "tenant-a", storedAmount: "150.50" },
+  );
+
+  // Genuine pending subscription row, planted fee row.
+  const reverse = createFakeDb({
+    payments: [planted("x-5", "tenant-b")[1]],
+    subscription_payments: [row({ id: "s-real", status: "pending" })],
+  });
+  assertEquals(
+    (await bindCallbackToLocalPayment(reverse.client, facts("150.50"))),
+    {
+      kind: "bound",
+      flow: "subscription",
+      tenantId: "tenant-a",
+      storedAmount: "150.50",
+    },
+  );
+
+  // Two pending rows, or no pending row at all, stay tenant-less mismatches.
+  const twoPending = createFakeDb({
+    payments: [genuine, row({ id: "p-2", tenant_id: "tenant-b", status: "pending" })],
+  });
+  assertEquals(
+    (await bindCallbackToLocalPayment(twoPending.client, facts("150.50"))).kind,
+    "mismatch",
+  );
+  const noPending = createFakeDb({
+    payments: [
+      row({ status: "completed" }),
+      row({ id: "p-2", tenant_id: "tenant-b", status: "completed" }),
+    ],
+  });
+  const none = await bindCallbackToLocalPayment(noPending.client, facts("150.50"));
+  assertEquals(none.kind, "mismatch");
+  assertEquals(none.tenantId, null);
+  assertEquals(sameTable.writes().length, 0);
+});

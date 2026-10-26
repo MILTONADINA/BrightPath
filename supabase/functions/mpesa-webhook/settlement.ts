@@ -114,6 +114,12 @@ export async function settleSubscriptionPayment(
     client as unknown as MobileMoneySettlementClient,
   explicitReference?: string,
 ): Promise<MpesaSubscriptionSettlement> {
+  // Same guard as the fee path: a row with no tenant is never settled.
+  if (!pending.tenant_id) {
+    throw new RetryableMpesaSettlementError(
+      `subscription payment ${pending.id} has no tenant`,
+    );
+  }
   // No empty-string coercion: a payment with no reference cannot be matched.
   const providerReference = explicitReference ?? pending.payment_reference;
   if (!providerReference) {

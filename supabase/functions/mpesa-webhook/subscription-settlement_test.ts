@@ -275,3 +275,22 @@ Deno.test("a subscription payment with no provider reference is retryable and se
   assertEquals(fake.rpcCalls.length, 0);
   assertEquals(fake.calls.length, 0);
 });
+
+Deno.test("a subscription payment with no tenant is never settled (round 22)", async () => {
+  for (const tenant_id of ["", null]) {
+    const fake = fakeClient();
+    await assertRejects(
+      () =>
+        settleSubscriptionPayment(
+          fake.client,
+          { ...PENDING, tenant_id } as typeof PENDING,
+          "completed",
+          "10.00",
+        ),
+      RetryableMpesaSettlementError,
+      "has no tenant",
+    );
+    assertEquals(fake.rpcCalls.length, 0);
+    assertEquals(fake.calls.length, 0);
+  }
+});

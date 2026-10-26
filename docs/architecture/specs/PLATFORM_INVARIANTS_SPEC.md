@@ -5816,6 +5816,16 @@ provider callback (currently `mpesa-webhook`, Daraja STK Push).
    row's tenant. No log row's tenant is ever resolved from the callback's own
    CheckoutRequestID, and the raw body is retained for the error record only
    after the provider has confirmed the callback.
+   Local binding by reference: `payment_reference` is not unique across tenants
+   (`subscription_payments` is unique only per tenant, invoice and reference, and
+   a manual M-Pesa record may carry any reference), so a reference matching more
+   than one stored row is a tenant-less 403 mismatch UNLESS exactly one of the
+   matching rows (across `payments` and `subscription_payments`) is `pending`:
+   an in-flight collection is `pending`, a manual record is written `completed`,
+   so a row planted by another tenant cannot make a genuine callback ambiguous.
+   `settleSubscriptionPayment` refuses a row with no tenant (retryable, no
+   write), as the fee path does. Enforced by `mpesa-local-binding_test.ts` and
+   `subscription-settlement_test.ts`.
    A Daraja answer that contradicts the callback stays a PERMANENT 403 (CTO
    ruling R-M2, 2026-10-22): making it retryable would let a forged callback
    be retried. The webhook answers a permanent 403 and does not settle the callback; the row stays untouched (status `pending`, `receipt_number`

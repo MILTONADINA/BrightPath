@@ -17,8 +17,12 @@
  *    exactly. A mismatch is rejected, never "quarantined" from here, so a
  *    forged amount cannot push a pending payment out of `pending`.
  *
- * A reference matching more than one stored row (payment_reference is unique
- * only per tenant) is a tenant-less mismatch: no credit, durable record.
+ * A reference matching more than one stored row is a tenant-less mismatch (no
+ * credit, durable record) unless exactly one of them is `pending`: payment_reference
+ * is unique per tenant only for `payments`; `subscription_payments` has just
+ * (tenant_id, invoice_id, payment_reference), and a manual M-Pesa record in any
+ * tenant may carry any reference, so a planted `completed` row must not make a
+ * genuine in-flight callback ambiguous (round 22).
  *
  * No row is a valid outcome ("none"): the existing settlement path keeps its
  * own handling (retryable for success, logged for failures).
@@ -39,6 +43,7 @@ interface PaymentRow {
   readonly tenant_id?: unknown;
   readonly amount?: unknown;
   readonly currency?: unknown;
+  readonly status?: unknown;
 }
 
 interface LookupQuery extends
@@ -79,30 +84,27 @@ export class MpesaLocalLookupError extends Error {
   }
 }
 
-const AMBIGUOUS = Symbol("ambiguous");
+type Table = "payments" | "subscription_payments";
 
-async function findRow(
+async function lookup(
   db: BindingClient,
-  table: "payments" | "subscription_payments",
+  table: Table,
   checkoutRequestId: string,
-): Promise<PaymentRow | null | typeof AMBIGUOUS> {
-  const { data, error } = await db
+  pendingOnly: boolean,
+): Promise<PaymentRow[]> {
+  let query = db
     .from(table)
-    .select("tenant_id, amount, currency")
+    .select("tenant_id, amount, currency, status")
     .eq("payment_reference", checkoutRequestId)
-    .eq("payment_method", "mpesa")
-    .limit(2);
+    .eq("payment_method", "mpesa");
+  if (pendingOnly) query = query.eq("status", "pending");
+  const { data, error } = await query.limit(2);
   if (error) {
     throw new MpesaLocalLookupError(
       `${table} binding lookup failed: ${error.message ?? "unknown"}`,
     );
   }
-  // payment_reference is unique only per tenant, and the callback names no
-  // tenant. A duplicate can never be resolved by a retry, so it is a
-  // deterministic mismatch (no credit, durable record) rather than a retryable
-  // error that would loop forever.
-  if ((data?.length ?? 0) > 1) return AMBIGUOUS;
-  return data?.[0] ?? null;
+  return data ?? [];
 }
 
 function compare(
@@ -135,25 +137,31 @@ export async function bindCallbackToLocalPayment(
   db: BindingClient,
   facts: BindingFacts,
 ): Promise<LocalBinding> {
-  const fee = await findRow(db, "payments", facts.checkoutRequestId);
-  const subscription = await findRow(
-    db,
-    "subscription_payments",
-    facts.checkoutRequestId,
-  );
-  if (fee === AMBIGUOUS || subscription === AMBIGUOUS) {
-    return {
-      kind: "mismatch",
-      reason: "reference matches more than one stored payment",
-      tenantId: null,
-    };
-  }
-  if (fee && subscription) {
-    return {
-      kind: "mismatch",
-      reason: "reference matches both payments and subscription_payments",
-      tenantId: null,
-    };
+  const ref = facts.checkoutRequestId;
+  const fees = await lookup(db, "payments", ref, false);
+  const subs = await lookup(db, "subscription_payments", ref, false);
+  let fee: PaymentRow | null = fees[0] ?? null;
+  let subscription: PaymentRow | null = subs[0] ?? null;
+  if (fees.length + subs.length > 1) {
+    // payment_reference is NOT unique across tenants, and a manual payment
+    // record may carry any reference, so another tenant can plant a row with a
+    // genuine in-flight CheckoutRequestID. Only a PENDING row is an in-flight
+    // collection (a manual record is written `completed`), so if exactly one
+    // pending row owns the reference it is the payment this callback pays.
+    // Anything else cannot be resolved by a retry: tenant-less mismatch.
+    const pendingFees = await lookup(db, "payments", ref, true);
+    const pendingSubs = await lookup(db, "subscription_payments", ref, true);
+    if (pendingFees.length + pendingSubs.length !== 1) {
+      return {
+        kind: "mismatch",
+        reason: fees.length > 1 || subs.length > 1
+          ? "reference matches more than one stored payment"
+          : "reference matches both payments and subscription_payments",
+        tenantId: null,
+      };
+    }
+    fee = pendingFees[0] ?? null;
+    subscription = pendingSubs[0] ?? null;
   }
   const row = fee ?? subscription;
   if (!row) {

@@ -67,7 +67,7 @@ MUTANTS = [
     ("4xx-treated-as-permanent-403", Q,
      "res.status >= 400 && res.status < 500 && res.status !== 408 &&\n      res.status !== 429",
      "false", 1),
-    ("binding-both-tables-allowed", B, "if (fee && subscription) {", "if (false) {", 1),
+    ("binding-both-tables-allowed", B, "if (fees.length + subs.length > 1) {", "if (fees.length > 1 || subs.length > 1) {", 1),
     ("startup-report-removed", H, "if (startupProblem) console.error(startupProblem);", "", 1),
     ("unrecorded-403-not-retryable", H, "if (!recorded) return recordUnavailableResponse();", "", 3),
     ("pre-confirmation-error-acked", H, "if (!confirmedFacts) {", "if (false) {", 1),
@@ -109,7 +109,9 @@ MUTANTS = [
     ("unverified-log-no-dedup-key", L, ": `unverified:${outcome}:${facts.checkoutRequestId}`,", ": null,", 1),
     ("unverified-key-tenant-dropped", L, "? `unverified:${outcome}:${tenantId}:${facts.checkoutRequestId}`", "? `unverified:${outcome}:${facts.checkoutRequestId}`", 1),
     ("error-log-keeps-tenantless-raw-body", L, "raw: tenantId ? (rawBody ?? null) : null,", "raw: rawBody ?? null,", 1),
-    ("binding-duplicate-reference-ignored", B, "if ((data?.length ?? 0) > 1) return AMBIGUOUS;", "", 1),
+    ("binding-ambiguity-ignored", B, "if (pendingFees.length + pendingSubs.length !== 1) {", "if (false) {", 1),
+    ("binding-pending-narrowing-removed", B, "if (fees.length + subs.length > 1) {", "if (false) {", 1),
+    ("binding-pending-filter-removed", B, 'if (pendingOnly) query = query.eq("status", "pending");', "", 1),
     # Round 16
     ("contradicted-callback-made-retryable", H,
      'JSON.stringify({ error: "Callback not confirmed by provider" }),\n        { status: 403,',
@@ -124,6 +126,7 @@ MUTANTS = [
     ("6to4-relay-range-allowed", A, '  ["192.88.99.0", 24], // deprecated 6to4 relay anycast (RFC 7526)\n', "", 1),
     ("address-cap-raised-to-1m", A, "export const MAX_TOTAL_ADDRESSES = 1 << 17;", "export const MAX_TOTAL_ADDRESSES = 1 << 20;", 1),
     ("is-ip-allowed-trims-input", A, "const address = parseIpv4(ip);", "const address = parseIpv4(ip.trim());", 1),
+    ("subscription-settle-empty-tenant-guard-removed", S, "if (!pending.tenant_id) {", "if (false) {", 1),
     ("zero-prefix-spelling-missed", A, "Number(prefixText) === 0", "prefixText === \"0\"", 1),
 ]
 

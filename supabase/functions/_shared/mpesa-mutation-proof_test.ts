@@ -526,8 +526,8 @@ const MUTANTS: readonly (Mutant & {
   {
     id: "BIND-AMBIGUOUS (duplicate rows tolerated)",
     file: "_shared/mpesa-local-binding.ts",
-    from: "if ((data?.length ?? 0) > 1) return AMBIGUOUS;",
-    to: "",
+    from: "if (pendingFees.length + pendingSubs.length !== 1) {",
+    to: "if (false) {",
     oracle: "binding",
   },
   {

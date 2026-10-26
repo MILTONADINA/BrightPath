@@ -682,8 +682,8 @@ Deno.test("a reference stored by two tenants is a durable tenant-less 403, not a
 
 Deno.test("a reference present in both payment tables is a durable tenant-less 403; nothing is settled on either row", async () => {
   const run = await drive(body(0), confirms(), {
-    payments: [feeRow({ status: "completed" })],
-    subscription_payments: [subRow({ amount: "999.00" })],
+    payments: [feeRow({ status: "pending" })],
+    subscription_payments: [subRow({ amount: "999.00", status: "pending" })],
   });
   assertEquals(run.res.status, 403);
   assertNoStateChange(run, "ambiguous reference");

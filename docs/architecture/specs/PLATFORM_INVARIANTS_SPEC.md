@@ -5796,8 +5796,8 @@ refuse any key material reused across slots or versions, so the guarantee does
 not depend on the loader having run. The variables named by the owner-decision
 record are `BFF_WEB_SESSION_ENABLED` (enable flag),
 `BFF_SESSION_KEYS` and `BFF_SESSION_ACTIVE_KEY_ID`. Decided (CTO
-ruling R-B, 2026-10-20 03:05, on the PR #328 review; this clause is its only
-record in the repository): `BFF_SESSION_KEYS` is a comma-separated list of non-secret key
+ruling R-B, 2026-10-20 03:05, on the PR #328 review; also recorded in
+`OWNER_DECISIONS_2026-10-07.md` under the session-key custody decision): `BFF_SESSION_KEYS` is a comma-separated list of non-secret key
 IDS, and the key material lives in per-id Sensitive variables
 `BFF_HANDLE_KEY_<ID>`/`BFF_ENCRYPTION_KEY_<ID>` read by name only, where `<ID>` is the
 listed id UPPER-CASED (id `v1` reads `BFF_HANDLE_KEY_V1`). The
@@ -5816,7 +5816,7 @@ sessions use the active version only). `features/feature-42-web-native-credentia
 `BFF_WEB_SESSION_ENABLED` as the kill switch. This clause matches them only on the name and
 on Bearer validation being untouched. It does not yet satisfy feature-42 line 325, which also
 requires that disabling revokes BFF rows and cookies: in this slice, disabling only turns
-cookie auth off, because this slice creates no sessions and so has nothing to revoke. The
+the BFF config off, because this slice creates no sessions and so has nothing to revoke. The
 revocation of BFF rows and cookies on disable is required by feature-42 line 325 and lands
 with the session-store slice, not with this activation config. Validated lifetimes are in seconds
 (`BffLifetimeSeconds`); the lifecycle helper's millisecond policy is a different
@@ -5845,13 +5845,16 @@ more than 8 key versions, an id outside 1-32 `[A-Za-z0-9]`, a duplicate id
 (31 or 33) or not canonical base64url being accepted, or a valid key containing
 `-` or `_` being refused; turning the BFF config off affecting Bearer authentication; a material variable name built from the id without upper-casing it; a key value in an error, log
 or serialised config, or a Joi `ValidationError` (carrying the whole environment) thrown from startup validation; a key reused across slots or versions being accepted by the loader or by the
-custody constructor.
+custody constructor; an active key id absent from `BFF_SESSION_KEYS` being accepted,
+or the first listed key being treated as active in place of `BFF_SESSION_ACTIVE_KEY_ID`;
+the app's ConfigModule not using `validateAppEnv` as its `validate` hook.
 
 **Why:** A dormant secret-bearing auth path that can switch on by omission, or
 that cannot be contained during an incident, is an unreviewed attack surface.
 
 **Enforced by:** `backend/src/auth/bff-config.helper.spec.ts` and
-`backend/src/auth/bff-session-crypto.helper.spec.ts`, run by the `Run unit tests
+`backend/src/auth/bff-session-crypto.helper.spec.ts` and
+`backend/src/app-env-validation.spec.ts`, run by the `Run unit tests
 with coverage` step (`npm run test:cov`) of `.github/workflows/backend-deploy.yml`.
 `scripts/ci-local-gates.sh` does not run Jest, so the local mirror does not
 enforce this clause.

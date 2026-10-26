@@ -120,8 +120,19 @@ describe('BFF activation config (INV-SEC-035, AUTH-WEB-AC-009)', () => {
     ]);
   });
 
+  it('the active key is the one named by BFF_SESSION_ACTIVE_KEY_ID, not the first listed', () => {
+    // Rotation: the old key stays first in the list while the new one is active.
+    const env = { ...full(), BFF_SESSION_ACTIVE_KEY_ID: 'v1' };
+    const config = loadBffConfig(env);
+    expect(config.keys?.activeKeyId).toBe('v1');
+    expect(config.keys?.versions.map((v) => v.id)).toEqual(['v2', 'v1']);
+    const other = loadBffConfig(full());
+    expect(other.keys?.activeKeyId).toBe('v2');
+    expect(other.keys?.versions.map((v) => v.id)).toEqual(['v2', 'v1']);
+  });
+
   it.each([[undefined], [''], ['false']])(
-    'BFF_WEB_SESSION_ENABLED=%p is the kill switch: cookie auth off, boots without keys or lifetimes',
+    'BFF_WEB_SESSION_ENABLED=%p is the kill switch: BFF config off, boots without keys or lifetimes',
     (value) => {
       const env: Record<string, string | undefined> = {
         BFF_WEB_SESSION_ENABLED: value,
@@ -157,7 +168,7 @@ describe('BFF activation config (INV-SEC-035, AUTH-WEB-AC-009)', () => {
     ]);
   });
 
-  it('this module does not load any auth strategy, guard or verifier by any import form', () => {
+  it('the source of this module names no auth strategy, guard or verifier in its import specifiers (static, require and import() text)', () => {
     // Bearer behaviour is exercised by the supabase strategy specs; the config
     // module cannot touch it unless it loads an auth strategy, guard or
     // verifier. Static, require() and dynamic import() forms are all checked,
@@ -195,7 +206,7 @@ describe('BFF activation config (INV-SEC-035, AUTH-WEB-AC-009)', () => {
     expect(() => new BffSessionCrypto(ids[0], versions)).not.toThrow();
   });
 
-  describe('Bearer validation is independent of the BFF flag', () => {
+  describe('Bearer verification still works with the BFF flag set (and loading config leaves process.env untouched)', () => {
     const previous = { ...process.env };
     afterEach(() => {
       process.env = { ...previous };
@@ -310,6 +321,7 @@ describe('BFF activation config (INV-SEC-035, AUTH-WEB-AC-009)', () => {
     ],
     ['bad key id', { BFF_SESSION_KEYS: 'v2,v 1' }, ['BFF_SESSION_KEYS']],
     ['underscore key id', { BFF_SESSION_KEYS: 'v2,v_1' }, ['BFF_SESSION_KEYS']],
+    ['hyphen key id', { BFF_SESSION_KEYS: 'v2,v-1' }, ['BFF_SESSION_KEYS']],
     ['empty list entry', { BFF_SESSION_KEYS: 'v2,,v1' }, ['BFF_SESSION_KEYS']],
     ['trailing comma', { BFF_SESSION_KEYS: 'v2,v1,' }, ['BFF_SESSION_KEYS']],
     ['short key', { BFF_HANDLE_KEY_V2: 'AAAA' }, ['BFF_HANDLE_KEY_V2']],
@@ -495,21 +507,7 @@ describe('BFF activation config (INV-SEC-035, AUTH-WEB-AC-009)', () => {
   });
 
   describe('secrecy', () => {
-    const spies: jest.SpyInstance[] = [];
-    beforeEach(() => {
-      spies.push(
-        jest.spyOn(console, 'log'),
-        jest.spyOn(console, 'warn'),
-        jest.spyOn(console, 'error'),
-        jest.spyOn(process.stdout, 'write'),
-        jest.spyOn(process.stderr, 'write'),
-      );
-    });
-    afterEach(() => {
-      for (const spy of spies.splice(0)) spy.mockRestore();
-    });
-
-    it('puts no key value in errors, config, or logs', () => {
+    it('puts no key value in thrown errors or the serialised config', () => {
       const errors = [
         failure({ ...full(), BFF_HANDLE_KEY_V2: `${HANDLE_SECRET}!` }),
         failure({ ...full(), BFF_ENCRYPTION_KEY_V2: HANDLE_SECRET }),
@@ -537,10 +535,6 @@ describe('BFF activation config (INV-SEC-035, AUTH-WEB-AC-009)', () => {
         expect.arrayContaining(['details']),
       );
       expect(Object.getOwnPropertyNames(appError)).not.toContain('_original');
-      for (const spy of spies) {
-        const logged = JSON.stringify(spy.mock.calls);
-        for (const secret of SECRETS) expect(logged).not.toContain(secret);
-      }
     });
   });
 

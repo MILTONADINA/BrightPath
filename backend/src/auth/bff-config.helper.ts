@@ -34,8 +34,8 @@ export interface BffLifetimeSeconds {
 export interface BffConfig {
   /**
    * BFF_WEB_SESSION_ENABLED. It is also the operator kill switch: false or
-   * unset disables cookie auth only, never Bearer. The only flag later slices
-   * may consult.
+   * unset turns the BFF config off and never touches Bearer. The only flag
+   * later slices may consult.
    */
   enabled: boolean;
   /** Present only when enabled. */
@@ -140,7 +140,7 @@ function keys(env: Env, bad: string[]): BffConfig['keys'] {
 
 /**
  * Fail-closed loader. BFF_WEB_SESSION_ENABLED is both the enable flag and the
- * kill switch: unset, blank or false means cookie auth is off and key/lifetime
+ * kill switch: unset, blank or false means the BFF config is off and key/lifetime
  * variables are not read, so missing keys never block containment. true
  * requires every key and lifetime. A mistyped value refuses boot (INV-SEC-035).
  */
@@ -158,7 +158,7 @@ export function resolveBffKeyVersions(
   config: BffConfig,
   env: Env,
 ): BffKeyVersion[] {
-  // Resolving keys while cookie auth is off is a caller bug.
+  // Resolving keys while BFF is not enabled is a caller bug.
   if (!config.keys) throw new BffConfigError(['BFF_WEB_SESSION_ENABLED']);
   return config.keys.versions.map((ref) => {
     const handleKey = keyBytes(env, ref.handleKeyRef);

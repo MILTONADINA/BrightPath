@@ -1699,6 +1699,12 @@ def ref_issues(script_text: str) -> list[str]:
             ("tag with abbreviated sha", "refs/tags/v1.0.0", on_main[:7], False),
             ("tag with empty sha", "refs/tags/v1.0.0", "", False),
             ("bare refs/tags/", "refs/tags/", on_main, False),
+            ("non-semver tag vfoo", "refs/tags/vfoo", on_main, False),
+            ("tag without v prefix", "refs/tags/1.0.0", on_main, False),
+            ("two-part tag", "refs/tags/v1.0", on_main, False),
+            ("prerelease suffix tag", "refs/tags/v1.0.0-rc1", on_main, False),
+            ("tag with trailing text", "refs/tags/v1.0.0x", on_main, False),
+            ("tag with leading text", "refs/tags/xv1.0.0", on_main, False),
         ):
             env = {k: v for k, v in os.environ.items() if not k.startswith("GITHUB_")}
             env |= {"GITHUB_REF": ref, "GITHUB_SHA": sha}
@@ -1732,7 +1738,9 @@ ref_mutants = [
     ("tag ancestry checked against HEAD", "refs/remotes/origin/main", "HEAD"),
     ("sha format check dropped", "'^[0-9a-f]{40}$'", "'.*'"),
     ("non-main refs accepted", "  *)\n    echo", "  *)\n    exit 0\n    echo"),
-    ("tag ref accepts empty name", "refs/tags/?*)", "refs/tags/*)"),
+    ("semver tag check dropped", "if ! printf '%s' \"$ref\" | grep -Eq", "if false && printf '%s' \"$ref\" | grep -Eq"),
+    ("semver tag pattern loosened to any v-name", "v[0-9]+\\.[0-9]+\\.[0-9]+$'", "v.*$'"),
+    ("semver tag pattern loses end anchor", "[0-9]+$'; then", "[0-9]+'; then"),
     ("error exit dropped", "    exit 1\n    ;;\n  *)", "    exit 0\n    ;;\n  *)"),
 ]
 for label, old, new in ref_mutants:

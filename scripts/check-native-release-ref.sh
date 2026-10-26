@@ -3,7 +3,7 @@
 # Usage: GITHUB_REF=<ref> GITHUB_SHA=<sha> check-native-release-ref.sh
 # Run from a checkout with full history (actions/checkout fetch-depth: 0).
 # The approval file is trusted only because it reached main through a reviewed
-# PR, so a publishing run must come from refs/heads/main, or from a tag whose
+# PR, so a publishing run must come from refs/heads/main, or from a vX.Y.Z tag whose
 # commit is an ancestor of origin/main. A branch that carries its own approval
 # file (workflow_dispatch from any branch) fails here, before signing.
 set -euo pipefail
@@ -16,6 +16,10 @@ case "$ref" in
     exit 0
     ;;
   refs/tags/?*)
+    if ! printf '%s' "$ref" | grep -Eq '^refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$'; then
+      echo "::error::Tag '${ref}' is not a vMAJOR.MINOR.PATCH release tag."
+      exit 1
+    fi
     if ! printf '%s' "$sha" | grep -Eq '^[0-9a-f]{40}$'; then
       echo "::error::GITHUB_SHA is not a full commit id; cannot prove the tag is on main."
       exit 1

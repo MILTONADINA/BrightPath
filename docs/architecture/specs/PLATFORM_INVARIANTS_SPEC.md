@@ -9386,9 +9386,10 @@ uploads or publishes a native (Android/iOS) production artifact
 **Normative:** The native release profile stays disabled until the session-custody
 ADR is accepted and proved (`apps/flutter/AGENTS.md`). A publishing workflow MUST
 contain an unconditional guard job that first runs `scripts/check-native-release-ref.sh`
-(the run's `github.ref` MUST be `refs/heads/main`, or a tag whose commit is an ancestor
-of `origin/main`, on a full-history checkout) and then
-`scripts/check-native-release-approval.sh`, and every job that decodes a keystore, signs, builds a release or uploads an artifact
+(the run's `github.ref` MUST be `refs/heads/main`, or a tag matching
+`^refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$` whose commit is an ancestor of `origin/main`, on a
+full-history checkout) and then `scripts/check-native-release-approval.sh`.
+Every job that decodes a keystore, signs, builds a release or uploads an artifact
 MUST `needs:` it. The guard passes only when
 `docs/architecture/native-release-profile-approval.json` exists, parses, and has
 `status` exactly `approved`, `session_custody_adr_status` exactly `accepted`, a valid
@@ -9412,14 +9413,15 @@ whose absence fails the upload. Every artifact upload MUST set `if-no-files-foun
 and `overwrite: true` (`upload-artifact@v4` names are unique per run, so a re-run of the
 same run id would otherwise fail on the fixed names).
 
-**Falsified by:** removing or conditioning the guard job; a signing/build job without
-`needs: release-guard`; the approval script exiting 0 for a missing, malformed or
-non-`approved` file or one lacking an accepted ADR status, a valid date or a release
-profile id; the ref script exiting 0 for a branch other than `main` or a tag off main
-history; a missing or whitespace-only `SENTRY_DSN` that does not fail the preflight; a
-release build without `--obfuscate`/`--split-debug-info`; or a symbols, AAB or APK upload that
-tolerates a missing output or has no `overwrite: true`; or a guard-script or `CODEOWNERS`
-path missing from the `workflow-guard-tests.yml` filters.
+**Falsified by:** any of the following.
+
+- removing or conditioning the guard job, or a signing/build job without `needs: release-guard`;
+- the approval script exiting 0 for a missing, malformed or non-`approved` file, or one lacking an accepted ADR status, a valid date or a release profile id;
+- the ref script exiting 0 for a branch other than `main`, a tag off main history, or a tag that is not `vMAJOR.MINOR.PATCH` (for example `vfoo`);
+- a missing or whitespace-only `SENTRY_DSN` that does not fail the preflight;
+- a release build without `--obfuscate`/`--split-debug-info`;
+- a symbols, AAB or APK upload that tolerates a missing output or has no `overwrite: true`;
+- a guard-script or `CODEOWNERS` path missing from the `workflow-guard-tests.yml` filters.
 
 **Why:** The workflow built and published a signed production AAB/APK with Sentry
 `production` while nothing checked that the native release profile had been approved.

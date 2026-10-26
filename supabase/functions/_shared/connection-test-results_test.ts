@@ -65,34 +65,33 @@ async function run(
         headers: { "Content-Type": "application/json" },
       }),
     );
-  globalThis.fetch =
-    ((input: Request | URL | string, init?: RequestInit) => {
-      const url = typeof input === "string"
-        ? input
-        : input instanceof URL
-        ? input.toString()
-        : input.url;
-      if (url.includes("/auth/v1/user")) return json({ id: "user-1" });
-      if (url.includes("/rest/v1/profiles")) {
-        return json([{ tenant_id: "tenant-1", status: "active" }]);
-      }
-      if (url.includes("/rest/v1/tenants")) {
-        return json([{ status: "active", is_active: true }]);
-      }
-      if (url.includes("/rest/v1/user_roles")) {
-        // The platform-admin count query: exactly one tenant-less grant.
-        return Promise.resolve(
-          new Response(null, {
-            status: 200,
-            headers: { "content-range": "*/1" },
-          }),
-        );
-      }
-      for (const [host, answer] of Object.entries(options.providers ?? {})) {
-        if (url.includes(host)) return json(answer.body ?? {}, answer.status);
-      }
-      throw new Error(`unexpected fetch ${url} ${init?.method ?? "GET"}`);
-    }) as typeof fetch;
+  globalThis.fetch = ((input: Request | URL | string, init?: RequestInit) => {
+    const url = typeof input === "string"
+      ? input
+      : input instanceof URL
+      ? input.toString()
+      : input.url;
+    if (url.includes("/auth/v1/user")) return json({ id: "user-1" });
+    if (url.includes("/rest/v1/profiles")) {
+      return json([{ tenant_id: "tenant-1", status: "active" }]);
+    }
+    if (url.includes("/rest/v1/tenants")) {
+      return json([{ status: "active", is_active: true }]);
+    }
+    if (url.includes("/rest/v1/user_roles")) {
+      // The platform-admin count query: exactly one tenant-less grant.
+      return Promise.resolve(
+        new Response(null, {
+          status: 200,
+          headers: { "content-range": "*/1" },
+        }),
+      );
+    }
+    for (const [host, answer] of Object.entries(options.providers ?? {})) {
+      if (url.includes(host)) return json(answer.body ?? {}, answer.status);
+    }
+    throw new Error(`unexpected fetch ${url} ${init?.method ?? "GET"}`);
+  }) as typeof fetch;
   try {
     const response = await handle(
       new Request("https://fn.local/test", {
@@ -194,6 +193,21 @@ Deno.test("INV-SEC-042: test-mpesa-connection pins the success and failure 200 b
   await expect200(
     run(handleTestMpesaConnection, {
       body: MPESA_BODY,
+      providers: {
+        "safaricom.co.ke": { status: 200, body: { expires_in: "3599" } },
+      },
+    }),
+    {
+      success: true,
+      configured: true,
+      environment: "sandbox",
+      message: "M-Pesa connection successful",
+      token_expires_in: "3599",
+    },
+  );
+  await expect200(
+    run(handleTestMpesaConnection, {
+      body: { ...MPESA_BODY, environment: "production" },
       providers: {
         "safaricom.co.ke": { status: 200, body: { expires_in: "3599" } },
       },

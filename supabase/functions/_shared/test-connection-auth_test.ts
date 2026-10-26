@@ -58,7 +58,7 @@ Deno.test("isPlatformAdmin no longer reads the phantom profiles.role column", as
   );
 });
 
-Deno.test("isPlatformAdmin distinguishes a failed count from an honest zero", async () => {
+Deno.test("INV-SEC-039: isPlatformAdmin distinguishes a failed count from an honest zero", async () => {
   const src = await readAuth();
   assert(
     /count:\s*['"]?exact['"]?/.test(src) &&
@@ -89,7 +89,7 @@ Deno.test("isPlatformAdmin distinguishes a failed count from an honest zero", as
   );
 });
 
-Deno.test("isPlatformAdmin queries every canonical platform-admin alias", async () => {
+Deno.test("INV-SEC-039: isPlatformAdmin queries every canonical platform-admin alias", async () => {
   let queriedRoles: unknown[] = [];
   const nullColumns: string[] = [];
   const query = {

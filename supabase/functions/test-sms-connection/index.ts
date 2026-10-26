@@ -5,7 +5,9 @@ import { corsHeaders } from "../_shared/cors.ts";
 import {
   authRefusalResponse,
   connectionTestJson,
+  connectionTestRefusal,
 } from "../_shared/connection-test-responses.ts";
+import { maySubmitProbeCredentials } from "../_shared/connection-test-tenant-admin.ts";
 import { platformRoleOutageResponse } from "../_shared/platform-role-outage.ts";
 import {
   type ConnectionTestRateLimiter,
@@ -16,6 +18,7 @@ import {
   serviceClient,
   verifyUser,
 } from "../_shared/test-connection-auth.ts";
+import { selectSmsCredentials } from "./credentials.ts";
 import { probeSms } from "./probe.ts";
 
 export async function handleTestSmsConnection(
@@ -43,43 +46,47 @@ export async function handleTestSmsConnection(
     );
     if (limited) return limited;
 
-    const body = await req.json().catch(() => ({}));
+    const selection = selectSmsCredentials(await req.json().catch(() => ({})));
+    if (selection.kind === "invalid") {
+      return connectionTestJson(req, 400, {
+        success: false,
+        error:
+          "Supply api_key (with optional username) or account_sid with auth_token",
+      });
+    }
 
-    // Prefer the credentials from the request body (the Settings SMS dialog
-    // sends the creds the admin just typed: api_key/username for Africa's
-    // Talking, account_sid/auth_token for Twilio). Falling back to the PLATFORM
-    // env credentials is privileged: only a platform_admin may probe the
-    // providers with the platform's OWN keys, so a non-admin caller MUST supply
-    // the creds-to-test in the body and must never silently trigger an outbound
-    // probe with the platform's keys.
-    const hasBodyCreds = !!(
-      body.api_key ||
-      (body.account_sid && body.auth_token)
-    );
-    const mayUsePlatformCreds = hasBodyCreds
-      ? false
-      : await isPlatformAdmin(serviceClient(), auth.userId);
+    // Credentials from the request body (the Settings SMS dialog sends the
+    // creds the admin just typed) are probed only for a tenant or platform
+    // admin (INV-SEC-043). Falling back to the PLATFORM env credentials is
+    // privileged: only a platform_admin may probe the providers with the
+    // platform's OWN keys, so a non-admin caller must never silently trigger
+    // an outbound probe with them.
+    if (selection.kind === "submitted") {
+      if (!(await maySubmitProbeCredentials(auth))) {
+        return connectionTestRefusal(req, "forbidden");
+      }
+      // Probe exactly what was supplied; never complete it from the platform.
+      const supplied = selection.credentials;
+      const result = await probeSms({
+        africasTalkingKey: supplied.api_key,
+        africasTalkingUsername: supplied.username,
+        twilioAccountSid: supplied.account_sid,
+        twilioAuthToken: supplied.auth_token,
+      });
+      return connectionTestJson(req, 200, result);
+    }
+
+    if (!(await isPlatformAdmin(serviceClient(), auth.userId))) {
+      return connectionTestRefusal(req, "forbidden");
+    }
 
     // Probe every supported provider (Africa's Talking, Infobip AND Twilio) so
-    // an Infobip-only deployment is not falsely reported as a failure and a
-    // Twilio selection is genuinely validated.
+    // an Infobip-only deployment is not falsely reported as a failure.
     const result = await probeSms({
-      africasTalkingKey: body.api_key ||
-        (mayUsePlatformCreds
-          ? Deno.env.get("AFRICASTALKING_API_KEY")
-          : undefined),
-      africasTalkingUsername: body.username ||
-        (mayUsePlatformCreds
-          ? Deno.env.get("AFRICASTALKING_USERNAME")
-          : undefined),
-      infobipKey: mayUsePlatformCreds
-        ? Deno.env.get("INFOBIP_API_KEY")
-        : undefined,
-      infobipBaseUrl: mayUsePlatformCreds
-        ? Deno.env.get("INFOBIP_BASE_URL")
-        : undefined,
-      twilioAccountSid: body.account_sid,
-      twilioAuthToken: body.auth_token,
+      africasTalkingKey: Deno.env.get("AFRICASTALKING_API_KEY"),
+      africasTalkingUsername: Deno.env.get("AFRICASTALKING_USERNAME"),
+      infobipKey: Deno.env.get("INFOBIP_API_KEY"),
+      infobipBaseUrl: Deno.env.get("INFOBIP_BASE_URL"),
     });
 
     return connectionTestJson(req, 200, result);

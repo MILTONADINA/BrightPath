@@ -5,7 +5,9 @@ import { corsHeaders } from "../_shared/cors.ts";
 import {
   authRefusalResponse,
   connectionTestJson,
+  connectionTestRefusal,
 } from "../_shared/connection-test-responses.ts";
+import { maySubmitProbeCredentials } from "../_shared/connection-test-tenant-admin.ts";
 import { platformRoleOutageResponse } from "../_shared/platform-role-outage.ts";
 import {
   type ConnectionTestRateLimiter,
@@ -50,11 +52,11 @@ export async function handleTestMpesaConnection(
         ? parsed
         : {};
 
-    // Prefer credentials from body (for testing new inputs). The fallback to the
+    // Prefer credentials from body (for testing new inputs); a caller who
+    // supplies them must be a tenant or platform admin. The fallback to the
     // PLATFORM env credentials is privileged: only a platform role
-    // (platform_admin or super_admin) may probe
-    // Safaricom with the platform's own M-Pesa creds. A non-admin caller MUST
-    // supply the creds-to-test in the body.
+    // (platform_admin or super_admin) may probe Safaricom with the platform's
+    // own M-Pesa creds.
     // A credential is a string. A present, non-null value of any other type
     // (object, number, boolean) is a 400: it would otherwise be stringified
     // into the Safaricom Basic credentials ("[object Object]").
@@ -113,8 +115,15 @@ export async function handleTestMpesaConnection(
         : requestedSandbox === false
         ? "production"
         : "sandbox";
-    let mayUsePlatformCreds = hasBodyCreds;
-    if (!hasBodyCreds) {
+    // INV-SEC-043: caller-supplied credentials are probed only for a tenant or
+    // platform administrator; the platform's own credentials only for a
+    // platform administrator.
+    let mayUsePlatformCreds = false;
+    if (hasBodyCreds) {
+      if (!(await maySubmitProbeCredentials(auth))) {
+        return connectionTestRefusal(req, "forbidden");
+      }
+    } else {
       mayUsePlatformCreds = await isPlatformAdmin(serviceClient(), auth.userId);
     }
 

@@ -7,24 +7,18 @@ import {
   connectionTestJson,
   connectionTestRefusal,
 } from "../_shared/connection-test-responses.ts";
-import {
-  authorizationUnavailableResponse,
-  platformRoleOutageResponse,
-} from "../_shared/platform-role-outage.ts";
+import { platformRoleOutageResponse } from "../_shared/platform-role-outage.ts";
 import {
   type ConnectionTestRateLimiter,
   connectionTestRateLimitResponse,
 } from "../_shared/connection-test-rate-limit.ts";
-import { isDisabledProfileStatus } from "../_shared/profile-access.ts";
+import { maySubmitProbeCredentials } from "../_shared/connection-test-tenant-admin.ts";
 import {
   isPlatformAdmin,
   serviceClient,
   verifyUser,
 } from "../_shared/test-connection-auth.ts";
-import {
-  canProbeTenantWhatsApp,
-  selectWhatsAppProbeCredentials,
-} from "./tenant-probe.ts";
+import { selectWhatsAppProbeCredentials } from "./tenant-probe.ts";
 
 export async function handleTestWhatsappConnection(
   req: Request,
@@ -62,46 +56,12 @@ export async function handleTestWhatsappConnection(
       });
     }
 
-    const adminClient = serviceClient();
-    const platformAdmin = await isPlatformAdmin(adminClient, auth.userId);
-
-    if (credentials.kind === "submitted" && !platformAdmin) {
-      // INV-CONTRACT-008: `profiles` has NO `deleted_at` column — not in the
-      // applied baseline (backend/prisma/migrations/0_baseline/migration.sql
-      // :4914), not in applied-ddl.sql, and not in any pending migration. Its
-      // soft-delete column is `archived_at`, and its lifecycle state is
-      // `status` (the same pair get-network-usage was corrected to). Filtering
-      // on the phantom column made PostgREST answer 42703, so `profileError`
-      // was ALWAYS truthy and this branch 403'd every school admin who tried to
-      // test their own WhatsApp integration — only platform admins, who never
-      // reach this block, could use the function at all.
-      const { data: profile, error: profileError } = await adminClient
-        .from("profiles")
-        .select("tenant_id, status")
-        .eq("id", auth.userId)
-        .is("archived_at", null)
-        .maybeSingle();
-      // INV-SEC-040: a resolved read error is an outage (503), not a verdict.
-      if (profileError) return authorizationUnavailableResponse(req);
-      const tenantId = profile?.tenant_id as string | null | undefined;
-      if (!tenantId || isDisabledProfileStatus(profile?.status)) {
+    if (credentials.kind === "submitted") {
+      // INV-SEC-043: submitted credentials need a tenant or platform admin.
+      if (!(await maySubmitProbeCredentials(auth))) {
         return connectionTestRefusal(req, "forbidden");
       }
-
-      const { data: roles, error: rolesError } = await adminClient
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", auth.userId)
-        .eq("tenant_id", tenantId)
-        // Tenant-level probe: only a tenant-wide grant qualifies. A school-
-        // scoped row (user_roles.organization_id, renamed from school_id by
-        // migration 20260504000001) never authorises it (INV-SEC-039 stance).
-        .is("organization_id", null);
-      if (rolesError) return authorizationUnavailableResponse(req);
-      if (!canProbeTenantWhatsApp(roles)) {
-        return connectionTestRefusal(req, "forbidden");
-      }
-    } else if (!platformAdmin) {
+    } else if (!(await isPlatformAdmin(serviceClient(), auth.userId))) {
       // A body-less request would use the PLATFORM credential. Preserve the
       // R44 platform_admin gate for that privileged fallback.
       return connectionTestRefusal(req, "forbidden");

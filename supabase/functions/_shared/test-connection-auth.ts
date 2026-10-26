@@ -32,8 +32,10 @@
 // INV-SEC-040: verifyUser also enforces the active-account check: the profile
 // must exist and not be archived, locked, suspended or disabled, and its
 // tenant must be active (401). A tenant-less profile is admitted only with the
-// platform grant above (403 otherwise). A resolved read error is an outage
-// (503), never a verdict.
+// platform grant above (403 otherwise); a malformed tenant id is refused (401).
+// A resolved read error or a token-resolution outage is an outage (503), never
+// a verdict. verifyUser returns the tenant id it read so no handler re-reads
+// the profile with a different filter.
 //
 // INV-SEC-041: the handlers then spend a per-user, per-function rate-limit
 // ticket (see connection-test-rate-limit.ts) before any provider probe.
@@ -43,12 +45,12 @@ import {
   SupabaseClient,
 } from "https://esm.sh/@supabase/supabase-js@2";
 import { CONNECTION_TEST_REFUSALS as REFUSALS } from "./connection-test-responses.ts";
-import { isInactiveTenant } from "./edge-principal.ts";
+import { authFailureStatus, isInactiveTenant } from "./edge-principal.ts";
 import { PLATFORM_ADMIN_ROLE_VALUES } from "./invitation-roles.ts";
 import { isDisabledProfileStatus } from "./profile-access.ts";
 
 export type VerifyUserResult =
-  | { userId: string }
+  | { userId: string; tenantId: string | null }
   | { error: string; status: number };
 
 /**
@@ -84,8 +86,21 @@ export async function verifyUser(req: Request): Promise<VerifyUserResult> {
   const authClient = createClient(supabaseUrl, anonKey, {
     global: { headers: { Authorization: `Bearer ${token}` } },
   });
-  const { data: userData, error: userErr } = await authClient.auth.getUser();
-  if (userErr || !userData?.user) {
+  // INV-SEC-040: a token-resolution outage (thrown or a 5xx/network error) is
+  // a 503, never a verdict; only a confirmed rejection is a 401.
+  let userData: Awaited<ReturnType<typeof authClient.auth.getUser>>["data"];
+  let userErr: unknown;
+  try {
+    ({ data: userData, error: userErr } = await authClient.auth.getUser());
+  } catch {
+    return { ...REFUSALS.authenticationUnavailable };
+  }
+  if (userErr) {
+    return authFailureStatus(userErr) === 503
+      ? { ...REFUSALS.authenticationUnavailable }
+      : { ...REFUSALS.invalidToken };
+  }
+  if (!userData?.user) {
     return { ...REFUSALS.invalidToken };
   }
 
@@ -133,8 +148,14 @@ async function requireActiveAccount(
     return { ...REFUSALS.accountInactive };
   }
 
+  // A tenant id is either absent (null: the tenant-less platform profile) or a
+  // non-empty string. Any other value (empty string, number, object) is
+  // malformed account data and fails closed instead of reading as "no tenant".
   const tenantId = profile.tenant_id;
-  if (typeof tenantId === "string" && tenantId) {
+  if (tenantId !== null && tenantId !== undefined) {
+    if (typeof tenantId !== "string" || tenantId.trim() === "") {
+      return { ...REFUSALS.accountInactive };
+    }
     const { data: tenant, error: tenantErr } = await db
       .from("tenants")
       .select("status, is_active")
@@ -146,11 +167,11 @@ async function requireActiveAccount(
     if (isInactiveTenant(tenant)) {
       return { ...REFUSALS.organisationInactive };
     }
-    return { userId };
+    return { userId, tenantId };
   }
 
   try {
-    if (await isPlatformAdmin(db, userId)) return { userId };
+    if (await isPlatformAdmin(db, userId)) return { userId, tenantId: null };
   } catch (error) {
     if (!(error instanceof PlatformRoleLookupUnavailableError)) throw error;
     return { ...REFUSALS.accountStatusUnavailable };

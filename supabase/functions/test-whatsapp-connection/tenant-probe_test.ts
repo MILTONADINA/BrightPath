@@ -7,13 +7,17 @@ import {
   selectWhatsAppProbeCredentials,
 } from "./tenant-probe.ts";
 
-/** Handler source with comments removed, so a comment cannot satisfy a check. */
-async function codeOfHandler(): Promise<string> {
-  const source = await Deno.readTextFile(
-    new URL("./index.ts", import.meta.url),
-  );
+/** Source with comments removed, so a comment cannot satisfy a check. */
+async function codeOf(relative: string): Promise<string> {
+  const source = await Deno.readTextFile(new URL(relative, import.meta.url));
   return source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 }
+
+const codeOfHandler = () => codeOf("./index.ts");
+// The tenant-wide admin read lives in the shared gate all submitted-credential
+// handlers use (INV-SEC-043).
+const codeOfTenantGate = () =>
+  codeOf("../_shared/connection-test-tenant-admin.ts");
 
 Deno.test("R97-43: tenant admins probe the credentials submitted by the dialog", () => {
   assert(canProbeTenantWhatsApp([{ role: "admin" }]));
@@ -53,7 +57,7 @@ Deno.test("R97-43: partial submitted credentials fail instead of falling back to
 Deno.test("R97-43: the handler wires tenant-scoped authorization before probing submitted credentials", async () => {
   const source = await codeOfHandler();
   const body = source.indexOf("await req.json()");
-  const tenantRole = source.lastIndexOf("canProbeTenantWhatsApp");
+  const tenantRole = source.lastIndexOf("maySubmitProbeCredentials(auth)");
   const probe = source.indexOf("credentials.accessToken");
 
   assert(body >= 0, "the connection test must parse the dialog body");
@@ -65,22 +69,25 @@ Deno.test("R97-43: the handler wires tenant-scoped authorization before probing 
     probe > tenantRole,
     "the provider probe must use the credentials selected after authorization",
   );
+  const gate = await codeOfTenantGate();
   assert(
-    source.includes('.eq("tenant_id", tenantId)'),
+    gate.includes('.eq("tenant_id", auth.tenantId)'),
     "the service-role user_roles lookup must be explicitly tenant scoped",
   );
 });
 
 Deno.test("INV-SEC-039: the tenant probe role lookup counts only tenant-wide (organization-less) rows", async () => {
-  const source = await codeOfHandler();
+  const source = await codeOfTenantGate();
   assert(
-    /\.eq\("tenant_id", tenantId\)\s*\.is\("organization_id", null\)/.test(
-      source,
-    ),
+    /\.eq\("tenant_id", auth\.tenantId\)\s*\.is\("organization_id", null\)/
+      .test(
+        source,
+      ),
     "a school-scoped admin/principal row must not authorise the tenant probe",
   );
   assert(
-    !source.includes('"school_id"'),
+    !source.includes('"school_id"') &&
+      !(await codeOfHandler()).includes('"school_id"'),
     "user_roles has no school_id column since migration 20260504000001",
   );
 });

@@ -3,7 +3,7 @@ import { PlatformRoleLookupUnavailableError } from "../_shared/test-connection-a
 import { AUTHORIZATION_UNAVAILABLE_BODY } from "../_shared/platform-role-outage.ts";
 import { stripeConnectionFailureResponse } from "./failure-response.ts";
 
-Deno.test("authorization lookup outage is 503, not a measured Stripe failure", () => {
+Deno.test("INV-SEC-039: authorization lookup outage is 503, not a measured Stripe failure", () => {
   assertEquals(
     stripeConnectionFailureResponse(new PlatformRoleLookupUnavailableError()),
     {

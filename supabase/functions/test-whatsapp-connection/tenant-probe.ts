@@ -1,29 +1,21 @@
-export interface WhatsAppRoleRow {
-  role?: string | null;
-}
+import {
+  hasTenantAdminRole,
+  type TenantRoleRow,
+} from "../_shared/connection-test-tenant-admin.ts";
 
-const TENANT_WHATSAPP_ADMIN_ROLES = new Set([
-  "admin",
-  "school_admin",
-  "principal",
-]);
+export type WhatsAppRoleRow = TenantRoleRow;
 
 export function canProbeTenantWhatsApp(
   roles: WhatsAppRoleRow[] | null | undefined,
 ): boolean {
-  return (roles ?? []).some((row) =>
-    typeof row.role === "string" &&
-    TENANT_WHATSAPP_ADMIN_ROLES.has(row.role.trim().toLowerCase())
-  );
+  return hasTenantAdminRole(roles);
 }
 
 export type WhatsAppProbeCredentials =
-  | {
-    kind: "submitted" | "platform";
-    accessToken: string;
-    phoneNumberId: string;
-  }
-  | { kind: "invalid" | "unconfigured" };
+  | { kind: "submitted"; accessToken: string; phoneNumberId: string }
+  | { kind: "platform"; accessToken: string; phoneNumberId: string }
+  | { kind: "invalid" }
+  | { kind: "unconfigured" };
 
 function record(value: unknown): Record<string, unknown> {
   return value !== null && typeof value === "object"

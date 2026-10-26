@@ -18,6 +18,10 @@ export interface ConnectionTestRefusal {
 export const CONNECTION_TEST_REFUSALS = {
   missingAuthorization: { status: 401, error: "Missing authorization header" },
   invalidToken: { status: 401, error: "Invalid or expired token" },
+  authenticationUnavailable: {
+    status: 503,
+    error: "Authentication service unavailable",
+  },
   accountInactive: { status: 401, error: "Account is not active" },
   organisationInactive: { status: 401, error: "Organisation is not active" },
   accountStatusUnavailable: {

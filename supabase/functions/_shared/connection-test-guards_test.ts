@@ -118,8 +118,6 @@ interface World {
   tenantRoleReadError?: boolean;
   /** Fail every profiles read from this 1-based call number onward. */
   profileErrorFromRead?: number;
-  /** Profile served from the 2nd profiles read onward (the probe's re-read). */
-  probeProfile?: Record<string, unknown> | null;
   /**
    * When set, the stub serves the usage_counters table and the
    * increment_usage_counter RPC from this map (counter_key -> period_start ->
@@ -128,6 +126,10 @@ interface World {
   counters?: Map<string, Map<string, number>>;
   /** Make the auth server reject the bearer token. */
   authFails?: boolean;
+  /** Make the auth server answer 500 (an outage, not a verdict). */
+  authDown?: boolean;
+  /** Make the network call to the auth server throw. */
+  authThrows?: boolean;
   /** Request URLs seen, for predicate assertions. */
   seen: string[];
 }
@@ -149,6 +151,8 @@ function install(world: World) {
         }),
       );
     if (url.includes("/auth/v1/user")) {
+      if (world.authThrows) return Promise.reject(new TypeError("net down"));
+      if (world.authDown) return json({ message: "auth down" }, 500);
       if (world.authFails) return json({ message: "bad jwt" }, 401);
       return json({ id: "user-1", aud: "authenticated" });
     }
@@ -161,9 +165,7 @@ function install(world: World) {
       ) {
         return json({ message: "down" }, 500);
       }
-      const served = world.probeProfile !== undefined && profileReads >= 2
-        ? world.probeProfile
-        : world.profile;
+      const served = world.profile;
       // Honour the archived_at IS NULL filter the way PostgREST would.
       const archivedFilter = new URL(url).searchParams.get("archived_at");
       if (
@@ -336,7 +338,10 @@ Deno.test("INV-SEC-039: other roles and other users' rows are not platform autho
 
 Deno.test("INV-SEC-040: verifyUser admits an active profile in an active tenant", async () => {
   await withWorld({ profile: ACTIVE, tenant: ACTIVE_TENANT }, async () => {
-    assertEquals(await verifyUser(request()), { userId: "user-1" });
+    assertEquals(await verifyUser(request()), {
+      userId: "user-1",
+      tenantId: "tenant-1",
+    });
   });
 });
 
@@ -390,7 +395,10 @@ Deno.test("INV-SEC-040: verifyUser rejects an archived profile even with status 
   await withWorld(
     { profile: { ...ACTIVE, archived_at: null }, tenant: ACTIVE_TENANT },
     async () => {
-      assertEquals(await verifyUser(request()), { userId: "user-1" });
+      assertEquals(await verifyUser(request()), {
+        userId: "user-1",
+        tenantId: "tenant-1",
+      });
     },
   );
 });
@@ -399,7 +407,10 @@ Deno.test("INV-SEC-040: verifyUser treats a null status as the active default bu
   await withWorld(
     { profile: { tenant_id: "tenant-1", status: null }, tenant: ACTIVE_TENANT },
     async () => {
-      assertEquals(await verifyUser(request()), { userId: "user-1" });
+      assertEquals(await verifyUser(request()), {
+        userId: "user-1",
+        tenantId: "tenant-1",
+      });
     },
   );
   for (const status of [5, true, {}, ["active"]]) {
@@ -414,19 +425,18 @@ Deno.test("INV-SEC-040: verifyUser treats a null status as the active default bu
   }
 });
 
-Deno.test("INV-SEC-040: an empty-string tenant_id is tenant-less and needs the platform grant", async () => {
-  const profile = { tenant_id: "", status: "active" };
-  await withWorld({ profile, tenant: ACTIVE_TENANT, roles: [] }, async () => {
-    const result = await verifyUser(request());
-    assert("error" in result);
-    assertEquals(result.status, 403);
-  });
-  await withWorld(
-    { profile, tenant: ACTIVE_TENANT, roles: [grant("platform_admin")] },
-    async () => {
-      assertEquals(await verifyUser(request()), { userId: "user-1" });
-    },
-  );
+Deno.test("INV-SEC-040: a malformed tenant_id (empty, blank, non-string) is refused 401, even with the platform grant", async () => {
+  for (const tenant_id of ["", "   ", 7, {}, false]) {
+    const profile = { tenant_id, status: "active" };
+    for (const roles of [[], [grant("platform_admin")]]) {
+      await withWorld({ profile, tenant: ACTIVE_TENANT, roles }, async () => {
+        const result = await verifyUser(request());
+        assert("error" in result, JSON.stringify(tenant_id));
+        assertEquals(result.status, 401, JSON.stringify(tenant_id));
+        assertEquals(result.error, "Account is not active");
+      });
+    }
+  }
 });
 
 Deno.test("INV-SEC-040: verifyUser rejects inactive tenants and missing tenant rows", async () => {
@@ -482,7 +492,10 @@ Deno.test("INV-SEC-040: a tenant-less profile needs the tenant-less platform gra
   await withWorld(
     { profile: tenantless, roles: [grant("super_admin")] },
     async () => {
-      assertEquals(await verifyUser(request()), { userId: "user-1" });
+      assertEquals(await verifyUser(request()), {
+        userId: "user-1",
+        tenantId: null,
+      });
     },
   );
   await withWorld({ profile: tenantless, roleError: true }, async () => {
@@ -653,14 +666,14 @@ const HANDLERS: HandlerCase[] = [
     handle: handleTestMpesaConnection,
     body: { consumer_key: "key", consumer_secret: "secret" },
     lookupBody: {},
-    roles: [],
+    roles: [grant("admin", { tenant_id: "tenant-1" })],
   },
   {
     fn: "test-sms-connection",
     handle: handleTestSmsConnection,
     body: { api_key: "key", username: "sandbox" },
     lookupBody: {},
-    roles: [],
+    roles: [grant("admin", { tenant_id: "tenant-1" })],
   },
   {
     fn: "test-email-connection",
@@ -828,7 +841,7 @@ for (const testCase of HANDLERS) {
 
 // Every handler must spend the limiter before it reads the caller's platform
 // role: an exhausted caller is stopped (429) without the user_roles read. The
-// lookup body makes mpesa/sms consult the role at all (body credentials skip it).
+// lookup body is kept for the platform-credential path of every handler.
 const rolesReads = (seen: string[]) =>
   seen.filter((url) => url.includes("/rest/v1/user_roles"));
 
@@ -978,7 +991,7 @@ Deno.test("INV-SEC-039: a tenant-wide admin row authorises the tenant WhatsApp p
 Deno.test("INV-SEC-040: a tenant WhatsApp probe read error answers 503, a verdict answers 403", async () => {
   for (
     const overrides of [
-      { profileErrorFromRead: 2 },
+      { profileErrorFromRead: 1 },
       { tenantRoleReadError: true },
     ] as Partial<World>[]
   ) {
@@ -994,30 +1007,52 @@ Deno.test("INV-SEC-040: a tenant WhatsApp probe read error answers 503, a verdic
   assertEquals(response.status, 403);
 });
 
-Deno.test("INV-SEC-040: the tenant WhatsApp probe refuses a profile that is disabled or tenant-less when re-read", async () => {
+Deno.test("INV-SEC-040: the tenant WhatsApp probe reads the profile exactly once, through verifyUser", async () => {
+  const seen: string[] = [];
+  const response = await tenantProbe({
+    roles: [grant("admin", { tenant_id: "tenant-1" })],
+    seen,
+  }, []);
+  assertEquals(response.status, 200);
+  assertEquals(
+    seen.filter((url) => url.includes("/rest/v1/profiles")).length,
+    1,
+  );
+  // The tenant-wide admin read uses the tenant id verifyUser already read.
+  const roleRead = seen.find((url) =>
+    url.includes("/rest/v1/user_roles") && url.includes("select=role")
+  );
+  assert(roleRead !== undefined);
+  assertEquals(new URL(roleRead).searchParams.get("tenant_id"), "eq.tenant-1");
+});
+
+Deno.test("INV-SEC-040: the tenant WhatsApp probe refuses a disabled, archived or tenant-less profile before any probe", async () => {
   for (
-    const probeProfile of [
-      { tenant_id: "tenant-1", status: "suspended" },
-      { tenant_id: "tenant-1", status: "disabled" },
-      { tenant_id: null, status: "active" },
-      { tenant_id: "tenant-1", status: "active", archived_at: "2026-01-01" },
-    ]
+    const [profile, status] of [
+      [{ tenant_id: "tenant-1", status: "suspended" }, 401],
+      [{ tenant_id: "tenant-1", status: "disabled" }, 401],
+      [{ tenant_id: null, status: "active" }, 403],
+      [
+        { tenant_id: "tenant-1", status: "active", archived_at: "2026-01-01" },
+        401,
+      ],
+    ] as Array<[Record<string, unknown>, number]>
   ) {
     const providerCalls: string[] = [];
     const response = await tenantProbe({
       roles: [grant("admin", { tenant_id: "tenant-1" })],
-      probeProfile,
+      profile,
     }, providerCalls);
-    assertEquals(response.status, 403, JSON.stringify(probeProfile));
+    assertEquals(response.status, status, JSON.stringify(profile));
     assertEquals(providerCalls, []);
   }
 });
 
-Deno.test("INV-SEC-040: the tenant WhatsApp probe admits an active re-read (the refusal assertions can fail)", async () => {
+Deno.test("INV-SEC-040: the tenant WhatsApp probe admits an active profile (the refusal assertions can fail)", async () => {
   const providerCalls: string[] = [];
   const response = await tenantProbe({
     roles: [grant("admin", { tenant_id: "tenant-1" })],
-    probeProfile: { tenant_id: "tenant-1", status: "active" },
+    profile: { tenant_id: "tenant-1", status: "active" },
   }, providerCalls);
   assertEquals(response.status, 200);
   assertEquals(providerCalls.length, 1);
@@ -1068,6 +1103,10 @@ Deno.test("INV-SEC-040: platformRoleOutageResponse maps only a role-lookup outag
 const REFUSAL = {
   missingAuthorization: { status: 401, error: "Missing authorization header" },
   invalidToken: { status: 401, error: "Invalid or expired token" },
+  authenticationUnavailable: {
+    status: 503,
+    error: "Authentication service unavailable",
+  },
   accountInactive: { status: 401, error: "Account is not active" },
   organisationInactive: { status: 401, error: "Organisation is not active" },
   accountStatusUnavailable: {
@@ -1118,6 +1157,24 @@ const AUTH_BRANCHES: AuthBranch[] = [
     authorization: "Bearer valid-user",
     world: { authFails: true },
     refusal: REFUSAL.invalidToken,
+  },
+  {
+    label: "an auth server outage (HTTP 500)",
+    authorization: "Bearer valid-user",
+    world: { authDown: true },
+    refusal: REFUSAL.authenticationUnavailable,
+  },
+  {
+    label: "an auth server network failure",
+    authorization: "Bearer valid-user",
+    world: { authThrows: true },
+    refusal: REFUSAL.authenticationUnavailable,
+  },
+  {
+    label: "a malformed (empty) tenant id",
+    authorization: "Bearer valid-user",
+    world: { profile: { tenant_id: "", status: "active" } },
+    refusal: REFUSAL.accountInactive,
   },
   {
     label: "a profile read outage",
@@ -1273,21 +1330,15 @@ Deno.test('INV-SEC-042: test-whatsapp-connection refuses with exactly 403 "Forbi
     ),
     REFUSAL.forbidden,
   );
-  // 2. Submitted credentials, profile tenant-less or disabled when re-read.
-  for (
-    const probeProfile of [
-      { tenant_id: null, status: "active" },
-      { tenant_id: "tenant-1", status: "disabled" },
-    ]
-  ) {
-    await assertRefusal(
-      await tenantProbe({
-        roles: [grant("admin", { tenant_id: "tenant-1" })],
-        probeProfile,
-      }, []),
-      REFUSAL.forbidden,
-    );
-  }
+  // 2. Submitted credentials, only a school-scoped admin row.
+  await assertRefusal(
+    await tenantProbe({
+      roles: [
+        grant("admin", { tenant_id: "tenant-1", organization_id: "school-1" }),
+      ],
+    }, []),
+    REFUSAL.forbidden,
+  );
   // 3. Submitted credentials, no tenant-wide admin row.
   await assertRefusal(
     await tenantProbe({ roles: [] }, []),
@@ -1326,7 +1377,6 @@ for (const testCase of HANDLERS) {
 Deno.test("INV-SEC-042: the WhatsApp tenant probe's read outages answer the exact 503 body", async () => {
   for (
     const overrides of [
-      { profileErrorFromRead: 2 },
       { tenantRoleReadError: true },
     ] as Partial<World>[]
   ) {
@@ -1403,4 +1453,184 @@ Deno.test("INV-SEC-042: verifyUser holds no literal refusal text or status", asy
   const code = await codeOf("./test-connection-auth.ts");
   assertFalse(/error:\s*["'`]/.test(code), "refusal text lives in the table");
   assertFalse(/status:\s*(401|403|429|503)\b/.test(code));
+});
+
+// ---- INV-SEC-039: a user holding both a null-scope and a scoped platform row
+
+Deno.test("INV-SEC-039: a null-scope platform row confers platform authority even beside scoped platform rows", async () => {
+  assert(
+    await platformVerdict([
+      grant("platform_admin", { tenant_id: "tenant-1" }),
+      grant("super_admin", { organization_id: "school-1" }),
+      grant("platform_admin"),
+    ]),
+  );
+  assertFalse(
+    await platformVerdict([
+      grant("platform_admin", { tenant_id: "tenant-1" }),
+      grant("super_admin", { organization_id: "school-1" }),
+    ]),
+  );
+});
+
+// ---- INV-SEC-043: caller-supplied credentials need a tenant/platform admin --
+
+const SUBMITTING = HANDLERS.filter((testCase) =>
+  ["test-mpesa-connection", "test-sms-connection", "test-whatsapp-connection"]
+    .includes(testCase.fn)
+);
+
+for (const testCase of SUBMITTING) {
+  Deno.test(`INV-SEC-043: ${testCase.fn} refuses submitted credentials from a member with no admin role`, async () => {
+    for (const roles of [[], [grant("teacher", { tenant_id: "tenant-1" })]]) {
+      const providerCalls: string[] = [];
+      const response = await callHandler(
+        testCase,
+        () => Promise.resolve(null),
+        providerCalls,
+        { roles },
+      );
+      await assertRefusal(response, REFUSAL.forbidden);
+      assertEquals(providerCalls, []);
+    }
+  });
+
+  Deno.test(`INV-SEC-043: ${testCase.fn} refuses submitted credentials from a school-scoped admin row`, async () => {
+    const providerCalls: string[] = [];
+    const response = await callHandler(
+      testCase,
+      () => Promise.resolve(null),
+      providerCalls,
+      {
+        roles: [
+          grant("admin", {
+            tenant_id: "tenant-1",
+            organization_id: "school-1",
+          }),
+        ],
+      },
+    );
+    await assertRefusal(response, REFUSAL.forbidden);
+    assertEquals(providerCalls, []);
+  });
+
+  Deno.test(`INV-SEC-043: ${testCase.fn} admits submitted credentials from a tenant-wide admin and from a platform admin`, async () => {
+    for (
+      const roles of [
+        [grant("principal", { tenant_id: "tenant-1" })],
+        [grant("school_admin", { tenant_id: "tenant-1" })],
+        [grant("platform_admin")],
+      ]
+    ) {
+      const providerCalls: string[] = [];
+      const response = await callHandler(
+        testCase,
+        () => Promise.resolve(null),
+        providerCalls,
+        { roles },
+      );
+      assertEquals(response.status, 200, JSON.stringify(roles));
+      assertEquals(providerCalls.length >= 1, true);
+    }
+  });
+
+  Deno.test(`INV-SEC-043: ${testCase.fn} answers a tenant-role read error with the 503 outage body`, async () => {
+    const providerCalls: string[] = [];
+    const response = await callHandler(
+      testCase,
+      () => Promise.resolve(null),
+      providerCalls,
+      { roles: [], tenantRoleReadError: true },
+    );
+    assertEquals(response.status, 503);
+    await assertJsonBody(response, { ...AUTHORIZATION_UNAVAILABLE_BODY });
+    assertEquals(providerCalls, []);
+  });
+}
+
+// ---- INV-SEC-044: test-sms-connection credential shape --------------------
+
+const sms = HANDLERS[2];
+const TENANT_ADMIN_ROLES = [grant("admin", { tenant_id: "tenant-1" })];
+
+for (
+  const [label, body] of [
+    ["a lone account_sid", { account_sid: "AC1" }],
+    ["a lone auth_token", { auth_token: "tok" }],
+    ["a username without api_key", { username: "someone" }],
+    ["a username with a lone auth_token", { username: "u", auth_token: "t" }],
+    ["a non-string api_key", { api_key: { nested: true } }],
+    ["a numeric auth_token", { account_sid: "AC1", auth_token: 5 }],
+  ] as Array<[string, Record<string, unknown>]>
+) {
+  for (
+    const [who, roles] of [
+      ["a tenant admin", TENANT_ADMIN_ROLES],
+      ["a platform admin", [grant("platform_admin")]],
+    ] as Array<[string, RoleRow[]]>
+  ) {
+    Deno.test(`INV-SEC-044: test-sms-connection answers ${label} from ${who} with 400 and no provider call`, async () => {
+      Deno.env.set("AFRICASTALKING_API_KEY", "platform-at-key");
+      try {
+        const providerCalls: string[] = [];
+        const response = await callHandler(
+          sms,
+          () => Promise.resolve(null),
+          providerCalls,
+          { roles },
+          body,
+        );
+        assertEquals(response.status, 400);
+        assertEquals(providerCalls, []);
+      } finally {
+        Deno.env.delete("AFRICASTALKING_API_KEY");
+      }
+    });
+  }
+}
+
+Deno.test("INV-SEC-044: test-sms-connection never mixes a submitted credential with the platform key", async () => {
+  Deno.env.set("AFRICASTALKING_API_KEY", "platform-at-key");
+  Deno.env.set("AFRICASTALKING_USERNAME", "platform-user");
+  try {
+    const headers: Array<string | null> = [];
+    const urls: string[] = [];
+    const response = await withWorld(
+      { profile: ACTIVE, tenant: ACTIVE_TENANT, roles: TENANT_ADMIN_ROLES },
+      async () => {
+        const inner = globalThis.fetch;
+        globalThis.fetch =
+          ((input: Request | URL | string, init?: RequestInit) => {
+            const url = typeof input === "string"
+              ? input
+              : input instanceof URL
+              ? input.toString()
+              : input.url;
+            if (url.includes("africastalking.com")) {
+              urls.push(url);
+              headers.push(new Headers(init?.headers).get("apiKey"));
+              return Promise.resolve(new Response("{}", { status: 200 }));
+            }
+            return inner(input, init);
+          }) as typeof fetch;
+        return await handleTestSmsConnection(
+          new Request("https://fn.local/test", {
+            method: "POST",
+            headers: { Authorization: "Bearer valid-user" },
+            body: JSON.stringify({ api_key: "tenant-key" }),
+          }),
+          () => Promise.resolve(null),
+        );
+      },
+    );
+    assertEquals(response.status, 200);
+    assertEquals(headers, ["tenant-key"]);
+    // The platform username is not combined with the tenant's key either.
+    assertEquals(urls, [
+      "https://api.africastalking.com/version1/user?username=sandbox",
+    ]);
+  } finally {
+    Deno.env.delete("AFRICASTALKING_API_KEY");
+    Deno.env.delete("AFRICASTALKING_USERNAME");
+  }
 });

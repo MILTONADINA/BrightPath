@@ -5746,115 +5746,6 @@ without explicit binding risks algorithm confusion or attacker-driven fetches.
 `backend/src/auth/supabase.strategy.spec.ts`.
 
 
-### INV-SEC-039 — A platform role MUST be a tenant-less, organization-less grant
-
-**Applies to:** edge
-
-**Normative:** An Edge function that admits a caller as `platform_admin` or
-`super_admin` (the provider connection-test functions' platform-credential
-paths) MUST count only `user_roles` rows whose `tenant_id` AND `organization_id`
-(the former `school_id`, renamed by migration 20260504000001) are both NULL. A
-tenant- or school-scoped row carrying a platform-looking label is ordinary
-tenant authority and MUST NOT confer platform authority. A failed or null
-lookup is an outage, never an admission, and every connection-test handler
-(stripe, mpesa, sms, email, whatsapp) MUST answer it 503. The tenant-level
-WhatsApp probe (`test-whatsapp-connection`, submitted credentials) MUST count
-only `user_roles` rows with the caller's `tenant_id` AND a NULL
-`organization_id`: a school-scoped `admin`/`school_admin`/`principal` row never
-authorises it. A resolved read error on its profile or role lookup MUST answer
-503; only a verdict answers 403.
-
-**Falsified by:** `isPlatformAdmin` returning true for a user whose only
-`platform_admin`/`super_admin` row has a non-null `tenant_id` or
-`organization_id`, a query filtering `user_roles` on the nonexistent `school_id` column,
-the tenant WhatsApp probe admitting a caller whose only admin row is
-school-scoped, or a platform-role outage answered with anything but 503.
-
-**Why:** A tenant administrator can create roles inside their own tenant; if the
-label alone admitted platform authority, any tenant admin could mint it and use
-the platform's Stripe, M-Pesa, SMS, email and WhatsApp credentials. RBAC.md
-requires platform operations to carry an explicit closed scope class and says a
-tenant-scoped grant is never broad authority.
-
-**Enforced by:** `supabase/functions/_shared/connection-test-guards_test.ts` (its stub rejects filters
-on columns `user_roles` lacks) and
-`supabase/functions/test-whatsapp-connection/tenant-probe_test.ts`.
-
-### INV-SEC-040 — Connection-test callers MUST hold an active account in an active tenant
-
-**Applies to:** edge
-
-**Normative:** `verifyUser` in `_shared/test-connection-auth.ts` MUST, after the
-token verifies, reject a caller whose profile is missing, has `archived_at` set,
-has a non-null, non-string status, or has a status that is locked, suspended, archived or
-disabled after trim and case-folding, and a caller whose tenant is missing or inactive
-(`is_active = false` or a decommissioned, suspended, cancelled or terminated
-status), with 401. A resolved read error MUST answer 503. A profile with no
-tenant is admitted only when it holds the tenant-less platform grant of
-INV-SEC-039, otherwise 403.
-
-**Falsified by:** a suspended user or a user of a suspended tenant obtaining a
-`{ userId }` from `verifyUser` before their JWT expires.
-
-**Why:** edge-principal (INV-SEC-012) closed this for other Edge functions; the
-five connection-test functions authenticated the token alone and so kept
-probing providers after the account or tenant had been disabled.
-
-**Enforced by:** `supabase/functions/_shared/connection-test-guards_test.ts`.
-
-### INV-SEC-041 — Connection-test endpoints MUST be rate-limited per caller
-
-**Applies to:** edge
-
-**Normative:** Each provider connection-test function (stripe, mpesa, sms,
-email, whatsapp) MUST spend a durable per-caller, per-function rate-limit ticket
-(`_shared/connection-test-rate-limit.ts`) after authentication and before any
-provider probe. The limit is 10 requests per caller per function per 15
-minutes (900 000 ms window). A caller whose quota is exhausted, or whose
-counter slot is contended (`busy`), MUST receive 429 with `Retry-After: 900`
-and the body `{"error":"Too many requests"}`; a counter outage MUST receive 503
-with `{"error":"Rate limit unavailable"}`, never an admission.
-Raising the limit or the window requires editing this clause.
-
-**Falsified by:** a connection-test function that reaches its provider `fetch`
-without a rate-limit decision, or one that proceeds when the counter fails.
-
-**Why:** these endpoints make outbound calls with platform or caller-supplied
-provider credentials; without a limit any authenticated user can use them to
-brute-force credentials or exhaust provider quotas.
-
-**Enforced by:** `supabase/functions/_shared/connection-test-guards_test.ts`
-(pins `CONNECTION_TEST_LIMIT` = 10 and `CONNECTION_TEST_WINDOW_MS` = 900 000).
-
-### INV-SEC-042 — Connection-test refusals MUST come from one closed table and one response constructor
-
-**Applies to:** edge
-
-**Normative:** Every refusal that `verifyUser` or a connection-test handler
-authorization gate returns (missing authorization, invalid token, inactive
-account, inactive organisation, account or tenant status outage, no tenant,
-forbidden, authorization-check unavailable) MUST be a member of `CONNECTION_TEST_REFUSALS` in
-`_shared/connection-test-responses.ts`, each with one fixed status and error
-text. Every non-preflight JSON response of the five handlers and of the shared
-rate-limit and role-outage guards MUST be built by `connectionTestJson`, so
-status, body, `Content-Type` and CORS headers have one construction site. A
-handler MUST NOT construct a `Response` other than the `OPTIONS` preflight, and
-`verifyUser` MUST NOT hold refusal text or a refusal status of its own.
-
-**Falsified by:** a handler that hardcodes a refusal status or text, a
-`verifyUser` branch that returns a string not in the table, a handler catch
-path that drops `Content-Type` or the CORS headers, or two refusals whose text
-or status were swapped without a spec failing.
-
-**Why:** rounds 9 to 11 each found another refusal body that no spec pinned;
-a closed table pinned literally per branch and per handler removes the class.
-
-**Enforced by:** `supabase/functions/_shared/connection-test-guards_test.ts`
-(per-branch and per-handler exact status, body and headers; source-grammar
-checks that no handler or guard builds a response of its own) and
-`supabase/functions/_shared/connection-test-results_test.ts` (the exact 200
-result bodies of all five handlers).
-
 ### INV-SEC-037 — Destructive development utilities MUST fail closed outside an explicit non-production flag
 
 **Applies to:** every Edge Function (and any other service-role entrypoint)
@@ -5919,7 +5810,10 @@ variable among the names pinned by INV-VERIFY-057.
 ### INV-SEC-038 — Provider connection-test and invitation-SMS entrypoints MUST authorize, validate and bound their effects
 
 **Applies to:** the Edge Functions `test-email-connection`,
-`test-mpesa-connection` and `send-invitation-sms`.
+`test-mpesa-connection` and `send-invitation-sms`; the 503 outage rule of item 1
+also covers `test-stripe-connection`, `test-sms-connection` and
+`test-whatsapp-connection` (INV-SEC-039 to INV-SEC-044 carry their remaining
+connection-test obligations).
 
 **Normative:**
 1. `test-email-connection` and `test-mpesa-connection` MUST verify a real user
@@ -5928,10 +5822,10 @@ variable among the names pinned by INV-VERIFY-057.
    for a verified caller holding a role in `PLATFORM_ADMIN_ROLE_VALUES`
    (`platform_admin` or `super_admin`, `_shared/invitation-roles.ts`); a caller
    who supplies no credentials of their own and does not hold one MUST NOT
-   trigger a provider request. The role lookup is skipped only when
-   `test-mpesa-connection` is given a complete caller-supplied credential pair;
-   a role-lookup outage MUST be a `503`, never a `403` or a silent skip
-   (R-SYNC-2; INV-SEC-039).
+   trigger a provider request. A caller who supplies a complete credential pair
+   to `test-mpesa-connection` must be a tenant or platform administrator
+   (INV-SEC-043); a role-lookup outage MUST be a `503`, never a `403` or a silent
+   skip (R-SYNC-2; INV-SEC-039), in all five connection-test functions.
    `test-email-connection` MUST answer `403` to a verified caller who holds no
    platform role, before any provider request.
 2. `test-mpesa-connection` MUST answer `401` before any validation `400`, and
@@ -6004,10 +5898,195 @@ untracked send each let a caller trigger an effect they cannot observe or
 reason about.
 
 **Enforced by:** `supabase/functions/test-email-connection/handler_test.ts`,
-`supabase/functions/test-mpesa-connection/handler_test.ts` and
+`supabase/functions/test-mpesa-connection/handler_test.ts`,
 `supabase/functions/send-invitation-sms/handler_test.ts` (behavioural, run
-through `scripts/test-edge-functions.sh`).
+through `scripts/test-edge-functions.sh`) and, for the 503 outage rule across
+all five connection-test functions,
+`supabase/functions/_shared/connection-test-guards_test.ts` and
+`supabase/functions/_shared/connection-test-results_test.ts`.
 
+### INV-SEC-039 — A platform role MUST be a tenant-less, organization-less grant
+
+**Applies to:** edge
+
+**Normative:** An Edge function that admits a caller as `platform_admin` or
+`super_admin` (the provider connection-test functions' platform-credential
+paths) MUST count only `user_roles` rows whose `tenant_id` AND `organization_id`
+(the former `school_id`, renamed by migration 20260504000001) are both NULL. A
+tenant- or school-scoped row carrying a platform-looking label is ordinary
+tenant authority and MUST NOT confer platform authority. A failed or null
+lookup is an outage, never an admission, and every connection-test handler
+(stripe, mpesa, sms, email, whatsapp) MUST answer it 503. The tenant-level
+WhatsApp probe (`test-whatsapp-connection`, submitted credentials) MUST count
+only `user_roles` rows with the caller's `tenant_id` AND a NULL
+`organization_id`: a school-scoped `admin`/`school_admin`/`principal` row never
+authorises it. A resolved read error on its role lookup MUST answer 503; only a
+verdict answers 403. A caller holding both a tenant-less platform row and
+scoped rows is a platform administrator: the tenant-less row is sufficient and
+scoped rows neither add to nor subtract from it.
+
+**Falsified by:** `isPlatformAdmin` returning true for a user whose only
+`platform_admin`/`super_admin` row has a non-null `tenant_id` or
+`organization_id`, a query filtering `user_roles` on the nonexistent `school_id` column,
+the tenant WhatsApp probe admitting a caller whose only admin row is
+school-scoped, a platform-role outage answered with anything but 503, or a
+tenant-less platform row ignored because the caller also holds scoped rows.
+
+**Why:** A tenant administrator can create roles inside their own tenant; if the
+label alone admitted platform authority, any tenant admin could mint it and use
+the platform's Stripe, M-Pesa, SMS, email and WhatsApp credentials. RBAC.md
+requires platform operations to carry an explicit closed scope class and says a
+tenant-scoped grant is never broad authority.
+
+**Enforced by:** `supabase/functions/_shared/connection-test-guards_test.ts` (its stub rejects filters
+on columns `user_roles` lacks; the 503 outage is pinned for all five handlers),
+`supabase/functions/_shared/test-connection-auth_test.ts`,
+`supabase/functions/test-stripe-connection/failure-response_test.ts`,
+`supabase/functions/test-email-connection/handler_test.ts`,
+`supabase/functions/test-mpesa-connection/handler_test.ts` and
+`supabase/functions/test-whatsapp-connection/tenant-probe_test.ts`.
+
+### INV-SEC-040 — Connection-test callers MUST hold an active account in an active tenant
+
+**Applies to:** edge
+
+**Normative:** `verifyUser` in `_shared/test-connection-auth.ts` MUST, after the
+token verifies, reject a caller whose profile is missing, has `archived_at` set,
+has a non-null, non-string status, or has a status that is locked, suspended, archived or
+disabled after trim and case-folding, and a caller whose tenant is missing or inactive
+(`is_active = false` or a decommissioned, suspended, cancelled or terminated
+status), with 401. A `tenant_id` that is neither `null` nor a non-blank string
+is malformed account data and MUST be refused with 401, never read as "no
+tenant". A resolved read error, and a token-resolution outage (a thrown auth
+call, a network failure or a 5xx from the auth server, per `authFailureStatus`
+in `_shared/edge-principal.ts`), MUST answer 503; only a confirmed rejection
+answers 401. A profile with no tenant (`null`) is admitted only when it holds
+the tenant-less platform grant of INV-SEC-039, otherwise 403. `verifyUser`
+returns the `tenantId` it read, and no handler re-reads the profile.
+
+**Falsified by:** a suspended user or a user of a suspended tenant obtaining a
+`{ userId, tenantId }` from `verifyUser` before their JWT expires, an
+empty-string `tenant_id` admitted as a tenant-less platform caller, an auth
+server outage answered 401, or a handler that re-reads `profiles` with a
+filter of its own.
+
+**Why:** edge-principal (INV-SEC-012) closed this for other Edge functions; the
+five connection-test functions authenticated the token alone and so kept
+probing providers after the account or tenant had been disabled.
+
+**Enforced by:** `supabase/functions/_shared/connection-test-guards_test.ts` and
+`supabase/functions/test-whatsapp-connection/profile-schema_test.ts` (every
+`profiles` column the gate names is an applied column; the handler reads none).
+
+### INV-SEC-041 — Connection-test endpoints MUST be rate-limited per caller
+
+**Applies to:** edge
+
+**Normative:** Each provider connection-test function (stripe, mpesa, sms,
+email, whatsapp) MUST spend a durable per-caller, per-function rate-limit ticket
+(`_shared/connection-test-rate-limit.ts`) after authentication and before any
+provider probe. The limit is 10 requests per caller per function per 15
+minutes (900 000 ms window). A caller whose quota is exhausted, or whose
+counter slot is contended (`busy`), MUST receive 429 with `Retry-After: 900`
+and the body `{"error":"Too many requests"}`; a counter outage MUST receive 503
+with `{"error":"Rate limit unavailable"}`, never an admission.
+Raising the limit or the window requires editing this clause.
+
+**Falsified by:** a connection-test function that reaches its provider `fetch`
+without a rate-limit decision, or one that proceeds when the counter fails.
+
+**Why:** these endpoints make outbound calls with platform or caller-supplied
+provider credentials; without a limit any authenticated user can use them to
+brute-force credentials or exhaust provider quotas.
+
+**Enforced by:** `supabase/functions/_shared/connection-test-guards_test.ts`
+(pins `CONNECTION_TEST_LIMIT` = 10 and `CONNECTION_TEST_WINDOW_MS` = 900 000).
+The accepted limit of 10 per 15 minutes per user per function is a settings-page
+rate (CTO ruling); it is not a security boundary against a distributed attacker.
+
+### INV-SEC-042 — Connection-test refusals MUST come from one closed table and one response constructor
+
+**Applies to:** edge
+
+**Normative:** Every refusal that `verifyUser` or a connection-test handler
+authorization gate returns (missing authorization, invalid token, authentication service
+unavailable, inactive account, inactive organisation, account or tenant status outage, no tenant,
+forbidden, authorization-check unavailable) MUST be a member of `CONNECTION_TEST_REFUSALS` in
+`_shared/connection-test-responses.ts`, each with one fixed status and error
+text. Every non-preflight JSON response of the five handlers and of the shared
+rate-limit and role-outage guards MUST be built by `connectionTestJson`, so
+status, body, `Content-Type` and CORS headers have one construction site. A
+handler MUST NOT construct a `Response` other than the `OPTIONS` preflight, and
+`verifyUser` MUST NOT hold refusal text or a refusal status of its own.
+
+**Falsified by:** a handler that hardcodes a refusal status or text, a
+`verifyUser` branch that returns a string not in the table, a handler catch
+path that drops `Content-Type` or the CORS headers, or two refusals whose text
+or status were swapped without a spec failing.
+
+**Why:** rounds 9 to 11 each found another refusal body that no spec pinned;
+a closed table pinned literally per branch and per handler removes the class.
+
+**Enforced by:** `supabase/functions/_shared/connection-test-guards_test.ts`
+(per-branch and per-handler exact status, body and headers; source-grammar
+checks that no handler or guard builds a response of its own) and
+`supabase/functions/_shared/connection-test-results_test.ts` (the exact 200
+result bodies of all five handlers).
+
+### INV-SEC-043 — Caller-supplied provider credentials MUST be probed only for a tenant or platform administrator
+
+**Applies to:** the Edge Functions `test-mpesa-connection`,
+`test-sms-connection` and `test-whatsapp-connection`.
+
+**Normative:** When a request supplies provider credentials of its own, the
+handler MUST, after authentication and the rate-limit ticket and before any
+provider request, admit only (a) a caller holding a tenant-less platform grant
+(INV-SEC-039) or (b) a caller whose own tenant (the `tenantId` returned by
+`verifyUser`) carries a tenant-wide `user_roles` row (`organization_id` NULL) with
+role `admin`, `school_admin` or `principal`. Every other active tenant member
+MUST receive 403 `Forbidden`. A school-scoped row never qualifies. A resolved
+read error MUST answer 503 with the authorization-unavailable body. The role
+set lives once, in `_shared/connection-test-tenant-admin.ts`.
+
+**Falsified by:** a teacher, student, parent or other non-admin tenant member
+causing an outbound provider request with credentials they supplied, a
+school-scoped admin row admitted, or a tenant-role read error answered 403 or
+200.
+
+**Why:** an endpoint that validates arbitrary provider credentials for any
+active tenant member is a credential-validation oracle that runs from the
+platform's network identity and consumes the per-user quota of a settings page
+the member has no authority over.
+
+**Enforced by:** `supabase/functions/_shared/connection-test-guards_test.ts`,
+`supabase/functions/test-mpesa-connection/handler_test.ts` and
+`supabase/functions/test-whatsapp-connection/tenant-probe_test.ts`.
+
+### INV-SEC-044 — `test-sms-connection` MUST probe exactly one complete, string-typed credential set
+
+**Applies to:** the Edge Function `test-sms-connection`.
+
+**Normative:** The body MAY supply Africa's Talking credentials (`api_key`,
+optionally `username`) or Twilio credentials (`account_sid` AND `auth_token`
+together). A `username` without an `api_key`, exactly one of `account_sid` and
+`auth_token`, or any non-string credential MUST be answered 400 before any role
+lookup or provider request, for every caller. A blank string counts as not
+supplied. Submitted credentials MUST NOT be combined with a platform value, and
+the platform credentials MUST be used only when the body supplies none and the
+caller holds the tenant-less platform grant. The probe MUST percent-encode the
+`username` and `account_sid` it places in a provider URL.
+
+**Falsified by:** a half-supplied pair completed from a platform key or
+username, a lone `account_sid` or `auth_token` accepted, or a `username` or
+`account_sid` containing `&`, `#`, `/` or `?` altering the provider request.
+
+**Why:** a mixed credential set tests nothing the operator typed and spends the
+platform key on a caller's behalf; an unencoded identifier lets a caller steer
+the request path and query.
+
+**Enforced by:** `supabase/functions/test-sms-connection/credentials_test.ts`,
+`supabase/functions/test-sms-connection/probe_test.ts` and
+`supabase/functions/_shared/connection-test-guards_test.ts`.
 
 ## INV-VERIFY — the integrity of the checks themselves
 
@@ -9372,6 +9451,16 @@ not a moving major/minor range. Remote module resolution is
 admitted only through lockfile integrity. A recorded type-resolution defect may
 justify `--no-check` temporarily; it cannot justify `--no-lock`, `--allow-all`
 or access unrelated to the test.
+
+The seven names `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`,
+`SUPABASE_PUBLISHABLE_KEY`, `AFRICASTALKING_API_KEY`, `AFRICASTALKING_USERNAME`,
+`INFOBIP_API_KEY` and `INFOBIP_BASE_URL` are admitted only because the five
+provider connection-test handlers and `verifyUser` (INV-SEC-039 to INV-SEC-044)
+read each of them with `Deno.env.get`, and a read of an ungranted name throws
+a permission error rather than returning undefined. The grant is of the name
+alone: the runner's environment starts empty, no real value reaches a test, and
+the specs set and delete stub values in-process. A name no tested code path
+reads MUST NOT be added.
 
 An exact single-test proof may use the same runner's fixed
 `--junit-exact <literal-test-name> <test-file>` interface. The runner MUST escape

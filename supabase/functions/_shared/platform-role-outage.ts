@@ -4,6 +4,9 @@ import {
 } from "./connection-test-responses.ts";
 import { PlatformRoleLookupUnavailableError } from "./test-connection-auth.ts";
 
+// INV-SEC-039: a platform-role (or tenant-role) lookup outage is a 503 in every
+// connection-test handler; INV-SEC-042: the body comes from the closed table.
+
 /**
  * A platform-role lookup outage is a service failure, never a verdict: answer
  * 503 (the status verifyUser and the rate limiter use for the same outage) so

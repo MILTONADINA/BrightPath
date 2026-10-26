@@ -55,15 +55,21 @@ test('runner freezes dependencies and exposes only declared runtime capabilities
     assert(args.some((arg) => arg.startsWith('--allow-read=')));
     assert(args.some((arg) => arg.startsWith('--allow-env=')));
     // INV-VERIFY-057: the granted variable names are pinned exactly. Adding a
-    // name requires editing this list and the clause together.
+    // name requires editing this list and the clause together. The provider
+    // names (SENDGRID, WHATSAPP, SUPABASE_PUBLISHABLE_KEY, AFRICASTALKING,
+    // INFOBIP, MPESA) are read by the five connection-test handlers' specs
+    // (INV-SEC-039..044); the runner only grants the names, never a value.
     assert.deepEqual(
       args.find((arg) => arg.startsWith('--allow-env=')).slice('--allow-env='.length).split(','),
       [
         'SUPABASE_URL', 'SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY',
         'RESEND_API_KEY', 'STRIPE_WEBHOOK_SECRET', 'STRIPE_SECRET_KEY', 'CRON_SECRET',
-        'BACKEND_URL', 'ENCRYPTION_KEY', 'TMPDIR', 'ENVIRONMENT',
-        'MPESA_CONSUMER_KEY', 'MPESA_CONSUMER_SECRET', 'SENDGRID_API_KEY',
-        'MPESA_ENVIRONMENT',
+        'BACKEND_URL', 'ENCRYPTION_KEY', 'SENDGRID_API_KEY',
+        'WHATSAPP_ACCESS_TOKEN', 'WHATSAPP_PHONE_NUMBER_ID',
+        'SUPABASE_PUBLISHABLE_KEY', 'MPESA_CONSUMER_KEY',
+        'MPESA_CONSUMER_SECRET', 'MPESA_ENVIRONMENT',
+        'AFRICASTALKING_API_KEY', 'AFRICASTALKING_USERNAME',
+        'INFOBIP_API_KEY', 'INFOBIP_BASE_URL', 'TMPDIR', 'ENVIRONMENT',
       ],
     );
     assert(args.includes(fixture));

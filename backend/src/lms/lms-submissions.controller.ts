@@ -22,6 +22,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { requireActorId } from '../common/require-actor-id';
 
 /**
  * LmsSubmissionsController — the student "submit my work" endpoint for an LMS
@@ -46,6 +47,6 @@ export class LmsSubmissionsController {
     @Body() dto: SubmitAssignmentDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.service.submit(req.user.sub, id, dto);
+    return this.service.submit(requireActorId(req.user?.sub), id, dto);
   }
 }

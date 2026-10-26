@@ -22,6 +22,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { LMS_ASSIGNMENT_AUTHOR_ROLES } from './lms-access-roles';
+import { requireActorId } from '../common/require-actor-id';
 
 /**
  * LmsAssignmentsController — create/update LMS assignments and the caller's
@@ -38,7 +39,11 @@ export class LmsAssignmentsController {
   @Roles(...LMS_ASSIGNMENT_AUTHOR_ROLES)
   @ApiOperation({ summary: 'Create an LMS assignment' })
   create(@Body() dto: CreateLmsAssignmentDto, @Req() req: RoleScopedRequest) {
-    return this.service.create(req.user.sub, dto, req.authorizedRoleRows ?? []);
+    return this.service.create(
+      requireActorId(req.user?.sub),
+      dto,
+      req.authorizedRoleRows ?? [],
+    );
   }
 
   @Patch('assignments/:id')
@@ -51,7 +56,7 @@ export class LmsAssignmentsController {
     @Req() req: RoleScopedRequest,
   ) {
     return this.service.update(
-      req.user.sub,
+      requireActorId(req.user?.sub),
       id,
       dto,
       req.authorizedRoleRows ?? [],
@@ -66,6 +71,6 @@ export class LmsAssignmentsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.service.mySubmission(req.user.sub, id);
+    return this.service.mySubmission(requireActorId(req.user?.sub), id);
   }
 }

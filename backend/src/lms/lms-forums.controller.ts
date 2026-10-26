@@ -24,6 +24,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { LMS_FORUM_AUTHOR_ROLES } from './lms-access-roles';
+import { requireActorId } from '../common/require-actor-id';
 
 /** Anyone who may participate in a forum (staff + students). */
 const POST_ROLES = [...LMS_FORUM_AUTHOR_ROLES, UserRole.STUDENT] as const;
@@ -50,7 +51,7 @@ export class LmsForumsController {
     @Req() req: RoleScopedRequest,
   ) {
     return this.service.createForum(
-      req.user.sub,
+      requireActorId(req.user?.sub),
       dto,
       req.authorizedRoleRows ?? [],
     );
@@ -68,7 +69,7 @@ export class LmsForumsController {
     @Req() req: RoleScopedRequest,
   ) {
     return this.service.createPost(
-      req.user.sub,
+      requireActorId(req.user?.sub),
       forumId,
       dto,
       req.authorizedRoleRows ?? [],

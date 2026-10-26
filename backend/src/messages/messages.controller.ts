@@ -31,6 +31,7 @@ import {
   PaginatedMessagesResponseDto,
 } from './dto/message-response.dto';
 import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 interface AuthenticatedRequest {
   user: {
@@ -76,7 +77,11 @@ export class RealTimeMessagesController {
     @Request() req: AuthenticatedRequest,
   ): Promise<MessageResponseDto> {
     const tenantId = requireTenantId(req.user.tenant_id);
-    return this.messagesService.sendMessage(dto, req.user.sub, tenantId);
+    return this.messagesService.sendMessage(
+      dto,
+      requireActorId(req.user?.sub),
+      tenantId,
+    );
   }
 
   @Get()
@@ -106,6 +111,10 @@ export class RealTimeMessagesController {
     @Request() req: AuthenticatedRequest,
   ): Promise<PaginatedMessagesResponseDto> {
     const tenantId = requireTenantId(req.user.tenant_id);
-    return this.messagesService.listMessages(query, req.user.sub, tenantId);
+    return this.messagesService.listMessages(
+      query,
+      requireActorId(req.user?.sub),
+      tenantId,
+    );
   }
 }

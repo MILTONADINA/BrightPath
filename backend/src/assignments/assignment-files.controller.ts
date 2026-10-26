@@ -44,6 +44,7 @@ export class AssignmentFilesController {
   @ApiOperation({ summary: 'Delete an assignment attachment' })
   @ApiParam({ name: 'fileId', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Assignment file deleted' })
+  @ApiResponse({ status: 400, description: 'Invalid file id' })
   @ApiResponse({ status: 404, description: 'Assignment file not found' })
   removeAssignmentFile(
     @Param('fileId', ParseUUIDPipe) fileId: string,
@@ -68,6 +69,7 @@ export class AssignmentFilesController {
   @ApiOperation({ summary: 'Delete a submission attachment' })
   @ApiParam({ name: 'fileId', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Submission file deleted' })
+  @ApiResponse({ status: 400, description: 'Invalid file id' })
   @ApiResponse({ status: 404, description: 'Submission file not found' })
   removeSubmissionFile(
     @Param('fileId', ParseUUIDPipe) fileId: string,

@@ -3,6 +3,7 @@ import {
   BadRequestException,
   ForbiddenException,
   InternalServerErrorException,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { AssignmentFilesService } from './assignment-files.service';
@@ -221,7 +222,7 @@ describe('AssignmentFilesService', () => {
         file_path: 'other-tenant/assignments/a1/victim.pdf',
       });
       prisma.lms_assignments.findFirst.mockResolvedValue({ created_by: 'u1' });
-      const warn = jest.spyOn((service as any).logger, 'warn');
+      const warn = jest.spyOn(Logger.prototype, 'warn');
 
       await service.removeAssignmentFile('f1', 'u1');
 

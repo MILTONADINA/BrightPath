@@ -107,9 +107,10 @@ export async function requireAttachableOwnedFile(
     state = await scan.reconcileFile(row.id, req.tenantId);
   }
   if (state === FileIngestState.USABLE) {
-    // A row the lifecycle migration grandfathered as usable (legacy policy,
-    // never inspected) has no recorded object_etag. Reading it stays allowed;
-    // using it as business evidence needs an inspected object.
+    // Legacy rows are queued for the scanner (`scan_pending`, policy
+    // `legacy-preinspection`), never marked usable by the migration. A row that
+    // is USABLE yet has no recorded object_etag was not produced by an
+    // inspection of its object, so it is not accepted as business evidence.
     if (!row.object_etag) {
       throw new DomainException(
         ErrorCode.FILE_NOT_FOUND,

@@ -24,6 +24,7 @@ import { SkipRoles } from '../auth/skip-roles.decorator';
 import { ConversationParticipantsService } from './conversation-participants.service';
 import { AddParticipantsDto } from './dto/conversation-crud.dto';
 import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 interface AuthenticatedRequest {
   user: { sub: string; tenant_id?: string };
@@ -51,7 +52,7 @@ export class ConversationParticipantsController {
     return this.participants.addParticipants(
       id,
       dto.userIds,
-      req.user.sub,
+      requireActorId(req.user?.sub),
       requireTenantId(req.user.tenant_id),
     );
   }
@@ -68,7 +69,7 @@ export class ConversationParticipantsController {
     return this.participants.removeParticipant(
       id,
       userId,
-      req.user.sub,
+      requireActorId(req.user?.sub),
       requireTenantId(req.user.tenant_id),
     );
   }

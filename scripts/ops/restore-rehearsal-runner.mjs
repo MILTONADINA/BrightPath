@@ -37,8 +37,11 @@ export class RehearsalError extends Error {
 
 /**
  * The only caller variables a child process ever receives. The same list is
- * printed in docs/ops/BACKUP_AND_RESTORE.md (6.1) and in the INV-VERIFY-060
- * clause; a test fails when they drift apart.
+ * printed in docs/ops/BACKUP_AND_RESTORE.md (6.1) and in the proposed
+ * restore-rehearsal clause (docs/ops/pending-bound-edits/INV-VERIFY-060.proposed.md;
+ * it has no heading in the spec until the signed maintenance transaction lands
+ * it, and its id is renumbered if taken). The suite is traced under
+ * INV-VERIFY-062. A test fails when the lists drift apart.
  */
 export const ENV_ALLOWLIST = Object.freeze([
   'PATH',

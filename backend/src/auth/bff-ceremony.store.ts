@@ -60,6 +60,8 @@ export class BffCeremonyStore {
     private readonly db: Pick<PrismaService, '$queryRaw'>,
     private readonly crypto: BffSessionCrypto,
     private readonly origin: string,
+    /** The attempt cap the claim routine enforces when it reclaims an abandoned claim. */
+    private readonly claimAttempts: number,
   ) {}
 
   /**
@@ -120,7 +122,7 @@ export class BffCeremonyStore {
       requireAppliedSchema(FEATURE, MIGRATION, () =>
         this.db.$queryRaw<ChallengeRow[]>(Prisma.sql`
           SELECT * FROM public.web_ceremony_claim(${digest}::text, ${purpose}::text,
-            ${this.origin}::text, ${claimId}::uuid)`),
+            ${this.origin}::text, ${claimId}::uuid, ${this.claimAttempts}::integer)`),
       ),
     );
     if (!Array.isArray(rows) || rows.length === 0) return null;

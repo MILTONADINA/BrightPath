@@ -957,12 +957,16 @@ describePg(
         await requestRecovery(a, account.email).expect(202);
         const digest = (await challenges(account.userId))[0].token_hash;
         const claim = (purpose: string, origin: string) =>
-          owner.query('SELECT id FROM public.web_ceremony_claim($1,$2,$3,$4)', [
-            digest,
-            purpose,
-            origin,
-            randomUUID(),
-          ]);
+          owner.query(
+            'SELECT id FROM public.web_ceremony_claim($1,$2,$3,$4,$5)',
+            [
+              digest,
+              purpose,
+              origin,
+              randomUUID(),
+              ceremonyConfig.claimAttempts,
+            ],
+          );
         expect((await claim('account_setup', ORIGIN)).rowCount).toBe(0);
         expect((await claim('recovery', OTHER_ORIGIN)).rowCount).toBe(0);
         expect((await claim('recovery', ORIGIN)).rowCount).toBe(1);
@@ -1012,12 +1016,16 @@ describePg(
         const [issued] = await challenges(account.userId);
         const crashed = randomUUID();
         const claim = (id: string) =>
-          owner.query('SELECT id FROM public.web_ceremony_claim($1,$2,$3,$4)', [
-            issued.token_hash,
-            'recovery',
-            ORIGIN,
-            id,
-          ]);
+          owner.query(
+            'SELECT id FROM public.web_ceremony_claim($1,$2,$3,$4,$5)',
+            [
+              issued.token_hash,
+              'recovery',
+              ORIGIN,
+              id,
+              ceremonyConfig.claimAttempts,
+            ],
+          );
         // A process claims the link and dies before finish/release/fail.
         expect((await claim(crashed)).rowCount).toBe(1);
         // A live claim is never taken over, over HTTP or in the routine.
@@ -1049,6 +1057,41 @@ describePg(
           ).rows[0].done,
         ).toBe(false);
         await complete(a, 'recovery', token).expect(401);
+      });
+
+      it('fails a challenge instead of reclaiming an abandoned claim once the attempt cap would be reached', async () => {
+        const account = await seedAccount();
+        await requestRecovery(a, account.email).expect(202);
+        const token = lastToken();
+        const [issued] = await challenges(account.userId);
+        const claim = (max: number) =>
+          owner.query(
+            'SELECT id FROM public.web_ceremony_claim($1,$2,$3,$4,$5)',
+            [issued.token_hash, 'recovery', ORIGIN, randomUUID(), max],
+          );
+        expect((await claim(ceremonyConfig.claimAttempts)).rowCount).toBe(1);
+        // The claimant crashed after the cap-1 earlier attempts: the lease is
+        // over and the next reclaim would be attempt number `claimAttempts`.
+        await owner.query(
+          `UPDATE public.web_ceremony_challenges
+              SET claimed_at = clock_timestamp() - interval '361 seconds',
+                  attempts = $2
+            WHERE id=$1`,
+          [issued.id, ceremonyConfig.claimAttempts - 1],
+        );
+        expect((await claim(ceremonyConfig.claimAttempts)).rowCount).toBe(0);
+        expect((await challenges(account.userId))[0]).toMatchObject({
+          state: 'FAILED',
+          attempts: ceremonyConfig.claimAttempts,
+        });
+        expect(await ceremonyEvents(account.userId)).toEqual([
+          'ISSUED',
+          'CLAIMED',
+          'FAILED',
+          'DENIED',
+        ]);
+        await complete(b, 'recovery', token).expect(401);
+        await expect(claim(0)).rejects.toThrow(/Web ceremony claim refused/);
       });
 
       it('lets a newer link supersede the older one, and a completed change void every other link', async () => {

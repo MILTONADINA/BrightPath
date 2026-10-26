@@ -80,6 +80,7 @@ export class CourseMaterialsWriteController {
     description: 'Course material deleted',
     type: CourseMaterialRemovedResponseDto,
   })
+  @ApiResponse({ status: 400, description: 'Invalid course material id' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({
     status: 403,

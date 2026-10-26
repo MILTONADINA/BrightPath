@@ -3,6 +3,8 @@
  * transport (@brightpath/shared/api). Requests are answered by an axios
  * adapter, so this proves the client contract, not a browser or the backend.
  */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import {
   AxiosError,
@@ -184,6 +186,38 @@ describe('web-session cookie transport (INV-SEC-028)', () => {
     expect(error.response?.status).toBe(401);
     expect(options.refreshSession).not.toHaveBeenCalled();
     expect(options.events?.unauthorized).not.toHaveBeenCalled();
+  });
+
+  it('treats every operation that publishes x-bff-auth-refusal-statuses as pre-session (derived from openapi.json)', async () => {
+    type Op = { security?: unknown[]; responses?: Record<string, unknown> };
+    const spec = JSON.parse(
+      readFileSync(
+        resolve(process.cwd(), '../../backend/openapi.json'),
+        'utf8',
+      ),
+    ) as { paths: Record<string, Record<string, Op & Record<string, unknown>>> };
+    const preSession: string[] = [];
+    const sessionBound: string[] = [];
+    for (const [path, item] of Object.entries(spec.paths)) {
+      if (!path.startsWith('/api/v1/auth/web-session/')) continue;
+      for (const op of Object.values(item)) {
+        if (op['x-bff-auth-refusal-statuses']) preSession.push(path.replace('/api/v1', ''));
+        else if (op.security?.length && op.responses?.['401']) sessionBound.push(path.replace('/api/v1', ''));
+      }
+    }
+    expect(preSession.length).toBeGreaterThan(0);
+    expect(sessionBound.length).toBeGreaterThan(0);
+    for (const path of preSession) {
+      const { client, options } = harness([{ status: 401 }]);
+      const error = (await client.post(path, {}).catch((e: AxiosError) => e)) as AxiosError;
+      expect(error.response?.status, path).toBe(401);
+      expect(options.refreshSession, path).not.toHaveBeenCalled();
+    }
+    for (const path of sessionBound) {
+      const { client, options } = harness([{ status: 401 }, { status: 200, data: {} }]);
+      await client.post(path, {}).catch(() => undefined);
+      expect(options.refreshSession, path).toHaveBeenCalledTimes(1);
+    }
   });
 
   it('still refreshes on a 401 from a session-bound ceremony route', async () => {

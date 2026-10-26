@@ -133,18 +133,39 @@ describe('file-binding.helper', () => {
       );
     });
 
-    it('refuses a grandfathered usable row that was never inspected (no object_etag) as evidence', async () => {
+    it('refuses a usable row that has no object_etag (not produced by an inspection) with the pinned re-upload message', async () => {
       const inspector = scan();
+      const error = await requireAttachableOwnedFile(
+        prismaWith(row({ object_etag: null })) as never,
+        inspector,
+        req,
+      ).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(DomainException);
+      expect((error as DomainException).code).toBe(ErrorCode.FILE_NOT_FOUND);
+      expect((error as DomainException).message).toBe(
+        'This file predates upload inspection; upload it again',
+      );
+      expect(inspector.reconcileFile).not.toHaveBeenCalled();
+    });
+
+    it('sends a legacy-preinspection scan_pending row to the scanner and never attaches it on a pending verdict', async () => {
+      const inspector = scan(FileIngestState.SCAN_PENDING);
+      const legacy = row({
+        ingest_state: FileIngestState.SCAN_PENDING,
+        object_etag: null,
+        scan_attempts: 0,
+        scan_policy_version: 'legacy-preinspection',
+      });
       expect(
         await codeOf(
           requireAttachableOwnedFile(
-            prismaWith(row({ object_etag: null })) as never,
+            prismaWith(legacy) as never,
             inspector,
             req,
           ),
         ),
-      ).toBe(ErrorCode.FILE_NOT_FOUND);
-      expect(inspector.reconcileFile).not.toHaveBeenCalled();
+      ).toBe(ErrorCode.FILE_NOT_READY);
+      expect(inspector.reconcileFile).toHaveBeenCalledTimes(1);
     });
 
     it('never inspects an already usable row', async () => {

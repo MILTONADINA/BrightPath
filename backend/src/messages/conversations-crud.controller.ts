@@ -34,6 +34,7 @@ import {
   EditConversationMessageDto,
 } from './dto/conversation-crud.dto';
 import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 interface AuthenticatedRequest {
   user: { sub: string; tenant_id?: string };
 }
@@ -46,7 +47,6 @@ interface AuthenticatedRequest {
 @SkipRoles() // Any authenticated user can use direct messaging
 export class ConversationsCrudController {
   constructor(private readonly crud: ConversationsCrudService) {}
-
   // ── Message-scoped routes first so 'messages' isn't matched as a :id param ──
 
   @Patch('messages/:messageId')
@@ -60,7 +60,7 @@ export class ConversationsCrudController {
     return this.crud.editMessage(
       messageId,
       dto,
-      req.user.sub,
+      requireActorId(req.user?.sub),
       requireTenantId(req.user.tenant_id),
     );
   }
@@ -74,7 +74,7 @@ export class ConversationsCrudController {
   ): Promise<{ success: boolean }> {
     return this.crud.deleteMessage(
       messageId,
-      req.user.sub,
+      requireActorId(req.user?.sub),
       requireTenantId(req.user.tenant_id),
     );
   }
@@ -91,7 +91,7 @@ export class ConversationsCrudController {
   ) {
     return this.crud.createConversation(
       dto,
-      req.user.sub,
+      requireActorId(req.user?.sub),
       requireTenantId(req.user.tenant_id),
     );
   }
@@ -110,7 +110,7 @@ export class ConversationsCrudController {
     const parsed = limit ? parseInt(limit, 10) : 50;
     return this.crud.listMessages(
       id,
-      req.user.sub,
+      requireActorId(req.user?.sub),
       requireTenantId(req.user.tenant_id),
       Number.isFinite(parsed) && parsed > 0 ? parsed : 50,
       before,
@@ -128,7 +128,7 @@ export class ConversationsCrudController {
   ): Promise<MessageResponseDto> {
     return this.crud.sendMessage(
       { ...dto, conversation_id: id },
-      req.user.sub,
+      requireActorId(req.user?.sub),
       requireTenantId(req.user.tenant_id),
     );
   }
@@ -143,7 +143,7 @@ export class ConversationsCrudController {
   ) {
     return this.crud.markRead(
       id,
-      req.user.sub,
+      requireActorId(req.user?.sub),
       requireTenantId(req.user.tenant_id),
     );
   }

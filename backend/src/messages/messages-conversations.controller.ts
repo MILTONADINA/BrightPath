@@ -31,6 +31,7 @@ import {
 } from './dto/message-response.dto';
 import { ConversationListQueryDto } from './dto/conversation-list-query.dto';
 import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 interface AuthenticatedRequest {
   user: {
@@ -67,7 +68,7 @@ export class MessagesConversationsController {
   ): Promise<PaginatedConversationsResponseDto> {
     const tenantId = requireTenantId(req.user.tenant_id);
     return this.messagesService.listConversations(
-      req.user.sub,
+      requireActorId(req.user?.sub),
       tenantId,
       query,
     );
@@ -77,7 +78,7 @@ export class MessagesConversationsController {
   @ApiOperation({ summary: "Count the caller's unread conversation messages" })
   unreadCount(@Request() req: AuthenticatedRequest) {
     return this.messagesService.unreadConversationCount(
-      req.user.sub,
+      requireActorId(req.user?.sub),
       requireTenantId(req.user.tenant_id),
     );
   }
@@ -101,7 +102,11 @@ export class MessagesConversationsController {
     @Request() req: AuthenticatedRequest,
   ): Promise<ConversationResponseDto> {
     const tenantId = requireTenantId(req.user.tenant_id);
-    return this.messagesService.getConversation(id, req.user.sub, tenantId);
+    return this.messagesService.getConversation(
+      id,
+      requireActorId(req.user?.sub),
+      tenantId,
+    );
   }
 
   @Patch('conversations/:id/read')
@@ -135,7 +140,7 @@ export class MessagesConversationsController {
     return this.messagesService.markAsRead(
       id,
       dto.lastReadMessageId,
-      req.user.sub,
+      requireActorId(req.user?.sub),
       tenantId,
     );
   }

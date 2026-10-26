@@ -23,6 +23,7 @@ import {
   ConversationsParentTeacherService,
   ParentTeacherConversation,
 } from './conversations-parent-teacher.service';
+import { requireActorId } from '../common/require-actor-id';
 
 interface AuthenticatedRequest {
   user: { sub: string; tenant_id?: string };
@@ -46,7 +47,7 @@ export class ConversationsParentTeacherController {
   async unreadCount(
     @Request() req: AuthenticatedRequest,
   ): Promise<{ count: number }> {
-    return this.service.unreadCount(req.user.sub);
+    return this.service.unreadCount(requireActorId(req.user?.sub));
   }
 
   @Get('available-teachers')
@@ -55,7 +56,7 @@ export class ConversationsParentTeacherController {
   })
   @ApiResponse({ status: 200, description: 'Recipient list' })
   async availableTeachers(@Request() req: AuthenticatedRequest) {
-    return this.service.availableTeachers(req.user.sub);
+    return this.service.availableTeachers(requireActorId(req.user?.sub));
   }
 
   @Get('parent-teacher')
@@ -64,7 +65,7 @@ export class ConversationsParentTeacherController {
   async listParentTeacher(
     @Request() req: AuthenticatedRequest,
   ): Promise<ParentTeacherConversation[]> {
-    return this.service.listParentTeacher(req.user.sub);
+    return this.service.listParentTeacher(requireActorId(req.user?.sub));
   }
 
   @Post('parent-teacher/:conversationId/read')
@@ -75,7 +76,7 @@ export class ConversationsParentTeacherController {
     @Param('conversationId', ParseUUIDPipe) conversationId: string,
     @Request() req: AuthenticatedRequest,
   ): Promise<{ success: boolean }> {
-    return this.service.markRead(req.user.sub, conversationId);
+    return this.service.markRead(requireActorId(req.user?.sub), conversationId);
   }
 
   @Post('parent-teacher/:conversationId/close')
@@ -86,6 +87,9 @@ export class ConversationsParentTeacherController {
     @Param('conversationId', ParseUUIDPipe) conversationId: string,
     @Request() req: AuthenticatedRequest,
   ): Promise<{ success: boolean }> {
-    return this.service.closeConversation(req.user.sub, conversationId);
+    return this.service.closeConversation(
+      requireActorId(req.user?.sub),
+      conversationId,
+    );
   }
 }

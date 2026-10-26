@@ -7,6 +7,7 @@ import { FilesStorageService } from '../files/files-storage.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ForbiddenException } from '@nestjs/common';
+import { requestDouble } from '../../test/support/request-double';
 
 describe('LmsMaterialsWriteController', () => {
   let controller: LmsMaterialsWriteController;
@@ -348,11 +349,14 @@ describe('LmsMaterialsWriteController', () => {
       prisma.course_materials.findFirst.mockResolvedValue(material());
       prisma.students.findFirst.mockResolvedValue(null);
       await expect(
-        controller.getDownloadUrl('m1', {
-          user: { sub: 'student-user', tenant_id: 't1' },
-          userRoles: ['student'],
-          authorizedRoleRows: [],
-        } as any),
+        controller.getDownloadUrl(
+          'm1',
+          requestDouble({
+            user: { sub: 'student-user', tenant_id: 't1' },
+            userRoles: ['student'],
+            authorizedRoleRows: [],
+          }),
+        ),
       ).rejects.toBeInstanceOf(NotFoundException);
       // Only the staff lookup ran; an empty audience never queries materials.
       expect(prisma.course_materials.findFirst).toHaveBeenCalledTimes(1);
@@ -363,11 +367,14 @@ describe('LmsMaterialsWriteController', () => {
       const outage = new Error('database unavailable');
       prisma.course_materials.findFirst.mockRejectedValue(outage);
       await expect(
-        controller.getDownloadUrl('m1', {
-          user: { sub: 'student-user', tenant_id: 't1' },
-          userRoles: ['student'],
-          authorizedRoleRows: [],
-        } as any),
+        controller.getDownloadUrl(
+          'm1',
+          requestDouble({
+            user: { sub: 'student-user', tenant_id: 't1' },
+            userRoles: ['student'],
+            authorizedRoleRows: [],
+          }),
+        ),
       ).rejects.toBe(outage);
       expect(prisma.students.findFirst).not.toHaveBeenCalled();
       expect(storage.getSignedDownloadUrl).not.toHaveBeenCalled();
@@ -376,11 +383,16 @@ describe('LmsMaterialsWriteController', () => {
     it('answers 404 to a staff caller with no authority and no learner role', async () => {
       prisma.course_materials.findFirst.mockResolvedValue(material());
       await expect(
-        controller.getDownloadUrl('m1', {
-          user: { sub: 'u9', tenant_id: 't1' },
-          userRoles: ['teacher'],
-          authorizedRoleRows: [{ role: 'teacher', organization_id: 'o-other' }],
-        } as any),
+        controller.getDownloadUrl(
+          'm1',
+          requestDouble({
+            user: { sub: 'u9', tenant_id: 't1' },
+            userRoles: ['teacher'],
+            authorizedRoleRows: [
+              { role: 'teacher', organization_id: 'o-other' },
+            ],
+          }),
+        ),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(storage.getSignedDownloadUrl).not.toHaveBeenCalled();
     });

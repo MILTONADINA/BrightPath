@@ -63,12 +63,13 @@ export class FilesManagementController {
     description:
       'Returns metadata for a file record. The file must belong to the requesting tenant.',
   })
-  @ApiParam({ name: 'id', description: 'File UUID', type: String })
+  @ApiParam({ name: 'id', description: 'File UUID', format: 'uuid' })
   @ApiResponse({
     status: 200,
     description: 'File metadata returned',
     type: FileResponseDto,
   })
+  @ApiResponse({ status: 400, description: 'Invalid file id' })
   @ApiResponse({ status: 404, description: 'File not found' })
   async getFile(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
@@ -103,8 +104,9 @@ export class FilesManagementController {
       'deleted by mistake is recoverable until then. After the purge the bytes ' +
       'and the metadata row are both gone permanently.',
   })
-  @ApiParam({ name: 'id', description: 'File UUID', type: String })
+  @ApiParam({ name: 'id', description: 'File UUID', format: 'uuid' })
   @ApiResponse({ status: 204, description: 'File soft-deleted successfully' })
+  @ApiResponse({ status: 400, description: 'Invalid file id' })
   @ApiResponse({ status: 404, description: 'File not found' })
   @ApiResponse({
     status: 409,

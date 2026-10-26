@@ -13,7 +13,7 @@ describe('INV-SEC-030 ceremony challenge custody adapter', () => {
     { id: 'k1', handleKey: randomBytes(32), encryptionKey: randomBytes(32) },
   ]);
   const db = { $queryRaw: jest.fn() };
-  const store = new BffCeremonyStore(db, crypto, ORIGIN);
+  const store = new BffCeremonyStore(db, crypto, ORIGIN, 3);
   const sqlOf = (call: number) => {
     const sql = db.$queryRaw.mock.calls[call][0] as {
       strings: string[];
@@ -83,6 +83,8 @@ describe('INV-SEC-030 ceremony challenge custody adapter', () => {
     expect(values).toEqual(
       expect.arrayContaining([digest, 'recovery', ORIGIN]),
     );
+    expect(text).toContain('::integer)');
+    expect(values).toContain(3); // the attempt cap reaches the claim routine
     expect(JSON.stringify(values)).not.toContain(token);
     expect(claim).toMatchObject({
       id: CHALLENGE,

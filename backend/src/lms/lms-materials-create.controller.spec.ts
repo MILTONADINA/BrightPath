@@ -9,6 +9,7 @@ import { LmsMaterialsCreateService } from './lms-materials-create.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { CreateCourseMaterialDto } from './dto/create-course-material.dto';
+import { requestDouble } from '../../test/support/request-double';
 
 describe('LmsMaterialsCreateController', () => {
   let controller: LmsMaterialsCreateController;
@@ -42,12 +43,12 @@ describe('LmsMaterialsCreateController', () => {
   });
 
   it('fails closed without an actor or tenant instead of reading req.user.sub raw', () => {
-    const dto = { title: 'Notes', material_type: 'document' } as any;
+    const dto = { title: 'Notes', material_type: 'document' };
     expect(() =>
-      controller.create(dto, { user: { tenant_id: 't1' } } as any),
+      controller.create(dto, requestDouble({ user: { tenant_id: 't1' } })),
     ).toThrow(UnauthorizedException);
     expect(() =>
-      controller.create(dto, { user: { sub: 'u1' } } as any),
+      controller.create(dto, requestDouble({ user: { sub: 'u1' } })),
     ).toThrow(ForbiddenException);
     expect(service.create).not.toHaveBeenCalled();
   });

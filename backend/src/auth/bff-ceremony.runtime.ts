@@ -112,7 +112,12 @@ export class BffCeremonyRuntime {
     return new BffCeremonyRuntime({
       config,
       web,
-      store: new BffCeremonyStore(deps.db, web.crypto, web.portalOrigin),
+      store: new BffCeremonyStore(
+        deps.db,
+        web.crypto,
+        web.portalOrigin,
+        config.claimAttempts,
+      ),
       directory: deps.directory,
       admin: deps.admin,
       strategy: deps.strategy,

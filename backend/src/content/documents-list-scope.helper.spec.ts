@@ -1,4 +1,5 @@
 import { APP_ROLES } from '../auth/app-roles';
+import { ServiceUnavailableException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { DocumentsManagerService } from './documents-manager.service';
 import { FilesStorageService } from '../files/files-storage.service';
@@ -16,6 +17,23 @@ type Where = Record<string, unknown>;
  * nested relation filters, and treats any operator it does not know as a
  * failure so a new predicate cannot be silently ignored.
  */
+const UNSUPPORTED = new Set([
+  'not',
+  'notIn',
+  'gt',
+  'gte',
+  'lt',
+  'lte',
+  'equals',
+  'startsWith',
+  'endsWith',
+  'some',
+  'every',
+  'none',
+  'is',
+  'isNot',
+]);
+
 function matches(row: Where, where: Where): boolean {
   return Object.entries(where).every(([key, cond]) => {
     if (key === 'AND') return (cond as Where[]).every((w) => matches(row, w));
@@ -28,6 +46,10 @@ function matches(row: Where, where: Where): boolean {
         const fold = (v: unknown) =>
           c.mode === 'insensitive' ? String(v).toLowerCase() : String(v);
         return value !== null && fold(value).includes(fold(c.contains));
+      }
+      const unsupported = Object.keys(c).filter((k) => UNSUPPORTED.has(k));
+      if (unsupported.length > 0) {
+        throw new Error(`fake evaluator: unsupported operator ${unsupported}`);
       }
       if (value === null) return false;
       return matches(value as Where, c);
@@ -64,6 +86,8 @@ const DOCS = [
   doc('d-none'),
   filed('d-mine', 'student', 'stu-b', { uploaded_by: 'caller' }),
   filed('d-course', 'course', 'c1'),
+  filed('d-course-dangling', 'course', 'c-gone'),
+  filed('d-cls-noschool', 'class', 'cls-none'),
   filed('d-stu-a', 'student', 'stu-a'),
   filed('d-stu-b', 'student', 'stu-b'),
   filed('d-cls-a', 'class', 'cls-a'),
@@ -109,10 +133,15 @@ const STUDENTS = [
 const CLASSES = [
   { id: 'cls-a', tenant_id: T, organization_id: SCHOOL_A },
   { id: 'cls-b', tenant_id: T, organization_id: SCHOOL_B },
+  { id: 'cls-none', tenant_id: T, organization_id: null },
 ];
 const dept = (organization_id: string) => ({
   departments: { organization_id },
 });
+const COURSES = [
+  { id: 'c1', tenant_id: T },
+  { id: 'c-t2', tenant_id: 't2' },
+];
 const SUBJECTS = [
   { id: 'sub-a', tenant_id: T, ...dept(SCHOOL_A) },
   { id: 'sub-b', tenant_id: T, ...dept(SCHOOL_B) },
@@ -142,9 +171,12 @@ function asg(id: string, over: Where) {
 
 function fakePrisma(roleRows: Where[]) {
   const finder = (records: Where[]) =>
-    jest.fn(({ where }: { where: Where }) =>
+    jest.fn(({ where, take }: { where: Where; take?: number }) =>
       Promise.resolve(
-        records.filter((r) => matches(r, where)).map((r) => ({ id: r.id })),
+        records
+          .filter((r) => matches(r, where))
+          .slice(0, take)
+          .map((r) => ({ id: r.id })),
       ),
     );
   return {
@@ -153,6 +185,7 @@ function fakePrisma(roleRows: Where[]) {
     students: { findMany: finder(STUDENTS) },
     classes: { findMany: finder(CLASSES) },
     subjects: { findMany: finder(SUBJECTS) },
+    courses: { findMany: finder(COURSES) },
     lms_assignments: { findMany: finder(ASSIGNMENTS) },
     documents: {
       findMany: jest.fn(
@@ -217,6 +250,8 @@ describe('listVisibleDocuments school scope (ADR-006, INV-TENANCY-002)', () => {
     'd-bad-label',
     'd-stu-foreign-tenant',
     'd-stu-deleted',
+    'd-course-dangling',
+    'd-cls-noschool',
   ])('a school-A role cannot list %s', async (id) => {
     const { ids } = await list([
       { role: 'registrar', organization_id: SCHOOL_A },
@@ -244,12 +279,45 @@ describe('listVisibleDocuments school scope (ADR-006, INV-TENANCY-002)', () => {
       'classes',
       'subjects',
       'lms_assignments',
+      'courses',
     ] as const) {
       expect(prisma[model].findMany.mock.calls[0][0].where.tenant_id).toBe(T);
     }
     expect(
       prisma.students.findMany.mock.calls[0][0].where.deleted_at,
     ).toBeNull();
+  });
+
+  it('a caller with roles in both schools sees both, and nothing else', async () => {
+    const { ids } = await list([
+      { role: 'registrar', organization_id: SCHOOL_A },
+      { role: 'registrar', organization_id: SCHOOL_B },
+    ]);
+    expect(ids).toEqual(expect.arrayContaining(['d-stu-a', 'd-stu-b']));
+    expect(ids).toEqual(expect.arrayContaining(['d-asg-mixed', 'd-asg-b']));
+    expect(ids).not.toContain('d-asg-orphan');
+    expect(ids).not.toContain('d-cls-noschool');
+  });
+
+  it('fails closed with a 503 when an in-scope id set exceeds the cap', async () => {
+    const many = Array.from({ length: 1_001 }, (_, i) => ({
+      id: `s${i}`,
+      tenant_id: T,
+      deleted_at: null,
+      organization_id: SCHOOL_A,
+    }));
+    STUDENTS.push(...many);
+    try {
+      await expect(
+        list([{ role: 'registrar', organization_id: SCHOOL_A }]),
+      ).rejects.toBeInstanceOf(ServiceUnavailableException);
+    } finally {
+      STUDENTS.splice(STUDENTS.length - many.length, many.length);
+    }
+  });
+
+  it('the fake evaluator rejects an operator it does not model', () => {
+    expect(() => matches({ a: 1 }, { a: { not: 2 } })).toThrow(/unsupported/);
   });
 
   it('paginates the scoped set: totals count only visible rows', async () => {

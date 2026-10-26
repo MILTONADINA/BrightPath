@@ -5,6 +5,7 @@ import { FilesUploadService } from './files-upload.service';
 import { FilesScanService } from './files-scan.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { FileCategory } from './dto';
 
 interface FileRow {
   id: string;
@@ -415,7 +416,7 @@ describe('FilesService', () => {
           service.confirmUpload(
             {
               path: 'tenant-1/document/2026/uuid.pdf',
-              category: 'document' as any,
+              category: FileCategory.DOCUMENT,
               entityType,
               entityId,
             },
@@ -437,7 +438,7 @@ describe('FilesService', () => {
         service.confirmUpload(
           {
             path: 'tenant-1/document/2026/uuid.pdf',
-            category: 'document' as any,
+            category: FileCategory.DOCUMENT,
             entityId: 'a1b2c3d4-e5f6-4890-abcd-ef1234567890',
           },
           'tenant-1',
@@ -1049,7 +1050,7 @@ describe('FilesService', () => {
         },
       });
       const confirmed = await service.confirmUpload(
-        { reservationId: 'intent-active', category: 'document' as any },
+        { reservationId: 'intent-active', category: FileCategory.DOCUMENT },
         'tenant-1',
         'uploader-1',
         'unknown',
@@ -1062,7 +1063,7 @@ describe('FilesService', () => {
       expect(confirmed.ingestState).toBe('quarantined');
       // A replay by the same id returns the same row, not a second one.
       const replay = await service.confirmUpload(
-        { reservationId: 'intent-active', category: 'document' as any },
+        { reservationId: 'intent-active', category: FileCategory.DOCUMENT },
         'tenant-1',
         'uploader-1',
         'unknown',
@@ -1080,7 +1081,7 @@ describe('FilesService', () => {
       ]) {
         await expect(
           service.confirmUpload(
-            { reservationId: 'intent-active', category: 'document' as any },
+            { reservationId: 'intent-active', category: FileCategory.DOCUMENT },
             tenantId,
             userId,
             'unknown',
@@ -1104,7 +1105,7 @@ describe('FilesService', () => {
       const confirmed = await seedFile('uploader-1');
       rows.get(confirmed.id)!.ingest_state = 'usable';
       const replay = await service.confirmUpload(
-        { path: rows.get(confirmed.id)!.path, category: 'document' as any },
+        { path: rows.get(confirmed.id)!.path, category: FileCategory.DOCUMENT },
         'tenant-1',
         'uploader-1',
         'report.pdf',

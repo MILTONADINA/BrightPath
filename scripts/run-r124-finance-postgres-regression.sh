@@ -35,8 +35,9 @@ readonly BFF_HTTP_JEST_TEST_FLOOR=15 # 14 two-instance HTTP/database cases plus 
 # INV-SEC-030: the identity ceremonies over HTTP on the same applied schema.
 readonly BFF_CEREMONY_ADMIN_DATABASE="brightpath_bff_ceremony_test"
 readonly BFF_CEREMONY_JEST_TEST_FILE="src/auth/bff-ceremony.postgres.integration.spec.ts"
-readonly BFF_CEREMONY_JEST_TEST_FLOOR=28 # 27 two-instance HTTP/database cases plus one admission case
+readonly BFF_CEREMONY_JEST_TEST_FLOOR=29 # 28 two-instance HTTP/database cases plus one admission case
 readonly BFF_CEREMONY_MIGRATION="supabase/migrations/20261018060100_web_ceremony_challenges.sql"
+readonly BFF_CEREMONY_CLAIM_CAP_MIGRATION="supabase/migrations/20261018060200_web_ceremony_claim_attempt_cap.sql"
 readonly POSTGRES_TEST_FILE="supabase/migrations/tests/r124_finance_writer_lock_concurrency.test.mjs"
 readonly POSTGRES_TEST_FLOOR=1
 readonly SCHOOL_SCOPE_POSTGRES_TEST_FILE="supabase/migrations/tests/r124_school_authorization_scope.postgres.test.mjs"
@@ -297,6 +298,7 @@ for _required_file in \
     "supabase/migrations/20260906020000_durable_bff_sessions.sql" \
     "backend/$BFF_HTTP_JEST_TEST_FILE" \
     "$BFF_CEREMONY_MIGRATION" \
+    "$BFF_CEREMONY_CLAIM_CAP_MIGRATION" \
     "backend/$BFF_CEREMONY_JEST_TEST_FILE" \
     "$BFF_HTTP_BOOTSTRAP_FIXTURE" \
     "$BFF_HTTP_SERVICE_ROLE_FIXTURE" \
@@ -750,7 +752,8 @@ for _bff_http_ddl in \
     "$WRITER_APPLIED_DDL" \
     "$BFF_HTTP_SERVICE_ROLE_FIXTURE" \
     "$BFF_MIGRATION" \
-    "$BFF_CEREMONY_MIGRATION"; do
+    "$BFF_CEREMONY_MIGRATION" \
+    "$BFF_CEREMONY_CLAIM_CAP_MIGRATION"; do
   _bff_http_ddl_out=$(docker exec -i \
     --env PGOPTIONS='-c client_min_messages=warning' \
     "$CONTAINER_NAME" \

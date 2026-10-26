@@ -17,6 +17,22 @@ import { StorageFilesService } from './storage/storage-files.service';
 import { SupabaseGuard } from './auth/supabase.guard';
 import { RolesGuard } from './auth/roles.guard';
 
+interface BodyShape {
+  content: Record<string, { schema: unknown }>;
+}
+interface SchemaShape {
+  required?: string[];
+  properties: Record<string, unknown>;
+}
+
+/** Narrow a published OpenAPI fragment; a missing one fails the test loudly. */
+function shapeOf<T extends object>(value: unknown, key: keyof T & string): T {
+  if (typeof value !== 'object' || value === null || !(key in value)) {
+    throw new Error(`expected an OpenAPI fragment with "${key}"`);
+  }
+  return value as T;
+}
+
 describe('OpenAPI request-body contracts', () => {
   async function document() {
     const moduleRef = await Test.createTestingModule({
@@ -79,7 +95,10 @@ describe('OpenAPI request-body contracts', () => {
     expect(body.content['application/json'].schema).toEqual({
       $ref: '#/components/schemas/AttachUploadedFileDto',
     });
-    const dto = spec.components?.schemas?.AttachUploadedFileDto as any;
+    const dto = shapeOf<SchemaShape>(
+      spec.components?.schemas?.AttachUploadedFileDto,
+      'properties',
+    );
     expect(dto.required).toEqual(['fileId']);
     expect(Object.keys(dto.properties)).toEqual(['fileId']);
     expect(dto.properties.fileId).toMatchObject({
@@ -96,13 +115,19 @@ describe('OpenAPI request-body contracts', () => {
     'publishes %s metadata with an opaque file id and no client locator',
     async (path, name, fileRequired) => {
       const spec = await document();
-      const body = spec.paths[path]?.post?.requestBody as any;
+      const body = shapeOf<BodyShape>(
+        spec.paths[path]?.post?.requestBody,
+        'content',
+      );
 
       expect(Object.keys(body.content)).toEqual(['application/json']);
       expect(body.content['application/json'].schema).toEqual({
         $ref: `#/components/schemas/${name}`,
       });
-      const dto = spec.components?.schemas?.[name] as any;
+      const dto = shapeOf<SchemaShape>(
+        spec.components?.schemas?.[name],
+        'properties',
+      );
       expect(dto.properties.file_id).toMatchObject({
         type: 'string',
         format: 'uuid',

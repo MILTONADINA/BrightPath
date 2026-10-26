@@ -19,6 +19,7 @@ import { SkipRoles } from '../auth/skip-roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { MessagesInboxQueryService } from './messages-inbox-query.service';
 import { MessageSearchQueryDto } from './dto/message-search-query.dto';
+import { requireActorId } from '../common/require-actor-id';
 
 /**
  * Read surfaces the portal's messages inbox needs (unread badge, search,
@@ -37,7 +38,7 @@ export class MessagesInboxQueryController {
   @Get('unread-count')
   @ApiOperation({ summary: "Count of the caller's unread messages (badge)" })
   unreadCount(@Req() req: AuthenticatedRequest) {
-    return this.service.unreadCount(req.user.sub);
+    return this.service.unreadCount(requireActorId(req.user?.sub));
   }
 
   @Get('search')
@@ -46,7 +47,7 @@ export class MessagesInboxQueryController {
     @Query() query: MessageSearchQueryDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.service.search(req.user.sub, query.query);
+    return this.service.search(requireActorId(req.user?.sub), query.query);
   }
 
   @Get(':id/delivery-status')
@@ -56,6 +57,6 @@ export class MessagesInboxQueryController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.service.deliveryStatus(req.user.sub, id);
+    return this.service.deliveryStatus(requireActorId(req.user?.sub), id);
   }
 }

@@ -25,6 +25,7 @@ import { LMS_MATERIAL_READ_ROLES } from './lms-access-roles';
 import { MaterialListQueryDto } from './dto/material-page-query.dto';
 import { CourseMaterialResponseDto } from './dto/course-material-response.dto';
 import { toMaterialPage } from './material-page.helper';
+import { requireActorId } from '../common/require-actor-id';
 
 /**
  * LmsReadsController — tenant-scoped list reads: course materials and a
@@ -47,7 +48,7 @@ export class LmsReadsController {
     @Query() query: MaterialListQueryDto,
   ) {
     return this.service.listMaterials(
-      req.user.sub,
+      requireActorId(req.user?.sub),
       {
         courseId: query.courseId,
         subjectId: query.subjectId,
@@ -70,7 +71,7 @@ export class LmsReadsController {
     @Query('courseId') courseId?: string,
   ) {
     return this.service.studentProgress(
-      req.user.sub,
+      requireActorId(req.user?.sub),
       studentId,
       courseId,
       req.authorizedRoleRows ?? [],

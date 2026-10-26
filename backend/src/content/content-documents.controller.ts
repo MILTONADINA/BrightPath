@@ -48,6 +48,7 @@ export class ContentDocumentsController {
   @ApiOperation({ summary: 'Soft-delete a document' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Document deleted' })
+  @ApiResponse({ status: 400, description: 'Invalid document id' })
   @ApiResponse({ status: 404, description: 'Document not found' })
   @ApiResponse({
     status: 409,

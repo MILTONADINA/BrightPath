@@ -15,8 +15,10 @@ const DOC = {
 function client(
   rows: { role: string; organization_id: string | null }[],
   school: string | null | 'missing' = 'org-a',
+  extra: Record<string, unknown> = {},
 ) {
   return {
+    ...extra,
     user_roles: { findMany: jest.fn().mockResolvedValue(rows) },
     students: {
       findFirst: jest
@@ -90,5 +92,82 @@ describe('assertDocumentSchoolScope', () => {
     await expect(
       run(other, { uploaded_by: 'u9', related_entity_type: null }),
     ).resolves.toBeUndefined();
+  });
+
+  describe('every related-record type resolves its own school', () => {
+    const dept = (organization_id: string | null) => ({
+      departments: { organization_id },
+    });
+    const registrarA = [{ role: 'registrar', organization_id: 'org-a' }];
+    const full = (over: Record<string, unknown>) =>
+      client(registrarA, 'org-a', over);
+    const of = (type: string) => ({
+      uploaded_by: 'u9',
+      related_entity_type: type,
+      related_entity_id: 'x1',
+    });
+    const one = (row: unknown) => ({
+      findFirst: jest.fn().mockResolvedValue(row),
+    });
+
+    it.each([
+      [
+        'class',
+        'classes',
+        { organization_id: 'org-a' },
+        { organization_id: 'org-b' },
+      ],
+      ['subject', 'subjects', dept('org-a'), dept('org-b')],
+      [
+        'assignment',
+        'lms_assignments',
+        { classes: { organization_id: 'org-a' }, subjects: null },
+        { classes: { organization_id: 'org-b' }, subjects: dept('org-a') },
+      ],
+      [
+        'assignment',
+        'lms_assignments',
+        { classes: null, subjects: dept('org-a') },
+        { classes: null, subjects: dept('org-b') },
+      ],
+    ])(
+      '%s (%s): passes its own school, refuses another',
+      async (type, model, own, other) => {
+        await expect(
+          run(full({ [model]: one(own) }), of(type)),
+        ).resolves.toBeUndefined();
+        await expect(
+          run(full({ [model]: one(other) }), of(type)),
+        ).rejects.toBeInstanceOf(NotFoundException);
+      },
+    );
+
+    it('refuses a class, subject or assignment with no resolvable school', async () => {
+      const cases: [string, string, unknown][] = [
+        ['class', 'classes', { organization_id: null }],
+        ['subject', 'subjects', dept(null)],
+        ['assignment', 'lms_assignments', { classes: null, subjects: null }],
+      ];
+      for (const [type, model, row] of cases) {
+        await expect(
+          run(full({ [model]: one(row) }), of(type)),
+        ).rejects.toBeInstanceOf(NotFoundException);
+      }
+    });
+
+    it('lets a school-scoped caller reach an existing course, and 404s a missing one', async () => {
+      await expect(
+        run(full({ courses: one({ id: 'x1' }) }), of('course')),
+      ).resolves.toBeUndefined();
+      await expect(
+        run(full({ courses: one(null) }), of('course')),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('refuses an unknown related_entity_type', async () => {
+      await expect(run(full({}), of('invoice'))).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+    });
   });
 });

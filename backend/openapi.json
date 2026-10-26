@@ -13818,6 +13818,9 @@
               }
             }
           },
+          "400": {
+            "description": "Invalid course material id"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -14242,6 +14245,7 @@
             "in": "path",
             "description": "File UUID",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           },
@@ -14297,6 +14301,9 @@
               }
             }
           },
+          "400": {
+            "description": "Invalid file id"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -14330,6 +14337,7 @@
             "in": "path",
             "description": "File UUID",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
@@ -14337,6 +14345,9 @@
         "responses": {
           "204": {
             "description": "File soft-deleted successfully"
+          },
+          "400": {
+            "description": "Invalid file id"
           },
           "401": {
             "description": "Unauthorized"
@@ -56899,6 +56910,9 @@
           "200": {
             "description": "Assignment file deleted"
           },
+          "400": {
+            "description": "Invalid file id"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -56940,6 +56954,9 @@
         "responses": {
           "200": {
             "description": "Submission file deleted"
+          },
+          "400": {
+            "description": "Invalid file id"
           },
           "401": {
             "description": "Unauthorized"
@@ -76213,6 +76230,9 @@
         "responses": {
           "200": {
             "description": "Document deleted"
+          },
+          "400": {
+            "description": "Invalid document id"
           },
           "401": {
             "description": "Unauthorized"

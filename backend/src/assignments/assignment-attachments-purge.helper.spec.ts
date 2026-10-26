@@ -41,7 +41,7 @@ describe('purgeAssignmentAttachments', () => {
       prisma: {
         assignment_files: { findMany, deleteMany },
         file_records: fileRecords,
-      } as any,
+      },
       client: { storage: { from } },
       logger,
       assignmentId: ASSIGNMENT,

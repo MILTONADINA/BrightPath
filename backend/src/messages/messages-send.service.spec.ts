@@ -382,16 +382,13 @@ describe('MessagesSendService', () => {
       mockPrismaService.$transaction.mockImplementation(async (fn) =>
         fn(mockPrismaService),
       );
+      const external = {
+        conversationId: 'conv-1',
+        content: 'Check this',
+        attachmentUrl: 'https://example.com/file.pdf',
+      };
       await expect(
-        service.sendMessage(
-          {
-            conversationId: 'conv-1',
-            content: 'Check this',
-            attachmentUrl: 'https://example.com/file.pdf',
-          } as any,
-          senderId,
-          tenantId,
-        ),
+        service.sendMessage(external, senderId, tenantId),
       ).rejects.toMatchObject({ code: 'VALIDATION.FIELD_INVALID' });
       expect(mockPrismaService.file_records.findFirst).not.toHaveBeenCalled();
       expect(

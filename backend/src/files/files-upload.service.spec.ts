@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { FilesUploadService } from './files-upload.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { FileCategory } from './dto';
 
 /**
  * PENDING-MIGRATION-COVERAGE: file_upload_intents @ 20260817011000_file_upload_path_claims.sql
@@ -181,7 +182,7 @@ describe('FilesUploadService', () => {
             filename,
             mimeType: 'application/pdf',
             fileSize: 1024,
-            category: 'assignment' as any,
+            category: FileCategory.ASSIGNMENT,
           },
           'tenant-1',
           'user-issued-1',

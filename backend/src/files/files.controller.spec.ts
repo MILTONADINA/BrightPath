@@ -1,10 +1,13 @@
 import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
+import type { Request } from 'express';
 import { FilesController } from './files.controller';
 import { FilesManagementController } from './files-management.controller';
 import { FilesService } from './files.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { requestDouble } from '../../test/support/request-double';
+import { FileCategory } from './dto';
 
 describe('FilesController', () => {
   const mockFilesService: Record<string, jest.Mock> = {};
@@ -142,8 +145,11 @@ describe('FilesController', () => {
       mockFilesService.confirmUpload = jest
         .fn()
         .mockResolvedValue({ id: 'f1' });
-      const dto = { path: 't1/document/simple-file.pdf', category: 'document' };
-      await controller.confirmUpload(dto as any, mockReq as any);
+      const dto = {
+        path: 't1/document/simple-file.pdf',
+        category: FileCategory.DOCUMENT,
+      };
+      await controller.confirmUpload(dto, requestDouble(mockReq));
       expect(mockFilesService.confirmUpload).toHaveBeenCalledWith(
         dto,
         't1',
@@ -159,8 +165,8 @@ describe('FilesController', () => {
       mockFilesService.confirmUpload = jest.fn();
       await expect(
         controller.confirmUpload(
-          { path: 'x.pdf', category: 'document' } as any,
-          { user: { sub: 'u1' } } as any,
+          { path: 'x.pdf', category: FileCategory.DOCUMENT },
+          requestDouble({ user: { sub: 'u1' } }),
         ),
       ).rejects.toBeInstanceOf(ForbiddenException);
       expect(mockFilesService.confirmUpload).not.toHaveBeenCalled();
@@ -169,7 +175,7 @@ describe('FilesController', () => {
     it('refuses getFile and deleteFile with 401 when identity is incomplete', async () => {
       mockFilesService.getFile = jest.fn();
       mockFilesService.deleteFile = jest.fn();
-      const req = { user: { tenant_id: 't1' } } as any;
+      const req = requestDouble<Request>({ user: { tenant_id: 't1' } });
       await expect(controller.getFile('id', req)).rejects.toBeInstanceOf(
         UnauthorizedException,
       );

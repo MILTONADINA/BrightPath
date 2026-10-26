@@ -16,6 +16,67 @@ import {
 import { ForbiddenException } from '@nestjs/common';
 import { EnrollmentWriteScopeGuard } from './enrollment-write-scope.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import { CreateEnrollmentDto } from './dto/create-enrollment.dto';
+import { WithdrawEnrollmentDto } from './dto/withdraw-enrollment.dto';
+import { EnrollmentsTransferEnrollmentDto } from './dto/transfer-enrollment.dto';
+import { BatchWithdrawEnrollmentDto } from './dto/batch-withdraw-enrollment.dto';
+import {
+  BatchPromoteDto,
+  BulkEnrollDto,
+  BulkEnrollStudentsDto,
+  PromoteEnrollmentsDto,
+  UpdateEnrollmentDto,
+} from './dto/bulk-enroll.dto';
+
+// Typed DTO fixtures for the 403 boundary tests (no cast needed).
+const createDto = Object.assign(new CreateEnrollmentDto(), {
+  student_id: 's1',
+  class_section_id: 'cs1',
+  grade_level_id: 'gl1',
+  academic_year_id: 'ay1',
+});
+const bulkEnrollDto = Object.assign(new BulkEnrollDto(), {
+  enrollments: [
+    {
+      student_id: 's1',
+      class_section_id: 'cs1',
+      grade_level_id: 'gl1',
+      academic_year_id: 'ay1',
+    },
+  ],
+});
+const bulkStudentsDto = Object.assign(new BulkEnrollStudentsDto(), {
+  studentIds: ['s1'],
+  classSectionId: 'cs1',
+  gradeLevelId: 'gl1',
+  academicYearId: 'ay1',
+});
+const promoteDto = Object.assign(new PromoteEnrollmentsDto(), {
+  fromClassSectionId: 'cs1',
+  toClassSectionId: 'cs2',
+  toGradeLevelId: 'gl2',
+  academicYearId: 'ay1',
+});
+const batchPromoteDto = Object.assign(new BatchPromoteDto(), {
+  enrollmentIds: ['e1'],
+  toClassSectionId: 'cs2',
+  toGradeLevelId: 'gl2',
+  academicYearId: 'ay1',
+});
+const batchWithdrawDto = Object.assign(new BatchWithdrawEnrollmentDto(), {
+  enrollmentIds: ['e1'],
+  reason: 'left',
+});
+const updateDto = Object.assign(new UpdateEnrollmentDto(), {
+  status: 'active',
+});
+const withdrawDto = Object.assign(new WithdrawEnrollmentDto(), {
+  reason: 'left',
+});
+const transferDto = Object.assign(new EnrollmentsTransferEnrollmentDto(), {
+  newClassSectionId: 'cs2',
+  newGradeLevelId: 'gl2',
+});
 
 /** No scope on the request: fails closed to an empty school set. */
 const NO_SCOPE = { tenantWide: false, organizationIds: [] };
@@ -699,19 +760,16 @@ describe('EnrollmentsController', () => {
 
     it('create with missing tenant_id is refused (no tenant, no service call)', async () => {
       getSvc().create = jest.fn();
-      await expect(
-        controller.create({ student_id: 's1' } as any, reqNoTenant()),
-      ).rejects.toThrow(ForbiddenException);
+      await expect(controller.create(createDto, reqNoTenant())).rejects.toThrow(
+        ForbiddenException,
+      );
       expect(getSvc().create).not.toHaveBeenCalled();
     });
 
     it('bulkEnroll with missing tenant_id is refused (no tenant, no service call)', async () => {
       getSvc().bulkEnroll = jest.fn();
       await expect(
-        controller.bulkEnroll(
-          { enrollments: [{ student_id: 's1' }] } as any,
-          reqNoTenant(),
-        ),
+        controller.bulkEnroll(bulkEnrollDto, reqNoTenant()),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().bulkEnroll).not.toHaveBeenCalled();
     });
@@ -719,15 +777,7 @@ describe('EnrollmentsController', () => {
     it('bulkEnrollStudents with missing tenant_id is refused (no tenant, no service call)', async () => {
       getSvc().bulkEnrollStudents = jest.fn();
       await expect(
-        controller.bulkEnrollStudents(
-          {
-            studentIds: ['s1'],
-            classSectionId: 'cs1',
-            gradeLevelId: 'gl1',
-            academicYearId: 'ay1',
-          } as any,
-          reqNoTenant(),
-        ),
+        controller.bulkEnrollStudents(bulkStudentsDto, reqNoTenant()),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().bulkEnrollStudents).not.toHaveBeenCalled();
     });
@@ -735,12 +785,7 @@ describe('EnrollmentsController', () => {
     it('promote with missing tenant_id is refused (no tenant, no service call)', async () => {
       getSvc().promote = jest.fn();
       await expect(
-        controller.promote(reqNoTenant(), {
-          fromClassSectionId: 'cs1',
-          toClassSectionId: 'cs2',
-          toGradeLevelId: 'gl2',
-          academicYearId: 'ay1',
-        } as any),
+        controller.promote(reqNoTenant(), promoteDto),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().promote).not.toHaveBeenCalled();
     });
@@ -748,12 +793,7 @@ describe('EnrollmentsController', () => {
     it('batchPromote with missing tenant_id is refused (no tenant, no service call)', async () => {
       getSvc().batchPromote = jest.fn();
       await expect(
-        controller.batchPromote(reqNoTenant(), {
-          enrollmentIds: ['e1'],
-          toClassSectionId: 'cs2',
-          toGradeLevelId: 'gl2',
-          academicYearId: 'ay1',
-        } as any),
+        controller.batchPromote(reqNoTenant(), batchPromoteDto),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().batchPromote).not.toHaveBeenCalled();
     });
@@ -761,10 +801,7 @@ describe('EnrollmentsController', () => {
     it('batchWithdraw with missing tenant_id is refused (no tenant, no service call)', async () => {
       getSvc().batchWithdraw = jest.fn();
       await expect(
-        controller.batchWithdraw(reqNoTenant(), {
-          enrollmentIds: ['e1'],
-          reason: 'left',
-        } as any),
+        controller.batchWithdraw(reqNoTenant(), batchWithdrawDto),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().batchWithdraw).not.toHaveBeenCalled();
     });
@@ -772,7 +809,7 @@ describe('EnrollmentsController', () => {
     it('update with missing tenant_id is refused (no tenant, no service call)', async () => {
       getSvc().update = jest.fn();
       await expect(
-        controller.update(reqNoTenant(), 'e1', { status: 'active' } as any),
+        controller.update(reqNoTenant(), 'e1', updateDto),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().update).not.toHaveBeenCalled();
     });
@@ -780,7 +817,7 @@ describe('EnrollmentsController', () => {
     it('withdraw with missing tenant_id is refused (no tenant, no service call)', async () => {
       getSvc().withdraw = jest.fn();
       await expect(
-        controller.withdraw(reqNoTenant(), 'e1', { reason: 'left' } as any),
+        controller.withdraw(reqNoTenant(), 'e1', withdrawDto),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().withdraw).not.toHaveBeenCalled();
     });
@@ -788,10 +825,7 @@ describe('EnrollmentsController', () => {
     it('transfer with missing tenant_id is refused (no tenant, no service call)', async () => {
       getSvc().transfer = jest.fn();
       await expect(
-        controller.transfer(reqNoTenant(), 'e1', {
-          newClassSectionId: 'cs2',
-          newGradeLevelId: 'gl2',
-        } as any),
+        controller.transfer(reqNoTenant(), 'e1', transferDto),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().transfer).not.toHaveBeenCalled();
     });
@@ -905,19 +939,16 @@ describe('EnrollmentsController', () => {
 
     it('create with undefined req.user is refused (no tenant, no service call)', async () => {
       getSvc().create = jest.fn();
-      await expect(
-        controller.create({ student_id: 's1' } as any, reqNoUser()),
-      ).rejects.toThrow(ForbiddenException);
+      await expect(controller.create(createDto, reqNoUser())).rejects.toThrow(
+        ForbiddenException,
+      );
       expect(getSvc().create).not.toHaveBeenCalled();
     });
 
     it('bulkEnroll with undefined req.user is refused (no tenant, no service call)', async () => {
       getSvc().bulkEnroll = jest.fn();
       await expect(
-        controller.bulkEnroll(
-          { enrollments: [{ student_id: 's1' }] } as any,
-          reqNoUser(),
-        ),
+        controller.bulkEnroll(bulkEnrollDto, reqNoUser()),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().bulkEnroll).not.toHaveBeenCalled();
     });
@@ -925,41 +956,23 @@ describe('EnrollmentsController', () => {
     it('bulkEnrollStudents with undefined req.user is refused (no tenant, no service call)', async () => {
       getSvc().bulkEnrollStudents = jest.fn();
       await expect(
-        controller.bulkEnrollStudents(
-          {
-            studentIds: ['s1'],
-            classSectionId: 'cs1',
-            gradeLevelId: 'gl1',
-            academicYearId: 'ay1',
-          } as any,
-          reqNoUser(),
-        ),
+        controller.bulkEnrollStudents(bulkStudentsDto, reqNoUser()),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().bulkEnrollStudents).not.toHaveBeenCalled();
     });
 
     it('promote with undefined req.user is refused (no tenant, no service call)', async () => {
       getSvc().promote = jest.fn();
-      await expect(
-        controller.promote(reqNoUser(), {
-          fromClassSectionId: 'cs1',
-          toClassSectionId: 'cs2',
-          toGradeLevelId: 'gl2',
-          academicYearId: 'ay1',
-        } as any),
-      ).rejects.toThrow(ForbiddenException);
+      await expect(controller.promote(reqNoUser(), promoteDto)).rejects.toThrow(
+        ForbiddenException,
+      );
       expect(getSvc().promote).not.toHaveBeenCalled();
     });
 
     it('batchPromote with undefined req.user is refused (no tenant, no service call)', async () => {
       getSvc().batchPromote = jest.fn();
       await expect(
-        controller.batchPromote(reqNoUser(), {
-          enrollmentIds: ['e1'],
-          toClassSectionId: 'cs2',
-          toGradeLevelId: 'gl2',
-          academicYearId: 'ay1',
-        } as any),
+        controller.batchPromote(reqNoUser(), batchPromoteDto),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().batchPromote).not.toHaveBeenCalled();
     });
@@ -967,10 +980,7 @@ describe('EnrollmentsController', () => {
     it('batchWithdraw with undefined req.user is refused (no tenant, no service call)', async () => {
       getSvc().batchWithdraw = jest.fn();
       await expect(
-        controller.batchWithdraw(reqNoUser(), {
-          enrollmentIds: ['e1'],
-          reason: 'left',
-        } as any),
+        controller.batchWithdraw(reqNoUser(), batchWithdrawDto),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().batchWithdraw).not.toHaveBeenCalled();
     });
@@ -978,7 +988,7 @@ describe('EnrollmentsController', () => {
     it('update with undefined req.user is refused (no tenant, no service call)', async () => {
       getSvc().update = jest.fn();
       await expect(
-        controller.update(reqNoUser(), 'e1', { status: 'active' } as any),
+        controller.update(reqNoUser(), 'e1', updateDto),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().update).not.toHaveBeenCalled();
     });
@@ -986,7 +996,7 @@ describe('EnrollmentsController', () => {
     it('withdraw with undefined req.user is refused (no tenant, no service call)', async () => {
       getSvc().withdraw = jest.fn();
       await expect(
-        controller.withdraw(reqNoUser(), 'e1', { reason: 'left' } as any),
+        controller.withdraw(reqNoUser(), 'e1', withdrawDto),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().withdraw).not.toHaveBeenCalled();
     });
@@ -994,10 +1004,7 @@ describe('EnrollmentsController', () => {
     it('transfer with undefined req.user is refused (no tenant, no service call)', async () => {
       getSvc().transfer = jest.fn();
       await expect(
-        controller.transfer(reqNoUser(), 'e1', {
-          newClassSectionId: 'cs2',
-          newGradeLevelId: 'gl2',
-        } as any),
+        controller.transfer(reqNoUser(), 'e1', transferDto),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().transfer).not.toHaveBeenCalled();
     });

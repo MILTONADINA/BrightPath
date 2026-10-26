@@ -377,13 +377,28 @@ import 'package:brightpath_api/src/model/end_allocation_dto.dart';
 import 'package:brightpath_api/src/model/end_impersonation_dto.dart';
 import 'package:brightpath_api/src/model/enroll_student_course_dto.dart';
 import 'package:brightpath_api/src/model/enroll_student_dto.dart';
+import 'package:brightpath_api/src/model/enrollment_academic_year_detail_ref_dto.dart';
+import 'package:brightpath_api/src/model/enrollment_academic_year_ref_dto.dart';
+import 'package:brightpath_api/src/model/enrollment_by_class_detailed_item_dto.dart';
+import 'package:brightpath_api/src/model/enrollment_by_class_item_dto.dart';
+import 'package:brightpath_api/src/model/enrollment_by_student_detailed_item_dto.dart';
+import 'package:brightpath_api/src/model/enrollment_by_student_item_dto.dart';
 import 'package:brightpath_api/src/model/enrollment_class_section_ref_dto.dart';
 import 'package:brightpath_api/src/model/enrollment_grade_level_ref_dto.dart';
 import 'package:brightpath_api/src/model/enrollment_list_item_response_dto.dart';
 import 'package:brightpath_api/src/model/enrollment_list_meta_dto.dart';
 import 'package:brightpath_api/src/model/enrollment_list_response_dto.dart';
+import 'package:brightpath_api/src/model/enrollment_profile_name_ref_dto.dart';
+import 'package:brightpath_api/src/model/enrollment_row_response_dto.dart';
 import 'package:brightpath_api/src/model/enrollment_student_ref_dto.dart';
+import 'package:brightpath_api/src/model/enrollment_student_with_profile_ref_dto.dart';
+import 'package:brightpath_api/src/model/enrollments_class_queries_controller_find_by_class200_response.dart';
+import 'package:brightpath_api/src/model/enrollments_class_queries_controller_find_by_class_detailed200_response.dart';
+import 'package:brightpath_api/src/model/enrollments_class_queries_controller_find_one200_response.dart';
+import 'package:brightpath_api/src/model/enrollments_controller_check_existing200_response.dart';
 import 'package:brightpath_api/src/model/enrollments_controller_find_all200_response.dart';
+import 'package:brightpath_api/src/model/enrollments_controller_find_by_student200_response.dart';
+import 'package:brightpath_api/src/model/enrollments_controller_find_by_student_detailed200_response.dart';
 import 'package:brightpath_api/src/model/enrollments_transfer_enrollment_dto.dart';
 import 'package:brightpath_api/src/model/entitlements_increment_usage_dto.dart';
 import 'package:brightpath_api/src/model/event_attendee_item_dto.dart';
@@ -1364,13 +1379,28 @@ part 'serializers.g.dart';
   EndImpersonationDto,
   EnrollStudentCourseDto,
   EnrollStudentDto,
+  EnrollmentAcademicYearDetailRefDto,
+  EnrollmentAcademicYearRefDto,
+  EnrollmentByClassDetailedItemDto,
+  EnrollmentByClassItemDto,
+  EnrollmentByStudentDetailedItemDto,
+  EnrollmentByStudentItemDto,
   EnrollmentClassSectionRefDto,
   EnrollmentGradeLevelRefDto,
   EnrollmentListItemResponseDto,
   EnrollmentListMetaDto,
   EnrollmentListResponseDto,
+  EnrollmentProfileNameRefDto,
+  EnrollmentRowResponseDto,
   EnrollmentStudentRefDto,
+  EnrollmentStudentWithProfileRefDto,
+  EnrollmentsClassQueriesControllerFindByClass200Response,
+  EnrollmentsClassQueriesControllerFindByClassDetailed200Response,
+  EnrollmentsClassQueriesControllerFindOne200Response,
+  EnrollmentsControllerCheckExisting200Response,
   EnrollmentsControllerFindAll200Response,
+  EnrollmentsControllerFindByStudent200Response,
+  EnrollmentsControllerFindByStudentDetailed200Response,
   EnrollmentsTransferEnrollmentDto,
   EntitlementsIncrementUsageDto,
   EventAttendeeItemDto,

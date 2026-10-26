@@ -697,6 +697,7 @@ describe('sendResolvedInvoiceReminder — dispatch claim reuse', () => {
   function claimPrisma() {
     const prisma = {
       $queryRaw: jest.fn(),
+      $executeRaw: jest.fn().mockResolvedValue(1),
       invoices: {
         findFirst: jest.fn().mockResolvedValue({
           id: INVOICE,
@@ -938,6 +939,41 @@ describe('sendResolvedInvoiceReminder — dispatch claim reuse', () => {
       });
     }
     expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it('INV-CONC-037 takes the request-key advisory lock via $executeRaw, never $queryRaw', async () => {
+    const prisma = claimPrisma();
+    prisma.fee_reminder_logs.create.mockImplementation(({ data }) =>
+      Promise.resolve({ ...data, status: 'queued' }),
+    );
+
+    await sendResolvedInvoiceReminder(
+      prisma as never,
+      { functions: { invoke: jest.fn().mockResolvedValue({}) } } as never,
+      TENANT,
+      INVOICE,
+      { channel: 'sms', subject: 'Fees due', message: 'Please pay today.' },
+      'lock-void-key',
+    );
+
+    const sqlOf = (call: unknown[]) =>
+      (call[0] as { strings?: string[] }).strings?.join(' ') ?? '';
+    const bareLock = (call: unknown[]) =>
+      sqlOf(call).includes('pg_advisory_xact_lock') &&
+      !sqlOf(call).includes('MATERIALIZED');
+    const executed = prisma.$executeRaw.mock.calls.filter(bareLock);
+    // Outer delivery lock plus the request-key binding lock.
+    expect(executed).toHaveLength(2);
+    expect(
+      executed.some(
+        (c) =>
+          typeof (c[0] as { values: unknown[] }).values[0] === 'string' &&
+          ((c[0] as { values: string[] }).values[0] as string).startsWith(
+            'invoice-reminder:v2:',
+          ),
+      ),
+    ).toBe(true);
+    expect(prisma.$queryRaw.mock.calls.filter(bareLock)).toHaveLength(0);
   });
 
   it('binds default-rendered state but ignores irrelevant sources behind fully custom content', async () => {

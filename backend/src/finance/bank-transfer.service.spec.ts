@@ -67,8 +67,10 @@ describe('BankTransferService', () => {
             },
           ]);
         }
-        return Promise.resolve([{ pg_advisory_xact_lock: null }]);
+        return Promise.resolve([]);
       }),
+      // pg_advisory_xact_lock returns void: effect-only, INV-CONC-037.
+      $executeRaw: jest.fn().mockResolvedValue(1),
     };
     prisma.$transaction = jest.fn((callback: (tx: unknown) => unknown) =>
       callback(prisma),
@@ -337,7 +339,7 @@ describe('BankTransferService', () => {
     const res = await service.recordBankTransfer(U, dto, 1_700_000_000_000);
     expect(res).toEqual({ id: 'pay-existing', status: 'pending' });
     expect(prisma.payments.create).not.toHaveBeenCalled();
-    expect(prisma.$queryRaw).toHaveBeenCalledWith(
+    expect(prisma.$executeRaw).toHaveBeenCalledWith(
       expect.objectContaining({
         strings: expect.arrayContaining([
           expect.stringContaining('pg_advisory_xact_lock'),

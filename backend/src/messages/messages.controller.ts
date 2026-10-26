@@ -96,6 +96,10 @@ export class RealTimeMessagesController {
     status: 403,
     description: 'Not a participant of the conversation',
   })
+  @ApiResponse({
+    status: 400,
+    description: 'Invalid conversation id or cursor',
+  })
   @ApiTooManyRequestsResponse({ description: 'Hourly read limit exceeded' })
   async listMessages(
     @Query() query: MessagesQueryDto,

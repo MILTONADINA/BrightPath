@@ -149,9 +149,12 @@ describe('ContentDocumentsService', () => {
       }),
     );
 
-    await expect(service.remove('d1', 'u1', [APP_ROLES.HOD])).rejects.toThrow(
-      'Document changed; retry the request',
-    );
+    await expect(
+      service.remove('d1', 'u1', [APP_ROLES.HOD]),
+    ).rejects.toMatchObject({
+      status: 409,
+      message: 'Document changed; retry the request',
+    });
     expect(prisma.$executeRaw).not.toHaveBeenCalled();
   });
 
@@ -194,9 +197,10 @@ describe('ContentDocumentsService', () => {
       });
       prisma.documents.updateMany.mockResolvedValue({ count: 0 });
 
-      await expect(service.remove('d1', 'u1')).rejects.toThrow(
-        'Document changed; retry the request',
-      );
+      await expect(service.remove('d1', 'u1')).rejects.toMatchObject({
+        status: 409,
+        message: 'Document changed; retry the request',
+      });
       expect(prisma.file_records.updateMany).not.toHaveBeenCalled();
     });
   });

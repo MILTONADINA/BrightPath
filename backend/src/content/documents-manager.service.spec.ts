@@ -77,6 +77,9 @@ describe('DocumentsManagerService', () => {
   describe('list', () => {
     it('returns a bounded tenant page and excludes restricted rows in SQL', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.user_roles.findMany.mockResolvedValue([
+        { role: 'teacher', organization_id: null },
+      ]);
       prisma.documents.findMany.mockResolvedValue([ROW]);
       prisma.documents.count.mockResolvedValue(3);
 
@@ -133,6 +136,9 @@ describe('DocumentsManagerService', () => {
 
     it('does not add a restricted-row predicate for an admin reader', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.user_roles.findMany.mockResolvedValue([
+        { role: 'teacher', organization_id: null },
+      ]);
       prisma.documents.findMany.mockResolvedValue([]);
       prisma.documents.count.mockResolvedValue(0);
 
@@ -666,7 +672,10 @@ describe('DocumentsManagerService', () => {
         service.update('u1', 'd1', { title: 'stale-edit-tag' }, [
           APP_ROLES.HOD,
         ]),
-      ).rejects.toThrow('Document changed; retry the request');
+      ).rejects.toMatchObject({
+        status: 409,
+        message: 'Document changed; retry the request',
+      });
       expect(prisma.documents.findFirst).toHaveBeenCalledTimes(1);
     });
   });

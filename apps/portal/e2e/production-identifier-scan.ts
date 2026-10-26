@@ -154,6 +154,14 @@ export function scanTrackedTree(root: string = REPO_ROOT): TreeScan {
  */
 export const REGISTER: ReadonlyArray<RegisterEntry> = [
   {
+    path: '.codex/agents/pentest-operator.toml',
+    kinds: ['project-ref'],
+    classification: 'intentional',
+    reason:
+      'The operator instructions name the live project in their HARD REFUSALS list so the agent ' +
+      'stops instead of probing it; the identifier is a refusal, never a target or a default.',
+  },
+  {
     path: '.env',
     kinds: ['application-host'],
     classification: 'debt',

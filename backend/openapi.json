@@ -55492,7 +55492,42 @@
         ],
         "responses": {
           "200": {
-            "description": "One page (at most 100) of materials"
+            "description": "One page (at most 100) of materials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/TeacherMaterialWithCourseResponseDto"
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid paging"
           },
           "401": {
             "description": "Unauthorized"
@@ -74310,6 +74345,9 @@
               }
             }
           },
+          "400": {
+            "description": "Invalid conversation id or cursor"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -76185,6 +76223,9 @@
           "404": {
             "description": "Document not found"
           },
+          "409": {
+            "description": "Document changed while deleting; retry the request"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -76244,6 +76285,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Invalid document id or query"
           },
           "401": {
             "description": "Unauthorized"
@@ -76321,11 +76365,17 @@
               }
             }
           },
+          "400": {
+            "description": "Invalid document id or query"
+          },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
             "description": "Forbidden"
+          },
+          "409": {
+            "description": "Document changed while updating; retry the request"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -76443,6 +76493,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Invalid document id or query"
           },
           "401": {
             "description": "Unauthorized"
@@ -76590,6 +76643,9 @@
               }
             }
           },
+          "400": {
+            "description": "Invalid document id or query"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -76669,6 +76725,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Invalid document id or query"
           },
           "401": {
             "description": "Unauthorized"
@@ -100391,6 +100450,69 @@
           "title",
           "class_id",
           "subject_id"
+        ]
+      },
+      "TeacherMaterialSubjectDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "TeacherMaterialWithCourseResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "file_url": {
+            "type": "string",
+            "nullable": true,
+            "description": "Always null: the stored key never leaves the backend"
+          },
+          "has_file": {
+            "type": "boolean"
+          },
+          "external_url": {
+            "type": "string",
+            "nullable": true
+          },
+          "file_type": {
+            "type": "string",
+            "description": "The material_type of the row"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "subjects": {
+            "$ref": "#/components/schemas/TeacherMaterialSubjectDto"
+          },
+          "course_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "course_name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "file_url",
+          "has_file",
+          "external_url"
         ]
       },
       "CreateAssessmentDto": {

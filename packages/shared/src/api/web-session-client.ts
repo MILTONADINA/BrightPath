@@ -16,6 +16,14 @@ const SAFE_METHODS = new Set(['get', 'head', 'options']);
 /** The backend's generic refusal for a cookie request policy failure. */
 const POLICY_REFUSAL = 'Web session request refused';
 
+/**
+ * Pre-session operations (OpenAPI `x-bff-auth-refusal-statuses`, R-LL2): a 401
+ * or 403 there refuses the credential or link just sent, e.g. a wrong
+ * password. It never means the session expired, so no refresh or retry runs.
+ */
+const PRE_SESSION_PATH =
+  /^\/auth\/web-session\/(login|recovery\/(request|complete)|setup\/complete|invitation\/(preview|accept))$/;
+
 export type WebSessionApiClientError = AxiosError<unknown>;
 
 export interface WebSessionApiClientEvents {
@@ -67,6 +75,15 @@ function errorMessage(data: unknown): unknown {
   if (isRecord(data.error) && 'message' in data.error)
     return data.error.message;
   return data.message;
+}
+
+function isPreSessionRequest(config: InternalAxiosRequestConfig): boolean {
+  const path = (config.url ?? '').split(/[?#]/, 1)[0];
+  const relative =
+    config.baseURL && path.startsWith(config.baseURL)
+      ? path.slice(config.baseURL.length)
+      : path;
+  return PRE_SESSION_PATH.test(relative);
 }
 
 function isUnsafe(config: InternalAxiosRequestConfig): boolean {
@@ -157,7 +174,12 @@ export function createWebSessionApiClient(
         if (csrf) return client(config);
         return Promise.reject(error);
       }
-      if (status === 401 && config && !config._retry) {
+      if (
+        status === 401 &&
+        config &&
+        !config._retry &&
+        !isPreSessionRequest(config)
+      ) {
         options.events?.unauthorized?.(error);
         config._retry = true;
         let refreshed = false;

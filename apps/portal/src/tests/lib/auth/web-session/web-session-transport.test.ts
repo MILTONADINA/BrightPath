@@ -171,6 +171,27 @@ describe('web-session cookie transport (INV-SEC-028)', () => {
     expect(options.events?.unauthorized).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    '/auth/web-session/login',
+    '/auth/web-session/recovery/request',
+    '/auth/web-session/recovery/complete',
+    '/auth/web-session/setup/complete',
+    '/auth/web-session/invitation/preview',
+    '/auth/web-session/invitation/accept',
+  ])('does not read a 401 from pre-session %s as an expired session', async (path) => {
+    const { client, options } = harness([{ status: 401 }]);
+    const error = (await client.post(path, {}).catch((e: AxiosError) => e)) as AxiosError;
+    expect(error.response?.status).toBe(401);
+    expect(options.refreshSession).not.toHaveBeenCalled();
+    expect(options.events?.unauthorized).not.toHaveBeenCalled();
+  });
+
+  it('still refreshes on a 401 from a session-bound ceremony route', async () => {
+    const { client, options } = harness([{ status: 401 }, { status: 200, data: {} }]);
+    await client.post('/auth/web-session/password/change', {});
+    expect(options.refreshSession).toHaveBeenCalledTimes(1);
+  });
+
   it('re-probes the CSRF value once after a stale-value refusal and retries with the new one', async () => {
     const refusal = { status: 403, data: { message: 'Web session request refused' } };
     const { client, seen, options } = harness([refusal, { status: 201, data: {} }, refusal, refusal]);

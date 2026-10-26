@@ -12,6 +12,7 @@
     "approval_statement": "Every decision in this record was decided by the Claude Code session under the owner's 2026-10-07 delegation. None is approved by the owner, by counsel, by a school or by an independent reviewer. Each becomes the owner's own only when the owner signs the receipts named in this record (PROFILE-R1, PROFILE-R2, TRUST-R1, TRUST-R2 and the addenda).",
     "independence_statement": "The deciders, the judge and the recorder are agents of the same parent Claude Code session (https://claude.ai/code/session_017XCGtKz4w83Z85s6ZKKV7D). The judge pass checked consistency between the five domains; it is not an independent review and cannot serve as the LB-06-K14 record.",
     "companion_markdown": "OWNER_DECISIONS_2026-10-07.md",
+    "editors_note": "Editor's note, 2026-10-18 (does not change any decision). Decisions G-06, G-08, G-09, G-28, DEPS-PACKET-3 and DEPS-PACKET-4 cite INV-SEC-029, the rule that test and tooling targets must not default to, or be redirectable to, a live system. Renumbered 2026-10-26 (CTO ruling R-LL3): the registry granted this clause INV-SEC-045, so every \"INV-SEC-029\" in the decisions below means INV-SEC-045; the decision text is left as the owner recorded it.",
     "precedence": [
       "A judge amendment or correction governs wherever it differs from the decider text of the same entry.",
       "Decider text (decision, rationale, reverses_if, owner_action, owner_action_by) is kept verbatim for traceability.",

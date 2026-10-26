@@ -4,10 +4,12 @@ import {
   ApiOperation,
   ApiBearerAuth,
   ApiOkResponse,
+  ApiResponse,
 } from '@nestjs/swagger';
 import { MaterialPageQueryDto } from '../lms/dto/material-page-query.dto';
 import { toMaterialPage } from '../lms/material-page.helper';
 import { TeacherLmsDashboardService } from './teacher-lms-dashboard.service';
+import { TeacherMaterialWithCourseResponseDto } from './dto/teacher-material-with-course-response.dto';
 import { TeacherLimitQueryDto } from './dto/teacher-limit-query.dto';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -50,7 +52,11 @@ export class TeacherLmsDashboardController {
   @Get('materials/with-courses')
   @Roles(...READ_ROLES)
   @ApiOperation({ summary: 'Teacher materials joined with course info' })
-  @ApiOkResponse({ description: 'One page (at most 100) of materials' })
+  @ApiOkResponse({
+    description: 'One page (at most 100) of materials',
+    type: [TeacherMaterialWithCourseResponseDto],
+  })
+  @ApiResponse({ status: 400, description: 'Invalid paging' })
   materialsWithCourses(
     @Req() req: AuthenticatedRequest,
     @Query() query: MaterialPageQueryDto,

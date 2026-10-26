@@ -1,6 +1,7 @@
 import {
   Injectable,
   BadRequestException,
+  ConflictException,
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
@@ -83,7 +84,7 @@ export class ContentDocumentsService {
         data: { deleted_at: new Date(), updated_at: new Date() },
       });
       if (changed.count !== 1) {
-        throw new NotFoundException('Document changed; retry the request');
+        throw new ConflictException('Document changed; retry the request');
       }
       // INV-STORAGE-006: retire the bound canonical record with the row, so
       // no new capability can be minted and the reaper owns the bytes. A

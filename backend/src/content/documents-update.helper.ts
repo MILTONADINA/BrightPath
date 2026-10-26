@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { AppRole } from '../auth/app-roles';
 import { assertDocumentAccess } from './documents-access';
@@ -67,7 +67,7 @@ export function updateDocumentMetadata(
       data,
     });
     if (changed.count !== 1) {
-      throw new NotFoundException('Document changed; retry the request');
+      throw new ConflictException('Document changed; retry the request');
     }
 
     const row = await tx.documents.findFirst({

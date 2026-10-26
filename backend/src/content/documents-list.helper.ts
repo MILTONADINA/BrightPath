@@ -2,11 +2,12 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AppRole } from '../auth/app-roles';
 import { documentVisibilityWhere } from './documents-access';
+import { documentSchoolScopeWhere } from './documents-list-scope.helper';
 import { DOCUMENT_SELECT, toDocumentDto } from './documents.mapper';
 import type { ListDocumentsQueryDto } from './dto/list-documents-query.dto';
 import type { DocumentListResponseDto } from './dto/document-response.dto';
 
-/** Tenant- and access-scoped, bounded document collection read. */
+/** Tenant-, school- (ADR-006) and access-scoped, bounded document collection read. */
 export async function listVisibleDocuments(
   prisma: PrismaService,
   tenantId: string,
@@ -19,6 +20,8 @@ export async function listVisibleDocuments(
   const and: Prisma.documentsWhereInput[] = [];
   const visibility = documentVisibilityWhere(roles, userId);
   if (Object.keys(visibility).length > 0) and.push(visibility);
+  const schoolScope = await documentSchoolScopeWhere(prisma, tenantId, userId);
+  if (Object.keys(schoolScope).length > 0) and.push(schoolScope);
   if (query.search) {
     and.push({
       OR: [

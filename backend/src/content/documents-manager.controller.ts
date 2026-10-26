@@ -51,6 +51,7 @@ export class DocumentsManagerController {
   @Roles(...DOCUMENT_READ_ROLES)
   @ApiOperation({ summary: 'List documents visible to the caller' })
   @ApiOkResponse({ type: DocumentListResponseDto })
+  @ApiResponse({ status: 400, description: 'Invalid document id or query' })
   list(
     @Query() query: ListDocumentsQueryDto,
     @Req() req: AuthenticatedRequest,
@@ -67,6 +68,7 @@ export class DocumentsManagerController {
   @ApiOperation({ summary: 'Fetch a single document by id' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOkResponse({ type: DocumentResponseDto })
+  @ApiResponse({ status: 400, description: 'Invalid document id or query' })
   getById(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
@@ -83,6 +85,7 @@ export class DocumentsManagerController {
   @ApiOperation({ summary: 'Get a download URL for a document' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOkResponse({ type: DocumentDownloadResponseDto })
+  @ApiResponse({ status: 400, description: 'Invalid document id or query' })
   @ApiResponse({ status: 404, description: 'Document not found' })
   @ApiResponse({ status: 409, description: 'FILE.NOT_READY — retry shortly' })
   @ApiResponse({ status: 502, description: 'Storage could not sign the URL' })
@@ -102,6 +105,7 @@ export class DocumentsManagerController {
   @ApiOperation({ summary: 'List access-log entries for a document' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOkResponse({ type: DocumentAccessLogResponseDto, isArray: true })
+  @ApiResponse({ status: 400, description: 'Invalid document id or query' })
   accessLogs(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
@@ -118,6 +122,11 @@ export class DocumentsManagerController {
   @ApiOperation({ summary: 'Update document metadata' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOkResponse({ type: DocumentResponseDto })
+  @ApiResponse({ status: 400, description: 'Invalid document id or query' })
+  @ApiResponse({
+    status: 409,
+    description: 'Document changed while updating; retry the request',
+  })
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateDocumentDto,

@@ -105,10 +105,12 @@ describe('ExportController', () => {
     json: jest.fn(),
   } as any;
 
+  let mockSupabase: { getClient: jest.Mock };
+
   beforeEach(async () => {
     mockFromFn = jest.fn();
 
-    const mockSupabase = {
+    mockSupabase = {
       getClient: jest.fn().mockReturnValue({
         from: mockFromFn,
       }),
@@ -1110,7 +1112,7 @@ describe('ExportController', () => {
   describe('exportStudents — null students response', () => {
     it('should handle null students with || [] fallback', async () => {
       try {
-        (mockSupabase as any).getClient = jest.fn().mockReturnValue({
+        mockSupabase.getClient = jest.fn().mockReturnValue({
           from: jest.fn().mockReturnValue({
             select: jest.fn().mockReturnValue({
               eq: jest.fn().mockResolvedValue({ data: null, error: null }),

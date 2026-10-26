@@ -57,6 +57,29 @@ test('a partitioned parent and its child are both flagged', () => {
   assert.deepEqual(problems(sql), ['p:no-rls', 'p_1:no-rls']);
 });
 
+test('round 48 (finding 2): CASE ... ELSE inside a DO block is not the IF\'s ELSE and never crashes the scan', () => {
+  const t = 'CREATE TABLE public.ctl (tenant_id uuid);';
+  const prot = `${enable('ctl')} CREATE POLICY pol ON public.ctl FOR ALL TO authenticated USING (tenant_id = public.get_user_tenant_id());`;
+  const doBlock = (body) => `${t} DO $$ BEGIN ${body} END $$;`;
+  // Rejected: protection placed in a dead `IF false` branch behind a CASE's own ELSE is not protection.
+  for (const [name, body] of [
+    ['CASE expression ELSE', `IF false THEN PERFORM CASE WHEN x THEN 1 ELSE 2 END; ${prot} END IF;`],
+    ['CASE statement ELSE', `IF false THEN CASE WHEN x THEN NULL; ELSE NULL; END CASE; ${prot} END IF;`],
+    ['CASE inside the IF condition', `IF false THEN IF CASE WHEN x THEN true ELSE false END THEN NULL; END IF; ${prot} END IF;`],
+    ["'else' inside a string literal", `IF false THEN PERFORM 'else'; ${prot} END IF;`],
+  ]) assert.deepEqual(problems(doBlock(body)), ['ctl:no-rls'], name);
+  // Accepted controls: the same protection run unconditionally, or in the ELSE of a dead IF, counts.
+  for (const [name, body] of [
+    ['unconditional after a CASE expression', `PERFORM CASE WHEN x THEN 1 ELSE 2 END; ${prot}`],
+    ['UPDATE ... CASE ... ELSE then DDL', `UPDATE public.ctl SET a = CASE WHEN b THEN 1 ELSE 2 END; ${prot}`],
+    ['real ELSE of a dead IF', `IF false THEN NULL; ELSE ${prot} END IF;`],
+  ]) assert.deepEqual(problems(doBlock(body)), [], name);
+  // A CASE ... ELSE ahead of DDL used to throw (`reading 'prevDead'`); it must just analyse.
+  assert.deepEqual(problems(`${t} ${prot} DO $$ BEGIN UPDATE public.ctl SET a = CASE WHEN b THEN 1 ELSE 2 END; CREATE INDEX i ON public.ctl (a); END $$;`), []);
+  // Control: the bare table is still flagged.
+  assert.deepEqual(problems(t), ['ctl:no-rls']);
+});
+
 test('a table created inside a DO block is flagged', () => {
   assert.deepEqual(problems('DO $$ BEGIN CREATE TABLE public.d (tenant_id uuid); END $$;'), ['d:no-rls']);
 });

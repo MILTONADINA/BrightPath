@@ -6050,7 +6050,8 @@ because a handler test cannot make the runner's granted `ENVIRONMENT` read
 throw). `supabase/functions/cleanup-test-users/authorization-scope_test.ts`
 adds a source-text structural backstop only; it is not behavioural proof. The
 runner `scripts/test-edge-functions.sh` grants the tests the `ENVIRONMENT`
-variable among the names pinned by INV-VERIFY-057.
+variable among the names pinned by INV-VERIFY-057. Those Deno suites run in
+gate `[12]` of `scripts/ci-local-gates.sh`.
 
 
 ### INV-SEC-038 — Provider connection-test and invitation-SMS entrypoints MUST authorize, validate and bound their effects
@@ -6067,7 +6068,7 @@ variable among the names pinned by INV-VERIFY-057.
    who supplies no credentials of their own and does not hold one MUST NOT
    trigger a provider request. The role lookup is skipped only when
    `test-mpesa-connection` is given a complete caller-supplied credential pair;
-   a role-lookup outage MUST be a `503`, never a `403` or a silent skip (R-SYNC-2; INV-SEC-039).
+   a role-lookup outage MUST be a `503`, never a `403` or a silent skip (R-SYNC-2).
    `test-email-connection` MUST answer `403` to a verified caller who holds no
    platform role, before any provider request.
 2. `test-mpesa-connection` MUST answer `401` before any validation `400`, and
@@ -6142,7 +6143,8 @@ reason about.
 **Enforced by:** `supabase/functions/test-email-connection/handler_test.ts`,
 `supabase/functions/test-mpesa-connection/handler_test.ts` and
 `supabase/functions/send-invitation-sms/handler_test.ts` (behavioural, run
-through `scripts/test-edge-functions.sh`).
+through `scripts/test-edge-functions.sh`, gate `[12]` of
+`scripts/ci-local-gates.sh`).
 
 ## INV-VERIFY — the integrity of the checks themselves
 

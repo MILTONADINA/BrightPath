@@ -779,7 +779,41 @@ const DO_BLOCK = new RegExp(`^do\\s+${DO_LANG}?(\\$${TAG_BODY}\\$)([\\s\\S]*)$`,
 const DDL_START = /\b(?:create\s+(?:unlogged\s+|(?:global\s+|local\s+)?temp(?:orary)?\s+)?(?:table|policy)|alter\s+(?:table|policy)|drop\s+(?:table|policy))\b/i;
 const DEAD_CONDITION = /^\(*\s*(?:false|not\s+true|null|1\s*=\s*0|0\s*=\s*1)\s*\)*(?:\s+and\b[\s\S]*)?$/i;
 const ALWAYS = Symbol('always');
-const CONTROL_FLOW = /\b(?:if\b([\s\S]*?)\bthen|elsif\b([\s\S]*?)\bthen|else|end\s+if)\b/gi;
+// Control-flow keywords. `case`/`end` are tokens too: a CASE expression's own ELSE must not read as the IF's ELSE.
+const CONTROL_TOKEN = /\b(elsif|if|else|end\s+if|end\s+case|end\s+loop|end|case)\b/gi;
+const CONDITION_TOKEN = /\b(case|end|then)\b/gi;
+
+/** End of an IF/ELSIF condition: the first THEN outside any CASE ... END, or null when the piece has none. */
+function conditionEnd(masked, from) {
+  const re = new RegExp(CONDITION_TOKEN.source, 'gi');
+  re.lastIndex = from;
+  let depth = 0;
+  for (let m = re.exec(masked); m !== null; m = re.exec(masked)) {
+    const word = m[1].toLowerCase();
+    if (word === 'case') depth += 1;
+    else if (word === 'end') depth -= 1;
+    else if (depth <= 0) return { start: m.index, end: re.lastIndex };
+  }
+  return null;
+}
+
+/** Control-flow events of a statement prefix, scanned on text with quoted strings masked. */
+function controlEvents(prefix) {
+  const masked = maskQuoted(prefix);
+  const re = new RegExp(CONTROL_TOKEN.source, 'gi');
+  const events = [];
+  for (let m = re.exec(masked); m !== null; m = re.exec(masked)) {
+    const word = m[1].toLowerCase().replace(/\s+/g, ' ');
+    if (word === 'if' || word === 'elsif') {
+      const stop = conditionEnd(masked, re.lastIndex);
+      if (stop === null) continue; // `IF [NOT] EXISTS` inside a plain statement, not a branch
+      events.push({ kind: word, cond: prefix.slice(re.lastIndex, stop.start).trim() });
+      re.lastIndex = stop.end;
+    } else if (word === 'else' || word === 'case' || word === 'end if') events.push({ kind: word });
+    else if (word === 'end case' || word === 'end') events.push({ kind: 'end case' });
+  }
+  return events;
+}
 
 /**
  * Literal DDL inside a DO block is real, except inside a branch whose condition
@@ -794,22 +828,26 @@ function doBlockStatements(inner, scope) {
   for (const piece of splitStatements(inner)) {
     const start = piece.search(DDL_START);
     const prefix = start === -1 ? piece : piece.slice(0, start);
-    for (const control of prefix.matchAll(CONTROL_FLOW)) {
-      const word = control[0].toLowerCase();
+    for (const event of controlEvents(prefix)) {
       const top = stack[stack.length - 1];
-      if (word.startsWith('elsif')) {
-        const cond = control[2].trim();
-        const dead = DEAD_CONDITION.test(cond);
+      if (event.kind === 'case') {
+        // Statements under a CASE branch are conditional; a CASE expression holds none.
+        stack.push({ id: (nextId += 1), dead: false, cond: 'case', prevDead: false, isCase: true });
+      } else if (event.kind === 'end case') {
+        if (top?.isCase) stack.pop();
+      } else if (event.kind === 'elsif') {
+        if (!top || top.isCase) continue;
+        const dead = DEAD_CONDITION.test(event.cond);
         // Every earlier branch dead: this one runs iff its own condition holds.
-        stack[stack.length - 1] = { id: (nextId += 1), dead, cond: top.prevDead ? cond : null, prevDead: top.prevDead && dead };
-      } else if (word.startsWith('if')) {
-        const cond = control[1].trim();
-        const dead = DEAD_CONDITION.test(cond);
-        stack.push({ id: nextId += 1, dead, cond, prevDead: dead });
-      } else if (word === 'else') {
+        stack[stack.length - 1] = { id: (nextId += 1), dead, cond: top.prevDead ? event.cond : null, prevDead: top.prevDead && dead };
+      } else if (event.kind === 'if') {
+        const dead = DEAD_CONDITION.test(event.cond);
+        stack.push({ id: (nextId += 1), dead, cond: event.cond, prevDead: dead });
+      } else if (event.kind === 'else') {
+        if (!top || top.isCase) continue; // a CASE's own ELSE, or a stray one
         // ELSE after only dead branches always runs: not conditional at all.
         stack[stack.length - 1] = { id: (nextId += 1), dead: false, cond: top.prevDead ? ALWAYS : null, prevDead: false };
-      } else stack.pop();
+      } else if (top && !top.isCase) stack.pop();
     }
     if (start !== -1 && !stack.some((e) => e.dead)) out.push({ text: piece.slice(start), conds: stack.filter((e) => e.cond !== ALWAYS).map((e) => ({ id: `${scope}.${e.id}`, cond: e.cond })) });
   }

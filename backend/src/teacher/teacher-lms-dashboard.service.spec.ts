@@ -227,7 +227,9 @@ describe('TeacherLmsDashboardService', () => {
       expect(mockPrisma.course_materials.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { uploaded_by: 'u1', tenant_id: 't1' },
-          take: 1000,
+          orderBy: [{ created_at: 'desc' }, { id: 'asc' }],
+          skip: 0,
+          take: 100,
         }),
       );
     });

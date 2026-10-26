@@ -3,7 +3,7 @@
  * (INV-STORAGE-006): `url` is a short-lived capability minted per read and
  * null when the file may not be served; the stored provider path is never
  * sent. `ingestState` is usable | quarantined | scan_pending | rejected for a
- * canonical file, legacy-preinspection-unscanned for a pre-lifecycle object,
+ * canonical file, legacy-preinspection-unscanned for a stored key with no file record,
  * or unavailable. The two shapes are spelled out separately so diagnostics
  * keep naming the type each surface actually uses.
  */

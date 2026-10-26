@@ -6,7 +6,7 @@
 
 Recorded 2026-10-09 on branch `feature/owner-decisions-2026-10-07`. Machine-readable twin: [`OWNER_DECISIONS_2026-10-07.json`](OWNER_DECISIONS_2026-10-07.json) (it also carries each entry's sources, options, packet recommendation and dependencies, the judge output in full, and the domain-level assumptions).
 
-> **Editor's note, 2026-10-18 (does not change any decision).** Decisions G-06, G-08, G-09, G-28, DEPS-PACKET-3 and DEPS-PACKET-4 cite INV-SEC-029, the rule that test and tooling targets must not default to, or be redirectable to, a live system. That clause and its gates land on `dev` with PR #318 (feature/launch-landing-20261018). Until #318 merges, `dev` lists INV-SEC-029 as reserved for it, so these citations point forward to #318 and not to an active clause.
+> **Editor's note, 2026-10-18 (does not change any decision).** Decisions G-06, G-08, G-09, G-28, DEPS-PACKET-3 and DEPS-PACKET-4 cite INV-SEC-029, the rule that test and tooling targets must not default to, or be redirectable to, a live system. That clause and its gates land on `dev` with PR #318 (feature/launch-landing-20261018). Until #318 merges, `dev` lists INV-SEC-029 as reserved for it, so these citations point forward to #318 and not to an active clause. **Renumbered 2026-10-26 (CTO ruling R-LL3):** the registry granted this clause INV-SEC-045, so every "INV-SEC-029" in the decisions below means INV-SEC-045; the decision text is left as the owner recorded it.
 
 ## Start here
 

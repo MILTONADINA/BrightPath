@@ -803,9 +803,10 @@ legacy Dart SDK reflowed 980+ files under local Flutter 3.47; only the four
 changed models (`create_message_dto`, `file_response_dto`,
 `confirm_upload_dto`, `upload_url_response_dto`) were committed.
 
-Owner decisions recorded: rows confirmed before the migration are backfilled
-`usable` under `scan_policy_version = 'legacy-preinspection-unscanned'`
-(distinguishable, re-queueable by resetting to `quarantined`); attempt cap 5,
+Rows confirmed before the migration were never inspected and no owner decision
+marks them usable (CTO ruling R-LL4): they are backfilled `scan_pending` under
+`scan_policy_version = 'legacy-preinspection'` with no `scanned_at`, and are
+served only after a scan settles them `usable`. Owner decisions recorded: attempt cap 5,
 stale claim 10 min, 4 KiB inspect, 8 s timeout and a 15-minute sweep are code
 constants pending profile values. Rollout: backend `af9e2f990`+ no longer
 returns `path`, so a portal bundle older than `8b017ceac` 400s on confirm until

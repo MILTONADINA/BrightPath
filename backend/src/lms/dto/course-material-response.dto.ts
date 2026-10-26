@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { MATERIAL_VISIBILITIES } from './create-course-material.dto';
 
 /** Published shape of a course material (INV-STORAGE-006: never the stored key). */
 export class CourseMaterialResponseDto {
@@ -31,8 +32,8 @@ export class CourseMaterialResponseDto {
   @ApiPropertyOptional({ nullable: true, type: Number })
   duration_seconds?: number | null;
   @ApiProperty({ format: 'uuid' }) uploaded_by!: string;
-  @ApiPropertyOptional({ nullable: true, type: String })
-  visibility?: string | null;
+  @ApiPropertyOptional({ enum: MATERIAL_VISIBILITIES })
+  visibility?: (typeof MATERIAL_VISIBILITIES)[number];
   @ApiPropertyOptional({ nullable: true, type: Number })
   display_order?: number | null;
   @ApiProperty({ format: 'date-time' }) created_at!: Date;

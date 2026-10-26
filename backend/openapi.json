@@ -7834,6 +7834,12 @@
               }
             }
           },
+          "401": {
+            "description": "No valid session cookie, link or credential"
+          },
+          "403": {
+            "description": "Request refused by the web-session policy (Origin, Fetch Metadata or CSRF) or the invitation is unavailable"
+          },
           "429": {
             "description": "Throttled, or password verification is locked"
           },
@@ -7841,13 +7847,14 @@
             "description": "Sign-in is disabled, or the identity provider or store is unavailable"
           }
         },
+        "security": [
+          {
+            "bff-session": []
+          }
+        ],
         "summary": "CSRF value bound to the presented cookie",
         "tags": [
           "Auth"
-        ],
-        "x-bff-auth-refusal-statuses": [
-          401,
-          403
         ]
       }
     },
@@ -13522,7 +13529,7 @@
             "schema": {
               "minimum": 1,
               "maximum": 100000,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -13534,7 +13541,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 100,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -13543,6 +13550,7 @@
             "in": "query",
             "description": "Class section UUID",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
@@ -13619,7 +13627,7 @@
             "schema": {
               "minimum": 1,
               "maximum": 100000,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -13631,7 +13639,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 100,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -55457,10 +55465,34 @@
     "/api/v1/teacher/materials/with-courses": {
       "get": {
         "operationId": "TeacherLmsDashboardController_materialsWithCourses",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "1-based page",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100000,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size, 1-100 (default 100)",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "integer"
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "One page (at most 100) of materials"
           },
           "401": {
             "description": "Unauthorized"
@@ -72430,7 +72462,7 @@
             "schema": {
               "minimum": 1,
               "maximum": 100000,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -72442,7 +72474,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 100,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -72491,6 +72523,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Invalid paging or class filter"
           },
           "401": {
             "description": "Unauthorized"
@@ -72559,6 +72594,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Invalid material id"
           },
           "401": {
             "description": "Unauthorized"
@@ -72642,6 +72680,9 @@
               }
             }
           },
+          "400": {
+            "description": "Invalid material id or body"
+          },
           "401": {
             "description": "Caller identity incomplete"
           },
@@ -72715,6 +72756,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Invalid material id"
           },
           "401": {
             "description": "Unauthorized"
@@ -72790,6 +72834,9 @@
               }
             }
           },
+          "400": {
+            "description": "Invalid material id or body"
+          },
           "401": {
             "description": "Caller identity incomplete"
           },
@@ -72844,6 +72891,9 @@
         "responses": {
           "200": {
             "description": "Progress recorded"
+          },
+          "400": {
+            "description": "Invalid material id or body"
           },
           "401": {
             "description": "Unauthorized"
@@ -73008,7 +73058,7 @@
             "schema": {
               "minimum": 1,
               "maximum": 100000,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -73020,7 +73070,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 100,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -84371,7 +84421,11 @@
           },
           "visibility": {
             "type": "string",
-            "nullable": true
+            "enum": [
+              "public",
+              "students_only",
+              "draft"
+            ]
           },
           "display_order": {
             "type": "number",
@@ -84679,6 +84733,10 @@
         },
         "required": [
           "category"
+        ],
+        "x-exactly-one-of": [
+          "reservationId",
+          "path"
         ]
       },
       "FileResponseDto": {
@@ -107103,7 +107161,11 @@
           },
           "visibility": {
             "type": "string",
-            "nullable": true
+            "enum": [
+              "public",
+              "students_only",
+              "draft"
+            ]
           },
           "display_order": {
             "type": "number",
@@ -107767,7 +107829,8 @@
           "attachmentUrl": {
             "type": "string",
             "description": "Transitional: the signed read URL returned by GET /files/:id for a chat_attachment the sender confirmed. Any other URL is rejected.",
-            "example": "https://xyz.supabase.co/storage/v1/object/sign/uploads/..."
+            "example": "https://xyz.supabase.co/storage/v1/object/sign/uploads/...",
+            "maxLength": 2048
           },
           "clientMessageId": {
             "type": "string",

@@ -1,5 +1,12 @@
 import { Controller, Get, Query, Req, UseGuards } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiOkResponse,
+} from '@nestjs/swagger';
+import { MaterialPageQueryDto } from '../lms/dto/material-page-query.dto';
+import { toMaterialPage } from '../lms/material-page.helper';
 import { TeacherLmsDashboardService } from './teacher-lms-dashboard.service';
 import { TeacherLimitQueryDto } from './dto/teacher-limit-query.dto';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
@@ -43,7 +50,14 @@ export class TeacherLmsDashboardController {
   @Get('materials/with-courses')
   @Roles(...READ_ROLES)
   @ApiOperation({ summary: 'Teacher materials joined with course info' })
-  materialsWithCourses(@Req() req: AuthenticatedRequest) {
-    return this.service.materialsWithCourses(req.user.sub);
+  @ApiOkResponse({ description: 'One page (at most 100) of materials' })
+  materialsWithCourses(
+    @Req() req: AuthenticatedRequest,
+    @Query() query: MaterialPageQueryDto,
+  ) {
+    return this.service.materialsWithCourses(
+      req.user.sub,
+      toMaterialPage(query),
+    );
   }
 }

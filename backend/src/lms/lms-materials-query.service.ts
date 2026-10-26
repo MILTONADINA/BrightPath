@@ -12,6 +12,7 @@ import {
   DEFAULT_MATERIAL_PAGE,
   type MaterialPage,
 } from './material-page.helper';
+import { normalizeMaterialVisibility } from './lms-material-visibility';
 
 // Re-exported so existing importers (lms.controller) keep their import path.
 export type { CourseMaterialWithDetails };
@@ -76,7 +77,7 @@ export class LmsMaterialsQueryService {
         m.file_size_bytes == null ? null : Number(m.file_size_bytes),
       duration_seconds: m.duration_seconds,
       uploaded_by: m.uploaded_by,
-      visibility: m.visibility || 'students_only',
+      visibility: normalizeMaterialVisibility(m.visibility),
       display_order: m.display_order,
       created_at: m.created_at,
       updated_at: m.updated_at,

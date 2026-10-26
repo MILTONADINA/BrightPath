@@ -141,6 +141,12 @@ describe('ConfirmUploadDto', () => {
           ),
         ),
       ).toBe(true);
+      // The failure points at the identifier, never at an unrelated field.
+      expect(
+        errors
+          .filter((e) => 'exactlyOneUploadIdentifier' in (e.constraints ?? {}))
+          .map((e) => e.property),
+      ).toEqual(['reservationId']);
     });
 
     it('rejects neither identifier', async () => {

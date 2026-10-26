@@ -1,5 +1,5 @@
 /**
- * The one registry of protected production identifiers (INV-SEC-029).
+ * The one registry of protected production identifiers (INV-SEC-045).
  *
  * Tests, crawlers and operator tooling consult this module to decide whether a
  * target is the live system. It is data plus pure predicates: nothing here

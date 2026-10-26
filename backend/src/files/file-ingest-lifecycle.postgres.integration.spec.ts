@@ -14,6 +14,7 @@ import {
   FILE_SCAN_MAX_ATTEMPTS,
   FILE_SCAN_STALE_MS,
   FileIngestState,
+  LEGACY_PREINSPECTION_POLICY_VERSION,
   LEGACY_UNSCANNED_POLICY_VERSION,
 } from './file-ingest-state';
 import {
@@ -322,10 +323,10 @@ describePg(
         `SELECT ingest_state, scan_policy_version, scanned_at FROM public.file_records WHERE path = 'legacy/avatar.png'`,
       );
       expect(legacy.rows[0]).toMatchObject({
-        ingest_state: 'usable',
-        scan_policy_version: LEGACY_UNSCANNED_POLICY_VERSION,
+        ingest_state: 'scan_pending',
+        scan_policy_version: LEGACY_PREINSPECTION_POLICY_VERSION,
+        scanned_at: null,
       });
-      expect(legacy.rows[0].scanned_at).toBeInstanceOf(Date);
 
       const fresh = await pool.query(
         `INSERT INTO public.file_records (tenant_id, path, file_name) VALUES ($1, 'ddl/default.pdf', 'x')
@@ -347,6 +348,54 @@ describePg(
           `UPDATE public.file_records SET scan_attempts = -1 WHERE path = 'ddl/default.pdf'`,
         ),
       ).rejects.toThrow(/file_records_scan_attempts_check/);
+    });
+
+    it('R-LL4: a pre-lifecycle row is never served until a scan marks it usable', async () => {
+      const seeded = await prisma.file_records.findFirstOrThrow({
+        where: { tenant_id: TENANT, path: 'legacy/avatar.png' },
+      });
+      const legacyPath = `${TENANT}/legacy/avatar.pdf`;
+      const sign = jest.fn(async (key: string) => `https://stub/signed/${key}`);
+      const binding = {
+        entityType: FileBindingType.ASSIGNMENT_SUBMISSION,
+        entityId: '30000000-0000-4000-8000-0000000000ff',
+      };
+      await pool.query(
+        `UPDATE public.file_records
+         SET entity_type = $2, entity_id = $3, mime_type = 'application/pdf', size_bytes = $4,
+             path = $5
+         WHERE id = $1`,
+        [
+          seeded.id,
+          binding.entityType,
+          binding.entityId,
+          PDF.length,
+          legacyPath,
+        ],
+      );
+      const legacy = await state(seeded.id);
+      const read = () =>
+        resolveEvidenceLinks(prisma as never, sign, TENANT, [
+          {
+            locator: legacy.path,
+            binding,
+            category: FileCategory.ASSIGNMENT,
+            uploaderId: UPLOADER,
+          },
+        ]);
+      const [before] = await read();
+      expect(before).toMatchObject({ url: null, ingestState: 'scan_pending' });
+      expect(sign).not.toHaveBeenCalled();
+
+      await expect(
+        runFileScan(deps(), (await state(legacy.id)) as ScanRecord),
+      ).resolves.toBe(FileIngestState.USABLE);
+      const [after] = await read();
+      expect(after.ingestState).toBe('usable');
+      expect(after.url).toBe(`https://stub/signed/${legacy.path}`);
+      const settled = await state(legacy.id);
+      expect(settled.scan_policy_version).toBe('sig-v1');
+      expect(settled.scanned_at).toBeInstanceOf(Date);
     });
 
     it('confirms into QUARANTINED with the object identity, idempotently, consuming the intent once', async () => {

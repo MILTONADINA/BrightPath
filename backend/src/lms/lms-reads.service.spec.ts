@@ -92,6 +92,15 @@ describe('LmsReadsService', () => {
       });
     });
 
+    it('orders with an id tiebreaker so pages never duplicate or skip rows', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.course_materials.findMany.mockResolvedValue([]);
+      await service.listMaterials('u1', {}, ['teacher']);
+      expect(prisma.course_materials.findMany.mock.calls[0][0].orderBy).toEqual(
+        [{ display_order: 'asc' }, { created_at: 'desc' }, { id: 'asc' }],
+      );
+    });
+
     it('tenant-wide staff see private materials with filters applied', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
       prisma.course_materials.findMany.mockResolvedValue([materialRow()]);
@@ -287,7 +296,8 @@ describe('LmsReadsService', () => {
       expect(out).toHaveLength(1);
       expect(out[0]).toMatchObject({
         id: 'admin-private',
-        visibility: 'private',
+        // A legacy 'private' row is reported in the closed vocabulary.
+        visibility: 'draft',
       });
     });
 

@@ -5,6 +5,8 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertDocumentAccess } from './documents-access';
+import { assertDocumentSchoolScope } from './document-school-scope.helper';
+import { DOCUMENT_DELETE_ROLES } from './documents-write.roles';
 import type { AppRole } from '../auth/app-roles';
 import { recordDocumentAccess } from './document-access-log.helper';
 import { retireBoundEvidence } from '../files/file-binding.helper';
@@ -56,10 +58,19 @@ export class ContentDocumentsService {
           uploaded_by: true,
           updated_at: true,
           file_url: true,
+          related_entity_type: true,
+          related_entity_id: true,
         },
       });
       if (!doc) throw new NotFoundException('Document not found');
       assertDocumentAccess(doc, roles, userId);
+      await assertDocumentSchoolScope(
+        tx,
+        tenantId,
+        userId,
+        doc,
+        DOCUMENT_DELETE_ROLES,
+      );
 
       const changed = await tx.documents.updateMany({
         where: {

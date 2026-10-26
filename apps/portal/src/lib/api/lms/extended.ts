@@ -5,7 +5,7 @@
 import { backendApi } from '../backendApi';
 import { fetchAllMaterialPages } from './material-pages';
 import { fetchAllNumberedRows } from '../pagination';
-import type { CourseMaterial } from './materials';
+import type { CourseMaterial, CourseMaterialInput } from './materials';
 
 // ============================================================================
 // COURSE MATERIALS EXTENDED
@@ -46,12 +46,9 @@ export async function fetchLearningProgress(studentId: string, courseId?: string
 // COURSE MATERIAL MANAGEMENT
 // ============================================================================
 
-export interface CourseMaterialRecordInput {
-  title: string; description?: string; material_type: CourseMaterial['material_type'];
-  /** INV-STORAGE-006: the caller's own confirmed upload, by opaque id — never a path or URL. */
-  file_id?: string; external_url?: string; course_id?: string; subject_id?: string;
-  class_id?: string; visibility?: CourseMaterial['visibility'];
-}
+/** The subset POST /lms/materials needs, derived from CourseMaterialInput so the two cannot drift. */
+export type CourseMaterialRecordInput = Pick<CourseMaterialInput, 'title' | 'material_type'> &
+  Partial<Pick<CourseMaterialInput, 'description' | 'file_id' | 'external_url' | 'course_id' | 'subject_id' | 'class_id' | 'visibility'>>;
 
 export async function createCourseMaterialRecord(input: CourseMaterialRecordInput): Promise<CourseMaterial> {
   const { data } = await backendApi.post<CourseMaterial>('/lms/materials', input); return data;

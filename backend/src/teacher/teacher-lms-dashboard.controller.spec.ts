@@ -58,7 +58,12 @@ describe('TeacherLmsDashboardController', () => {
 
   it('materialsWithCourses delegates with req.user.sub', () => {
     mockService.materialsWithCourses.mockReturnValue('mats');
-    expect(controller.materialsWithCourses(req)).toBe('mats');
-    expect(mockService.materialsWithCourses).toHaveBeenCalledWith('user-1');
+    expect(controller.materialsWithCourses(req, { page: 3, limit: 25 })).toBe(
+      'mats',
+    );
+    expect(mockService.materialsWithCourses).toHaveBeenCalledWith('user-1', {
+      skip: 50,
+      take: 25,
+    });
   });
 });

@@ -1,6 +1,6 @@
 /**
  * Repository scan for live-system identifiers in test and tooling configuration
- * (INV-SEC-029). It finds them; the reviewed register below says which are
+ * (INV-SEC-045). It finds them; the reviewed register below says which are
  * allowed to exist. Keep this file free of enum, namespace and
  * parameter-property syntax: it is loaded through Node's type-stripping.
  *
@@ -20,7 +20,7 @@
  * Application SOURCE is deliberately outside the host scope (backend/src, the
  * portal, the Flutter app): a deployed host there is configuration the product
  * ships, not a tool default. The Flutter app's API and portal base-URL defaults
- * are therefore not seen by this scan; INV-SEC-029 records them under Limits.
+ * are therefore not seen by this scan; INV-SEC-045 records them under Limits.
  */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';

@@ -71,7 +71,7 @@ describe('published refusal statuses', () => {
       published(
         BffWebSessionController,
         method,
-        ['current', 'refresh', 'logout'].includes(method),
+        ['current', 'csrf', 'refresh', 'logout'].includes(method),
         `/${method}`,
         ['current', 'csrf'].includes(method) ? 'get' : 'post',
       ),

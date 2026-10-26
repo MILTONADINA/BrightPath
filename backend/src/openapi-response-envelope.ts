@@ -7,6 +7,7 @@ import type {
 import { applyGlobalServiceUnavailable } from './openapi-service-unavailable';
 
 import { applyAuthFailureResponses } from './openapi-auth-failure-responses';
+import { applyExactlyOneIdentifier } from './openapi-exactly-one-identifier';
 
 type SwaggerConfig = Omit<OpenAPIObject, 'paths'>;
 type OpenApiSchema = SchemaObject | ReferenceObject;
@@ -40,7 +41,9 @@ export function createBrightPathOpenApiDocument(
 ): OpenAPIObject {
   return applyAuthFailureResponses(
     applyGlobalServiceUnavailable(
-      applyGlobalResponseEnvelope(SwaggerModule.createDocument(app, config)),
+      applyExactlyOneIdentifier(
+        applyGlobalResponseEnvelope(SwaggerModule.createDocument(app, config)),
+      ),
     ),
   );
 }

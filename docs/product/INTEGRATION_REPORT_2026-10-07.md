@@ -53,7 +53,7 @@ check; the first adds INV-VERIFY-059 and a stray `PLATFORM_INVARIANTS_SPEC.md.or
 
 | # | Lane branch (tip) | Commits | Files | Ordinary | Protected | What it carries |
 | --- | --- | ---: | ---: | ---: | ---: | --- |
-| 1 | `feature/deps-security` (`d061fd5f7`) | 21 | 45 | 35 | 10 | lock refresh in both lockfiles, INV-SEC-029, the E2E target resolver and live-identifier scan |
+| 1 | `feature/deps-security` (`d061fd5f7`) | 21 | 45 | 35 | 10 | lock refresh in both lockfiles, INV-SEC-045, the E2E target resolver and live-identifier scan |
 | 2 | `feature/d3-session-bff` (`13370e76d`) | 17 | 93 | 89 | 4 | BFF web-session endpoints and runtime, cookie intake, portal transport (INV-SEC-034, -027, -028) |
 | 3 | `feature/d3-file-lifecycle` (`973851514`) | 28 | 203 | 199 | 4 | resource-relationship file reads, quarantine lifecycle and migration, opaque ids, evidence binding (INV-AUTHZ-029/030, INV-STORAGE-004 to -007) |
 | 4 | `feature/release-authority` (`6162813bb`) | 12 | 52 | 45 | 7 | operation catalogue and ledger, release envelope, discovery, error registry (INV-AUTHZ-031 to -033, INV-CONTRACT-030) |
@@ -116,7 +116,7 @@ registries (regenerated, 4.2 F4).
 | F2 | `operation-catalogue.test.mjs` (2 of 36 failed) | its `retire()` helper replaced the whole retired list, assuming it empty at the committed fixture | the helper appends to the inherited list; "un-retire" returns to the committed list. 36 of 36 pass (floor 36) | INV-AUTHZ-031 | yes (`scripts/release-authority/`) |
 | F3 | `bff-global-intake.http.spec.ts` (8 of 9 failed) | `release-authority` changed `ReleaseAdmissionGuard` to `(Reflector, ReleaseEnvelopeService)`; `d3-session-bff`'s spec composes AppModule's own guards and did not provide the envelope. Both lanes were green alone | the spec provides a double that throws if consulted (the unrestricted test runtime admits before the guard reads it). 9 of 9 pass; `app.module.spec.ts` unchanged and green | INV-SEC-027, INV-AUTHZ-032 | no |
 | F4 | gate [27] | `release-authority` introduced the discovery operation but could not regenerate the legacy Dart SDK (its plan records the toolchain as unpinned); `d3-session-bff` and `d3-file-lifecycle` both regenerated it | regenerated with the pinned toolchain (section 6): 5 files missing (`release_api.dart` and four `release_discovery_*` models) and 3 registries stale; `--write` changed exactly those eight and nothing else. 99 APIs, 969 models, 1079 sources for 1732 operations | gate [27] | no |
-| F5 | gate [41] | eight clauses of the other lanes were not in the baselines (INV-AUTHZ-029, -030, INV-STORAGE-004 to -007, INV-SEC-029, INV-TRUTH-027) | `check-spec-traceability.mjs --update`, once, after all merges: 253 clauses = 221 mechanical + 8 PROCESS + 24 UNENFORCED (did not grow) | gate [41] | yes (both baselines) |
+| F5 | gate [41] | eight clauses of the other lanes were not in the baselines (INV-AUTHZ-029, -030, INV-STORAGE-004 to -007, INV-SEC-045, INV-TRUTH-027) | `check-spec-traceability.mjs --update`, once, after all merges: 253 clauses = 221 mechanical + 8 PROCESS + 24 UNENFORCED (did not grow) | gate [41] | yes (both baselines) |
 | F6 | gate [48] | `scripts/masterpiece/reachable_files.json` is the exact reachable-file set; the lanes add 58 reachable files and make one unreachable | `reachability.py --write` after generating the Drift parts (the manifest records nine generated `*.g.dart` files). +58, -1. The removal is `backend/src/common/storage-object.ts`: the file-lifecycle lane retired its only production importers, so it is now referenced by tests only | INV-VERIFY-027 | yes |
 | F7 | gate [9] | a regression `deps-security` has at its own tip: four new `apps/portal/e2e` sources take the E2E inventory from 28 to 32 and the test hard-coded 27/28 (23 of 24 pass at the lane tip and here; 24 of 24 at the base) | the case derives both numbers from the real inventory; it passes at 28 files and at 32, so it is transition-safe | INV-STRUCT-004 | yes |
 | F8 | gate [37] | a regression `d3-file-lifecycle` has at its own tip: INV-AUTHZ-029 moved the end-user-tier test from `files.service.ts` into `file-read-authz.helper.ts`; the role-rank allowlist still named the old file ("allowlisted but resolves no rank call site") and not the new one | the entry moved, with its reason; the allowed count is unchanged (36). **A reviewer should confirm it**: it declares one rank use legitimate in a security gate | INV-VERIFY-011, INV-AUTHZ-029 | yes |
@@ -149,7 +149,7 @@ an entry from `RETIRED_OPERATION_IDS` (F1), so that edit cannot be walked back.
 
 | Lane | Clauses introduced | Collision |
 | --- | --- | --- |
-| deps-security | INV-SEC-029 | none |
+| deps-security | INV-SEC-045 | none |
 | d3-session-bff | INV-SEC-034, -027, -028 | none |
 | d3-file-lifecycle | INV-AUTHZ-029, -030; INV-STORAGE-004, -005, -006, -007 | none |
 | release-authority | INV-AUTHZ-031, -032, -033; INV-CONTRACT-030 | none |
@@ -289,13 +289,13 @@ the numbers are *differences from the carrier tree*, whose own reds are in 7.3).
 | --- | --- | --- |
 | T1 | carrier + the tolerant [9] test fix | none |
 | T-ord | carrier + all 443 ordinary paths | **[37]** (stale allowlist entry), **[56]** ("3 response-schema baseline entries are now closed"); [9] membership too (measured separately: 23 of 24) |
-| T2 | T1 + ordinary + the spec without INV-AUTHZ-031 and INV-SEC-029 | the same two, [37] and [56]; spec traceability passes (251 clauses) |
+| T2 | T1 + ordinary + the spec without INV-AUTHZ-031 and INV-SEC-045 | the same two, [37] and [56]; spec traceability passes (251 clauses) |
 | T-prot | carrier + the 26 protected paths then in the slice | **[56]**; **[41]** fails earlier, with 48 spec citations of ordinary files that are absent (13 clauses); **[59]** cannot read the catalogue |
 | integration | everything | none new; only the 7.3 reds remain |
 
 With the whole integrated spec on the ordinary slice only two clauses fail the
 spec check: **INV-AUTHZ-031** (cites gate [59] and two files under
-`scripts/release-authority/`) and **INV-SEC-029** (cites two E2E checks that no
+`scripts/release-authority/`) and **INV-SEC-045** (cites two E2E checks that no
 gate collects until its `node_test_floor` lines exist). The other thirteen clauses
 cite only ordinary files, so they can ride the pull request.
 
@@ -329,7 +329,7 @@ the packet; the sequence assumes D1 = A, D2 = A, D3 = one pull request.
 | 1 | the foundation (not in this branch) | G-08 signed maintenance; PR #267 (G-10); reconcile the nine commits that exist only on `main`; G-09 import to `dev` as a **merge** so `e75af030d` is an ancestor; fix the carrier's own reds (7.3) | the carrier must be green first or no later step can be |
 | 2 | maintenance (root rotation), if D1 = A | add `.claude/semgrep/` to `protected_paths`, as a transaction whose only change is that string, run with the OLD trusted base tool; reconcile `main` to `dev` | nothing else changes |
 | 3 | maintenance **M1** | what must be true before the ordinary files arrive: `scripts/portal-typecheck-baseline.test.mjs` (transition-safe, F7) and, under D2 = A, the tolerance changes to gates [56], [37] and [48] (not written; the packet describes them) | T1: no new red |
-| 4 | feature pull request **PR-O** | the 443 ordinary paths plus the spec without INV-AUTHZ-031 and INV-SEC-029 (`tools/drop-clauses.py`) | T2: red at [37] and [56] unless step 3 made them tolerant (D2) |
+| 4 | feature pull request **PR-O** | the 443 ordinary paths plus the spec without INV-AUTHZ-031 and INV-SEC-045 (`tools/drop-clauses.py`) | T2: red at [37] and [56] unless step 3 made them tolerant (D2) |
 | 5 | promotion | `dev` to `main` as a two-parent merge, then `main` to `dev` reconciliation | |
 | 6 | maintenance **M2** | the remaining protected paths: the 27 maintenance-only files except M1's, the two spec clauses, and (if step 2 happened) the semgrep rule; content commit atop the promoted `main` | after it, `main` equals the integration tree; the reconcile pull request is green except 7.3 |
 | 7 | pending bound edits (separate) | `docs/product/pending-bound-edits/*` through the graph route; the ops governance patch **re-captured** (it no longer applies, 8.6) and its workflow patches | |

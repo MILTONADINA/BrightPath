@@ -6,6 +6,17 @@
 -- See PLATFORM_INVARIANTS_SPEC.md INV-SEC-030 for the contract these routines
 -- implement. Invitation acceptance deliberately has no row here: the invitation
 -- row's own status compare-and-swap is its single-use capability.
+--
+-- CATALOGUE CLASS (supabase/AGENTS.md): the three tables below are GLOBAL
+-- tables carrying no tenant_id, in the closed class
+-- `server-authentication-ceremony-state` (control plane; one user's
+-- credential-ceremony state). Server-derived scope: every row is keyed by an
+-- auth.users id the backend derived from a verified token digest or the
+-- authenticated session, never from a client-supplied id. Authorization: only
+-- service_role holds table and routine privileges; RLS is enabled with no
+-- policy and every browser role (PUBLIC, anon, authenticated) is revoked at
+-- the foot of this file. Independent review: INV-SEC-030's two-instance
+-- PostgreSQL proof (bff-ceremony.postgres.integration.spec.ts).
 BEGIN;
 
 CREATE TABLE public.web_ceremony_challenges (
@@ -72,6 +83,14 @@ BEGIN
     RAISE EXCEPTION 'Web ceremony issuance refused';
   END IF;
   PERFORM pg_advisory_xact_lock(hashtextextended('web_ceremony:' || p_user::text, 0));
+  -- Exact replay of an issuance that already committed (same id, user, purpose,
+  -- digest): answer true and change nothing, so a retried call neither raises a
+  -- unique violation nor supersedes the very challenge it is replaying. The
+  -- same id with any other value is a real conflict and still raises.
+  IF EXISTS (SELECT 1 FROM public.web_ceremony_challenges
+      WHERE id = p_id AND user_id = p_user AND purpose = p_purpose AND token_hash = p_hash) THEN
+    RETURN true;
+  END IF;
   SELECT count(*) INTO recent FROM public.web_ceremony_challenges
     WHERE user_id = p_user AND purpose = p_purpose
       AND created_at > clock_timestamp() - make_interval(secs => p_window_seconds);

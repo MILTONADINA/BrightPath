@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 // Diagnostic: signs in with a publishable key and reads the signed-in user's profile
 // and roles, to debug key/RLS problems. The target and the test account come only
 // from the environment: there is no default project and no committed credential, so
-// it cannot reach production by omission (INV-SEC-029).
+// it cannot reach production by omission (INV-SEC-045).
 //   SUPABASE_URL=... SUPABASE_PUBLISHABLE_KEY=... E2E_USER_EMAIL=... E2E_USER_PASSWORD=... \
 //     npx ts-node backend/scripts/test_frontend_key.ts
 const SUPABASE_URL = process.env.SUPABASE_URL;

@@ -61,6 +61,7 @@ describe('material list query DTOs (class-validator, published in OpenAPI)', () 
 
   it.each([
     [MaterialDetailedQueryDto, 'classId'],
+    [MaterialByClassQueryDto, 'classId'],
     [MaterialListQueryDto, 'classId'],
     [MaterialListQueryDto, 'courseId'],
     [MaterialListQueryDto, 'subjectId'],
@@ -71,6 +72,20 @@ describe('material list query DTOs (class-validator, published in OpenAPI)', () 
     await expect(run(type, { [key]: UUID })).resolves.toMatchObject({
       [key]: UUID,
     });
+  });
+
+  it('rejects an empty by-class classId instead of answering []', async () => {
+    await expect(run(MaterialByClassQueryDto, { classId: '' })).rejects.toThrow(
+      BadRequestException,
+    );
+  });
+
+  it('caps the by-courses id COUNT even when the string is short enough', async () => {
+    // 51 one-character entries: 101 characters, far under the length cap.
+    const shortMany = Array.from({ length: 51 }, () => 'a').join(',');
+    await expect(
+      run(MaterialByCoursesQueryDto, { courseIds: shortMany }),
+    ).rejects.toThrow(BadRequestException);
   });
 
   it('caps the by-courses id list length', async () => {

@@ -4,7 +4,7 @@ import { assertNotProductionApplicationUrl, resolveE2eSupabaseTarget } from './e
 const serviceWorkerRequired = process.env.E2E_REQUIRE_SERVICE_WORKER === 'true';
 const productionBuildRequired = serviceWorkerRequired || process.env.E2E_SERVE_BUILD === 'true';
 
-// INV-SEC-029: the Supabase project is chosen in exactly one place. Unset means
+// INV-SEC-045: the Supabase project is chosen in exactly one place. Unset means
 // the loopback default; a production project is refused (this throws, so a
 // misconfigured run fails here with a message instead of contacting it).
 const supabaseTarget = resolveE2eSupabaseTarget(process.env);

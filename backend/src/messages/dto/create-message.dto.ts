@@ -89,9 +89,11 @@ export class CreateMessageDto {
       'Transitional: the signed read URL returned by GET /files/:id for a ' +
       'chat_attachment the sender confirmed. Any other URL is rejected.',
     example: 'https://xyz.supabase.co/storage/v1/object/sign/uploads/...',
+    maxLength: 2048,
   })
   @IsOptional()
   @IsUrl()
+  @MaxLength(2048)
   attachmentUrl?: string;
 
   @ApiProperty({

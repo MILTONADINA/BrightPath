@@ -4,6 +4,7 @@
 
 import { backendApi } from '../backendApi';
 import { fetchCompleteAssignments } from '../assignments/pages';
+import { fetchAllMaterialPages } from './material-pages';
 
 // ============================================================================
 // TYPES
@@ -33,7 +34,10 @@ export interface CourseMaterial {
  * `file_url` (never the stored key) and `has_file`; sending either is a 400
  * under forbidNonWhitelisted, so the client type cannot carry them.
  */
-export type CourseMaterialInput = Omit<CourseMaterial, 'id' | 'tenant_id' | 'organization_id' | 'uploaded_by' | 'created_at' | 'updated_at' | 'file_url' | 'has_file'>;
+export type CourseMaterialInput = Omit<CourseMaterial, 'id' | 'tenant_id' | 'organization_id' | 'uploaded_by' | 'created_at' | 'updated_at' | 'file_url' | 'has_file'> & {
+  /** INV-STORAGE-006: the caller's own confirmed upload, by opaque id — never a path or URL. */
+  file_id?: string;
+};
 
 export interface LMSAssignment {
   id: string; tenant_id: string; course_id?: string | null; course_offering_id?: string | null;
@@ -72,7 +76,8 @@ export async function uploadCourseMaterial(input: CourseMaterialInput, _userId?:
 }
 
 export async function fetchCourseMaterials(params: { courseId?: string; subjectId?: string; classId?: string }): Promise<CourseMaterial[]> {
-  const { data } = await backendApi.get<CourseMaterial[]>('/lms/materials', { params }); return data;
+  // The endpoint caps a page at 100 rows with no truncation signal: walk every page.
+  return fetchAllMaterialPages<CourseMaterial>('/lms/materials', params);
 }
 
 export async function updateCourseMaterial(id: string, input: Partial<CourseMaterial>): Promise<CourseMaterial> {

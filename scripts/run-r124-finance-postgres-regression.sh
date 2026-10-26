@@ -32,7 +32,7 @@ readonly BFF_HTTP_JEST_TEST_FLOOR=15 # 14 two-instance HTTP/database cases plus 
 # INV-SEC-030: the identity ceremonies over HTTP on the same applied schema.
 readonly BFF_CEREMONY_ADMIN_DATABASE="brightpath_bff_ceremony_test"
 readonly BFF_CEREMONY_JEST_TEST_FILE="src/auth/bff-ceremony.postgres.integration.spec.ts"
-readonly BFF_CEREMONY_JEST_TEST_FLOOR=27 # 26 two-instance HTTP/database cases plus one admission case
+readonly BFF_CEREMONY_JEST_TEST_FLOOR=28 # 27 two-instance HTTP/database cases plus one admission case
 readonly BFF_CEREMONY_MIGRATION="supabase/migrations/20261018060100_web_ceremony_challenges.sql"
 readonly POSTGRES_TEST_FILE="supabase/migrations/tests/r124_finance_writer_lock_concurrency.test.mjs"
 readonly POSTGRES_TEST_FLOOR=1
@@ -45,7 +45,7 @@ readonly IMPORT_RECOVERY_JEST_TEST_FLOOR=26
 readonly PASSKEY_JEST_TEST_FILE="src/auth/passkey-credential-inventory.postgres.integration.spec.ts"
 readonly PASSKEY_JEST_TEST_FLOOR=2
 readonly FILE_LIFECYCLE_JEST_TEST_FILE="src/files/file-ingest-lifecycle.postgres.integration.spec.ts"
-readonly FILE_LIFECYCLE_JEST_TEST_FLOOR=20 # 12 lifecycle cases (INV-STORAGE-004) + 8 evidence-binding cases (INV-STORAGE-006)
+readonly FILE_LIFECYCLE_JEST_TEST_FLOOR=21 # 13 lifecycle cases (INV-STORAGE-004, incl. the R-LL4 legacy-scan case) + 8 evidence-binding cases (INV-STORAGE-006)
 readonly JEST_TEST_FILE="src/finance/captured-cash-quarantine.postgres.integration.spec.ts"
 readonly JEST_TEST_FLOOR=11
 readonly WRITER_JEST_TEST_FILE="src/finance/finance-writer-callgraph.postgres.integration.spec.ts"

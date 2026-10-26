@@ -1,6 +1,6 @@
 /**
  * Which Supabase project, and which application and API origins, the Playwright
- * run talks to (INV-SEC-029).
+ * run talks to (INV-SEC-045).
  *
  * The webServer used to default VITE_SUPABASE_URL, the publishable key and the
  * project id to the LIVE production project whenever they were unset, so a bare
@@ -59,7 +59,7 @@ export class E2eTargetError extends Error {
 
 function guidance(): string {
   return (
-    'E2E never targets a production system (INV-SEC-029). Unset VITE_SUPABASE_URL, ' +
+    'E2E never targets a production system (INV-SEC-045). Unset VITE_SUPABASE_URL, ' +
     'VITE_SUPABASE_PUBLISHABLE_KEY and VITE_SUPABASE_PROJECT_ID to use the loopback ' +
     `default (${LOCAL_SUPABASE_URL}), point all three at a local stack (supabase start), ` +
     `or at a non-production HTTPS project with ${REMOTE_APPROVAL_VARIABLE}=true.`

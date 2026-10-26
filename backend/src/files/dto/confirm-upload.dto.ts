@@ -47,7 +47,14 @@ export class ConfirmUploadDto {
       'Send exactly one of reservationId or path (400 otherwise).',
     example: 'a1b2c3d4-e5f6-4890-abcd-ef1234567890',
   })
-  @ValidateIf((o: ConfirmUploadDto) => o.path === undefined)
+  // Validated when it is sent or when `path` is absent, so the exclusivity
+  // failure (both or neither) is reported on the preferred identifier rather
+  // than on an unrelated field.
+  @ValidateIf(
+    (o: ConfirmUploadDto) =>
+      o.path === undefined || o.reservationId !== undefined,
+  )
+  @ExactlyOneIdentifier()
   @IsUUID('4')
   reservationId?: string;
 
@@ -74,9 +81,6 @@ export class ConfirmUploadDto {
     enum: FileCategory,
     example: FileCategory.AVATAR,
   })
-  // Anchored on the always-validated field: a @ValidateIf on either
-  // identifier would skip the exclusivity check exactly when both are sent.
-  @ExactlyOneIdentifier()
   @IsEnum(FileCategory)
   category!: FileCategory;
 

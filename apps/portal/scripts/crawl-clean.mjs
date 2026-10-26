@@ -9,7 +9,7 @@ import { resolveCrawlConfig } from './crawl-config.mjs';
 
 // Target and account come from the environment (crawl-config.mjs): BRIGHTPATH_CRAWL_EMAIL and
 // BRIGHTPATH_CRAWL_PASSWORD are required and the target defaults to the loopback portal.
-// A credential never lives in this file (INV-SEC-029).
+// A credential never lives in this file (INV-SEC-045).
 const { baseUrl: BASE, email: EMAIL, password: PASSWORD } = resolveCrawlConfig();
 const IDS = {
   student: '74231011-be41-49ba-b58d-4c8cf33378a2',

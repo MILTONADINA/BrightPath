@@ -21,7 +21,18 @@ export enum FileIngestState {
  */
 export const FILE_SCAN_POLICY_VERSION = 'sig-v1';
 
-/** Rows registered before the lifecycle existed; distinguishable, re-queueable. */
+/**
+ * `file_records.scan_policy_version` of a row registered before the lifecycle
+ * existed. The migration queues it as SCAN_PENDING with no `scanned_at`; it is
+ * served only after a scan settles it USABLE (never as inspected before).
+ */
+export const LEGACY_PREINSPECTION_POLICY_VERSION = 'legacy-preinspection';
+
+/**
+ * Evidence state of a stored key that has NO file record at all (the retired
+ * writer's exact key shape). Its bytes were never inspected; this label tells
+ * the client so. It is not a `file_records` value.
+ */
 export const LEGACY_UNSCANNED_POLICY_VERSION = 'legacy-preinspection-unscanned';
 
 /** After this many inconclusive attempts a row waits for operator review. */

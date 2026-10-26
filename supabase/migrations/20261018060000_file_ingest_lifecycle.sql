@@ -28,16 +28,17 @@ ALTER TABLE public.file_records
     CONSTRAINT file_records_scan_attempts_check CHECK (scan_attempts >= 0),
   ADD COLUMN rejection_reason text;
 
--- OWNER DECISION (recorded, reversible): rows confirmed before this migration
--- were registered under the pre-lifecycle contract and are already delivered
--- as avatars and chat attachments. They are marked usable under an explicit
--- legacy policy version so they stay readable, remain distinguishable from
--- inspected objects, and can be re-queued for inspection by resetting
--- `ingest_state = 'quarantined'` for that policy version.
+-- Rows confirmed before this migration were registered under the pre-lifecycle
+-- contract and their bytes were never inspected. No owner decision marks
+-- unscanned legacy files usable, so none is made here: each pre-lifecycle row
+-- is placed on the scan queue under the distinguishable policy version
+-- 'legacy-preinspection' with no scanned_at. The scanner claims it (a
+-- scan_pending row with scan_started_at NULL is claimable) and only a
+-- conclusive inspection moves it to usable or rejected, so unscanned bytes are
+-- never served as inspected.
 UPDATE public.file_records
-SET ingest_state = 'usable',
-    scan_policy_version = 'legacy-preinspection-unscanned',
-    scanned_at = now()
+SET ingest_state = 'scan_pending',
+    scan_policy_version = 'legacy-preinspection'
 WHERE ingest_state = 'quarantined'
   AND scan_policy_version IS NULL;
 

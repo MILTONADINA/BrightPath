@@ -20,7 +20,8 @@ import {
 import { ContentDocumentsService } from './content-documents.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
+import { DOCUMENT_DELETE_ROLES } from './documents-write.roles';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { requireActorId } from '../common/require-actor-id';
 
@@ -43,13 +44,7 @@ export class ContentDocumentsController {
    */
   @Delete(':id')
   @HttpCode(HttpStatus.OK)
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.SCHOOL_ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.OWNER,
-    UserRole.HOD,
-  )
+  @Roles(...DOCUMENT_DELETE_ROLES)
   @ApiOperation({ summary: 'Soft-delete a document' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Document deleted' })

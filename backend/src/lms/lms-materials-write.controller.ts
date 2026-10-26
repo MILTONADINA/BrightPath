@@ -19,6 +19,7 @@ import {
   ApiBearerAuth,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
+  ApiBadRequestResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -54,6 +55,7 @@ import {
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
+@ApiBadRequestResponse({ description: 'Invalid material id or body' })
 @Controller('lms')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class LmsMaterialsWriteController {
@@ -64,9 +66,8 @@ export class LmsMaterialsWriteController {
 
   /**
    * PATCH /api/v1/lms/materials/:id
-   * Toggle a course material's published state. course_materials has no
-   * dedicated is_published flag, so the boolean maps onto `visibility`
-   * (published → 'students_only', unpublished → 'draft'). Tenant-scoped.
+   * Toggle published state: no is_published column, so the boolean maps onto
+   * `visibility` (published → 'students_only', unpublished → 'draft').
    */
   @Patch('materials/:id')
   @Roles(...LMS_MATERIAL_AUTHOR_ROLES)
@@ -112,11 +113,10 @@ export class LmsMaterialsWriteController {
 
   /**
    * GET /api/v1/lms/materials/:id/download
-   * Mints a short-lived signed URL for a course material's stored file after
-   * the caller's read authority over THIS material is proven (school staff,
-   * or a learner it is published to). INV-STORAGE-006: the object is only
-   * the usable canonical record bound to the material (or a record-less
-   * legacy key); a client-supplied path is never signed.
+   * Short-lived signed URL for the stored file once the caller's read
+   * authority over THIS material is proven (school staff, or a learner it is
+   * published to). INV-STORAGE-006: only the usable canonical record bound to
+   * the material (or a record-less legacy key); a client path is never signed.
    */
   @Get('materials/:id/download')
   @Roles(...LMS_MATERIAL_READ_ROLES)

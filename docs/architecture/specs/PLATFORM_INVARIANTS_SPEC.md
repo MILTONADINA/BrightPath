@@ -6652,7 +6652,7 @@ at 250, 500, 1000, 2000 and 4000 ms (about 7.75 s): a rotation whose provider
 call outlasts it, or a revoked session, settles signed-out at its end, and a
 peer notice (sent only after a completed rotation or login) is read once.
 
-### INV-SEC-029 — Test and tooling targets MUST NOT default to, or be redirectable to, a live system
+### INV-SEC-045 — Test and tooling targets MUST NOT default to, or be redirectable to, a live system
 
 **Applies to:** E2E, load, crawl, seed and operator-tool configuration:
 Playwright, k6, Bruno, scripts, workflows and the tracked developer environment

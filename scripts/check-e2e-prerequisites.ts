@@ -31,7 +31,7 @@ if (existsSync(envLocalPath)) {
   console.warn('⚠️  No .env or .env.local found');
 }
 
-// INV-SEC-029: this checker lists auth users with a service-role key, so it must
+// INV-SEC-045: this checker lists auth users with a service-role key, so it must
 // never be pointed at the live project, whatever .env or the shell supplies.
 try {
   assertNotProductionSupabase({

@@ -19,6 +19,7 @@ import {
   ApiBearerAuth,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
+  ApiBadRequestResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -46,8 +47,7 @@ import { requireActorId } from '../common/require-actor-id';
 /**
  * LmsMaterialsController — write/management operations on course materials.
  *
- * Split out of LmsController to keep each controller within the project's
- * 150-line ceiling. Tenant is always resolved from the JWT, never the body.
+ * Split out of LmsController (150-line ceiling). Tenant comes from the JWT.
  *
  * INV-STORAGE-006: both delete routes retire the bound canonical record in
  * the same transaction as the row/pointer change (the retention reaper owns
@@ -58,6 +58,7 @@ import { requireActorId } from '../common/require-actor-id';
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
+@ApiBadRequestResponse({ description: 'Invalid material id' })
 @Controller('lms')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class LmsMaterialsController {

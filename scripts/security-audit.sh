@@ -69,7 +69,7 @@ fi
 echo ""
 echo "=== 5. RLS Cross-Tenant Probe ==="
 # The target is explicit: there is no default API, so this cannot probe the live
-# system by omission (INV-SEC-029). Set API_URL to a local or staging API.
+# system by omission (INV-SEC-045). Set API_URL to a local or staging API.
 if [ -z "${API_URL:-}" ]; then
   echo "⚠ API_URL not set — probe NOT VERIFIED (name a local or staging API; no default target)"
   NOT_VERIFIED=$((NOT_VERIFIED + 1))

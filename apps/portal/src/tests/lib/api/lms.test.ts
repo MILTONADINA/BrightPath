@@ -57,9 +57,23 @@ describe('api/lms', () => {
   });
 
   describe('fetchCourseMaterials', () => {
-    it('calls GET /lms/materials with params', async () => {
+    it('calls GET /lms/materials with params and an explicit page', async () => {
+      mockGet.mockResolvedValue({ data: [] });
       await fetchCourseMaterials({ courseId: 'c1' });
-      expect(mockGet).toHaveBeenCalledWith('/lms/materials', { params: { courseId: 'c1' } });
+      expect(mockGet).toHaveBeenCalledWith('/lms/materials', {
+        params: { courseId: 'c1', page: 1, limit: 100 },
+      });
+    });
+
+    it('follows pages past the backend 100-row cap instead of truncating', async () => {
+      const page = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `m${i}` }));
+      mockGet
+        .mockResolvedValueOnce({ data: page(100) })
+        .mockResolvedValueOnce({ data: page(4) });
+      await expect(fetchCourseMaterials({ courseId: 'c1' })).resolves.toHaveLength(104);
+      expect(mockGet).toHaveBeenNthCalledWith(2, '/lms/materials', {
+        params: { courseId: 'c1', page: 2, limit: 100 },
+      });
     });
   });
 

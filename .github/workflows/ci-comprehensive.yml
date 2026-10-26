@@ -328,7 +328,7 @@ jobs:
 
   # Job 10: full Chromium E2E — BLOCKING on main pushes, skipped on PRs; the
   # local production-PWA proof above still runs before merge. It targets the
-  # loopback Supabase default and never the live project (INV-SEC-029).
+  # loopback Supabase default and never the live project (INV-SEC-045).
   e2e:
     name: E2E Tests (blocking on main push)
     needs: [typecheck, lint, test, build]
@@ -382,7 +382,7 @@ jobs:
           # require-api.ts's honest "NOT VERIFIED" path and are visibly not
           # verified, rather than either lying or blocking every merge. Turning
           # them on is one owner action — see docs/OWNER_ACTIONS.md.
-          # No VITE_SUPABASE_* here, on purpose (INV-SEC-029). This job used to
+          # No VITE_SUPABASE_* here, on purpose (INV-SEC-045). This job used to
           # hard-code the live project's URL, key and id, so every main push ran
           # the suite against production. playwright.config.ts now resolves the
           # target through e2e/supabase-target.ts: unset means the loopback

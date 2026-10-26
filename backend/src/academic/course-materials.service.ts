@@ -82,7 +82,7 @@ export class CourseMaterialsService {
         external_url: dto.external_url ?? null,
         file_size_bytes:
           dto.file_size !== undefined ? BigInt(dto.file_size) : null,
-        visibility: dto.is_published ? 'students_only' : 'private',
+        visibility: dto.is_published ? 'students_only' : 'draft',
         updated_at: new Date(),
       },
     });

@@ -23,7 +23,7 @@ import { DocumentsManagerService } from './documents-manager.service';
 import { UpdateDocumentDto } from './dto/update-document.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { ListDocumentsQueryDto } from './dto/list-documents-query.dto';
 import {
@@ -33,27 +33,10 @@ import {
   DocumentResponseDto,
 } from './dto/document-response.dto';
 import { requireActorId } from '../common/require-actor-id';
-
-const READ_ROLES = [
-  UserRole.ADMIN,
-  UserRole.SCHOOL_ADMIN,
-  UserRole.PRINCIPAL,
-  UserRole.OWNER,
-  UserRole.HOD,
-  UserRole.REGISTRAR,
-  UserRole.TEACHER,
-  UserRole.BURSAR,
-  UserRole.LIBRARIAN,
-] as const;
-
-const WRITE_ROLES = [
-  UserRole.ADMIN,
-  UserRole.SCHOOL_ADMIN,
-  UserRole.PRINCIPAL,
-  UserRole.OWNER,
-  UserRole.HOD,
-  UserRole.REGISTRAR,
-] as const;
+import {
+  DOCUMENT_READ_ROLES,
+  DOCUMENT_WRITE_ROLES,
+} from './documents-write.roles';
 
 @ApiTags('Documents')
 @ApiBearerAuth('supabase-jwt')
@@ -65,7 +48,7 @@ export class DocumentsManagerController {
   constructor(private readonly service: DocumentsManagerService) {}
 
   @Get()
-  @Roles(...READ_ROLES)
+  @Roles(...DOCUMENT_READ_ROLES)
   @ApiOperation({ summary: 'List documents visible to the caller' })
   @ApiOkResponse({ type: DocumentListResponseDto })
   list(
@@ -80,7 +63,7 @@ export class DocumentsManagerController {
   }
 
   @Get(':id')
-  @Roles(...READ_ROLES)
+  @Roles(...DOCUMENT_READ_ROLES)
   @ApiOperation({ summary: 'Fetch a single document by id' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOkResponse({ type: DocumentResponseDto })
@@ -96,7 +79,7 @@ export class DocumentsManagerController {
   }
 
   @Get(':id/download')
-  @Roles(...READ_ROLES)
+  @Roles(...DOCUMENT_READ_ROLES)
   @ApiOperation({ summary: 'Get a download URL for a document' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOkResponse({ type: DocumentDownloadResponseDto })
@@ -115,7 +98,7 @@ export class DocumentsManagerController {
   }
 
   @Get(':id/access-logs')
-  @Roles(...READ_ROLES)
+  @Roles(...DOCUMENT_READ_ROLES)
   @ApiOperation({ summary: 'List access-log entries for a document' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOkResponse({ type: DocumentAccessLogResponseDto, isArray: true })
@@ -131,7 +114,7 @@ export class DocumentsManagerController {
   }
 
   @Patch(':id')
-  @Roles(...WRITE_ROLES)
+  @Roles(...DOCUMENT_WRITE_ROLES)
   @ApiOperation({ summary: 'Update document metadata' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOkResponse({ type: DocumentResponseDto })

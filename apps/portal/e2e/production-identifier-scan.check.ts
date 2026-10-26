@@ -19,7 +19,7 @@ import {
 } from './production-identifier-scan.ts';
 
 /**
- * INV-SEC-029: no test or tooling configuration may name the live system
+ * INV-SEC-045: no test or tooling configuration may name the live system
  * without a reviewed reason, and the list of bad defaults may only shrink.
  *
  * Fixtures are built from the registry and from run-time fragments rather than
@@ -37,7 +37,7 @@ function jwtIssuedBy(ref: string): string {
   return [base64url({ alg: 'HS256', typ: 'JWT' }), base64url({ ref, role: 'anon' }), 'c'.repeat(24)].join('.');
 }
 
-describe('production identifier detector (INV-SEC-029)', () => {
+describe('production identifier detector (INV-SEC-045)', () => {
   it('finds a production project fallback in a test configuration, the original defect shape', () => {
     const config = `VITE_SUPABASE_URL: process.env.VITE_SUPABASE_URL || 'https://${REF}.supabase.co',`;
     assert.deepEqual(findIdentifiers(config, ALL), ['project-ref']);
@@ -86,7 +86,7 @@ describe('production identifier detector (INV-SEC-029)', () => {
   });
 });
 
-describe('repository scan sees a file before it is committed and skips ignored files (INV-SEC-029)', () => {
+describe('repository scan sees a file before it is committed and skips ignored files (INV-SEC-045)', () => {
   function withFixtureRepo(run: (root: string, git: (...args: string[]) => void) => void): void {
     const root = mkdtempSync(join(tmpdir(), 'inv-sec-029-scan-'));
     const git = (...args: string[]): void => {
@@ -135,7 +135,7 @@ describe('repository scan sees a file before it is committed and skips ignored f
   });
 });
 
-describe('repository scan against the reviewed register (INV-SEC-029)', () => {
+describe('repository scan against the reviewed register (INV-SEC-045)', () => {
   const scan = scanTrackedTree();
   const byPath = new Map(REGISTER.map((entry) => [entry.path, entry]));
 

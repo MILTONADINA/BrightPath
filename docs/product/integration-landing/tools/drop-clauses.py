@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write a copy of the invariants spec without the named clause sections.
 
-usage: drop-clauses.py SPEC.md OUT.md INV-AUTHZ-031 INV-SEC-029 ...
+usage: drop-clauses.py SPEC.md OUT.md INV-AUTHZ-031 INV-SEC-045 ...
 
 A clause section runs from its `### INV-...` heading to the next `###`, `##` or
 `---` line. The pull-request contract needs every clause a pull request cites to

@@ -107,7 +107,7 @@ test('rejects a base URL with a path, query, or fragment', () => {
   }
 });
 
-// INV-SEC-029: a crawl script takes its account from the environment and never holds
+// INV-SEC-045: a crawl script takes its account from the environment and never holds
 // a password in source. Four legacy crawlers hard-coded the password of the one
 // account left usable in production, beside a crawler that already read it from
 // BRIGHTPATH_CRAWL_PASSWORD.

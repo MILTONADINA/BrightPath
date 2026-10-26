@@ -3,7 +3,7 @@
 set -uo pipefail
 
 # Configuration: the target comes only from the environment. There is no default
-# project, so this cannot act on production by omission (INV-SEC-029).
+# project, so this cannot act on production by omission (INV-SEC-045).
 SupabaseUrl="${SUPABASE_URL:?SUPABASE_URL is required (no default target)}"
 ServiceKey="${SUPABASE_SERVICE_ROLE_KEY:?SUPABASE_SERVICE_ROLE_KEY is required}"
 

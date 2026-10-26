@@ -240,8 +240,8 @@ class LMSApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsControllerGetMaterialsDetailed200Response>>
   lmsControllerGetMaterialsDetailed({
-    num? page,
-    num? limit = 100,
+    int? page,
+    int? limit = 100,
     String? classId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -265,12 +265,12 @@ class LMSApi {
 
     final _queryParameters = <String, dynamic>{
       if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (limit != null)
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
       if (classId != null)
         r'classId': encodeQueryParameter(
@@ -941,8 +941,8 @@ class LMSApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<CourseMaterialsControllerByClass200Response>>
   lmsReadsControllerListMaterials({
-    num? page,
-    num? limit = 100,
+    int? page,
+    int? limit = 100,
     String? courseId,
     String? subjectId,
     String? classId,
@@ -968,12 +968,12 @@ class LMSApi {
 
     final _queryParameters = <String, dynamic>{
       if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (limit != null)
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
       if (courseId != null)
         r'courseId': encodeQueryParameter(

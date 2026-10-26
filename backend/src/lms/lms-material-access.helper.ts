@@ -79,25 +79,30 @@ async function learnerStudentIds(
   tenantId: string,
   roles: AppRole[],
 ): Promise<string[]> {
+  const ids = new Set<string>();
+  // A user may hold BOTH roles: their own student record and their children
+  // are separate audiences, so neither branch may short-circuit the other.
   if (roles.includes(APP_ROLES.STUDENT)) {
     const student = await prisma.students.findFirst({
       where: { profile_id: userId, tenant_id: tenantId, deleted_at: null },
       select: { id: true },
     });
-    return student ? [student.id] : [];
+    if (student) ids.add(student.id);
   }
-  if (!roles.includes(APP_ROLES.PARENT)) return [];
-  const links = await prisma.student_guardians.findMany({
-    // prisma-scan-allow-unbounded: INV-TRUTH-004 requires every child link
-    // before student-id de-duplication; one guardian identity bounds the set.
-    where: {
-      tenant_id: tenantId,
-      guardians: { user_id: userId, tenant_id: tenantId },
-      students: { tenant_id: tenantId, deleted_at: null },
-    },
-    select: { student_id: true },
-  });
-  return [...new Set(links.map((link) => link.student_id))];
+  if (roles.includes(APP_ROLES.PARENT)) {
+    const links = await prisma.student_guardians.findMany({
+      // prisma-scan-allow-unbounded: INV-TRUTH-004 requires every child link
+      // before student-id de-duplication; one guardian identity bounds the set.
+      where: {
+        tenant_id: tenantId,
+        guardians: { user_id: userId, tenant_id: tenantId },
+        students: { tenant_id: tenantId, deleted_at: null },
+      },
+      select: { student_id: true },
+    });
+    for (const link of links) ids.add(link.student_id);
+  }
+  return [...ids];
 }
 
 /** Null means tenant-wide staff access; an array is the learner class allowlist. */

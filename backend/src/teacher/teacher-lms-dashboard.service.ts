@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { materialFileFields } from '../lms/material-evidence.helper';
+import {
+  DEFAULT_MATERIAL_PAGE,
+  type MaterialPage,
+} from '../lms/material-page.helper';
 import { countTeacherDiscussionForums } from './teacher-lms-forum-count.helper';
 
 export interface LmsDashboardStats {
@@ -118,13 +122,15 @@ export class TeacherLmsDashboardService {
   /** Course materials the teacher uploaded, joined to course + subject names. */
   async materialsWithCourses(
     userId: string,
+    paging: MaterialPage = DEFAULT_MATERIAL_PAGE,
   ): Promise<TeacherMaterialWithCourse[]> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return [];
     const rows = await this.prisma.course_materials.findMany({
       where: { uploaded_by: userId, tenant_id: tenantId },
-      orderBy: { created_at: 'desc' },
-      take: 1000,
+      orderBy: [{ created_at: 'desc' }, { id: 'asc' }],
+      skip: paging.skip,
+      take: paging.take,
       select: {
         id: true,
         title: true,

@@ -18,7 +18,7 @@ import {
 } from './supabase-target.ts';
 
 /**
- * INV-SEC-029 behaviour proofs for the E2E Supabase target resolver and the
+ * INV-SEC-045 behaviour proofs for the E2E Supabase target resolver and the
  * application and API origin guard.
  *
  * The literals below are an INDEPENDENT ORACLE for the registry: if the
@@ -52,7 +52,7 @@ function refusal(env: Record<string, string | undefined>, pattern: RegExp): void
   );
 }
 
-describe('E2E Supabase target resolver (INV-SEC-029)', () => {
+describe('E2E Supabase target resolver (INV-SEC-045)', () => {
   it('defaults to the loopback stack, never to a remote project, when nothing is set', () => {
     assert.deepEqual(resolveE2eSupabaseTarget({}), {
       url: LOCAL_SUPABASE_URL,
@@ -233,7 +233,7 @@ describe('E2E Supabase target resolver (INV-SEC-029)', () => {
   });
 });
 
-describe('E2E application and API origin guard (INV-SEC-029)', () => {
+describe('E2E application and API origin guard (INV-SEC-045)', () => {
   const VARIABLES = ['APP_URL', 'API_URL'] as const;
 
   function originRefusal(name: string, value: string, pattern: RegExp): void {
@@ -324,7 +324,7 @@ describe('E2E application and API origin guard (INV-SEC-029)', () => {
   });
 });
 
-describe('playwright.config.ts takes its Supabase target only from the resolver (INV-SEC-029)', () => {
+describe('playwright.config.ts takes its Supabase target only from the resolver (INV-SEC-045)', () => {
   const NAMES = [
     'VITE_SUPABASE_URL',
     'VITE_SUPABASE_PUBLISHABLE_KEY',

@@ -1,4 +1,4 @@
-/** Types for the protected production identifier registry (INV-SEC-029). */
+/** Types for the protected production identifier registry (INV-SEC-045). */
 export const PRODUCTION_SUPABASE_REFS: readonly string[];
 export const PRODUCTION_APPLICATION_HOSTS: readonly string[];
 export const PRODUCTION_PUBLISHABLE_KEY_SHA256: readonly string[];

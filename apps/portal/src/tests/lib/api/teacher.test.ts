@@ -401,7 +401,9 @@ describe('Teacher API', () => {
     it('should get materials with courses', async () => {
       mockGet.mockResolvedValue({ data: [{ id: 'm1' }] });
       const res = await fetchTeacherMaterialsWithCourses('u1', 't1');
-      expect(mockGet).toHaveBeenCalledWith('/teacher/materials/with-courses');
+      expect(mockGet).toHaveBeenCalledWith('/teacher/materials/with-courses', {
+        params: { page: 1, limit: 100 },
+      });
       expect(res).toEqual([{ id: 'm1' }]);
     });
   });

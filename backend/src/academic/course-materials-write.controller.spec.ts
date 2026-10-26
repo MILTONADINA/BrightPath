@@ -155,8 +155,8 @@ describe('CourseMaterialsWriteController + Service', () => {
     expect(data.external_url).toBeNull();
     // file_size omitted -> file_size_bytes null (skips the BigInt arm).
     expect(data.file_size_bytes).toBeNull();
-    // is_published falsy -> private visibility.
-    expect(data.visibility).toBe('private');
+    // is_published falsy -> the closed 'draft' vocabulary, never 'private'.
+    expect(data.visibility).toBe('draft');
   });
 
   it('rejects when no organization resolves for the tenant', async () => {

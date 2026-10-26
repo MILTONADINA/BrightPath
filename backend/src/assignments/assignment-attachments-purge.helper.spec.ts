@@ -96,7 +96,29 @@ describe('purgeAssignmentAttachments', () => {
     expect(warn).toHaveBeenCalledWith(
       expect.stringContaining('ATTACHMENT_BYTES_KEPT'),
     );
+    // Exactly the two legacy objects were removed, in order — nothing else.
+    expect(remove.mock.calls).toEqual([
+      [[FILES[0].file_path]],
+      [[FILES[1].file_path]],
+    ]);
+    // Even the foreign key's retire attempt is pinned to THIS tenant and THIS
+    // assignment's binding, so it can only ever match this tenant's own record.
+    const retires = fileRecords.updateMany.mock.calls.map(
+      ([arg]) => (arg as { where: Record<string, unknown> }).where,
+    );
+    expect(retires).toHaveLength(3);
+    for (const where of retires) {
+      expect(where).toMatchObject({
+        tenant_id: TENANT,
+        deleted_at: null,
+        OR: [{ entity_type: 'assignment', entity_id: ASSIGNMENT }],
+      });
+    }
+    // The assignment's rows go in one tenant+assignment-scoped delete.
     expect(deleteMany).toHaveBeenCalledTimes(1);
+    expect(deleteMany).toHaveBeenCalledWith({
+      where: { assignment_id: ASSIGNMENT, tenant_id: TENANT },
+    });
   });
 
   it('INV-STORAGE-006: retires a bound canonical record in the delete transaction instead of purging its bytes', async () => {

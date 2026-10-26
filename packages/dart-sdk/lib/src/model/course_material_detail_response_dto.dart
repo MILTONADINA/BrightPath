@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:built_collection/built_collection.dart';
 import 'package:brightpath_api/src/model/course_material_detail_response_dto_courses.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
@@ -87,7 +88,8 @@ abstract class CourseMaterialDetailResponseDto
   String get uploadedBy;
 
   @BuiltValueField(wireName: r'visibility')
-  String? get visibility;
+  CourseMaterialDetailResponseDtoVisibilityEnum? get visibility;
+  // enum visibilityEnum {  public,  students_only,  draft,  };
 
   @BuiltValueField(wireName: r'display_order')
   num? get displayOrder;
@@ -226,7 +228,9 @@ class _$CourseMaterialDetailResponseDtoSerializer
       yield r'visibility';
       yield serializers.serialize(
         object.visibility,
-        specifiedType: const FullType.nullable(String),
+        specifiedType: const FullType(
+          CourseMaterialDetailResponseDtoVisibilityEnum,
+        ),
       );
     }
     if (object.displayOrder != null) {
@@ -398,9 +402,10 @@ class _$CourseMaterialDetailResponseDtoSerializer
         case r'visibility':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
-          if (valueDes == null) continue;
+            specifiedType: const FullType(
+              CourseMaterialDetailResponseDtoVisibilityEnum,
+            ),
+          ) as CourseMaterialDetailResponseDtoVisibilityEnum;
           result.visibility = valueDes;
           break;
         case r'display_order':
@@ -462,4 +467,27 @@ class _$CourseMaterialDetailResponseDtoSerializer
     );
     return result.build();
   }
+}
+
+class CourseMaterialDetailResponseDtoVisibilityEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'public')
+  static const CourseMaterialDetailResponseDtoVisibilityEnum public =
+      _$courseMaterialDetailResponseDtoVisibilityEnum_public;
+  @BuiltValueEnumConst(wireName: r'students_only')
+  static const CourseMaterialDetailResponseDtoVisibilityEnum studentsOnly =
+      _$courseMaterialDetailResponseDtoVisibilityEnum_studentsOnly;
+  @BuiltValueEnumConst(wireName: r'draft')
+  static const CourseMaterialDetailResponseDtoVisibilityEnum draft =
+      _$courseMaterialDetailResponseDtoVisibilityEnum_draft;
+
+  static Serializer<CourseMaterialDetailResponseDtoVisibilityEnum>
+  get serializer => _$courseMaterialDetailResponseDtoVisibilityEnumSerializer;
+
+  const CourseMaterialDetailResponseDtoVisibilityEnum._(String name)
+    : super(name);
+
+  static BuiltSet<CourseMaterialDetailResponseDtoVisibilityEnum> get values =>
+      _$courseMaterialDetailResponseDtoVisibilityEnumValues;
+  static CourseMaterialDetailResponseDtoVisibilityEnum valueOf(String name) =>
+      _$courseMaterialDetailResponseDtoVisibilityEnumValueOf(name);
 }

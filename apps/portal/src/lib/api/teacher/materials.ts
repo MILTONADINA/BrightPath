@@ -6,6 +6,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { fetchAllMaterialPages } from '../lms/material-pages';
 import {
   attachWhenReady,
   uploadCourseMaterial as uploadCourseMaterialFile,
@@ -29,8 +30,8 @@ export async function fetchTeacherSubjectsFromTimetable(_userId: string, _tenant
 }
 
 export async function fetchTeacherMaterialsWithCourses(_userId: string, _tenantId: string): Promise<TeacherMaterialItem[]> {
-  const { data } = await backendApi.get<TeacherMaterialItem[]>('/teacher/materials/with-courses');
-  return data;
+  // The endpoint pages at most 100 rows with no truncation signal: walk every page.
+  return fetchAllMaterialPages<TeacherMaterialItem>('/teacher/materials/with-courses');
 }
 
 export interface DeleteMaterialParams {

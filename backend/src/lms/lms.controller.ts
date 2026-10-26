@@ -4,6 +4,7 @@ import {
   ApiOperation,
   ApiBearerAuth,
   ApiOkResponse,
+  ApiBadRequestResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -48,6 +49,7 @@ export class LmsController {
   )
   @ApiOperation({ summary: 'Get course materials with details' })
   @ApiOkResponse({ type: [CourseMaterialDetailResponseDto] })
+  @ApiBadRequestResponse({ description: 'Invalid paging or class filter' })
   async getMaterialsDetailed(
     @Req() req: AuthenticatedRequest,
     @Query() query: MaterialDetailedQueryDto,

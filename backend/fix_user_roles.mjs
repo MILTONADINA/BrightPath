@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 
 // Operator tool: rewrites one user's role on whichever project it is pointed at.
 // The target comes only from the environment. It has no default project, so it
-// can never act on production by omission (INV-SEC-029).
+// can never act on production by omission (INV-SEC-045).
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 

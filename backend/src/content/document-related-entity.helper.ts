@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import {
   assertScopeCoversOrganization,
@@ -34,7 +35,7 @@ interface RelatedEntityInput {
  * school and is treated as outside every school-scoped caller's reach.
  */
 type Lookup = (
-  prisma: PrismaService,
+  prisma: Prisma.TransactionClient,
   id: string,
   tenantId: string,
 ) => Promise<{ organizationId: string | null; catalogue?: true } | null>;
@@ -90,6 +91,21 @@ const LOOKUPS: Record<RelatedType, Lookup> = {
     );
   },
 };
+
+/**
+ * Resolve the school of a document's related record, or `undefined` when the
+ * label names no known type. `null` means the record does not exist in the
+ * tenant. Shared by the write-time label check and the read-time scope check.
+ */
+export async function resolveRelatedEntityOrganization(
+  prisma: Prisma.TransactionClient,
+  tenantId: string,
+  type: string,
+  id: string,
+): Promise<Awaited<ReturnType<Lookup>> | undefined> {
+  if (!Object.hasOwn(LOOKUPS, type)) return undefined;
+  return LOOKUPS[type as RelatedType](prisma, id, tenantId);
+}
 
 /**
  * `documents.related_entity_*` is a caller-chosen label that read filters

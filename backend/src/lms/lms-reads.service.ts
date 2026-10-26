@@ -15,6 +15,7 @@ import {
 import type { ActorRoleRow } from '../common/organization-scope.helper';
 import { authorizeStudentTarget } from '../common/student-target-access.helper';
 import { LMS_MATERIAL_AUTHOR_ROLES } from './lms-access-roles';
+import { normalizeMaterialVisibility } from './lms-material-visibility';
 
 /** Portal-facing CourseMaterial shape (BigInt→number, dates as ISO). */
 export interface CourseMaterialView {
@@ -97,7 +98,11 @@ export class LmsReadsService {
     if (filter.classId) where.class_id = filter.classId;
     const rows = await this.prisma.course_materials.findMany({
       where,
-      orderBy: [{ display_order: 'asc' }, { created_at: 'desc' }],
+      orderBy: [
+        { display_order: 'asc' },
+        { created_at: 'desc' },
+        { id: 'asc' },
+      ],
       skip: paging.skip,
       take: paging.take,
     });
@@ -117,7 +122,7 @@ export class LmsReadsService {
         m.file_size_bytes == null ? null : Number(m.file_size_bytes),
       duration_seconds: m.duration_seconds,
       uploaded_by: m.uploaded_by,
-      visibility: m.visibility ?? 'students_only',
+      visibility: normalizeMaterialVisibility(m.visibility),
       display_order: m.display_order,
       created_at: m.created_at.toISOString(),
       updated_at: m.updated_at.toISOString(),

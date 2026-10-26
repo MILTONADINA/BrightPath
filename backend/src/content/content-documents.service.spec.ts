@@ -11,6 +11,8 @@ describe('ContentDocumentsService', () => {
   beforeEach(async () => {
     prisma = {
       profiles: { findUnique: jest.fn() },
+      user_roles: { findMany: jest.fn().mockResolvedValue([]) },
+      students: { findFirst: jest.fn() },
       documents: { findFirst: jest.fn(), updateMany: jest.fn() },
       // INV-STORAGE-006: the bound canonical record is retired with the row.
       file_records: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
@@ -52,6 +54,8 @@ describe('ContentDocumentsService', () => {
         uploaded_by: true,
         updated_at: true,
         file_url: true,
+        related_entity_type: true,
+        related_entity_id: true,
       },
     });
     expect(prisma.documents.updateMany).toHaveBeenCalledWith({
@@ -195,5 +199,28 @@ describe('ContentDocumentsService', () => {
       );
       expect(prisma.file_records.updateMany).not.toHaveBeenCalled();
     });
+  });
+
+  // ADR-006: a document filed against school A's student is not deletable by a
+  // school-B role row, even though the route's role gate passes.
+  it("ADR-006: refuses to delete another school's student document", async () => {
+    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+    prisma.documents.findFirst.mockResolvedValue({
+      id: 'd1',
+      access_level: 'staff',
+      uploaded_by: 'u9',
+      updated_at: new Date('2026-08-17T01:00:00Z'),
+      file_url: 'x',
+      related_entity_type: 'student',
+      related_entity_id: 'stu-a',
+    });
+    prisma.students.findFirst.mockResolvedValue({ organization_id: 'org-a' });
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'hod', organization_id: 'org-b' },
+    ]);
+    await expect(
+      service.remove('d1', 'u1', [APP_ROLES.HOD]),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.documents.updateMany).not.toHaveBeenCalled();
   });
 });

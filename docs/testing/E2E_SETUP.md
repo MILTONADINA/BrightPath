@@ -15,7 +15,7 @@
   test accounts, and a backend that serves `API_URL`. Neither exists in CI today;
   see "Running the authenticated journeys".
 
-## Which targets E2E talks to (INV-SEC-029)
+## Which targets E2E talks to (INV-SEC-045)
 
 Playwright chooses its Supabase project in exactly one place,
 `apps/portal/e2e/supabase-target.ts`, and the same file refuses a live `APP_URL` or
@@ -64,7 +64,7 @@ an explicit live host:
 `APP_URL` and `API_URL` are refused when they name a live host but do not yet need
 HTTPS or the approval variable, because that also needs the CI workflows to
 forward the approval. Treat all of these as loopback-only until a follow-up
-extends the refusal; INV-SEC-029 states the same limits.
+extends the refusal; INV-SEC-045 states the same limits.
 
 ## Running the authenticated journeys
 

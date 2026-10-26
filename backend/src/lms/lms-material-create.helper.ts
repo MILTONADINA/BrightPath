@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { CourseMaterialView } from './lms-materials-create.service';
 import { materialFileFields } from './material-evidence.helper';
+import { normalizeMaterialVisibility } from './lms-material-visibility';
 
 export async function resolveMaterialOrganizationId(
   prisma: PrismaService,
@@ -48,7 +49,7 @@ export function mapCreatedCourseMaterial(
       created.file_size_bytes == null ? null : Number(created.file_size_bytes),
     duration_seconds: created.duration_seconds,
     uploaded_by: created.uploaded_by,
-    visibility: created.visibility || 'students_only',
+    visibility: normalizeMaterialVisibility(created.visibility),
     display_order: created.display_order,
     created_at: created.created_at.toISOString(),
     updated_at: created.updated_at.toISOString(),

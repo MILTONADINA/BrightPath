@@ -8,8 +8,26 @@ import {
   Max,
   MaxLength,
   Min,
+  registerDecorator,
 } from 'class-validator';
 import { MATERIAL_PAGE_CAP } from '../lms-materials-types';
+
+/** At most `max` non-empty comma-separated entries (count, not just length). */
+function MaxCsvItems(max: number) {
+  return (target: object, propertyName: string) =>
+    registerDecorator({
+      name: 'maxCsvItems',
+      target: target.constructor,
+      propertyName,
+      validator: {
+        validate: (value: unknown) =>
+          typeof value === 'string' &&
+          value.split(',').filter((part) => part.trim().length > 0).length <=
+            max,
+        defaultMessage: () => `at most ${max} comma-separated ids are allowed`,
+      },
+    });
+}
 
 /** `page` is capped so a huge value cannot emit an unbounded SQL OFFSET. */
 export const MATERIAL_MAX_PAGE = 100000;
@@ -22,6 +40,7 @@ export const MATERIAL_MAX_PAGE = 100000;
 export class MaterialPageQueryDto {
   @ApiPropertyOptional({
     description: '1-based page',
+    type: 'integer',
     minimum: 1,
     maximum: MATERIAL_MAX_PAGE,
   })
@@ -34,6 +53,7 @@ export class MaterialPageQueryDto {
 
   @ApiPropertyOptional({
     description: 'Page size, 1-100 (default 100)',
+    type: 'integer',
     minimum: 1,
     maximum: MATERIAL_PAGE_CAP,
     default: MATERIAL_PAGE_CAP,
@@ -75,9 +95,9 @@ export class MaterialListQueryDto extends MaterialPageQueryDto {
 }
 
 export class MaterialByClassQueryDto extends MaterialPageQueryDto {
-  @ApiPropertyOptional({ description: 'Class section UUID' })
+  @ApiPropertyOptional({ description: 'Class section UUID', format: 'uuid' })
   @IsOptional()
-  @IsString()
+  @IsUUID()
   classId?: string;
 }
 
@@ -89,5 +109,6 @@ export class MaterialByCoursesQueryDto extends MaterialPageQueryDto {
   @IsOptional()
   @IsString()
   @MaxLength(MATERIAL_MAX_COURSE_IDS * 37 - 1)
+  @MaxCsvItems(MATERIAL_MAX_COURSE_IDS)
   courseIds?: string;
 }

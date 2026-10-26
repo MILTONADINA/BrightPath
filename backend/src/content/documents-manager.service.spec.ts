@@ -39,6 +39,8 @@ describe('DocumentsManagerService', () => {
   beforeEach(async () => {
     prisma = {
       profiles: { findUnique: jest.fn() },
+      user_roles: { findMany: jest.fn().mockResolvedValue([]) },
+      students: { findFirst: jest.fn() },
       documents: {
         findFirst: jest.fn(),
         findMany: jest.fn(),
@@ -666,6 +668,59 @@ describe('DocumentsManagerService', () => {
         ]),
       ).rejects.toThrow('Document changed; retry the request');
       expect(prisma.documents.findFirst).toHaveBeenCalledTimes(1);
+    });
+  });
+  // ADR-006: the table has no school column, so a document filed against a
+  // student belongs to that student's school. A school-B reader must not reach
+  // it by UUID on ANY single-document path.
+  describe('school scope (ADR-006)', () => {
+    const SCHOOL_A = 'org-a';
+    const SCHOOL_B = 'org-b';
+    const filed = {
+      ...ROW,
+      related_entity_type: 'student',
+      related_entity_id: 'stu-a',
+    };
+    beforeEach(() => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.documents.findFirst.mockResolvedValue(filed);
+      prisma.students.findFirst.mockResolvedValue({
+        organization_id: SCHOOL_A,
+      });
+      prisma.user_roles.findMany.mockResolvedValue([
+        { role: 'registrar', organization_id: SCHOOL_B },
+      ]);
+    });
+
+    it('404s getById, download and access-logs for another school', async () => {
+      const roles = [APP_ROLES.REGISTRAR];
+      await expect(service.getById('u1', 'd1', roles)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      await expect(
+        service.downloadUrl('u1', 'd1', roles),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      await expect(
+        service.accessLogs('u1', 'd1', roles),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(createSignedUrl).not.toHaveBeenCalled();
+      expect(prisma.$executeRaw).not.toHaveBeenCalled();
+    });
+
+    it('404s an update for another school and writes nothing', async () => {
+      await expect(
+        service.update('u1', 'd1', { title: 'x' }, [APP_ROLES.REGISTRAR]),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.documents.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('serves the same document to a role row in the owning school', async () => {
+      prisma.user_roles.findMany.mockResolvedValue([
+        { role: 'registrar', organization_id: SCHOOL_A },
+      ]);
+      await expect(
+        service.getById('u1', 'd1', [APP_ROLES.REGISTRAR]),
+      ).resolves.toMatchObject({ id: 'd1' });
     });
   });
 });

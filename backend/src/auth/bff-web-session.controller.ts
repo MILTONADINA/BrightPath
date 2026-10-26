@@ -78,7 +78,7 @@ export class BffWebSessionController {
 
   @Get('csrf')
   @Throttle({ long: { ttl: 60000, limit: 30 } })
-  @ApiBffErrors(401, 403, 429, 503)
+  @ApiBffSessionErrors(401, 403, 429, 503)
   @ApiOperation({ summary: 'CSRF value bound to the presented cookie' })
   @ApiOkResponse({ type: BffCsrfResponseDto })
   csrf(

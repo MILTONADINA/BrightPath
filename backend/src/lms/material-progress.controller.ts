@@ -13,6 +13,7 @@ import {
   ApiTags,
   ApiOperation,
   ApiResponse,
+  ApiBadRequestResponse,
   ApiParam,
   ApiBearerAuth,
   ApiUnauthorizedResponse,
@@ -45,6 +46,7 @@ export class MaterialProgressController {
   @ApiOperation({ summary: 'Track this student progress on a course material' })
   @ApiParam({ name: 'materialId', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Progress recorded' })
+  @ApiBadRequestResponse({ description: 'Invalid material id or body' })
   @ApiResponse({
     status: 404,
     description: 'Course material or student not found',

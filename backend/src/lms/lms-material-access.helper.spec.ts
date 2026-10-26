@@ -179,6 +179,25 @@ describe('lms-material-access.helper', () => {
       expect(prisma.students.findFirst).not.toHaveBeenCalled();
     });
 
+    it('keeps the children of a user who is BOTH a student and a parent', async () => {
+      prisma.students.findFirst.mockResolvedValue({ id: 'own-student' });
+      prisma.student_guardians.findMany.mockResolvedValue([
+        { student_id: 'child-1' },
+        { student_id: 'own-student' },
+      ]);
+      await resolveMaterialClassIdsForCaller(p(), 'dual-user', TENANT, [
+        APP_ROLES.STUDENT,
+        APP_ROLES.PARENT,
+      ]);
+      expect(prisma.student_enrollments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            student_id: { in: ['own-student', 'child-1'] },
+          }),
+        }),
+      );
+    });
+
     // Tenant must be pinned on the link row, the guardian AND the student, or a
     // guardian id from another tenant could pull a foreign child's classes.
     it('pins tenant_id on the link, the guardian and the student', async () => {

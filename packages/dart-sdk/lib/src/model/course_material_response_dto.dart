@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:built_collection/built_collection.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -82,7 +83,8 @@ abstract class CourseMaterialResponseDto
   String get uploadedBy;
 
   @BuiltValueField(wireName: r'visibility')
-  String? get visibility;
+  CourseMaterialResponseDtoVisibilityEnum? get visibility;
+  // enum visibilityEnum {  public,  students_only,  draft,  };
 
   @BuiltValueField(wireName: r'display_order')
   num? get displayOrder;
@@ -218,7 +220,7 @@ class _$CourseMaterialResponseDtoSerializer
       yield r'visibility';
       yield serializers.serialize(
         object.visibility,
-        specifiedType: const FullType.nullable(String),
+        specifiedType: const FullType(CourseMaterialResponseDtoVisibilityEnum),
       );
     }
     if (object.displayOrder != null) {
@@ -381,9 +383,10 @@ class _$CourseMaterialResponseDtoSerializer
         case r'visibility':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
-          if (valueDes == null) continue;
+            specifiedType: const FullType(
+              CourseMaterialResponseDtoVisibilityEnum,
+            ),
+          ) as CourseMaterialResponseDtoVisibilityEnum;
           result.visibility = valueDes;
           break;
         case r'display_order':
@@ -435,4 +438,26 @@ class _$CourseMaterialResponseDtoSerializer
     );
     return result.build();
   }
+}
+
+class CourseMaterialResponseDtoVisibilityEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'public')
+  static const CourseMaterialResponseDtoVisibilityEnum public =
+      _$courseMaterialResponseDtoVisibilityEnum_public;
+  @BuiltValueEnumConst(wireName: r'students_only')
+  static const CourseMaterialResponseDtoVisibilityEnum studentsOnly =
+      _$courseMaterialResponseDtoVisibilityEnum_studentsOnly;
+  @BuiltValueEnumConst(wireName: r'draft')
+  static const CourseMaterialResponseDtoVisibilityEnum draft =
+      _$courseMaterialResponseDtoVisibilityEnum_draft;
+
+  static Serializer<CourseMaterialResponseDtoVisibilityEnum> get serializer =>
+      _$courseMaterialResponseDtoVisibilityEnumSerializer;
+
+  const CourseMaterialResponseDtoVisibilityEnum._(String name) : super(name);
+
+  static BuiltSet<CourseMaterialResponseDtoVisibilityEnum> get values =>
+      _$courseMaterialResponseDtoVisibilityEnumValues;
+  static CourseMaterialResponseDtoVisibilityEnum valueOf(String name) =>
+      _$courseMaterialResponseDtoVisibilityEnumValueOf(name);
 }

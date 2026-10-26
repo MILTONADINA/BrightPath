@@ -90,6 +90,31 @@ describe('Messages DTO barrel exports', () => {
       expect(errors).toHaveLength(0);
     });
 
+    it('rejects an attachmentUrl longer than 2048 characters', async () => {
+      const base = {
+        conversationId: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+        content: '',
+        contentType: ContentType.IMAGE,
+        clientMessageId: 'abc',
+      };
+      const url = (n: number) =>
+        `https://storage.example.com/${'a'.repeat(n - 28)}`;
+      const ok = await validate(
+        plainToInstance(CreateMessageDto, {
+          ...base,
+          attachmentUrl: url(2048),
+        }),
+      );
+      expect(ok).toHaveLength(0);
+      const tooLong = await validate(
+        plainToInstance(CreateMessageDto, {
+          ...base,
+          attachmentUrl: url(2049),
+        }),
+      );
+      expect(tooLong.map((e) => e.property)).toContain('attachmentUrl');
+    });
+
     const ATTACH = 'a1b2c3d4-e5f6-4890-abcd-ef1234567890';
     const withAttachment = (content: unknown) =>
       plainToInstance(CreateMessageDto, {

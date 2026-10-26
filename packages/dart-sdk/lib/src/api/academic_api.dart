@@ -1694,8 +1694,8 @@ class AcademicApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<CourseMaterialsControllerByClass200Response>>
   courseMaterialsControllerByClass({
-    num? page,
-    num? limit = 100,
+    int? page,
+    int? limit = 100,
     String? classId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1719,12 +1719,12 @@ class AcademicApi {
 
     final _queryParameters = <String, dynamic>{
       if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (limit != null)
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
       if (classId != null)
         r'classId': encodeQueryParameter(
@@ -1795,8 +1795,8 @@ class AcademicApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<CourseMaterialsControllerByClass200Response>>
   courseMaterialsControllerByCourses({
-    num? page,
-    num? limit = 100,
+    int? page,
+    int? limit = 100,
     String? courseIds,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1820,12 +1820,12 @@ class AcademicApi {
 
     final _queryParameters = <String, dynamic>{
       if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (limit != null)
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
       if (courseIds != null)
         r'courseIds': encodeQueryParameter(

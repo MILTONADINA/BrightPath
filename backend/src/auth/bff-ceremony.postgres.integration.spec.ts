@@ -976,6 +976,35 @@ describePg(
         ]);
       });
 
+      it('treats an exact replay of an issuance as a no-op and still refuses a conflicting id', async () => {
+        const account = await seedAccount();
+        const id = randomUUID();
+        const hash = `k1.${'a'.repeat(64)}`;
+        const issue = (digest: string) =>
+          owner.query(
+            'SELECT public.web_ceremony_issue($1,$2,$3,$4,$5,$6,$7,$8,$9) AS ok',
+            [
+              id,
+              'recovery',
+              account.userId,
+              `k1.${'b'.repeat(64)}`,
+              digest,
+              ORIGIN,
+              new Date(Date.now() + 600_000),
+              3600,
+              10,
+            ],
+          );
+        expect((await issue(hash)).rows[0].ok).toBe(true);
+        expect((await issue(hash)).rows[0].ok).toBe(true);
+        expect(await ceremonyEvents(account.userId)).toEqual(['ISSUED']);
+        expect(await challenges(account.userId)).toHaveLength(1);
+        expect((await challenges(account.userId))[0].state).toBe('ISSUED');
+        await expect(issue(`k1.${'c'.repeat(64)}`)).rejects.toThrow(
+          /duplicate key|challenges_pkey/,
+        );
+      });
+
       it('lets an abandoned claim be reclaimed only after its lease, and the crashed claimant can no longer finish', async () => {
         const account = await seedAccount();
         await requestRecovery(a, account.email).expect(202);

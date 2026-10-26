@@ -141,7 +141,8 @@ describe('LmsMaterialsQueryService', () => {
       expect(result).toHaveLength(1);
       expect(result[0]).toMatchObject({
         id: 'school-admin-private',
-        visibility: 'private',
+        // A legacy 'private' row is reported in the closed vocabulary.
+        visibility: 'draft',
       });
     });
 

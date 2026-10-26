@@ -159,7 +159,7 @@ export function commitGuardianImport(input: {
   } = input;
   return prisma.$transaction(
     async (tx) => {
-      await tx.$queryRaw(
+      await tx.$executeRaw(
         Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended(${`guardian-import:${tenantId}:${email}`}, 0))`,
       );
       const rows = await tx.$queryRaw<LockedStudent[]>(Prisma.sql`

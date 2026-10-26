@@ -3659,8 +3659,10 @@ the OpenAPI `enum` advertises the lowercase canonical form and the Dart SDK
 documents it only in a doc comment, "Send lowercase"; the Flutter client always
 sends lowercase). `platform` is not trimmed: surrounding whitespace is rejected.
 `currentVersion` is `MAJOR.MINOR.PATCH` with exactly two `.` separators and
-decimal components of any length (`1.10.0`, `10.0.0` and `1.0.10` are valid;
-`1x2.3` and `1.2x3` are not). Unknown query parameters are rejected. The route
+decimal components that carry no leading zero (`0` alone is valid, `01` is not),
+and the whole value is at most `APP_VERSION_MAX_LENGTH` (32) characters
+(`1.10.0`, `10.0.0` and `1.0.10` are valid; `1x2.3`, `1.2x3`, `01.2.3` and a
+33-character value are not). Unknown query parameters are rejected. The route
 sits behind the global throttler and its responses `400`, `429`, `500` (a
 malformed or inconsistent `APP_VERSION_*`/`APP_STORE_URL_*` setting, a server
 fault rather than a request fault) and `503` are all documented in OpenAPI with
@@ -3669,7 +3671,9 @@ the `VersionCheckErrorResponseDto` envelope.
 **Falsified by:** `GET /app/version-check?platform=android&currentVersion=1.2`
 returning 500 (or a missing `currentVersion` returning 200 with a forced
 update), or `?platform=fridge`, an omitted `platform`, or a repeated
-`platform`/`currentVersion` returning anything but 400.
+`platform`/`currentVersion` returning anything but 400, or a `currentVersion`
+with a leading-zero component (`01.2.3`) or longer than 32 characters returning
+anything but 400.
 
 **Behaviour change (recorded):** before this clause the handler normalised
 `platform` with `normalizePlatform`, so `linux`, `web` and an omitted `platform`

@@ -66,6 +66,8 @@ function callbackOptions(
     readAlias: () => Promise.resolve({ data: [], error: null }),
     readMappedReservation: () =>
       Promise.resolve({ data: [mappedRow()], error: null }),
+    readFeePaymentWithReference: () =>
+      Promise.resolve({ data: [], error: null }),
     readLocalReservation: () =>
       Promise.resolve({ data: [localRow()], error: null }),
     updateLocalReservation: () =>
@@ -585,4 +587,55 @@ Deno.test("round 5: a rejected local reservation (amount gate) is never written"
     "repaired",
   );
   assertEquals(writes, 1);
+});
+
+Deno.test("round 18: the mapped-reservation read receives the alias identity (tenant scope)", async () => {
+  const seen: string[] = [];
+  await repairMpesaReferenceForCallback(callbackOptions({
+    readAlias: () => Promise.resolve({ data: [aliasRow()], error: null }),
+    readMappedReservation: (identity: { tenantId: string }) => {
+      seen.push(identity.tenantId);
+      return Promise.resolve({ data: [mappedRow()], error: null });
+    },
+  }));
+  assertEquals(seen, [IDENTITY.tenantId]);
+});
+
+Deno.test("round 18: a reference already held by a fee payment is never written by the repair", async () => {
+  let writes = 0;
+  const result = await repairMpesaReferenceForCallback(callbackOptions({
+    readAlias: () => Promise.resolve({ data: [aliasRow()], error: null }),
+    readMappedReservation: () => Promise.resolve({ data: [], error: null }),
+    readFeePaymentWithReference: () =>
+      Promise.resolve({ data: [{ id: "fee-payment-1" }], error: null }),
+    updateLocalReservation: () => {
+      writes += 1;
+      return Promise.resolve({
+        data: [{ id: IDENTITY.reservationId }],
+        error: null,
+      });
+    },
+  }));
+  assertEquals(result, "reference-conflict");
+  assertEquals(writes, 0);
+});
+
+Deno.test("round 18: a failed fee-payment reference read is retryable and writes nothing", async () => {
+  let writes = 0;
+  await assertRejects(
+    () =>
+      repairMpesaReferenceForCallback(callbackOptions({
+        readAlias: () => Promise.resolve({ data: [aliasRow()], error: null }),
+        readMappedReservation: () => Promise.resolve({ data: [], error: null }),
+        readFeePaymentWithReference: () =>
+          Promise.resolve({ data: null, error: { message: "db down" } }),
+        updateLocalReservation: () => {
+          writes += 1;
+          return Promise.resolve({ data: [], error: null });
+        },
+      })),
+    MpesaReferenceHandoffError,
+    "db down",
+  );
+  assertEquals(writes, 0);
 });

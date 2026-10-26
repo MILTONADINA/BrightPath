@@ -6,7 +6,9 @@ import {
 import type { DecimalMoneyString } from "../_shared/exact-money.ts";
 
 // Fee and subscription settlement helpers (claim/idempotency semantics
-// unchanged). Split from index.ts; index.ts re-exports the public names.
+// TIGHTENED on this branch: tenant-scoped lookups, and the receipt is stored
+// only after settlement). Split from index.ts; index.ts re-exports the
+// public names.
 
 // ---------------------------------------------------------------------------
 // Testable settlement seam (R8-14)

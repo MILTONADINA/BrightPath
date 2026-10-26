@@ -14,7 +14,7 @@ const IDENTITY = {
   invoiceId: '11111111-1111-4111-8111-111111111111',
   localReference: 'mpesa-reservation:33333333-3333-4333-8333-333333333333',
 };
-const SECRET = 'webhook-test-secret';
+const SECRET = 'webhook-test-secret-0123456789-abcd'; // 35 chars
 const CONFIG = {
   consumerKey: 'consumer-key',
   consumerSecret: 'consumer-secret',
@@ -46,7 +46,7 @@ describe('subscription M-Pesa provider boundary', () => {
     expect(
       resolveMpesaSubscriptionProviderConfig({
         ...env,
-        MPESA_WEBHOOK_SECRET: 'different',
+        MPESA_WEBHOOK_SECRET: 'different-secret-0123456789-abcdefg',
       }),
     ).toBeNull();
     expect(
@@ -55,6 +55,34 @@ describe('subscription M-Pesa provider boundary', () => {
         MPESA_ENVIRONMENT: undefined,
       }),
     ).toBeNull();
+  });
+
+  it('refuses a webhook secret below the 32-character floor even when the URL carries it', () => {
+    const base = {
+      MPESA_CONSUMER_KEY: CONFIG.consumerKey,
+      MPESA_CONSUMER_SECRET: CONFIG.consumerSecret,
+      MPESA_PASSKEY: CONFIG.passkey,
+      MPESA_SHORTCODE: CONFIG.shortcode,
+      MPESA_ENVIRONMENT: CONFIG.environment,
+    };
+    const callbackWith = (secret: string) =>
+      `https://project.supabase.co/functions/v1/mpesa-webhook?s=${secret}`;
+    const short31 = 'a'.repeat(31);
+    const ok32 = 'a'.repeat(32);
+    expect(
+      resolveMpesaSubscriptionProviderConfig({
+        ...base,
+        MPESA_CALLBACK_URL: callbackWith(short31),
+        MPESA_WEBHOOK_SECRET: short31,
+      } as NodeJS.ProcessEnv),
+    ).toBeNull();
+    expect(
+      resolveMpesaSubscriptionProviderConfig({
+        ...base,
+        MPESA_CALLBACK_URL: callbackWith(ok32),
+        MPESA_WEBHOOK_SECRET: ok32,
+      } as NodeJS.ProcessEnv)?.callbackUrl,
+    ).toBe(callbackWith(ok32));
   });
 
   it.each([

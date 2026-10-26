@@ -248,8 +248,22 @@ export async function repairMpesaReferenceForCallback(options: {
     data: HandoffAliasRow[] | null;
     error: DbError;
   }>;
-  readMappedReservation: () => PromiseLike<{
+  /** Tenant-scoped by the identity: references are unique only per tenant. */
+  readMappedReservation: (
+    identity: MpesaReservationIdentity,
+  ) => PromiseLike<{
     data: SubscriptionReferenceRow[] | null;
+    error: DbError;
+  }>;
+  /**
+   * Read-only check run before the repair write: rows of the student-fee
+   * `payments` table in the identity's tenant already holding the callback's
+   * reference. Any row means the reference is not free to claim.
+   */
+  readFeePaymentWithReference: (
+    identity: MpesaReservationIdentity,
+  ) => PromiseLike<{
+    data: Array<{ id?: string }> | null;
     error: DbError;
   }>;
   readLocalReservation: (
@@ -264,7 +278,13 @@ export async function repairMpesaReferenceForCallback(options: {
     data: Array<{ id?: string }> | null;
     error: DbError;
   }>;
-}): Promise<"not-applicable" | "already-mapped" | "repaired" | "rejected"> {
+}): Promise<
+  | "not-applicable"
+  | "already-mapped"
+  | "repaired"
+  | "rejected"
+  | "reference-conflict"
+> {
   const aliasResult = await options.readAlias();
   if (aliasResult.error) {
     throw new MpesaReferenceHandoffError(
@@ -291,7 +311,7 @@ export async function repairMpesaReferenceForCallback(options: {
   const identity = storedIdentity ?? options.reservationHint;
   if (!identity) return "not-applicable";
 
-  const mapped = await options.readMappedReservation();
+  const mapped = await options.readMappedReservation(identity);
   if (mapped.error) {
     throw new MpesaReferenceHandoffError(
       errorText(mapped.error) ?? "M-Pesa mapped reservation read failed",
@@ -347,6 +367,14 @@ export async function repairMpesaReferenceForCallback(options: {
     return "rejected";
   }
 
+  const feeClash = await options.readFeePaymentWithReference(identity);
+  if (feeClash.error) {
+    throw new MpesaReferenceHandoffError(
+      errorText(feeClash.error) ?? "M-Pesa fee-payment reference read failed",
+    );
+  }
+  if (feeClash.data?.length) return "reference-conflict";
+
   const write = await options.updateLocalReservation(identity);
   if (
     !write.error && write.data?.length === 1 &&
@@ -354,7 +382,7 @@ export async function repairMpesaReferenceForCallback(options: {
   ) {
     return "repaired";
   }
-  const recovery = await options.readMappedReservation();
+  const recovery = await options.readMappedReservation(identity);
   if (
     !recovery.error &&
     exactMappedRow(recovery.data, identity, options.checkoutRequestId)

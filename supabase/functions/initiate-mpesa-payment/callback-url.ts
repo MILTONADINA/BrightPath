@@ -1,10 +1,14 @@
+import { meetsWebhookSecretFloor } from "../_shared/mpesa-webhook-secret.ts";
+
 /** Resolve a pre-configured, secret-bearing callback URL sent to Daraja. */
 export function resolveMpesaCallbackUrl(
   configuredUrl: string | undefined,
   webhookSecret: string | undefined,
 ): string | null {
   const raw = configuredUrl?.trim();
-  if (!raw || !webhookSecret) return null;
+  // R-M1: the webhook answers 503 for a secret below the floor, so never
+  // register a callback URL built from one.
+  if (!raw || !meetsWebhookSecretFloor(webhookSecret)) return null;
 
   let url: URL;
   try {

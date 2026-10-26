@@ -5848,6 +5848,10 @@ provider callback (currently `mpesa-webhook`, Daraja STK Push).
    equality operator. The first NON-EMPTY of `?s=`, `?secret=` and, when the
    path has two or more segments, the LAST path segment is the presented
    value (a single-segment path never supplies one).
+   Both initiators (`initiate-mpesa-payment` and the backend subscription
+   M-Pesa provider) apply the same 32-character floor and register no
+   callback URL carrying a shorter secret, so a registered URL is never one
+   the webhook answers with 503 on every delivery.
 5. The permitted source ranges MUST come from operator configuration in CIDR
    syntax (`MPESA_CALLBACK_ALLOWED_CIDRS`), never from a literal in source.
    Validation is REPORT-ONLY at startup (the function logs the reason and

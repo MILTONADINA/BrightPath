@@ -31,6 +31,10 @@ import {
   repairMpesaReferenceForCallback,
 } from "../_shared/mpesa-reference-handoff.ts";
 import {
+  meetsWebhookSecretFloor,
+  MIN_WEBHOOK_SECRET_LENGTH,
+} from "../_shared/mpesa-webhook-secret.ts";
+import {
   extractMetadata,
   hasUsableSuccessMetadata,
   isValidMpesaCallback,
@@ -197,8 +201,7 @@ function resolveClients(
 
 // `readEnv` is injectable so the gates are testable without env permissions;
 // serve() below never passes it, so production always reads Deno.env.
-/** CTO ruling R-M1: minimum MPESA_WEBHOOK_SECRET length (characters). */
-export const MIN_WEBHOOK_SECRET_LENGTH = 32;
+export { MIN_WEBHOOK_SECRET_LENGTH };
 
 export const handleMpesaWebhook = async (
   req: Request,
@@ -222,7 +225,7 @@ export const handleMpesaWebhook = async (
   // CTO ruling R-M1: the secret must be at least MIN_WEBHOOK_SECRET_LENGTH
   // characters. A shorter or unset secret answers 503 before any processing.
   const webhookSecret = readEnv("MPESA_WEBHOOK_SECRET");
-  if (!webhookSecret || webhookSecret.length < MIN_WEBHOOK_SECRET_LENGTH) {
+  if (!meetsWebhookSecretFloor(webhookSecret)) {
     console.error(
       `[M-Pesa Webhook] MPESA_WEBHOOK_SECRET unset or shorter than ${MIN_WEBHOOK_SECRET_LENGTH} characters — rejecting all requests`,
     );
@@ -497,13 +500,27 @@ export const handleMpesaWebhook = async (
               .eq("provider", MPESA_HANDOFF_ALIAS_PROVIDER)
               .eq("event_id", CheckoutRequestID)
               .limit(2),
-          readMappedReservation: () =>
+          // Tenant-scoped by the alias identity: payment_reference is unique
+          // only per tenant, so a reference-only lookup could match another
+          // tenant's row and loop the callback on a permanent retry.
+          readMappedReservation: (identity) =>
             supabase
               .from("subscription_payments")
               .select("id, tenant_id, invoice_id, payment_reference, status")
+              .eq("tenant_id", identity.tenantId)
               .eq("payment_reference", CheckoutRequestID)
               .eq("payment_method", "mpesa")
               .limit(2),
+          // Read-only guard run before the repair write: the reference must
+          // not already belong to a student-fee payment of the same tenant.
+          readFeePaymentWithReference: (identity) =>
+            supabase
+              .from("payments")
+              .select("id")
+              .eq("tenant_id", identity.tenantId)
+              .eq("payment_reference", CheckoutRequestID)
+              .eq("payment_method", "mpesa")
+              .limit(1),
           readLocalReservation: (identity) =>
             supabase
               .from("subscription_payments")
@@ -529,9 +546,10 @@ export const handleMpesaWebhook = async (
               .eq("status", "pending")
               .select("id"),
         });
-      if (repair === "rejected") {
-        const reason =
-          "callback amount or currency differs from the reservation";
+      if (repair === "rejected" || repair === "reference-conflict") {
+        const reason = repair === "rejected"
+          ? "callback amount or currency differs from the reservation"
+          : "reference already belongs to a student-fee payment";
         console.warn(
           `[M-Pesa Webhook] REJECTED — callback does not match the stored payment (${reason})`,
         );
@@ -541,7 +559,7 @@ export const handleMpesaWebhook = async (
           clientIP,
           "local_binding_mismatch",
           reason,
-          rejectedReservationTenantId,
+          rejectedReservationTenantId ?? reservationTenantId,
         );
         if (!recorded) return recordUnavailableResponse();
         return new Response(
@@ -984,7 +1002,7 @@ export async function processCallback(
         await revertClaimedFeePayment(
           supabase,
           pendingPayment.id,
-          pendingPayment.tenant_id,
+          boundTenantId,
         );
       } catch (revertError) {
         console.error(

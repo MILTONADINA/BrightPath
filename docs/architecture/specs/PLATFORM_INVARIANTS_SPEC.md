@@ -5947,8 +5947,9 @@ telemetry; this clause does not cover it.
    so start-up errors and user context are not lost. Native scope sync, native crash handling and native
    breadcrumbs MUST stay disabled, because those events never pass a Dart
    hook; the start-up log for an enabled Sentry says native crashes are not
-   reported. Log output of the capture helpers and global error handlers
-   carries the exception type only. `captureMessage` and `addBreadcrumb` accept
+   reported. In release builds, log output of the capture helpers and global
+   error handlers carries the exception type only; debug and profile builds
+   keep the full output for developers. `captureMessage` and `addBreadcrumb` accept
    no message text or breadcrumb data.
    SDK debug logging prints raw exception text, so `options.debug` MUST be
    false in a release build whatever `SENTRY_ENVIRONMENT` says. The global
@@ -5972,7 +5973,8 @@ a function name, a device `model` of up to three words) is kept; the scrub
 cannot tell it from a code identifier.
 
 **Falsified by:** any of the following leaving the device, in an event, a
-transaction, an envelope header, an attachment or the device log: a
+transaction, an envelope header, an attachment or, in a release build, the
+device log (debug and profile builds keep full developer output): a
 screenshot, a view hierarchy or any attachment; a user email, name, username,
 IP, geo or segment, or a user id that is not a UUID; a context string value
 that is not in its SDK shape (a `brand`, `app_name`, `origin`, runtime or OS

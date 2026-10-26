@@ -125,6 +125,20 @@ describe('AppVersionController', () => {
       expect(prop.example.fields[0].constraints.isIn).toBe(e.constraints?.isIn);
     });
 
+    it('DTO rejects a non-string platform instead of stringifying it (typeof guard)', async () => {
+      // A one-element array would pass IsIn if the transform used String().
+      for (const platform of [['android'], [], { 0: 'android' }, 1, null]) {
+        const [e] = await validate(
+          plainToInstance(VersionCheckQueryDto, {
+            platform,
+            currentVersion: '1.2.3',
+          }),
+        );
+        expect(e?.property).toBe('platform');
+        expect(Object.keys(e?.constraints ?? {})).toContain('isIn');
+      }
+    });
+
     it('DTO reports the rule that fired for each bad input and accepts strict ones', async () => {
       const run = async (input: Record<string, unknown>) =>
         validate(plainToInstance(VersionCheckQueryDto, input));

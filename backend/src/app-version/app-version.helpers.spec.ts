@@ -208,6 +208,28 @@ describe('app-version.helpers', () => {
       },
     );
 
+    it('compares minor and patch numerically, not lexically', () => {
+      expect(compareSemver('1.10.0', '1.9.0')).toBeGreaterThan(0);
+      expect(compareSemver('1.0.10', '1.0.9')).toBeGreaterThan(0);
+      expect(compareSemver('10.0.0', '9.0.0')).toBeGreaterThan(0);
+    });
+
+    it.each(['1.10.0', '10.0.0', '1.0.10', '10.10.10'])(
+      'accepts multi-digit component version %s',
+      (value) => {
+        expect(compareSemver(value, value)).toBe(0);
+      },
+    );
+
+    it.each(['1x2.3', '1.2x3', '1x2x3', '1,2,3', '1-2-3'])(
+      'rejects non-dot separator version %s',
+      (value) => {
+        expect(() => compareSemver(value, '1.0.0')).toThrow(
+          'strict MAJOR.MINOR.PATCH',
+        );
+      },
+    );
+
     it('compares arbitrarily large numeric components without precision loss', () => {
       expect(
         compareSemver('9007199254740993.0.0', '9007199254740992.0.0'),

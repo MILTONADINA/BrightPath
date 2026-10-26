@@ -2,6 +2,7 @@ import { Controller, Get, Query, HttpCode, HttpStatus } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { ConfigService } from '@nestjs/config';
 import { Public } from '../auth/public.decorator';
+import { SERVICE_UNAVAILABLE_DESCRIPTION } from '../openapi-service-unavailable';
 import { getVersionConfig, compareSemver } from './app-version.helpers';
 import { VersionCheckQueryDto } from './app-version-check-query.dto';
 import {
@@ -70,6 +71,24 @@ export class AppVersionController {
     description:
       'Missing or malformed currentVersion, platform outside the supported ' +
       'enum, or an unknown query parameter',
+    type: VersionCheckErrorResponseDto,
+  })
+  @ApiResponse({
+    status: 500,
+    description:
+      'Server misconfiguration: a malformed or inconsistent APP_VERSION_* / ' +
+      'APP_STORE_URL_* setting (e.g. MINIMUM above CURRENT). Not caused by ' +
+      'the request; fix the deployment configuration.',
+    type: VersionCheckErrorResponseDto,
+  })
+  @ApiResponse({
+    status: 429,
+    description: 'Rate limit exceeded (global throttler)',
+    type: VersionCheckErrorResponseDto,
+  })
+  @ApiResponse({
+    status: 503,
+    description: SERVICE_UNAVAILABLE_DESCRIPTION,
     type: VersionCheckErrorResponseDto,
   })
   versionCheck(@Query() query: VersionCheckQueryDto): VersionCheckResponseDto {

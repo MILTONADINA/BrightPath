@@ -92,8 +92,11 @@ export function defaultStoreUrl(platform: AppPlatform): string {
  */
 export function compareSemver(a: string, b: string): number {
   const parse = (v: string): [bigint, bigint, bigint] => {
-    assertStrictVersion(v, 'version');
-    return v.split('.').map((part) => BigInt(part)) as [bigint, bigint, bigint];
+    const match = STRICT_VERSION.exec(v);
+    if (!match) {
+      throw new Error('version must use strict MAJOR.MINOR.PATCH format');
+    }
+    return [BigInt(match[1]), BigInt(match[2]), BigInt(match[3])];
   };
 
   const [aMaj, aMin, aPat] = parse(a);

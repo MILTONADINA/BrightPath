@@ -110,6 +110,10 @@ describe('App version check contract integration (GET /api/v1/app/version-check)
     // do so explicitly via mockConfig.get.mockImplementation() at the
     // top of their block.
     mockConfig.get.mockClear();
+    // Restore the default env after tests that override specific keys.
+    mockConfig.get.mockImplementation((key: string) =>
+      buildConfigServiceMock().get(key),
+    );
   });
 
   // ── 1. Endpoint is public (no auth required) ─────────────────────────
@@ -379,6 +383,32 @@ describe('App version check contract integration (GET /api/v1/app/version-check)
         .expect(400);
     });
 
+    it('bracketed platform[]=android is rejected with 400, not coerced to a string', async () => {
+      await request(app.getHttpServer())
+        .get(
+          '/api/v1/app/version-check?platform[]=android&currentVersion=1.0.0',
+        )
+        .expect(400);
+    });
+
+    it('platform repeated with the same value is rejected with 400', async () => {
+      await request(app.getHttpServer())
+        .get(
+          '/api/v1/app/version-check?platform=android&platform=android&currentVersion=1.0.0',
+        )
+        .expect(400);
+    });
+
+    it.each([' android', 'android ', 'android\n', '%20ios'])(
+      'platform with surrounding whitespace %p is not trimmed and is rejected with 400',
+      async (platform) => {
+        await request(app.getHttpServer())
+          .get('/api/v1/app/version-check')
+          .query({ platform, currentVersion: '1.0.0' })
+          .expect(400);
+      },
+    );
+
     it('repeated currentVersion (array form) is rejected with 400', async () => {
       await request(app.getHttpServer())
         .get(
@@ -490,6 +520,71 @@ describe('App version check contract integration (GET /api/v1/app/version-check)
           .expect(400);
       },
     );
+  });
+
+  describe('multi-digit components and separators of currentVersion', () => {
+    it.each(['1.10.0', '10.0.0', '1.0.10', '10.10.10'])(
+      'valid multi-digit currentVersion %p is accepted',
+      async (currentVersion) => {
+        await request(app.getHttpServer())
+          .get('/api/v1/app/version-check')
+          .query({ platform: 'android', currentVersion })
+          .expect(200);
+      },
+    );
+
+    it.each(['1x2.3', '1.2x3', '1x2x3', '1,2,3', '1-2-3', '1 2 3'])(
+      'currentVersion with a non-dot separator %p is rejected with 400',
+      async (currentVersion) => {
+        await request(app.getHttpServer())
+          .get('/api/v1/app/version-check')
+          .query({ platform: 'android', currentVersion })
+          .expect(400);
+      },
+    );
+
+    it('compares minor numerically, not lexically (1.10.0 is above a 1.9.0 minimum)', async () => {
+      mockConfig.get.mockImplementation((key: string) =>
+        key === 'APP_VERSION_ANDROID_MINIMUM'
+          ? '1.9.0'
+          : key === 'APP_VERSION_ANDROID_CURRENT'
+            ? '2.0.0'
+            : undefined,
+      );
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/app/version-check')
+        .query({ platform: 'android', currentVersion: '1.10.0' })
+        .expect(200);
+      expect(res.body.data.isForceUpdate).toBe(false);
+    });
+  });
+
+  describe('server misconfiguration surfaces as a documented 500', () => {
+    it('a MINIMUM above CURRENT returns 500 with the failure envelope, not 200', async () => {
+      mockConfig.get.mockImplementation((key: string) =>
+        key === 'APP_VERSION_ANDROID_MINIMUM'
+          ? '3.0.0'
+          : key === 'APP_VERSION_ANDROID_CURRENT'
+            ? '2.0.0'
+            : undefined,
+      );
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/app/version-check')
+        .query({ platform: 'android', currentVersion: '1.0.0' })
+        .expect(500);
+      expect(res.body.success).toBe(false);
+      expect(res.body.error.code).toBe('INTERNAL_SERVER_ERROR');
+    });
+
+    it('the 500, 429 and 503 responses are documented with the failure envelope', () => {
+      const responses = Reflect.getMetadata(
+        'swagger/apiResponse',
+        AppVersionController.prototype.versionCheck,
+      ) as Record<string, { type?: unknown }>;
+      for (const status of ['400', '429', '500', '503']) {
+        expect(responses[status]?.type).toBe(VersionCheckErrorResponseDto);
+      }
+    });
   });
 
   // ── 6. Environment variable defaults ─────────────────────────────────

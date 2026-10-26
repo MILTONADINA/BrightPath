@@ -74038,8 +74038,35 @@
               }
             }
           },
+          "429": {
+            "description": "Rate limit exceeded (global throttler)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionCheckErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server misconfiguration: a malformed or inconsistent APP_VERSION_* / APP_STORE_URL_* setting (e.g. MINIMUM above CURRENT). Not caused by the request; fix the deployment configuration.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionCheckErrorResponseDto"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionCheckErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "summary": "Check app version",

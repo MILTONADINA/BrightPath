@@ -47,9 +47,10 @@ before accepting the class fix.
 APP-VERSION QUERY RULE CONTROL (INV-CONTRACT-038): gate [54] cannot see the
 rules of `VersionCheckQueryDto`. For any change to it, remove each rule in turn
 (`@IsIn`, the lowercase `@Transform` and its `typeof` guard, `@MaxLength`,
-`@Matches`, the `^` anchor, the `$` anchor and each of the three `(0|[1-9]\d*)`
-leading-zero alternations of `STRICT_VERSION`, one `APP_VERSION_PLATFORMS`
-entry), run `jest src/app-version`, and require a red run for each; also change
+`@Matches`, the `^` anchor, the `$` anchor, each of the three `(0|[1-9]\d*)`
+leading-zero alternations, each of the three `\d*` quantifiers and each of the
+two `\.` separators of `STRICT_VERSION`, one `APP_VERSION_PLATFORMS` entry;
+also replace the `typeof` guard with `String(value)` and add a `trim()`), run `jest src/app-version`, and require a red run for each; also change
 the `@MaxLength` limit and the `APP_VERSION_MAX_LENGTH` value by one. A surviving mutation is verdict REOPEN.
 
 DELEGATED-PROMPT ADMISSION CONTROL (INV-VERIFY-043): before accepting evidence

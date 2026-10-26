@@ -105,10 +105,12 @@ describe('ExportController', () => {
     json: jest.fn(),
   } as any;
 
+  let mockSupabase: { getClient: jest.Mock };
+
   beforeEach(async () => {
     mockFromFn = jest.fn();
 
-    const mockSupabase = {
+    mockSupabase = {
       getClient: jest.fn().mockReturnValue({
         from: mockFromFn,
       }),

@@ -3657,7 +3657,14 @@ parameter that selects a fail-open default when omitted MUST be required:
 (the server lowercases it before validating, so any letter case is accepted;
 the OpenAPI `enum` advertises the lowercase canonical form and the Dart SDK
 documents it only in a doc comment, "Send lowercase"; the Flutter client always
-sends lowercase). Unknown query parameters are rejected.
+sends lowercase). `platform` is not trimmed: surrounding whitespace is rejected.
+`currentVersion` is `MAJOR.MINOR.PATCH` with exactly two `.` separators and
+decimal components of any length (`1.10.0`, `10.0.0` and `1.0.10` are valid;
+`1x2.3` and `1.2x3` are not). Unknown query parameters are rejected. The route
+sits behind the global throttler and its responses `400`, `429`, `500` (a
+malformed or inconsistent `APP_VERSION_*`/`APP_STORE_URL_*` setting, a server
+fault rather than a request fault) and `503` are all documented in OpenAPI with
+the `VersionCheckErrorResponseDto` envelope.
 
 **Falsified by:** `GET /app/version-check?platform=android&currentVersion=1.2`
 returning 500 (or a missing `currentVersion` returning 200 with a forced
@@ -3682,25 +3689,31 @@ and a missing value silently forced an update. Specs asserted only `toThrow`,
 cementing the wrong layer.
 
 **Current conformance proof:** `backend/src/app-version/app-version.integration.spec.ts`
-(malformed, missing, over-long and repeated `currentVersion`, and invalid,
-missing and repeated `platform`, and unknown parameters, return 400 through the
+(malformed, missing, over-long, wrong-separator and repeated `currentVersion`,
+valid multi-digit components, and invalid, whitespace-padded, missing and
+repeated `platform`, and unknown parameters, return 400 through the
 production pipeline installed by `configureApp` in `app-setup.ts`, including its
 `exceptionFactory`, with the documented failure envelope),
 `backend/src/app-version/app-version.controller.spec.ts` (the rule that fires),
 and `scripts/check-endpoint-dto-binding.mjs` (gate `[54]`), which checks ONLY
 that the parameter binds to a class-validator DTO and that the global pipe keeps
 its flags — it cannot see the required, enum, format, length, case-normalisation
-or unknown-parameter rules. Those rules are enforced ONLY by the Jest specs above
-(run by the backend test suite, not by a static gate), so each of them is
-`PROCESS`-controlled against deletion.
+or unknown-parameter rules. Those rules are enforced ONLY by the Jest specs above, so each of them is
+`PROCESS`-controlled against deletion. The controller and helpers specs run
+under `npm test`; `app-version.integration.spec.ts` is excluded from `npm test`
+and runs only in `.github/workflows/backend-deploy.yml`, not in
+`scripts/ci-local-gates.sh`, so rules proven only there are not checked
+locally.
 
 **Enforced by:** `scripts/check-endpoint-dto-binding.mjs` (gate `[54]`, binding
 only) and `PROCESS` — `.claude/agents/verification-gatekeeper.md`
 (APP-VERSION QUERY RULE CONTROL, INV-CONTRACT-038) requires a reviewer to show
 that removing each rule in turn (`@IsIn`, the lowercase `@Transform` and its
 `typeof` guard, `@MaxLength`, `@Matches`, the `^` anchor, the `$` anchor, each
-of the three `(0|[1-9]\d*)` leading-zero alternations of `STRICT_VERSION`, and
-an entry of `APP_VERSION_PLATFORMS`) makes at least one of those specs fail, and
+of the three `(0|[1-9]\d*)` leading-zero alternations, each of the three `\d*`
+quantifiers and each of the two `\.` separators of `STRICT_VERSION`, and
+an entry of `APP_VERSION_PLATFORMS`; also a `String(value)` substitute for the
+`typeof` guard and an added `trim()`) makes at least one of those specs fail, and
 that moving the `@MaxLength` limit or `APP_VERSION_MAX_LENGTH` by one character
 also fails, before this clause may be
 recorded as conforming. No static gate detects a silently removed rule; that
@@ -5814,7 +5827,7 @@ data loss or an uninterpretable failure.
 response-class CORS and delete-error case; the unreadable-flag case is
 exercised only against `isCleanupEnvironmentEnabled` in `environment-guard.ts`,
 because a handler test cannot make the runner's granted `ENVIRONMENT` read
-throw). `supabase/functions/cleanup-test-users/authorization-scope_test.ts`
+throw), run by gate `[12]`'s Edge suite. `supabase/functions/cleanup-test-users/authorization-scope_test.ts`
 adds a source-text structural backstop only; it is not behavioural proof. The
 runner `scripts/test-edge-functions.sh` grants the tests the `ENVIRONMENT`
 variable among the names pinned by INV-VERIFY-057.
@@ -5909,7 +5922,7 @@ reason about.
 **Enforced by:** `supabase/functions/test-email-connection/handler_test.ts`,
 `supabase/functions/test-mpesa-connection/handler_test.ts` and
 `supabase/functions/send-invitation-sms/handler_test.ts` (behavioural, run
-through `scripts/test-edge-functions.sh`).
+through `scripts/test-edge-functions.sh` by gate `[12]`).
 
 ## INV-VERIFY — the integrity of the checks themselves
 

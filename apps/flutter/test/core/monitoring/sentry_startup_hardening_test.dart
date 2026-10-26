@@ -1,4 +1,5 @@
 import 'package:brightpath/core/monitoring/sentry_bootstrap.dart';
+import 'package:brightpath/core/monitoring/sentry_privacy.dart';
 import 'package:brightpath/core/monitoring/sentry_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
@@ -18,14 +19,147 @@ SentryFlutterOptions _configured() {
 
 /// A hint whose attachment list cannot be cleared.
 class _StuckHint extends Hint {
-  final List<SentryAttachment> _stuck =
-      List.unmodifiable([SentryAttachment.fromIntList([1], 'a.bin')]);
+  final List<SentryAttachment> _stuck = List.unmodifiable([
+    SentryAttachment.fromIntList([1], 'a.bin'),
+  ]);
 
   @override
   List<SentryAttachment> get attachments => _stuck;
 }
 
+/// Stands in for an SDK that no longer has some members: records every
+/// assignment and throws NoSuchMethodError for the names in [missing].
+class _LooseOptions {
+  _LooseOptions(this.missing);
+  final Set<String> missing;
+  final List<String> assigned = [];
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) {
+    if (invocation.isGetter) return this;
+    final name = invocation.memberName.toString();
+    final member = RegExp(r'"(.*)="').firstMatch(name)!.group(1)!;
+    if (missing.contains(member)) {
+      throw NoSuchMethodError.withInvocation(this, invocation);
+    }
+    assigned.add(member);
+    return null;
+  }
+}
+
 void main() {
+  group('pins are proven from a flipped starting value', () {
+    test('threads, profiling and replay rates are switched off', () {
+      final o = SentryFlutterOptions()..attachThreads = true;
+      final dynamic loose = o;
+      loose.profilesSampleRate = 1.0;
+      loose.experimental.replay.sessionSampleRate = 1.0;
+      loose.experimental.replay.onErrorSampleRate = 1.0;
+      loose.attachViewHierarchy = true;
+      applySentryPrivacyOptions(o);
+      expect(o.attachThreads, isFalse);
+      expect(loose.profilesSampleRate, isNull);
+      expect(loose.experimental.replay.sessionSampleRate, 0.0);
+      expect(loose.experimental.replay.onErrorSampleRate, 0.0);
+      expect(loose.attachViewHierarchy, isFalse);
+    });
+
+    test('a member removed by the SDK does not skip the others', () {
+      final fake = _LooseOptions({'attachViewHierarchy'});
+      applySentryPrivacyOptions(SentryFlutterOptions(), looseOptions: fake);
+      expect(fake.assigned, [
+        'profilesSampleRate',
+        'sessionSampleRate',
+        'onErrorSampleRate',
+      ]);
+    });
+
+    test('a removed replay member skips only itself', () {
+      final fake = _LooseOptions({'sessionSampleRate'});
+      applySentryPrivacyOptions(SentryFlutterOptions(), looseOptions: fake);
+      expect(fake.assigned, [
+        'attachViewHierarchy',
+        'profilesSampleRate',
+        'onErrorSampleRate',
+      ]);
+    });
+
+    test('SDK debug logging is never on in a release build', () {
+      SentryFlutterOptions build(bool release, String env) {
+        final o = SentryFlutterOptions();
+        configureSentryOptions(
+          o,
+          dsn: 'https://k@o.ingest/1',
+          environment: env,
+          dropAll: false,
+          releaseMode: release,
+        );
+        return o;
+      }
+
+      expect(build(true, 'development').debug, isFalse);
+      expect(build(false, 'development').debug, isTrue);
+      expect(build(false, 'production').debug, isFalse);
+    });
+  });
+
+  group('startSentry edges', () {
+    test('a throwing onActive still starts the app once', () async {
+      final logs = <String>[];
+      var runs = 0;
+      final state = await startSentry(
+        dsn: 'https://k@o/1',
+        environment: 'production',
+        appRunner: () => runs++,
+        initializer: (cfg, {appRunner}) async => appRunner?.call(),
+        onActive: () => throw StateError('secret-active-text'),
+        log: logs.add,
+      );
+      expect(state, SentryInitState.enabled);
+      expect(runs, 1);
+      expect(logs.join(), contains('StateError'));
+      expect(logs.join(), isNot(contains('secret-active-text')));
+    });
+
+    test('an SDK error after the app started is rethrown, app not re-run',
+        () async {
+      var runs = 0;
+      await expectLater(
+        startSentry(
+          dsn: 'https://k@o/1',
+          environment: 'production',
+          appRunner: () => runs++,
+          initializer: (cfg, {appRunner}) async {
+            await appRunner?.call();
+            throw StateError('sdk');
+          },
+          log: (_) {},
+        ),
+        throwsStateError,
+      );
+      expect(runs, 1);
+    });
+
+    test('a second appRunner call from the SDK does not rerun the app',
+        () async {
+      var runs = 0;
+      var active = 0;
+      await startSentry(
+        dsn: 'https://k@o/1',
+        environment: 'production',
+        appRunner: () => runs++,
+        initializer: (cfg, {appRunner}) async {
+          await appRunner?.call();
+          await appRunner?.call();
+        },
+        onActive: () => active++,
+        log: (_) {},
+      );
+      expect(runs, 1);
+      expect(active, 1);
+    });
+  });
+
   group('options pinned by the init wiring', () {
     test('native sessions, hang and watchdog events are off', () {
       // The SDK defaults are true; start from them to prove the override.
@@ -139,8 +273,7 @@ void main() {
       expect(out, isNull);
     });
 
-    test('a normal hint is cleared and the event survives scrubbing',
-        () async {
+    test('a normal hint is cleared and the event survives scrubbing', () async {
       final hint = Hint.withAttachment(
         SentryAttachment.fromIntList([1], 'a.bin'),
       );

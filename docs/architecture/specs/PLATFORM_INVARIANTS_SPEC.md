@@ -5950,6 +5950,14 @@ telemetry; this clause does not cover it.
    reported. Log output of the capture helpers and global error handlers
    carries the exception type only. `captureMessage` and `addBreadcrumb` accept
    no message text or breadcrumb data.
+   SDK debug logging prints raw exception text, so `options.debug` MUST be
+   false in a release build whatever `SENTRY_ENVIRONMENT` says. The global
+   error handlers MUST be installed before critical initialisation, so an
+   early framework error is logged by type only. A throwing `onActive` hook
+   MUST NOT stop the app, and the app runner runs at most once.
+   `enableAutoPerformanceTracing` and `enableUserInteractionTracing` stay ON
+   by design: their transactions pass the transaction scrub (route-safe name,
+   no spans) and the envelope scrub; they are not a native channel.
 7. Navigation auto-transactions MUST stay disabled. A `SentryNavigatorObserver`
    is constructed only in `sentry_bootstrap.dart`.
 8. A missing DSN MUST resolve to an explicit state: disabled in debug builds;
@@ -5981,7 +5989,9 @@ a pre-send failure that sends the event; a native channel
 `enableAppHangTracking`, `enableWatchdogTerminationTracking`) enabled; thread
 attachment, failed-request capture, replay or profiling enabled; a throwing
 hint clear that sends the event; a malformed DSN that aborts start-up;
-navigation auto-transactions enabled;
+navigation auto-transactions enabled; `options.debug` true in a release
+build; global error handlers installed after critical initialisation; a
+tracing transaction that bypasses the transaction or envelope scrub;
 `beforeSend` / `beforeSendTransaction` or the envelope scrub not installed by
 the init path; a release build without a DSN reaching the same state as debug,
 or its message not reaching the sink; and `sentryAllowedRoles` differing from

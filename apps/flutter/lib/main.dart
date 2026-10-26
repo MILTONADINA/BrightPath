@@ -19,25 +19,22 @@ Future<void> main() async {
   // automatically. When no SENTRY_DSN is configured (local dev), SentryService
   // skips Sentry and calls appRunner directly.
   await SentryService.init(
-    appRunner: () => startWithCriticalRecovery(
-      initialize: initCritical,
-      onReady: _startApplication,
-    ),
+    appRunner: () {
+      // Installed before critical init so an early framework error is logged
+      // by type only, never as full exception text (INV-SEC-042).
+      installGlobalErrorHandlers(
+        capture: (error, stack) =>
+            SentryService.captureException(error, stackTrace: stack),
+      );
+      return startWithCriticalRecovery(
+        initialize: initCritical,
+        onReady: _startApplication,
+      );
+    },
   );
 }
 
 Future<void> _startApplication() async {
-  // ── Global error handlers ───────────────────────────────────────────────
-  // Catch Flutter framework errors (widget build, layout, rendering) and
-  // unhandled async errors from the platform dispatcher.
-  // Sentry installs its own handlers inside SentryFlutter.init, but we layer
-  // ours on top so that local logging and Sentry reporting both fire.
-  // Release builds log the exception type only (INV-SEC-042).
-  installGlobalErrorHandlers(
-    capture: (error, stack) =>
-        SentryService.captureException(error, stackTrace: stack),
-  );
-
   // ── Open offline database before first frame ────────────────────────────
   final db = await AppDatabase.open();
 

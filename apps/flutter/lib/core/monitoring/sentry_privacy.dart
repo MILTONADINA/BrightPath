@@ -22,9 +22,13 @@ export 'sentry_user.dart';
 /// in the SDK, so a typed assignment would need a lint suppression this repo
 /// does not allow; it is set through a dynamic reference instead (the tests
 /// read it back). If an SDK upgrade removes that member the assignment is
-/// skipped rather than aborting start-up: the SDK default is `false`, a test
-/// pins that default, and the envelope scrub removes every attachment anyway.
-void applySentryPrivacyOptions(SentryFlutterOptions options) {
+/// skipped (and logged) rather than aborting start-up, and every other member
+/// is still pinned; tests flip each starting value and cover the fallback
+/// through [looseOptions]. The envelope scrub removes every attachment anyway.
+void applySentryPrivacyOptions(
+  SentryFlutterOptions options, {
+  dynamic looseOptions,
+}) {
   options.attachScreenshot = false;
   options.sendDefaultPii = false;
   options.enableScopeSync = false;
@@ -40,15 +44,26 @@ void applySentryPrivacyOptions(SentryFlutterOptions options) {
   options.enableWatchdogTerminationTracking = false;
   options.attachThreads = false;
   options.captureFailedRequests = false;
+  // One guard per member: a removed member must not skip the others.
+  final dynamic loose = looseOptions ?? options;
+  _pin('attachViewHierarchy', () => loose.attachViewHierarchy = false);
+  _pin('profilesSampleRate', () => loose.profilesSampleRate = null);
+  _pin(
+    'replay.sessionSampleRate',
+    () => loose.experimental.replay.sessionSampleRate = 0.0,
+  );
+  _pin(
+    'replay.onErrorSampleRate',
+    () => loose.experimental.replay.onErrorSampleRate = 0.0,
+  );
+}
+
+void _pin(String member, void Function() assign) {
   try {
-    final dynamic loose = options;
-    loose.attachViewHierarchy = false;
-    loose.profilesSampleRate = null;
-    loose.experimental.replay.sessionSampleRate = 0.0;
-    loose.experimental.replay.onErrorSampleRate = 0.0;
+    assign();
   } on NoSuchMethodError {
     // Member removed by the SDK: nothing left to switch off, but say so.
-    debugPrint('[SentryService] attachViewHierarchy missing from the SDK; '
+    debugPrint('[SentryService] $member missing from the SDK; '
         'privacy options need review (INV-SEC-042)');
   }
 }

@@ -67,6 +67,7 @@ void configureSentryOptions(
   required String dsn,
   required String environment,
   required bool dropAll,
+  bool releaseMode = kReleaseMode,
 }) {
   options.dsn = dsn;
   options.environment = environment;
@@ -76,10 +77,13 @@ void configureSentryOptions(
   options.tracesSampleRate = nonProduction ? 1.0 : 0.2;
   // No screenshots / view tree / default PII (INV-SEC-042).
   applySentryPrivacyOptions(options);
+  // Tracing stays on by design: its transactions pass the transaction scrub
+  // (route-safe names, no spans) and the envelope scrub (INV-SEC-042).
   options.enableAutoPerformanceTracing = true;
   options.enableUserInteractionTracing = true;
-  // Verbose SDK logging only outside production.
-  options.debug = nonProduction;
+  // The SDK debug logger prints raw exception text, so never in a release
+  // build, whatever SENTRY_ENVIRONMENT says (INV-SEC-042).
+  options.debug = !releaseMode && nonProduction;
   // The envelope header is written after beforeSend*; reduce it in the
   // transport (INV-SEC-042).
   options.addIntegration(EnvelopeScrubIntegration());
@@ -148,8 +152,15 @@ Future<SentryInitState> startSentry({
         dropAll: dropAll,
       ),
       appRunner: () {
+        // The SDK may call this more than once; the app starts once.
+        if (appStarted) return null;
         appStarted = true;
-        onActive?.call();
+        try {
+          onActive?.call();
+        } catch (e) {
+          // A failing hook must not stop the app from starting.
+          log('[SentryService] onActive failed: ${sentryLogLabel(e)}');
+        }
         return appRunner();
       },
     );

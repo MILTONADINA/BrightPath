@@ -101,6 +101,13 @@ void main() {
       expect(main, isNot(contains('PlatformDispatcher')));
       expect(main, isNot(contains('details.exception')));
     });
+
+    test('main.dart installs the handlers before critical init', () {
+      final main = File('lib/main.dart').readAsStringSync();
+      final install = main.indexOf('installGlobalErrorHandlers(');
+      expect(install, isNonNegative);
+      expect(install, lessThan(main.indexOf('startWithCriticalRecovery(')));
+    });
   });
 
   group('startSentry build-mode defaults', () {

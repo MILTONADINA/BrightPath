@@ -2642,6 +2642,7 @@
 "backend/src/analytics/stats.service.ts",
 "backend/src/analytics/student-lifecycle-stats.helper.ts",
 "backend/src/analytics/usage-metrics.service.ts",
+"backend/src/app-env-validation.ts",
 "backend/src/app-setup.ts",
 "backend/src/app-version/app-version.controller.ts",
 "backend/src/app-version/app-version.helpers.ts",

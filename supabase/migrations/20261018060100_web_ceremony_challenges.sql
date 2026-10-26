@@ -47,7 +47,10 @@ CREATE TABLE public.web_ceremony_challenges (
 
 CREATE TABLE public.web_ceremony_events (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  challenge_id uuid REFERENCES public.web_ceremony_challenges(id) ON DELETE CASCADE,
+  -- SET NULL, not CASCADE: DENIED / BUDGET_REFUSED / CLAIMED evidence must outlive
+  -- the purge of its challenge. (Erasing the account itself still removes the
+  -- user's events through user_id; that retention rule is an owner decision.)
+  challenge_id uuid REFERENCES public.web_ceremony_challenges(id) ON DELETE SET NULL,
   user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   purpose text NOT NULL CHECK (purpose IN ('recovery', 'account_setup')),
   kind text NOT NULL CHECK (kind IN ('ISSUED', 'BUDGET_REFUSED', 'CLAIMED', 'DENIED', 'RELEASED', 'CONSUMED', 'FAILED')),

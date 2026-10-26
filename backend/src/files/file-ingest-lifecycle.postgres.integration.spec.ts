@@ -193,6 +193,21 @@ describePg(
         'DROP TABLE IF EXISTS public.course_materials, public.submission_files, public.proof_evidence_rows, public.file_upload_intents, public.file_records, public.tenants CASCADE',
       );
       await pool.query(APPLIED_DDL);
+      // Mirror the PostgREST grant of 20260420140000_grant_postgrest_access.sql
+      // so the migration's REVOKE has something to take away.
+      await pool.query(`
+        DO $$
+        BEGIN
+          IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+            CREATE ROLE authenticated NOLOGIN;
+          END IF;
+          IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+            CREATE ROLE anon NOLOGIN;
+          END IF;
+        END $$;
+        GRANT USAGE ON SCHEMA public TO authenticated, anon;
+        GRANT SELECT, INSERT, UPDATE, DELETE ON public.file_records
+          TO authenticated, anon;`);
       await pool.query('INSERT INTO public.tenants (id) VALUES ($1), ($2)', [
         TENANT,
         OTHER_TENANT,
@@ -317,6 +332,61 @@ describePg(
         remove,
       };
     }
+
+    it('keeps the scan fields server-owned: a client role cannot write file_records', async () => {
+      const client = await pool.connect();
+      try {
+        await client.query('SET ROLE authenticated');
+        await expect(
+          client.query(
+            `UPDATE public.file_records SET ingest_state = 'usable', scanned_at = now() WHERE path = 'legacy/avatar.png'`,
+          ),
+        ).rejects.toThrow(/permission denied for table file_records/);
+        await expect(
+          client.query(
+            `INSERT INTO public.file_records (tenant_id, path, file_name, ingest_state, scanned_at)
+             VALUES ($1, 'client/insert.pdf', 'x', 'usable', now())`,
+            [TENANT],
+          ),
+        ).rejects.toThrow(/permission denied for table file_records/);
+        await expect(
+          client.query(`DELETE FROM public.file_records`),
+        ).rejects.toThrow(/permission denied for table file_records/);
+        await client.query('RESET ROLE');
+        await client.query('SET ROLE anon');
+        await expect(
+          client.query(`SELECT 1 FROM public.file_records`),
+        ).rejects.toThrow(/permission denied for table file_records/);
+      } finally {
+        await client.query('RESET ROLE');
+        client.release();
+      }
+      const row = await pool.query(
+        `SELECT ingest_state FROM public.file_records WHERE path = 'legacy/avatar.png'`,
+      );
+      expect(row.rows[0].ingest_state).toBe('scan_pending');
+    });
+
+    it('refuses a usable or rejected row with no scanned_at', async () => {
+      await pool.query(
+        `INSERT INTO public.file_records (tenant_id, path, file_name) VALUES ($1, 'ddl/settled.pdf', 'x')`,
+        [TENANT],
+      );
+      for (const state of ['usable', 'rejected']) {
+        await expect(
+          pool.query(
+            `UPDATE public.file_records SET ingest_state = $1 WHERE path = 'ddl/settled.pdf'`,
+            [state],
+          ),
+        ).rejects.toThrow(/file_records_settled_scanned_at_check/);
+      }
+      await pool.query(
+        `UPDATE public.file_records SET ingest_state = 'usable', scanned_at = now() WHERE path = 'ddl/settled.pdf'`,
+      );
+      await pool.query(
+        `DELETE FROM public.file_records WHERE path = 'ddl/settled.pdf'`,
+      );
+    });
 
     it('applies the migration verbatim: CHECK vocabulary, quarantined default, legacy backfill', async () => {
       const legacy = await pool.query(

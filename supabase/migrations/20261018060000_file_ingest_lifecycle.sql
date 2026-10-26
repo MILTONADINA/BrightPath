@@ -42,6 +42,36 @@ SET ingest_state = 'scan_pending',
 WHERE ingest_state = 'quarantined'
   AND scan_policy_version IS NULL;
 
+-- A settled outcome is always dated: `usable` and `rejected` are reachable only
+-- through a completed inspection, which stamps scanned_at together with the
+-- state (settleScan). Without this, a settled row could carry a NULL scanned_at
+-- and the rejected-retention index below would hold NULLs the reaper never
+-- ages out. Every existing row is `quarantined` or `scan_pending` here, so the
+-- constraint is valid for current data.
+ALTER TABLE public.file_records
+  ADD CONSTRAINT file_records_settled_scanned_at_check
+  CHECK (ingest_state NOT IN ('usable', 'rejected') OR scanned_at IS NOT NULL);
+
+-- The scan fields are server-owned. The broad PostgREST grant
+-- (20260420140000_grant_postgrest_access.sql) gives `authenticated` INSERT,
+-- UPDATE and DELETE on every public table, and the tenant policy filters rows,
+-- not columns, so a tenant user could PATCH their own row to
+-- ingest_state = 'usable' and bypass inspection. All writes to file_records go
+-- through NestJS (service_role, which bypasses RLS and keeps its own grants);
+-- no client reads or writes this table directly, so the client roles lose
+-- every write privilege. SELECT stays under the tenant policy.
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+    REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON TABLE public.file_records
+      FROM authenticated;
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+    REVOKE ALL ON TABLE public.file_records FROM anon;
+  END IF;
+END
+$$;
+
 -- Bounded scan-queue scan: only rows still awaiting a conclusive outcome.
 CREATE INDEX idx_file_records_ingest_queue
   ON public.file_records (created_at)

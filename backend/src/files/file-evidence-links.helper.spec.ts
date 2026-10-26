@@ -8,6 +8,7 @@ import {
 } from './file-evidence-links.helper';
 import {
   FileIngestState,
+  LEGACY_PREINSPECTION_POLICY_VERSION,
   LEGACY_UNSCANNED_POLICY_VERSION,
 } from './file-ingest-state';
 
@@ -159,6 +160,54 @@ describe('file-evidence-links.helper', () => {
         });
         expect(sign).not.toHaveBeenCalled();
       }
+    });
+
+    it('R-LL4: a pre-lifecycle row (legacy-preinspection, no scanned_at) is not served until a scan marks it usable', async () => {
+      const legacy = (over: Record<string, unknown>) =>
+        record({
+          scan_policy_version: LEGACY_PREINSPECTION_POLICY_VERSION,
+          scanned_at: null,
+          ...over,
+        });
+      const sign = signer();
+      const [queued] = await resolveEvidenceLinks(
+        prismaWith([
+          legacy({ ingest_state: FileIngestState.SCAN_PENDING }),
+        ]) as never,
+        sign,
+        T,
+        [ref()],
+      );
+      expect(queued).toEqual({
+        fileId: 'file-1',
+        url: null,
+        ingestState: FileIngestState.SCAN_PENDING,
+      });
+      const [claimed] = await resolveEvidenceLinks(
+        prismaWith([
+          legacy({ ingest_state: FileIngestState.QUARANTINED }),
+        ]) as never,
+        sign,
+        T,
+        [ref()],
+      );
+      expect(claimed.url).toBeNull();
+      expect(sign).not.toHaveBeenCalled();
+
+      const [settled] = await resolveEvidenceLinks(
+        prismaWith([
+          legacy({
+            ingest_state: FileIngestState.USABLE,
+            scanned_at: new Date('2026-10-20T00:00:00Z'),
+          }),
+        ]) as never,
+        sign,
+        T,
+        [ref()],
+      );
+      expect(settled.ingestState).toBe(FileIngestState.USABLE);
+      expect(settled.url).toContain('https://signed.example/');
+      expect(sign).toHaveBeenCalledTimes(1);
     });
 
     it('refuses a record bound to another resource, deleted, or unbound by someone else', async () => {

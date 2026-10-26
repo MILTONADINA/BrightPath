@@ -417,6 +417,16 @@ describe('App version check contract integration (GET /api/v1/app/version-check)
         .expect(400);
     });
 
+    it('a malformed currentVersion returns the strict MAJOR.MINOR.PATCH message', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/app/version-check')
+        .query({ platform: 'android', currentVersion: '1.2' })
+        .expect(400);
+      expect(JSON.stringify(res.body)).toContain(
+        'currentVersion must use strict MAJOR.MINOR.PATCH format',
+      );
+    });
+
     it('a valid-format currentVersion longer than 32 characters is rejected with 400', async () => {
       const longVersion = `1.2.${'9'.repeat(30)}`;
       expect(longVersion.length).toBeGreaterThan(32);
@@ -604,7 +614,8 @@ describe('App version check contract integration (GET /api/v1/app/version-check)
       }).compile();
 
       const testApp = moduleRef.createNestApplication();
-      testApp.setGlobalPrefix('api/v1');
+      // Production pipeline (ValidationPipe + prefix), so a broken DTO fails here.
+      configureApp(testApp, { skipCors: true });
       await testApp.init();
 
       const res = await request(testApp.getHttpServer())
@@ -617,6 +628,11 @@ describe('App version check contract integration (GET /api/v1/app/version-check)
       expect(res.body.data.updateUrl).toBe(
         'https://play.google.com/store/apps/details?id=school.brightpath.brightpath',
       );
+
+      await request(testApp.getHttpServer())
+        .get('/api/v1/app/version-check')
+        .query({ platform: 'android', currentVersion: 'not-a-version' })
+        .expect(400);
 
       await testApp.close();
     });

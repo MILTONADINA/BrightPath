@@ -61,3 +61,14 @@ Deno.test("INV-SEC-044: half-supplied or mistyped credentials are invalid", () =
     );
   }
 });
+
+Deno.test("INV-SEC-044: a null credential counts as not supplied", () => {
+  assertEquals(
+    selectSmsCredentials({ api_key: "k", account_sid: null }),
+    { kind: "submitted", credentials: { api_key: "k" } },
+  );
+  assertEquals(
+    selectSmsCredentials({ api_key: null, auth_token: null }),
+    { kind: "none" },
+  );
+});

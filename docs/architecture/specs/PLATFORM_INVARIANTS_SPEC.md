@@ -6035,8 +6035,11 @@ handler MUST NOT construct a `Response` other than the `OPTIONS` preflight, and
 failure thrown outside the provider request (`verifyUser`, the rate limiter or a
 role lookup) is never a connection-test result: it MUST be the `503`
 authorization-unavailable refusal for a role-lookup outage and otherwise a
-generic `500` with `{"success":false,"error":"Connection test failed"}`, in
-`test-stripe-connection` as in the other four handlers; only a failure of the
+generic `500` with exactly `{"success":false,"error":"Connection test failed"}`
+(no `message` field), in `test-stripe-connection` and `test-mpesa-connection`
+as in the other three handlers; a caller-supplied credential that cannot be
+encoded into the provider request (for example a non-Latin1 M-Pesa key) is a
+failed probe, answered `200` with `success:false`, never this `500`; only a failure of the
 Stripe request itself answers `200` with `configured: true`.
 
 **Falsified by:** a handler that hardcodes a refusal status or text, a
@@ -6093,7 +6096,7 @@ and whatsapp, and the tenant-administrator-with-body-credentials `403` cases
 cover stripe and email, all in
 `supabase/functions/_shared/connection-test-guards_test.ts`.
 
-### INV-SEC-044 — `test-sms-connection` MUST probe exactly one complete, string-typed credential set; connection tests MUST NOT let a credential steer a provider URL
+### INV-SEC-044 — `test-sms-connection` MUST probe exactly one complete, string-typed caller-submitted credential set; connection tests MUST NOT let a credential steer a provider URL
 
 **Applies to:** the Edge Function `test-sms-connection`; its URL-encoding
 obligation also covers `test-whatsapp-connection`.
@@ -6105,7 +6108,13 @@ together), never both providers in one request. A `username` without an
 an `api_key` and an `account_sid`, an `account_sid` that is not a Twilio SID
 (`AC` followed by 32 lowercase hexadecimal digits), or any non-string
 credential MUST be answered 400 before any role lookup or provider request, for
-every caller. A blank string counts as not supplied. Submitted credentials MUST
+every caller. A blank string, and a JSON `null`, count as not supplied (a
+`null` is skipped, as in `INV-SEC-038` for M-Pesa, so
+`{"api_key":"k","account_sid":null}` is an Africa's Talking submission). The
+"exactly one set" rule governs caller-submitted credentials only: when the
+body supplies none and the caller holds the platform grant, the handler MAY
+probe every platform-configured provider (Africa's Talking, Infobip and
+Twilio) in one request. Submitted credentials MUST
 NOT be combined with a platform value, and the platform credentials MUST be
 used only when the body supplies none and the caller holds the tenant-less
 platform grant. The probe MUST percent-encode the `username` and `account_sid`
@@ -6117,7 +6126,8 @@ because `encodeURIComponent("..")` returns `..`.
 **Falsified by:** a half-supplied pair completed from a platform key or
 username, a lone `account_sid` or `auth_token` accepted, a `username` without
 an `api_key` accepted, a non-string credential accepted, a body with both an
-`api_key` and an `account_sid` probed, an `account_sid` that is not
+`api_key` and an `account_sid` probed, a `null` credential answered 400 or
+probed as anything other than not supplied, an `account_sid` that is not
 `AC` plus 32 lowercase hex digits (for example `..`) accepted, a 400 answered
 only after a role lookup or provider request, a `username` or `account_sid`
 containing `&`, `#`, `/` or `?` altering the provider request, or a WhatsApp

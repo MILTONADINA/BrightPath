@@ -152,7 +152,6 @@ export async function handleTestMpesaConnection(
       : "https://sandbox.safaricom.co.ke";
 
     // Test by getting access token
-    const authString = btoa(`${consumerKey}:${consumerSecret}`);
     // Only a failure of the Safaricom request itself (network error, non-JSON
     // 200) is a connection-test result (200), like the other four handlers;
     // everything before it is authentication/authorization and falls through
@@ -168,6 +167,9 @@ export async function handleTestMpesaConnection(
     let response: Response;
     let data: { expires_in?: unknown } | null = null;
     try {
+      // btoa throws on a non-Latin1 caller credential: that is a failed
+      // probe (200 success:false), not an unexpected 500.
+      const authString = btoa(`${consumerKey}:${consumerSecret}`);
       response = await fetch(
         `${baseUrl}/oauth/v1/generate?grant_type=client_credentials`,
         {
@@ -204,7 +206,6 @@ export async function handleTestMpesaConnection(
     console.error("M-Pesa test error:", error);
     return connectionTestJson(req, 500, {
       success: false,
-      message: "Connection test failed",
       error: "Connection test failed",
     });
   }

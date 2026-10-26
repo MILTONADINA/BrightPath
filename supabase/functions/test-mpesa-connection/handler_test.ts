@@ -364,6 +364,32 @@ Deno.test("a throwing provider fetch is a generic 200 success:false", async () =
   }
 });
 
+Deno.test("a non-Latin1 caller credential is a generic 200 success:false, not a 500", async () => {
+  let providerCalls = 0;
+  const scenario = startScenario({
+    ...USER,
+    provider: () => {
+      providerCalls++;
+      return SAFARICOM_OK();
+    },
+  });
+  try {
+    const response = await loaded.handler(request(bearer(USER_TOKEN), {
+      consumer_key: "k\u00e9y\u20ac",
+      consumer_secret: "s",
+    }));
+    assertEquals(response.status, 200);
+    const text = await response.text();
+    const body = JSON.parse(text);
+    assertEquals(body.success, false);
+    assertEquals(body.configured, true);
+    assertEquals(body.error, "Connection test failed");
+    assertEquals(providerCalls, 0);
+  } finally {
+    scenario.restore();
+  }
+});
+
 Deno.test("no Supabase write is ever issued", async () => {
   const scenario = startScenario({ ...ADMIN, provider: SAFARICOM_OK });
   try {

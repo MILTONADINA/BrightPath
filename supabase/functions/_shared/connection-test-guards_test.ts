@@ -1392,11 +1392,7 @@ Deno.test("INV-SEC-042: the WhatsApp tenant probe's read outages answer the exac
 
 const CATCH_RESPONSES: Array<[HandlerCase, number, Record<string, unknown>]> = [
   [HANDLERS[0], 500, { success: false, error: "Connection test failed" }],
-  [HANDLERS[1], 500, {
-    success: false,
-    message: "Connection test failed",
-    error: "Connection test failed",
-  }],
+  [HANDLERS[1], 500, { success: false, error: "Connection test failed" }],
   [HANDLERS[2], 500, { success: false, error: "Connection test failed" }],
   [HANDLERS[3], 500, { success: false, error: "Connection test failed" }],
   [HANDLERS[4], 500, { success: false, error: "Connection test failed" }],

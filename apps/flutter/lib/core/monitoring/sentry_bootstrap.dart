@@ -17,6 +17,10 @@ enum SentryInitState {
 
   /// DSN present: reporting is configured.
   enabled,
+
+  /// DSN present but the SDK failed to start (e.g. malformed DSN): reporting
+  /// is OFF, the app still starts.
+  disabledInitFailed,
 }
 
 /// Maps the DSN and build mode to an explicit [SentryInitState].
@@ -39,6 +43,9 @@ String sentryInitMessage(SentryInitState state) {
     case SentryInitState.disabledDebug:
       return '[SentryService] No SENTRY_DSN configured — crash reporting '
           'disabled (debug). Set --dart-define=SENTRY_DSN=... to enable.';
+    case SentryInitState.disabledInitFailed:
+      return '[SentryService] ERROR: Sentry failed to initialise (check '
+          'SENTRY_DSN) — crash reporting is DISABLED.';
     case SentryInitState.enabled:
       return '[SentryService] Sentry enabled (Dart errors only: native '
           'crashes are NOT reported, enableNativeCrashHandling is off).';
@@ -77,8 +84,7 @@ void configureSentryOptions(
   // transport (INV-SEC-042).
   options.addIntegration(EnvelopeScrubIntegration());
   options.beforeSend = (SentryEvent e, Hint h) {
-    clearSentryHintAttachments(h);
-    return filterSentryEvent(e, dropAll: dropAll);
+    return filterSentryEvent(e, dropAll: dropAll, hint: h);
   };
   // Breadcrumbs are attached to events by the SDK itself; reduce them at
   // the source as well (INV-SEC-042).
@@ -110,6 +116,11 @@ typedef SentryInitializer = Future<void> Function(
 
 /// Resolves the init state, logs it via [log] and either runs [appRunner]
 /// directly (disabled) or starts Sentry through [initializer] (enabled).
+/// [onActive] fires just before [appRunner] when Sentry is active, so errors
+/// and user context set during start-up are not dropped. A failing
+/// [initializer] (the SDK throws on a malformed DSN before [appRunner]) is
+/// caught: its type is logged, the state is [SentryInitState.disabledInitFailed]
+/// and [appRunner] still runs once.
 Future<SentryInitState> startSentry({
   required String dsn,
   required String environment,
@@ -118,6 +129,7 @@ Future<SentryInitState> startSentry({
   bool isReleaseBuild = kReleaseMode,
   bool dropAll = kDebugMode || kProfileMode,
   void Function(String message) log = _defaultLog,
+  void Function()? onActive,
 }) async {
   final state =
       resolveSentryInitState(dsn: dsn, isReleaseBuild: isReleaseBuild);
@@ -126,15 +138,29 @@ Future<SentryInitState> startSentry({
     await appRunner();
     return state;
   }
-  await initializer(
-    (options) => configureSentryOptions(
-      options,
-      dsn: dsn,
-      environment: environment,
-      dropAll: dropAll,
-    ),
-    appRunner: appRunner,
-  );
+  var appStarted = false;
+  try {
+    await initializer(
+      (options) => configureSentryOptions(
+        options,
+        dsn: dsn,
+        environment: environment,
+        dropAll: dropAll,
+      ),
+      appRunner: () {
+        appStarted = true;
+        onActive?.call();
+        return appRunner();
+      },
+    );
+  } catch (e) {
+    // Once the app is running, its own failure is not an init failure.
+    if (appStarted) rethrow;
+    log('${sentryInitMessage(SentryInitState.disabledInitFailed)} '
+        '(${sentryLogLabel(e)})');
+    await appRunner();
+    return SentryInitState.disabledInitFailed;
+  }
   return state;
 }
 

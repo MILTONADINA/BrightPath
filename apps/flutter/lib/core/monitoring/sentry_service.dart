@@ -44,6 +44,7 @@ class SentryService {
       initializer: initializer ?? SentryFlutter.init,
       isReleaseBuild: isReleaseBuild ?? kReleaseMode,
       log: log ?? debugPrint,
+      onActive: () => _initialised = true,
     );
     lastInitState = state;
     if (state == SentryInitState.enabled) {

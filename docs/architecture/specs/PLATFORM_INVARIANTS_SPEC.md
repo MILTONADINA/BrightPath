@@ -5938,7 +5938,13 @@ telemetry; this clause does not cover it.
    after the SDK has built its transport) rebuilds it from the same allow-list
    and drops an envelope it cannot scrub.
 6. Fail closed. If the pre-send filter throws, the event is dropped and the
-   error type is logged. Native scope sync, native crash handling and native
+   error type is logged; clearing the hint attachments is inside that guard.
+   Native sessions, app-hang and watchdog-termination tracking, thread
+   attachment, failed-request capture, replay and profiling MUST be off: the
+   native ones send without passing a Dart hook. A malformed DSN MUST NOT stop
+   the app: start-up resolves to `disabledInitFailed`, logs the error type and
+   runs the app; the service is marked initialised just before the app runner
+   so start-up errors and user context are not lost. Native scope sync, native crash handling and native
    breadcrumbs MUST stay disabled, because those events never pass a Dart
    hook; the start-up log for an enabled Sentry says native crashes are not
    reported. Log output of the capture helpers and global error handlers
@@ -5971,7 +5977,11 @@ envelope header. Also: `attachScreenshot`, `attachViewHierarchy` or
 `sendDefaultPii` assigned anything but a literal `false` in `apps/flutter/lib`;
 a pre-send failure that sends the event; a native channel
 (`enableScopeSync`, `enableNdkScopeSync`, `enableNativeCrashHandling`,
-`enableAutoNativeBreadcrumbs`) enabled; navigation auto-transactions enabled;
+`enableAutoNativeBreadcrumbs`, `enableAutoSessionTracking`,
+`enableAppHangTracking`, `enableWatchdogTerminationTracking`) enabled; thread
+attachment, failed-request capture, replay or profiling enabled; a throwing
+hint clear that sends the event; a malformed DSN that aborts start-up;
+navigation auto-transactions enabled;
 `beforeSend` / `beforeSendTransaction` or the envelope scrub not installed by
 the init path; a release build without a DSN reaching the same state as debug,
 or its message not reaching the sink; and `sentryAllowedRoles` differing from
@@ -5993,6 +6003,9 @@ event scrub used to copy through unchanged),
 `apps/flutter/test/core/monitoring/sentry_telemetry_hardening_test.dart`
 (context string values, attachments, the real SDK ordering for error events,
 header fields, id form, backend role parity),
+`apps/flutter/test/core/monitoring/sentry_startup_hardening_test.dart`
+(native-path and risky options, malformed DSN, start-up ordering, hint
+fail-closed),
 `apps/flutter/test/core/monitoring/sentry_service_test.dart` (uninitialised
 service),
 `apps/flutter/test/core/monitoring/sentry_call_sites_test.dart` (what the app

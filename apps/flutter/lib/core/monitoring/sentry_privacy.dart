@@ -14,7 +14,7 @@ export 'sentry_user.dart';
 /// and `sentry_user.dart` (user).
 
 /// Applies the privacy-critical options: no screenshots, no view hierarchy,
-/// no default PII, and nothing that reaches Sentry through the native SDK:
+/// no default PII, no sessions/hang/watchdog events, and nothing that reaches Sentry through the native SDK:
 /// native crash handling, native scope sync (user, tags, contexts, extras and
 /// breadcrumbs mirrored to the native layer) and native breadcrumbs all send
 /// events that never pass the Dart scrubbers, so they stay off until a
@@ -31,9 +31,21 @@ void applySentryPrivacyOptions(SentryFlutterOptions options) {
   options.enableNdkScopeSync = false;
   options.enableNativeCrashHandling = false;
   options.enableAutoNativeBreadcrumbs = false;
+  // Native sessions, iOS app-hang and watchdog-termination events are sent by
+  // the native SDK without passing beforeSend or the scrubbing transport; the
+  // SDK defaults are all true. Threads, failed-request capture, replay and
+  // profiling are likewise pinned off (INV-SEC-042).
+  options.enableAutoSessionTracking = false;
+  options.enableAppHangTracking = false;
+  options.enableWatchdogTerminationTracking = false;
+  options.attachThreads = false;
+  options.captureFailedRequests = false;
   try {
     final dynamic loose = options;
     loose.attachViewHierarchy = false;
+    loose.profilesSampleRate = null;
+    loose.experimental.replay.sessionSampleRate = 0.0;
+    loose.experimental.replay.onErrorSampleRate = 0.0;
   } on NoSuchMethodError {
     // Member removed by the SDK: nothing left to switch off, but say so.
     debugPrint('[SentryService] attachViewHierarchy missing from the SDK; '
@@ -67,10 +79,14 @@ T? _failedClosed<T>(Object error) {
 SentryEvent? filterSentryEvent(
   SentryEvent event, {
   required bool dropAll,
+  Hint? hint,
   SentryEvent Function(SentryEvent) scrub = scrubSentryEvent,
 }) {
   if (dropAll) return null;
   try {
+    // Inside the guard: if clearing throws, the SDK would send the original
+    // event, so the failure must drop it instead.
+    if (hint != null) clearSentryHintAttachments(hint);
     final message = event.throwable?.toString().toLowerCase();
     if (message != null &&
         (message.contains('socketexception') ||

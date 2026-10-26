@@ -2206,6 +2206,7 @@
 "apps/portal/src/pages/staff/StaffDetailsEdit.tsx",
 "apps/portal/src/pages/student/AttendanceCalendar.helpers.tsx",
 "apps/portal/src/pages/student/AttendanceCalendar.tsx",
+"apps/portal/src/pages/student/AttendanceHalfDayStatCard.tsx",
 "apps/portal/src/pages/student/CounselingWelfarePage.tsx",
 "apps/portal/src/pages/student/DisciplinaryManager.tsx",
 "apps/portal/src/pages/student/GradesSummaryCards.tsx",

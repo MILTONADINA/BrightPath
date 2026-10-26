@@ -5775,7 +5775,7 @@ a listed id exactly (case-sensitive, although uniqueness is not), and keys of 32
 base64url, with every handle and encryption key across all versions distinct.
 `BFF_WEB_SESSION_ENABLED` is itself the operator kill switch, as the draft
 feature specs (`**Status:** Draft`, line 6 of each) define it: setting it to `false` (or
-leaving it unset) disables the cookie path without touching existing
+leaving it unset) turns the BFF config off (no cookie guard or route exists in this slice) without touching existing
 authentication (Bearer validation), and with it off the backend MUST boot without key or lifetime
 variables, even when they are empty or malformed. There is no second switch; the enable flag alone decides. Empty-string values of every
 BFF variable MUST pass the startup schema while the path is off. Secrets
@@ -5799,7 +5799,8 @@ record are `BFF_WEB_SESSION_ENABLED` (enable flag),
 ruling R-B, 2026-10-20 03:05, on the PR #328 review; this clause is its only
 record in the repository): `BFF_SESSION_KEYS` is a comma-separated list of non-secret key
 IDS, and the key material lives in per-id Sensitive variables
-`BFF_HANDLE_KEY_<ID>`/`BFF_ENCRYPTION_KEY_<ID>` read by name only. The
+`BFF_HANDLE_KEY_<ID>`/`BFF_ENCRYPTION_KEY_<ID>` read by name only, where `<ID>` is the
+listed id UPPER-CASED (id `v1` reads `BFF_HANDLE_KEY_V1`). The
 custody rules of OPS-KEYS-001-CUSTODY apply to those material variables:
 generate locally on the owner's machine, paste once into Vercel as Sensitive,
 never write to a file, note or backup, record only the key id, creation time
@@ -5807,7 +5808,7 @@ and a 12-hex fingerprint prefix, and rotate every 90 days by overlap (add,
 switch active, keep the old key at least the absolute lifetime and until no
 rollback target predates the addition, then remove). The lifetime variables
 `BFF_IDLE_TIMEOUT_SECONDS`/`BFF_ABSOLUTE_TIMEOUT_SECONDS` and the per-id
-material variables `BFF_HANDLE_KEY_<ID>`/`BFF_ENCRYPTION_KEY_<ID>` are unnamed
+material variables `BFF_HANDLE_KEY_<ID>`/`BFF_ENCRYPTION_KEY_<ID>` (`<ID>` upper-cased) are unnamed
 in the owner-decision record and are this slice's choice (the latter per R-B). The key list and active id implement
 ADR-005 Decision item 3 (key custody: versioned keys, rotation by overlap, new
 sessions use the active version only). `features/feature-42-web-native-credentials.md`
@@ -5842,7 +5843,7 @@ a lifetime with a leading zero, a non-digit or more than 10 digits being accepte
 more than 8 key versions, an id outside 1-32 `[A-Za-z0-9]`, a duplicate id
 (any case) or an empty list entry being accepted; a key that is not 32 bytes
 (31 or 33) or not canonical base64url being accepted, or a valid key containing
-`-` or `_` being refused; disabling cookie auth affecting Bearer authentication; a key value in an error, log
+`-` or `_` being refused; turning the BFF config off affecting Bearer authentication; a material variable name built from the id without upper-casing it; a key value in an error, log
 or serialised config, or a Joi `ValidationError` (carrying the whole environment) thrown from startup validation; a key reused across slots or versions being accepted by the loader or by the
 custody constructor.
 

@@ -195,19 +195,24 @@ describe('BFF activation config (INV-SEC-035, AUTH-WEB-AC-009)', () => {
     expect(() => new BffSessionCrypto(ids[0], versions)).not.toThrow();
   });
 
-  describe('Bearer validation with cookie auth off (BFF_WEB_SESSION_ENABLED=false)', () => {
+  describe('Bearer validation is independent of the BFF flag', () => {
     const previous = { ...process.env };
     afterEach(() => {
       process.env = { ...previous };
     });
-    it.each([['false'], ['']])(
-      'still verifies a valid Bearer and refuses a forged one (enable=%p)',
-      async (flag) => {
+    it.each([
+      ['false', false],
+      ['', false],
+      ['true', true],
+    ])(
+      'verifies a valid Bearer and refuses a forged one with the flag %p (enabled=%p)',
+      async (flag, enabled) => {
         process.env.SUPABASE_URL = 'https://unit.supabase.co';
         process.env.SUPABASE_JWT_SECRET = 'unit-test-legacy-secret';
+        Object.assign(process.env, enabled ? full() : {});
         process.env.BFF_WEB_SESSION_ENABLED = flag;
         const before = { ...process.env };
-        expect(loadBffConfig(process.env).enabled).toBe(false);
+        expect(loadBffConfig(process.env).enabled).toBe(enabled);
         // Loading config while off must not write or remove any variable the
         // Bearer verifier reads.
         expect(process.env).toEqual(before);
@@ -673,7 +678,10 @@ describe('BFF activation config (INV-SEC-035, AUTH-WEB-AC-009)', () => {
       expect(thrown?.constructor).toBe(Error);
       expect(Object.getOwnPropertyNames(thrown)).not.toContain('details');
       expect(Object.getOwnPropertyNames(thrown)).not.toContain('_original');
-      expect(JSON.stringify(thrown)).not.toContain(HANDLE_SECRET);
+      const message = thrown?.message ?? '';
+      expect(message).not.toContain(secret);
+      expect(message).not.toContain(HANDLE_SECRET);
+      expect(message).not.toContain(OLD_HANDLE_SECRET);
       expect(thrown?.message).toContain('Config validation error');
     });
 

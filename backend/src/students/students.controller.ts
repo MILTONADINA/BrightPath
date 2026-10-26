@@ -29,6 +29,7 @@ import {
 } from '../common/guards/school-scoped-resource.guards';
 import {
   ApiBadRequestUnauthorized,
+  ApiConflictState,
   ApiForbiddenRole,
   ApiUnauthorized,
 } from '../common/decorators/api-student-scope-responses.decorator';
@@ -51,6 +52,7 @@ export class StudentsController {
   @ApiResponse({ status: 201, description: 'Student created successfully' })
   @ApiResponse({ status: 400, description: 'Invalid input data' })
   @ApiUnauthorized()
+  @ApiConflictState()
   create(@Body() data: CreateStudentDto, @Request() req: RoleScopedRequest) {
     return this.studentsService.create(data, req.user.sub);
   }

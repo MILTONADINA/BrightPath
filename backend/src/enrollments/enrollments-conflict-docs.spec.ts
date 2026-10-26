@@ -3,6 +3,8 @@ import { EnrollmentsMutationsController } from './enrollments-mutations.controll
 import { EnrollmentsController } from './enrollments.controller';
 import { StudentEnrollmentsCompatController } from './student-enrollments-compat.controller';
 import { StudentsEnrollOpsController } from '../students/students-enroll-ops.controller';
+import { StudentsBulkImportController } from '../students/students-bulk-import.controller';
+import { StudentsController } from '../students/students.controller';
 import { StudentsLifecycleController } from '../students/students-lifecycle.controller';
 import { StudentsProfileController } from '../students/students-profile.controller';
 
@@ -24,6 +26,9 @@ describe('conflict-throwing mutations publish 409', () => {
   it.each([
     [StudentsLifecycleController, 'updateStatus'],
     [StudentsEnrollOpsController, 'importRecord'],
+    [StudentsEnrollOpsController, 'assignClass'],
+    [StudentsController, 'create'],
+    [StudentsBulkImportController, 'bulkImportStudents'],
     [EnrollmentsMutationsController, 'create'],
     [EnrollmentsMutationsController, 'update'],
     [EnrollmentsMutationsController, 'withdraw'],

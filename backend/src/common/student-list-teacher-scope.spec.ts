@@ -341,8 +341,26 @@ describe('teacher lists and aggregates cover only taught students (INV-TENANCY-0
       await expect(enrollmentStudents(idleTeacher1)).resolves.toEqual([]);
     });
 
+    it('reports meta.total over taught students only', async () => {
+      const total = async (r: StudentListReader) =>
+        (await lists.findAll(A, r, { limit: 100 })).meta.total;
+      await expect(total(classTeacher1)).resolves.toBe(1);
+      await expect(total(timetableTeacher1)).resolves.toBe(1);
+      await expect(total(idleTeacher1)).resolves.toBe(0);
+    });
+
     it('reports totals over taught students only', async () => {
       await expect(query.getStats(A, classTeacher1)).resolves.toEqual({
+        total: 1,
+        active: 1,
+        withdrawn: 0,
+      });
+      await expect(query.getStats(A, timetableTeacher1)).resolves.toEqual({
+        total: 1,
+        active: 1,
+        withdrawn: 0,
+      });
+      await expect(query.getStats(A, classTeacher2)).resolves.toEqual({
         total: 1,
         active: 1,
         withdrawn: 0,

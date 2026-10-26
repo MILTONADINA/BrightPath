@@ -2239,6 +2239,9 @@
           "403": {
             "description": "Forbidden"
           },
+          "409": {
+            "description": "Conflict - the record is not in a state that allows this"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -2998,6 +3001,9 @@
           "403": {
             "description": "Forbidden - insufficient role"
           },
+          "409": {
+            "description": "Conflict - the record is not in a state that allows this"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -3314,6 +3320,9 @@
           },
           "404": {
             "description": "Student or class not found"
+          },
+          "409": {
+            "description": "Conflict - the record is not in a state that allows this"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"

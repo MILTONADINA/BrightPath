@@ -84,7 +84,7 @@ describe('school-scoped read routes publish their error responses', () => {
     [
       StudentsEnrollOpsController,
       'assignClass',
-      ['200', '400', '401', '403', '404'],
+      ['200', '400', '401', '403', '404', '409'],
     ],
     [
       StudentsProfileController,

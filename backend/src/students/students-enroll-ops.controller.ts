@@ -71,6 +71,7 @@ export class StudentsEnrollOpsController {
   @ApiResponse({ status: 200, description: 'Student assigned to class' })
   @ApiBadRequestUnauthorized()
   @ApiForbiddenRole()
+  @ApiConflictState()
   @ApiResponse({ status: 404, description: 'Student or class not found' })
   assignClass(
     @Param('id', ParseUUIDPipe) profileId: string,

@@ -5864,6 +5864,20 @@ provider callback (currently `mpesa-webhook`, Daraja STK Push).
    be retried. The webhook answers a permanent 403 and does not settle the callback; the row stays untouched (status `pending`, `receipt_number`
    null), which the contradiction test in
    `supabase/functions/mpesa-webhook/authenticity_test.ts` asserts.
+   Terminal outcomes (Enforced by `authenticity_test.ts` and
+   `settle-fee-payment_test.ts`): every non-zero ResultCode is final
+   (1031/1032/1037 `cancelled`, all others `failed`), never left `pending`;
+   extra `CallbackMetadata` items such as `Balance` are ignored and never block
+   a confirmed success; a confirmed success with no stored payment is a
+   retryable 500 (never dropped); a confirmed success for a stored fee row
+   already `failed` or `cancelled` leaves the row untouched, writes a durable
+   `webhook_logs` recovery record and answers 200 `Review required` (500 when
+   the record cannot be written); after a logged recovery record an error is
+   answered 200 `Accepted`; the provider receipt is written compare-and-set
+   against the value read at claim time, so concurrent redeliveries cannot
+   overwrite one another. Provider-account scope limit: the re-query uses the
+   platform `MPESA_*` credentials only, so a payment initiated with a tenant's
+   own gateway credentials cannot be confirmed by this function.
    UNMET REQUIREMENT, stated honestly: R-M2 also requires that a genuine
    payment whose callback was refused settles through an STK-query
    reconciliation path. That path does NOT exist. What exists is the finance

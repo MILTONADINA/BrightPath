@@ -706,6 +706,40 @@ export const handleMpesaWebhook = async (
       );
     }
 
+    if (
+      existingPayment && ResultCode === 0 &&
+      existingPayment.status !== "completed"
+    ) {
+      // A re-query-confirmed capture on a row already closed as failed or
+      // cancelled: the canonical settlement only moves PENDING rows, so a
+      // replay could never succeed and Safaricom would retry forever. Leave
+      // the row untouched, keep a durable recovery record, and ACK.
+      const anomaly = new Error(
+        `Confirmed capture for ${existingPayment.status} payment ${existingPayment.id} ` +
+          `(CheckoutRequestID ${CheckoutRequestID}); manual reconciliation required`,
+      );
+      const persisted = await logError(
+        supabase,
+        callback,
+        clientIP,
+        anomaly,
+        binding.tenantId,
+      );
+      if (!persisted) {
+        throw new RetryableMpesaSettlementError(
+          `Unable to persist recovery record for ${existingPayment.status} payment ${existingPayment.id}`,
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          ResultCode: 0,
+          ResultDesc: "Review required",
+          needs_review: true,
+        }),
+        { status: 200, headers: JSON_HEADERS },
+      );
+    }
+
     if (existingPayment && ResultCode === 0) {
       if (!successDetails) {
         throw new RetryableMpesaSettlementError(

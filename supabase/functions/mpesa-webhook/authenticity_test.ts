@@ -984,3 +984,81 @@ Deno.test("round 13: a confirmed success with no MpesaReceiptNumber settles on a
     "malformed receipt is ignored",
   );
 });
+
+const withItems = (extra: unknown[], code = 0) => {
+  const payload = body(code);
+  const meta = payload.Body.stkCallback.CallbackMetadata;
+  if (meta) meta.Item.push(...extra as typeof meta.Item);
+  return payload;
+};
+
+Deno.test("round 24: an extra CallbackMetadata item (Balance, with or without a value) never blocks a confirmed success", async () => {
+  for (const extra of [{ Name: "Balance" }, { Name: "Balance", Value: 10 }]) {
+    const run = await drive(withItems([extra]), confirms("0"), {
+      payments: [feeRow()],
+    });
+    assertEquals(run.res.status, 200, JSON.stringify(extra));
+    assertEquals(run.settlement.requests.length, 1, JSON.stringify(extra));
+  }
+});
+
+Deno.test("round 24: a terminal non-zero ResultCode (1031, 1019, 1025, 1001, unknown) closes the payment, never leaves it pending", async () => {
+  for (const code of [1031, 1019, 1025, 1001, 9999]) {
+    const run = await drive(body(code), confirms(code), {
+      payments: [feeRow()],
+    });
+    assertEquals(run.res.status, 200, String(code));
+    assert(run.db.tables.payments[0].status !== "pending", String(code));
+    assertEquals(run.settlement.requests.length, 0, String(code));
+  }
+});
+
+Deno.test("round 24: a confirmed success for a failed or cancelled row is logged for review, ACKed, and never loops or credits", async () => {
+  for (const status of ["failed", "cancelled"]) {
+    const run = await drive(body(0), confirms("0"), {
+      payments: [feeRow({ status })],
+    });
+    assertEquals(run.res.status, 200, status);
+    assertEquals((await run.res.json()).needs_review, true, status);
+    assertEquals(run.db.tables.payments[0].status, status);
+    assertEquals(run.settlement.requests.length, 0, status);
+    assertEquals(run.db.tables.webhook_logs.length, 1, status);
+  }
+  const lost = await drive(
+    body(0),
+    confirms("0"),
+    {
+      payments: [feeRow({ status: "failed" })],
+    },
+    undefined,
+    { failLogs: true },
+  );
+  assertEquals(lost.res.status, 500, "no durable record: retry");
+});
+
+Deno.test("round 24: the refused-callback row projection pinned here is the one the backend reconcile spec starts from", async () => {
+  const spec = await Deno.readTextFile(
+    new URL(
+      "../../../backend/src/finance/payments-write.service.spec.ts",
+      import.meta.url,
+    ),
+  );
+  const start = spec.indexOf("R-M2: settles an M-Pesa payment whose webhook");
+  assert(start >= 0, "backend R-M2 reconcile spec was renamed or removed");
+  const block = spec.slice(start, start + 2500);
+  const projection = refusedCallbackProjection(feeRow());
+  assertEquals(projection, {
+    status: "pending",
+    payment_method: "mpesa",
+    payment_reference: CHECKOUT,
+    receipt_number: null,
+  });
+  for (const [key, value] of Object.entries(projection)) {
+    if (key === "payment_reference") continue; // backend uses its own checkout id
+    const literal = value === null ? "null" : `'${value}'`;
+    assert(
+      block.includes(`${key}: ${literal}`),
+      `backend reconcile spec no longer seeds ${key}: ${literal}`,
+    );
+  }
+});

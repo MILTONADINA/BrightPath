@@ -123,7 +123,7 @@ MUTANTS = [
     ("repair-guard-ignores-subscription-table", H, 'return await held("subscription_payments");', "return fees;", 1),
     ("secret-gate-reads-allowlist-first", H, "const presentedSecret = [", "readEnv(ALLOWLIST_SETTING);\n  const presentedSecret = [", 1),
     ("verifier-credentials-not-forwarded", H, "QUERY_ENV_NAMES.map((name) => [name, readEnv(name)]),", "QUERY_ENV_NAMES.map((name) => [name, undefined]),", 1),
-    ("receipt-value-validated-as-authority", P, "const isReceipt = row.Name === RECEIPT_ITEM_NAME;", "const isReceipt = false;", 1),
+    ("receipt-value-validated-as-authority", P, "const valueOptional = isReceipt || !isRequired;", "const valueOptional = !isReceipt && !isRequired;", 1),
     ("result-code-fraction-accepted", Q, "parsedCode !== null && Number.isSafeInteger(parsedCode)", "parsedCode !== null", 1),
     # Round 16
     ("contradicted-callback-made-retryable", H,
@@ -140,6 +140,11 @@ MUTANTS = [
     ("address-cap-raised-to-1m", A, "export const MAX_TOTAL_ADDRESSES = 1 << 17;", "export const MAX_TOTAL_ADDRESSES = 1 << 20;", 1),
     ("is-ip-allowed-trims-input", A, "const address = parseIpv4(ip);", "const address = parseIpv4(ip.trim());", 1),
     ("subscription-settle-empty-tenant-guard-removed", S, "if (!pending.tenant_id) {", "if (false) {", 1),
+    ("extra-callback-item-fatal", P, "if (!known.has(item.Name)) continue;", "if (!known.has(item.Name)) return null;", 1),
+    ("extra-item-value-required", P, "const valueOptional = isReceipt || !isRequired;", "const valueOptional = isReceipt;", 1),
+    ("unknown-result-code-pending", P, '      return "failed";\n  }\n}', '      return "pending";\n  }\n}', 1),
+    ("receipt-write-not-compare-and-set", S, "if (typeof payment.receipt_number === \"string\") {", "if (false) {", 1),
+    ("captured-non-completed-row-replayed", H, 'existingPayment && ResultCode === 0 &&\n      existingPayment.status !== "completed"', "false", 1),
     ("zero-prefix-spelling-missed", A, "Number(prefixText) === 0", "prefixText === \"0\"", 1),
 ]
 
@@ -149,6 +154,9 @@ def copy_repo(dest):
     shutil.copy(os.path.join(ROOT, "scripts/test-edge-functions.sh"), os.path.join(dest, "scripts"))
     for name in (".deno-version", "deno.lock", "package.json"):
         shutil.copy(os.path.join(ROOT, name), dest)
+    spec = "backend/src/finance/payments-write.service.spec.ts"
+    os.makedirs(os.path.join(dest, os.path.dirname(spec)))
+    shutil.copy(os.path.join(ROOT, spec), os.path.join(dest, spec))
     os.makedirs(os.path.join(dest, "supabase"))
     shutil.copytree(os.path.join(ROOT, "supabase/functions"), os.path.join(dest, "supabase/functions"))
     shutil.copytree(os.path.join(ROOT, "supabase/migrations"), os.path.join(dest, "supabase/migrations"))
@@ -160,10 +168,28 @@ def copy_repo(dest):
 CRASH_MARKERS = re.compile(
     r"ReferenceError|SyntaxError|error: (?:Uncaught|TS\d+)|Module not found|Cannot find (?:module|name)"
 )
+# A runtime TypeError and friends are what a mutant raises when it merely
+# breaks a call; that is a wrong-reason failure unless a test ALSO failed on
+# an explicit assertion.
+RUNTIME_ERROR_MARKERS = re.compile(
+    r"TypeError|RangeError|URIError|EvalError|is not a function|is not defined"
+    r"|Cannot read propert|Cannot destructure"
+)
+# Deno assertions raise AssertionError; the hand-rolled assert() helpers in
+# source-ip-allowlist_test.ts throw a plain Error, reported as "error: Error:".
+ASSERTION_MARKER = re.compile(r"AssertionError|error: Error: ")
 
 
 def crash_reason(lines):
-    return next((l.strip() for l in lines if CRASH_MARKERS.search(l)), None)
+    hard = next((l.strip() for l in lines if CRASH_MARKERS.search(l)), None)
+    if hard:
+        return hard
+    if any(ASSERTION_MARKER.search(l) for l in lines):
+        return None
+    runtime = next((l.strip() for l in lines if RUNTIME_ERROR_MARKERS.search(l)), None)
+    if runtime:
+        return runtime
+    return "no AssertionError in the failing output: killed for an unproven reason"
 
 
 def run_suites(repo):
@@ -175,7 +201,7 @@ def run_suites(repo):
     lines = (proc.stdout + proc.stderr).splitlines()
     summary = next((l for l in reversed(lines) if "passed" in l and "failed" in l), lines[-1] if lines else "")
     if proc.returncode != 0 and os.environ.get("MPESA_MUTATION_VERBOSE"):
-        print("\n".join(lines[-40:]))
+        print("\n".join([l for l in lines if not l.startswith("Download")][-40:]))
     return proc.returncode, summary, crash_reason(lines)
 
 

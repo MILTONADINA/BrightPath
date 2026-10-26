@@ -92,13 +92,18 @@ export function isValidMpesaCallback(value: unknown): value is MpesaCallback {
       // whitespace, numeric, structured) must not stop a provider-confirmed
       // payment from settling, so its Value is exempt. Every other item keeps
       // the strict Name/Value rule.
+      // Items this service does not read (Balance, future Daraja additions)
+      // are exempt too: they must never block a confirmed success.
       const isReceipt = row.Name === RECEIPT_ITEM_NAME;
+      const isRequired = typeof row.Name === "string" &&
+        REQUIRED_ITEM_NAMES.has(row.Name);
+      const valueOptional = isReceipt || !isRequired;
       if (
-        !exactKeys(row, isReceipt ? ["Name"] : ["Name", "Value"], [
+        !exactKeys(row, valueOptional ? ["Name"] : ["Name", "Value"], [
           "Value",
         ]) ||
         typeof row.Name !== "string" || !row.Name.trim() ||
-        (!isReceipt &&
+        (!valueOptional &&
           !((typeof row.Value === "string" && row.Value.trim()) ||
             (typeof row.Value === "number" && Number.isFinite(row.Value))))
       ) {
@@ -120,18 +125,26 @@ export function isValidMpesaCallback(value: unknown): value is MpesaCallback {
   );
 }
 
+const REQUIRED_ITEM_NAMES = new Set([
+  "Amount",
+  "TransactionDate",
+  "PhoneNumber",
+]);
+
+// Every non-zero Daraja ResultCode is a FINAL answer (Safaricom sends one
+// callback per STK push), so none may stay "pending": 1032/1037/1031 are the
+// customer cancelling or the prompt timing out; everything else (1 insufficient
+// funds, 1001, 1019, 1025, 2001 ...) is a failure.
 export function parsePaymentStatus(resultCode: number): string {
   switch (resultCode) {
     case 0:
       return "completed";
+    case 1031:
     case 1032:
     case 1037:
       return "cancelled";
-    case 1:
-    case 2001:
-      return "failed";
     default:
-      return "pending";
+      return "failed";
   }
 }
 
@@ -153,7 +166,8 @@ export function extractMetadata(callback: MpesaCallback) {
   const known = new Set([...required, "MpesaReceiptNumber"]);
   const values = new Map<string, unknown>();
   for (const item of metadata.Item) {
-    if (!known.has(item.Name)) return null;
+    // Unknown items (e.g. Balance) are ignored, never fatal.
+    if (!known.has(item.Name)) continue;
     if (item.Name === RECEIPT_ITEM_NAME) {
       // Reference data: a repeated receipt item is ignored, never fatal.
       if (!values.has(item.Name)) values.set(item.Name, item.Value);

@@ -596,6 +596,13 @@ async function oracleFor(
       const original = await Deno.readTextFile(
         new URL("mpesa-webhook/index.ts", FUNCTIONS),
       );
+      if (mutant) {
+        assertEquals(
+          original.split(mutant.from).length - 1,
+          1,
+          `${mutant.id}: the mutated text must occur exactly once`,
+        );
+      }
       const source = mutant
         ? original.replace(mutant.from, mutant.to)
         : original;

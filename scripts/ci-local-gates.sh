@@ -574,6 +574,23 @@ if command -v deno >/dev/null 2>&1; then
     fi
     echo "PASS ($DENO_PASSES passed, floor $DENO_FLOOR)"
   fi
+
+  # INV-SEC-036 mutation proof: every M-Pesa control mutant must be killed by
+  # an assertion failure (a crash or a surviving mutant fails the gate).
+  if command -v python3 >/dev/null 2>&1; then
+    MPESA_MUT_OUT=$(python3 scripts/mpesa-mutation-proof.py 2>&1)
+    MPESA_MUT_STATUS=$?
+    if [ "$MPESA_MUT_STATUS" -ne 0 ]; then
+      echo "FAIL: M-Pesa mutation proof (exit $MPESA_MUT_STATUS):"
+      printf '%s\n' "$MPESA_MUT_OUT" | grep -E "SURVIVED|CRASHED|INVALID|RESULT|baseline" | head -20
+      fail=1
+    else
+      printf '%s\n' "$MPESA_MUT_OUT" | tail -1 | sed 's/^/PASS: M-Pesa mutation proof — /'
+    fi
+  else
+    echo "FAIL: python3 is not installed — the M-Pesa mutation proof cannot run."
+    fail=1
+  fi
 else
   echo "FAIL: deno is not installed — the edge suite cannot run."
   fail=1

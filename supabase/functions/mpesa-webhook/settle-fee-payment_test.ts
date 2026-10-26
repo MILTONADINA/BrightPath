@@ -594,3 +594,18 @@ Deno.test("round 5: a failing or colliding receipt reference write never throws 
     false,
   );
 });
+
+Deno.test("round 24: the receipt write is compare-and-set on the receipt read at claim time (first writer wins)", async () => {
+  const { client, updates } = fakeClient(true);
+  await storeProviderReceiptReference(
+    client,
+    { id: "pay-1", tenant_id: TENANT, receipt_number: "PLACEHOLDER" },
+    "QGR7ABCXYZ",
+  );
+  assertEquals(updates[0].filters, [
+    ["id", "pay-1"],
+    ["tenant_id", TENANT],
+    ["status", "completed"],
+    ["receipt_number", "PLACEHOLDER"],
+  ]);
+});

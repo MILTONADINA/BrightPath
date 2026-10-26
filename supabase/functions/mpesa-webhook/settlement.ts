@@ -28,6 +28,7 @@ export type PendingFeePayment = {
   invoice_id: string | null;
   amount: DecimalMoneyString | null;
   payment_reference?: string | null;
+  receipt_number?: string | null;
   metadata?: Record<string, unknown> | null;
 };
 
@@ -408,12 +409,17 @@ export async function confirmMpesaCapturedFeeReplay(
  */
 export async function storeProviderReceiptReference(
   client: Pick<FeeSettlementClient, "from">,
-  payment: { id: string; tenant_id: string | null },
+  payment: {
+    id: string;
+    tenant_id: string | null;
+    /** Value read when the row was claimed: the compare-and-set guard. */
+    receipt_number?: string | null;
+  },
   receiptNumber: string | undefined,
 ): Promise<boolean> {
   if (!receiptNumber || !payment.tenant_id) return false;
   try {
-    const { data, error } = await client
+    let update = client
       .from("payments")
       .update({
         receipt_number: receiptNumber,
@@ -421,7 +427,13 @@ export async function storeProviderReceiptReference(
       })
       .eq("id", payment.id)
       .eq("tenant_id", payment.tenant_id)
-      .eq("status", "completed")
+      .eq("status", "completed");
+    // First writer wins: a concurrent redelivery that already replaced the
+    // receipt no longer matches, so it cannot overwrite it.
+    if (typeof payment.receipt_number === "string") {
+      update = update.eq("receipt_number", payment.receipt_number);
+    }
+    const { data, error } = await update
       .select("id")
       .maybeSingle();
     if (error || !data) {

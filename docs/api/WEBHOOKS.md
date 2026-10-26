@@ -65,14 +65,17 @@ retryable failure when durable truth is unavailable.
 | 503 | `{"ResultCode":1,"ResultDesc":"Server not configured"}` | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` or `BACKEND_URL` missing |
 | 400 | `{"error":"Bad Request"}` | invalid JSON or payload shape |
 | 503 | `{"ResultCode":1,"ResultDesc":"Payment status could not be verified; retry"}` | Daraja re-query outage, credential refusal (401/403), any other 4xx except 408 and 429 (which are retryable outages in their own right; a 4xx may be our own shortcode/passkey/base URL), an unset or unrecognised `MPESA_ENVIRONMENT`, unusable answer, "still processing" (4999), or an unexpected error before the provider confirmed the callback; nothing credited, nothing ACKed |
-| 403 | `{"error":"Callback not confirmed by provider"}` | Daraja answered and contradicted the callback; permanent (CTO ruling R-M2: never retryable, so a forged callback cannot be retried; a genuine payment whose callback was refused is recovered by manual reconcile, see INV-SEC-036); no state change. A durable record is written first; if it cannot be written the answer is the 503 below instead |
+| 403 | `{"error":"Callback not confirmed by provider"}` | Daraja answered and contradicted the callback; permanent (CTO ruling R-M2: never retryable, so a forged callback cannot be retried; a genuine student-fee payment whose callback was refused is recovered by manual reconcile, see INV-SEC-036; `payments/:id/reconcile` cannot see `subscription_payments`, so a refused subscription payment needs the separate owner-subscription procedure in `docs/ops/RUNBOOKS/MPESA_ALLOWLIST_ROTATION.md`); no state change. A durable record is written first; if it cannot be written the answer is the 503 below instead |
 | 403 | `{"error":"Callback does not match the stored payment"}` | callback amount or currency differs from the stored payment, the stored currency is NULL or missing (only exactly `KES` passes), or the stored payment has no tenant; no state change. Same durable-record-first rule. The `webhook_logs` row (`local_binding_mismatch`) is the only trace: there is no automatic quarantine, so reconcile these by hand (owner decision pending). The two causes "reference matches more than one stored payment" and "reference matches both payments and subscription_payments" (and a stored payment with no tenant) log that row with `tenantId: null`, so a tenant-scoped reconcile cannot find it; look it up by `provider` and `event_id` instead |
 | 503 | `{"ResultCode":1,"ResultDesc":"Rejection could not be recorded; retry"}` | a 403 above could not be recorded durably; retry so the callback is not lost |
 | 500 | `{"ResultCode":1,"ResultDesc":"Retry settlement"}` or `"Server error"` | settlement or recovery write failed, a confirmed SUCCESS callback matches no stored payment (`has no owned local settlement target`; retryable, never dropped), reference-handoff repair failed, the local binding database lookup failed, or an idempotency lookup failed; retryable, nothing is ACKed |
 | 200 | `{"ResultCode":0,"ResultDesc":"Success"}` | processed, OR a confirmed NON-success callback (failure/cancel) that matches no stored payment (recorded as unowned in `webhook_logs`, nothing credited) |
 | 200 | `{"ResultCode":0,"ResultDesc":"Already processed"}` | idempotent duplicate or settled replay; nothing changed |
 | 200 | `{"ResultCode":0,"ResultDesc":"Review required","needs_review":true}` | replay of a payment whose settlement is quarantined for manual review |
+| 200 | `{"ResultCode":0,"ResultDesc":"Review required","needs_review":true}` | a re-query-confirmed SUCCESS callback for a stored fee payment already closed as `failed` or `cancelled`: the row is left untouched, a `webhook_logs` recovery record is written (if it cannot be, the answer is a retryable 500) and the callback is ACKed instead of looping; reconcile by hand |
 | 200 | `{"ResultCode":0,"ResultDesc":"Accepted"}` | an error after the provider confirmed the callback, answered 200 because a durable `webhook_logs` recovery record was written; reconcile from that row |
+
+Status mapping of a confirmed callback: ResultCode 0 is `completed`; 1031, 1032 and 1037 are `cancelled`; EVERY other non-zero code (1, 1001, 1019, 1025, 2001, unknown) is `failed`. Daraja sends one final callback per STK push, so no code is left `pending`. Extra `CallbackMetadata` items (for example `Balance`) are ignored, with or without a value; only `Amount`, `TransactionDate` and `PhoneNumber` must be present and valid.
 
 The 503 re-query body and the 500 settlement-retry body both carry `ResultCode` 1 ("retry me"); they differ by HTTP status and `ResultDesc`.
 
@@ -104,7 +107,7 @@ if (existing) {
 | Provider | Retry Strategy |
 |----------|---------------|
 | Stripe | Exponential backoff, up to 3 days |
-| M-Pesa | Safaricom's redelivery schedule is not documented in this repository; do not rely on it. A callback answered non-2xx may be lost, and there is no automatic STK-query settlement: a manual reconcile is needed (`POST payments/:id/reconcile`, supplying the receipt number; see `docs/ops/RUNBOOKS/MPESA_ALLOWLIST_ROTATION.md`). |
+| M-Pesa | Safaricom's redelivery schedule is not documented in this repository; do not rely on it. A callback answered non-2xx may be lost, and there is no automatic STK-query settlement: a manual reconcile is needed for student-fee payments only (`POST payments/:id/reconcile`, supplying the receipt number; it cannot see `subscription_payments`; see `docs/ops/RUNBOOKS/MPESA_ALLOWLIST_ROTATION.md`). |
 
 ### Logging
 

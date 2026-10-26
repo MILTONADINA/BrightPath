@@ -8,7 +8,7 @@ import {
   type TenantKey,
   type TestRole,
 } from '../seed/accounts';
-import { resolveLocalEnv, type LocalEnv } from '../seed/local-env';
+import { assertLocalHost, resolveLocalEnv, type LocalEnv } from '../seed/local-env';
 import { unexplainedErrors, type Observed, type Tolerance } from './bugs';
 
 /**
@@ -30,7 +30,10 @@ export const acct = (tenant: TenantKey, role: TestRole | 'seeder'): Account => a
 
 export async function tokenFor(request: APIRequestContext, account: Account): Promise<string> {
   const local = getLocal();
+  assertLocalHost('Auth API', local.apiUrl);
+  // maxRedirects: 0 (here and in call()): a 3xx must not carry the credentials off the validated host.
   const res = await request.post(`${local.apiUrl}/auth/v1/token?grant_type=password`, {
+    maxRedirects: 0,
     headers: { apikey: local.anonKey },
     data: { email: account.email, password: account.password },
   });
@@ -58,8 +61,11 @@ export async function call(
   body?: unknown,
   headers: Record<string, string> = {},
 ): Promise<ApiOutcome> {
-  const res = await request.fetch(`${getLocal().backendUrl}/api/v1${route}`, {
+  const { backendUrl } = getLocal();
+  assertLocalHost('Backend', backendUrl);
+  const res = await request.fetch(`${backendUrl}/api/v1${route}`, {
     method,
+    maxRedirects: 0,
     headers: { Authorization: `Bearer ${token}`, ...headers },
     data: body,
   });
@@ -204,7 +210,9 @@ export async function logoutAndAssertCleared(page: Page, protectedPath: string, 
   await control.click();
   await page.waitForURL((url) => url.pathname === '/' || url.pathname.startsWith('/auth'), { timeout: 20_000 });
   const local = getLocal();
+  assertLocalHost('Auth API', local.apiUrl);
   const revoked = await context.request.get(`${local.apiUrl}/auth/v1/user`, {
+    maxRedirects: 0,
     headers: { apikey: local.anonKey, Authorization: `Bearer ${accessToken}` },
   });
   expect([401, 403], 'the signed-out access token must be refused by the Auth server').toContain(revoked.status());

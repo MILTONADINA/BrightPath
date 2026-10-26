@@ -50,20 +50,33 @@ export const TAMPER_COLUMNS = {
 
 export type TamperKind = keyof typeof TAMPER_COLUMNS;
 
-/** One row: whether the column is null, and its value (empty when null). */
+/**
+ * One row: whether the column is null, and its value as a JSON string (`null` when null). JSON keeps a
+ * multi-line value (a note with a line break) on ONE output line: psql prints a raw newline as a new
+ * line, which the row parser would split into two rows and truncate the value.
+ */
 export function readTamperColumnSql(kind: TamperKind, id: string, tenantId: string): string {
   const { table, column } = TAMPER_COLUMNS[kind];
-  return `select (${column} is null)::text, coalesce(${column}, '') from ${table} where id = ${q(requireUuid('record id', id))} and tenant_id = ${q(requireUuid('tenant id', tenantId))}`;
+  return `select (${column} is null)::text, coalesce(to_json(${column})::text, 'null') from ${table} where id = ${q(requireUuid('record id', id))} and tenant_id = ${q(requireUuid('tenant id', tenantId))}`;
 }
 
-/** Put the column back, only where it holds the marker. `before` is the row read by readTamperColumnSql. */
+/** Put the column back, only where it holds the marker. `before` is the row read by readTamperColumnSql (value JSON-encoded). */
 export function restoreTamperColumnSql(kind: TamperKind, id: string, tenantId: string, marker: string, before: string[] | undefined): string {
   const { table, column } = TAMPER_COLUMNS[kind];
   let value = 'null';
   if (before !== undefined) {
     const [isNull, text, ...extra] = before;
     if (isNull === undefined || text === undefined || extra.length > 0) throw new Error('tamper column read-back is malformed: expected a null flag and a value');
-    if (isNull !== 'true') value = q(text);
+    if (isNull !== 'true') {
+      let decoded: unknown;
+      try {
+        decoded = JSON.parse(text);
+      } catch {
+        decoded = undefined;
+      }
+      if (typeof decoded !== 'string') throw new Error('tamper column read-back is malformed: the value is not a JSON string');
+      value = q(decoded);
+    }
   }
   return `update ${table} set ${column} = ${value} where id = ${q(requireUuid('record id', id))} and tenant_id = ${q(requireUuid('tenant id', tenantId))} and ${column} = ${q(marker)};`;
 }

@@ -53,18 +53,29 @@ describe('the cross-scope PATCH marker is put back', () => {
   it('reads and restores one column of one tenant record, only while it holds the marker', () => {
     assert.match(readTamperColumnSql('student', ID, TENANT), new RegExp(`from students where id = '${ID}' and tenant_id = '${TENANT}'$`));
     assert.equal(
-      restoreTamperColumnSql('class', ID, TENANT, 'E2E-TAMPERED', ['false', 'Form 1 A']),
+      restoreTamperColumnSql('class', ID, TENANT, 'E2E-TAMPERED', ['false', '"Form 1 A"']),
       `update classes set name = 'Form 1 A' where id = '${ID}' and tenant_id = '${TENANT}' and name = 'E2E-TAMPERED';`,
     );
   });
   it('restores a null column to null and quotes the stored value', () => {
     assert.match(restoreTamperColumnSql('invoice', ID, TENANT, 'E2E-TAMPERED', ['true', '']), /set notes = null where/);
-    assert.match(restoreTamperColumnSql('student', ID, TENANT, 'E2E-TAMPERED', ['false', "O'Brien"]), /set first_name = 'O''Brien' where/);
+    assert.match(restoreTamperColumnSql('student', ID, TENANT, 'E2E-TAMPERED', ['false', '"O\'Brien"']), /set first_name = 'O''Brien' where/);
   });
   it('refuses a "before" row that is not null-flag plus value, instead of writing an empty string', () => {
     assert.throws(() => restoreTamperColumnSql('student', ID, TENANT, 'm', ['false']), /malformed/);
     assert.throws(() => restoreTamperColumnSql('student', ID, TENANT, 'm', []), /malformed/);
-    assert.match(restoreTamperColumnSql('student', ID, TENANT, 'm', ['false', '']), /set first_name = '' where/);
+    assert.match(restoreTamperColumnSql('student', ID, TENANT, 'm', ['false', '""']), /set first_name = '' where/);
+  });
+  it('reads the value as one JSON line and restores a multi-line value whole', () => {
+    assert.match(readTamperColumnSql('invoice', ID, TENANT), /^select \(notes is null\)::text, coalesce\(to_json\(notes\)::text, 'null'\) from invoices /);
+    const stored = JSON.stringify('line one\nline two');
+    assert.ok(!stored.includes('\n'), 'the read-back stays on one output line');
+    assert.equal(
+      restoreTamperColumnSql('invoice', ID, TENANT, 'E2E-TAMPERED', ['false', stored]),
+      `update invoices set notes = 'line one\nline two' where id = '${ID}' and tenant_id = '${TENANT}' and notes = 'E2E-TAMPERED';`,
+    );
+    assert.throws(() => restoreTamperColumnSql('invoice', ID, TENANT, 'm', ['false', 'line one']), /not a JSON string/);
+    assert.throws(() => restoreTamperColumnSql('invoice', ID, TENANT, 'm', ['false', '7']), /not a JSON string/);
   });
   it('rejects a non-UUID id or tenant', () => {
     assert.throws(() => readTamperColumnSql('student', "x'; --", TENANT), /not a UUID/);

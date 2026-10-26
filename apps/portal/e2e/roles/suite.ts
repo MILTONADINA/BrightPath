@@ -14,6 +14,7 @@ import {
 import { sql } from '../seed/seed-io';
 import { readTamperColumnSql, restoreTamperColumnSql, withUndo } from './restore';
 import { overdueFromRow, ownOverdueSql, parseOverdue } from './overdue';
+import { collectPages } from './pages';
 
 export type RoleConfig = {
   role: TestRole;
@@ -195,7 +196,7 @@ export function defineRoleSuite(cfg: RoleConfig): void {
         const ep = ENDPOINTS.find((e) => e.method === 'GET' && e.path() === listPath);
         if (!ep?.roles.includes(role)) continue;
         test(`[isolation] ${who}GET ${listPath} lists no foreign-school or foreign-tenant rows`, async () => {
-          const res = await call(api, tokens[callerTenant], 'GET', `${listPath}?limit=100`);
+          const res = await collectPages((after) => call(api, tokens[callerTenant], 'GET', `${listPath}?limit=100${after === undefined ? '' : `&after=${encodeURIComponent(after)}`}`));
           pinBug(`${role}:iso:list:${listPath}`, res);
           expect(res.status).toBe(200);
           // The caller's own school-1 records must be there, otherwise an empty list passes.

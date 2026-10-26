@@ -61,8 +61,11 @@ export function firstId(label: string, rows: string[][]): string | undefined {
 }
 
 /**
- * Split `psql -At -F <tab>` output into rows. Only line terminators are
- * stripped: trimming each line would also remove a leading tab and shift every
+ * Split `psql -At -F <tab>` output into rows. Empty lines are dropped, so a result whose only column is
+ * NULL or '' yields no row: select such a column as a marker (see classSubjectSql) and use `returning`
+ * only with a non-empty column such as `id`.
+ *
+ * Only line terminators are stripped: trimming each line would also remove a leading tab and shift every
  * column after an empty first column.
  */
 export function parseRows(out: string): string[][] {

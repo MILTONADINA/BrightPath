@@ -54,7 +54,9 @@ export function deleteTenantRolesSql(userId: string, tenantId: string): string {
 
 /**
  * Raises when the user is staffed, roled, profiled, a student account or a
- * guardian of a student in ANOTHER school of the tenant. The tenant guard alone lets an account that belongs to school 2 be
+ * guardian of a student in ANOTHER school of the tenant, or when its role or profile rows are not bound to THIS school
+ * (`is distinct from`, so a NULL, tenant-wide organization is refused too: only a school-bound account may be released
+ * as a school's stale account). The tenant guard alone lets an account that belongs to school 2 be
  * deleted as "stale" by the seed of school 1.
  */
 export function foreignSchoolGuardSql(userId: string, tenantId: string, orgId: string): string {
@@ -63,8 +65,8 @@ export function foreignSchoolGuardSql(userId: string, tenantId: string, orgId: s
   const org = q(requireUuid('organization id', orgId));
   return `do $school$ begin
       if exists (select 1 from staff where user_id = ${user} and tenant_id = ${tenant} and organization_id is distinct from ${org})
-        or exists (select 1 from user_roles where user_id = ${user} and tenant_id = ${tenant} and organization_id is not null and organization_id <> ${org})
-        or exists (select 1 from profiles where id = ${user} and organization_id is not null and organization_id <> ${org})
+        or exists (select 1 from user_roles where user_id = ${user} and tenant_id = ${tenant} and organization_id is distinct from ${org})
+        or exists (select 1 from profiles where id = ${user} and tenant_id = ${tenant} and (organization_id is distinct from ${org} or school_id is distinct from ${org}))
         or exists (select 1 from students where profile_id = ${user} and tenant_id = ${tenant} and organization_id is distinct from ${org})
         or exists (select 1 from guardians g join student_guardians sg on sg.guardian_id = g.id and sg.tenant_id = g.tenant_id join students s on s.id = sg.student_id and s.tenant_id = sg.tenant_id where g.user_id = ${user} and g.tenant_id = ${tenant} and s.organization_id is distinct from ${org}) then
         raise exception 'user belongs to another school of this tenant';
@@ -100,6 +102,34 @@ export function releaseIdentitySql(userId: string, tenantId: string, orgId: stri
     commit;`;
 }
 
+/**
+ * The whole bootstrap of one seed account as one transaction: guard, profile, the public.users
+ * mirror row and the role rows. The mirror row is what `invoices.created_by` (and other
+ * created_by / teacher_id foreign keys) reference, so an admin or seeder without one fails
+ * its first POST /finance/invoices with a foreign-key violation. A row that holds the email
+ * under ANOTHER id is refused by name instead of as a bare unique violation.
+ */
+export function memberBootstrapSql(
+  userId: string, tenantId: string, orgId: string | null, fullName: string, email: string, roles: readonly string[], role: string,
+): string {
+  const user = q(requireUuid('user id', userId));
+  const tenant = q(requireUuid('tenant id', tenantId));
+  const org = orgId === null ? 'null' : q(requireUuid('organization id', orgId));
+  if (roles.length === 0) throw new Error('A seed account needs at least one role row.');
+  return `begin;
+    ${foreignTenantGuardSql(userId, tenantId, orgId)}
+    do $mirror$ begin
+      if exists (select 1 from public.users where lower(email) = lower(${q(assertE2eEmail(email))}) and id <> ${user}) then
+        raise exception 'public.users already holds this email under another id';
+      end if;
+    end $mirror$;
+    ${upsertProfileSql(userId, tenantId, orgId, fullName, email)}
+    ${upsertMirrorUserSql(userId, tenantId, email, role, 'E2E')}
+    ${deleteTenantRolesSql(userId, tenantId)}
+    ${roles.map((r) => `insert into user_roles (user_id, tenant_id, organization_id, role) values (${user}, ${tenant}, ${org}, ${q(r)});`).join('\n    ')}
+    commit;`;
+}
+
 /** Profile flags for a provisioned staff account, scoped to the tenant. */
 export function activateProfileSql(userId: string, tenantId: string): string {
   return `update profiles set must_change_password = false, onboarding_complete = true, status = 'active' where id = ${q(requireUuid('user id', userId))} and tenant_id = ${q(requireUuid('tenant id', tenantId))};`;
@@ -111,9 +141,9 @@ export function activateProfileSql(userId: string, tenantId: string): string {
  * another tenant. A row with the same email but ANOTHER id is a different fault:
  * see staleMirrorEmailSql.
  */
-export function upsertMirrorUserSql(userId: string, tenantId: string, email: string, lastName: string): string {
+export function upsertMirrorUserSql(userId: string, tenantId: string, email: string, lastName: string, firstName = 'Parent'): string {
   return `insert into public.users (id, tenant_id, email, first_name, last_name)
-    values (${q(requireUuid('user id', userId))}, ${q(requireUuid('tenant id', tenantId))}, ${q(email)}, 'Parent', ${q(lastName)})
+    values (${q(requireUuid('user id', userId))}, ${q(requireUuid('tenant id', tenantId))}, ${q(email)}, ${q(firstName)}, ${q(lastName)})
     on conflict (id) do update set email = excluded.email, last_name = excluded.last_name
     where public.users.tenant_id = excluded.tenant_id;`;
 }

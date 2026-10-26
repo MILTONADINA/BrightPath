@@ -10,7 +10,7 @@
  */
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
-import { resolveLocalEnv, type LocalEnv } from './seed/local-env';
+import { assertLocalHost, resolveLocalEnv, type LocalEnv } from './seed/local-env';
 import { seedRoles } from './seed-roles';
 
 /** Everything with a side effect, injectable so run-roles can be checked without a stack (harness.check.ts). */
@@ -24,7 +24,10 @@ export type RunDeps = {
 
 const defaults: RunDeps = {
   resolveEnv: () => resolveLocalEnv(),
-  backendHealthy: async (backendUrl) => (await fetch(`${backendUrl}/api/v1/health`).catch(() => null))?.ok === true,
+  backendHealthy: async (backendUrl) => {
+    assertLocalHost('Backend', backendUrl);
+    return (await fetch(`${backendUrl}/api/v1/health`, { redirect: 'error' }).catch(() => null))?.ok === true;
+  },
   seed: () => seedRoles(),
   playwright: (args) => spawnSync('pnpm', ['exec', ...args], { stdio: 'inherit', env: process.env }).status,
   report: (message) => console.error(message),

@@ -66,9 +66,20 @@ export function invoiceInSchoolSql(invoiceNumber: string, tenantId: string, orgI
   return `select i.id from invoices i join students s on s.id = i.student_id and s.tenant_id = i.tenant_id where i.tenant_id = ${tenant} and i.organization_id = ${org} and s.organization_id = ${org} and i.invoice_number = ${q(invoiceNumber)} and i.deleted_at is null`;
 }
 
-/** The class-subject link is unique per (class_section_id, subject_id); the teacher is only its payload. */
+/**
+ * The class-subject link of a (class_section_id, subject_id) pair; the teacher is only its payload.
+ * No constraint makes the pair unique (the baseline CREATE TABLE has none), so the seed treats the
+ * pair as its lookup key. teacher_id is NULL after releaseIdentitySql (ON DELETE SET NULL on
+ * public.users); a bare NULL would print as an empty line that parseRows drops, which reads as
+ * "no link", so the column is selected as '' instead.
+ */
 export function classSubjectSql(sectionId: string, subjectId: string, tenantId: string): string {
-  return `select teacher_id from class_subjects where tenant_id = ${q(requireUuid('tenant id', tenantId))} and class_section_id = ${q(requireUuid('class section id', sectionId))} and subject_id = ${q(requireUuid('subject id', subjectId))}`;
+  return `select coalesce(teacher_id::text, '') from class_subjects where tenant_id = ${q(requireUuid('tenant id', tenantId))} and class_section_id = ${q(requireUuid('class section id', sectionId))} and subject_id = ${q(requireUuid('subject id', subjectId))}`;
+}
+
+/** Gives a class-subject link whose teacher was released (NULL) to the re-seeded teacher; a link of another teacher is never matched. */
+export function claimClassSubjectSql(sectionId: string, subjectId: string, tenantId: string, teacherId: string): string {
+  return `update class_subjects set teacher_id = ${q(requireUuid('teacher id', teacherId))} where tenant_id = ${q(requireUuid('tenant id', tenantId))} and class_section_id = ${q(requireUuid('class section id', sectionId))} and subject_id = ${q(requireUuid('subject id', subjectId))} and teacher_id is null;`;
 }
 
 /** The tenant's academic year of that name, with its is_current flag ('true' or 'false'). */

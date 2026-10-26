@@ -60,6 +60,11 @@ export function deletePlacementsSql(studentId: string, tenantId: string): string
   return `delete from enrollment_history where tenant_id = ${q(requireUuid('tenant id', tenantId))} and student_id = ${q(requireUuid('student id', studentId))} returning id`;
 }
 
+/** Number of placement rows of one student of one tenant: the proof that a 201 from POST /academic/enrollment wrote one. */
+export function placementCountSql(studentId: string, tenantId: string): string {
+  return `select count(*) from enrollment_history where tenant_id = ${q(requireUuid('tenant id', tenantId))} and student_id = ${q(requireUuid('student id', studentId))}`;
+}
+
 /** Prefix of every invoice number a write test creates; the removal below refuses any other invoice. */
 export const WRITE_INVOICE_PREFIX = 'E2E-INV-W';
 

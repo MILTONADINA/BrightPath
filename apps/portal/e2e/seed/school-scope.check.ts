@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import {
-  activeEnrollmentSql, assertInvoiceFacts, assertStudentProfile, classSubjectSql, firstSectionSql, invoiceFactsSql, invoiceInSchoolSql, setYearCurrentSql, staffInSchoolSql, studentByAccountSql, studentByAdmissionSql, yearByNameSql,
+  activeEnrollmentSql, assertInvoiceFacts, assertStudentProfile, claimClassSubjectSql, classSubjectSql, firstSectionSql, invoiceFactsSql, invoiceInSchoolSql, setYearCurrentSql, staffInSchoolSql, studentByAccountSql, studentByAdmissionSql, yearByNameSql,
 } from './school-scope.ts';
 import { ownOverdueSql } from '../roles/overdue.ts';
 
@@ -43,8 +43,19 @@ describe('seed lookups use the real unique keys', () => {
   it('class_subjects is found by (class_section_id, subject_id), not by teacher', () => {
     const sql = classSubjectSql(SECTION, SUBJECT, TENANT);
     assert.match(sql, new RegExp(`class_section_id = '${SECTION}' and subject_id = '${SUBJECT}'$`));
-    assert.match(sql, /^select teacher_id from class_subjects where tenant_id = /);
+    assert.match(sql, /^select coalesce\(teacher_id::text, ''\) from class_subjects where tenant_id = /);
     assert.doesNotMatch(sql, /teacher_id = /);
+  });
+  it('a link whose teacher was released (NULL) is a row, not "no link", and is claimed by the re-seeded teacher', () => {
+    assert.doesNotMatch(classSubjectSql(SECTION, SUBJECT, TENANT), /select teacher_id/, 'a bare NULL prints as an empty line that parseRows drops');
+    const sql = claimClassSubjectSql(SECTION, SUBJECT, TENANT, USER);
+    assert.equal(
+      sql,
+      `update class_subjects set teacher_id = '${USER}' where tenant_id = '${TENANT}' and class_section_id = '${SECTION}' and subject_id = '${SUBJECT}' and teacher_id is null;`,
+    );
+    assert.throws(() => claimClassSubjectSql(SECTION, SUBJECT, TENANT, "x'"), /not a UUID/);
+    const data = readFileSync(new URL('./seed-data.ts', import.meta.url), 'utf8');
+    assert.match(data, /linked\[0\] === ''[\s\S]*claimClassSubjectSql\(/);
   });
   it('the academic year is read with its is_current flag, and made current only while no other year is', () => {
     assert.match(yearByNameSql(TENANT, 'E2E 2026'), /^select id, is_current::text from academic_years where tenant_id = .* and name = 'E2E 2026'$/);

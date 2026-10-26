@@ -143,3 +143,23 @@ describe('run-roles.ts: health probe, seed order and exit codes (behavioural)', 
     assert.deepEqual(refused.calls, []);
   });
 });
+
+describe('every Playwright and probe request refuses redirects and re-asserts the local host', () => {
+  const support = code('e2e/roles/support.ts');
+  it('tokenFor, call and the logout probe send maxRedirects: 0', () => {
+    assert.equal(support.match(/maxRedirects: 0/g)?.length, 3);
+    for (const verb of ['request.post(', 'request.fetch(', 'context.request.get(']) {
+      const at = support.indexOf(verb);
+      assert.ok(at >= 0, verb);
+      assert.match(support.slice(at, at + 160), /maxRedirects: 0/, `${verb} carries maxRedirects`);
+    }
+  });
+  it('they assert the host before sending a token', () => {
+    assert.equal(support.match(/assertLocalHost\(/g)?.length, 3);
+  });
+  it('the unauthenticated health probes refuse redirects too', () => {
+    assert.match(code('e2e/seed-roles.ts'), /api\/v1\/health`, \{ redirect: 'error' \}/);
+    assert.match(code('e2e/run-roles.ts'), /api\/v1\/health`, \{ redirect: 'error' \}/);
+    assert.match(code('e2e/run-roles.ts'), /assertLocalHost\('Backend', backendUrl\)/);
+  });
+});

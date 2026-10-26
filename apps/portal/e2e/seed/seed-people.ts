@@ -1,8 +1,8 @@
 import type { Account, NewAccount, SchoolKey, TenantKey, TenantRefs, TestRole } from './accounts';
 import type { LocalEnv } from './local-env';
-import { api, dataOf, ensureAuthUser, newPassword, q, requireUuid, signIn, sql, uuidOrNull } from './seed-io';
+import { api, dataOf, ensureAuthUser, newPassword, q, requireUuid, signIn, sql } from './seed-io';
 import { displayNameOf } from './names';
-import { deleteTenantRolesSql, foreignTenantGuardSql, upsertProfileSql } from './tenant-scope';
+import { memberBootstrapSql } from './tenant-scope';
 
 /** Roles written to user_roles per account (bootstrap rows, not an API). */
 const ROLE_ROWS: Record<TestRole | 'seeder' | 'seeder2', string[]> = {
@@ -95,7 +95,7 @@ export function ensureSchools(env: LocalEnv, t: TenantKey, tenantId: string, roo
 }
 
 /**
- * Auth user + profile + role rows. `orgId === null` is the only way to write a
+ * Auth user + profile + public.users mirror row + role rows. `orgId === null` is the only way to write a
  * tenant-wide row. A profile or role row of ANOTHER tenant is an error: the
  * upsert never moves a profile between tenants, and only this tenant's role
  * rows of the user are replaced.
@@ -108,15 +108,8 @@ export async function ensureMember(
   fullName: string,
 ): Promise<string> {
   requireUuid('tenant id', tenantId);
-  const org = uuidOrNull('organization id', orgId);
   const userId = requireUuid(`auth user id of ${a.role}`, await ensureAuthUser(env, a.email, a.password));
-  sql(env, `
-    begin;
-    ${foreignTenantGuardSql(userId, tenantId, orgId)}
-    ${upsertProfileSql(userId, tenantId, orgId, fullName, a.email)}
-    ${deleteTenantRolesSql(userId, tenantId)}
-    ${ROLE_ROWS[a.role as TestRole | 'seeder' | 'seeder2'].map((r) => `insert into user_roles (user_id, tenant_id, organization_id, role) values (${q(userId)}, ${q(tenantId)}, ${org}, ${q(r)});`).join('\n    ')}
-    commit;`);
+  sql(env, memberBootstrapSql(userId, tenantId, orgId, fullName, a.email, ROLE_ROWS[a.role as TestRole | 'seeder' | 'seeder2'], a.role));
   return userId;
 }
 

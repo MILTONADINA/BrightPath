@@ -10,7 +10,8 @@ describe('the overdue-fees expectation is limited to the caller\'s own school', 
     const sql = ownOverdueSql(TENANT, ORG);
     assert.match(sql, new RegExp(`tenant_id = '${TENANT}' and organization_id = '${ORG}'`));
     assert.match(sql, /status in \('pending', 'partial', 'overdue'\)/);
-    assert.match(sql, /due_date < current_date/);
+    assert.match(sql, /due_date < \(now\(\) at time zone coalesce\(\(select timezone from tenants where id = '[0-9a-f-]+'\), 'UTC'\)\)::date/);
+    assert.doesNotMatch(sql, /current_date/, 'the tenant-local day, like the backend');
     assert.match(sql, /deleted_at is null/);
   });
   it('rejects a non-UUID scope before it reaches SQL', () => {

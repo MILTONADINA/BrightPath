@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { WRITE_INVOICE_PREFIX, createdId, deletePlacementsSql, deleteWriteInvoiceSql, expect2xx, unique, withCleanup } from './writes.ts';
+import { WRITE_INVOICE_PREFIX, createdId, deletePlacementsSql, deleteWriteInvoiceSql, expect2xx, placementCountSql, unique, withCleanup } from './writes.ts';
+import { readFileSync } from 'node:fs';
 
 const UUID = '3f2b8c1e-9a4d-4e57-8b21-0c6d5a7e9f10';
 const reply = (status: number, data: unknown) => ({ status, text: JSON.stringify({ success: true, data }) });
@@ -71,5 +72,30 @@ describe('the cleanup SQL removes only the one record the test created', () => {
     assert.equal(sql, `delete from invoices where id = '${UUID}' and tenant_id = '${TENANT}' and invoice_number like '${WRITE_INVOICE_PREFIX}%' returning id`);
     assert.doesNotMatch(WRITE_INVOICE_PREFIX, /^E2E-INV-[AB]-/, 'the prefix cannot match a seeded invoice number');
     assert.throws(() => deleteWriteInvoiceSql("x'", TENANT), /not a UUID/);
+  });
+});
+
+describe('the enrollment write test proves a placement was written', () => {
+  const TENANT = '7a1c2d3e-4b5f-4a6b-8c7d-9e0f1a2b3c4d';
+  const spec = readFileSync(new URL('./writes.spec.ts', import.meta.url), 'utf8');
+  it('counts the placement rows of one student of one tenant', () => {
+    assert.equal(
+      placementCountSql(UUID, TENANT),
+      `select count(*) from enrollment_history where tenant_id = '${TENANT}' and student_id = '${UUID}'`,
+    );
+    assert.throws(() => placementCountSql("x'", TENANT), /not a UUID/);
+  });
+  it('requires exactly one placement inside the test body, after the 201', () => {
+    assert.match(spec, /toBe\(201\);\s*\/\/[^\n]*\n\s*expect\(sql\(getLocal\(\), placementCountSql\(studentId, tenant\(\)\.id\)\)\[0\]\?\.\[0\], 'placement rows written by the 201'\)\.toBe\('1'\)/);
+  });
+  it('does not accept a missing Auth user as a successful deletion', () => {
+    assert.doesNotMatch(spec, /\[200, 404\]/);
+    assert.match(spec, /expect\(removed\.status, 'delete Auth user'\)\.toBe\(200\)/);
+  });
+  it('makes no cleanup claim the API does not keep', () => {
+    assert.doesNotMatch(spec, /then the records are cleaned up again/);
+    assert.doesNotMatch(spec, /write paths succeed with a valid body and are cleaned up/);
+    assert.doesNotMatch(spec, /DELETE \/classes\/:id removes it/);
+    assert.doesNotMatch(spec, /DELETE \/staff\/:id plus the Auth user clean it up/);
   });
 });

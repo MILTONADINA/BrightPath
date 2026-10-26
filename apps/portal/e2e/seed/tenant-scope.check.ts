@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import {
   activateProfileSql,
@@ -14,6 +15,7 @@ import {
   foreignSchoolGuardSql,
   foreignTenantGuardSql,
   linkGuardianUserSql,
+  memberBootstrapSql,
   mirrorTenantProblem,
   mirrorUserTenantSql,
   NULL_TENANT,
@@ -149,8 +151,8 @@ describe('releasing an identity is bound to the school as well as the tenant', (
   it('refuses a staff, role or profile row of another school of the same tenant, before any delete', () => {
     const sql = releaseIdentitySql(USER, TENANT, SCHOOL);
     assert.match(sql, new RegExp(`from staff where user_id = '${USER}' and tenant_id = '${TENANT}' and organization_id is distinct from '${SCHOOL}'`));
-    assert.match(sql, new RegExp(`from user_roles where user_id = '${USER}' and tenant_id = '${TENANT}' and organization_id is not null and organization_id <> '${SCHOOL}'`));
-    assert.match(sql, new RegExp(`from profiles where id = '${USER}' and organization_id is not null and organization_id <> '${SCHOOL}'`));
+    assert.match(sql, new RegExp(`from user_roles where user_id = '${USER}' and tenant_id = '${TENANT}' and organization_id is distinct from '${SCHOOL}'`));
+    assert.match(sql, new RegExp(`from profiles where id = '${USER}' and tenant_id = '${TENANT}' and \\(organization_id is distinct from '${SCHOOL}'`));
     assert.match(sql, /user belongs to another school of this tenant/);
     assert.ok(sql.indexOf('another school of this tenant') < sql.indexOf('delete from user_roles'));
   });
@@ -172,5 +174,46 @@ describe('release covers the school guard and the public.users mirror row', () =
     assert.ok(sql.indexOf('delete from public.users') < sql.indexOf('commit;'), 'mirror delete is inside the transaction');
     assert.ok(sql.indexOf('delete from public.users') < sql.indexOf('delete from profiles'), 'mirror (cascades staff) goes before the profile that staff.profile_id references');
     assert.throws(() => deleteTenantMirrorSql(USER, ''), /not a UUID/);
+  });
+});
+
+describe('every seed account has a public.users mirror row (invoices.created_by references it)', () => {
+  const EMAIL = 'e2e.admin.a@e2e.brightpath.test';
+  const sql = memberBootstrapSql(USER, TENANT, SCHOOL, 'E2E Admin', EMAIL, ['admin', 'school_admin'], 'admin');
+  it('upserts the mirror row inside the transaction, after the guard and before the role rows', () => {
+    assert.match(sql, new RegExp(`insert into public\\.users \\(id, tenant_id, email, first_name, last_name\\)\\s+values \\('${USER}', '${TENANT}', '${EMAIL}', 'E2E', 'admin'\\)`));
+    assert.ok(sql.indexOf('raise exception') < sql.indexOf('insert into public.users'), 'guard first');
+    assert.ok(sql.indexOf('insert into public.users') < sql.indexOf('insert into user_roles'), 'mirror before the roles');
+    assert.ok(sql.indexOf('insert into user_roles') < sql.indexOf('commit;'), 'roles inside the transaction');
+    assert.match(sql, /^begin;/);
+  });
+  it('writes one role row per role and only for this tenant', () => {
+    assert.equal(sql.match(/insert into user_roles/g)?.length, 2);
+    assert.match(sql, new RegExp(`values \\('${USER}', '${TENANT}', '${SCHOOL}', 'school_admin'\\);`));
+  });
+  it('names a mirror row that holds the email under another id', () => {
+    assert.match(sql, /public\.users already holds this email under another id/);
+    assert.match(sql, new RegExp(`lower\\(email\\) = lower\\('${EMAIL}'\\) and id <> '${USER}'`));
+  });
+  it('writes a tenant-wide account with a NULL organization, and rejects bad input', () => {
+    assert.match(memberBootstrapSql(USER, TENANT, null, 'E2E Owner', EMAIL, ['owner'], 'owner'), /'owner'\);\s+commit;/);
+    assert.throws(() => memberBootstrapSql(USER, TENANT, "x'", 'n', EMAIL, ['owner'], 'owner'), /not a UUID/);
+    assert.throws(() => memberBootstrapSql(USER, TENANT, null, 'n', 'a@evil.test', ['owner'], 'owner'), /outside/);
+    assert.throws(() => memberBootstrapSql(USER, TENANT, null, 'n', EMAIL, [], 'owner'), /at least one role/);
+  });
+  it('is what ensureMember runs', () => {
+    const people = readFileSync(new URL('./seed-people.ts', import.meta.url), 'utf8');
+    assert.match(people, /sql\(env, memberBootstrapSql\(/);
+  });
+});
+
+describe('the school guard treats a NULL (tenant-wide) organization as another school', () => {
+  const sql = foreignSchoolGuardSql(USER, TENANT, SCHOOL);
+  it('compares role rows with is distinct from', () => {
+    assert.match(sql, new RegExp(`from user_roles where user_id = '${USER}' and tenant_id = '${TENANT}' and organization_id is distinct from '${SCHOOL}'`));
+    assert.doesNotMatch(sql, /organization_id is not null and organization_id <>/);
+  });
+  it('compares both school columns of the tenant\'s profile', () => {
+    assert.match(sql, new RegExp(`from profiles where id = '${USER}' and tenant_id = '${TENANT}' and \\(organization_id is distinct from '${SCHOOL}' or school_id is distinct from '${SCHOOL}'\\)`));
   });
 });

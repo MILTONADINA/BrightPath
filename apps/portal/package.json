@@ -27,7 +27,7 @@
     "e2e:roles": "pnpm run e2e:roles:verify && tsx e2e/run-roles.ts",
     "e2e:roles:typecheck": "tsc --noEmit -p e2e/tsconfig.roles.json",
     "e2e:roles:lint": "eslint -c e2e/eslint.roles.config.mjs e2e/roles e2e/seed e2e/seed-roles.ts e2e/run-roles.ts e2e/global-setup.ts e2e/global-setup.check.ts e2e/harness.check.ts playwright.roles.config.ts",
-    "e2e:roles:check": "tsx --test e2e/roles/policy.check.ts e2e/roles/writes.check.ts e2e/roles/overdue.check.ts e2e/roles/restore.check.ts e2e/seed/accounts.check.ts e2e/seed/backend-guard.check.ts e2e/seed/seed-io.check.ts e2e/seed/local-env.check.ts e2e/seed/tenant-scope.check.ts e2e/seed/names.check.ts e2e/seed/seed-data.check.ts e2e/seed/school-scope.check.ts e2e/global-setup.check.ts e2e/harness.check.ts",
+    "e2e:roles:check": "tsx --test e2e/roles/policy.check.ts e2e/roles/writes.check.ts e2e/roles/overdue.check.ts e2e/roles/restore.check.ts e2e/roles/pages.check.ts e2e/seed/accounts.check.ts e2e/seed/backend-guard.check.ts e2e/seed/seed-io.check.ts e2e/seed/local-env.check.ts e2e/seed/tenant-scope.check.ts e2e/seed/names.check.ts e2e/seed/seed-data.check.ts e2e/seed/school-scope.check.ts e2e/global-setup.check.ts e2e/harness.check.ts",
     "e2e:roles:verify": "pnpm run e2e:roles:check && pnpm run e2e:roles:typecheck && pnpm run e2e:roles:lint",
     "test:e2e:check": "tsx ../../scripts/check-e2e-prerequisites.ts",
     "test:e2e:full": "pnpm run test:e2e:check && pnpm run test:e2e",

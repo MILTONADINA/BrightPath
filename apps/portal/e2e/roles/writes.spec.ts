@@ -2,22 +2,25 @@ import { expect, request as pwRequest, test, type APIRequestContext } from '@pla
 import { firstId, gotrue, q, sql } from '../seed/seed-io';
 import { releaseIdentitySql } from '../seed/tenant-scope';
 import { acct, call, getData, getLocal, tokenFor } from './support';
-import { WRITE_INVOICE_PREFIX, createdId, deletePlacementsSql, deleteWriteInvoiceSql, expect2xx, unique, withCleanup } from './writes';
+import { WRITE_INVOICE_PREFIX, createdId, deletePlacementsSql, deleteWriteInvoiceSql, expect2xx, placementCountSql, unique, withCleanup } from './writes';
 
 /**
  * Success paths of the write endpoints. matrix.ts sends empty bodies, so it
  * proves the role gate only; here a VALID body is sent and a 2xx is asserted,
- * then the records are cleaned up again (newest first, and a failed cleanup fails
- * the test). Where the API only soft-deletes (students) or cancels (invoices),
- * the cleanup also removes the row that API leaves behind, by local SQL scoped
- * to the tenant and to the one record the test created: enrollment_history rows
- * count against class capacity and cancelled invoices fill the invoice list.
+ * then the DELETE calls undo what the API can undo (newest first, and a failed
+ * cleanup fails the test). The API removes only guardians and their links for
+ * real; it soft-deletes students and staff, deactivates classes and cancels
+ * invoices, so those rows stay behind on every run as deleted, inactive or
+ * cancelled records. Two leftovers would break later runs and are therefore
+ * removed by local SQL scoped to the tenant and to the one record the test
+ * created: enrollment_history rows count against class capacity and cancelled
+ * invoices fill the invoice list.
  * Everything runs against the local seed tenant A, school 1.
  */
 const tenant = () => getData().tenants.A;
 const s1 = () => tenant().schools.s1;
 
-test.describe('write paths succeed with a valid body and are cleaned up', () => {
+test.describe('write paths succeed with a valid body; the cleanup undoes what the API can undo', () => {
   let api: APIRequestContext;
   let admin: string;
   let finance: string;
@@ -74,7 +77,7 @@ test.describe('write paths succeed with a valid body and are cleaned up', () => 
     });
   });
 
-  test('[allowed] admin POST /classes creates a class that can be read, and DELETE /classes/:id removes it', async () => {
+  test('[allowed] admin POST /classes creates a class that can be read, and DELETE /classes/:id deactivates it', async () => {
     await withCleanup(async (defer) => {
       const name = `W${unique()}`;
       const id = createdId(await call(api, admin, 'POST', '/classes', classBody(name)), 'create class');
@@ -85,7 +88,7 @@ test.describe('write paths succeed with a valid body and are cleaned up', () => 
     });
   });
 
-  test('[allowed] admin POST /staff provisions a teacher, and DELETE /staff/:id plus the Auth user clean it up', async () => {
+  test('[allowed] admin POST /staff provisions a teacher, and DELETE /staff/:id soft-deletes it and the cleanup removes its identity and Auth user', async () => {
     const local = getLocal();
     const email = `e2e.writes.${unique()}@e2e.brightpath.test`;
     await withCleanup(async (defer) => {
@@ -97,7 +100,8 @@ test.describe('write paths succeed with a valid body and are cleaned up', () => 
         if (staffId) await removeOk(admin, `/staff/${staffId}`, 'delete staff');
         sql(local, releaseIdentitySql(userId, tenant().id, s1().orgId));
         const removed = await gotrue(local, `/auth/v1/admin/users/${userId}`, { method: 'DELETE' });
-        expect([200, 404], `delete Auth user (HTTP ${removed.status})`).toContain(removed.status);
+        // The user was just read from auth.users: anything but 200 is a failed deletion, not "already gone".
+        expect(removed.status, 'delete Auth user').toBe(200);
       });
       const res = await call(api, admin, 'POST', '/staff', {
         fullName: 'E2E Writes Teacher', email, role: 'teacher', hireDate: '2026-01-05', organizationId: s1().orgId,
@@ -147,7 +151,7 @@ test.describe('write paths succeed with a valid body and are cleaned up', () => 
     });
   });
 
-  test('[allowed] principal POST /classes creates a class that can be read, and DELETE /classes/:id removes it', async () => {
+  test('[allowed] principal POST /classes creates a class that can be read, and DELETE /classes/:id deactivates it', async () => {
     await withCleanup(async (defer) => {
       const name = `P${unique()}`;
       const id = createdId(await call(api, principal, 'POST', '/classes', classBody(name)), 'principal create class');
@@ -194,6 +198,8 @@ test.describe('write paths succeed with a valid body and are cleaned up', () => 
       });
       const res = await call(api, admin, 'POST', '/academic/enrollment', { student_id: studentId, class_id: s1().classId });
       expect(res.status, res.text.slice(0, 200)).toBe(201);
+      // A 201 that wrote nothing must fail: exactly one placement row has to exist for this student now.
+      expect(sql(getLocal(), placementCountSql(studentId, tenant().id))[0]?.[0], 'placement rows written by the 201').toBe('1');
     });
   });
 });

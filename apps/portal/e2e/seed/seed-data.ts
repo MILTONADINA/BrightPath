@@ -4,7 +4,7 @@ import { api, dataOf, firstId, gotrue, provisioningKey, q, requireUuid, signIn, 
 import { admissionNumberOf, className, storedAdmissionNumber, invoiceNumberOf, learnerFirstName, siblingClassName, siblingFirstName } from './names';
 import { ensureMember, mkAccount } from './seed-people';
 import {
-  activeEnrollmentSql, assertInvoiceFacts, assertStudentProfile, classSubjectSql, firstSectionSql, invoiceFactsSql, invoiceInSchoolSql, setYearCurrentSql, staffInSchoolSql, studentByAccountSql, studentByAdmissionSql, yearByNameSql,
+  activeEnrollmentSql, assertInvoiceFacts, assertStudentProfile, claimClassSubjectSql, classSubjectSql, firstSectionSql, invoiceFactsSql, invoiceInSchoolSql, setYearCurrentSql, staffInSchoolSql, studentByAccountSql, studentByAdmissionSql, yearByNameSql,
 } from './school-scope';
 import {
   activateProfileSql, assertE2eEmail, linkGuardianUserSql, mirrorTenantProblem, mirrorUserTenantSql, organizationInTenantSql, releaseIdentitySql,
@@ -155,12 +155,15 @@ async function ensureClass(x: SchoolSeed, name: string, teacher: boolean): Promi
     // POST /timetables/assign-teacher writes.
     const section = one(x.env, firstSectionSql(classId, x.tenantId));
     if (!section) throw new Error(`No class section for class in school ${x.s}.`);
-    // The unique key is (class_section_id, subject_id): a row of another teacher is a conflict, not a missing row.
+    // The lookup key is (class_section_id, subject_id): a row of another teacher is a conflict, not a missing row.
     const linked = sql(x.env, classSubjectSql(section, subjectId, x.tenantId))[0];
     if (linked === undefined) {
       must('teacher assignment', await api(x.env, x.adminToken, 'POST', '/timetables/assign-teacher', {
         userId: teacherUserId, subjectId, classId: section,
       }));
+    } else if (linked[0] === '') {
+      // The earlier teacher account was released (teacher_id SET NULL): the link is still there, only its teacher is gone.
+      sql(x.env, claimClassSubjectSql(section, subjectId, x.tenantId, teacherUserId));
     } else if (linked[0] !== teacherUserId) {
       throw new Error(`Subject ${code} of school ${x.s} is already assigned to another teacher; remove that assignment before seeding.`);
     }

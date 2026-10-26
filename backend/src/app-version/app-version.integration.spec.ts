@@ -399,7 +399,7 @@ describe('App version check contract integration (GET /api/v1/app/version-check)
         .expect(400);
     });
 
-    it.each([' android', 'android ', 'android\n', '%20ios'])(
+    it.each([' android', 'android ', 'android\n', ' ios', '\tios'])(
       'platform with surrounding whitespace %p is not trimmed and is rejected with 400',
       async (platform) => {
         await request(app.getHttpServer())

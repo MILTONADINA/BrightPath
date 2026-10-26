@@ -26,7 +26,7 @@ abstract class LibraryLossVersionResponseDto
           LibraryLossVersionResponseDtoBuilder
         > {
   @BuiltValueField(wireName: r'version')
-  num get version;
+  int get version;
 
   @BuiltValueField(wireName: r'kind')
   LibraryLossVersionResponseDtoKindEnum get kind;
@@ -77,7 +77,7 @@ class _$LibraryLossVersionResponseDtoSerializer
     yield r'version';
     yield serializers.serialize(
       object.version,
-      specifiedType: const FullType(num),
+      specifiedType: const FullType(int),
     );
     yield r'kind';
     yield serializers.serialize(
@@ -138,8 +138,8 @@ class _$LibraryLossVersionResponseDtoSerializer
         case r'version':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.version = valueDes;
           break;
         case r'kind':

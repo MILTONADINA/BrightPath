@@ -23,23 +23,23 @@ abstract class LibraryTitleAvailabilityDto
         Built<LibraryTitleAvailabilityDto, LibraryTitleAvailabilityDtoBuilder> {
   /// Copies currently on the shelf
   @BuiltValueField(wireName: r'available')
-  num get available;
+  int get available;
 
   @BuiltValueField(wireName: r'reserved')
-  num get reserved;
+  int get reserved;
 
   @BuiltValueField(wireName: r'on_loan')
-  num get onLoan;
+  int get onLoan;
 
   @BuiltValueField(wireName: r'lost')
-  num get lost;
+  int get lost;
 
   @BuiltValueField(wireName: r'retired')
-  num get retired;
+  int get retired;
 
   /// available + reserved + on_loan
   @BuiltValueField(wireName: r'circulating')
-  num get circulating;
+  int get circulating;
 
   LibraryTitleAvailabilityDto._();
 
@@ -74,32 +74,32 @@ class _$LibraryTitleAvailabilityDtoSerializer
     yield r'available';
     yield serializers.serialize(
       object.available,
-      specifiedType: const FullType(num),
+      specifiedType: const FullType(int),
     );
     yield r'reserved';
     yield serializers.serialize(
       object.reserved,
-      specifiedType: const FullType(num),
+      specifiedType: const FullType(int),
     );
     yield r'on_loan';
     yield serializers.serialize(
       object.onLoan,
-      specifiedType: const FullType(num),
+      specifiedType: const FullType(int),
     );
     yield r'lost';
     yield serializers.serialize(
       object.lost,
-      specifiedType: const FullType(num),
+      specifiedType: const FullType(int),
     );
     yield r'retired';
     yield serializers.serialize(
       object.retired,
-      specifiedType: const FullType(num),
+      specifiedType: const FullType(int),
     );
     yield r'circulating';
     yield serializers.serialize(
       object.circulating,
-      specifiedType: const FullType(num),
+      specifiedType: const FullType(int),
     );
   }
 
@@ -131,43 +131,43 @@ class _$LibraryTitleAvailabilityDtoSerializer
         case r'available':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.available = valueDes;
           break;
         case r'reserved':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.reserved = valueDes;
           break;
         case r'on_loan':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.onLoan = valueDes;
           break;
         case r'lost':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.lost = valueDes;
           break;
         case r'retired':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.retired = valueDes;
           break;
         case r'circulating':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.circulating = valueDes;
           break;
         default:

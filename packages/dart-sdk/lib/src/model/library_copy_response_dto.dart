@@ -49,7 +49,7 @@ abstract class LibraryCopyResponseDto
 
   /// Custody compare-and-set version
   @BuiltValueField(wireName: r'version')
-  num get version;
+  int get version;
 
   @BuiltValueField(wireName: r'retired_at')
   DateTime? get retiredAt;
@@ -127,7 +127,7 @@ class _$LibraryCopyResponseDtoSerializer
     yield r'version';
     yield serializers.serialize(
       object.version,
-      specifiedType: const FullType(num),
+      specifiedType: const FullType(int),
     );
     yield r'retired_at';
     yield object.retiredAt == null
@@ -223,8 +223,8 @@ class _$LibraryCopyResponseDtoSerializer
         case r'version':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.version = valueDes;
           break;
         case r'retired_at':

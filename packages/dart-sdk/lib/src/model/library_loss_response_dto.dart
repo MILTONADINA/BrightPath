@@ -37,7 +37,7 @@ abstract class LibraryLossResponseDto
 
   /// Version a reviewer must cite
   @BuiltValueField(wireName: r'latest_version')
-  num get latestVersion;
+  int get latestVersion;
 
   @BuiltValueField(wireName: r'state')
   LibraryLossResponseDtoStateEnum get state;
@@ -102,7 +102,7 @@ class _$LibraryLossResponseDtoSerializer
     yield r'latest_version';
     yield serializers.serialize(
       object.latestVersion,
-      specifiedType: const FullType(num),
+      specifiedType: const FullType(int),
     );
     yield r'state';
     yield serializers.serialize(
@@ -175,8 +175,8 @@ class _$LibraryLossResponseDtoSerializer
         case r'latest_version':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.latestVersion = valueDes;
           break;
         case r'state':

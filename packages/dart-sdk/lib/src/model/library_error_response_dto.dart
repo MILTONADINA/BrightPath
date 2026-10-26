@@ -23,7 +23,7 @@ part 'library_error_response_dto.g.dart';
 abstract class LibraryErrorResponseDto
     implements Built<LibraryErrorResponseDto, LibraryErrorResponseDtoBuilder> {
   @BuiltValueField(wireName: r'statusCode')
-  num get statusCode;
+  int get statusCode;
 
   @BuiltValueField(wireName: r'message')
   LibraryErrorResponseDtoMessage get message;
@@ -72,7 +72,7 @@ class _$LibraryErrorResponseDtoSerializer
     yield r'statusCode';
     yield serializers.serialize(
       object.statusCode,
-      specifiedType: const FullType(num),
+      specifiedType: const FullType(int),
     );
     yield r'message';
     yield serializers.serialize(
@@ -132,8 +132,8 @@ class _$LibraryErrorResponseDtoSerializer
         case r'statusCode':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.statusCode = valueDes;
           break;
         case r'message':

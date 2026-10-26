@@ -74,10 +74,10 @@ abstract class LibraryBookResponseDto
   String get language;
 
   @BuiltValueField(wireName: r'total_copies')
-  num get totalCopies;
+  int get totalCopies;
 
   @BuiltValueField(wireName: r'available_copies')
-  num get availableCopies;
+  int get availableCopies;
 
   @BuiltValueField(wireName: r'shelf_location')
   String? get shelfLocation;
@@ -212,12 +212,12 @@ class _$LibraryBookResponseDtoSerializer
     yield r'total_copies';
     yield serializers.serialize(
       object.totalCopies,
-      specifiedType: const FullType(num),
+      specifiedType: const FullType(int),
     );
     yield r'available_copies';
     yield serializers.serialize(
       object.availableCopies,
-      specifiedType: const FullType(num),
+      specifiedType: const FullType(int),
     );
     yield r'shelf_location';
     yield object.shelfLocation == null
@@ -396,15 +396,15 @@ class _$LibraryBookResponseDtoSerializer
         case r'total_copies':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.totalCopies = valueDes;
           break;
         case r'available_copies':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.availableCopies = valueDes;
           break;
         case r'shelf_location':

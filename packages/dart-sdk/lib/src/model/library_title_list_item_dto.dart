@@ -65,7 +65,7 @@ abstract class LibraryTitleListItemDto
 
   /// Compare-and-set version of this record
   @BuiltValueField(wireName: r'version')
-  num get version;
+  int get version;
 
   @BuiltValueField(wireName: r'created_at')
   DateTime get createdAt;
@@ -177,7 +177,7 @@ class _$LibraryTitleListItemDtoSerializer
     yield r'version';
     yield serializers.serialize(
       object.version,
-      specifiedType: const FullType(num),
+      specifiedType: const FullType(int),
     );
     yield r'created_at';
     yield serializers.serialize(
@@ -307,8 +307,8 @@ class _$LibraryTitleListItemDtoSerializer
         case r'version':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.version = valueDes;
           break;
         case r'created_at':

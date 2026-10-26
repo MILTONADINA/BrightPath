@@ -58,7 +58,7 @@ abstract class LibraryFineObligationResponseDto
 
   /// Exact integer minor units of `currency`
   @BuiltValueField(wireName: r'amount_minor')
-  num get amountMinor;
+  int get amountMinor;
 
   @BuiltValueField(wireName: r'currency')
   String get currency;
@@ -149,7 +149,7 @@ class _$LibraryFineObligationResponseDtoSerializer
     yield r'amount_minor';
     yield serializers.serialize(
       object.amountMinor,
-      specifiedType: const FullType(num),
+      specifiedType: const FullType(int),
     );
     yield r'currency';
     yield serializers.serialize(
@@ -259,8 +259,8 @@ class _$LibraryFineObligationResponseDtoSerializer
         case r'amount_minor':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.amountMinor = valueDes;
           break;
         case r'currency':

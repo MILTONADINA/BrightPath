@@ -28,41 +28,41 @@ part 'library_stats_response_dto.g.dart';
 abstract class LibraryStatsResponseDto
     implements Built<LibraryStatsResponseDto, LibraryStatsResponseDtoBuilder> {
   @BuiltValueField(wireName: r'totalTitles')
-  num get totalTitles;
+  int get totalTitles;
 
   @BuiltValueField(wireName: r'totalBooks')
-  num get totalBooks;
+  int get totalBooks;
 
   @BuiltValueField(wireName: r'totalBorrowed')
-  num get totalBorrowed;
+  int get totalBorrowed;
 
   @BuiltValueField(wireName: r'overdueBorrowings')
-  num get overdueBorrowings;
+  int get overdueBorrowings;
 
   @BuiltValueField(wireName: r'pendingFinesCount')
-  num get pendingFinesCount;
+  int get pendingFinesCount;
 
   /// Exact total of pending fines; never a JSON number
   @BuiltValueField(wireName: r'pendingFinesAmount')
   String get pendingFinesAmount;
 
   @BuiltValueField(wireName: r'availableBooks')
-  num get availableBooks;
+  int get availableBooks;
 
   @BuiltValueField(wireName: r'issuedBooks')
-  num get issuedBooks;
+  int get issuedBooks;
 
   @BuiltValueField(wireName: r'activeIssues')
-  num get activeIssues;
+  int get activeIssues;
 
   @BuiltValueField(wireName: r'overdueBooks')
-  num get overdueBooks;
+  int get overdueBooks;
 
   @BuiltValueField(wireName: r'totalTransactions')
-  num get totalTransactions;
+  int get totalTransactions;
 
   @BuiltValueField(wireName: r'uniqueBorrowers')
-  num get uniqueBorrowers;
+  int get uniqueBorrowers;
 
   @BuiltValueField(wireName: r'circulationRate')
   String get circulationRate;
@@ -100,27 +100,27 @@ class _$LibraryStatsResponseDtoSerializer
     yield r'totalTitles';
     yield serializers.serialize(
       object.totalTitles,
-      specifiedType: const FullType(num),
+      specifiedType: const FullType(int),
     );
     yield r'totalBooks';
     yield serializers.serialize(
       object.totalBooks,
-      specifiedType: const FullType(num),
+      specifiedType: const FullType(int),
     );
     yield r'totalBorrowed';
     yield serializers.serialize(
       object.totalBorrowed,
-      specifiedType: const FullType(num),
+      specifiedType: const FullType(int),
     );
     yield r'overdueBorrowings';
     yield serializers.serialize(
       object.overdueBorrowings,
-      specifiedType: const FullType(num),
+      specifiedType: const FullType(int),
     );
     yield r'pendingFinesCount';
     yield serializers.serialize(
       object.pendingFinesCount,
-      specifiedType: const FullType(num),
+      specifiedType: const FullType(int),
     );
     yield r'pendingFinesAmount';
     yield serializers.serialize(
@@ -130,32 +130,32 @@ class _$LibraryStatsResponseDtoSerializer
     yield r'availableBooks';
     yield serializers.serialize(
       object.availableBooks,
-      specifiedType: const FullType(num),
+      specifiedType: const FullType(int),
     );
     yield r'issuedBooks';
     yield serializers.serialize(
       object.issuedBooks,
-      specifiedType: const FullType(num),
+      specifiedType: const FullType(int),
     );
     yield r'activeIssues';
     yield serializers.serialize(
       object.activeIssues,
-      specifiedType: const FullType(num),
+      specifiedType: const FullType(int),
     );
     yield r'overdueBooks';
     yield serializers.serialize(
       object.overdueBooks,
-      specifiedType: const FullType(num),
+      specifiedType: const FullType(int),
     );
     yield r'totalTransactions';
     yield serializers.serialize(
       object.totalTransactions,
-      specifiedType: const FullType(num),
+      specifiedType: const FullType(int),
     );
     yield r'uniqueBorrowers';
     yield serializers.serialize(
       object.uniqueBorrowers,
-      specifiedType: const FullType(num),
+      specifiedType: const FullType(int),
     );
     yield r'circulationRate';
     yield serializers.serialize(
@@ -192,36 +192,36 @@ class _$LibraryStatsResponseDtoSerializer
         case r'totalTitles':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.totalTitles = valueDes;
           break;
         case r'totalBooks':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.totalBooks = valueDes;
           break;
         case r'totalBorrowed':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.totalBorrowed = valueDes;
           break;
         case r'overdueBorrowings':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.overdueBorrowings = valueDes;
           break;
         case r'pendingFinesCount':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.pendingFinesCount = valueDes;
           break;
         case r'pendingFinesAmount':
@@ -234,43 +234,43 @@ class _$LibraryStatsResponseDtoSerializer
         case r'availableBooks':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.availableBooks = valueDes;
           break;
         case r'issuedBooks':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.issuedBooks = valueDes;
           break;
         case r'activeIssues':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.activeIssues = valueDes;
           break;
         case r'overdueBooks':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.overdueBooks = valueDes;
           break;
         case r'totalTransactions':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.totalTransactions = valueDes;
           break;
         case r'uniqueBorrowers':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.uniqueBorrowers = valueDes;
           break;
         case r'circulationRate':

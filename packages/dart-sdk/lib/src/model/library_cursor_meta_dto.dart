@@ -19,7 +19,7 @@ part 'library_cursor_meta_dto.g.dart';
 abstract class LibraryCursorMetaDto
     implements Built<LibraryCursorMetaDto, LibraryCursorMetaDtoBuilder> {
   @BuiltValueField(wireName: r'total')
-  num get total;
+  int get total;
 
   @BuiltValueField(wireName: r'limit')
   int get limit;
@@ -62,7 +62,7 @@ class _$LibraryCursorMetaDtoSerializer
     yield r'total';
     yield serializers.serialize(
       object.total,
-      specifiedType: const FullType(num),
+      specifiedType: const FullType(int),
     );
     yield r'limit';
     yield serializers.serialize(
@@ -111,8 +111,8 @@ class _$LibraryCursorMetaDtoSerializer
         case r'total':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.total = valueDes;
           break;
         case r'limit':

@@ -35,13 +35,13 @@ abstract class LibraryLicenceResponseDto
   String get entitlementRef;
 
   @BuiltValueField(wireName: r'concurrency_limit')
-  num get concurrencyLimit;
+  int get concurrencyLimit;
 
   @BuiltValueField(wireName: r'expires_at')
   DateTime get expiresAt;
 
   @BuiltValueField(wireName: r'version')
-  num get version;
+  int get version;
 
   LibraryLicenceResponseDto._();
 
@@ -96,7 +96,7 @@ class _$LibraryLicenceResponseDtoSerializer
     yield r'concurrency_limit';
     yield serializers.serialize(
       object.concurrencyLimit,
-      specifiedType: const FullType(num),
+      specifiedType: const FullType(int),
     );
     yield r'expires_at';
     yield serializers.serialize(
@@ -106,7 +106,7 @@ class _$LibraryLicenceResponseDtoSerializer
     yield r'version';
     yield serializers.serialize(
       object.version,
-      specifiedType: const FullType(num),
+      specifiedType: const FullType(int),
     );
   }
 
@@ -166,8 +166,8 @@ class _$LibraryLicenceResponseDtoSerializer
         case r'concurrency_limit':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.concurrencyLimit = valueDes;
           break;
         case r'expires_at':
@@ -180,8 +180,8 @@ class _$LibraryLicenceResponseDtoSerializer
         case r'version':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.version = valueDes;
           break;
         default:

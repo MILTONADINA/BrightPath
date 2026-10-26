@@ -182,8 +182,9 @@ export async function handleTestMpesaConnection(
     let response: Response;
     let data: { expires_in?: unknown } | null = null;
     try {
-      // Key and secret are printable ASCII (validated above), so btoa cannot
-      // throw on them.
+      // Only body-supplied credentials are validated as printable ASCII
+      // above. A non-Latin1 platform env value makes btoa throw here, which
+      // the catch below turns into the 200 failure() result, never a 500.
       const authString = btoa(`${consumerKey}:${consumerSecret}`);
       response = await fetch(
         `${baseUrl}/oauth/v1/generate?grant_type=client_credentials`,

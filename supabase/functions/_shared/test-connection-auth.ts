@@ -58,7 +58,7 @@ export type VerifyUserResult =
  *
  * Reads the bearer token, REJECTS the public anon/publishable key (which is a
  * structurally valid JWT but identifies no user), and getUser-verifies the
- * token. Returns `{ userId }` on success or `{ error, status }` to
+ * token. Returns `{ userId, tenantId }` on success or `{ error, status }` to
  * short-circuit fail-closed.
  */
 export async function verifyUser(req: Request): Promise<VerifyUserResult> {

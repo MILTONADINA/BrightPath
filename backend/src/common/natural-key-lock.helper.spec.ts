@@ -4,7 +4,8 @@ describe('withNaturalKeyLock (INV-CONC-001)', () => {
   it('locks the tenant-bound natural key before running the decision', async () => {
     const order: string[] = [];
     const tx = {
-      $queryRaw: jest.fn(async () => order.push('lock')),
+      $queryRaw: jest.fn(),
+      $executeRaw: jest.fn(async () => order.push('lock')),
     };
     const prisma = {
       $transaction: jest.fn(async (work: (client: typeof tx) => unknown) =>
@@ -25,7 +26,10 @@ describe('withNaturalKeyLock (INV-CONC-001)', () => {
 
     expect(result).toBe('created');
     expect(order).toEqual(['lock', 'decision']);
-    const sql = tx.$queryRaw.mock.calls[0][0] as {
+    // INV-CONC-037: pg_advisory_xact_lock returns void, so it is an effect-only
+    // statement and must go through $executeRaw.
+    expect(tx.$queryRaw).not.toHaveBeenCalled();
+    const sql = tx.$executeRaw.mock.calls[0][0] as {
       strings: readonly string[];
       values: unknown[];
     };
@@ -42,7 +46,7 @@ describe('withNaturalKeyLock (INV-CONC-001)', () => {
       $transaction: jest.fn(async (work: (tx: unknown) => unknown) => {
         let release: (() => void) | undefined;
         const tx = {
-          $queryRaw: jest.fn(async (sql: { values: unknown[] }) => {
+          $executeRaw: jest.fn(async (sql: { values: unknown[] }) => {
             const key = String(sql.values[0]);
             const previous = queues.get(key) ?? Promise.resolve();
             let unlock!: () => void;

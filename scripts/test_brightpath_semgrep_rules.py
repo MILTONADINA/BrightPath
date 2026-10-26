@@ -4,6 +4,11 @@
 The fingerprint ratchet proves that known findings do not grow; it cannot prove
 that a rule still reaches its declared surface or matches its own falsification
 shape.  This suite supplies positive and negative canaries for those semantics.
+
+INV-CONC-037: the brightpath-no-queryraw-void-function cases here are the
+canary for that clause; gate [30] in scripts/ci-local-gates.sh and the
+"Prove BrightPath Semgrep rules can fail" step of
+.github/workflows/code-quality-gates.yml run this file.
 """
 
 from __future__ import annotations
@@ -229,6 +234,44 @@ NEW_PREFIX = '(?m)^(?:r\'[^\'\\n]*\'|r"[^"\\n]*"|[^/\'"\\n]|\'(?:[^\'\\\\\\n]|\\
 OLD_PREFIX = '(?m)^(?:[^/\'"\\n]|\'[^\'\\n]*\'|"[^"\\n]*"|/(?!/))*?\\b'
 SKIP = '(?>(?:\\s|/\\*(?:(?!\\*/)[\\s\\S])*\\*/|//[^\\n]*)*)'
 
+VOID_LOCK_FIXTURE = """\
+export async function probe(tx: any, key: string, ms: number) {
+  await tx.$queryRaw(Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`);
+  await tx.$queryRaw(Prisma.sql`SELECT pg_advisory_xact_lock_shared(1)`);
+  await tx.$queryRaw`SELECT pg_advisory_lock(1)`;
+  await tx.$queryRaw`SELECT pg_advisory_lock_shared(1)`;
+  await tx.$queryRaw`SELECT pg_advisory_unlock_all()`;
+  await tx.$queryRaw`SELECT pg_catalog.pg_advisory_xact_lock(1)`;
+  await tx.$queryRaw`SELECT public.pg_advisory_xact_lock(1)`;
+  await tx.$queryRawUnsafe('SELECT pg_notify($1, $2)', 'c', 'm');
+  await tx.$queryRaw`SELECT pg_sleep(1)`;
+  await tx.$queryRaw`SELECT pg_sleep_for('1 second')`;
+  await tx.$queryRaw`SELECT pg_sleep_until('tomorrow')`;
+  await tx.$queryRaw<void>`SELECT pg_advisory_xact_lock(1)`;
+  await tx.$queryRaw`SELECT "pg_advisory_xact_lock"(1)`;
+  await tx.$queryRaw`SELECT "pg_catalog"."pg_advisory_xact_lock"(1)`;
+  await tx.$queryRaw`/* c */ SELECT pg_advisory_xact_lock(1)`;
+  await tx.$executeRaw(Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`);
+  await tx.$queryRaw`WITH x AS MATERIALIZED (SELECT pg_advisory_xact_lock(1)) SELECT 1 AS ok FROM (SELECT 1) t CROSS JOIN x`;
+  await tx.$queryRaw`SELECT pg_try_advisory_xact_lock(1) AS locked`;
+  await tx.$queryRaw`-- c
+    SELECT pg_advisory_xact_lock(1)`;
+  await tx.$queryRaw`SELECT * FROM pg_advisory_xact_lock(1)`;
+  await tx.$queryRaw`SELECT (pg_advisory_xact_lock(1))`;
+  await tx.$queryRaw`SELECT ALL pg_advisory_xact_lock(1)`;
+  await tx.$queryRaw(Prisma.raw('SELECT pg_advisory_xact_lock(1)'));
+  await tx.$queryRaw`SELECT 1, pg_sleep(1)`;
+  await tx.$queryRaw`SELECT pg_catalog . pg_advisory_xact_lock(1)`;
+  await tx.$queryRawUnsafe('SELECT\\tpg_advisory_xact_lock(1)');
+  await tx.$queryRaw`select PG_SLEEP(1)`;
+  await tx.$queryRawUnsafe('\\tSELECT pg_sleep(1)');
+  await tx.$queryRawUnsafe(\"SELECT pg_notify('c', 'm')\");
+  await tx.$queryRaw`SELECT 1 AS ok FROM my_pg_sleep(1)`;
+  await tx.$queryRaw('SELECT 1'); await tx.$executeRaw`SELECT pg_sleep(1)`;
+  await tx.$executeRaw(Prisma.raw('SELECT pg_sleep(1)'));
+}
+"""
+
 
 def run_fixture(config: str) -> list[dict]:
     with tempfile.TemporaryDirectory(prefix="brightpath-semgrep-rules-") as directory:
@@ -243,6 +286,7 @@ def run_fixture(config: str) -> list[dict]:
             "apps/portal/src/components/forms/MoneyAlias.tsx": PORTAL_MONEY_ALIAS_FIXTURE,
             "backend/src/probe.service.ts": BACKEND_FIXTURE,
             "supabase/functions/probe/index.ts": EDGE_FIXTURE,
+            "backend/src/probe-lock.service.ts": VOID_LOCK_FIXTURE,
             "backend/src/probe-invoice.helper.ts": MONEY_CONTEXT_FIXTURE,
             "backend/src/analytics/probe-data.helper.ts": ANALYTICS_MONEY_ROOT_FIXTURE,
             "backend/src/admin/admin-cost-metrics.service.ts": COST_CONTEXT_FIXTURE,
@@ -375,6 +419,10 @@ def behavior_failures(config: str) -> list[str]:
             )
             for line in (2, 3, 4, 9, 10, 11, 13)
         },
+        "brightpath-no-queryraw-void-function": {
+            ("backend/src/probe-lock.service.ts", line)
+            for line in tuple(range(2, 17)) + (20,) + tuple(range(22, 32))
+        },
     }
     for rule, required in expected.items():
         missing = required - found.get(rule, set())
@@ -429,6 +477,10 @@ def behavior_failures(config: str) -> list[str]:
         | {
             ("apps/flutter/lib/core/monitoring/sentry_bootstrap.dart", line)
             for line in (2, 3, 4, 9, 10, 11, 13)
+        },
+        "brightpath-no-queryraw-void-function": {
+            ("backend/src/probe-lock.service.ts", line)
+            for line in (17, 18, 19, 32, 33, 34)
         },
     }
     for rule, rejected in forbidden.items():
@@ -578,6 +630,70 @@ def main() -> int:
             "  - id: brightpath-no-parsefloat-in-money-context",
             1,
         ),
+        "void-function detector removed": config.replace(
+            "  - id: brightpath-no-queryraw-void-function",
+            "  - id: brightpath-disabled-queryraw-void-function",
+            1,
+        ),
+        "shared advisory lock variants dropped": config.replace(
+            "(?:_shared)?", "", 1
+        ),
+        "plain pg_advisory_lock dropped": config.replace(
+            "advisory_(?:xact_)?lock(?:_shared)?",
+            "advisory_xact_lock(?:_shared)?",
+            1,
+        ),
+        "pg_notify dropped": config.replace("|notify|", "|", 1),
+        "plain pg_sleep dropped": config.replace(
+            "sleep(?:_for|_until)?", "sleep(?:_for|_until)", 1
+        ),
+        "pg_sleep_until dropped": config.replace(
+            "sleep(?:_for|_until)?", "sleep(?:_for)?", 1
+        ),
+        "queryRaw generic <void> dropped": config.replace(
+            "(?:<[^(`]*>)?", "", 1
+        ),
+        "leading block comment dropped": config.replace(
+            r"(?:\s|\\[trn]|/\*[\s\S]*?\*/|--[^\n]*(?:\n|$))*SELECT",
+            r"(?:\s|\\[trn])*SELECT",
+            1,
+        ),
+        "escaped whitespace after quote dropped": config.replace(
+            r"\\[trn]|", "", 1
+        ),
+        "projection skip after SELECT dropped": config.replace(
+            r"SELECT\b(?:(?!\1)[\s\S])*?(?:(?<![\w$])|(?<=\\[trn]))", r"SELECT\s+", 1
+        ),
+        "Prisma.raw wrapper dropped": config.replace(
+            r"|raw\s*\(\s*", "", 1
+        ),
+        "Prisma.sql wrapper dropped": config.replace(
+            r"(?:sql\s*|", r"(?:", 1
+        ),
+        "closing quote boundary dropped": config.replace(
+            r"(?:(?!\1)[\s\S])*?", r"[\s\S]*?", 1
+        ),
+        "identifier boundary dropped": config.replace(
+            r"(?:(?<![\w$])|(?<=\\[trn]))", "", 1
+        ),
+        "xact_ optional dropped": config.replace(
+            "advisory_(?:xact_)?lock", "advisory_lock", 1
+        ),
+        "advisory_unlock_all dropped": config.replace(
+            "|advisory_unlock_all", "", 1
+        ),
+        "sleep_for dropped": config.replace(
+            "sleep(?:_for|_until)?", "sleep(?:_until)?", 1
+        ),
+        "queryRawUnsafe dropped": config.replace(
+            "\\$queryRaw(?:Unsafe)?", "\\$queryRaw", 1
+        ),
+        "case-insensitivity dropped": config.replace(
+            "pattern-regex: '(?i)", "pattern-regex: '", 1
+        ),
+        "line comment dropped": config.replace(
+            r"|--[^\n]*(?:\n|$)", "", 2
+        ),
     }
     for name, mutated in mutations.items():
         if mutated == config:
@@ -594,7 +710,7 @@ def main() -> int:
     print(
         f"PASS: Semgrep rule behavior + {len(mutations)} live mutation proofs "
         "(receiver alias, cross-surface parseFloat, calendar-day exclusion, "
-        "service-layer IDOR)"
+        "service-layer IDOR; INV-CONC-037 void-function $queryRaw)"
     )
     return 0
 

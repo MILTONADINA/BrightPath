@@ -2,7 +2,7 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { devNull, tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -26,7 +26,13 @@ function enclosingState() {
     if (r.status !== 0) throw new Error(`guard cannot read the enclosing repository: git ${args[0]} exited ${r.status}: ${r.stderr}`);
     return r.stdout;
   };
-  const state = { head: q('rev-parse', 'HEAD').trim(), refs: q('for-each-ref'), porcelain: q('status', '--porcelain', '--untracked-files=all') };
+  const state = {
+    head: q('rev-parse', 'HEAD').trim(),
+    refs: q('for-each-ref'),
+    porcelain: q('status', '--porcelain', '--untracked-files=all'),
+    objects: /^count: \d+$/m.exec(q('count-objects', '-v'))?.[0], // a stray `hash-object -w` adds a loose object
+  };
+  if (state.objects === undefined) throw new Error('guard cannot read the loose object count of the enclosing repository');
   if (!/^[0-9a-f]{40}$/.test(state.head)) throw new Error(`guard read a HEAD that is not a 40-hex SHA: ${JSON.stringify(state.head)}`);
   return state;
 }
@@ -37,6 +43,7 @@ function assertEnclosingUnchanged() {
   assert.equal(now.head, ENCLOSING_BEFORE.head, 'HEAD moved: a fixture committed into the enclosing repo');
   assert.equal(now.refs, ENCLOSING_BEFORE.refs, 'refs changed in the enclosing repo');
   assert.equal(now.porcelain, ENCLOSING_BEFORE.porcelain, 'git status --porcelain changed in the enclosing repo');
+  assert.equal(now.objects, ENCLOSING_BEFORE.objects, 'loose objects were added to the enclosing repo');
 }
 // Structural: runs after every test whatever their order, so the guard cannot be defeated by moving it.
 after(assertEnclosingUnchanged);
@@ -51,21 +58,24 @@ function cleanEnv() {
   return env;
 }
 
+// The one place a fixture runs git: every other helper goes through it, so a missing directory here is the only way to leak.
+function gitIn(cwd, args, extra) {
+  return execFileSync('git', ['-C', cwd, ...args], { cwd, env: cleanEnv(), ...extra });
+}
+
 function git(cwd, ...args) {
-  execFileSync(
-    'git',
-    ['-C', cwd, '-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', ...args],
-    { cwd, env: cleanEnv(), stdio: 'ignore' },
-  );
+  gitIn(cwd, ['-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', ...args], { stdio: 'ignore' });
 }
 
 function gitOut(cwd, ...args) {
-  return execFileSync('git', ['-C', cwd, ...args], { cwd, env: cleanEnv(), encoding: 'utf8' }).trim();
+  return gitIn(cwd, args, { encoding: 'utf8' }).trim();
 }
 
 /** Runs the gate against the repository `dir` with an explicit --root; cwd is `dir` unless given. */
-function gate(dir, args, cwd = dir, entry = GATE) {
-  return spawnSync(process.execPath, [entry, '--root', dir, ...args], { cwd, env: cleanEnv(), encoding: 'utf8' });
+function gate(dir, args, cwd = dir, entry = GATE, pathEnv = undefined) {
+  const env = cleanEnv();
+  if (pathEnv !== undefined) env.PATH = pathEnv;
+  return spawnSync(process.execPath, [entry, '--root', dir, ...args], { cwd, env, encoding: 'utf8' });
 }
 
 /** Repo whose `main` holds the given base migrations; HEAD is a new branch off it. */
@@ -203,14 +213,54 @@ test('an unresolvable explicit --base does not fall back to dev', () => {
   assert.match(r.stderr, /cannot resolve base no-such-rev/);
 });
 
-test('the gate has no clock rule: structurally valid far-future and calendar-odd versions pass', () => {
-  for (const v of ['99999999999999', '20261131000000', '20261345000000']) {
+test('the gate has no clock rule: a far but possible timestamp passes', () => {
+  for (const v of ['20991231235959', '20270101000000', '20280229120000']) {
     const dir = fixture(BASE);
-    add(dir, `${v}_odd.sql`);
+    add(dir, `${v}_far.sql`);
     const r = run(dir);
     assert.equal(r.code, 0, `${v}: ${r.out}`);
     assert.match(r.out, /PASS \(3 migrations, 1 added vs merge base/);
   }
+});
+
+test('an added version that cannot be a timestamp fails, so it cannot block every later migration', () => {
+  for (const v of [
+    '99999999999999', // year out of range
+    '21000101000000', // year 2100
+    '19991231235959', // year 1999
+    '20261301000000', // month 13
+    '20260001000000', // month 00
+    '20261100000000', // day 00
+    '20261131000000', // 31 November
+    '20270229000000', // 29 February, not a leap year
+    '21000229000000', // would be a non-leap century, and is out of range anyway
+    '20261019240000', // hour 24
+    '20261019006000', // minute 60
+    '20261019000060', // second 60
+  ]) {
+    const dir = fixture(BASE);
+    add(dir, `${v}_odd.sql`);
+    const r = run(dir);
+    assert.equal(r.code, 1, `${v}: ${r.out}`);
+    assert.ok(r.out.includes(`${v}_odd.sql: added version ${v} is not a valid YYYYMMDDHHMMSS timestamp`), `${v}: ${r.out}`);
+  }
+});
+
+test('timestamp edges that can exist pass: leap day, century leap year, last second', () => {
+  for (const v of ['20280229000000', '20290228235959', '20261231235959']) {
+    const dir = fixture(BASE);
+    add(dir, `${v}_edge.sql`);
+    const r = run(dir);
+    assert.equal(r.code, 0, `${v}: ${r.out}`);
+  }
+});
+
+test('a base migration that is not a valid timestamp is kept as is: only additions are range-checked', () => {
+  const dir = fixture([...BASE, '20261019240000_legacy.sql']); // hour 24, already applied
+  add(dir, '20261020000000_new.sql');
+  const r = run(dir);
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /PASS \(4 migrations, 1 added vs merge base, base newest 20261019240000\)/);
 });
 
 // Any clock, timer or time-formatting API makes the verdict depend on when it runs.
@@ -401,12 +451,15 @@ test('a base with no migrations fails closed, not as accept-everything', () => {
   assert.match(r.out, /merge-base listing has 0 migrations/);
 });
 
-test('a directory named like a migration is ignored, not scanned as a file', () => {
+test('a tracked directory named like a migration is ignored, not scanned as a file', () => {
   const dir = fixture(BASE);
+  // git tracks no empty directory, so the directory holds a file: HEAD then lists a tree entry at the migration name.
   mkdirSync(join(dir, 'supabase/migrations/20261019000000_dir.sql'));
+  writeFileSync(join(dir, 'supabase/migrations/20261019000000_dir.sql/inner.sql'), 'select 3;\n');
   const r = run(dir);
   assert.equal(r.code, 0, r.out);
-  assert.match(r.out, /PASS \(2 migrations/);
+  assert.match(r.out, /PASS \(2 migrations, 0 added/);
+  assert.equal(gitOut(dir, 'ls-tree', 'HEAD', 'supabase/migrations/20261019000000_dir.sql').split(/\s/)[1], 'tree', 'the fixture must track a tree there');
 });
 
 test('a missing migrations directory fails closed', () => {
@@ -620,10 +673,26 @@ test('importing the gate under a non-file argv[1] does not throw', () => {
 
 test('a repeated --base fails closed instead of ignoring the later one', () => {
   const dir = fixture(BASE);
-  for (const args of [['--base', 'main', '--base', 'nonexist'], ['--base', 'main', '--base', 'main'], ['--base', '--base']]) {
+  for (const args of [['--base', 'main', '--base', 'nonexist'], ['--base', 'main', '--base', 'main']]) {
     const r = runUncommitted(dir, ...args);
     assert.equal(r.code, 2, `${args.join(' ')}: ${r.out}`);
     assert.match(r.out, /--base given more than once/);
+  }
+});
+
+test('a flag that is followed by a flag, or ends the line, reports the missing value, not a repeat', () => {
+  const dir = fixture(BASE);
+  for (const [args, re] of [
+    [['--base', '--base'], /--base needs a revision/],
+    [['--base', 'main', '--base'], /--base needs a revision/],
+    [['--base', '--base', 'main'], /--base needs a revision/],
+    [['--root', '--root'], /--root needs a repository path/],
+    [['--root', dir, '--root'], /--root needs a repository path/],
+  ]) {
+    const r = runUncommitted(dir, ...args);
+    assert.equal(r.code, 2, `${args.join(' ')}: ${r.out}`);
+    assert.match(r.out, re, args.join(' '));
+    assert.doesNotMatch(r.out, /more than once/, args.join(' '));
   }
 });
 
@@ -677,7 +746,7 @@ test('a gitlink (160000) entry at a migration name is flagged as not a regular f
 
 /** Adds a file straight to the index (no working-tree file), so case-folding file systems cannot merge names. */
 function addTracked(dir, name, mode = '100644') {
-  const blob = execFileSync('git', ['-C', dir, 'hash-object', '-w', '--stdin'], { cwd: dir, env: cleanEnv(), input: 'select 2;\n', encoding: 'utf8' }).trim();
+  const blob = gitIn(dir, ['hash-object', '-w', '--stdin'], { input: 'select 2;\n', encoding: 'utf8' }).trim();
   git(dir, 'update-index', '--add', '--cacheinfo', `${mode},${blob},supabase/migrations/${name}`);
 }
 
@@ -736,6 +805,12 @@ test('control, bidi and format characters are escaped in violation output', () =
     ['\u200b', '\\u200b'],
     ['\u2066', '\\u2066'],
     ['\ufeff', '\\ufeff'],
+    ['\u00ad', '\\xad'],
+    ['\u061c', '\\u061c'],
+    ['\u180e', '\\u180e'],
+    ['\ufff9', '\\ufff9'],
+    ['\ufffa', '\\ufffa'],
+    ['\ufffb', '\\ufffb'],
   ];
   for (const [ch, esc] of cases) {
     const dir = fixture(BASE);
@@ -890,8 +965,8 @@ test('--root without a value, repeated, or dash-leading fails closed', () => {
     [['--base', '-x'], /--base value must not start with "-"/],
     [['--base', '--root', dir], /--base needs a revision/],
     [['--root', '--base', 'main'], /--root needs a repository path/],
-    [[`--root=${dir}`], /the form is --root <value>, not --root=<value>/],
-    [['--base=main'], /the form is --base <value>, not --base=<value>/],
+    [[`--root=${dir}`], /the form is --root <path>, not --root=<value>/],
+    [['--base=main'], /the form is --base <revision>, not --base=<value>/],
   ]) {
     const r = spawnSync(process.execPath, [GATE, ...args], { cwd: dir, env: cleanEnv(), encoding: 'utf8' });
     assert.equal(r.status, 2, `${args.join(' ')}: ${r.stdout}${r.stderr}`);
@@ -899,14 +974,123 @@ test('--root without a value, repeated, or dash-leading fails closed', () => {
   }
 });
 
-test('guard: the suite left the enclosing repository (HEAD, refs, status) unchanged', () => {
+test('user input echoed in an error is escaped: a newline or bidi mark cannot forge an output line', () => {
+  const dir = fixture(BASE);
+  const lines = (r) => `${r.stdout}${r.stderr}`.split('\n');
+  const base = gate(dir, ['--base', 'dev\nVIOLATION forged']);
+  assert.equal(base.status, 2, base.stderr);
+  assert.ok(base.stderr.includes('cannot resolve base dev\\x0aVIOLATION forged'), base.stderr);
+  assert.ok(!lines(base).some((l) => l.startsWith('VIOLATION forged')), base.stderr);
+  const bidi = gate(dir, ['--base', 'dev\u202ex']);
+  assert.ok(bidi.stderr.includes('cannot resolve base dev\\u202ex'), bidi.stderr);
+  const unknown = spawnSync(process.execPath, [GATE, 'a\nVIOLATION forged', 'b\u202e'], { cwd: dir, env: cleanEnv(), encoding: 'utf8' });
+  assert.equal(unknown.status, 2, unknown.stderr);
+  assert.ok(unknown.stderr.includes('unknown argument a\\x0aVIOLATION forged b\\u202e'), unknown.stderr);
+  assert.equal(unknown.stderr.trimEnd().split('\n').length, 1, `one error line: ${unknown.stderr}`);
+});
+
+/** Runs the gate without --root in `cwd`; GIT_CEILING_DIRECTORIES stops discovery above the scratch root. */
+function gateHere(cwd, args, pathEnv) {
+  const env = { ...cleanEnv(), GIT_CEILING_DIRECTORIES: ROOT };
+  if (pathEnv !== undefined) env.PATH = pathEnv;
+  return spawnSync(process.execPath, [GATE, ...args], { cwd, env, encoding: 'utf8' });
+}
+
+test('outside a git repository the error says so, instead of blaming the base', () => {
+  const plain = scratch();
+  for (const r of [gateHere(plain, []), gate(plain, [])]) {
+    assert.equal(r.status, 2, `${r.stdout}${r.stderr}`);
+    assert.doesNotMatch(r.stderr, /cannot resolve base/);
+  }
+  assert.match(gateHere(plain, []).stderr, /not inside a git repository: .*not a git repository/i);
+});
+
+test('a repository with no commits says so, instead of blaming the base', () => {
+  const dir = scratch();
+  git(dir, 'init', '-q', '-b', 'main');
+  for (const r of [gate(dir, ['--base', 'main']), gateHere(dir, ['--base', 'main'])]) {
+    assert.equal(r.status, 2, `${r.stdout}${r.stderr}`);
+    assert.match(r.stderr, /HEAD does not resolve to a commit \(a repository with no commits\?\)/);
+    assert.doesNotMatch(r.stderr, /cannot resolve base/);
+  }
+});
+
+test('unrelated histories are not reported as a shallow clone', () => {
+  const dir = fixture(BASE);
+  git(dir, 'switch', '-q', '--orphan', 'unrelated');
+  writeFileSync(join(dir, 'x.txt'), 'x\n');
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-q', '-m', 'unrelated root');
+  const r = gate(dir, ['--base', 'main']);
+  assert.equal(r.status, 2, `${r.stdout}${r.stderr}`);
+  assert.match(r.stderr, /no merge base between base and HEAD \(unrelated histories\)/);
+  assert.doesNotMatch(r.stderr, /shallow/);
+});
+
+test('a shallow clone with no common ancestor in its history says so', () => {
+  const origin = fixture(BASE);
+  git(origin, 'switch', '-q', 'main');
+  writeFileSync(join(origin, 'supabase/migrations/20261019000000_moved.sql'), 'select 1;\n');
+  git(origin, 'add', '-A');
+  git(origin, 'commit', '-q', '-m', 'main moves');
+  git(origin, 'switch', '-q', 'feature/x');
+  for (const k of [1, 2]) {
+    writeFileSync(join(origin, 'supabase/migrations', `2026102${k}000000_f${k}.sql`), 'select 1;\n');
+    git(origin, 'add', '-A');
+    git(origin, 'commit', '-q', '-m', `f${k}`);
+  }
+  const holder = scratch();
+  const clone = join(holder, 'clone');
+  git(holder, 'clone', '-q', '--depth', '1', '--no-single-branch', pathToFileURL(origin).href, clone);
+  git(clone, 'switch', '-q', 'feature/x');
+  assert.equal(gitOut(clone, 'rev-parse', '--is-shallow-repository'), 'true', 'the fixture must be shallow');
+  const r = gate(clone, ['--base', 'origin/main']);
+  assert.equal(r.status, 2, `${r.stdout}${r.stderr}`);
+  assert.match(r.stderr, /no merge base between base and HEAD \(shallow clone: fetch the full history\)/);
+});
+
+test('a missing git binary is reported as that, with and without --root', () => {
+  const dir = fixture(BASE);
+  const empty = scratch(); // a PATH directory holding no git
+  for (const r of [gate(dir, ['--base', 'main'], dir, GATE, empty), gateHere(dir, ['--base', 'main'], empty)]) {
+    assert.equal(r.status, 2, `${r.stdout}${r.stderr}`);
+    assert.match(r.stderr, /git was not found on PATH/);
+    assert.doesNotMatch(r.stderr, /--root|cannot resolve base/);
+  }
+});
+
+test('a root that cannot be read is reported as permission denied, not as missing', () => {
+  const dir = fixture(BASE);
+  const locked = join(dir, 'locked');
+  mkdirSync(locked);
+  chmodSync(locked, 0o000);
+  try {
+    let readable = true;
+    try {
+      readdirSync(locked);
+    } catch {
+      readable = false; // a superuser reads any directory; the permission cause is then not reachable
+    }
+    const r = gate(locked, ['--base', 'main'], dir);
+    assert.equal(r.status, 2, `${r.stdout}${r.stderr}`);
+    if (readable) assert.match(r.stderr, /is not a usable repository work tree|is not a repository top level/);
+    else {
+      assert.match(r.stderr, /cannot be read \(permission denied\)/);
+      assert.doesNotMatch(r.stderr, /does not exist/);
+    }
+  } finally {
+    chmodSync(locked, 0o755);
+  }
+});
+
+test('guard: the suite left the enclosing repository (HEAD, refs, status, loose objects) unchanged', () => {
   assertEnclosingUnchanged();
 });
 
 /** Fake `git` first on PATH: logs cwd, argv and GIT_* env of every call, then runs the real git. */
 function gitShim(extra = '') {
   const dir = scratch();
-  const real = execFileSync('which', ['git'], { encoding: 'utf8' }).trim();
+  const real = execFileSync('which', ['git'], { cwd: dir, env: cleanEnv(), encoding: 'utf8' }).trim();
   const log = join(dir, 'calls.log');
   writeFileSync(
     join(dir, 'git'),
@@ -1047,7 +1231,11 @@ test('a migrations tree whose listing exceeds the 1 MB default buffer is read in
   const dir = fixture(BASE);
   const m = join(dir, 'supabase/migrations');
   const pad = 'x'.repeat(120);
-  for (let k = 0; k < 12000; k += 1) writeFileSync(join(m, `2027${String(k).padStart(10, '0')}_${pad}.sql`), 's;\n');
+  const two = (n) => String(n).padStart(2, '0');
+  for (let k = 0; k < 12000; k += 1) {
+    const version = `20270101${two(Math.floor(k / 3600))}${two(Math.floor(k / 60) % 60)}${two(k % 60)}`; // a valid, unique timestamp
+    writeFileSync(join(m, `${version}_${pad}.sql`), 's;\n');
+  }
   git(dir, 'add', '-A');
   git(dir, 'commit', '-q', '-m', 'many');
   const r = runUncommitted(dir);
@@ -1067,44 +1255,101 @@ test('an unexpected failure exits 2, never 1 (1 means a rule violation)', () => 
   assert.match(r.stderr, /internal error, refusing to pass/);
 });
 
-// R-MO1 mutation proof, retained: in a throwaway enclosing repository, the suite must pass as written and the
-// guard must fail once a helper loses its explicit directory (the way the junk commits of 2026-10-23 01:34 arose).
+// R-MO1 mutation proofs, retained. Each runs in a throwaway "enclosing repository" holding a copy of the gate and of this
+// suite, with pending work in it so that a leaking `git add -A && git commit` has something to sweep up. The nested run
+// is limited to `a correct addition passes` plus the guard (and an injected leak): the whole suite is not re-run in it.
+//   1. the suite as written passes in it;
+//   2. the git helper without its explicit directory (how the junk commits of 2026-10-23 01:34 arose) fails the guard;
+//   3. each way the enclosing repository can change -- an untracked file, a new ref, a new commit, a new loose
+//      object -- fails the guard with its own message, so the reader `enclosingState()` and the comparison
+//      cover HEAD, refs, status and objects separately;
+//   4. a reader that cannot read the enclosing repository fails closed instead of comparing two error strings.
 if (!process.env.BP_MIG_ORDER_NESTED) {
-  test('mutation proof: dropping the explicit directory from the git helper makes the guard fail', () => {
-    const here = dirname(fileURLToPath(import.meta.url));
-    const run = (outer, file) =>
-      spawnSync(process.execPath, ['--test', '--test-reporter=tap', '--test-name-pattern=a correct addition passes|guard:', join(outer, 'scripts', file)], {
-        cwd: outer,
-        env: nestedEnv(),
-        encoding: 'utf8',
-      });
-    // NODE_TEST_CONTEXT marks a child of the outer runner; left set, the nested run would not print its own report.
-    const nestedEnv = () => {
-      const env = { ...cleanEnv(), BP_MIG_ORDER_NESTED: '1' };
-      delete env.NODE_TEST_CONTEXT;
-      return env;
-    };
-    const outer = scratch(); // a stand-in "enclosing repository" holding copies of the gate and of this suite
+  const here = dirname(fileURLToPath(import.meta.url));
+  const source = readFileSync(join(here, 'check-migration-order.test.mjs'), 'utf8');
+  const PATTERN = 'a correct addition passes|guard:|injected leak';
+  // NODE_TEST_CONTEXT marks a child of the outer runner; left set, the nested run would not print its own report.
+  const nestedEnv = () => {
+    const env = { ...cleanEnv(), BP_MIG_ORDER_NESTED: '1', GIT_CEILING_DIRECTORIES: ROOT };
+    delete env.NODE_TEST_CONTEXT;
+    return env;
+  };
+  /** A stand-in enclosing repository whose scripts/ holds the gate and the given variants of this suite. */
+  const enclosing = (variants) => {
+    const outer = scratch();
     git(outer, 'init', '-q', '-b', 'main');
     mkdirSync(join(outer, 'scripts'));
     copyFileSync(GATE, join(outer, 'scripts', 'check-migration-order.mjs'));
-    const source = readFileSync(join(here, 'check-migration-order.test.mjs'), 'utf8');
     writeFileSync(join(outer, 'scripts', 'check-migration-order.test.mjs'), source);
-    const helper = "['-C', cwd, '-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', ...args],\n    { cwd, env: cleanEnv(), stdio: 'ignore' },";
-    assert.ok(source.includes(helper), 'the helper text the mutation targets must exist');
-    writeFileSync(
-      join(outer, 'scripts', 'check-migration-order.leak.test.mjs'),
-      source.replace(helper, "['-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', ...args],\n    { env: cleanEnv(), stdio: 'ignore' },"),
-    );
+    for (const [file, text] of Object.entries(variants(outer))) writeFileSync(join(outer, 'scripts', file), text);
     git(outer, 'add', '-A');
     git(outer, 'commit', '-q', '-m', 'enclosing');
-    // Pending work in the enclosing repository: a leaking `git add -A && git commit` has something to sweep up.
-    writeFileSync(join(outer, 'pending.txt'), 'uncommitted\n');
-    const clean = run(outer, 'check-migration-order.test.mjs');
+    writeFileSync(join(outer, 'pending.txt'), 'uncommitted\n'); // pending work in the enclosing repository
+    return outer;
+  };
+  const runNested = (outer, file) =>
+    spawnSync(process.execPath, ['--test', '--test-reporter=tap', `--test-name-pattern=${PATTERN}`, join(outer, 'scripts', file)], {
+      cwd: outer,
+      env: nestedEnv(),
+      encoding: 'utf8',
+    });
+  const mutate = (text, from, to) => {
+    assert.ok(text.includes(from), `the text the mutation targets must exist: ${from.slice(0, 60)}`);
+    return text.replace(from, to);
+  };
+
+  test('mutation proof: the suite as written passes, with the guard, in a throwaway enclosing repository', () => {
+    const outer = enclosing(() => ({}));
+    const clean = runNested(outer, 'check-migration-order.test.mjs');
     assert.equal(clean.status, 0, clean.stdout + clean.stderr);
+    assert.match(clean.stdout, /^ok \d+ - a correct addition passes/m);
     assert.match(clean.stdout, /^ok \d+ - guard: the suite left the enclosing repository/m);
-    const leaky = run(outer, 'check-migration-order.leak.test.mjs');
+  });
+
+  test('mutation proof: dropping the explicit directory from the git helper makes the guard fail', () => {
+    const helper = "return execFileSync('git', ['-C', cwd, ...args], { cwd, env: cleanEnv(), ...extra });";
+    const outer = enclosing(() => ({
+      'check-migration-order.leak.test.mjs': mutate(source, helper, "return execFileSync('git', [...args], { env: cleanEnv(), ...extra });"),
+    }));
+    const leaky = runNested(outer, 'check-migration-order.leak.test.mjs');
     assert.notEqual(leaky.status, 0, 'a leaking helper must fail the suite');
     assert.match(leaky.stdout, /^not ok \d+ - guard: the suite left the enclosing repository/m);
+  });
+
+  test('mutation proof: each change to the enclosing repository fails the guard with its own message', () => {
+    const guardTitle = "test('guard: the suite left the enclosing repository";
+    const leaks = {
+      'an untracked file': ["writeFileSync(join(here, 'leaked.txt'), 'x\\n');", /git status --porcelain changed/],
+      'a new ref': ["gitIn(here, ['tag', 'leaked']);", /refs changed/],
+      'a new commit': ["git(here, 'commit', '-q', '--allow-empty', '-m', 'leaked');", /HEAD moved/],
+      'a new loose object': ["gitIn(here, ['hash-object', '-w', '--stdin'], { input: 'leaked\\n' });", /loose objects were added/],
+    };
+    for (const [label, [code, message]] of Object.entries(leaks)) {
+      const inner = enclosing((dir) => {
+        const injected = `test('injected leak: ${label}', () => {
+  const here = dirname(fileURLToPath(import.meta.url));
+  assert.ok(realpathSync(here).startsWith(realpathSync(${JSON.stringify(dir)})), 'the injected leak must run in the nested copy only');
+  ${code}
+});
+
+`;
+        return { 'check-migration-order.leak.test.mjs': mutate(source, guardTitle, injected + guardTitle) };
+      });
+      const r = runNested(inner, 'check-migration-order.leak.test.mjs');
+      const out = r.stdout + r.stderr;
+      assert.notEqual(r.status, 0, `${label}: the guard must fail\n${out}`);
+      assert.match(out, /^ok \d+ - injected leak/m, `${label}: the injected leak itself must succeed\n${out}`);
+      assert.match(out, /^not ok \d+ - guard: the suite left the enclosing repository/m, `${label}: ${out}`);
+      assert.match(out, message, `${label}: ${out}`);
+    }
+  });
+
+  test('mutation proof: a guard that cannot read the enclosing repository fails closed', () => {
+    const readFrom = 'const here = dirname(fileURLToPath(import.meta.url));\n  const q = ';
+    const blind = mutate(source, readFrom, `const here = ${JSON.stringify(scratch())};\n  const q = `);
+    const outer = enclosing(() => ({ 'check-migration-order.blind.test.mjs': blind }));
+    const r = runNested(outer, 'check-migration-order.blind.test.mjs');
+    assert.notEqual(r.status, 0, 'a reader that fails must fail the suite');
+    assert.match(r.stdout + r.stderr, /guard cannot read the enclosing repository/);
   });
 }

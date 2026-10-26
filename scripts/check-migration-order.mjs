@@ -21,7 +21,13 @@
  *      and 3 (a duplicate or a kept-version rename), so only older is tested.
  *      A rename that keeps an existing version is not an addition. The gate
  *      compares versions only, not file content or the suffix. It never reads
- *      the wall clock, so its verdict is reproducible.
+ *      the wall clock, so its verdict is reproducible;
+ *   5. every added migration's version is a possible timestamp: year 2000-2099,
+ *      month 01-12, a day that exists in that month (leap years included), hour
+ *      00-23, minute and second 00-59. The bound is a fixed table, not the clock.
+ *      Without it `99999999999999_x.sql` would pass and every later migration
+ *      would then fail rule 4. A migration already at the merge base keeps its
+ *      version unchecked (a few legacy ones, e.g. 20260504240000, are not valid timestamps).
  *
  * File modes: 100644 and 100755 are both accepted as regular files (an
  * executable bit does not change what the migration runner applies); symlinks,
@@ -59,6 +65,15 @@ import { pathToFileURL } from 'node:url';
 const DIR = 'supabase/migrations';
 const NAME = /^(\d{14})_[a-z0-9_]+\.sql$/;
 
+// Fixed calendar table (no clock): YYYYMMDDHHMMSS must be a timestamp that can exist.
+const DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+export function validTimestamp(v) {
+  const [y, mo, d, h, mi, s] = [v.slice(0, 4), v.slice(4, 6), v.slice(6, 8), v.slice(8, 10), v.slice(10, 12), v.slice(12, 14)].map(Number);
+  if (y < 2000 || y > 2099 || mo < 1 || mo > 12) return false;
+  const leap = y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0);
+  return d >= 1 && d <= DAYS[mo - 1] + (mo === 2 && leap ? 1 : 0) && h <= 23 && mi <= 59 && s <= 59;
+}
+
 // A listing of tens of thousands of migrations exceeds execFileSync's 1 MB default.
 const MAX_BUFFER = 1024 * 1024 * 1024;
 
@@ -81,7 +96,7 @@ function makeGit(root) {
 
 // Control and bidi/format characters in a file name are escaped so a name cannot forge or reorder an output line.
 const printable = (s) =>
-  s.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g, (c) => {
+  s.replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff\ufff9-\ufffb]/g, (c) => {
     const h = c.charCodeAt(0).toString(16);
     return c.charCodeAt(0) < 0x100 ? `\\x${h.padStart(2, '0')}` : `\\u${h.padStart(4, '0')}`;
   });
@@ -144,6 +159,9 @@ export function checkMigrationOrder({ current, baseNames, nonRegular = [] }) {
     if (!m) continue;
     if (baseByVersion.has(m[1])) continue; // same version as a base migration: kept or renamed, not added
     added += 1;
+    if (!validTimestamp(m[1])) {
+      violations.push(`${name}: added version ${m[1]} is not a valid YYYYMMDDHHMMSS timestamp`);
+    }
     if (newest !== null && m[1] < newest) {
       violations.push(
         `${name}: added version ${m[1]} does not sort after the base's newest ${newest}`,
@@ -159,22 +177,26 @@ function main(argv) {
   const unknown = argv.filter((a, k) => !(FLAGS.includes(a) || (k > 0 && FLAGS.includes(argv[k - 1]))));
   if (unknown.length > 0) {
     const eq = unknown.find((a) => FLAGS.some((f) => a.startsWith(`${f}=`)));
-    const hint = eq === undefined ? '' : ` (the form is ${eq.slice(0, eq.indexOf('='))} <value>, not ${eq.slice(0, eq.indexOf('='))}=<value>)`;
-    console.error(`check-migration-order: unknown argument ${unknown.join(' ')}${hint}`);
+    const form = (f) => (f === '--root' ? '--root <path>' : '--base <revision>');
+    const hint = eq === undefined ? '' : ` (the form is ${form(eq.slice(0, eq.indexOf('=')))}, not ${eq.slice(0, eq.indexOf('='))}=<value>)`;
+    console.error(`check-migration-order: unknown argument ${printable(unknown.join(' '))}${hint}`);
     return 2;
   }
   const value = {};
   for (const [flag, what] of [['--base', 'a revision'], ['--root', 'a repository path']]) {
+    // Every occurrence needs its own value, so `--base --base` is a missing value, not a repeat.
+    for (let k = argv.indexOf(flag); k >= 0; k = argv.indexOf(flag, k + 1)) {
+      if (!argv[k + 1] || FLAGS.includes(argv[k + 1])) {
+        console.error(`check-migration-order: ${flag} needs ${what}`);
+        return 2;
+      }
+    }
     if (argv.filter((a) => a === flag).length > 1) {
       console.error(`check-migration-order: ${flag} given more than once`);
       return 2;
     }
     const i = argv.indexOf(flag);
     value[flag] = i >= 0 ? argv[i + 1] : undefined;
-    if (i >= 0 && (!value[flag] || FLAGS.includes(value[flag]))) {
-      console.error(`check-migration-order: ${flag} needs ${what}`);
-      return 2;
-    }
     // A --root is resolved to an absolute path and passed as `git -C <abs>`, so a leading dash is harmless there.
     if (flag === '--base' && value[flag]?.startsWith('-')) {
       console.error(`check-migration-order: ${flag} value must not start with "-"`);
@@ -184,15 +206,35 @@ function main(argv) {
   const requested = value['--base'];
   const root = value['--root'] === undefined ? undefined : resolve(value['--root']);
   const git = makeGit(root);
+  // A missing git binary is reported as that, not as a bad --root or an unresolvable base. With a --root this runs
+  // after the directory is known to be openable, so a spawn ENOENT can only mean that git itself is missing.
+  const probeGit = () => {
+    try {
+      git(['--version']);
+      return null;
+    } catch (e) {
+      return e.code === 'ENOENT' ? 'git was not found on PATH' : `git cannot run: ${String(e.stderr ?? e.message).trim().split('\n')[0]}`;
+    }
+  };
+  const noGit = () => {
+    const why = probeGit();
+    if (why === null) return false;
+    console.error(`check-migration-order: ${printable(why)}`);
+    return true;
+  };
   if (root !== undefined) {
     // A directory that is not itself a repository top level would resolve to an enclosing repository.
     const shown = printable(JSON.stringify(root));
     try {
       opendirSync(root).closeSync();
-    } catch {
-      console.error(`check-migration-order: --root ${shown} does not exist or is not a directory`);
+    } catch (e) {
+      const cause = e.code === 'EACCES' || e.code === 'EPERM'
+        ? 'cannot be read (permission denied)'
+        : e.code === 'ENOENT' || e.code === 'ENOTDIR' ? 'does not exist or is not a directory' : `cannot be opened (${e.code ?? 'unknown error'})`;
+      console.error(`check-migration-order: --root ${shown} ${cause}`);
       return 2;
     }
+    if (noGit()) return 2;
     let top;
     try {
       top = git(['rev-parse', '--show-toplevel']);
@@ -207,9 +249,24 @@ function main(argv) {
       return 2;
     }
   }
+  if (root === undefined && noGit()) return 2;
+  // Name the real cause before the base lookup does: outside a repository, or in one without a commit, no base can resolve.
+  try {
+    git(['rev-parse', '--verify', 'HEAD^{commit}']);
+  } catch (e) {
+    const why = printable(String(e.stderr ?? e.message).trim().split('\n')[0]);
+    try {
+      git(['rev-parse', '--git-dir']);
+    } catch {
+      console.error(`check-migration-order: not inside a git repository: ${why}`);
+      return 2;
+    }
+    console.error(`check-migration-order: HEAD does not resolve to a commit (a repository with no commits?): ${why}`);
+    return 2;
+  }
   const base = resolveBase(git, requested);
   if (!base) {
-    console.error(`check-migration-order: cannot resolve base ${requested ?? 'origin/dev or dev'}`);
+    console.error(`check-migration-order: cannot resolve base ${printable(requested ?? 'origin/dev or dev')}`);
     return 2;
   }
   let mergeBases;
@@ -217,7 +274,17 @@ function main(argv) {
     mergeBases = git(['merge-base', '--all', base, 'HEAD']).split('\n').filter(Boolean);
     if (mergeBases.length === 0) throw new Error('none');
   } catch {
-    console.error('check-migration-order: no merge base between base and HEAD (shallow clone?)');
+    let shallow = false;
+    try {
+      shallow = git(['rev-parse', '--is-shallow-repository']) === 'true';
+    } catch {
+      // an unreadable answer is reported as the unrelated-history case below
+    }
+    console.error(
+      shallow
+        ? 'check-migration-order: no merge base between base and HEAD (shallow clone: fetch the full history)'
+        : 'check-migration-order: no merge base between base and HEAD (unrelated histories)',
+    );
     return 2;
   }
   // Both sides come from git objects (HEAD and the merge base), never the working tree, so an
@@ -256,10 +323,6 @@ function main(argv) {
     for (const n of names) baseSet.add(n);
   }
   const baseNames = [...baseSet];
-  if (baseNames.length === 0) {
-    console.error('check-migration-order: merge-base listing has 0 migrations; refusing to pass');
-    return 2;
-  }
   if (!baseNames.some((n) => NAME.test(n))) {
     console.error('check-migration-order: merge-base listing has migration files but none parse; refusing to pass');
     return 2;

@@ -9437,15 +9437,26 @@ present at the merge base with the base branch MUST remain present under the sam
 version: a suffix-only rename is allowed, deleting or re-versioning it is a violation
 (environments that already applied that version would re-run it). Every migration file
 added relative to that merge base MUST have a version greater than the newest migration
-version present there. The check MUST NOT depend on the wall clock. Every entry
+version present there. The version of every such added file MUST also be a timestamp
+that can exist, by a fixed table and not the clock: year 2000-2099, month 01-12, a day that
+exists in that month (leap years included), hour 00-23, minute and second 00-59 (otherwise
+`99999999999999_x.sql` would pass and every later migration would fail the ordering rule);
+a migration already at the merge base keeps its version unchecked. The check MUST NOT
+depend on the wall clock. Every entry
 MUST be a regular file (mode 100644 or 100755; a symlink, gitlink or other mode is a
 violation). When history has several merge bases, the base side is their union. The
 verdict MUST NOT depend on the directory the check is started from. File names in
 violation output MUST have control characters (C0, DEL, C1, U+2028/2029) and bidirectional
 or zero-width format characters (e.g. U+202E) escaped, so a name cannot forge or reorder
-an output line. The check compares versions only, not file content or the suffix
+an output line; this covers every echoed argument and revision as well as file names, and
+the format characters U+00AD, U+061C, U+180E and U+FFF9-FFFB. The check compares versions only, not file content or the suffix
 text. An unresolvable base, no merge base, a missing migrations directory, or an empty
-one MUST fail the check, never pass it. The check MUST accept an explicit `--root <repo>`
+one MUST fail the check, never pass it, and MUST name the real cause: git missing from `PATH`,
+a `--root` that cannot be read (permission denied) as distinct from one that does not exist, a
+directory outside any git repository, a repository without a commit, and, when no merge base
+exists, a shallow clone as distinct from unrelated histories. `--base` or `--root` followed by
+another flag, or ending the line, MUST report the missing value even when the flag is repeated.
+The check MUST accept an explicit `--root <repo>`
 and, when given one, MUST run every git call as `git -C <repo>` with that cwd and without
 any `GIT_*` variable other than `GIT_CONFIG_GLOBAL` and `GIT_CONFIG_NOSYSTEM` (so
 `GIT_COMMON_DIR`, `GIT_OBJECT_DIRECTORY`, `GIT_NAMESPACE` and `GIT_CONFIG_COUNT` cannot
@@ -9465,20 +9476,25 @@ at the checked-out `github.event.pull_request.head.sha` with `fetch-depth: 0` an
 default `origin/dev` base, so a pull request that is behind `dev` or targets `main` is
 held to its real base only by `gate-integrity.yml`. Its fixture tests MUST create every fixture repository under
 `os.tmpdir()`, pass the fixture directory explicitly (cwd plus `git -C`) to every git and
-spawn call, and contain a guard test asserting that the enclosing repository's HEAD, refs
-and `git status --porcelain` are unchanged by the suite. That guard MUST also run as an
+spawn call (every git call through one helper, so one missing directory is the only way to leak),
+and contain a guard test asserting that the enclosing repository's HEAD, refs,
+`git status --porcelain` and loose object count are unchanged by the suite. That guard MUST also run as an
 `after()` hook, which covers the tests that follow it (the mutation proof among them) so test order cannot defeat it, MUST throw when git cannot report the state
 (two identical error strings are not "unchanged"), and MUST require HEAD to be a 40-hex SHA.
-The suite MUST retain a mutation proof of the guard: in a throwaway enclosing repository,
-the suite passes as written and the guard fails once the git helper loses its explicit
-`-C`/`cwd`.
+The suite MUST retain mutation proofs of the guard. In a throwaway enclosing repository the
+nested run covers only the test `a correct addition passes` and the guard tests, not the
+whole suite: they pass as written; the guard fails once the git helper loses its explicit
+`-C`/`cwd`; it fails with its own message for each of an untracked file, a new ref, a new
+commit and a new loose object; and a guard that cannot read the enclosing repository fails
+instead of passing.
 
 **Falsified by:** Two migration files sharing a version prefix; a migration added by a
 pull request whose version is older than the base's newest (an equal version is a
 duplicate, or a suffix-only rename of a base migration, which is allowed); a symlink at a
 migration name; a base migration
 deleted or re-versioned; a malformed migration name; or the check passing in any of those
-states or with an unresolvable base; a fixture test that writes, commits or stages in
+states or with an unresolvable base; an added version that cannot be a timestamp passing; an
+error that blames the wrong cause; a fixture test that writes, commits or stages in
 the repository containing the test file (a git or spawn call without an explicit fixture
 directory), or a guard test that does not fail when it does; the check reading the
 process cwd or ambient `GIT_*` variables instead of the `--root` it was given.
@@ -9495,19 +9511,20 @@ of order on environments that already passed it. No gate caught either case.
 (duplicate, older, equal, correct addition, renames, re-versioning and deletion of a base
 migration, deletion of a base file with a malformed or non-ASCII name, malformed names including `.SQL`, `.bak` and `.txt`, unresolvable base,
 missing directory, a merge-base listing that parses to nothing, structurally valid
-far-future and calendar-invalid versions passing, `--base` without a value, unknown, repeated and dash-leading --base rejected, executable (100755), README.txt, newline-in-name and gitlink (160000) entries, untracked or ignored files not counted (both sides read from git objects), default `origin/dev`-then-`dev` fallback,
+far but possible versions and leap days passing, impossible timestamps (year, month, day, hour, minute, second out of range) rejected, a legacy base version left unchecked, `--base` without a value, unknown, repeated and dash-leading --base rejected, executable (100755), README.txt, newline-in-name and gitlink (160000) entries, untracked or ignored files not counted (both sides read from git objects), default `origin/dev`-then-`dev` fallback,
 merge base older than the base tip, `--root` overriding cwd and ambient `GIT_*` including
 `GIT_COMMON_DIR` and `GIT_OBJECT_DIRECTORY`, a shimmed `git` proving every call is
 `-C <root>` with cwd `<root>` and no stray `GIT_*`, relative, trailing-slash, symlinked and
 dash-leading roots in either flag order, a root ending in a space or spelled in another
-case, distinct `--root` failure causes, a listing over 1 MB, an unexpected failure exiting 2,
+case, distinct `--root` failure causes, a listing over the 1 MB default buffer (the gate itself allows 1 GiB), an unexpected failure exiting 2,
 an empty criss-cross merge base, `--base`/`--root` followed by another flag or written
 as `--flag=value` rejected with the correct form, the guard test (also an `after()` hook) that the enclosing repository is
-unchanged, and the retained mutation proof `mutation proof: dropping the explicit directory
-from the git helper makes the guard fail`),
-wired as gate [61] of `scripts/ci-local-gates.sh` (floor 74), as a step of the required
-`Enforcement machinery` job in `.github/workflows/gate-integrity.yml`, and as a proof run
-in `.github/workflows/workflow-guard-tests.yml` (`run_proof scripts/check-migration-order.test.mjs 74`).
+unchanged, and the retained `mutation proof:` tests (the suite passes, the git helper without
+its directory, each kind of leak, an unreadable guard)),
+wired as gate [61] of `scripts/ci-local-gates.sh` (floor 88), as a step of the required
+`Enforcement machinery` job in `.github/workflows/gate-integrity.yml` (which also runs
+`run_proof scripts/check-migration-order.test.mjs 88`), and as a proof run
+in `.github/workflows/workflow-guard-tests.yml` (`run_proof scripts/check-migration-order.test.mjs 88`).
 
 ## Enforcement debt
 

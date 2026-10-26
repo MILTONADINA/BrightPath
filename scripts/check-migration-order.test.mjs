@@ -888,6 +888,10 @@ test('--root without a value, repeated, or dash-leading fails closed', () => {
     [['--root', ''], /--root needs a repository path/],
     [['--root', dir, '--root', dir], /--root given more than once/],
     [['--base', '-x'], /--base value must not start with "-"/],
+    [['--base', '--root', dir], /--base needs a revision/],
+    [['--root', '--base', 'main'], /--root needs a repository path/],
+    [[`--root=${dir}`], /the form is --root <value>, not --root=<value>/],
+    [['--base=main'], /the form is --base <value>, not --base=<value>/],
   ]) {
     const r = spawnSync(process.execPath, [GATE, ...args], { cwd: dir, env: cleanEnv(), encoding: 'utf8' });
     assert.equal(r.status, 2, `${args.join(' ')}: ${r.stdout}${r.stderr}`);

@@ -158,7 +158,9 @@ function main(argv) {
   const FLAGS = ['--base', '--root'];
   const unknown = argv.filter((a, k) => !(FLAGS.includes(a) || (k > 0 && FLAGS.includes(argv[k - 1]))));
   if (unknown.length > 0) {
-    console.error(`check-migration-order: unknown argument ${unknown.join(' ')}`);
+    const eq = unknown.find((a) => FLAGS.some((f) => a.startsWith(`${f}=`)));
+    const hint = eq === undefined ? '' : ` (the form is ${eq.slice(0, eq.indexOf('='))} <value>, not ${eq.slice(0, eq.indexOf('='))}=<value>)`;
+    console.error(`check-migration-order: unknown argument ${unknown.join(' ')}${hint}`);
     return 2;
   }
   const value = {};
@@ -169,7 +171,7 @@ function main(argv) {
     }
     const i = argv.indexOf(flag);
     value[flag] = i >= 0 ? argv[i + 1] : undefined;
-    if (i >= 0 && !value[flag]) {
+    if (i >= 0 && (!value[flag] || FLAGS.includes(value[flag]))) {
       console.error(`check-migration-order: ${flag} needs ${what}`);
       return 2;
     }

@@ -9460,11 +9460,14 @@ it joins the union, so one populated base cannot conceal an empty sibling. The b
 used is `--base` when given, else `origin/dev` then `dev`: `ci-local-gates.sh` uses the
 default, and `.github/workflows/gate-integrity.yml` passes `--base "origin/$BASE_REF"`
 with `BASE_REF` set to `github.base_ref || 'dev'`, so a pull request to `main` is checked
-against `origin/main`. Its fixture tests MUST create every fixture repository under
+against `origin/main`. `.github/workflows/code-quality-gates.yml` runs `ci-local-gates.sh`
+at the checked-out `github.event.pull_request.head.sha` with `fetch-depth: 0` and the
+default `origin/dev` base, so a pull request that is behind `dev` or targets `main` is
+held to its real base only by `gate-integrity.yml`. Its fixture tests MUST create every fixture repository under
 `os.tmpdir()`, pass the fixture directory explicitly (cwd plus `git -C`) to every git and
-spawn call, and end with a guard test asserting that the enclosing repository's HEAD, refs
+spawn call, and contain a guard test asserting that the enclosing repository's HEAD, refs
 and `git status --porcelain` are unchanged by the suite. That guard MUST also run as an
-`after()` hook so test order cannot defeat it, MUST throw when git cannot report the state
+`after()` hook, which covers the tests that follow it (the mutation proof among them) so test order cannot defeat it, MUST throw when git cannot report the state
 (two identical error strings are not "unchanged"), and MUST require HEAD to be a 40-hex SHA.
 The suite MUST retain a mutation proof of the guard: in a throwaway enclosing repository,
 the suite passes as written and the guard fails once the git helper loses its explicit
@@ -9498,7 +9501,8 @@ merge base older than the base tip, `--root` overriding cwd and ambient `GIT_*` 
 `-C <root>` with cwd `<root>` and no stray `GIT_*`, relative, trailing-slash, symlinked and
 dash-leading roots in either flag order, a root ending in a space or spelled in another
 case, distinct `--root` failure causes, a listing over 1 MB, an unexpected failure exiting 2,
-an empty criss-cross merge base, the final guard test that the enclosing repository is
+an empty criss-cross merge base, `--base`/`--root` followed by another flag or written
+as `--flag=value` rejected with the correct form, the guard test (also an `after()` hook) that the enclosing repository is
 unchanged, and the retained mutation proof `mutation proof: dropping the explicit directory
 from the git helper makes the guard fail`),
 wired as gate [61] of `scripts/ci-local-gates.sh` (floor 74), as a step of the required

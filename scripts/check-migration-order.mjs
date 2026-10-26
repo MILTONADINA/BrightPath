@@ -32,9 +32,16 @@
  * directory the gate is started from.
  *
  * Usage:
- *   node scripts/check-migration-order.mjs [--base <rev>]
- * Any other argument is rejected (exit 2), as is a repeated --base or a
- * --base value starting with "-". Control characters in file names are
+ *   node scripts/check-migration-order.mjs [--base <rev>] [--root <repo>]
+ * --root names the repository to check. Every git call then runs as
+ * `git -C <repo>` with cwd <repo> and without GIT_DIR, GIT_WORK_TREE or
+ * GIT_INDEX_FILE, so the gate can never read or touch another repository
+ * (fixture tests rely on this). <repo> must be a repository top level: a
+ * plain directory inside another repository fails closed (exit 2) instead of
+ * resolving to the enclosing one. Without --root the gate checks the
+ * repository that contains the current directory.
+ * Any other argument is rejected (exit 2), as is a repeated --base or --root,
+ * or a --base or --root value starting with "-". Control characters in file names are
  * escaped in the violation output: C0/C1 controls, DEL, U+2028/2029 and the
  * bidirectional and zero-width format characters (e.g. U+202E).
  * --base defaults to origin/dev, falling back to dev. An unresolvable base or
@@ -43,17 +50,24 @@
  */
 import { execFileSync } from 'node:child_process';
 import { realpathSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const DIR = 'supabase/migrations';
 const NAME = /^(\d{14})_[a-z0-9_]+\.sql$/;
 
-function git(args) {
-  return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+// With a root, nothing is inherited from the process: not its cwd, not GIT_DIR/GIT_WORK_TREE/GIT_INDEX_FILE.
+function makeGit(root) {
+  return (args) => {
+    const opts = { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] };
+    if (root === undefined) return execFileSync('git', args, opts).trim();
+    const env = { ...process.env };
+    for (const k of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE']) delete env[k];
+    return execFileSync('git', ['-C', root, ...args], { ...opts, cwd: root, env }).trim();
+  };
 }
 
-function resolveBase(requested) {
+function resolveBase(git, requested) {
   const candidates = requested ? [requested] : ['origin/dev', 'dev'];
   for (const rev of candidates) {
     try {
@@ -121,27 +135,43 @@ export function checkMigrationOrder({ current, baseNames, nonRegular = [] }) {
 }
 
 function main(argv) {
-  // Only `--base <rev>` is accepted: a typo such as `--bsae x` must not silently select the default base.
-  const unknown = argv.filter((a, k) => !(a === '--base' || (k > 0 && argv[k - 1] === '--base')));
+  // Only `--base <rev>` and `--root <repo>` are accepted: a typo such as `--bsae x` must not silently select the default base.
+  const FLAGS = ['--base', '--root'];
+  const unknown = argv.filter((a, k) => !(FLAGS.includes(a) || (k > 0 && FLAGS.includes(argv[k - 1]))));
   if (unknown.length > 0) {
     console.error(`check-migration-order: unknown argument ${unknown.join(' ')}`);
     return 2;
   }
-  if (argv.filter((a) => a === '--base').length > 1) {
-    console.error('check-migration-order: --base given more than once');
-    return 2;
+  const value = {};
+  for (const [flag, what] of [['--base', 'a revision'], ['--root', 'a repository path']]) {
+    if (argv.filter((a) => a === flag).length > 1) {
+      console.error(`check-migration-order: ${flag} given more than once`);
+      return 2;
+    }
+    const i = argv.indexOf(flag);
+    value[flag] = i >= 0 ? argv[i + 1] : undefined;
+    if (i >= 0 && !value[flag]) {
+      console.error(`check-migration-order: ${flag} needs ${what}`);
+      return 2;
+    }
+    if (value[flag]?.startsWith('-')) {
+      console.error(`check-migration-order: ${flag} value must not start with "-"`);
+      return 2;
+    }
   }
-  const i = argv.indexOf('--base');
-  const requested = i >= 0 ? argv[i + 1] : undefined;
-  if (i >= 0 && !requested) {
-    console.error('check-migration-order: --base needs a revision');
-    return 2;
+  const requested = value['--base'];
+  const root = value['--root'] === undefined ? undefined : resolve(value['--root']);
+  const git = makeGit(root);
+  if (root !== undefined) {
+    // A directory that is not itself a repository top level would resolve to an enclosing repository.
+    try {
+      if (realpathSync(git(['rev-parse', '--show-toplevel'])) !== realpathSync(root)) throw new Error('nested');
+    } catch {
+      console.error(`check-migration-order: --root ${root} is not a repository top level`);
+      return 2;
+    }
   }
-  if (requested?.startsWith('-')) {
-    console.error('check-migration-order: --base value must not start with "-"');
-    return 2;
-  }
-  const base = resolveBase(requested);
+  const base = resolveBase(git, requested);
   if (!base) {
     console.error(`check-migration-order: cannot resolve base ${requested ?? 'origin/dev or dev'}`);
     return 2;

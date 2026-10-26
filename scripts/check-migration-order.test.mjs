@@ -8,10 +8,23 @@ import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const GATE = resolve(dirname(fileURLToPath(import.meta.url)), 'check-migration-order.mjs');
-const ROOT = mkdtempSync(join(process.env.TMPDIR || tmpdir(), 'mig-order-'));
+// R-MO1: every fixture repo lives under os.tmpdir(), and every git/spawn call below names its directory
+// explicitly (cwd plus `git -C`), so a fixture can never write into the repository this file lives in.
+const ROOT = mkdtempSync(join(tmpdir(), 'mig-order-'));
 after(() => rmSync(ROOT, { recursive: true, force: true }));
 let seq = 0;
 const scratch = () => mkdtempSync(join(ROOT, `f${seq++}-`));
+
+/** State of the repository enclosing this test file; the final guard test requires it unchanged. */
+function enclosingState() {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const q = (...args) => {
+    const r = spawnSync('git', ['-C', here, ...args], { cwd: here, env: cleanEnv(), encoding: 'utf8' });
+    return r.status === 0 ? r.stdout : `git ${args[0]} exited ${r.status}`;
+  };
+  return { head: q('rev-parse', 'HEAD'), refs: q('for-each-ref'), porcelain: q('status', '--porcelain', '--untracked-files=all') };
+}
+const ENCLOSING_BEFORE = enclosingState();
 
 // Ambient repo variables (e.g. inside a git hook) would redirect fixture git calls to the outer repo.
 function cleanEnv() {
@@ -24,11 +37,20 @@ function cleanEnv() {
 }
 
 function git(cwd, ...args) {
-  execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', ...args], {
-    cwd,
-    env: cleanEnv(),
-    stdio: 'ignore',
-  });
+  execFileSync(
+    'git',
+    ['-C', cwd, '-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', ...args],
+    { cwd, env: cleanEnv(), stdio: 'ignore' },
+  );
+}
+
+function gitOut(cwd, ...args) {
+  return execFileSync('git', ['-C', cwd, ...args], { cwd, env: cleanEnv(), encoding: 'utf8' }).trim();
+}
+
+/** Runs the gate against the repository `dir` with an explicit --root; cwd is `dir` unless given. */
+function gate(dir, args, cwd = dir, entry = GATE) {
+  return spawnSync(process.execPath, [entry, '--root', dir, ...args], { cwd, env: cleanEnv(), encoding: 'utf8' });
 }
 
 /** Repo whose `main` holds the given base migrations; HEAD is a new branch off it. */
@@ -57,11 +79,7 @@ function run(dir) {
 }
 
 function runUncommitted(dir, ...args) {
-  const r = spawnSync(process.execPath, [GATE, ...(args.length ? args : ['--base', 'main'])], {
-    cwd: dir,
-    env: cleanEnv(),
-    encoding: 'utf8',
-  });
+  const r = gate(dir, args.length ? args : ['--base', 'main']);
   return { code: r.status, out: `${r.stdout}${r.stderr}` };
 }
 
@@ -158,14 +176,14 @@ test('a malformed name fails', () => {
 
 test('an unresolvable base fails closed', () => {
   const dir = fixture(BASE);
-  const r = spawnSync(process.execPath, [GATE, '--base', 'no-such-rev'], { cwd: dir, env: cleanEnv(), encoding: 'utf8' });
+  const r = gate(dir, ['--base', 'no-such-rev']);
   assert.equal(r.status, 2);
   assert.match(r.stderr, /cannot resolve base no-such-rev/);
 });
 
 test('an unresolvable explicit --base does not fall back to dev', () => {
   const dir = fixture(BASE, 'dev');
-  const r = spawnSync(process.execPath, [GATE, '--base', 'no-such-rev'], { cwd: dir, env: cleanEnv(), encoding: 'utf8' });
+  const r = gate(dir, ['--base', 'no-such-rev']);
   assert.equal(r.status, 2, `${r.stdout}${r.stderr}`);
   assert.match(r.stderr, /cannot resolve base no-such-rev/);
 });
@@ -274,7 +292,7 @@ test('the gate still runs, and fails closed, when its own path contains a space'
   mkdirSync(spaced, { recursive: true });
   const copy = join(spaced, 'check-migration-order.mjs');
   copyFileSync(GATE, copy);
-  const r = spawnSync(process.execPath, [copy, '--base', 'no-such-rev'], { cwd: dir, env: cleanEnv(), encoding: 'utf8' });
+  const r = gate(dir, ['--base', 'no-such-rev'], dir, copy);
   assert.equal(r.status, 2, `${r.stdout}${r.stderr}`);
   assert.match(r.stderr, /cannot resolve base/);
 });
@@ -407,7 +425,7 @@ test('an untracked or ignored file is not counted as present at HEAD', () => {
 
 test('--base without a value fails closed', () => {
   const dir = fixture(BASE);
-  const r = spawnSync(process.execPath, [GATE, '--base'], { cwd: dir, env: cleanEnv(), encoding: 'utf8' });
+  const r = gate(dir, ['--base']);
   assert.equal(r.status, 2);
   assert.match(r.stderr, /--base needs a revision/);
 });
@@ -415,7 +433,7 @@ test('--base without a value fails closed', () => {
 /** dev tip holds a newer migration than origin/dev; the branch starts at the dev tip. */
 function defaultBaseFixture() {
   const dir = fixture(BASE, 'dev');
-  const old = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: dir, env: cleanEnv(), encoding: 'utf8' }).trim();
+  const old = gitOut(dir, 'rev-parse', 'HEAD');
   git(dir, 'switch', '-q', 'dev');
   writeFileSync(join(dir, 'supabase/migrations/20261019120000_dev_tip.sql'), 'select 1;\n');
   git(dir, 'add', '-A');
@@ -426,7 +444,7 @@ function defaultBaseFixture() {
 }
 
 const runDefault = (dir) => {
-  const r = spawnSync(process.execPath, [GATE], { cwd: dir, env: cleanEnv(), encoding: 'utf8' });
+  const r = gate(dir, []);
   return { code: r.status, out: `${r.stdout}${r.stderr}` };
 };
 
@@ -454,7 +472,7 @@ test('the default base fails closed when neither origin/dev nor dev resolves', (
 
 test('--base with an empty value fails closed', () => {
   const dir = fixture(BASE);
-  const r = spawnSync(process.execPath, [GATE, '--base', ''], { cwd: dir, env: cleanEnv(), encoding: 'utf8' });
+  const r = gate(dir, ['--base', '']);
   assert.equal(r.status, 2, `${r.stdout}${r.stderr}`);
   assert.match(r.stderr, /--base needs a revision/);
 });
@@ -569,7 +587,7 @@ test('the gate runs when started through a symlink to it (realpath branch of isM
   symlinkSync(GATE, link);
   git(dir, 'add', '-A');
   git(dir, 'commit', '-q', '-m', 'change');
-  const r = spawnSync(process.execPath, [link, '--base', 'main'], { cwd: dir, env: cleanEnv(), encoding: 'utf8' });
+  const r = gate(dir, ['--base', 'main'], dir, link);
   assert.equal(r.status, 0, `${r.stdout}${r.stderr}`);
   assert.match(r.stdout, /PASS \(3 migrations/);
 });
@@ -579,7 +597,7 @@ test('importing the gate under a non-file argv[1] does not throw', () => {
   const r = spawnSync(
     process.execPath,
     ['-e', "import(process.argv[2]).then(() => console.log('imported'))", '/no/such/path', url],
-    { encoding: 'utf8' },
+    { cwd: ROOT, env: cleanEnv(), encoding: 'utf8' },
   );
   assert.equal(r.status, 0, `${r.stdout}${r.stderr}`);
   assert.match(r.stdout, /imported/);
@@ -634,7 +652,7 @@ test('a newline in a name is flagged, not dropped, and cannot forge a VIOLATION 
 
 test('a gitlink (160000) entry at a migration name is flagged as not a regular file', () => {
   const dir = fixture(BASE);
-  const sha = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: dir, env: cleanEnv(), encoding: 'utf8' }).trim();
+  const sha = gitOut(dir, 'rev-parse', 'HEAD');
   git(dir, 'update-index', '--add', '--cacheinfo', `160000,${sha},supabase/migrations/20261019000000_sub.sql`);
   git(dir, 'commit', '-q', '-m', 'gitlink');
   const r = runUncommitted(dir);
@@ -642,13 +660,9 @@ test('a gitlink (160000) entry at a migration name is flagged as not a regular f
   assert.match(r.out, /20261019000000_sub\.sql: not a regular file/);
 });
 
-function gitOut(cwd, ...args) {
-  return execFileSync('git', args, { cwd, env: cleanEnv(), encoding: 'utf8' }).trim();
-}
-
 /** Adds a file straight to the index (no working-tree file), so case-folding file systems cannot merge names. */
 function addTracked(dir, name, mode = '100644') {
-  const blob = execFileSync('git', ['hash-object', '-w', '--stdin'], { cwd: dir, env: cleanEnv(), input: 'select 2;\n', encoding: 'utf8' }).trim();
+  const blob = execFileSync('git', ['-C', dir, 'hash-object', '-w', '--stdin'], { cwd: dir, env: cleanEnv(), input: 'select 2;\n', encoding: 'utf8' }).trim();
   git(dir, 'update-index', '--add', '--cacheinfo', `${mode},${blob},supabase/migrations/${name}`);
 }
 
@@ -751,6 +765,8 @@ test('the verdict does not depend on the directory the gate is started from', ()
   git(dir, 'commit', '-q', '-m', 'change');
   for (const sub of ['supabase', 'supabase/migrations', 'supabase/migrations/tests']) {
     const r = spawnSync(process.execPath, [GATE, '--base', 'main'], { cwd: join(dir, sub), env: cleanEnv(), encoding: 'utf8' });
+    const viaRoot = gate(dir, ['--base', 'main'], join(dir, sub));
+    assert.equal(viaRoot.status, 0, `${sub} with --root: ${viaRoot.stdout}${viaRoot.stderr}`);
     assert.equal(r.status, 0, `${sub}: ${r.stdout}${r.stderr}`);
     assert.match(r.stdout, /PASS \(3 migrations, 1 added vs merge base/);
   }
@@ -798,3 +814,53 @@ test('a criss-cross history uses the union of all merge bases, in either orienta
   }
 });
 
+
+test('--root decides the repository: the process cwd and ambient GIT_* are ignored', () => {
+  const target = fixture(BASE);
+  add(target, '20260906000000_old.sql'); // violates in target only
+  git(target, 'add', '-A');
+  git(target, 'commit', '-q', '-m', 'old');
+  const decoy = fixture(BASE);
+  add(decoy, '20261019000000_later.sql'); // would pass if the decoy were read
+  git(decoy, 'add', '-A');
+  git(decoy, 'commit', '-q', '-m', 'later');
+  const r = spawnSync(process.execPath, [GATE, '--root', target, '--base', 'main'], {
+    cwd: decoy,
+    env: { ...cleanEnv(), GIT_DIR: join(decoy, '.git'), GIT_WORK_TREE: decoy, GIT_INDEX_FILE: join(decoy, '.git', 'index') },
+    encoding: 'utf8',
+  });
+  assert.equal(r.status, 1, `${r.stdout}${r.stderr}`);
+  assert.match(r.stderr, /20260906000000_old\.sql: added version/);
+});
+
+test('--root must be a repository top level: a plain sub-directory of a repository fails closed', () => {
+  const dir = fixture(BASE);
+  const sub = join(dir, 'supabase');
+  const r = gate(sub, ['--base', 'main'], dir);
+  assert.equal(r.status, 2, `${r.stdout}${r.stderr}`);
+  assert.match(r.stderr, /is not a repository top level/);
+  const missing = gate(join(dir, 'no-such-dir'), ['--base', 'main'], dir);
+  assert.equal(missing.status, 2, `${missing.stdout}${missing.stderr}`);
+});
+
+test('--root without a value, repeated, or dash-leading fails closed', () => {
+  const dir = fixture(BASE);
+  for (const [args, re] of [
+    [['--root'], /--root needs a repository path/],
+    [['--root', ''], /--root needs a repository path/],
+    [['--root', dir, '--root', dir], /--root given more than once/],
+    [['--root', '-x'], /--root value must not start with "-"/],
+  ]) {
+    const r = spawnSync(process.execPath, [GATE, ...args], { cwd: dir, env: cleanEnv(), encoding: 'utf8' });
+    assert.equal(r.status, 2, `${args.join(' ')}: ${r.stdout}${r.stderr}`);
+    assert.match(r.stderr, re);
+  }
+});
+
+// Keep this test LAST: it runs after every fixture above has executed.
+test('guard: the suite left the enclosing repository (HEAD, refs, status) unchanged', () => {
+  const after_ = enclosingState();
+  assert.equal(after_.head, ENCLOSING_BEFORE.head, 'HEAD moved: a fixture committed into the enclosing repo');
+  assert.equal(after_.refs, ENCLOSING_BEFORE.refs, 'refs changed in the enclosing repo');
+  assert.equal(after_.porcelain, ENCLOSING_BEFORE.porcelain, 'git status --porcelain changed in the enclosing repo');
+});

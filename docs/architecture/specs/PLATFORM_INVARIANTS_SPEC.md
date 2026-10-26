@@ -9445,14 +9445,23 @@ violation output MUST have control characters (C0, DEL, C1, U+2028/2029) and bid
 or zero-width format characters (e.g. U+202E) escaped, so a name cannot forge or reorder
 an output line. The check compares versions only, not file content or the suffix
 text. An unresolvable base, no merge base, a missing migrations directory, or an empty
-one MUST fail the check, never pass it.
+one MUST fail the check, never pass it. The check MUST accept an explicit `--root <repo>`
+and, when given one, MUST run every git call as `git -C <repo>` with that cwd and without
+`GIT_DIR`, `GIT_WORK_TREE` or `GIT_INDEX_FILE`; it MUST fail closed when `<repo>` is not a
+repository top level. Its fixture tests MUST create every fixture repository under
+`os.tmpdir()`, pass the fixture directory explicitly (cwd plus `git -C`) to every git and
+spawn call, and end with a guard test asserting that the enclosing repository's HEAD, refs
+and `git status --porcelain` are unchanged by the suite.
 
 **Falsified by:** Two migration files sharing a version prefix; a migration added by a
 pull request whose version is older than the base's newest (an equal version is a
 duplicate, or a suffix-only rename of a base migration, which is allowed); a symlink at a
 migration name; a base migration
 deleted or re-versioned; a malformed migration name; or the check passing in any of those
-states or with an unresolvable base.
+states or with an unresolvable base; a fixture test that writes, commits or stages in
+the repository containing the test file (a git or spawn call without an explicit fixture
+directory), or a guard test that does not fail when it does; the check reading the
+process cwd or ambient `GIT_*` variables instead of the `--root` it was given.
 
 **Why:** Parallel pull requests picked the same version and slots older than dev's head.
 The round-5 fix on #318 renamed a migration to `20261018020000`, a version dev already
@@ -9462,12 +9471,13 @@ duplicate collides in the migration history and an older slot is skipped or repl
 of order on environments that already passed it. No gate caught either case.
 
 **Enforced by:** `scripts/check-migration-order.mjs` (`--base <rev>`, default
-`origin/dev` then `dev`), its fixture proofs in `scripts/check-migration-order.test.mjs`
+`origin/dev` then `dev`; `--root <repo>`), its fixture proofs in `scripts/check-migration-order.test.mjs`
 (duplicate, older, equal, correct addition, renames, re-versioning and deletion of a base
 migration, deletion of a base file with a malformed or non-ASCII name, malformed names including `.SQL`, `.bak` and `.txt`, unresolvable base,
 missing directory, a merge-base listing that parses to nothing, structurally valid
 far-future and calendar-invalid versions passing, `--base` without a value, unknown, repeated and dash-leading --base rejected, executable (100755), README.txt, newline-in-name and gitlink (160000) entries, untracked or ignored files not counted (both sides read from git objects), default `origin/dev`-then-`dev` fallback,
-merge base older than the base tip),
+merge base older than the base tip, `--root` overriding cwd and ambient `GIT_*`, and the
+final guard test that the enclosing repository is unchanged),
 wired as gate [61] of `scripts/ci-local-gates.sh` (floor 52), as a step of the required
 `Enforcement machinery` job in `.github/workflows/gate-integrity.yml`, and as a proof run
 in `.github/workflows/workflow-guard-tests.yml` (`run_proof scripts/check-migration-order.test.mjs 52`).

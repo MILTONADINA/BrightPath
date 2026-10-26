@@ -28,7 +28,7 @@ import {
   ListLibraryTitlesQueryDto,
 } from './dto/library.dto';
 import {
-  LibraryBorrowingResponseDto,
+  LibraryBorrowingListItemResponseDto,
   LibraryReservationPageResponseDto,
   LibraryReservationResponseDto,
   LibraryTitlePageResponseDto,
@@ -69,7 +69,7 @@ export class LibraryStudentController {
   )
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'List borrowing records for a specific student' })
-  @LibraryPageResponse(LibraryBorrowingResponseDto)
+  @LibraryPageResponse(LibraryBorrowingListItemResponseDto)
   @ApiParam({ name: 'studentId', format: 'uuid' })
   findStudentBorrowings(
     @Param('studentId', ParseUUIDPipe) studentId: string,

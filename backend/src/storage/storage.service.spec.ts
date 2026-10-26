@@ -162,20 +162,24 @@ describe('StorageService', () => {
       });
     });
 
-    it('signs when ANY resource holding the path is readable', async () => {
-      prisma.shared_resources.findMany.mockResolvedValue([
-        { id: 'hidden' },
-        { id: 'open' },
-      ]);
+    it('refuses when the FIRST claimant is unreadable even if a later resource is readable', async () => {
+      prisma.shared_resources.findMany.mockResolvedValue([{ id: 'hidden' }]);
       prisma.shared_resources.findFirst.mockImplementation(
         async ({ where }: { where: { id: string } }) =>
           where.id === 'open'
             ? draft({ id: 'open', is_published: true })
             : draft({ id: 'hidden' }),
       );
-      await expect(service.createSignedUrl(U, dto())).resolves.toEqual({
-        signedUrl: 'https://cdn/x?t=1',
-      });
+      await expect(service.createSignedUrl(U, dto())).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(createSignedUrl).not.toHaveBeenCalled();
+      expect(prisma.shared_resources.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          take: 1,
+          orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
+        }),
+      );
     });
   });
 

@@ -1612,8 +1612,9 @@ product decision) and a role-targeted grant (`role_id` set) never matches it
 **Falsified by:** a
 role query selecting `role` without `organization_id`, followed by a check that
 only compares `tenant_id`; or a library grant read that skips the
-grantee-membership predicate (`resolveGranteeSchoolIds`), as
-`backend/src/lms/lms-library-authorization-boundary.spec.ts` r123-000425 proves.
+grantee-membership predicate (`resolveGranteeSchoolIds`) required by
+R-LIB-R123, as `backend/src/lms/lms-library-authorization-boundary.spec.ts`
+r123-000425 proves.
 
 **Why:** a school-A principal could download every
 school-B student's submissions, and a school-A finance role could reach school
@@ -1643,7 +1644,10 @@ is checked by
 the migration regression gate; that structural check is not runtime
 tenant-isolation or deployment evidence.
 Edge reminder dispatch role-row pairing is covered by
-`supabase/functions/send-payment-reminder/role-gate_test.ts`. Repository-wide
+`supabase/functions/send-payment-reminder/role-gate_test.ts`. The R-LIB-R123
+library-grant membership rule (addressed grant excluded for a non-member,
+included for a member) is covered by
+`backend/src/lms/lms-library-authorization-boundary.spec.ts`. Repository-wide
 coverage remains detection-only.
 
 ### INV-TENANCY-003 — A school-scoped label MUST be a school-scoped figure

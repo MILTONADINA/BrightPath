@@ -16,7 +16,6 @@ const ALLOWED_BUCKETS = new Set<string>(['shared-resources']);
 /** Hard cap on signed-URL lifetime (seconds) regardless of the request. */
 const MAX_TTL_SECONDS = 3600;
 const DEFAULT_TTL_SECONDS = 3600;
-const MAX_PATH_CANDIDATES = 20;
 
 /**
  * StorageService — mints short-lived signed download URLs for objects the
@@ -66,46 +65,44 @@ export class StorageService {
   }
 
   /**
-   * True when `path` appears in the content.file_paths array of a non-deleted
-   * shared_resource of `tenantId` that the CALLER may read. shared_resources has
-   * no dedicated file_paths column — the paths live inside the content JSON (see
-   * LibraryResourcesService.create), so we match against that. Tenancy alone is
-   * not read access: a draft, or a sibling school's resource, the caller could
-   * not open through the library read predicate must not be signable either
-   * (assertResourceReadable is that predicate). assertOwnPrefix remains the
-   * cross-tenant authorization gate.
+   * True when `path` is claimed, FIRST, by a non-deleted shared_resource of
+   * `tenantId` that the CALLER may read. shared_resources has no dedicated
+   * file_paths column — the paths live inside the content JSON (see
+   * LibraryResourcesService.create), so we match against that. The earliest
+   * claimant owns the object: a later resource (another school's user can list
+   * any same-tenant path) that merely re-lists it never makes it signable, so
+   * a sibling school's draft path cannot be laundered through a caller's own
+   * resource. The owner must pass the library read predicate
+   * (assertResourceReadable); assertOwnPrefix remains the cross-tenant gate.
    */
   private async pathReadableByCaller(
     tenantId: string,
     userId: string,
     path: string,
   ): Promise<boolean> {
-    const candidates = await this.prisma.shared_resources.findMany({
+    const [owner] = await this.prisma.shared_resources.findMany({
       where: {
         tenant_id: tenantId,
         deleted_at: null,
         content: { path: ['file_paths'], array_contains: path },
       },
       orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
-      // The same path can only sit in a handful of resources; the cap keeps a
-      // planted path from fanning out into one authorization read per row.
-      take: MAX_PATH_CANDIDATES,
+      take: 1,
       select: { id: true },
     });
-    for (const candidate of candidates) {
-      try {
-        await assertResourceReadable(this.prisma, {
-          resourceId: candidate.id,
-          tenantId,
-          userId,
-          now: new Date(),
-        });
-        return true;
-      } catch (error) {
-        if (!(error instanceof NotFoundException)) throw error;
-      }
+    if (!owner) return false;
+    try {
+      await assertResourceReadable(this.prisma, {
+        resourceId: owner.id,
+        tenantId,
+        userId,
+        now: new Date(),
+      });
+      return true;
+    } catch (error) {
+      if (error instanceof NotFoundException) return false;
+      throw error;
     }
-    return false;
   }
 
   /**

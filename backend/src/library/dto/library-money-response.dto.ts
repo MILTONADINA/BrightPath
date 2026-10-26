@@ -138,6 +138,37 @@ export class LibraryBorrowingResponseDto {
   library_books?: LibraryBookResponseDto;
 }
 
+/** The resolved borrower of a borrowing list row (tenant and school verified). */
+export class LibraryBorrowerIdentityResponseDto {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ enum: ['student', 'staff'] })
+  type!: string;
+
+  @ApiProperty()
+  name!: string;
+
+  @ApiProperty()
+  identifier!: string;
+
+  @ApiProperty({ type: String, nullable: true })
+  email!: string | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  phone!: string | null;
+}
+
+/** A row of a borrowing list: the borrowing plus its resolved borrower. */
+export class LibraryBorrowingListItemResponseDto extends LibraryBorrowingResponseDto {
+  @ApiProperty({
+    type: LibraryBorrowerIdentityResponseDto,
+    nullable: true,
+    description: 'Null when the borrower is outside the book school or removed',
+  })
+  borrower!: LibraryBorrowerIdentityResponseDto | null;
+}
+
 export class LibraryReturnResponseDto extends OmitType(
   LibraryBorrowingResponseDto,
   ['fine_amount'] as const,

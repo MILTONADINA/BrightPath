@@ -588,6 +588,8 @@ export 'package:brightpath_api/src/model/lab_maintenance_response_dto.dart';
 export 'package:brightpath_api/src/model/leave_club_dto.dart';
 export 'package:brightpath_api/src/model/library_book_delete_response_dto.dart';
 export 'package:brightpath_api/src/model/library_book_response_dto.dart';
+export 'package:brightpath_api/src/model/library_borrower_identity_response_dto.dart';
+export 'package:brightpath_api/src/model/library_borrowing_list_item_response_dto.dart';
 export 'package:brightpath_api/src/model/library_borrowing_response_dto.dart';
 export 'package:brightpath_api/src/model/library_circulation_controller_borrow_book201_response.dart';
 export 'package:brightpath_api/src/model/library_circulation_controller_commit_loan201_response.dart';

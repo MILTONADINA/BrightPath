@@ -511,18 +511,18 @@ describe('Students API', () => {
 
   describe('fetchLibraryBooks', () => {
     it('should fetch library books with search', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'b1', title: 'Physics' }] } as never);
+      mockGet.mockResolvedValue({ data: [{ id: 'b1', title: 'Physics' }], meta: { page: 1, limit: 100, hasMore: false } } as never);
       const result = await fetchLibraryBooks('t1', 'Physics');
-      expect(mockGet).toHaveBeenCalledWith('/library/books', { params: { search: 'Physics' } });
+      expect(mockGet).toHaveBeenCalledWith('/library/books', { params: { search: 'Physics', page: 1, limit: 100 } });
       expect(result).toEqual([{ id: 'b1', title: 'Physics' }]);
     });
   });
 
   describe('fetchStudentBookLoans', () => {
     it('should fetch student book loans', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'l1', book_id: 'b1' }] } as never);
+      mockGet.mockResolvedValue({ data: [{ id: 'l1', book_id: 'b1' }], meta: { page: 1, limit: 100, hasMore: false } } as never);
       const result = await fetchStudentBookLoans('s1');
-      expect(mockGet).toHaveBeenCalledWith('/library/borrowings', { params: { borrowerId: 's1' } });
+      expect(mockGet).toHaveBeenCalledWith('/library/borrowings/student/s1', { params: { page: 1, limit: 100 } });
       expect(result).toEqual([{ id: 'l1', book_id: 'b1' }]);
     });
   });
@@ -783,18 +783,18 @@ describe('Students API', () => {
 
   describe('fetchLibraryBooksForStudent', () => {
     it('should fetch available library books with search', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'b1' }] } as never);
+      mockGet.mockResolvedValue({ data: [{ id: 'b1' }], meta: { page: 1, limit: 100, hasMore: false } } as never);
       const result = await fetchLibraryBooksForStudent('t1', 'math');
-      expect(mockGet).toHaveBeenCalledWith('/library/books', { params: { available: true, search: 'math' } });
+      expect(mockGet).toHaveBeenCalledWith('/library/books', { params: { available: true, search: 'math', page: 1, limit: 100 } });
       expect(result).toEqual([{ id: 'b1' }]);
     });
   });
 
   describe('fetchStudentBookLoansDetailed', () => {
     it('should fetch detailed book loans', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'bl1' }] } as never);
+      mockGet.mockResolvedValue({ data: [{ id: 'bl1' }], meta: { page: 1, limit: 100, hasMore: false } } as never);
       const result = await fetchStudentBookLoansDetailed('s1');
-      expect(mockGet).toHaveBeenCalledWith('/library/borrowings', { params: { borrowerId: 's1' } });
+      expect(mockGet).toHaveBeenCalledWith('/library/borrowings/student/s1', { params: { page: 1, limit: 100 } });
       expect(result).toEqual([{ id: 'bl1' }]);
     });
   });
@@ -903,9 +903,9 @@ describe('Students API', () => {
 
   describe('fetchBorrowedBooksWithDetails', () => {
     it('should fetch borrowed books with details', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'bb1' }] } as never);
+      mockGet.mockResolvedValue({ data: [{ id: 'bb1' }], meta: { page: 1, limit: 100, hasMore: false } } as never);
       const result = await fetchBorrowedBooksWithDetails('s1');
-      expect(mockGet).toHaveBeenCalledWith('/library/borrowings', { params: { borrowerId: 's1' } });
+      expect(mockGet).toHaveBeenCalledWith('/library/borrowings/student/s1', { params: { page: 1, limit: 100 } });
       expect(result).toEqual([{ id: 'bb1' }]);
     });
   });

@@ -1,4 +1,4 @@
-import { LibraryBorrowingResponseDto } from './dto/library-money-response.dto';
+import { LibraryBorrowingListItemResponseDto } from './dto/library-money-response.dto';
 import { applyDecorators, type Type } from '@nestjs/common';
 import { ApiExtraModels, ApiOkResponse, getSchemaPath } from '@nestjs/swagger';
 
@@ -32,5 +32,5 @@ export function LibraryPageResponse(type: Type<unknown>): MethodDecorator {
 }
 
 export function LibraryBorrowingPageResponse(): MethodDecorator {
-  return LibraryPageResponse(LibraryBorrowingResponseDto);
+  return LibraryPageResponse(LibraryBorrowingListItemResponseDto);
 }

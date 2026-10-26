@@ -26,9 +26,9 @@ export async function fetchStudentIdByUserIdForLibrary(
  * Fetch borrowed books with details
  */
 export async function fetchBorrowedBooksWithDetails(studentId: string, _tenantId?: string) {
-  // Realigned to the canonical borrowings list endpoint (GET /library/borrowings)
-  // filtered by borrowerId; response already joins library_books for detail.
-  return fetchLibraryRows<LibraryBorrowing>('/library/borrowings', { borrowerId: studentId });
+  // The student/parent route (GET /library/borrowings/student/:studentId); the
+  // staff list GET /library/borrowings answers 403 to those roles.
+  return fetchLibraryRows<LibraryBorrowing>(`/library/borrowings/student/${studentId}`);
 }
 
 // ============================================================================

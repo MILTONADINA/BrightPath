@@ -50,6 +50,43 @@ describe('BPA-LIBRARY OpenAPI contract', () => {
     ).toEqual([]);
   });
 
+  it('documents the 422 rule refusal and the 410 lapsed hold on every write and on no read', () => {
+    const reads = operations.filter(({ method }) => method === 'get');
+    const writes = operations.filter(({ method }) => method !== 'get');
+    for (const code of ['422', '410']) {
+      expect(
+        reads
+          .filter(({ op }) => code in op.responses)
+          .map(({ method, path }) => `${method} ${path}`),
+      ).toEqual([]);
+      expect(
+        writes
+          .filter(({ op }) => !(code in op.responses))
+          .map(({ method, path }) => `${method} ${path}`),
+      ).toEqual([]);
+    }
+  });
+
+  it('declares the resolved `borrower` on the borrowing list items', () => {
+    const item = spec.components.schemas.LibraryBorrowingListItemResponseDto;
+    expect(Object.keys(item.properties)).toContain('borrower');
+    const identity = spec.components.schemas.LibraryBorrowerIdentityResponseDto;
+    expect(Object.keys(identity.properties).sort()).toEqual(
+      ['email', 'id', 'identifier', 'name', 'phone', 'type'].sort(),
+    );
+    for (const path of [
+      '/api/v1/library/borrowings',
+      '/api/v1/library/borrowings/student/{studentId}',
+    ]) {
+      const schema =
+        spec.paths[path].get.responses['200'].content['application/json'].schema
+          .properties.data.items;
+      expect(schema.$ref).toBe(
+        '#/components/schemas/LibraryBorrowingListItemResponseDto',
+      );
+    }
+  });
+
   it('types the page and limit query parameters as bounded integers', () => {
     const seen: string[] = [];
     for (const { op, method, path } of operations) {

@@ -97,7 +97,9 @@ export class LibraryCirculationService {
           ...libraryRecordScopeWhere<Prisma.library_reservationsWhereInput>(
             scope,
           ),
-          ...(query.studentId ? { student_id: query.studentId } : {}),
+          ...(query.studentId !== undefined
+            ? { student_id: query.studentId }
+            : {}),
         };
         // The page's own predicate also bounds the cursor row.
         const cursorArgs = await libraryCursorArgs(query.cursor, (id) =>
@@ -167,8 +169,9 @@ export class LibraryCirculationService {
       tenant_id: tenantId,
       ...libraryFineOrganizationWhere(scope),
     };
-    if (filters?.status) where.status = filters.status;
-    if (filters?.studentId) where.student_id = filters.studentId;
+    // '' is a filter that matches nothing, never an absent one.
+    if (filters?.status !== undefined) where.status = filters.status;
+    if (filters?.studentId !== undefined) where.student_id = filters.studentId;
     const { skip, take } = libraryPageArgs(filters);
     const rows = await this.prisma.library_fines.findMany({
       where,

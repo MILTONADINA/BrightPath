@@ -33878,6 +33878,26 @@
               }
             }
           },
+          "410": {
+            "description": "The reservation or hold has lapsed and can no longer be used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Well-formed but refused by a library rule (stable `code`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
           "429": {
             "description": "Rate limit exceeded",
             "content": {
@@ -34316,6 +34336,26 @@
               }
             }
           },
+          "410": {
+            "description": "The reservation or hold has lapsed and can no longer be used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Well-formed but refused by a library rule (stable `code`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
           "429": {
             "description": "Rate limit exceeded",
             "content": {
@@ -34435,6 +34475,26 @@
           },
           "409": {
             "description": "Conflicts with the current state of the record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The reservation or hold has lapsed and can no longer be used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Well-formed but refused by a library rule (stable `code`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -34673,6 +34733,26 @@
           },
           "409": {
             "description": "Conflicts with the current state of the record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The reservation or hold has lapsed and can no longer be used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Well-formed but refused by a library rule (stable `code`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -34945,6 +35025,26 @@
               }
             }
           },
+          "410": {
+            "description": "The reservation or hold has lapsed and can no longer be used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Well-formed but refused by a library rule (stable `code`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
           "429": {
             "description": "Rate limit exceeded",
             "content": {
@@ -35066,6 +35166,26 @@
           },
           "409": {
             "description": "Conflicts with the current state of the record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The reservation or hold has lapsed and can no longer be used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Well-formed but refused by a library rule (stable `code`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -35213,6 +35333,26 @@
               }
             }
           },
+          "410": {
+            "description": "The reservation or hold has lapsed and can no longer be used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Well-formed but refused by a library rule (stable `code`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
           "429": {
             "description": "Rate limit exceeded",
             "content": {
@@ -35334,6 +35474,26 @@
           },
           "409": {
             "description": "Conflicts with the current state of the record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The reservation or hold has lapsed and can no longer be used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Well-formed but refused by a library rule (stable `code`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -35471,6 +35631,26 @@
               }
             }
           },
+          "410": {
+            "description": "The reservation or hold has lapsed and can no longer be used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Well-formed but refused by a library rule (stable `code`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
           "429": {
             "description": "Rate limit exceeded",
             "content": {
@@ -35597,7 +35777,7 @@
                       "type": "array",
                       "maxItems": 100,
                       "items": {
-                        "$ref": "#/components/schemas/LibraryBorrowingResponseDto"
+                        "$ref": "#/components/schemas/LibraryBorrowingListItemResponseDto"
                       }
                     },
                     "meta": {
@@ -35797,6 +35977,26 @@
               }
             }
           },
+          "410": {
+            "description": "The reservation or hold has lapsed and can no longer be used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Well-formed but refused by a library rule (stable `code`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
           "429": {
             "description": "Rate limit exceeded",
             "content": {
@@ -35936,6 +36136,26 @@
               }
             }
           },
+          "410": {
+            "description": "The reservation or hold has lapsed and can no longer be used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Well-formed but refused by a library rule (stable `code`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
           "429": {
             "description": "Rate limit exceeded",
             "content": {
@@ -36057,6 +36277,26 @@
           },
           "409": {
             "description": "Conflicts with the current state of the record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The reservation or hold has lapsed and can no longer be used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Well-formed but refused by a library rule (stable `code`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -36204,6 +36444,26 @@
               }
             }
           },
+          "410": {
+            "description": "The reservation or hold has lapsed and can no longer be used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Well-formed but refused by a library rule (stable `code`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
           "429": {
             "description": "Rate limit exceeded",
             "content": {
@@ -36296,7 +36556,7 @@
                       "type": "array",
                       "maxItems": 100,
                       "items": {
-                        "$ref": "#/components/schemas/LibraryBorrowingResponseDto"
+                        "$ref": "#/components/schemas/LibraryBorrowingListItemResponseDto"
                       }
                     },
                     "meta": {
@@ -36488,6 +36748,26 @@
           },
           "409": {
             "description": "Conflicts with the current state of the record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The reservation or hold has lapsed and can no longer be used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Well-formed but refused by a library rule (stable `code`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -36744,6 +37024,26 @@
           },
           "409": {
             "description": "Conflicts with the current state of the record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The reservation or hold has lapsed and can no longer be used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Well-formed but refused by a library rule (stable `code`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -37012,6 +37312,26 @@
               }
             }
           },
+          "410": {
+            "description": "The reservation or hold has lapsed and can no longer be used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Well-formed but refused by a library rule (stable `code`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
           "429": {
             "description": "Rate limit exceeded",
             "content": {
@@ -37143,6 +37463,26 @@
           },
           "409": {
             "description": "Conflicts with the current state of the record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The reservation or hold has lapsed and can no longer be used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Well-formed but refused by a library rule (stable `code`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -37290,6 +37630,26 @@
               }
             }
           },
+          "410": {
+            "description": "The reservation or hold has lapsed and can no longer be used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Well-formed but refused by a library rule (stable `code`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
           "429": {
             "description": "Rate limit exceeded",
             "content": {
@@ -37411,6 +37771,26 @@
           },
           "409": {
             "description": "Conflicts with the current state of the record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The reservation or hold has lapsed and can no longer be used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Well-formed but refused by a library rule (stable `code`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -37550,6 +37930,26 @@
           },
           "409": {
             "description": "Conflicts with the current state of the record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The reservation or hold has lapsed and can no longer be used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Well-formed but refused by a library rule (stable `code`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -37849,6 +38249,26 @@
               }
             }
           },
+          "410": {
+            "description": "The reservation or hold has lapsed and can no longer be used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Well-formed but refused by a library rule (stable `code`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
           "429": {
             "description": "Rate limit exceeded",
             "content": {
@@ -37978,6 +38398,26 @@
               }
             }
           },
+          "410": {
+            "description": "The reservation or hold has lapsed and can no longer be used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Well-formed but refused by a library rule (stable `code`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
           "429": {
             "description": "Rate limit exceeded",
             "content": {
@@ -38099,6 +38539,26 @@
           },
           "409": {
             "description": "Conflicts with the current state of the record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The reservation or hold has lapsed and can no longer be used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Well-formed but refused by a library rule (stable `code`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -38238,6 +38698,26 @@
           },
           "409": {
             "description": "Conflicts with the current state of the record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The reservation or hold has lapsed and can no longer be used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Well-formed but refused by a library rule (stable `code`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -95655,6 +96135,154 @@
           "created_at",
           "updated_at",
           "fineAmount"
+        ]
+      },
+      "LibraryBorrowerIdentityResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "student",
+              "staff"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "identifier": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "name",
+          "identifier",
+          "email",
+          "phone"
+        ]
+      },
+      "LibraryBorrowingListItemResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "book_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "borrower_type": {
+            "type": "string",
+            "enum": [
+              "student",
+              "staff"
+            ]
+          },
+          "borrower_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "borrowed_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "returned_date": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string"
+          },
+          "condition_at_return": {
+            "type": "string",
+            "nullable": true
+          },
+          "fine_amount": {
+            "type": "string",
+            "nullable": true,
+            "pattern": "^\\d+\\.\\d{2}$",
+            "description": "Exact decimal assessed fine; never a JSON number"
+          },
+          "fine_paid": {
+            "type": "boolean"
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "issued_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "returned_to": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "library_books": {
+            "$ref": "#/components/schemas/LibraryBookResponseDto"
+          },
+          "borrower": {
+            "nullable": true,
+            "description": "Null when the borrower is outside the book school or removed",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LibraryBorrowerIdentityResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "book_id",
+          "borrower_type",
+          "borrower_id",
+          "borrowed_date",
+          "due_date",
+          "returned_date",
+          "status",
+          "condition_at_return",
+          "fine_amount",
+          "fine_paid",
+          "notes",
+          "issued_by",
+          "returned_to",
+          "created_at",
+          "updated_at",
+          "borrower"
         ]
       },
       "CommitLibraryLoanDto": {

@@ -905,6 +905,28 @@ describe('LibraryBorrowingsService', () => {
       );
     });
 
+    it('keeps empty-string borrower, book and type filters as filters that match nothing', async () => {
+      mockPrismaService.library_borrowings.findMany.mockResolvedValue([]);
+
+      await service.findBorrowings('tenant-1', 'librarian-1', {
+        borrowerId: '',
+        bookId: '',
+        borrowerType: '' as never,
+      });
+
+      expect(
+        mockPrismaService.library_borrowings.findMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            borrower_id: '',
+            book_id: '',
+            borrower_type: '',
+          }),
+        }),
+      );
+    });
+
     it('should filter by status=borrowed (returned_date is null)', async () => {
       mockPrismaService.library_borrowings.findMany.mockResolvedValue([]);
 

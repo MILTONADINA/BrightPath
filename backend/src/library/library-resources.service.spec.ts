@@ -335,6 +335,17 @@ describe('LibraryResourcesService', () => {
       });
     });
 
+    it('refuses a file path outside the caller tenant prefix', async () => {
+      await expect(
+        service.create(
+          { title: 'x', file_paths: ['t1/ok.pdf', 't2/other.pdf'] },
+          'u1',
+          't1',
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.shared_resources.create).not.toHaveBeenCalled();
+    });
+
     it('defaults published_at to null when not publishing and defaults arrays', async () => {
       prisma.shared_resources.create.mockResolvedValue({ id: 'new2' });
       await service.create({ title: 'Draft', is_published: false }, 'u1', 't1');
@@ -724,6 +735,24 @@ describe('LibraryResourcesService', () => {
       expect(data.expires_at).toBeNull();
     });
 
+    it('looks up an existing grant by the role-less natural key (never a role grant)', async () => {
+      prisma.shared_resources.findFirst.mockResolvedValue({
+        id: 'res1',
+        created_by: 'u1',
+      });
+      prisma.resource_permissions.create.mockResolvedValue({ id: 'p3' });
+
+      await service.grantPermission(
+        { resource_id: 'res1', access_level: ResourceAccessLevel.VIEW },
+        'u1',
+        't1',
+      );
+
+      expect(prisma.resource_permissions.findFirst).toHaveBeenCalledWith({
+        where: expect.objectContaining({ user_id: null, role_id: null }),
+      });
+    });
+
     it('throws 404 when the resource is not in the caller tenant', async () => {
       prisma.shared_resources.findFirst.mockResolvedValue(null);
       await expect(
@@ -762,6 +791,7 @@ describe('LibraryResourcesService', () => {
           resource_id: 'res1',
           permission: 'download',
           user_id: 'target-user',
+          role_id: null,
         },
       });
       expect(prisma.resource_permissions.update).toHaveBeenCalledWith({

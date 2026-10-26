@@ -231,7 +231,7 @@ export async function fetchLibraryBooks(_tenantId?: string, search?: string): Pr
  * Fetch student book loans
  */
 export async function fetchStudentBookLoans(studentId: string): Promise<BookLoan[]> {
-  return fetchLibraryRows<BookLoan>('/library/borrowings', { borrowerId: studentId });
+  return fetchLibraryRows<BookLoan>(`/library/borrowings/student/${studentId}`);
 }
 
 /**

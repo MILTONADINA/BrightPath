@@ -610,6 +610,29 @@ describe('LibraryCirculationService', () => {
       }
     });
 
+    it('keeps an empty-string studentId as a filter that matches nothing, never drops it', async () => {
+      roles(['librarian', SCHOOL_A]);
+      prisma.library_fines.findMany.mockResolvedValue([]);
+      prisma.library_reservations.findMany.mockResolvedValue([]);
+
+      await service.findFines(TENANT, CALLER, {
+        studentId: '',
+        status: '' as never,
+      });
+      await service.findReservations(TENANT, CALLER, { studentId: '' });
+
+      expect(prisma.library_fines.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ student_id: '', status: '' }),
+        }),
+      );
+      expect(prisma.library_reservations.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ student_id: '' }),
+        }),
+      );
+    });
+
     it('lists fines without optional filters', async () => {
       roles(['librarian', SCHOOL_A]);
       prisma.library_fines.findMany.mockResolvedValue([]);

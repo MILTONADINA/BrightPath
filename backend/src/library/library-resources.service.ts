@@ -8,6 +8,7 @@ import {
   resolveManageableResource,
   buildResourceListWhere,
 } from './library-resource-access.helper';
+import { assertFilePathsInTenant } from './library-file-path.helper';
 import { libraryPageArgs, toLibraryPage } from './library-page.helper';
 import {
   CreateSharedResourceDto,
@@ -56,6 +57,7 @@ export class LibraryResourcesService {
 
   /** Create a shared resource owned by the caller's tenant. */
   async create(dto: CreateSharedResourceDto, userId: string, tenantId: string) {
+    assertFilePathsInTenant(tenantId, dto.file_paths);
     const organizationId = dto.organization_id ?? null;
     await assertOrganizationInTenant(
       this.prisma,
@@ -102,7 +104,6 @@ export class LibraryResourcesService {
       userId,
     });
 
-    // The write repeats the tenant and school the authorization just proved.
     return this.prisma.shared_resources.update({
       where: {
         id: resourceId,
@@ -124,8 +125,7 @@ export class LibraryResourcesService {
     userId: string,
     tenantId: string,
   ) {
-    // A grant IS read access: the caller must manage the resource and the
-    // grantee must belong to the caller's tenant.
+    // A grant IS read access: caller manages the resource, grantee is in-tenant.
     await assertResourceGrantable(this.prisma, {
       resourceId: dto.resource_id,
       tenantId,
@@ -136,8 +136,7 @@ export class LibraryResourcesService {
     const expiresAt = dto.expires_at ? new Date(dto.expires_at) : null;
 
     // R85 idempotency: a re-grant of the same (tenant, resource, permission,
-    // user) natural key must not mint a duplicate row. Refresh expires_at on the
-    // prior grant and return it (idempotent upsert).
+    // user, role-less) key refreshes expires_at instead of minting a duplicate.
     const existing = await this.prisma.resource_permissions.findFirst({
       where: {
         tenant_id: tenantId,
@@ -145,6 +144,7 @@ export class LibraryResourcesService {
         resource_id: dto.resource_id,
         permission: dto.access_level,
         user_id: dto.user_id ?? null,
+        role_id: null, // never match a role-targeted grant
       },
     });
     if (existing) {

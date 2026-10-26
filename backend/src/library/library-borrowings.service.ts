@@ -140,9 +140,14 @@ export class LibraryBorrowingsService {
       ...libraryBorrowingOrganizationWhere(scope),
     };
 
-    if (filters?.borrowerId) where.borrower_id = filters.borrowerId;
-    if (filters?.bookId) where.book_id = filters.bookId;
-    if (filters?.borrowerType) where.borrower_type = filters.borrowerType;
+    // '' is a filter that matches nothing, never an absent one.
+    if (filters?.borrowerId !== undefined) {
+      where.borrower_id = filters.borrowerId;
+    }
+    if (filters?.bookId !== undefined) where.book_id = filters.bookId;
+    if (filters?.borrowerType !== undefined) {
+      where.borrower_type = filters.borrowerType;
+    }
     if (filters?.status === 'returned') where.returned_date = { not: null };
     else if (filters?.status) where.returned_date = null; // borrowed | overdue
     if (filters?.status === 'overdue') where.due_date = { lt: startOfToday };

@@ -27,13 +27,16 @@ export interface SharedResource {
 
 export interface ResourcePermission {
   id: string;
-  resource_id: string;
-  tenant_id: string | null;
-  school_id: string | null;
-  access_level: 'view' | 'download' | 'edit' | 'admin';
+  tenant_id: string;
+  role_id: string | null;
+  user_id: string | null;
+  resource_type: string;
+  resource_id: string | null;
+  permission: 'view' | 'download' | 'edit' | 'admin';
   granted_by: string | null;
-  granted_at: string;
   expires_at: string | null;
+  created_at: string | null;
+  updated_at: string | null;
 }
 
 interface RawSharedResource {

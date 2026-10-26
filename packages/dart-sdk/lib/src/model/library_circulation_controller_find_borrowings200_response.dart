@@ -3,9 +3,9 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:brightpath_api/src/model/library_borrowing_list_item_response_dto.dart';
 import 'package:built_collection/built_collection.dart';
 import 'package:brightpath_api/src/model/library_controller_find_all_books200_response_meta.dart';
-import 'package:brightpath_api/src/model/library_borrowing_response_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -28,7 +28,7 @@ abstract class LibraryCirculationControllerFindBorrowings200Response
   bool get success;
 
   @BuiltValueField(wireName: r'data')
-  BuiltList<LibraryBorrowingResponseDto> get data;
+  BuiltList<LibraryBorrowingListItemResponseDto> get data;
 
   @BuiltValueField(wireName: r'meta')
   LibraryControllerFindAllBooks200ResponseMeta get meta;
@@ -81,7 +81,7 @@ class _$LibraryCirculationControllerFindBorrowings200ResponseSerializer
     yield serializers.serialize(
       object.data,
       specifiedType: const FullType(BuiltList, [
-        FullType(LibraryBorrowingResponseDto),
+        FullType(LibraryBorrowingListItemResponseDto),
       ]),
     );
     yield r'meta';
@@ -130,9 +130,9 @@ class _$LibraryCirculationControllerFindBorrowings200ResponseSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(BuiltList, [
-              FullType(LibraryBorrowingResponseDto),
+              FullType(LibraryBorrowingListItemResponseDto),
             ]),
-          ) as BuiltList<LibraryBorrowingResponseDto>;
+          ) as BuiltList<LibraryBorrowingListItemResponseDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':

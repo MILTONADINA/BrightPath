@@ -7,6 +7,7 @@ import {
   ApiConflictResponse,
   ApiCreatedResponse,
   ApiForbiddenResponse,
+  ApiGoneResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
@@ -15,6 +16,7 @@ import {
   ApiTags,
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
+  ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import { LibraryErrorResponseDto } from './dto/library-error-response.dto';
 import { LibraryFinePageResponseDto } from './dto/library-fine-page-response.dto';
@@ -119,7 +121,8 @@ export function LibraryStatsResponse(): MethodDecorator {
  * scope, the per-principal rate limit, and the 503 of the circulation-mode
  * guard or a pending migration. A state conflict (stale version, duplicate,
  * open dependants) can only answer a write, so the 409 is attached to every
- * non-GET route of the class and never to a read.
+ * non-GET route of the class and never to a read; the 422 rule refusals and
+ * the 410 lapsed-hold refusal are write-only the same way.
  */
 export function LibraryApi(): ClassDecorator {
   const type = LibraryErrorResponseDto;
@@ -147,6 +150,14 @@ export function LibraryApi(): ClassDecorator {
     description: 'Conflicts with the current state of the record',
     type,
   });
+  const unprocessable = ApiUnprocessableEntityResponse({
+    description: 'Well-formed but refused by a library rule (stable `code`)',
+    type,
+  });
+  const gone = ApiGoneResponse({
+    description: 'The reservation or hold has lapsed and can no longer be used',
+    type,
+  });
   return (target) => {
     shared(target);
     const prototype = target.prototype as object;
@@ -163,6 +174,8 @@ export function LibraryApi(): ClassDecorator {
       const method: unknown = Reflect.getMetadata(METHOD_METADATA, handler);
       if (method === undefined || method === RequestMethod.GET) continue;
       conflict(prototype, key, descriptor);
+      unprocessable(prototype, key, descriptor);
+      gone(prototype, key, descriptor);
     }
   };
 }

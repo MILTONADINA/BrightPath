@@ -4206,6 +4206,7 @@
 "backend/src/library/library-circulation.service.ts",
 "backend/src/library/library-copy.helper.ts",
 "backend/src/library/library-core.helper.ts",
+"backend/src/library/library-cursor-scope.helper.ts",
 "backend/src/library/library-custody.helper.ts",
 "backend/src/library/library-delete-guard.ts",
 "backend/src/library/library-expiry-cron.controller.ts",

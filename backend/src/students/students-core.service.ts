@@ -11,6 +11,7 @@ import {
 } from './students-list-page.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
+  listReaderOf,
   studentListScopeWhere,
   type StudentListCaller,
 } from '../common/student-list-scope.helper';
@@ -42,12 +43,12 @@ export class StudentsCoreService {
       );
     const { userId, organizationScope, authorizedRoleRows, ...filters } =
       options;
-    const tenantId = await requireProfileTenantId(this.prisma, userId);
-    const readScope = await studentListScopeWhere(this.prisma, tenantId, {
-      userId,
-      organizationScope,
-      authorizedRoleRows,
-    });
+    const tenantId = await this.listTenantId(userId, options);
+    const readScope = await studentListScopeWhere(
+      this.prisma,
+      tenantId,
+      listReaderOf(userId, { organizationScope, authorizedRoleRows }),
+    );
     return listStudentsPage(this.prisma, tenantId, filters, readScope);
   }
 
@@ -116,13 +117,31 @@ export class StudentsCoreService {
     return softDeleteStudentCascade(this.prisma, id, student.tenant_id);
   }
 
+  /**
+   * The tenant a list runs in: the profile's, which must be the tenant the
+   * request authenticated in (the one its role rows were resolved in).
+   */
+  private async listTenantId(userId: string, caller: StudentListCaller) {
+    const tenantId = await requireProfileTenantId(this.prisma, userId);
+    if (caller.tenantId !== undefined && caller.tenantId !== tenantId)
+      throw new DomainException(
+        ErrorCode.TENANT_NOT_FOUND,
+        'User tenant not found',
+      );
+    return tenantId;
+  }
+
   /** INV-TENANCY-013: counts cover only the caller's schools and learners. */
   async getStats(userId: string, caller: StudentListCaller) {
-    const tenantId = await requireProfileTenantId(this.prisma, userId);
+    const tenantId = await this.listTenantId(userId, caller);
     return studentStats(
       this.prisma,
       tenantId,
-      await studentListScopeWhere(this.prisma, tenantId, { userId, ...caller }),
+      await studentListScopeWhere(
+        this.prisma,
+        tenantId,
+        listReaderOf(userId, caller),
+      ),
     );
   }
 
@@ -131,11 +150,15 @@ export class StudentsCoreService {
     caller: StudentListCaller,
     enrollmentStatus?: string,
   ) {
-    const tenantId = await requireProfileTenantId(this.prisma, userId);
+    const tenantId = await this.listTenantId(userId, caller);
     return studentCount(
       this.prisma,
       tenantId,
-      await studentListScopeWhere(this.prisma, tenantId, { userId, ...caller }),
+      await studentListScopeWhere(
+        this.prisma,
+        tenantId,
+        listReaderOf(userId, caller),
+      ),
       enrollmentStatus,
     );
   }

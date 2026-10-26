@@ -37,9 +37,6 @@ type ScopedRequest = RoleScopedRequest & {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Org id no school has: only tenant-wide (null-school) role rows cover it. */
-const NO_SCHOOL = '';
-
 const NO_SCOPE: ActorOrganizationScope = {
   tenantWide: false,
   organizationIds: [],
@@ -192,7 +189,7 @@ export class ClassSectionSchoolScopeGuard extends SchoolScopedResourceGuard {
     });
     if (row === null) return false;
     if (!row.classes) {
-      return scope.tenantWide && readerAuthorityIn(req, NO_SCHOOL) === 'school';
+      return scope.tenantWide && readerAuthorityIn(req, null) === 'school';
     }
     if (row.classes.tenant_id !== tenantId) return false;
     return sectionReadRelationshipHolds(

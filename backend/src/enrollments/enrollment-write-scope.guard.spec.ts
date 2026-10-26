@@ -22,8 +22,20 @@ const table = (rows: Row[]) => {
 
 const id = (n: number) => `00000000-0000-4000-8000-0000000000${n}`;
 const A = 'tenant-a';
-const [ENR_S1, ENR_S2, ENR_B, STU_S1, STU_S2, STU_B, SEC_S1, SEC_S2, SEC_NONE] =
-  [11, 12, 13, 21, 22, 23, 31, 32, 33].map(id);
+const [
+  ENR_S1,
+  ENR_S2,
+  ENR_B,
+  STU_S1,
+  STU_S2,
+  STU_B,
+  SEC_S1,
+  SEC_S2,
+  SEC_NONE,
+  ENR_DEL,
+  ENR_STU_DEL,
+  STU_DEL,
+] = [11, 12, 13, 21, 22, 23, 31, 32, 33, 14, 15, 24].map(id);
 
 const prisma = asPrisma({
   student_enrollments: table([
@@ -42,11 +54,33 @@ const prisma = asPrisma({
       tenant_id: 'tenant-b',
       students: { tenant_id: 'tenant-b', organization_id: 'school-b' },
     },
+    // Soft-deleted enrollment / enrollment of a soft-deleted student, school 1.
+    {
+      id: ENR_DEL,
+      tenant_id: A,
+      deleted_at: new Date(),
+      students: { tenant_id: A, organization_id: 'school-1' },
+    },
+    {
+      id: ENR_STU_DEL,
+      tenant_id: A,
+      students: {
+        tenant_id: A,
+        organization_id: 'school-1',
+        deleted_at: new Date(),
+      },
+    },
   ]),
   students: table([
     { id: STU_S1, tenant_id: A, organization_id: 'school-1' },
     { id: STU_S2, tenant_id: A, organization_id: 'school-2' },
     { id: STU_B, tenant_id: 'tenant-b', organization_id: 'school-b' },
+    {
+      id: STU_DEL,
+      tenant_id: A,
+      organization_id: 'school-1',
+      deleted_at: new Date(),
+    },
   ]),
   class_sections: table([
     {
@@ -149,6 +183,18 @@ describe('EnrollmentWriteScopeGuard', () => {
     await expect(run(scope, req)).rejects.toThrow(NotFoundException);
   });
 
+  it.each([
+    ['a soft-deleted enrollment', { params: { id: ENR_DEL } }],
+    [
+      'an enrollment of a soft-deleted student',
+      { params: { id: ENR_STU_DEL } },
+    ],
+    ['a soft-deleted student', { body: { student_id: STU_DEL } }],
+  ])('404s %s', async (_name, req) => {
+    await expect(run(school1, req)).rejects.toThrow(NotFoundException);
+    await expect(run(tenantWide, req)).rejects.toThrow(NotFoundException);
+  });
+
   it('404s an id that does not exist exactly like a sibling-school id', async () => {
     await expect(
       run(school1, { body: { enrollmentIds: [id(99)] } }),
@@ -180,6 +226,33 @@ describe('EnrollmentWriteScopeGuard', () => {
       await expect(
         run(school1, { body: { [key]: oversized } }),
       ).rejects.toThrow(BadRequestException);
+      counts.forEach((count) => expect(count).not.toHaveBeenCalled());
+    },
+  );
+
+  it.each([
+    'student_id',
+    'class_section_id',
+    'classSectionId',
+    'newClassSectionId',
+    'fromClassSectionId',
+    'toClassSectionId',
+  ])(
+    'never lets a list under the scalar key %s reach a count query',
+    async (key) => {
+      counts.forEach((count) => count.mockClear());
+      const list = Array.from({ length: 500 }, (_, n) => id(n % 90));
+      await run(school1, { body: { [key]: list } });
+      counts.forEach((count) => expect(count).not.toHaveBeenCalled());
+    },
+  );
+
+  it.each(['student_id', 'class_section_id'])(
+    'never lets a list under the per-item key %s reach a count query',
+    async (key) => {
+      counts.forEach((count) => count.mockClear());
+      const list = Array.from({ length: 500 }, (_, n) => id(n % 90));
+      await run(school1, { body: { enrollments: [{ [key]: list }] } });
       counts.forEach((count) => expect(count).not.toHaveBeenCalled());
     },
   );

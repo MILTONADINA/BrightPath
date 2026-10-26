@@ -1891,7 +1891,9 @@ a filter can only narrow inside the scope. A request with no scope lists and
 counts nothing.
 
 A teacher's authority over students is a teaching relationship, not the
-school: a by-id read of a student, every sub-read of that student, and every
+school: a by-id read of a student, every sub-read of that student, every
+lookup of one student's enrolment by a student id in the query string
+(`GET /enrollments/check?studentId=`), and every
 list or aggregate of students or of their enrolments (page, total, count,
 stats, export feed) requires that the teacher is live staff of the student's
 school and is the class teacher of, or holds a timetable assignment in, a
@@ -1906,7 +1908,8 @@ lists and counts nothing. The relationship is evaluated per role row: only a row
 school-1 admin row never donates authority over a school-2 student that only a
 school-2 teacher row covers. School-wide roles (admin, principal, deputy and
 the other non-teacher staff roles the route admits) keep school scope without a
-teaching link; learner roles stay with the guardian or self relationship. A
+teaching link; learner roles stay with the guardian or self relationship and
+never donate a school-wide scope to a list. A
 teacher outside the relationship gets the same 404 as a missing student on a
 by-id read and an empty result on a list or aggregate.
 
@@ -1955,9 +1958,10 @@ teacher, a timetable-only teacher and a teacher who teaches nobody across
 `backend/src/classes/classes-school-scope-lists.spec.ts` evaluate the list and
 aggregate WHERE against in-memory rows;
 `backend/src/enrollments/enrollments-check-school-scope.spec.ts` proves the
-`GET /enrollments/check?studentId=` predicate and
+`GET /enrollments/check?studentId=` school and teaching predicate and
 `backend/src/students/students-counseling-scope.spec.ts` the counseling-session
-list scope; route wiring of the student/section/enrolment guards is pinned by
+list scope and `backend/src/students/students-profile-records.helper.spec.ts`
+the certificate and achievement lists of a live student; route wiring of the student/section/enrolment guards is pinned by
 `backend/src/common/guards/school-scoped-resource.wiring.spec.ts` and the guard
 chain over real routes by
 `backend/src/common/guards/school-scoped-resource.route.spec.ts`; the published
@@ -5926,6 +5930,9 @@ variable among the names pinned by INV-VERIFY-057.
    trigger a provider request. The role lookup is skipped only when
    `test-mpesa-connection` is given a complete caller-supplied credential pair;
    a role-lookup outage MUST be a `503`, never a `403` or a silent skip.
+   `test-sms-connection` and `test-whatsapp-connection` MUST answer a
+   role-lookup outage `503` as well (`connectionTestFailureStatus`,
+   `_shared/test-connection-auth.ts`), never `500`.
    `test-email-connection` MUST answer `403` to a verified caller who holds no
    platform role, before any provider request.
 2. `test-mpesa-connection` MUST answer `401` before any validation `400`, and
@@ -5982,13 +5989,14 @@ tracking write reported as success, or a simulated send recorded as
 indistinguishable from a delivered one; a validation `400` (or any
 body-dependent response) answered before the `401`; an M-Pesa probe that is
 not the `GET` token request; `is_sandbox` overriding an explicit `environment`; a role-lookup
-outage answered `403`, `200` or skipped instead of `500`; `send-invitation-sms`
+outage answered `403`, `200` or skipped instead of `503`, including by
+`test-sms-connection` or `test-whatsapp-connection`; `send-invitation-sms`
 proceeding without an `X-Idempotency-Key`, or admitting the anon key or a tenant
 user JWT; a non-string `consumer_key`/`consumer_secret` reaching Safaricom; a
 whitespace-only credential counted as supplied; `MPESA_ENVIRONMENT` selecting
 the host; a truthy non-boolean `success` (`"false"`, `1`) recorded as `sms_sent`
 or answered `200`; a padded `tenant_id`/`invitation_id` used untrimmed in a
-query; a null role count answered other than `500`;
+query; a null role count answered other than `503`;
 `test-email-connection` answering a non-platform caller other than `403`; a
 wildcard, look-alike or non-echoed allowlisted CORS origin.
 

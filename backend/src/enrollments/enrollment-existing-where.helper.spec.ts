@@ -15,10 +15,9 @@ describe('existingEnrollmentWhere', () => {
     expect(where).not.toHaveProperty('students');
   });
 
-  it('the read route adds the student school scope to the same predicate', () => {
+  it('the read route adds the student read scope to the same predicate', () => {
     const where = existingEnrollmentWhere(...ARGS, 'enrolled', {
-      tenantWide: false,
-      organizationIds: ['s-1'],
+      organization_id: { in: ['s-1'] },
     });
     expect(where.students).toEqual({
       is: {

@@ -27,6 +27,11 @@ import {
 } from '../common/guards/school-scoped-resource.guards';
 import { ClassRosterQueryDto } from './dto/enrollment-read-queries.dto';
 import {
+  ApiEnrollmentOneOk,
+  ApiEnrollmentsByClassDetailedOk,
+  ApiEnrollmentsByClassOk,
+} from './enrollment-list-api.decorator';
+import {
   ApiBadRequestUnauthorized,
   ApiSchoolScopeResponses,
 } from '../common/decorators/api-student-scope-responses.decorator';
@@ -47,9 +52,8 @@ export class EnrollmentsClassQueriesController {
   @Get('class/:classSectionId')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   @ApiOperation({ summary: 'Get enrollments for a class section' })
-  @ApiResponse({ status: 200, description: 'Class enrollments returned' })
+  @ApiEnrollmentsByClassOk()
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiSchoolScopeResponses('Class section')
   async findByClass(
     @Req() req: RoleScopedRequest,
     @Param('classSectionId', ParseUUIDPipe) classSectionId: string,
@@ -68,12 +72,8 @@ export class EnrollmentsClassQueriesController {
   @Get('class/:classSectionId/detailed')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   @ApiOperation({ summary: 'Get detailed enrollments for a class section' })
-  @ApiResponse({
-    status: 200,
-    description: 'Detailed class enrollments returned',
-  })
+  @ApiEnrollmentsByClassDetailedOk()
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiSchoolScopeResponses('Class section')
   async findByClassDetailed(
     @Req() req: RoleScopedRequest,
     @Param('classSectionId', ParseUUIDPipe) classSectionId: string,
@@ -132,7 +132,7 @@ export class EnrollmentsClassQueriesController {
   @Get(':id')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   @ApiOperation({ summary: 'Get a single enrollment by ID' })
-  @ApiResponse({ status: 200, description: 'Enrollment returned successfully' })
+  @ApiEnrollmentOneOk()
   @ApiBadRequestUnauthorized()
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   @ApiResponse({ status: 404, description: 'Enrollment not found' })

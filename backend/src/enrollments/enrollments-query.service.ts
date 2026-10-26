@@ -7,7 +7,6 @@ import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { findActiveYearEnrollment } from './enrollment-active-year-guard';
-import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { studentReadRelation } from '../common/student-relation-scope.helper';
 import {
   studentListScopeWhere,
@@ -122,15 +121,23 @@ export class EnrollmentsQueryService {
     });
   }
 
-  /** INV-TENANCY-013: the READ route's lookup; `scope` has no default. */
-  checkExistingInScope(
+  /**
+   * INV-TENANCY-013: the READ route's lookup. Tenant, school and (for a
+   * teacher) the teaching relationship are all in the one query.
+   */
+  async checkExistingInScope(
     tenantId: string,
-    scope: ActorOrganizationScope,
+    reader: StudentListReader,
     studentId: string,
     classSectionId: string,
     academicYearId: string,
     status: string | string[] = ENROLLED_STATUSES,
   ) {
+    const readScope = await studentListScopeWhere(
+      this.prisma,
+      tenantId,
+      reader,
+    );
     return this.prisma.student_enrollments.findFirst({
       where: existingEnrollmentWhere(
         tenantId,
@@ -138,7 +145,7 @@ export class EnrollmentsQueryService {
         classSectionId,
         academicYearId,
         status,
-        scope,
+        readScope,
       ),
     });
   }

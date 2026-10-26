@@ -75,7 +75,18 @@ const staff: Row[] = [
   { id: 'st-3', user_id: 'u-timetable-teacher-1', organization_id: S1 },
   { id: 'st-0', user_id: 'u-idle-teacher-1', organization_id: S1 },
   { id: 'st-2', user_id: 'u-class-teacher-2', organization_id: S2 },
-].map((row) => ({ ...row, tenant_id: A, deleted_at: null }));
+  // One person on the staff of both schools, leading a section in each.
+  { id: 'st-6', user_id: 'u-two-school', organization_id: S1 },
+  { id: 'st-7', user_id: 'u-two-school', organization_id: S2 },
+  // Hostile: each differs from a live staff row in exactly ONE predicate.
+  {
+    id: 'st-g',
+    user_id: 'u-gone',
+    organization_id: S1,
+    deleted_at: new Date(),
+  },
+  { id: 'st-b', user_id: 'u-staff-b', organization_id: S1, tenant_id: B },
+].map((row) => ({ tenant_id: A, deleted_at: null, ...row }));
 
 const section = (
   id: string,
@@ -112,6 +123,10 @@ const sections = {
     entry('st-3', timetable(S1, { yearTenant: B })),
   ]),
   oneSecB: section('sec-1i', 'st-1', [], 'class-a', B),
+  twoSchoolS1: section('sec-1m', 'st-6'),
+  twoSchoolS2: section('sec-2m', 'st-7'),
+  oneGoneStaff: section('sec-1j', 'st-g'),
+  oneStaffB: section('sec-1k', 'st-b'),
   two: section('sec-2', 'st-2'),
   twoOther: section('sec-2x', null),
   // A school-2 student in a section the school-1 class teacher leads.
@@ -179,6 +194,10 @@ const studentSpecs: StudentSpec[] = [
   ['s1-timetable-tenant-b', S1, [enrol(sections.oneTtB)]],
   ['s1-timetable-year-b', S1, [enrol(sections.oneYearB)]],
   ['s1-section-tenant-b', S1, [enrol(sections.oneSecB)]],
+  ['s1-two-school', S1, [enrol(sections.twoSchoolS1)]],
+  ['s2-two-school', S2, [enrol(sections.twoSchoolS2)]],
+  ['s1-gone-staff', S1, [enrol(sections.oneGoneStaff)]],
+  ['s1-staff-tenant-b', S1, [enrol(sections.oneStaffB)]],
   ['s2-class', S2, [enrol(sections.two)]],
   ['s2-untaught', S2, [enrol(sections.twoOther)]],
   ['s2-in-s1-class-section', S2, [enrol(sections.twoLedByS1)]],
@@ -275,6 +294,23 @@ const adminOneTeacherTwo = reader(
   rows(['admin', S1], ['teacher', S2]),
 );
 
+/** The four counts + inactive, derived from the fixtures themselves. */
+const statsOf = (list: Row[]) => {
+  const count = (status: string) =>
+    list.filter((s) => s.current_status === status).length;
+  const monthStart = new Date();
+  monthStart.setUTCDate(1);
+  monthStart.setUTCHours(0, 0, 0, 0);
+  return {
+    total: list.length,
+    active: count('active'),
+    suspended: count('suspended'),
+    newThisMonth: list.filter((s) => (s.created_at as Date) >= monthStart)
+      .length,
+    inactive: list.length - count('active') - count('suspended'),
+  };
+};
+
 const ids = (list: Row[]) => list.map((row) => row.id).sort();
 
 describe('teacher lists and aggregates cover only taught students (INV-TENANCY-013)', () => {
@@ -325,9 +361,8 @@ describe('teacher lists and aggregates cover only taught students (INV-TENANCY-0
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: A }) },
       tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
       staff: {
-        findFirst: jest.fn(
-          async ({ where }: { where: Row }) =>
-            staff.find((row) => matches(row, where)) ?? null,
+        findMany: jest.fn(async ({ where }: { where: Row }) =>
+          staff.filter((row) => matches(row, where)),
         ),
       },
       students: studentFake,
@@ -559,7 +594,13 @@ describe('teacher lists and aggregates cover only taught students (INV-TENANCY-0
       });
       await expect(
         studentsSvc.getStats(timetableTeacher1.userId, timetableTeacher1),
-      ).resolves.toMatchObject({ total: 1, active: 1, suspended: 0 });
+      ).resolves.toEqual({
+        total: 1,
+        active: 1,
+        suspended: 0,
+        newThisMonth: 1,
+        inactive: 0,
+      });
       await expect(
         studentsSvc.getStats(idleTeacher1.userId, idleTeacher1),
       ).resolves.toEqual({
@@ -571,7 +612,10 @@ describe('teacher lists and aggregates cover only taught students (INV-TENANCY-0
       });
       await expect(
         studentsSvc.getStats(tenantAdmin.userId, tenantAdmin),
-      ).resolves.toMatchObject({ total: tenantAStudents().length });
+      ).resolves.toEqual(statsOf(tenantAStudents()));
+      await expect(
+        studentsSvc.getStats(admin1.userId, admin1),
+      ).resolves.toEqual(statsOf(tenantAStudents(S1)));
     });
   });
 
@@ -618,8 +662,11 @@ describe('teacher lists and aggregates cover only taught students (INV-TENANCY-0
         active: 0,
         withdrawn: 0,
       });
-      await expect(query.getStats(A, tenantAdmin)).resolves.toMatchObject({
-        total: liveEnrolments(tenantAStudents()).length,
+      const live = liveEnrolments(tenantAStudents());
+      await expect(query.getStats(A, tenantAdmin)).resolves.toEqual({
+        total: live.length,
+        active: live.filter((e) => e.status === 'enrolled').length,
+        withdrawn: live.filter((e) => e.status === 'withdrawn').length,
       });
     });
 
@@ -636,6 +683,106 @@ describe('teacher lists and aggregates cover only taught students (INV-TENANCY-0
       await expect(flat(idleTeacher1)).resolves.toEqual([]);
       const adminRows = (await compat.list(A, admin1)) as Row[];
       expect(ids(adminRows)).toEqual(ids(liveEnrolments(tenantAStudents(S1))));
+    });
+  });
+
+  describe('which role and staff rows grant a teaching scope', () => {
+    it('a class_teacher role row is teacher-bound: it lists only taught students', async () => {
+      await expect(
+        studentIds(reader('u-class-teacher-1', rows(['class_teacher', S1]))),
+      ).resolves.toEqual(TAUGHT_BY_CLASS_TEACHER_1);
+    });
+
+    it('a teacher role row with a null school covers the staff row of any school, and still only taught students', async () => {
+      await expect(
+        studentIds(reader('u-class-teacher-1', rows(['teacher', null]))),
+      ).resolves.toEqual(TAUGHT_BY_CLASS_TEACHER_1);
+      await expect(
+        studentIds(reader('u-two-school', rows(['teacher', null]))),
+      ).resolves.toEqual(['s1-two-school', 's2-two-school']);
+    });
+
+    it('a teacher on the staff of two schools is scoped per role row, not by whichever staff row is found first', async () => {
+      await expect(
+        studentIds(reader('u-two-school', rows(['teacher', S1]))),
+      ).resolves.toEqual(['s1-two-school']);
+      await expect(
+        studentIds(reader('u-two-school', rows(['teacher', S2]))),
+      ).resolves.toEqual(['s2-two-school']);
+      await expect(
+        studentIds(
+          reader('u-two-school', rows(['teacher', S1], ['teacher', S2])),
+        ),
+      ).resolves.toEqual(['s1-two-school', 's2-two-school']);
+    });
+
+    it('a soft-deleted staff row teaches nothing', async () => {
+      await expect(
+        studentIds(reader('u-gone', rows(['teacher', S1]))),
+      ).resolves.toEqual([]);
+    });
+
+    it('a staff row of another tenant teaches nothing', async () => {
+      await expect(
+        studentIds(reader('u-staff-b', rows(['teacher', S1]))),
+      ).resolves.toEqual([]);
+    });
+
+    it('the staff lookup is made in the caller tenant, for live rows only', async () => {
+      await studentIds(classTeacher1);
+      expect(
+        (prisma.staff as { findMany: jest.Mock }).findMany.mock.calls[0][0]
+          .where,
+      ).toEqual({
+        user_id: 'u-class-teacher-1',
+        tenant_id: A,
+        deleted_at: null,
+      });
+    });
+
+    it('a parent/student row beside a teacher row donates no school-wide scope', async () => {
+      await expect(
+        studentIds(
+          reader('u-class-teacher-1', rows(['teacher', S1], ['parent', null])),
+        ),
+      ).resolves.toEqual(TAUGHT_BY_CLASS_TEACHER_1);
+      await expect(
+        studentIds(
+          reader('u-class-teacher-1', rows(['teacher', S1], ['student', S1])),
+        ),
+      ).resolves.toEqual(TAUGHT_BY_CLASS_TEACHER_1);
+    });
+
+    it('a parent/student row alone lists nothing here (their route is the guardian one)', async () => {
+      await expect(
+        studentIds(reader('u-x', rows(['parent', S1]))),
+      ).resolves.toEqual([]);
+    });
+  });
+
+  describe('the request tenant must be the tenant the list runs in', () => {
+    const asTenant = (tenantId: string) => ({ ...classTeacher1, tenantId });
+
+    it('a list, count and stats whose request tenant differs from the profile tenant are refused', async () => {
+      const other = asTenant(B);
+      await expect(
+        studentsSvc.findAll({ ...other, limit: 100 }),
+      ).rejects.toThrow('User tenant not found');
+      await expect(
+        studentsSvc.countStudents(other.userId, other),
+      ).rejects.toThrow('User tenant not found');
+      await expect(studentsSvc.getStats(other.userId, other)).rejects.toThrow(
+        'User tenant not found',
+      );
+    });
+
+    it('the request tenant equal to the profile tenant runs the list', async () => {
+      const same = asTenant(A);
+      await expect(
+        studentsSvc.countStudents(same.userId, same),
+      ).resolves.toEqual({ count: 3 });
+      const page = await studentsSvc.findAll({ ...same, limit: 100 });
+      expect(ids(page.data as Row[])).toEqual(TAUGHT_BY_CLASS_TEACHER_1);
     });
   });
 
@@ -720,7 +867,7 @@ describe('teacher lists and aggregates cover only taught students (INV-TENANCY-0
         studentListScopeWhere(prisma as never, A, admin1),
       ).resolves.toEqual({ organization_id: { in: [S1] } });
       expect(
-        (prisma.staff as { findFirst: jest.Mock }).findFirst,
+        (prisma.staff as { findMany: jest.Mock }).findMany,
       ).not.toHaveBeenCalled();
     });
 

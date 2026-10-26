@@ -79,7 +79,6 @@ const transferDto = Object.assign(new EnrollmentsTransferEnrollmentDto(), {
 });
 
 /** No scope on the request: fails closed to an empty school set. */
-const NO_SCOPE = { tenantWide: false, organizationIds: [] };
 // What the controller hands list/aggregate reads: the principal, no scope.
 const NO_READER = { userId: 'u1' };
 
@@ -286,7 +285,7 @@ describe('EnrollmentsController', () => {
 
       expect(getSvc().checkExisting).toHaveBeenCalledWith(
         'tenant-1',
-        NO_SCOPE,
+        NO_READER,
         's1',
         'cs1',
         'ay1',

@@ -91,6 +91,11 @@ export class PlatformRoleLookupUnavailableError extends Error {
   }
 }
 
+/** HTTP status for a connection-test handler's catch: an authorization-lookup outage is a retryable 503, anything else a 500. */
+export function connectionTestFailureStatus(error: unknown): 500 | 503 {
+  return error instanceof PlatformRoleLookupUnavailableError ? 503 : 500;
+}
+
 /**
  * @returns true when the caller holds a platform role
  *          (PLATFORM_ADMIN_ROLE_VALUES: `platform_admin` or `super_admin`).

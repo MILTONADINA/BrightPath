@@ -9,7 +9,6 @@ import type {
   EnrollmentCreateInput,
   EnrollmentFilters,
 } from './enrollment-filters';
-import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import type { StudentListReader } from '../common/student-list-scope.helper';
 
 @Injectable()
@@ -77,7 +76,7 @@ export class EnrollmentsService {
   /** Read route: the student's school is part of the query. */
   checkExisting(
     tenantId: string,
-    scope: ActorOrganizationScope,
+    reader: StudentListReader,
     studentId: string,
     classSectionId: string,
     academicYearId: string,
@@ -85,7 +84,7 @@ export class EnrollmentsService {
   ) {
     return this.querySvc.checkExistingInScope(
       tenantId,
-      scope,
+      reader,
       studentId,
       classSectionId,
       academicYearId,

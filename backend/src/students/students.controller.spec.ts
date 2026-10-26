@@ -92,6 +92,7 @@ describe('StudentsController', () => {
       });
       expect(mockStudentsService.findAll).toHaveBeenCalledWith({
         userId: 'user-1',
+        tenantId: 'tenant-1',
         search: 'John',
         status: 'active',
         classId: 'c1',
@@ -121,6 +122,7 @@ describe('StudentsController', () => {
       await controller.findAll(mockReqSub(), {});
       expect(mockStudentsService.findAll).toHaveBeenCalledWith({
         userId: 'user-1',
+        tenantId: 'tenant-1',
         search: undefined,
         status: undefined,
         classId: undefined,
@@ -207,7 +209,12 @@ describe('StudentsController', () => {
       mockStudentsService.getStats.mockResolvedValue({ total: 100 });
       const req = mockReqSub();
       controller.getStats(req);
-      expect(mockStudentsService.getStats).toHaveBeenCalledWith('user-1', req);
+      expect(mockStudentsService.getStats).toHaveBeenCalledWith('user-1', {
+        userId: 'user-1',
+        tenantId: 'tenant-1',
+        organizationScope: req.organizationScope,
+        authorizedRoleRows: undefined,
+      });
     });
   });
 

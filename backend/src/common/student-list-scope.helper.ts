@@ -1,9 +1,10 @@
 import type { Prisma } from '@prisma/client';
 import { normalizeRole } from '../auth/app-roles';
-import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import { isLearnerOnly } from '../grades/grades-learner-visibility.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { requireRequestUserId } from './guards/request-user-id';
+import { taughtByStaff } from './student-taught-by-staff.helper';
 import { TEACHER_BOUND_ROLES } from './guards/student-read-relationship';
 import {
   type ActorOrganizationScope,
@@ -21,6 +22,11 @@ import {
  * count, the page and the total all come from one WHERE).
  */
 export interface StudentListCaller {
+  /**
+   * The tenant the request authenticated in (JWT `tenant_id`) - the one the
+   * role rows were resolved in. A list refuses to run in any other tenant.
+   */
+  tenantId?: string;
   /** Rows that authorized the route (RolesGuard `authorizedRoleRows`). */
   authorizedRoleRows?: ActorRoleRow[];
   /** Used only when no role rows were published. */
@@ -40,6 +46,18 @@ export function studentListReader(req: RoleScopedRequest): StudentListReader {
   };
 }
 
+/** The reader a list/aggregate is evaluated for: the named fields only, never the whole request. */
+export function listReaderOf(
+  userId: string,
+  caller: StudentListCaller,
+): StudentListReader {
+  return {
+    userId,
+    organizationScope: caller.organizationScope,
+    authorizedRoleRows: caller.authorizedRoleRows,
+  };
+}
+
 const NO_SCOPE: ActorOrganizationScope = {
   tenantWide: false,
   organizationIds: [],
@@ -50,52 +68,9 @@ function isTeacherBound(row: ActorRoleRow): boolean {
   return role !== null && TEACHER_BOUND_ROLES.has(role);
 }
 
-/**
- * The enrolment-side of `teacherTeachesStudent`: enrolled in the CURRENT
- * academic year in a section the staff member is class teacher of, or holds an
- * active current-year timetable assignment in.
- */
-function taughtByStaff(
-  tenantId: string,
-  staffId: string,
-  organizationId: string,
-): Prisma.studentsWhereInput {
-  const currentYear = { is: { tenant_id: tenantId, is_current: true } };
-  return {
-    organization_id: organizationId,
-    student_enrollments: {
-      some: {
-        tenant_id: tenantId,
-        deleted_at: null,
-        status: { in: ENROLLED_STATUSES },
-        academic_years: currentYear,
-        class_sections: {
-          is: {
-            tenant_id: tenantId,
-            OR: [
-              { class_teacher_id: staffId },
-              {
-                timetable_entries: {
-                  some: {
-                    tenant_id: tenantId,
-                    teacher_id: staffId,
-                    timetables: {
-                      is: {
-                        tenant_id: tenantId,
-                        organization_id: organizationId,
-                        is_active: true,
-                        academic_years: currentYear,
-                      },
-                    },
-                  },
-                },
-              },
-            ],
-          },
-        },
-      },
-    },
-  };
+/** A school-wide staff row: neither teacher-bound nor a parent/student row. */
+function isSchoolWide(row: ActorRoleRow): boolean {
+  return !isTeacherBound(row) && !isLearnerOnly([row.role]);
 }
 
 /**
@@ -113,29 +88,28 @@ export async function studentListScopeWhere(
   const teacherRows = rows.filter(isTeacherBound);
   if (teacherRows.length === 0) {
     return requiredOrganizationRecordScopeWhere(
-      reader.organizationScope ?? NO_SCOPE,
+      rows.length > 0
+        ? scopeFromRoleRows(rows.filter(isSchoolWide))
+        : (reader.organizationScope ?? NO_SCOPE),
     );
   }
-  const schoolScope = scopeFromRoleRows(
-    rows.filter((row) => !isTeacherBound(row)),
-  );
+  const schoolScope = scopeFromRoleRows(rows.filter(isSchoolWide));
   if (schoolScope.tenantWide) return {};
   const clauses: Prisma.studentsWhereInput[] = [];
   if (schoolScope.organizationIds.length > 0) {
     clauses.push({ organization_id: { in: schoolScope.organizationIds } });
   }
-  const staff = await prisma.staff.findFirst({
+  // Every live staff row of the reader in a school a teacher row covers, as
+  // the by-id rule (`teacherTeachesStudent`) does per student school.
+  const teacherScope = scopeFromRoleRows(teacherRows);
+  const staffRows = await prisma.staff.findMany({
     where: { user_id: reader.userId, tenant_id: tenantId, deleted_at: null },
     select: { id: true, organization_id: true },
   });
-  if (
-    staff &&
-    scopeCoversOrganization(
-      scopeFromRoleRows(teacherRows),
-      staff.organization_id,
-    )
-  ) {
-    clauses.push(taughtByStaff(tenantId, staff.id, staff.organization_id));
+  for (const staff of staffRows) {
+    if (scopeCoversOrganization(teacherScope, staff.organization_id)) {
+      clauses.push(taughtByStaff(tenantId, staff.id, staff.organization_id));
+    }
   }
   return { AND: [{ OR: clauses }] };
 }

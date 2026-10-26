@@ -23,10 +23,18 @@ type WriteRequest = RoleScopedRequest & {
   body?: Record<string, unknown>;
 };
 
-/** Every UUID-shaped string in `value` (a scalar or an array); others are left to DTO validation. */
-function uuids(value: unknown): string[] {
-  const list = Array.isArray(value) ? value : [value];
-  return list.filter((v): v is string => typeof v === 'string' && UUID.test(v));
+/** The UUID-shaped string `value` is; anything else (incl. an array) is left to DTO validation. */
+function uuid(value: unknown): string[] {
+  return typeof value === 'string' && UUID.test(value) ? [value] : [];
+}
+
+/**
+ * The UUID-shaped entries of `value`, for the few keys whose DTO field IS a
+ * list (and so were length-capped above). Every other key takes a scalar only:
+ * an array there is a DTO 400, and must not reach an `id: { in }` count.
+ */
+function uuidList(value: unknown): string[] {
+  return Array.isArray(value) ? value.flatMap(uuid) : [];
 }
 
 function field(source: unknown, key: string): unknown {
@@ -65,11 +73,14 @@ export class EnrollmentWriteScopeGuard implements CanActivate {
     }
     const items = Array.isArray(body.enrollments) ? body.enrollments : [];
 
-    const enrollmentIds = uuids([req.params?.id, body.enrollmentIds].flat());
+    const enrollmentIds = [
+      ...uuid(req.params?.id),
+      ...uuidList(body.enrollmentIds),
+    ];
     const studentIds = [
-      ...uuids(body.student_id),
-      ...uuids(body.studentIds),
-      ...items.flatMap((item) => uuids(field(item, 'student_id'))),
+      ...uuid(body.student_id),
+      ...uuidList(body.studentIds),
+      ...items.flatMap((item) => uuid(field(item, 'student_id'))),
     ];
     const sectionIds = [
       body.class_section_id,
@@ -78,7 +89,7 @@ export class EnrollmentWriteScopeGuard implements CanActivate {
       body.fromClassSectionId,
       body.toClassSectionId,
       ...items.map((item) => field(item, 'class_section_id')),
-    ].flatMap(uuids);
+    ].flatMap(uuid);
 
     const [enrollmentsOk, studentsOk, sectionsOk] = await Promise.all([
       this.allEnrollmentsInScope(req, tenantId, enrollmentIds),

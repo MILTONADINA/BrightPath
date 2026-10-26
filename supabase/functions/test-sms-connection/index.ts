@@ -3,6 +3,7 @@ import { serve } from "../_shared/release-contained-serve.ts";
 
 import { corsHeaders } from "../_shared/cors.ts";
 import {
+  connectionTestFailureStatus,
   isPlatformAdmin,
   serviceClient,
   verifyUser,
@@ -80,7 +81,7 @@ serve(async (req: Request) => {
     return new Response(
       JSON.stringify({ success: false, error: "Connection test failed" }),
       {
-        status: 500,
+        status: connectionTestFailureStatus(error),
         headers: {
           ...corsHeaders(req.headers.get("origin")),
           "Content-Type": "application/json",

@@ -45,6 +45,7 @@ export class StudentsLifecycleController {
     operationId: 'StudentsController_update',
   })
   @ApiStudentScopeResponses('Student updated')
+  @ApiConflictState()
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateStudentDto,

@@ -84,9 +84,12 @@ describe('enrollment controllers derive scope from the request', () => {
     });
   });
 
-  it('checkExisting passes the request school scope', async () => {
+  it('checkExisting passes the request reader (school scope and role rows)', async () => {
     await reads.checkExisting(req(), { studentId: 's' } as never);
-    expect(svc.checkExisting.mock.calls[0][1]).toEqual(SCOPE);
+    expect(svc.checkExisting.mock.calls[0][1]).toEqual({
+      userId: 'u1',
+      organizationScope: SCOPE,
+    });
   });
 
   it('fails closed to an empty scope when the request carries none', async () => {

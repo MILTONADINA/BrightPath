@@ -1,3 +1,4 @@
+import { studentListReader } from '../common/student-list-scope.helper';
 import {
   Controller,
   Get,
@@ -39,6 +40,12 @@ import {
   STUDENT_STATS_ROLES,
 } from './students-read.roles';
 
+/** The list reader plus the tenant the request authenticated in, which the service checks. */
+const studentsReader = (req: RoleScopedRequest) => ({
+  ...studentListReader(req),
+  tenantId: req.user.tenant_id ?? undefined,
+});
+
 @ApiTags('Students')
 @ApiBearerAuth('supabase-jwt')
 @Controller('students')
@@ -69,6 +76,7 @@ export class StudentsController {
   ) {
     const result = await this.studentsService.findAll({
       userId: req.user.sub,
+      tenantId: req.user.tenant_id ?? undefined,
       search: query.search,
       status: query.status,
       classId: query.class_id,
@@ -88,7 +96,7 @@ export class StudentsController {
   @ApiUnauthorized()
   @ApiForbiddenRole()
   getStats(@Request() req: RoleScopedRequest) {
-    return this.studentsService.getStats(req.user.sub, req);
+    return this.studentsService.getStats(req.user.sub, studentsReader(req));
   }
 
   @Get('count')
@@ -103,7 +111,7 @@ export class StudentsController {
   ) {
     return this.studentsService.countStudents(
       req.user.sub,
-      req,
+      studentsReader(req),
       query.enrollment_status,
     );
   }

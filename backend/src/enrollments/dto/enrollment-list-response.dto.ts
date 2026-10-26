@@ -38,7 +38,8 @@ export class EnrollmentClassSectionRefDto {
   grade_levels!: EnrollmentGradeLevelRefDto | null;
 }
 
-export class EnrollmentListItemResponseDto {
+/** The scalar columns of a `student_enrollments` row, shared by every enrolment read. */
+export class EnrollmentRowResponseDto {
   @ApiProperty({ format: 'uuid' })
   id!: string;
 
@@ -87,7 +88,9 @@ export class EnrollmentListItemResponseDto {
 
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
   deleted_at!: string | null;
+}
 
+export class EnrollmentListItemResponseDto extends EnrollmentRowResponseDto {
   @ApiProperty({ type: EnrollmentStudentRefDto })
   students!: EnrollmentStudentRefDto;
 

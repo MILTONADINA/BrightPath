@@ -11,7 +11,6 @@ import {
 import {
   ApiTags,
   ApiOperation,
-  ApiResponse,
   ApiBearerAuth,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
@@ -23,7 +22,6 @@ import { studentListReader } from '../common/student-list-scope.helper';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import {
-  requestSchoolScope,
   StudentSchoolScopeGuard,
   studentReadScopeWhere,
 } from '../common/guards/school-scoped-resource.guards';
@@ -32,13 +30,14 @@ import {
   CheckEnrollmentQueryDto,
   EnrollmentStatsQueryDto,
 } from './dto/enrollment-read-queries.dto';
-import { ApiEnrollmentListOk } from './enrollment-list-api.decorator';
-import { PageWindowQueryDto } from '../common/dto/page-window.dto';
 import {
-  ApiBadRequestUnauthorized,
-  ApiForbiddenRole,
-  ApiSchoolScopeResponses,
-} from '../common/decorators/api-student-scope-responses.decorator';
+  ApiEnrollmentCheckOk,
+  ApiEnrollmentListOk,
+  ApiEnrollmentStatsOk,
+  ApiEnrollmentsByStudentDetailedOk,
+  ApiEnrollmentsByStudentOk,
+} from './enrollment-list-api.decorator';
+import { PageWindowQueryDto } from '../common/dto/page-window.dto';
 @ApiTags('Enrollments')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
@@ -52,8 +51,6 @@ export class EnrollmentsController {
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'List all enrollments with optional filters' })
   @ApiEnrollmentListOk()
-  @ApiBadRequestUnauthorized()
-  @ApiForbiddenRole()
   async findAll(
     @Req() req: RoleScopedRequest,
     @Query() query: ListEnrollmentsQueryDto,
@@ -71,9 +68,7 @@ export class EnrollmentsController {
   @Get('stats')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Get enrollment statistics' })
-  @ApiResponse({ status: 200, description: 'Enrollment statistics returned' })
-  @ApiBadRequestUnauthorized()
-  @ApiForbiddenRole()
+  @ApiEnrollmentStatsOk()
   async getStats(
     @Req() req: RoleScopedRequest,
     @Query() query: EnrollmentStatsQueryDto,
@@ -89,8 +84,7 @@ export class EnrollmentsController {
   @Get('check')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   @ApiOperation({ summary: 'Check if an enrollment already exists' })
-  @ApiResponse({ status: 200, description: 'Enrollment, or null if none' })
-  @ApiSchoolScopeResponses('Student')
+  @ApiEnrollmentCheckOk()
   async checkExisting(
     @Req() req: RoleScopedRequest,
     @Query() query: CheckEnrollmentQueryDto,
@@ -98,7 +92,7 @@ export class EnrollmentsController {
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.enrollmentsService.checkExisting(
       tenantId,
-      requestSchoolScope(req),
+      studentListReader(req),
       query.studentId,
       query.classSectionId,
       query.academicYearId,
@@ -112,7 +106,7 @@ export class EnrollmentsController {
   // or a linked guardian. Mirrors GradesReadController.findByStudent.
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get enrollments for a student' })
-  @ApiSchoolScopeResponses('Student', 'Student enrollments returned')
+  @ApiEnrollmentsByStudentOk()
   async findByStudent(
     @Req() req: RoleScopedRequest,
     @Param('studentId', ParseUUIDPipe) studentId: string,
@@ -133,7 +127,7 @@ export class EnrollmentsController {
   // PARENT must be a linked guardian (staff pass through).
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get detailed enrollments for a student' })
-  @ApiSchoolScopeResponses('Student', 'Detailed enrollments returned')
+  @ApiEnrollmentsByStudentDetailedOk()
   async findByStudentDetailed(
     @Req() req: RoleScopedRequest,
     @Param('studentId', ParseUUIDPipe) studentId: string,

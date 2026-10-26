@@ -35,13 +35,14 @@ export interface StudentReadActor {
  */
 export function readerAuthorityIn(
   actor: Pick<StudentReadActor, 'authorizedRoleRows'>,
-  organizationId: string,
+  /** `null`: a record that belongs to no school - only tenant-wide (null-school) rows cover it. */
+  organizationId: string | null,
 ): 'school' | 'teacher' | 'none' {
   const roles = (actor.authorizedRoleRows ?? [])
     .filter(
       (row) =>
         (row.organization_id ?? null) === null ||
-        row.organization_id === organizationId,
+        (organizationId !== null && row.organization_id === organizationId),
     )
     .map((row) => normalizeRole(row.role))
     .filter((role): role is NonNullable<typeof role> => role !== null);

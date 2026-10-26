@@ -17,9 +17,10 @@ import type { StudentBulkImportEffectIdentity } from './student-bulk-import-effe
 type StudentReadCaller = Pick<
   RoleScopedRequest,
   'organizationScope' | 'authorizedRoles' | 'authorizedRoleRows'
->;
+> & { tenantId?: string };
 interface FindAllOptions {
   userId: string;
+  tenantId?: string;
   organizationScope?: ActorOrganizationScope;
   authorizedRoleRows?: RoleScopedRequest['authorizedRoleRows'];
   search?: string;

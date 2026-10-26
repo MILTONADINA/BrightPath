@@ -44,6 +44,52 @@ const Q_TWO_SECTIONS = Q(7);
 const CURRENT_YEAR = { tenant_id: A, is_current: true };
 const PAST_YEAR = { tenant_id: A, is_current: false };
 
+const LIVE_TIMETABLE = {
+  tenant_id: A,
+  organization_id: S1,
+  is_active: true,
+  academic_years: CURRENT_YEAR,
+};
+// A timetable of a closed year: it must grant a teacher nothing.
+const STALE_TIMETABLE = { ...LIVE_TIMETABLE, academic_years: PAST_YEAR };
+const timetableEntries: Record<string, Row[]> = {
+  'sec-timetabled': [
+    { tenant_id: A, teacher_id: 'staff-1', timetables: LIVE_TIMETABLE },
+  ],
+  'sec-stale-timetable': [
+    { tenant_id: A, teacher_id: 'staff-1', timetables: STALE_TIMETABLE },
+  ],
+};
+// [student, section, class teacher of the section, enrolled in the current year]
+const TEACHING: [string, string, string, boolean][] = [
+  ['stu-taught', 'sec-own', 'staff-1', true],
+  ['stu-timetable', 'sec-timetabled', 'staff-other', true],
+  ['stu-untaught', 'sec-other', 'staff-other', true],
+  ['stu-lastyear', 'sec-own', 'staff-1', false],
+  [Q_TAUGHT, 'sec-own', 'staff-1', true],
+  [Q_UNTAUGHT, 'sec-other', 'staff-other', true],
+  // Two live sections in the current year: an elective that is not the
+  // teacher's and a core section that is.
+  [Q_TWO_SECTIONS, 'sec-other', 'staff-other', true],
+  [Q_TWO_SECTIONS, 'sec-own', 'staff-1', true],
+];
+/** The `student_enrollments` relation of a student, as the teaching predicate reads it. */
+const enrolmentsOf = (student: string): Row[] =>
+  TEACHING.filter(([id]) => id === student).map(
+    ([, section, classTeacher, current]) => ({
+      tenant_id: A,
+      deleted_at: null,
+      status: 'enrolled',
+      academic_years: { tenant_id: A, is_current: current },
+      class_sections: {
+        id: section,
+        tenant_id: A,
+        class_teacher_id: classTeacher,
+        timetable_entries: timetableEntries[section] ?? [],
+      },
+    }),
+  );
+
 const prisma = asPrisma({
   students: table(
     [
@@ -62,7 +108,11 @@ const prisma = asPrisma({
       { id: Q_UNTAUGHT, tenant_id: A, organization_id: S1 },
       { id: Q_TWO_SECTIONS, tenant_id: A, organization_id: S1 },
     ]
-      .map((row) => ({ ...row, deleted_at: null }))
+      .map((row) => ({
+        ...row,
+        deleted_at: null,
+        student_enrollments: enrolmentsOf(row.id),
+      }))
       .concat([
         // Soft-deleted student of the caller's own school.
         {
@@ -79,31 +129,11 @@ const prisma = asPrisma({
       { id: 'staff-s2', user_id: 't-s2', tenant_id: A, organization_id: S2 },
     ].map((row) => ({ ...row, deleted_at: null })),
   ),
-  timetable_entries: table([
-    {
-      tenant_id: A,
-      class_section_id: 'sec-timetabled',
-      teacher_id: 'staff-1',
-      timetables: {
-        tenant_id: A,
-        organization_id: S1,
-        is_active: true,
-        academic_years: CURRENT_YEAR,
-      },
-    },
-    // A timetable of a closed year: it must grant a teacher nothing.
-    {
-      tenant_id: A,
-      class_section_id: 'sec-stale-timetable',
-      teacher_id: 'staff-1',
-      timetables: {
-        tenant_id: A,
-        organization_id: S1,
-        is_active: true,
-        academic_years: PAST_YEAR,
-      },
-    },
-  ]),
+  timetable_entries: table(
+    Object.entries(timetableEntries).flatMap(([class_section_id, entries]) =>
+      entries.map((entry) => ({ ...entry, class_section_id })),
+    ),
+  ),
   class_sections: table([
     {
       id: 'sec-s1',
@@ -208,18 +238,7 @@ const prisma = asPrisma({
         deleted_at: new Date('2026-01-01'),
       },
     },
-    ...[
-      ['stu-taught', 'sec-own', 'staff-1', true],
-      ['stu-timetable', 'sec-timetabled', 'staff-other', true],
-      ['stu-untaught', 'sec-other', 'staff-other', true],
-      ['stu-lastyear', 'sec-own', 'staff-1', false],
-      [Q_TAUGHT, 'sec-own', 'staff-1', true],
-      [Q_UNTAUGHT, 'sec-other', 'staff-other', true],
-      // Two live sections in the current year: an elective that is not the
-      // teacher's and a core section that is.
-      [Q_TWO_SECTIONS, 'sec-other', 'staff-other', true],
-      [Q_TWO_SECTIONS, 'sec-own', 'staff-1', true],
-    ].map(([student, section, classTeacher, current]) => ({
+    ...TEACHING.map(([student, section, classTeacher, current]) => ({
       id: `enr-${String(student)}`,
       tenant_id: A,
       student_id: student,

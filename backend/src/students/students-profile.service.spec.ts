@@ -422,32 +422,29 @@ describe('StudentsProfileService — school scope on by-profile reads', () => {
   };
   let service: StudentsProfileService;
   let findFirst: jest.Mock;
+  // Whether the teaching-relationship query (`student_enrollments` predicate) matches.
+  let taught: boolean;
 
   beforeEach(() => {
-    findFirst = jest.fn(
-      async ({ where }: { where: Record<string, any> }) =>
-        rows.find(
-          (r) =>
-            r.profile_id === where.profile_id &&
-            r.tenant_id === where.tenant_id &&
-            (!where.organization_id ||
-              where.organization_id.in.includes(r.organization_id)),
-        ) ?? null,
+    taught = true;
+    findFirst = jest.fn(async ({ where }: { where: Record<string, any> }) =>
+      'student_enrollments' in where
+        ? taught
+          ? { id: where.id }
+          : null
+        : (rows.find(
+            (r) =>
+              r.profile_id === where.profile_id &&
+              r.tenant_id === where.tenant_id &&
+              (!where.organization_id ||
+                where.organization_id.in.includes(r.organization_id)),
+          ) ?? null),
     );
     service = new StudentsProfileService(
       asPrisma({
         students: { findFirst },
         guardians: { findFirst: jest.fn() },
-        // The teacher is the class teacher of the student's section.
         staff: { findFirst: jest.fn().mockResolvedValue({ id: 'staff-1' }) },
-        student_enrollments: {
-          findMany: jest.fn().mockResolvedValue([
-            {
-              class_section_id: 'cs-1',
-              class_sections: { class_teacher_id: 'staff-1' },
-            },
-          ]),
-        },
       }),
     );
   });
@@ -470,35 +467,9 @@ describe('StudentsProfileService — school scope on by-profile reads', () => {
   ] as const)(
     '%s: a school-1 teacher who does not teach the student gets the same null as a missing student',
     async (m) => {
-      const module = await Test.createTestingModule({
-        providers: [
-          StudentsProfileService,
-          {
-            provide: PrismaService,
-            useValue: {
-              students: { findFirst },
-              guardians: { findFirst: jest.fn() },
-              staff: {
-                findFirst: jest.fn().mockResolvedValue({ id: 'staff-1' }),
-              },
-              student_enrollments: {
-                findMany: jest.fn().mockResolvedValue([
-                  {
-                    class_section_id: 'cs-1',
-                    class_sections: { class_teacher_id: 'someone-else' },
-                  },
-                ]),
-              },
-              timetable_entries: {
-                findFirst: jest.fn().mockResolvedValue(null),
-              },
-            },
-          },
-        ],
-      }).compile();
-      const untaught = module.get(StudentsProfileService);
+      taught = false;
       await expect(
-        untaught[m]('p-1', tenant, school1Teacher),
+        service[m]('p-1', tenant, school1Teacher),
       ).resolves.toBeNull();
     },
   );

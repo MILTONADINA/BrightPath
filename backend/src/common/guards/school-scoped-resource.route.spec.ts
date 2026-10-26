@@ -117,7 +117,11 @@ describe('school scope guards run on the real routes', () => {
     await check(OWN).expect(200);
     expect(enrollments.checkExisting).toHaveBeenCalledWith(
       A,
-      { tenantWide: false, organizationIds: ['s1'] },
+      {
+        userId: expect.any(String),
+        organizationScope: { tenantWide: false, organizationIds: ['s1'] },
+        authorizedRoleRows: [{ role: 'admin', organization_id: 's1' }],
+      },
       OWN,
       SECTION,
       YEAR,

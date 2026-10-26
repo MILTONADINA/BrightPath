@@ -11,16 +11,13 @@ import {
   scopeFromRoleRows,
 } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
-import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import { taughtByStaff } from '../common/student-taught-by-staff.helper';
 import { CreateGuardianDto } from './dto/create-guardian.dto';
 import { UpdateGuardianDto } from './dto/update-guardian.dto';
 import {
   GUARDIAN_DETAIL_SELECT,
   STUDENT_GUARDIANS_SELECT,
 } from './guardians.selects';
-
-/** Page size of the current-year enrolments read for the teaching relationship. */
-const ENROLLMENT_PAGE = 20;
 
 export function guardianCreateData(
   dto: CreateGuardianDto,
@@ -248,42 +245,18 @@ export async function teacherTeachesStudent(
     select: { id: true },
   });
   if (!teacher) return false;
-  // A student may sit in several sections of the current year (e.g. a core
-  // section plus an elective): teaching ANY of them is a teaching relationship.
-  // Read in bounded pages until exhausted: a single capped read would fail
-  // closed for a teacher who teaches only a section beyond the cap.
-  for (let skip = 0; ; skip += ENROLLMENT_PAGE) {
-    const page = await prisma.student_enrollments.findMany({
-      where: {
-        tenant_id: tenantId,
-        student_id: studentId,
-        deleted_at: null,
-        status: { in: ENROLLED_STATUSES },
-        academic_years: { is: { tenant_id: tenantId, is_current: true } },
-      },
-      select: {
-        class_section_id: true,
-        class_sections: { select: { class_teacher_id: true } },
-      },
-      orderBy: [{ created_at: 'desc' }, { id: 'asc' }],
-      skip,
-      take: ENROLLMENT_PAGE,
-    });
-    for (const enrollment of page) {
-      const holds = await teacherHoldsSection(
-        prisma,
-        tenantId,
-        teacher.id,
-        {
-          id: enrollment.class_section_id,
-          class_teacher_id: enrollment.class_sections?.class_teacher_id ?? null,
-        },
-        organizationId,
-      );
-      if (holds) return true;
-    }
-    if (page.length < ENROLLMENT_PAGE) return false;
-  }
+  // ONE query, the same predicate the lists use (`taughtByStaff`): the student
+  // is enrolled in the CURRENT year in ANY section the teacher is class teacher
+  // of or holds a timetable assignment in. No page loop, no per-row query.
+  const taught = await prisma.students.findFirst({
+    where: {
+      id: studentId,
+      tenant_id: tenantId,
+      ...taughtByStaff(tenantId, teacher.id, organizationId),
+    },
+    select: { id: true },
+  });
+  return taught !== null;
 }
 
 /** Class teacher of the section, or an active timetable assignment in it. */

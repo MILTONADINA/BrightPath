@@ -1,5 +1,6 @@
 import { EnrollmentsBulkController } from './enrollments-bulk.controller';
 import { EnrollmentsMutationsController } from './enrollments-mutations.controller';
+import { EnrollmentsClassQueriesController } from './enrollments-class-queries.controller';
 import { EnrollmentsController } from './enrollments.controller';
 import { StudentEnrollmentsCompatController } from './student-enrollments-compat.controller';
 import { StudentsEnrollOpsController } from '../students/students-enroll-ops.controller';
@@ -24,6 +25,7 @@ const responses = (controller: { prototype: object }, method: string) =>
 
 describe('conflict-throwing mutations publish 409', () => {
   it.each([
+    [StudentsLifecycleController, 'update'],
     [StudentsLifecycleController, 'updateStatus'],
     [StudentsEnrollOpsController, 'importRecord'],
     [StudentsEnrollOpsController, 'assignClass'],
@@ -44,11 +46,29 @@ describe('conflict-throwing mutations publish 409', () => {
   });
 });
 
+describe('GET /enrollments/check publishes a nullable typed 200', () => {
+  it('the 200 is a nullable reference to the enrolment row schema', () => {
+    const ok = Reflect.getMetadata(
+      'swagger/apiResponse',
+      EnrollmentsController.prototype.checkExisting,
+    )['200'];
+    expect(ok.schema).toMatchObject({
+      nullable: true,
+      allOf: [{ $ref: expect.stringContaining('EnrollmentRowResponseDto') }],
+    });
+  });
+});
+
 describe('touched list routes publish a typed 200 schema', () => {
   it.each([
     [EnrollmentsController, 'findAll', false],
     [StudentEnrollmentsCompatController, 'list', true],
     [StudentsProfileController, 'getCounselingSessions', true],
+    [EnrollmentsController, 'findByStudent', true],
+    [EnrollmentsController, 'findByStudentDetailed', true],
+    [EnrollmentsClassQueriesController, 'findByClass', true],
+    [EnrollmentsClassQueriesController, 'findByClassDetailed', true],
+    [EnrollmentsClassQueriesController, 'findOne', false],
   ] as const)('%p.%s', (controller, method, isArray) => {
     const ok = responses(controller, method)['200'];
     expect(ok.type).toBeDefined();

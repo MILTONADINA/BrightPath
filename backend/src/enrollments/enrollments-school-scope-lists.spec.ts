@@ -174,7 +174,13 @@ describe('enrolment lists and aggregates are school-scoped (INV-TENANCY-013)', (
     });
 
     it('a tenant-wide principal lists its whole tenant, never another', async () => {
-      expect(ids(await compat.list(A, as(wide)))).toHaveLength(5);
+      expect(ids(await compat.list(A, as(wide)))).toEqual([
+        'e1',
+        'e2',
+        'e3',
+        'e4',
+        'e5',
+      ]);
     });
 
     it('a request without scope lists nothing (fail closed)', async () => {

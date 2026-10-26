@@ -6,6 +6,7 @@ import { isDisabledProfileStatus } from "../_shared/profile-access.ts";
 import {
   connectionTestFailureStatus,
   isPlatformAdmin,
+  PlatformRoleLookupUnavailableError,
   serviceClient,
   verifyUser,
 } from "../_shared/test-connection-auth.ts";
@@ -71,10 +72,11 @@ serve(async (req: Request) => {
         .eq("id", auth.userId)
         .is("archived_at", null)
         .maybeSingle();
+      // A failed lookup is an authorization outage (retryable 503 via the
+      // catch below), never proof the caller lacks access (INV-SEC-038).
+      if (profileError) throw new PlatformRoleLookupUnavailableError();
       const tenantId = profile?.tenant_id as string | null | undefined;
-      if (
-        profileError || !tenantId || isDisabledProfileStatus(profile?.status)
-      ) {
+      if (!tenantId || isDisabledProfileStatus(profile?.status)) {
         return new Response(JSON.stringify({ error: "Forbidden" }), {
           status: 403,
           headers: {
@@ -89,7 +91,8 @@ serve(async (req: Request) => {
         .select("role")
         .eq("user_id", auth.userId)
         .eq("tenant_id", tenantId);
-      if (rolesError || !canProbeTenantWhatsApp(roles)) {
+      if (rolesError) throw new PlatformRoleLookupUnavailableError();
+      if (!canProbeTenantWhatsApp(roles)) {
         return new Response(JSON.stringify({ error: "Forbidden" }), {
           status: 403,
           headers: {

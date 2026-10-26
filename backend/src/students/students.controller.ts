@@ -18,11 +18,18 @@ import {
 } from '@nestjs/swagger';
 import { StudentsService } from './students.service';
 import { CreateStudentDto } from './dto/create-student.dto';
+import {
+  ApiStudentCountOk,
+  ApiStudentDetailOk,
+  ApiStudentListOk,
+  ApiStudentStatsOk,
+} from './students-read-api.decorator';
 import { ListStudentsQueryDto } from './dto/list-students-query.dto';
 import { StudentCountQueryDto } from './dto/students-read-queries.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { requireTenantId } from '../common/require-tenant-id';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import {
   requestSchoolScope,
@@ -40,10 +47,10 @@ import {
   STUDENT_STATS_ROLES,
 } from './students-read.roles';
 
-/** The list reader plus the tenant the request authenticated in, which the service checks. */
+/** The list reader, which carries the tenant the request authenticated in (the service compares it). */
 const studentsReader = (req: RoleScopedRequest) => ({
   ...studentListReader(req),
-  tenantId: req.user.tenant_id ?? undefined,
+  tenantId: requireTenantId(req.user?.tenant_id),
 });
 
 @ApiTags('Students')
@@ -67,7 +74,7 @@ export class StudentsController {
   @Get()
   @Roles(...STUDENT_LIST_ROLES)
   @ApiOperation({ summary: 'List all students with optional filters' })
-  @ApiResponse({ status: 200, description: 'Paginated list of students' })
+  @ApiStudentListOk()
   @ApiBadRequestUnauthorized()
   @ApiForbiddenRole()
   async findAll(
@@ -76,7 +83,7 @@ export class StudentsController {
   ) {
     const result = await this.studentsService.findAll({
       userId: req.user.sub,
-      tenantId: req.user.tenant_id ?? undefined,
+      tenantId: requireTenantId(req.user?.tenant_id),
       search: query.search,
       status: query.status,
       classId: query.class_id,
@@ -92,7 +99,7 @@ export class StudentsController {
   @Get('stats')
   @Roles(...STUDENT_STATS_ROLES)
   @ApiOperation({ summary: 'Get student statistics' })
-  @ApiResponse({ status: 200, description: 'Student statistics returned' })
+  @ApiStudentStatsOk()
   @ApiUnauthorized()
   @ApiForbiddenRole()
   getStats(@Request() req: RoleScopedRequest) {
@@ -102,7 +109,7 @@ export class StudentsController {
   @Get('count')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Count students (optionally by enrollment status)' })
-  @ApiResponse({ status: 200, description: 'Student count returned' })
+  @ApiStudentCountOk()
   @ApiBadRequestUnauthorized()
   @ApiForbiddenRole()
   countStudents(
@@ -120,7 +127,7 @@ export class StudentsController {
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT)
   @UseGuards(StudentSchoolScopeGuard, ParentChildGuard)
   @ApiOperation({ summary: 'Get a student by ID' })
-  @ApiResponse({ status: 200, description: 'Student details returned' })
+  @ApiStudentDetailOk()
   @ApiBadRequestUnauthorized()
   @ApiResponse({ status: 403, description: 'Parent not linked to student' })
   @ApiResponse({ status: 404, description: 'Student not found' })
@@ -128,6 +135,11 @@ export class StudentsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: RoleScopedRequest,
   ) {
-    return this.studentsService.findOne(id, req.user.sub, req);
+    return this.studentsService.findOne(id, req.user.sub, {
+      organizationScope: req.organizationScope,
+      authorizedRoles: req.authorizedRoles,
+      authorizedRoleRows: req.authorizedRoleRows,
+      tenantId: requireTenantId(req.user?.tenant_id),
+    });
   }
 }

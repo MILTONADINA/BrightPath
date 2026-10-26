@@ -55,7 +55,8 @@ export async function listStudentsPage(
   if (classId) {
     where.student_enrollments = {
       some: {
-        class_sections: { class_id: classId },
+        tenant_id: tenantId,
+        class_sections: { tenant_id: tenantId, class_id: classId },
         status: { in: ENROLLED_STATUSES },
         deleted_at: null,
       },

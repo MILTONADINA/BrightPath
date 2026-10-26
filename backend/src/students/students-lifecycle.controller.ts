@@ -15,6 +15,7 @@ import { UpdateStudentDto } from './dto/update-student.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { requireTenantId } from '../common/require-tenant-id';
 import {
   requestSchoolScope,
   StudentSchoolScopeGuard,
@@ -45,7 +46,7 @@ export class StudentsLifecycleController {
     operationId: 'StudentsController_update',
   })
   @ApiStudentScopeResponses('Student updated')
-  @ApiConflictState()
+  @ApiConflictState('another student already has this admission number')
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateStudentDto,
@@ -78,6 +79,7 @@ export class StudentsLifecycleController {
       dto.status,
       req.user.sub,
       studentReadScopeWhere(req),
+      requireTenantId(req.user?.tenant_id),
     );
   }
 
@@ -97,6 +99,7 @@ export class StudentsLifecycleController {
       id,
       req.user.sub,
       studentReadScopeWhere(req),
+      requireTenantId(req.user?.tenant_id),
     );
   }
 }

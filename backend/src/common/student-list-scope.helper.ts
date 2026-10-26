@@ -29,7 +29,7 @@ export interface StudentListCaller {
   tenantId?: string;
   /** Rows that authorized the route (RolesGuard `authorizedRoleRows`). */
   authorizedRoleRows?: ActorRoleRow[];
-  /** Used only when no role rows were published. */
+  /** Informational: the list scope is decided by `authorizedRoleRows` alone. */
   organizationScope?: ActorOrganizationScope;
 }
 
@@ -87,10 +87,10 @@ export async function studentListScopeWhere(
   const rows = reader.authorizedRoleRows ?? [];
   const teacherRows = rows.filter(isTeacherBound);
   if (teacherRows.length === 0) {
+    // No published role rows: nothing proves the reader is not a teacher, so
+    // a bare `organizationScope` never stands in for them (fail closed).
     return requiredOrganizationRecordScopeWhere(
-      rows.length > 0
-        ? scopeFromRoleRows(rows.filter(isSchoolWide))
-        : (reader.organizationScope ?? NO_SCOPE),
+      rows.length > 0 ? scopeFromRoleRows(rows.filter(isSchoolWide)) : NO_SCOPE,
     );
   }
   const schoolScope = scopeFromRoleRows(rows.filter(isSchoolWide));

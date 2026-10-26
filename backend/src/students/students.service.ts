@@ -17,10 +17,10 @@ import type { StudentBulkImportEffectIdentity } from './student-bulk-import-effe
 type StudentReadCaller = Pick<
   RoleScopedRequest,
   'organizationScope' | 'authorizedRoles' | 'authorizedRoleRows'
-> & { tenantId?: string };
+> & { tenantId: string };
 interface FindAllOptions {
   userId: string;
-  tenantId?: string;
+  tenantId: string;
   organizationScope?: ActorOrganizationScope;
   authorizedRoleRows?: RoleScopedRequest['authorizedRoleRows'];
   search?: string;
@@ -72,7 +72,12 @@ export class StudentsService {
   }
 
   findOne(id: string, userId: string, caller: StudentReadCaller) {
-    return this.coreSvc.findOne(id, userId, studentReadScopeWhere(caller));
+    return this.coreSvc.findOne(
+      id,
+      userId,
+      studentReadScopeWhere(caller),
+      caller.tenantId,
+    );
   }
 
   update(

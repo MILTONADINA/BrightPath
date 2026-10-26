@@ -26,6 +26,9 @@ export function taughtByStaff(
         class_sections: {
           is: {
             tenant_id: tenantId,
+            // The section's own year must be current too (as in
+            // `teacherTeachesSection`): a section of a closed year grants nothing.
+            academic_years: currentYear,
             OR: [
               { class_teacher_id: staffId },
               {

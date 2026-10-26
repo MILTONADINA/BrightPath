@@ -194,12 +194,22 @@ describe('StudentsController', () => {
 
     it('fails closed when RolesGuard scope is absent', async () => {
       mockStudentsService.findAll.mockResolvedValue({ data: [], meta: {} });
-      await controller.findAll({ user: { sub: 'warden-1' } } as any, {});
+      await controller.findAll(
+        { user: { sub: 'warden-1', tenant_id: 'tenant-1' } } as any,
+        {},
+      );
       expect(mockStudentsService.findAll).toHaveBeenCalledWith(
         expect.objectContaining({
           organizationScope: { tenantWide: false, organizationIds: [] },
         }),
       );
+    });
+
+    it('refuses a list request without a tenant before the service runs', async () => {
+      await expect(
+        controller.findAll({ user: { sub: 'u1' } } as any, {}),
+      ).rejects.toThrow('Tenant context required');
+      expect(mockStudentsService.findAll).not.toHaveBeenCalled();
     });
   });
 
@@ -224,11 +234,20 @@ describe('StudentsController', () => {
       mockStudentsService.findOne.mockResolvedValue({ id: 's1' });
       const req = mockReqSub();
       controller.findOne('s1', req);
-      expect(mockStudentsService.findOne).toHaveBeenCalledWith(
-        's1',
-        'user-1',
-        req,
+      expect(mockStudentsService.findOne).toHaveBeenCalledWith('s1', 'user-1', {
+        organizationScope: req.organizationScope,
+        authorizedRoles: undefined,
+        authorizedRoleRows: undefined,
+        tenantId: 'tenant-1',
+      });
+    });
+
+    it('refuses a request without a tenant before the service runs', () => {
+      const req = { ...mockReqSub(), user: { sub: 'user-1' } };
+      expect(() => controller.findOne('s1', req)).toThrow(
+        'Tenant context required',
       );
+      expect(mockStudentsService.findOne).not.toHaveBeenCalled();
     });
   });
 
@@ -256,6 +275,7 @@ describe('StudentsController', () => {
         'graduated',
         'user-1',
         studentReadScopeWhere(mockReqSub()),
+        'tenant-1',
       );
     });
   });
@@ -268,6 +288,7 @@ describe('StudentsController', () => {
         's1',
         'user-1',
         studentReadScopeWhere(mockReqSub()),
+        'tenant-1',
       );
     });
   });
@@ -300,7 +321,10 @@ describe('StudentsController', () => {
   describe('branch: findAll pagination defaults', () => {
     it('should use default page=1 limit=25', async () => {
       mockStudentsService.findAll.mockResolvedValue({ data: [], total: 0 });
-      await controller.findAll({ user: { sub: 'u1' } } as any, {} as any);
+      await controller.findAll(
+        { user: { sub: 'u1', tenant_id: 'tenant-1' } } as any,
+        {} as any,
+      );
       expect(mockStudentsService.findAll).toHaveBeenCalledWith(
         expect.objectContaining({ page: 1, limit: 25 }),
       );

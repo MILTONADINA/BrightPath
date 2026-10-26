@@ -17,7 +17,11 @@ import { AuditService } from '../audit/audit.service';
 
 /** Tenant-wide principal: the school predicate is empty (INV-TENANCY-013). */
 const ALL_SCHOOLS = { tenantWide: true, organizationIds: [] };
-const ALL_READER = { userId: 'u1', organizationScope: ALL_SCHOOLS };
+const ALL_READER = {
+  userId: 'u1',
+  organizationScope: ALL_SCHOOLS,
+  authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+};
 
 /** INV-TENANCY-013: the route's `studentReadScopeWhere(req)` for a school-1 reader. */
 const READ_SCOPE = { organization_id: { in: ['school-1'] } };

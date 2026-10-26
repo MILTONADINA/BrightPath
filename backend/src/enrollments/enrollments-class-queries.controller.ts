@@ -27,14 +27,13 @@ import {
 } from '../common/guards/school-scoped-resource.guards';
 import { ClassRosterQueryDto } from './dto/enrollment-read-queries.dto';
 import {
+  ApiActiveEnrollmentCountOk,
+  ApiClassEnrollmentStatsOk,
   ApiEnrollmentOneOk,
   ApiEnrollmentsByClassDetailedOk,
   ApiEnrollmentsByClassOk,
 } from './enrollment-list-api.decorator';
-import {
-  ApiBadRequestUnauthorized,
-  ApiSchoolScopeResponses,
-} from '../common/decorators/api-student-scope-responses.decorator';
+import { ApiBadRequestUnauthorized } from '../common/decorators/api-student-scope-responses.decorator';
 @ApiTags('Enrollments')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
@@ -92,12 +91,8 @@ export class EnrollmentsClassQueriesController {
   @Get('class/:classSectionId/stats')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Get enrollment statistics for a class section' })
-  @ApiResponse({
-    status: 200,
-    description: 'Class enrollment statistics returned successfully',
-  })
+  @ApiClassEnrollmentStatsOk()
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiSchoolScopeResponses('Class section')
   async getClassStats(
     @Req() req: RoleScopedRequest,
     @Param('classSectionId', ParseUUIDPipe) classSectionId: string,
@@ -113,9 +108,8 @@ export class EnrollmentsClassQueriesController {
   @Get('class/:classSectionId/count')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   @ApiOperation({ summary: 'Get active enrollment count for a class section' })
-  @ApiResponse({ status: 200, description: 'Active enrollment count returned' })
+  @ApiActiveEnrollmentCountOk()
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiSchoolScopeResponses('Class section')
   async getActiveCount(
     @Req() req: RoleScopedRequest,
     @Param('classSectionId', ParseUUIDPipe) classSectionId: string,

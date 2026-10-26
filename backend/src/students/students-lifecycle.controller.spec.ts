@@ -58,7 +58,7 @@ describe('StudentsLifecycleController', () => {
 
   it('updateStatus and remove forward the actor', () => {
     const req = {
-      user: { sub: 'u-1' },
+      user: { sub: 'u-1', tenant_id: 'tenant-1' },
       organizationScope: { tenantWide: false, organizationIds: ['school-1'] },
     } as never;
     // The route's school predicate travels with the write's row read.
@@ -69,10 +69,29 @@ describe('StudentsLifecycleController', () => {
       'active',
       'u-1',
       readScope,
+      'tenant-1',
     );
     controller.remove(ID, req);
-    expect(service.remove).toHaveBeenCalledWith(ID, 'u-1', readScope);
+    expect(service.remove).toHaveBeenCalledWith(
+      ID,
+      'u-1',
+      readScope,
+      'tenant-1',
+    );
     expect(readScope).toEqual({ organization_id: { in: ['school-1'] } });
+  });
+
+  it('updateStatus and remove refuse a request without a tenant', () => {
+    const req = {
+      user: { sub: 'u-1' },
+      organizationScope: { tenantWide: false, organizationIds: ['school-1'] },
+    } as never;
+    expect(() =>
+      controller.updateStatus(ID, { status: 'active' } as never, req),
+    ).toThrow('Tenant context required');
+    expect(() => controller.remove(ID, req)).toThrow('Tenant context required');
+    expect(service.updateStatus).not.toHaveBeenCalled();
+    expect(service.remove).not.toHaveBeenCalled();
   });
 
   it.each(['update', 'updateStatus', 'remove'] as const)(

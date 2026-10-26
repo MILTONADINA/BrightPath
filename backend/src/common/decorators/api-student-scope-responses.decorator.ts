@@ -45,9 +45,14 @@ export const ApiStudentScopeNotFound = () => ApiSchoolScopeNotFound('Student');
 export const ApiStudentScopeResponses = (ok?: string) =>
   ApiSchoolScopeResponses('Student', ok);
 
-/** 409 for a write that conflicts with the record's current state (status, capacity, duplicate). */
-export const ApiConflictState = () =>
+/**
+ * 409 for a write that conflicts with the record's current state (status,
+ * capacity, duplicate). Pass `cause` when the conflict has one specific cause.
+ */
+export const ApiConflictState = (
+  cause = 'the record is not in a state that allows this',
+) =>
   ApiResponse({
     status: 409,
-    description: 'Conflict - the record is not in a state that allows this',
+    description: `Conflict - ${cause}`,
   });

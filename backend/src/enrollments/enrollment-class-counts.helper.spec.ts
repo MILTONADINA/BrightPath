@@ -70,4 +70,14 @@ describe('classEnrollmentStats capacity lookup', () => {
     );
     expect(stats.capacity).toBeUndefined();
   });
+
+  it('matches nothing for a teacher-shaped scope that carries no organization_id', async () => {
+    const stats = await classEnrollmentStats(
+      prisma() as never,
+      T,
+      { AND: [{ OR: [{ organization_id: 'school-1' }] }] },
+      'sec-1',
+    );
+    expect(stats.capacity).toBeUndefined();
+  });
 });

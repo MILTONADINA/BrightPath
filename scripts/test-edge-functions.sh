@@ -112,14 +112,17 @@ read_permission=$(IFS=,; printf '%s' "${allowed_reads[*]}")
 # (INV-SEC-037); MPESA_CONSUMER_KEY/SECRET and SENDGRID_API_KEY are read by
 # test-mpesa-connection and test-email-connection (INV-SEC-038), whose handler
 # tests set them per case to prove missing-credential handling; MPESA_ENVIRONMENT is
-# never read and is granted only so a test can prove it is ignored. The runner
+# never read and is granted only so a test can prove it is ignored;
+# WHATSAPP_ACCESS_TOKEN/WHATSAPP_PHONE_NUMBER_ID are read by
+# test-whatsapp-connection (unset under the empty-environment runner). The runner
 # starts with an empty environment, so the tests only ever see values they set.
 env_permission=$(
   printf '%s' \
     'SUPABASE_URL,SUPABASE_ANON_KEY,SUPABASE_SERVICE_ROLE_KEY,'\
 'RESEND_API_KEY,STRIPE_WEBHOOK_SECRET,STRIPE_SECRET_KEY,CRON_SECRET,'\
 'BACKEND_URL,ENCRYPTION_KEY,TMPDIR,ENVIRONMENT,'\
-'MPESA_CONSUMER_KEY,MPESA_CONSUMER_SECRET,SENDGRID_API_KEY,MPESA_ENVIRONMENT'
+'MPESA_CONSUMER_KEY,MPESA_CONSUMER_SECRET,SENDGRID_API_KEY,MPESA_ENVIRONMENT,'\
+'WHATSAPP_ACCESS_TOKEN,WHATSAPP_PHONE_NUMBER_ID'
 )
 
 cd "$repo_root"

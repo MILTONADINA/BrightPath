@@ -19,7 +19,11 @@ jest.mock('../entitlements/tenant-seat-quota.helper', () => ({
 
 /** Tenant-wide principal: the school predicate is empty (INV-TENANCY-013). */
 const TENANT_WIDE = { tenantWide: true, organizationIds: [] };
-const ALL_SCHOOLS = { organizationScope: TENANT_WIDE };
+const ALL_SCHOOLS = {
+  tenantId: 'tenant-1',
+  organizationScope: TENANT_WIDE,
+  authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+};
 
 describe('StudentsService', () => {
   let service: StudentsService;
@@ -805,6 +809,7 @@ describe('StudentsService', () => {
 
       const result = await service.findAll({
         userId: 'user-1',
+        tenantId: 'tenant-1',
         page: 1,
         limit: 20,
       });
@@ -820,9 +825,9 @@ describe('StudentsService', () => {
         findUnique: jest.fn().mockResolvedValue(null),
       };
 
-      await expect(service.findAll({ userId: 'bad-user' })).rejects.toThrow(
-        'User tenant not found',
-      );
+      await expect(
+        service.findAll({ userId: 'bad-user', tenantId: 'tenant-1' }),
+      ).rejects.toThrow('User tenant not found');
     });
 
     it('should apply search filter across first_name, last_name, admission_number', async () => {
@@ -833,7 +838,11 @@ describe('StudentsService', () => {
       mockPrismaService.students.findMany.mockResolvedValue([]);
       mockPrismaService.students.count.mockResolvedValue(0);
 
-      await service.findAll({ userId: 'user-1', search: 'John' });
+      await service.findAll({
+        userId: 'user-1',
+        tenantId: 'tenant-1',
+        search: 'John',
+      });
 
       expect(mockPrismaService.students.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -856,7 +865,11 @@ describe('StudentsService', () => {
       mockPrismaService.students.findMany.mockResolvedValue([]);
       mockPrismaService.students.count.mockResolvedValue(0);
 
-      await service.findAll({ userId: 'user-1', status: 'active' });
+      await service.findAll({
+        userId: 'user-1',
+        tenantId: 'tenant-1',
+        status: 'active',
+      });
 
       expect(mockPrismaService.students.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -873,14 +886,19 @@ describe('StudentsService', () => {
       mockPrismaService.students.findMany.mockResolvedValue([]);
       mockPrismaService.students.count.mockResolvedValue(0);
 
-      await service.findAll({ userId: 'user-1', classId: 'class-7' });
+      await service.findAll({
+        userId: 'user-1',
+        tenantId: 'tenant-1',
+        classId: 'class-7',
+      });
 
       expect(mockPrismaService.students.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
             student_enrollments: {
               some: {
-                class_sections: { class_id: 'class-7' },
+                tenant_id: 'tenant-1',
+                class_sections: { tenant_id: 'tenant-1', class_id: 'class-7' },
                 status: { in: ['active', 'enrolled'] },
                 deleted_at: null,
               },
@@ -900,6 +918,7 @@ describe('StudentsService', () => {
 
       const result = await service.findAll({
         userId: 'user-1',
+        tenantId: 'tenant-1',
         page: 1,
         limit: 10,
       });
@@ -925,12 +944,14 @@ describe('StudentsService', () => {
 
       const before = await service.findAll({
         userId: 'user-1',
+        tenantId: 'tenant-1',
         status: 'active',
         page: 1,
         limit: 100,
       });
       const after = await service.findAll({
         userId: 'user-1',
+        tenantId: 'tenant-1',
         status: 'active',
         page: 2,
         limit: 100,
@@ -952,7 +973,7 @@ describe('StudentsService', () => {
       mockPrismaService.students.findMany.mockResolvedValue([]);
       mockPrismaService.students.count.mockResolvedValue(0);
 
-      await service.findAll({ userId: 'user-1' });
+      await service.findAll({ userId: 'user-1', tenantId: 'tenant-1' });
 
       const arg = mockPrismaService.students.findMany.mock.calls[0][0];
       // The clamp replaces the raw include with an explicit select.
@@ -977,7 +998,7 @@ describe('StudentsService', () => {
       mockPrismaService.students.findMany.mockResolvedValue([]);
       mockPrismaService.students.count.mockResolvedValue(0);
 
-      await service.findAll({ userId: 'user-1' });
+      await service.findAll({ userId: 'user-1', tenantId: 'tenant-1' });
 
       const select = mockPrismaService.students.findMany.mock.calls[0][0]
         .select as Record<string, unknown>;
@@ -1033,15 +1054,19 @@ describe('StudentsService', () => {
 
       const schoolA = await service.findAll({
         userId: 'warden-1',
+        tenantId: 'tenant-1',
         identityOnly: true,
         organizationScope: {
           tenantWide: false,
           organizationIds: ['school-a'],
         },
+        authorizedRoleRows: [{ role: 'warden', organization_id: 'school-a' }],
       });
       const tenantWide = await service.findAll({
         userId: 'owner-1',
+        tenantId: 'tenant-1',
         organizationScope: { tenantWide: true, organizationIds: [] },
+        authorizedRoleRows: [{ role: 'admin', organization_id: null }],
       });
 
       expect(schoolA.data.map((student) => student.id)).toEqual(['student-a']);
@@ -1063,11 +1088,35 @@ describe('StudentsService', () => {
   });
 
   describe('findOne', () => {
+    // The profile tenant must be the tenant the request authenticated in, on
+    // every read and write path (not only lists).
+    it('refuses a request tenant that differs from the profile tenant on findOne, updateStatus and remove', async () => {
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+      };
+      await expect(
+        service.findOne('s-1', 'user-1', {
+          tenantId: 'tenant-other',
+          authorizedRoles: ['admin' as const],
+          organizationScope: { tenantWide: true, organizationIds: [] },
+        }),
+      ).rejects.toThrow('User tenant not found');
+      await expect(
+        service.updateStatus('s-1', 'withdrawn', 'user-1', {}, 'tenant-other'),
+      ).rejects.toThrow('User tenant not found');
+      await expect(
+        service.remove('s-1', 'user-1', {}, 'tenant-other'),
+      ).rejects.toThrow('User tenant not found');
+      expect(mockPrismaService.students.findFirst).not.toHaveBeenCalled();
+    });
+
     const tenantWideCaller = {
+      tenantId: 'tenant-1',
       authorizedRoles: ['admin' as const],
       organizationScope: { tenantWide: true, organizationIds: [] },
     };
     const school1Caller = {
+      tenantId: 'tenant-1',
       authorizedRoles: ['teacher' as const],
       organizationScope: { tenantWide: false, organizationIds: ['school-1'] },
     };
@@ -1126,7 +1175,10 @@ describe('StudentsService', () => {
       mockPrismaService.students.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.findOne('s-1', 'user-1', { authorizedRoles: ['teacher'] }),
+        service.findOne('s-1', 'user-1', {
+          tenantId: 'tenant-1',
+          authorizedRoles: ['teacher'],
+        }),
       ).rejects.toThrow('Student not found');
       expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -1303,7 +1355,7 @@ describe('StudentsService', () => {
         cb(mockPrismaService),
       );
 
-      const result = await service.remove('s-1', 'user-1', {});
+      const result = await service.remove('s-1', 'user-1', {}, 'tenant-1');
 
       expect(result.deleted_at).toBeDefined();
       expect(mockPrismaService.students.update).toHaveBeenCalledWith({
@@ -1357,9 +1409,9 @@ describe('StudentsService', () => {
       };
       mockPrismaService.students.findFirst.mockResolvedValue(null);
 
-      await expect(service.remove('nonexistent', 'user-1', {})).rejects.toThrow(
-        'Student not found',
-      );
+      await expect(
+        service.remove('nonexistent', 'user-1', {}, 'tenant-1'),
+      ).rejects.toThrow('Student not found');
     });
   });
 
@@ -1454,6 +1506,7 @@ describe('StudentsService', () => {
         'suspended',
         'user-1',
         {},
+        'tenant-1',
       );
 
       expect(result.current_status).toBe('suspended');
@@ -1491,6 +1544,7 @@ describe('StudentsService', () => {
         'withdrawn',
         'user-1',
         {},
+        'tenant-1',
       );
 
       expect(result.current_status).toBe('withdrawn');
@@ -1568,7 +1622,13 @@ describe('StudentsService', () => {
           (cb: (tx: unknown) => unknown) => cb(mockPrismaService),
         );
 
-        await service.updateStatus('s-1', studentStatus, 'user-1', {});
+        await service.updateStatus(
+          's-1',
+          studentStatus,
+          'user-1',
+          {},
+          'tenant-1',
+        );
 
         const studentData =
           mockPrismaService.students.updateMany.mock.calls[0][0].data;
@@ -1614,7 +1674,7 @@ describe('StudentsService', () => {
         cb(mockPrismaService),
       );
 
-      await service.updateStatus('s-1', 'withdrawn', 'user-1', {});
+      await service.updateStatus('s-1', 'withdrawn', 'user-1', {}, 'tenant-1');
 
       expect(mockPrismaService.students.updateMany).toHaveBeenCalledWith({
         where: {
@@ -1656,7 +1716,7 @@ describe('StudentsService', () => {
         cb(mockPrismaService),
       );
 
-      await service.updateStatus('s-1', 'graduated', 'user-1', {});
+      await service.updateStatus('s-1', 'graduated', 'user-1', {}, 'tenant-1');
 
       expect(mockPrismaService.students.updateMany).toHaveBeenCalledWith({
         where: {
@@ -1698,7 +1758,7 @@ describe('StudentsService', () => {
       });
 
       await expect(
-        service.updateStatus('s-1', nextStatus, 'user-1', {}),
+        service.updateStatus('s-1', nextStatus, 'user-1', {}, 'tenant-1'),
       ).rejects.toBeInstanceOf(ConflictException);
       expect(mockPrismaService.students.updateMany).not.toHaveBeenCalled();
       expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
@@ -1721,7 +1781,7 @@ describe('StudentsService', () => {
       );
 
       await expect(
-        service.updateStatus('s-1', 'withdrawn', 'user-1', {}),
+        service.updateStatus('s-1', 'withdrawn', 'user-1', {}, 'tenant-1'),
       ).rejects.toBeInstanceOf(ConflictException);
 
       expect(mockPrismaService.students.updateMany).toHaveBeenCalledWith(
@@ -2091,7 +2151,9 @@ describe('StudentsService', () => {
       (mockPrismaService as any).profiles = {
         findUnique: jest.fn().mockResolvedValue(null),
       };
-      await expect(service.findAll({ userId: 'bad-user' })).rejects.toThrow();
+      await expect(
+        service.findAll({ userId: 'bad-user', tenantId: 'tenant-1' }),
+      ).rejects.toThrow();
     });
 
     it('refuses without querying when no actor is supplied', async () => {

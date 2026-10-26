@@ -17,10 +17,13 @@ import 'package:brightpath_api/src/model/create_enrollment_dto.dart';
 import 'package:brightpath_api/src/model/enrollments_class_queries_controller_find_by_class200_response.dart';
 import 'package:brightpath_api/src/model/enrollments_class_queries_controller_find_by_class_detailed200_response.dart';
 import 'package:brightpath_api/src/model/enrollments_class_queries_controller_find_one200_response.dart';
+import 'package:brightpath_api/src/model/enrollments_class_queries_controller_get_active_count200_response.dart';
+import 'package:brightpath_api/src/model/enrollments_class_queries_controller_get_class_stats200_response.dart';
 import 'package:brightpath_api/src/model/enrollments_controller_check_existing200_response.dart';
 import 'package:brightpath_api/src/model/enrollments_controller_find_all200_response.dart';
 import 'package:brightpath_api/src/model/enrollments_controller_find_by_student200_response.dart';
 import 'package:brightpath_api/src/model/enrollments_controller_find_by_student_detailed200_response.dart';
+import 'package:brightpath_api/src/model/enrollments_controller_get_stats200_response.dart';
 import 'package:brightpath_api/src/model/enrollments_transfer_enrollment_dto.dart';
 import 'package:brightpath_api/src/model/promote_enrollments_dto.dart';
 import 'package:brightpath_api/src/model/student_enrollments_compat_controller_list200_response.dart';
@@ -684,9 +687,10 @@ class EnrollmentsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [EnrollmentsClassQueriesControllerGetActiveCount200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> enrollmentsClassQueriesControllerGetActiveCount({
+  Future<Response<EnrollmentsClassQueriesControllerGetActiveCount200Response>>
+  enrollmentsClassQueriesControllerGetActiveCount({
     required String classSectionId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -726,7 +730,38 @@ class EnrollmentsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    EnrollmentsClassQueriesControllerGetActiveCount200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                EnrollmentsClassQueriesControllerGetActiveCount200Response,
+              ),
+            ) as EnrollmentsClassQueriesControllerGetActiveCount200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<EnrollmentsClassQueriesControllerGetActiveCount200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Get enrollment statistics for a class section
@@ -741,9 +776,10 @@ class EnrollmentsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [EnrollmentsClassQueriesControllerGetClassStats200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> enrollmentsClassQueriesControllerGetClassStats({
+  Future<Response<EnrollmentsClassQueriesControllerGetClassStats200Response>>
+  enrollmentsClassQueriesControllerGetClassStats({
     required String classSectionId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -783,7 +819,38 @@ class EnrollmentsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    EnrollmentsClassQueriesControllerGetClassStats200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                EnrollmentsClassQueriesControllerGetClassStats200Response,
+              ),
+            ) as EnrollmentsClassQueriesControllerGetClassStats200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<EnrollmentsClassQueriesControllerGetClassStats200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Check if an enrollment already exists
@@ -1234,9 +1301,10 @@ class EnrollmentsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [EnrollmentsControllerGetStats200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> enrollmentsControllerGetStats({
+  Future<Response<EnrollmentsControllerGetStats200Response>>
+  enrollmentsControllerGetStats({
     String? academicYearId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1276,7 +1344,38 @@ class EnrollmentsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    EnrollmentsControllerGetStats200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                EnrollmentsControllerGetStats200Response,
+              ),
+            ) as EnrollmentsControllerGetStats200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<EnrollmentsControllerGetStats200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Mark an enrollment as complete

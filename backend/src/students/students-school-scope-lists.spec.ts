@@ -21,13 +21,18 @@ const students: Row[] = [
   ['s1-c', S1, 'suspended'],
   ['s2-a', S2, 'active'],
   ['s2-b', S2, 'suspended'],
+  // Graduated and created long ago: the only `inactive` students, and the
+  // ones `newThisMonth` must exclude.
+  ['s1-grad', S1, 'graduated'],
+  ['s2-grad', S2, 'graduated'],
 ].map(([id, organization_id, current_status]) => ({
   id,
   tenant_id: A,
   organization_id,
   current_status,
   deleted_at: null,
-  created_at: new Date(),
+  created_at:
+    current_status === 'graduated' ? new Date('2020-01-15') : new Date(),
 }));
 students.push({
   id: 'b-a',
@@ -61,6 +66,17 @@ const sessions: Row[] = [
 const school1 = { tenantWide: false, organizationIds: [S1] };
 const wide = { tenantWide: true, organizationIds: [] };
 const none = { tenantWide: false, organizationIds: [] };
+/** The caller of a school-wide (admin) role row per school the scope names. */
+const caller = (organizationScope: typeof wide) => ({
+  tenantId: A,
+  organizationScope,
+  authorizedRoleRows: organizationScope.tenantWide
+    ? [{ role: 'admin', organization_id: null }]
+    : organizationScope.organizationIds.map((organization_id) => ({
+        role: 'admin',
+        organization_id,
+      })),
+});
 
 describe('students lists and aggregates are school-scoped (INV-TENANCY-013)', () => {
   let service: StudentsService;
@@ -97,21 +113,32 @@ describe('students lists and aggregates are school-scoped (INV-TENANCY-013)', ()
 
   describe('GET /students/stats', () => {
     it('a school-1 principal counts only school 1', async () => {
-      await expect(
-        service.getStats('u1', { organizationScope: school1 }),
-      ).resolves.toMatchObject({ total: 3, active: 2, suspended: 1 });
+      await expect(service.getStats('u1', caller(school1))).resolves.toEqual({
+        total: 4,
+        active: 2,
+        suspended: 1,
+        newThisMonth: 3,
+        inactive: 1,
+      });
     });
 
     it('a tenant-wide principal counts its whole tenant, never another', async () => {
-      await expect(
-        service.getStats('u1', { organizationScope: wide }),
-      ).resolves.toMatchObject({ total: 5, active: 3, suspended: 2 });
+      await expect(service.getStats('u1', caller(wide))).resolves.toEqual({
+        total: 7,
+        active: 3,
+        suspended: 2,
+        newThisMonth: 5,
+        inactive: 2,
+      });
     });
 
     it('a request without scope counts nothing (fail closed)', async () => {
-      await expect(service.getStats('u1', {})).resolves.toMatchObject({
+      await expect(service.getStats('u1', { tenantId: A })).resolves.toEqual({
         total: 0,
         active: 0,
+        suspended: 0,
+        newThisMonth: 0,
+        inactive: 0,
       });
     });
   });
@@ -119,28 +146,36 @@ describe('students lists and aggregates are school-scoped (INV-TENANCY-013)', ()
   describe('GET /students/count', () => {
     it('a school-1 principal counts only school 1', async () => {
       await expect(
-        service.countStudents('u1', { organizationScope: school1 }),
-      ).resolves.toEqual({ count: 3 });
+        service.countStudents('u1', caller(school1)),
+      ).resolves.toEqual({ count: 4 });
       await expect(
-        service.countStudents('u1', { organizationScope: school1 }, 'active'),
+        service.countStudents('u1', caller(school1), 'active'),
       ).resolves.toEqual({ count: 2 });
     });
 
     it('a tenant-wide principal counts its whole tenant, never another', async () => {
-      await expect(
-        service.countStudents('u1', { organizationScope: wide }),
-      ).resolves.toEqual({ count: 5 });
+      await expect(service.countStudents('u1', caller(wide))).resolves.toEqual({
+        count: 7,
+      });
     });
 
     it('a request without scope counts nothing (fail closed)', async () => {
-      await expect(service.countStudents('u1', {})).resolves.toEqual({
+      await expect(
+        service.countStudents('u1', { tenantId: A }),
+      ).resolves.toEqual({
         count: 0,
       });
     });
 
+    it('a bare organizationScope without published role rows counts nothing (fail closed)', async () => {
+      await expect(
+        service.countStudents('u1', { tenantId: A, organizationScope: wide }),
+      ).resolves.toEqual({ count: 0 });
+    });
+
     it('the figure comes from the principal, not from the status filter', async () => {
       await expect(
-        coreService.countStudents('u1', { organizationScope: none }, 'active'),
+        coreService.countStudents('u1', caller(none), 'active'),
       ).resolves.toEqual({ count: 0 });
     });
   });

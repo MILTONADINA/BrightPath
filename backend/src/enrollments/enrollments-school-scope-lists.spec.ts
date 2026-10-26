@@ -61,9 +61,16 @@ enrollments.push({
 const school1 = { tenantWide: false, organizationIds: [S1] };
 const wide = { tenantWide: true, organizationIds: [] };
 const none = { tenantWide: false, organizationIds: [] };
+/** The reader of a school-wide (admin) role row per school the scope names. */
 const as = (organizationScope: typeof wide) => ({
   userId: 'u1',
   organizationScope,
+  authorizedRoleRows: organizationScope.tenantWide
+    ? [{ role: 'admin', organization_id: null }]
+    : organizationScope.organizationIds.map((organization_id) => ({
+        role: 'admin',
+        organization_id,
+      })),
 });
 const ids = (rows: Row[]) => rows.map((row) => row.id);
 

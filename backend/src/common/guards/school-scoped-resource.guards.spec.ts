@@ -1,5 +1,6 @@
 import {
   ExecutionContext,
+  BadRequestException,
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -84,6 +85,7 @@ const enrolmentsOf = (student: string): Row[] =>
       class_sections: {
         id: section,
         tenant_id: A,
+        academic_years: { tenant_id: A, is_current: current },
         class_teacher_id: classTeacher,
         timetable_entries: timetableEntries[section] ?? [],
       },
@@ -415,10 +417,16 @@ describe('school scoped resource guards (INV-TENANCY-013)', () => {
       );
     });
 
-    it.each([['not-a-uuid'], [['a', 'b']], [undefined]])(
-      'leaves a malformed or absent studentId (%p) to the route validation',
+    it('leaves an absent studentId to the route validation', async () => {
+      await expect(guard.canActivate(byQuery(undefined))).resolves.toBe(true);
+    });
+
+    it.each([['not-a-uuid'], [['a', 'b']], ['']])(
+      'refuses a present but malformed studentId (%p) with 400 instead of admitting it',
       async (value) => {
-        await expect(guard.canActivate(byQuery(value))).resolves.toBe(true);
+        await expect(guard.canActivate(byQuery(value))).rejects.toThrow(
+          BadRequestException,
+        );
       },
     );
   });

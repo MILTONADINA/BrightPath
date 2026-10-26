@@ -21,8 +21,18 @@ const S2 = 'school-2';
 
 const currentYear = { tenant_id: A, is_current: true };
 // st-1 leads sec-1 in school 1; nobody here leads sec-9.
-const led = { id: 'sec-1', tenant_id: A, class_teacher_id: 'st-1' };
-const unled = { id: 'sec-9', tenant_id: A, class_teacher_id: null };
+const led = {
+  id: 'sec-1',
+  tenant_id: A,
+  academic_years: currentYear,
+  class_teacher_id: 'st-1',
+};
+const unled = {
+  id: 'sec-9',
+  tenant_id: A,
+  academic_years: currentYear,
+  class_teacher_id: null,
+};
 const enrollment = (
   id: string,
   tenant: string,

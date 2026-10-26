@@ -2322,7 +2322,14 @@
         ],
         "responses": {
           "200": {
-            "description": "Paginated list of students"
+            "description": "Paginated list of students",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentListResponseDto"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid path or query parameter"
@@ -2354,7 +2361,36 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Student statistics returned"
+            "description": "Student statistics returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/StudentStatsResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -2402,7 +2438,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Student count returned"
+            "description": "Student count returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/StudentCountResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid path or query parameter"
@@ -2437,13 +2502,43 @@
             "required": true,
             "in": "path",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Student details returned"
+            "description": "Student details returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/StudentDetailResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid path or query parameter"
@@ -2510,7 +2605,7 @@
             "description": "Student not found in the caller scope"
           },
           "409": {
-            "description": "Conflict - the record is not in a state that allows this"
+            "description": "Conflict - another student already has this admission number"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -48368,6 +48463,9 @@
           "200": {
             "description": "School basic info returned successfully"
           },
+          "400": {
+            "description": "Malformed school id or missing tenant context"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -49007,6 +49105,9 @@
           "200": {
             "description": "School updated successfully"
           },
+          "400": {
+            "description": "Malformed school id, invalid body or missing tenant context"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -49055,6 +49156,9 @@
         "responses": {
           "200": {
             "description": "School updated successfully"
+          },
+          "400": {
+            "description": "Malformed school id, invalid body or missing tenant context"
           },
           "401": {
             "description": "Unauthorized"
@@ -69100,7 +69204,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Enrollment statistics returned"
+            "description": "Enrollment statistics returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/EnrollmentStatsResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid path or query parameter"
@@ -69249,6 +69382,7 @@
             "required": true,
             "in": "path",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           },
@@ -69349,6 +69483,7 @@
             "required": true,
             "in": "path",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           },
@@ -69449,6 +69584,7 @@
             "required": true,
             "in": "path",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           },
@@ -69566,6 +69702,7 @@
             "required": true,
             "in": "path",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           },
@@ -69683,13 +69820,43 @@
             "required": true,
             "in": "path",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Class enrollment statistics returned successfully"
+            "description": "Class enrollment statistics returned successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ClassEnrollmentStatsResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid path or query parameter"
@@ -69727,13 +69894,43 @@
             "required": true,
             "in": "path",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Active enrollment count returned"
+            "description": "Active enrollment count returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ActiveEnrollmentCountResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid path or query parameter"
@@ -69771,6 +69968,7 @@
             "required": true,
             "in": "path",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
@@ -79635,6 +79833,452 @@
           "date_of_birth",
           "gender",
           "enrollment_date"
+        ]
+      },
+      "StudentListClassRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "StudentListSectionRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "classes": {
+            "$ref": "#/components/schemas/StudentListClassRefDto"
+          }
+        },
+        "required": [
+          "id",
+          "classes"
+        ]
+      },
+      "StudentListEnrollmentRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "term_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "class_sections": {
+            "$ref": "#/components/schemas/StudentListSectionRefDto"
+          }
+        },
+        "required": [
+          "id",
+          "term_id",
+          "class_sections"
+        ]
+      },
+      "StudentListGuardianRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "first_name": {
+            "type": "string"
+          },
+          "last_name": {
+            "type": "string"
+          },
+          "phone_primary": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "first_name",
+          "last_name",
+          "phone_primary"
+        ]
+      },
+      "StudentListGuardianLinkDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "guardians": {
+            "$ref": "#/components/schemas/StudentListGuardianRefDto"
+          }
+        },
+        "required": [
+          "id",
+          "guardians"
+        ]
+      },
+      "StudentListItemResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "admission_number": {
+            "type": "string"
+          },
+          "first_name": {
+            "type": "string"
+          },
+          "last_name": {
+            "type": "string"
+          },
+          "current_status": {
+            "type": "string",
+            "description": "Absent from the WARDEN identity-only projection"
+          },
+          "student_enrollments": {
+            "description": "Absent from the WARDEN identity-only projection",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StudentListEnrollmentRefDto"
+            }
+          },
+          "student_guardians": {
+            "description": "Absent from the WARDEN identity-only projection",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StudentListGuardianLinkDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "admission_number",
+          "first_name",
+          "last_name"
+        ]
+      },
+      "StudentListMetaResponseDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "description": "Size of the whole matching set"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "snapshotVersion": {
+            "type": "string",
+            "description": "Mutation-sensitive marker: compare it before replacing a materialised directory"
+          }
+        },
+        "required": [
+          "total",
+          "page",
+          "limit",
+          "hasMore",
+          "snapshotVersion"
+        ]
+      },
+      "StudentListResponseDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StudentListItemResponseDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/StudentListMetaResponseDto"
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "meta"
+        ]
+      },
+      "StudentStatsResponseDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer"
+          },
+          "active": {
+            "type": "integer"
+          },
+          "suspended": {
+            "type": "integer"
+          },
+          "newThisMonth": {
+            "type": "integer",
+            "description": "Created since the start of the tenant-local month"
+          },
+          "inactive": {
+            "type": "integer",
+            "description": "total - active - suspended"
+          }
+        },
+        "required": [
+          "total",
+          "active",
+          "suspended",
+          "newThisMonth",
+          "inactive"
+        ]
+      },
+      "StudentCountResponseDto": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "count"
+        ]
+      },
+      "StudentDetailGuardianRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "first_name": {
+            "type": "string"
+          },
+          "last_name": {
+            "type": "string"
+          },
+          "phone_primary": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "user_id",
+          "first_name",
+          "last_name",
+          "phone_primary",
+          "email"
+        ]
+      },
+      "StudentDetailGuardianLinkDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "relationship": {
+            "type": "string"
+          },
+          "is_primary_contact": {
+            "type": "boolean"
+          },
+          "guardians": {
+            "$ref": "#/components/schemas/StudentDetailGuardianRefDto"
+          }
+        },
+        "required": [
+          "id",
+          "relationship",
+          "is_primary_contact",
+          "guardians"
+        ]
+      },
+      "StudentDetailResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "admission_number": {
+            "type": "string"
+          },
+          "first_name": {
+            "type": "string"
+          },
+          "middle_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "last_name": {
+            "type": "string"
+          },
+          "preferred_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "date_of_birth": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "gender": {
+            "type": "string"
+          },
+          "nationality": {
+            "type": "string",
+            "nullable": true
+          },
+          "national_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "photo_url": {
+            "type": "string",
+            "nullable": true
+          },
+          "current_status": {
+            "type": "string"
+          },
+          "enrollment_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "graduation_date": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "withdrawal_date": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "withdrawal_reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "special_needs": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deleted_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "guardian_email": {
+            "type": "string",
+            "nullable": true
+          },
+          "guardian_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "guardian_phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "guardian_relationship": {
+            "type": "string",
+            "nullable": true
+          },
+          "profile_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "student_guardians": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StudentDetailGuardianLinkDto"
+            }
+          },
+          "student_enrollments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "description": "Live enrolment rows, each with its class section and class (all columns)"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "admission_number",
+          "first_name",
+          "middle_name",
+          "last_name",
+          "preferred_name",
+          "date_of_birth",
+          "gender",
+          "nationality",
+          "national_id",
+          "photo_url",
+          "current_status",
+          "enrollment_date",
+          "graduation_date",
+          "withdrawal_date",
+          "withdrawal_reason",
+          "special_needs",
+          "created_at",
+          "updated_at",
+          "deleted_at",
+          "guardian_email",
+          "guardian_name",
+          "guardian_phone",
+          "guardian_relationship",
+          "profile_id",
+          "student_guardians",
+          "student_enrollments"
         ]
       },
       "UpdateStudentDto": {
@@ -105344,6 +105988,26 @@
           "meta"
         ]
       },
+      "EnrollmentStatsResponseDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer"
+          },
+          "active": {
+            "type": "integer",
+            "description": "Enrolled (enrolled|active)"
+          },
+          "withdrawn": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "active",
+          "withdrawn"
+        ]
+      },
       "EnrollmentRowResponseDto": {
         "type": "object",
         "properties": {
@@ -105892,6 +106556,47 @@
           "deleted_at",
           "students",
           "class_sections"
+        ]
+      },
+      "ClassEnrollmentStatsResponseDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer"
+          },
+          "active": {
+            "type": "integer",
+            "description": "Enrolled (enrolled|active)"
+          },
+          "withdrawn": {
+            "type": "integer"
+          },
+          "pending": {
+            "type": "integer"
+          },
+          "capacity": {
+            "type": "number",
+            "nullable": true,
+            "description": "The section capacity; absent when the section is not found"
+          }
+        },
+        "required": [
+          "total",
+          "active",
+          "withdrawn",
+          "pending"
+        ]
+      },
+      "ActiveEnrollmentCountResponseDto": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "description": "Enrolled (enrolled|active)"
+          }
+        },
+        "required": [
+          "count"
         ]
       },
       "BulkEnrollmentItemDto": {

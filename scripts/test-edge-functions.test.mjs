@@ -63,7 +63,7 @@ test('runner freezes dependencies and exposes only declared runtime capabilities
         'RESEND_API_KEY', 'STRIPE_WEBHOOK_SECRET', 'STRIPE_SECRET_KEY', 'CRON_SECRET',
         'BACKEND_URL', 'ENCRYPTION_KEY', 'TMPDIR', 'ENVIRONMENT',
         'MPESA_CONSUMER_KEY', 'MPESA_CONSUMER_SECRET', 'SENDGRID_API_KEY',
-        'MPESA_ENVIRONMENT',
+        'MPESA_ENVIRONMENT', 'WHATSAPP_ACCESS_TOKEN', 'WHATSAPP_PHONE_NUMBER_ID',
       ],
     );
     assert(args.includes(fixture));

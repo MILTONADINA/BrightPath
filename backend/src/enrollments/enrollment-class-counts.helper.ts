@@ -6,15 +6,22 @@ import { studentReadRelation } from '../common/student-relation-scope.helper';
 /**
  * The school predicate of the route's `readScope` applied to the SECTION's own
  * class, so the capacity lookup is school-scoped in its query rather than
- * relying on a route guard. `{}` (tenant-wide or guardian/self reader) adds
- * no school.
+ * relying on a route guard. `{}` (no key: a guardian/self reader) adds no
+ * school. A scope that carries any other constraint but no `organization_id`
+ * (e.g. a teacher-shaped `AND` fragment) cannot be mirrored on the class, so
+ * it matches nothing rather than widening.
  */
 function sectionSchoolWhere(
   tenantId: string,
   readScope: Prisma.studentsWhereInput,
 ): Prisma.class_sectionsWhereInput {
   const school = readScope.organization_id;
-  if (school === undefined) return {};
+  if (school === undefined) {
+    if (Object.keys(readScope).length === 0) return {};
+    return {
+      classes: { is: { tenant_id: tenantId, organization_id: { in: [] } } },
+    };
+  }
   // `studentReadScopeWhere` only emits `{ in: [...] }`; any other filter shape
   // cannot be mirrored here, so it matches nothing rather than widening.
   const listed = typeof school === 'string' ? [school] : school.in;

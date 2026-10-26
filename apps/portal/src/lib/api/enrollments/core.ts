@@ -108,13 +108,13 @@ export async function fetchStudentEnrollmentsWithDetails(studentId: string, _ten
 /**
  * The full class roster, paged to exhaustion.
  *
- * GET /enrollments/class/:id/detailed applies a hard `take: 100` with NO page
- * cursor and NO completeness metadata, so a 120-student section silently lost
- * its 20 longest-enrolled students (the handler orders created_at desc). The
- * attendance register, the bulk grade sheet and the report-card generator are
- * all seeded from this array, so those students were marked neither present nor
- * absent and got no grade row — with no error and no warning, while the same
- * class in the Flutter app showed everyone.
+ * GET /enrollments/class/:id/detailed is now page-windowed too (it answers
+ * `page`/`limit`, at most 100 rows per page), but a caller that read only its
+ * first page silently lost every longer-enrolled student of a 120-student
+ * section. The attendance register, the bulk grade sheet and the report-card
+ * generator are all seeded from this array, so those students were marked
+ * neither present nor absent and got no grade row, with no error and no
+ * warning, while the same class in the Flutter app showed everyone.
  *
  * GET /enrollments is the paginating sibling of that handler: same tenant scope,
  * same `status: 'enrolled'` expansion (enrolled|active), skip/take paging and an

@@ -94,9 +94,11 @@ const section = (
   entries: Row[] = [],
   class_id = `class-of-${id}`,
   tenant_id = A,
+  academic_years: Row = year(true),
 ) => ({
   id,
   tenant_id,
+  academic_years,
   class_id,
   class_teacher_id,
   timetable_entries: entries,
@@ -123,6 +125,9 @@ const sections = {
     entry('st-3', timetable(S1, { yearTenant: B })),
   ]),
   oneSecB: section('sec-1i', 'st-1', [], 'class-a', B),
+  // The enrolment is in the current year, but the section itself belongs to a
+  // closed year: the teacher leads it and still teaches nobody in it.
+  oneSecClosedYear: section('sec-1y', 'st-1', [], 'class-a', A, year(false)),
   twoSchoolS1: section('sec-1m', 'st-6'),
   twoSchoolS2: section('sec-2m', 'st-7'),
   oneGoneStaff: section('sec-1j', 'st-g'),
@@ -194,6 +199,7 @@ const studentSpecs: StudentSpec[] = [
   ['s1-timetable-tenant-b', S1, [enrol(sections.oneTtB)]],
   ['s1-timetable-year-b', S1, [enrol(sections.oneYearB)]],
   ['s1-section-tenant-b', S1, [enrol(sections.oneSecB)]],
+  ['s1-section-closed-year', S1, [enrol(sections.oneSecClosedYear)]],
   ['s1-two-school', S1, [enrol(sections.twoSchoolS1)]],
   ['s2-two-school', S2, [enrol(sections.twoSchoolS2)]],
   ['s1-gone-staff', S1, [enrol(sections.oneGoneStaff)]],
@@ -267,13 +273,15 @@ const tenantAStudents = (organization?: string) =>
     .filter(sameTenant)
     .filter((s) => !organization || s.organization_id === organization);
 
+type TenantReader = StudentListReader & { tenantId: string };
 const rows = (...r: [string, string | null][]): ActorRoleRow[] =>
   r.map(([role, organization_id]) => ({ role, organization_id }));
 const reader = (
   userId: string,
   authorizedRoleRows: ActorRoleRow[],
-): StudentListReader => ({
+): TenantReader => ({
   userId,
+  tenantId: A,
   authorizedRoleRows,
   organizationScope: scopeFromRoleRows(authorizedRoleRows),
 });
@@ -323,18 +331,19 @@ describe('teacher lists and aggregates cover only taught students (INV-TENANCY-0
   let enrollmentsCtrl: EnrollmentsController;
   let compatCtrl: StudentEnrollmentsCompatController;
 
-  const studentIds = async (r: StudentListReader) =>
+  const studentIds = async (r: TenantReader) =>
     ids(
       (
         await studentsSvc.findAll({
           userId: r.userId,
+          tenantId: r.tenantId,
           organizationScope: r.organizationScope,
           authorizedRoleRows: r.authorizedRoleRows,
           limit: 100,
         })
       ).data as Row[],
     );
-  const enrollmentStudents = async (r: StudentListReader) =>
+  const enrollmentStudents = async (r: TenantReader) =>
     [
       ...new Set(
         ((await lists.findAll(A, r, { limit: 100 })).data as Row[]).map(
@@ -461,6 +470,7 @@ describe('teacher lists and aggregates cover only taught students (INV-TENANCY-0
       // Two students are named Zed: one taught by st-1, one not.
       const page = await studentsSvc.findAll({
         userId: classTeacher1.userId,
+        tenantId: classTeacher1.tenantId,
         organizationScope: classTeacher1.organizationScope,
         authorizedRoleRows: classTeacher1.authorizedRoleRows,
         search: 'zed',
@@ -470,6 +480,7 @@ describe('teacher lists and aggregates cover only taught students (INV-TENANCY-0
       // A search matching only untaught students finds nothing.
       const none = await studentsSvc.findAll({
         userId: classTeacher1.userId,
+        tenantId: classTeacher1.tenantId,
         organizationScope: classTeacher1.organizationScope,
         authorizedRoleRows: classTeacher1.authorizedRoleRows,
         search: 'adm-s1-untaught',
@@ -479,10 +490,11 @@ describe('teacher lists and aggregates cover only taught students (INV-TENANCY-0
     });
 
     it('a class filter narrows within the teaching predicate: same class, untaught section stays hidden', async () => {
-      const inClass = (r: StudentListReader, classId: string) =>
+      const inClass = (r: TenantReader, classId: string) =>
         studentsSvc
           .findAll({
             userId: r.userId,
+            tenantId: r.tenantId,
             organizationScope: r.organizationScope,
             authorizedRoleRows: r.authorizedRoleRows,
             classId,
@@ -524,6 +536,7 @@ describe('teacher lists and aggregates cover only taught students (INV-TENANCY-0
       ['a soft-deleted enrolment', 's1-deleted-enrolment'],
       ['a withdrawn enrolment', 's1-withdrawn'],
       ['a closed-year enrolment', 's1-last-year'],
+      ['a section of a closed year', 's1-section-closed-year'],
       ['an enrolment of another tenant', 's1-enrolment-tenant-b'],
       ["an enrolment in another tenant's year", 's1-enrolment-year-b'],
       ['a section of another tenant', 's1-section-tenant-b'],
@@ -634,7 +647,7 @@ describe('teacher lists and aggregates cover only taught students (INV-TENANCY-0
     });
 
     it('reports meta.total over taught students only', async () => {
-      const total = async (r: StudentListReader) =>
+      const total = async (r: TenantReader) =>
         (await lists.findAll(A, r, { limit: 100 })).meta.total;
       await expect(total(classTeacher1)).resolves.toBe(3);
       await expect(total(timetableTeacher1)).resolves.toBe(1);
@@ -671,7 +684,7 @@ describe('teacher lists and aggregates cover only taught students (INV-TENANCY-0
     });
 
     it('the flat /student-enrollments list is narrowed the same way (exact sets)', async () => {
-      const flat = async (r: StudentListReader) =>
+      const flat = async (r: TenantReader) =>
         ((await compat.list(A, r)) as Row[])
           .map((row) => row.student_id)
           .sort();
@@ -792,7 +805,7 @@ describe('teacher lists and aggregates cover only taught students (INV-TENANCY-0
    * school-wide scope and list the whole school for a teacher.
    */
   describe('from the request: the controllers hand the teacher rows to the scope', () => {
-    const request = (r: StudentListReader): RoleScopedRequest => ({
+    const request = (r: TenantReader): RoleScopedRequest => ({
       user: { sub: r.userId, tenant_id: A },
       authorizedRoleRows: r.authorizedRoleRows,
       organizationScope: r.organizationScope,
@@ -825,7 +838,13 @@ describe('teacher lists and aggregates cover only taught students (INV-TENANCY-0
     it('GET /students/stats', async () => {
       await expect(
         studentsCtrl.getStats(request(classTeacher1)),
-      ).resolves.toMatchObject({ total: 3, active: 1, suspended: 1 });
+      ).resolves.toEqual({
+        total: 3,
+        active: 1,
+        suspended: 1,
+        newThisMonth: 2,
+        inactive: 1,
+      });
     });
 
     it('GET /enrollments', async () => {

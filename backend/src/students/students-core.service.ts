@@ -27,7 +27,10 @@ import {
   updateActiveStudentAtomically,
 } from './student-atomic-update.helper';
 
-interface FindAllOptions extends StudentsListFilters, StudentListCaller {
+/** A caller of the student reads: the list caller plus the tenant its request authenticated in (required). */
+export type StudentsReadCaller = StudentListCaller & { tenantId: string };
+
+interface FindAllOptions extends StudentsListFilters, StudentsReadCaller {
   userId: string;
 }
 
@@ -47,7 +50,10 @@ export class StudentsCoreService {
     const readScope = await studentListScopeWhere(
       this.prisma,
       tenantId,
-      listReaderOf(userId, { organizationScope, authorizedRoleRows }),
+      listReaderOf(userId, {
+        organizationScope,
+        authorizedRoleRows,
+      }),
     );
     return listStudentsPage(this.prisma, tenantId, filters, readScope);
   }
@@ -61,8 +67,9 @@ export class StudentsCoreService {
     id: string,
     userId: string,
     readScope: Prisma.studentsWhereInput,
+    requestTenantId: string,
   ) {
-    const tenantId = await requireProfileTenantId(this.prisma, userId);
+    const tenantId = await this.matchedTenantId(userId, requestTenantId);
     const student = await this.prisma.students.findFirst({
       where: { id, tenant_id: tenantId, deleted_at: null, ...readScope },
       // Explicit scalar allowlist: medical data belongs behind
@@ -101,8 +108,9 @@ export class StudentsCoreService {
     status: string,
     userId: string,
     readScope: Prisma.studentsWhereInput,
+    requestTenantId: string,
   ) {
-    const student = await this.findOne(id, userId, readScope);
+    const student = await this.findOne(id, userId, readScope, requestTenantId);
     return transitionStudentStatus(this.prisma, student, status);
   }
 
@@ -110,8 +118,9 @@ export class StudentsCoreService {
     id: string,
     userId: string,
     readScope: Prisma.studentsWhereInput,
+    requestTenantId: string,
   ) {
-    const student = await this.findOne(id, userId, readScope);
+    const student = await this.findOne(id, userId, readScope, requestTenantId);
     // Cascade the soft-delete to enrollments so the student leaves rosters /
     // attendance / active counts (they filter enrollment deleted_at).
     return softDeleteStudentCascade(this.prisma, id, student.tenant_id);
@@ -121,9 +130,14 @@ export class StudentsCoreService {
    * The tenant a list runs in: the profile's, which must be the tenant the
    * request authenticated in (the one its role rows were resolved in).
    */
-  private async listTenantId(userId: string, caller: StudentListCaller) {
+  private listTenantId(userId: string, caller: StudentsReadCaller) {
+    return this.matchedTenantId(userId, caller.tenantId);
+  }
+
+  /** Every read/write path compares the profile tenant with the request's. */
+  private async matchedTenantId(userId: string, requestTenantId: string) {
     const tenantId = await requireProfileTenantId(this.prisma, userId);
-    if (caller.tenantId !== undefined && caller.tenantId !== tenantId)
+    if (requestTenantId !== tenantId)
       throw new DomainException(
         ErrorCode.TENANT_NOT_FOUND,
         'User tenant not found',
@@ -132,7 +146,7 @@ export class StudentsCoreService {
   }
 
   /** INV-TENANCY-013: counts cover only the caller's schools and learners. */
-  async getStats(userId: string, caller: StudentListCaller) {
+  async getStats(userId: string, caller: StudentsReadCaller) {
     const tenantId = await this.listTenantId(userId, caller);
     return studentStats(
       this.prisma,
@@ -147,7 +161,7 @@ export class StudentsCoreService {
 
   async countStudents(
     userId: string,
-    caller: StudentListCaller,
+    caller: StudentsReadCaller,
     enrollmentStatus?: string,
   ) {
     const tenantId = await this.listTenantId(userId, caller);

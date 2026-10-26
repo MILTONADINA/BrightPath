@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   CanActivate,
   ExecutionContext,
   Injectable,
@@ -75,8 +76,8 @@ abstract class SchoolScopedResourceGuard implements CanActivate {
   protected abstract readonly label: string;
   /**
    * Query-string names that carry the same resource id on routes with no path
-   * param (e.g. `GET /enrollments/check?studentId=`). A malformed value is left
-   * to the route's own validation (400) rather than reaching the database.
+   * param (e.g. `GET /enrollments/check?studentId=`). A present value that is not
+   * a UUID is refused with 400 before it can reach the database.
    */
   protected readonly queryParams: readonly string[] = [];
   protected abstract exists(
@@ -90,6 +91,21 @@ abstract class SchoolScopedResourceGuard implements CanActivate {
     return false;
   }
 
+  /**
+   * The resource id a query-only route names. An absent value is left to the
+   * route's own validation; a PRESENT value that is not a single UUID is
+   * refused here (400) instead of being waved through unchecked (fail closed).
+   */
+  private queryId(req: ScopedRequest): string | undefined {
+    for (const name of this.queryParams) {
+      const value = req.query?.[name];
+      if (value === undefined) continue;
+      if (typeof value === 'string' && UUID.test(value)) return value;
+      throw new BadRequestException(`${name} must be a UUID`);
+    }
+    return undefined;
+  }
+
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const req = context.switchToHttp().getRequest<ScopedRequest>();
     if (this.skip(req)) return true;
@@ -97,12 +113,7 @@ abstract class SchoolScopedResourceGuard implements CanActivate {
       this.params
         .map((name) => req.params?.[name])
         .find((value): value is string => typeof value === 'string') ??
-      this.queryParams
-        .map((name) => req.query?.[name])
-        .find(
-          (value): value is string =>
-            typeof value === 'string' && UUID.test(value),
-        );
+      this.queryId(req);
     if (!id) return true;
     const tenantId = req.user?.tenant_id;
     if (!tenantId || !(await this.exists(id, tenantId, req))) {

@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   EnrollmentClassSectionRefDto,
   EnrollmentRowResponseDto,
@@ -70,4 +70,35 @@ export class EnrollmentByClassDetailedItemDto extends EnrollmentRowResponseDto {
 
   @ApiProperty({ type: EnrollmentClassSectionRefDto })
   class_sections!: EnrollmentClassSectionRefDto;
+}
+
+/** `GET /enrollments/stats`: enrolment totals over the caller's school (or taught learners). */
+export class EnrollmentStatsResponseDto {
+  @ApiProperty({ type: 'integer' })
+  total!: number;
+
+  @ApiProperty({ type: 'integer', description: 'Enrolled (enrolled|active)' })
+  active!: number;
+
+  @ApiProperty({ type: 'integer' })
+  withdrawn!: number;
+}
+
+/** `GET /enrollments/class/{classSectionId}/stats`. */
+export class ClassEnrollmentStatsResponseDto extends EnrollmentStatsResponseDto {
+  @ApiProperty({ type: 'integer' })
+  pending!: number;
+
+  @ApiPropertyOptional({
+    type: Number,
+    nullable: true,
+    description: 'The section capacity; absent when the section is not found',
+  })
+  capacity?: number | null;
+}
+
+/** `GET /enrollments/class/{classSectionId}/count`. */
+export class ActiveEnrollmentCountResponseDto {
+  @ApiProperty({ type: 'integer', description: 'Enrolled (enrolled|active)' })
+  count!: number;
 }

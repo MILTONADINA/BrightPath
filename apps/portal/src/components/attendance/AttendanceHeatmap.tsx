@@ -135,7 +135,7 @@ export function AttendanceHeatmap({ studentId, classId }: AttendanceHeatmapProps
       case ATTENDANCE_STATUS_VALUES.ABSENT:
         return { bgcolor: 'error.main', '&:hover': { bgcolor: 'error.dark' } };
       case ATTENDANCE_STATUS_VALUES.LATE:
-        return { bgcolor: 'warning.main', '&:hover': { bgcolor: 'warning.dark' } };
+        return { bgcolor: 'warning.main', '&:hover': { bgcolor: 'warning.main', opacity: 0.8 } };
       case ATTENDANCE_STATUS_VALUES.HALF_DAY:
         return { bgcolor: 'warning.dark', '&:hover': { bgcolor: 'warning.dark', opacity: 0.8 } };
       case ATTENDANCE_STATUS_VALUES.EXCUSED:
@@ -234,6 +234,7 @@ export function AttendanceHeatmap({ studentId, classId }: AttendanceHeatmapProps
                           key={`week-${weekIndex}-day-${dayIndex}`}
                           sx={{ height: 16, width: 16, borderRadius: 0.5, cursor: 'pointer', transition: 'background-color 0.2s', ...getColorSx(dataPoint?.status || "none") }}
                           title={cellLabel}
+                          role="img"
                           aria-label={cellLabel}
                         />
                       );

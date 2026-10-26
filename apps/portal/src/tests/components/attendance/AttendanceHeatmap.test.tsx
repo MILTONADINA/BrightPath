@@ -183,6 +183,56 @@ describe('AttendanceHeatmap', () => {
     expect(half).not.toBe(colour('Late')); // warning.main
   });
 
+  it('exposes each cell to assistive tech as a named image', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-08-22T12:00:00.000Z'));
+    const day = recentWeekday();
+    wire.records = [
+      {
+        id: 'ar-4',
+        class_id: 'id1',
+        date: `${localDateLabel(day)!}T00:00:00.000Z`,
+        created_at: day.toISOString(),
+        updated_at: day.toISOString(),
+        attendance_entries: [{ id: 'e4', student_id: 'id1', status: 'half_day' }],
+      },
+    ];
+    const { getAllByRole } = wrap(<AttendanceHeatmap studentId="id1" classId="id1" />);
+    expect(getAllByRole('img', { name: /: Half day$/ })).toHaveLength(1);
+    expect(getAllByRole('img', { name: /: none$/ }).length).toBeGreaterThan(0);
+  });
+
+  it('Late hover colour differs from the Half day resting colour', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-08-22T12:00:00.000Z'));
+    const day = recentWeekday();
+    const other = new Date(day);
+    other.setDate(other.getDate() - 1);
+    while (other.getDay() === 0 || other.getDay() === 6) other.setDate(other.getDate() - 1);
+    const rec = (id: string, d: Date, status: string) => ({
+      id,
+      class_id: 'id1',
+      date: `${localDateLabel(d)!}T00:00:00.000Z`,
+      created_at: d.toISOString(),
+      updated_at: d.toISOString(),
+      attendance_entries: [{ id: `e-${id}`, student_id: 'id1', status }],
+    });
+    wire.records = [rec('h', day, 'half_day'), rec('l', other, 'late')];
+    const { container } = wrap(<AttendanceHeatmap studentId="id1" classId="id1" />);
+    const cls = (suffix: string) =>
+      (container.querySelector(`[title$=": ${suffix}"]`) as Element).className.split(' ').pop() as string;
+    const css = Array.from(document.styleSheets)
+      .flatMap((s) => Array.from(s.cssRules))
+      .map((r) => r.cssText);
+    const rule = (selector: string) => css.find((t) => t.startsWith(selector + ' ')) ?? '';
+    const lateHover = rule(`.${cls('Late')}:hover`);
+    const halfRest = rule(`.${cls('Half day')}`);
+    const colourOf = (t: string) => /background-color:\s*([^;]+)/.exec(t)?.[1] ?? '';
+    expect(colourOf(halfRest)).not.toBe('');
+    expect(colourOf(lateHover)).not.toBe('');
+    expect(colourOf(lateHover)).not.toBe(colourOf(halfRest));
+  });
+
   it('class-wide view paints a day by its attending statuses instead of absent', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-08-22T12:00:00.000Z'));

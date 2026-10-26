@@ -1,3 +1,4 @@
+import { publishEnforcedBounds } from './transport-published-bounds';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
@@ -41,3 +42,5 @@ export class TransportCursorQueryDto {
   @MaxLength(300)
   after?: string;
 }
+
+publishEnforcedBounds(TransportCursorQueryDto);

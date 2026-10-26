@@ -3,13 +3,22 @@ import { applyDecorators } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiTags,
+  ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { TransportForbiddenResponse } from './transport-conflict-response.swagger';
 
-/** Bearer auth plus the 401 every guarded transport handler answers for a missing, expired or invalid token. */
+/** The 429 the global throttler (and a handler's own @Throttle) answers once a caller exceeds its limit. */
+export const TransportTooManyRequestsResponse = () =>
+  ApiTooManyRequestsResponse({
+    type: TransportErrorResponseDto,
+    description: 'Rate limit exceeded; retry after the interval in Retry-After',
+  });
+
+/** Bearer auth plus the 401 every guarded transport handler answers for a missing, expired or invalid token, and the 429 the throttler can answer. */
 export const TransportBearerAuth = () =>
   applyDecorators(
+    TransportTooManyRequestsResponse(),
     ApiBearerAuth('supabase-jwt'),
     ApiUnauthorizedResponse({
       type: TransportErrorResponseDto,

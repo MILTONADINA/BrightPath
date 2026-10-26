@@ -30,7 +30,6 @@ const migration = await readFile(
 const followUpMigrations = await Promise.all(
   [
     '20261020000200_transport_assignment_intent_consent.sql',
-    '20261020000300_transport_vehicle_evidence_no_cascade.sql',
     '20261023000100_transport_evidence_history_and_guards.sql',
   ].map((file) =>
     readFile(resolve(process.env.MIGRATIONS_DIR ?? join(here, '..'), file), 'utf8'),
@@ -82,9 +81,9 @@ const message = async (promise) => {
   }
 };
 
-async function seedLegacyTrip() {
+async function seedLegacyTrip(target = db) {
   // A trip written by the previous application, before the migration exists.
-  await db.exec(`
+  await target.exec(`
     INSERT INTO public.tenants (id) VALUES ('${ids.tenantA}'), ('${ids.tenantB}');
     INSERT INTO public.organizations (id, tenant_id) VALUES
       ('${ids.schoolA1}', '${ids.tenantA}'), ('${ids.schoolA2}', '${ids.tenantA}'),
@@ -327,14 +326,16 @@ test('custody events are append-only; deletion needs the retention opt-in', asyn
     await code(db.query(`DELETE FROM public.transport_custody_events WHERE id = $1`, [id])),
     '23514',
   );
-  // The server-enforced expiry job opts in per transaction (LB-08), and only to delete.
+  // No session setting opens a purge path: a service_role transaction could set
+  // it. The retention job (LB-08) must ship its own reviewed migration.
   await db.exec(`BEGIN; SET LOCAL brightpath.transport_retention_purge = 'on';`);
   assert.equal(
     await code(db.query(`DELETE FROM public.transport_custody_events WHERE id = $1`, [id])),
-    'OK',
+    '23514',
+    'the old purge setting is not a bypass',
   );
-  await db.exec('COMMIT');
-  assert.deepEqual(await kinds(student), []);
+  await db.exec('ROLLBACK');
+  assert.deepEqual(await kinds(student), ['boarded']);
 });
 
 test('the custody state machine: nothing is released without boarding, once, and never over an uncertain handover', async () => {
@@ -570,6 +571,7 @@ test('RLS is on for every new table, no policy exists and browser roles hold no 
   const tables = [
     'transport_route_versions',
     'transport_vehicle_evidence',
+    'transport_vehicle_evidence_history',
     'transport_trip_assignments',
     'transport_trip_assignment_intents',
     'transport_handover_authorities',
@@ -613,12 +615,66 @@ test('RLS is on for every new table, no policy exists and browser roles hold no 
     'bpa_transport_reject_change',
     'bpa_transport_guard_incident_update',
     'bpa_transport_set_trip_scope',
+    'bpa_transport_guard_evidence_change',
+    'bpa_transport_guard_authority_update',
+    'bpa_transport_guard_assignment_update',
+    'bpa_transport_guard_vehicle_school',
   ]) {
-    const callable = await db.query(
-      `SELECT has_function_privilege('anon', $1, 'EXECUTE') AS held`,
-      [`public.${fn}()`],
+    for (const role of ['anon', 'authenticated']) {
+      const callable = await db.query(
+        `SELECT has_function_privilege($1, $2, 'EXECUTE') AS held`,
+        [role, `public.${fn}()`],
+      );
+      assert.equal(callable.rows[0].held, false, `${fn} is not executable by ${role}`);
+    }
+  }
+});
+
+test('service_role cannot forge or change the evidence history, and a seat is never deleted', async () => {
+  for (const privilege of ['INSERT', 'UPDATE', 'DELETE']) {
+    const held = await db.query(
+      `SELECT has_table_privilege('service_role', 'public.transport_vehicle_evidence_history', $1) AS held`,
+      [privilege],
     );
-    assert.equal(callable.rows[0].held, false, `${fn} is not executable by anon`);
+    assert.equal(held.rows[0].held, false, `service_role must not ${privilege} the history`);
+  }
+  const student = await seat();
+  assert.equal(
+    await code(db.query(`DELETE FROM public.transport_trip_assignments WHERE student_id = $1`, [student])),
+    '23514',
+  );
+});
+
+test('evidence that predates the guards migration is backfilled into the history under its own intent', async () => {
+  const old = new PGlite();
+  try {
+    await old.exec(`
+      CREATE ROLE anon;
+      CREATE ROLE authenticated;
+      CREATE ROLE service_role BYPASSRLS;
+    `);
+    await old.exec(baseSchema);
+    await seedLegacyTrip(old);
+    await old.exec(migration);
+    await old.exec(followUpMigrations[0]);
+    await old.query(
+      `INSERT INTO public.transport_vehicle_evidence
+         (tenant_id, organization_id, vehicle_id, recorded_by, kind, reference, expires_at)
+       VALUES ($1, $2, $3, $4, 'permit', 'legacy-ref', '2027-01-01T00:00:00Z')`,
+      [ids.tenantA, ids.schoolA1, ids.vehicleA1, ids.officer],
+    );
+    await old.exec(followUpMigrations[1]);
+    const history = await old.query(
+      `SELECT h.reference, h.kind, h.recorded_by, h.intent_id = e.intent_id AS same_intent
+       FROM public.transport_vehicle_evidence_history h
+       JOIN public.transport_vehicle_evidence e
+         ON e.tenant_id = h.tenant_id AND e.vehicle_id = h.vehicle_id AND e.kind = h.kind`,
+    );
+    assert.deepEqual(history.rows, [
+      { reference: 'legacy-ref', kind: 'permit', recorded_by: ids.officer, same_intent: true },
+    ]);
+  } finally {
+    await old.close();
   }
 });
 
@@ -656,7 +712,7 @@ test('no address, coordinate, trail, photo, phone, e-mail or outbound column exi
   );
 });
 
-test('an intent receipt may be NULL (legacy) and consent_ref is exactly 100 wide', async () => {
+test('a new intent receipt must carry a consent_ref and it is exactly 100 wide', async () => {
   const student = await seat();
   const seatRow = await db.query(
     `SELECT id FROM public.transport_trip_assignments WHERE student_id = $1`,
@@ -677,7 +733,8 @@ test('an intent receipt may be NULL (legacy) and consent_ref is exactly 100 wide
   assert.deepEqual(column.rows, [
     { is_nullable: 'YES', character_maximum_length: 100 },
   ]);
-  assert.equal(await code(insertIntent(null)), 'OK', 'legacy NULL receipt');
+  assert.equal(await code(insertIntent(null)), '23514', 'a new row without consent');
+  assert.equal(await code(insertIntent('   ')), '23514', 'blank consent');
   assert.equal(await code(insertIntent('c'.repeat(100))), 'OK');
   assert.equal(await code(insertIntent('c'.repeat(101))), '22001');
 });
@@ -795,9 +852,10 @@ test('evidence constraints: blank reference, bad kind, foreign school and the re
   await db.exec(`BEGIN; SET LOCAL brightpath.transport_retention_purge = 'on';`);
   assert.equal(
     await code(db.query(`DELETE FROM public.transport_vehicle_evidence WHERE kind = 'permit'`)),
-    'OK',
+    '23514',
+    'evidence is retained even with the old purge setting',
   );
-  await db.exec('COMMIT');
+  await db.exec('ROLLBACK');
 });
 
 test('a handover authority is unique per grant and can only be revoked', async () => {
@@ -879,7 +937,6 @@ test('transport migrations sort after dev newest and keep their relative order',
   const transport = [
     '20261020000100_bpa_transport.sql',
     '20261020000200_transport_assignment_intent_consent.sql',
-    '20261020000300_transport_vehicle_evidence_no_cascade.sql',
     '20261023000100_transport_evidence_history_and_guards.sql',
   ];
   const devNewest = '20261018020000_assessment_soft_delete.sql';
@@ -889,7 +946,7 @@ test('transport migrations sort after dev newest and keep their relative order',
   assert.deepEqual([...indexes].sort((a, b) => a - b), indexes);
 });
 
-test('the vehicle evidence FK swap runs in one explicit transaction', () => {
+test('the guards follow-up migration runs in one explicit transaction', () => {
   const lines = followUpMigrations[1].split('\n').filter((l) => l && !l.startsWith('--'));
   assert.equal(lines[0], 'BEGIN;');
   assert.equal(lines.at(-1), 'COMMIT;');

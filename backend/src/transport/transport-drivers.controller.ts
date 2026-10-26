@@ -32,7 +32,10 @@ import { ListTransportDriversQueryDto } from './dto/list-transport-drivers-query
 import { TRANSPORT_DRIVER_LIST_ROLES } from './transport-read-organization-scope.helper';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
-import { TransportDeleteResponse } from './transport-conflict-response.swagger';
+import {
+  TransportConflictResponse,
+  TransportDeleteResponse,
+} from './transport-conflict-response.swagger';
 import {
   TransportByIdErrors,
   TransportNotFoundResponse,
@@ -53,6 +56,7 @@ export class TransportDriversController {
   @ApiCreatedResponse({ type: TransportDriverRowDto })
   @TransportValidationResponse()
   @TransportNotFoundResponse('Organization or staff member')
+  @TransportConflictResponse('referenceChanged')
   createDriver(@Body() data: CreateDriverDto, @Req() req: Request) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.transportService.createDriver(
@@ -107,6 +111,7 @@ export class TransportDriversController {
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiOkResponse({ type: TransportDriverRowDto })
   @TransportByIdErrors('Driver')
+  @TransportConflictResponse('referenceChanged')
   updateDriver(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateDriverDto,

@@ -189,7 +189,7 @@ CREATE TABLE public.transport_vehicle_evidence (
   CONSTRAINT transport_vehicle_evidence_vehicle_fkey
     FOREIGN KEY (tenant_id, organization_id, vehicle_id)
     REFERENCES public.transport_vehicles(tenant_id, organization_id, id)
-    ON DELETE CASCADE,
+    ON DELETE NO ACTION,
   CONSTRAINT transport_vehicle_evidence_organization_fkey
     FOREIGN KEY (tenant_id, organization_id)
     REFERENCES public.organizations(tenant_id, id) ON DELETE NO ACTION,
@@ -466,9 +466,10 @@ CREATE TABLE public.transport_incident_escalations (
 
 -- ---------------------------------------------------------------------------
 -- Immutability and the custody state machine, enforced below the application.
--- Retention/erasure (LB-08) is a server-enforced expiry job that must opt in
--- with SET LOCAL brightpath.transport_retention_purge = 'on'; until that job
--- exists no row of these tables can be deleted.
+-- Retention/erasure (LB-08) is a server-enforced expiry job that does not
+-- exist yet. There is deliberately NO session-setting bypass: any service_role
+-- transaction could set one. The job must ship its own reviewed migration (for
+-- example a SECURITY DEFINER purge function) that adds its own exception.
 -- ---------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.bpa_transport_reject_change()
 RETURNS trigger
@@ -476,10 +477,6 @@ LANGUAGE plpgsql
 SET search_path = ''
 AS $$
 BEGIN
-  IF TG_OP = 'DELETE'
-     AND current_setting('brightpath.transport_retention_purge', true) = 'on' THEN
-    RETURN OLD;
-  END IF;
   RAISE EXCEPTION '% is append-only (%)', TG_TABLE_NAME, TG_OP
     USING ERRCODE = '23514';
 END;
@@ -508,9 +505,6 @@ SET search_path = ''
 AS $$
 BEGIN
   IF TG_OP = 'DELETE' THEN
-    IF current_setting('brightpath.transport_retention_purge', true) = 'on' THEN
-      RETURN OLD;
-    END IF;
     RAISE EXCEPTION '% is append-only (%)', TG_TABLE_NAME, TG_OP
       USING ERRCODE = '23514';
   END IF;

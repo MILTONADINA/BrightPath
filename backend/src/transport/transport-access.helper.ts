@@ -6,7 +6,6 @@ import { UserRole } from '../auth/roles.decorator';
 import {
   type ActorOrganizationScope,
   resolveActorRoleRows,
-  roleRowsAuthorizingCapabilities,
   scopeFromRoleRowsForCapabilities,
 } from '../common/organization-scope.helper';
 import { type TransportRefusalReason } from '../common/graph-transport-policy-helper';
@@ -199,7 +198,15 @@ export async function resolveTripAccess(
   if (scopeCovers(officer, vehicle.organization_id)) {
     return { ...access, kind: 'officer' };
   }
-  if (roleRowsAuthorizingCapabilities(rows, [UserRole.DRIVER]).length > 0) {
+  // The DRIVER row must itself cover the vehicle's school: a driver at school
+  // B holds no operator authority over a trip at school A, even when the same
+  // person is assigned to the vehicle id there.
+  if (
+    scopeCovers(
+      scopeFromRoleRowsForCapabilities(rows, [UserRole.DRIVER]),
+      vehicle.organization_id,
+    )
+  ) {
     const { vehicleIds } = await assignedTransportIds(
       prisma,
       ctx.userId,

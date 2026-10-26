@@ -43,6 +43,8 @@ export const TRANSPORT_CONFLICTS = {
     'TRANSPORT.TRIP.ROUTE_VERSION_PINNED: the trip was scheduled on a published route version, so its route cannot change',
   vehicleDuplicate:
     'a vehicle with this registration already exists in the tenant, or the request repeats an evidence kind for one vehicle (CONFLICT: A record with these details already exists.)',
+  referenceChanged:
+    'a row this write references (school, staff member, vehicle or driver) was removed or changed while it ran (the global foreign-key conflict, CONFLICT: A record with these details already exists.); reload and retry',
   vehicleNotSchedulable: 'the vehicle status is not schedulable',
   vehicleHasHistory:
     'fuel logs or trips still reference the vehicle; retire it instead',

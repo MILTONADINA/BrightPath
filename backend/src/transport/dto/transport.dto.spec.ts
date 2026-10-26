@@ -20,9 +20,29 @@ describe('CreateVehicleDto', () => {
       vehicle_type: 'bus',
       capacity: 30,
       organization_id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+      intent_id: 'a1b2c3d4-e5f6-4890-abcd-ef1234567891',
     });
     const errors = await validate(dto);
     expect(errors).toHaveLength(0);
+  });
+
+  it('requires a client intent on every vehicle write', async () => {
+    const body = {
+      vehicle_registration: 'KAA 123B',
+      vehicle_type: 'bus',
+      capacity: 30,
+      organization_id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+    };
+    expect(
+      (await validate(plainToInstance(CreateVehicleDto, body))).map(
+        (e) => e.property,
+      ),
+    ).toEqual(['intent_id']);
+    expect(
+      (await validate(plainToInstance(UpdateVehicleDto, { capacity: 20 }))).map(
+        (e) => e.property,
+      ),
+    ).toEqual(['intent_id']);
   });
 
   // vehicle_type is VarChar(50); make is VarChar(100). Reject over-width.
@@ -268,6 +288,7 @@ describe('ReorderStopsDto duplicates and free-text caps', () => {
       vehicle_type: 'bus',
       capacity: 30,
       organization_id: A,
+      intent_id: 'a1b2c3d4-e5f6-4890-abcd-ef1234567891',
     };
     const long = (n: number) => 'x'.repeat(n);
     const bad = async (cls: new () => object, body: object) =>
@@ -297,6 +318,7 @@ describe('BPA-TRANSPORT vehicle evidence and trip assignment DTOs', () => {
     vehicle_type: 'bus',
     capacity: 30,
     organization_id: UUID,
+    intent_id: 'a1b2c3d4-e5f6-4890-abcd-ef1234567891',
   };
 
   it('validates nested safety evidence on create and update', async () => {
@@ -309,7 +331,9 @@ describe('BPA-TRANSPORT vehicle evidence and trip assignment DTOs', () => {
       { kind: 'capacity', reference: 'plate-30' },
     ];
     expect(await props(CreateVehicleDto, { ...vehicle, evidence })).toEqual([]);
-    expect(await props(UpdateVehicleDto, { evidence })).toEqual([]);
+    expect(
+      await props(UpdateVehicleDto, { intent_id: vehicle.intent_id, evidence }),
+    ).toEqual([]);
     expect(
       await props(CreateVehicleDto, {
         ...vehicle,
@@ -337,9 +361,12 @@ describe('BPA-TRANSPORT vehicle evidence and trip assignment DTOs', () => {
         })),
       }),
     ).toContain('evidence');
-    expect(await props(UpdateVehicleDto, { evidence: 'insurance' })).toContain(
-      'evidence',
-    );
+    expect(
+      await props(UpdateVehicleDto, {
+        intent_id: vehicle.intent_id,
+        evidence: 'insurance',
+      }),
+    ).toContain('evidence');
   });
 
   it('publishes the evidence array type for both vehicle schemas', () => {

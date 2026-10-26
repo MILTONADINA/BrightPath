@@ -61,16 +61,16 @@ FOR EACH ROW EXECUTE FUNCTION public.bpa_transport_reject_change();
 -- The live row is the CURRENT value of one (vehicle, kind). It may only move
 -- forward under a NEW intent, may never be deleted, and every insert or change
 -- appends the history row (a reused intent violates the history's unique key).
+-- SECURITY DEFINER so the history row is written by the function's owner:
+-- service_role has no INSERT on the history table and cannot forge rows.
 CREATE OR REPLACE FUNCTION public.bpa_transport_guard_evidence_change()
 RETURNS trigger
 LANGUAGE plpgsql
+SECURITY DEFINER
 SET search_path = ''
 AS $$
 BEGIN
   IF TG_OP = 'DELETE' THEN
-    IF current_setting('brightpath.transport_retention_purge', true) = 'on' THEN
-      RETURN OLD;
-    END IF;
     RAISE EXCEPTION '% is a retained record (DELETE)', TG_TABLE_NAME
       USING ERRCODE = '23514';
   END IF;
@@ -99,6 +99,42 @@ BEFORE INSERT OR UPDATE OR DELETE ON public.transport_vehicle_evidence
 FOR EACH ROW EXECUTE FUNCTION public.bpa_transport_guard_evidence_change();
 
 -- ---------------------------------------------------------------------------
+-- Vehicle writes: every create or update carries a client intent, recorded once
+-- (append-only) with a digest of the request that carried it. A replay of an
+-- intent that was applied changes nothing, so a stale PATCH can never overwrite
+-- newer values, whether or not it carried evidence.
+-- ---------------------------------------------------------------------------
+CREATE TABLE public.transport_vehicle_write_intents (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id UUID NOT NULL,
+  organization_id UUID NOT NULL,
+  vehicle_id UUID NOT NULL,
+  intent_id UUID NOT NULL,
+  operation VARCHAR(10) NOT NULL,
+  request_digest VARCHAR(64) NOT NULL,
+  recorded_by UUID NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT transport_vehicle_write_intents_tenant_fkey
+    FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE,
+  CONSTRAINT transport_vehicle_write_intents_vehicle_fkey
+    FOREIGN KEY (tenant_id, organization_id, vehicle_id)
+    REFERENCES public.transport_vehicles(tenant_id, organization_id, id)
+    ON DELETE NO ACTION,
+  CONSTRAINT transport_vehicle_write_intents_organization_fkey
+    FOREIGN KEY (tenant_id, organization_id)
+    REFERENCES public.organizations(tenant_id, id) ON DELETE NO ACTION,
+  CONSTRAINT transport_vehicle_write_intents_operation_check
+    CHECK (operation IN ('create', 'update')),
+  CONSTRAINT transport_vehicle_write_intents_intent_key
+    UNIQUE (tenant_id, intent_id)
+);
+CREATE INDEX transport_vehicle_write_intents_vehicle_idx
+  ON public.transport_vehicle_write_intents (tenant_id, organization_id, vehicle_id);
+CREATE TRIGGER transport_vehicle_write_intents_immutable
+BEFORE UPDATE OR DELETE ON public.transport_vehicle_write_intents
+FOR EACH ROW EXECUTE FUNCTION public.bpa_transport_reject_change();
+
+-- ---------------------------------------------------------------------------
 -- Handover authorities: the only source of release authority. A grant is
 -- unique per recipient and start, carries a client intent, and the only change
 -- it admits is revocation (revoked_at NULL -> a time), never an edit.
@@ -117,9 +153,6 @@ SET search_path = ''
 AS $$
 BEGIN
   IF TG_OP = 'DELETE' THEN
-    IF current_setting('brightpath.transport_retention_purge', true) = 'on' THEN
-      RETURN OLD;
-    END IF;
     RAISE EXCEPTION '% is append-only (DELETE)', TG_TABLE_NAME
       USING ERRCODE = '23514';
   END IF;
@@ -152,6 +185,10 @@ LANGUAGE plpgsql
 SET search_path = ''
 AS $$
 BEGIN
+  IF TG_OP = 'DELETE' THEN
+    RAISE EXCEPTION 'transport_trip_assignments is a retained record (DELETE)'
+      USING ERRCODE = '23514';
+  END IF;
   IF (to_jsonb(NEW) - ARRAY['status', 'consent_ref', 'ended_at', 'updated_at'])
      <> (to_jsonb(OLD) - ARRAY['status', 'consent_ref', 'ended_at', 'updated_at'])
   THEN
@@ -163,7 +200,7 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.bpa_transport_guard_assignment_update() FROM PUBLIC, anon, authenticated;
 CREATE TRIGGER transport_trip_assignments_guard
-BEFORE UPDATE ON public.transport_trip_assignments
+BEFORE UPDATE OR DELETE ON public.transport_trip_assignments
 FOR EACH ROW EXECUTE FUNCTION public.bpa_transport_guard_assignment_update();
 
 -- ---------------------------------------------------------------------------
@@ -195,13 +232,15 @@ BEFORE UPDATE OF organization_id ON public.transport_vehicles
 FOR EACH ROW EXECUTE FUNCTION public.bpa_transport_guard_vehicle_school();
 
 -- ---------------------------------------------------------------------------
--- Assignment intents: a consent reference is never blank, the row names its
--- school's organization like every sibling, and the route-version foreign key
--- on trips has a covering index.
+-- Assignment intents: a consent reference is never blank or NULL for a new
+-- row (NOT VALID: pre-existing legacy receipts that lack one are immutable and
+-- stay readable, and fail closed as intent conflicts), the row names its
+-- school's organization like every sibling, and the foreign keys on
+-- (tenant_id, organization_id) have covering indexes.
 -- ---------------------------------------------------------------------------
 ALTER TABLE public.transport_trip_assignment_intents
   ADD CONSTRAINT transport_trip_assignment_intents_consent_check
-    CHECK (consent_ref IS NULL OR btrim(consent_ref) <> ''),
+    CHECK (consent_ref IS NOT NULL AND btrim(consent_ref) <> '') NOT VALID,
   ADD CONSTRAINT transport_trip_assignment_intents_organization_fkey
     FOREIGN KEY (tenant_id, organization_id)
     REFERENCES public.organizations(tenant_id, id) ON DELETE NO ACTION;
@@ -209,11 +248,22 @@ ALTER TABLE public.transport_trip_assignment_intents
 CREATE INDEX IF NOT EXISTS transport_trips_route_version_idx
   ON public.transport_trips (tenant_id, organization_id, route_version_id);
 
+CREATE INDEX IF NOT EXISTS transport_route_versions_scope_idx
+  ON public.transport_route_versions (tenant_id, organization_id);
+CREATE INDEX IF NOT EXISTS transport_trip_assignment_intents_scope_idx
+  ON public.transport_trip_assignment_intents (tenant_id, organization_id);
+CREATE INDEX IF NOT EXISTS transport_incident_escalations_scope_idx
+  ON public.transport_incident_escalations (tenant_id, organization_id);
+
 -- ---------------------------------------------------------------------------
 -- RLS on, no policy for anon/authenticated, service_role only.
 -- ---------------------------------------------------------------------------
 ALTER TABLE public.transport_vehicle_evidence_history ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.transport_vehicle_evidence_history FROM anon, authenticated;
-GRANT SELECT, INSERT, DELETE ON TABLE public.transport_vehicle_evidence_history TO service_role;
+GRANT SELECT ON TABLE public.transport_vehicle_evidence_history TO service_role;
+
+ALTER TABLE public.transport_vehicle_write_intents ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.transport_vehicle_write_intents FROM anon, authenticated;
+GRANT SELECT, INSERT ON TABLE public.transport_vehicle_write_intents TO service_role;
 
 COMMIT;

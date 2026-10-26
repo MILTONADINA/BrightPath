@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { UpdateVehicleDto } from './dto/transport.dto';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
@@ -366,6 +367,8 @@ describe('BPA-TRANSPORT D3', () => {
     // The database appends a history row for every evidence insert/update and
     // refuses a reused (tenant, intent): the trigger and unique key, modelled.
     const historyRows: Row[] = [];
+    // Applied vehicle write intents: the append-only table and its unique key.
+    const writeIntents: Row[] = [];
     const settings: { value: Row | null } = { value: null };
     const vehicle: Row = {
       id: 'veh-1',
@@ -382,6 +385,7 @@ describe('BPA-TRANSPORT D3', () => {
     const db: any = {
       evidenceRows,
       historyRows,
+      writeIntents,
       settings,
       vehicle,
       assignments,
@@ -448,6 +452,33 @@ describe('BPA-TRANSPORT D3', () => {
           const row = { ...create };
           evidenceRows.push(row);
           return row;
+        }),
+      },
+      transport_vehicle_write_intents: {
+        findUnique: jest.fn(async ({ where }: Row) => {
+          const key = where.tenant_id_intent_id;
+          return (
+            writeIntents.find(
+              (w) =>
+                w.tenant_id === key.tenant_id && w.intent_id === key.intent_id,
+            ) ?? null
+          );
+        }),
+        create: jest.fn(async ({ data }: Row) => {
+          if (
+            writeIntents.some(
+              (w) =>
+                w.tenant_id === data.tenant_id &&
+                w.intent_id === data.intent_id,
+            )
+          ) {
+            throw new Prisma.PrismaClientKnownRequestError('unique', {
+              code: 'P2002',
+              clientVersion: 'test',
+            });
+          }
+          writeIntents.push({ ...data });
+          return data;
         }),
       },
       transport_vehicle_evidence_history: {
@@ -826,6 +857,128 @@ describe('BPA-TRANSPORT D3', () => {
       expect(db.transport_vehicles.create).toHaveBeenCalledTimes(1);
       expect(replay.id).toBe('veh-1');
       expect(db.transport_vehicle_evidence.upsert).toHaveBeenCalledTimes(1);
+    });
+
+    it('a stale PATCH replay with no evidence cannot overwrite newer values', async () => {
+      const db = makeDb();
+      const fleet = fleetFor(db);
+      await fleet.updateVehicle(
+        'veh-1',
+        TENANT,
+        { intent_id: INTENT_A, capacity: 20 },
+        'u-admin',
+      );
+      await fleet.updateVehicle(
+        'veh-1',
+        TENANT,
+        { intent_id: INTENT_B, capacity: 40 },
+        'u-admin',
+      );
+      const replay: any = await fleet.updateVehicle(
+        'veh-1',
+        TENANT,
+        { intent_id: INTENT_A, capacity: 20 },
+        'u-admin',
+      );
+      expect(db.transport_vehicles.update).toHaveBeenCalledTimes(2);
+      expect(db.vehicle.capacity).toBe(40);
+      expect(replay.capacity).toBe(40);
+      expect(db.writeIntents).toHaveLength(2);
+    });
+
+    it('refuses a reused intent carrying a different request, another vehicle or another operation (409)', async () => {
+      const db = makeDb();
+      const fleet = fleetFor(db);
+      await fleet.updateVehicle(
+        'veh-1',
+        TENANT,
+        { intent_id: INTENT_A, capacity: 20 },
+        'u-admin',
+      );
+      await expect(
+        fleet.updateVehicle(
+          'veh-1',
+          TENANT,
+          { intent_id: INTENT_A, capacity: 99 },
+          'u-admin',
+        ),
+      ).rejects.toBeInstanceOf(ConflictException);
+      db.writeIntents.push({
+        tenant_id: TENANT,
+        organization_id: ORG,
+        vehicle_id: 'veh-other',
+        intent_id: INTENT_B,
+        operation: 'update',
+        request_digest: 'x',
+      });
+      await expect(
+        fleet.updateVehicle(
+          'veh-1',
+          TENANT,
+          { intent_id: INTENT_B, capacity: 20 },
+          'u-admin',
+        ),
+      ).rejects.toBeInstanceOf(ConflictException);
+      await expect(
+        fleet.createVehicle(
+          {
+            tenant_id: TENANT,
+            organization_id: ORG,
+            vehicle_registration: 'KDA 001A',
+            vehicle_type: 'bus',
+            capacity: 20,
+            intent_id: INTENT_A,
+          },
+          'u-admin',
+        ),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(db.transport_vehicles.update).toHaveBeenCalledTimes(1);
+      expect(db.transport_vehicles.create).not.toHaveBeenCalled();
+    });
+
+    it('refuses a vehicle write with no intent (400)', async () => {
+      const db = makeDb();
+      const fleet = fleetFor(db);
+      await expect(
+        fleet.updateVehicle('veh-1', TENANT, { capacity: 20 }, 'u-admin'),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      await expect(
+        fleet.createVehicle(
+          {
+            tenant_id: TENANT,
+            organization_id: ORG,
+            vehicle_registration: 'KDA 001A',
+            vehicle_type: 'bus',
+            capacity: 20,
+          },
+          'u-admin',
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(db.transport_vehicles.update).not.toHaveBeenCalled();
+    });
+
+    it('a concurrent same-intent write that loses the unique key replays instead of failing raw', async () => {
+      const db = makeDb();
+      const fleet = fleetFor(db);
+      const request = { intent_id: INTENT_A, capacity: 20 };
+      const real =
+        db.transport_vehicle_write_intents.create.getMockImplementation();
+      db.transport_vehicle_write_intents.create.mockImplementationOnce(
+        async ({ data }: any) => {
+          // The winner commits between this request's lookup and its insert.
+          await fleet.updateVehicle('veh-1', TENANT, request, 'u-winner');
+          return real!({ data });
+        },
+      );
+      const result: any = await fleet.updateVehicle(
+        'veh-1',
+        TENANT,
+        request,
+        'u-loser',
+      );
+      expect(result.capacity).toBe(20);
+      expect(db.writeIntents).toHaveLength(1);
+      expect(db.transport_vehicles.update).toHaveBeenCalledTimes(1);
     });
   });
 

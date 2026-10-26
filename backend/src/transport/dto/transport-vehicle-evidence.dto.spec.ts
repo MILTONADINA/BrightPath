@@ -7,11 +7,16 @@ const vehicle = {
   vehicle_type: 'bus',
   capacity: 30,
   organization_id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+  intent_id: 'a1b2c3d4-e5f6-4890-abcd-ef1234567891',
 };
 
 describe.each([
   { name: 'CreateVehicleDto', metatype: CreateVehicleDto, payload: vehicle },
-  { name: 'UpdateVehicleDto', metatype: UpdateVehicleDto, payload: {} },
+  {
+    name: 'UpdateVehicleDto',
+    metatype: UpdateVehicleDto,
+    payload: { intent_id: vehicle.intent_id },
+  },
 ])('$name evidence validation', ({ metatype, payload }) => {
   const pipe = new ValidationPipe({
     transform: true,

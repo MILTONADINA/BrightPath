@@ -1,9 +1,5 @@
 import { createHash } from 'node:crypto';
-import {
-  BadRequestException,
-  ConflictException,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { requireAppliedSchema } from '../common/pending-schema.helper';
@@ -13,6 +9,13 @@ import {
   evaluateVehicleRecords,
   parseEvidencePolicy,
 } from '../common/graph-transport-policy-helper';
+import {
+  appliedVehicleWrite,
+  recordVehicleWrite,
+  retryVehicleIntentRace,
+  vehicleIntentReused,
+  vehicleWriteDigest,
+} from './transport-vehicle-intent.helper';
 import { toDateOnly } from './transport-date-only.helper';
 import {
   TRANSPORT_VEHICLE_DETAIL_ROLES,
@@ -217,8 +220,7 @@ export function evidenceIntentId(requestIntent: string, kind: string): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-5${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
-const intentReused = () =>
-  new ConflictException('intent_id was already used for another request');
+const intentReused = vehicleIntentReused;
 
 /** The history row a (tenant, evidence intent) already holds, if any. */
 function appliedEvidenceIntent(db: Db, tenantId: string, intent: string) {
@@ -294,34 +296,48 @@ export function upsertVehicleEvidence(
   });
 }
 
-/** A create whose evidence intent was already applied returns that vehicle instead of registering another. */
-async function replayedCreate(
+/** The vehicle a replayed write already produced, with its records; refuses a reused intent. */
+async function replayedVehicle(
   tx: Db,
   ctx: TransportContext,
-  data: Prisma.transport_vehiclesUncheckedCreateInput,
-  items: readonly VehicleEvidenceInput[],
-  intentId?: string,
+  applied: {
+    vehicle_id: string;
+    organization_id: string;
+    operation: string;
+    request_digest: string;
+  },
+  expected: {
+    operation: string;
+    digest: string;
+    organizationId: string;
+    vehicleId?: string;
+  },
 ) {
-  if (!intentId || items.length === 0) return null;
-  const applied = await appliedEvidenceIntent(
-    tx,
-    ctx.tenantId,
-    evidenceIntentId(intentId, items[0].kind),
-  );
-  if (!applied) return null;
+  if (
+    applied.operation !== expected.operation ||
+    applied.request_digest !== expected.digest ||
+    applied.organization_id !== expected.organizationId ||
+    (expected.vehicleId && applied.vehicle_id !== expected.vehicleId)
+  ) {
+    throw vehicleIntentReused();
+  }
   const vehicle = await tx.transport_vehicles.findFirst({
     where: {
       id: applied.vehicle_id,
       tenant_id: ctx.tenantId,
-      organization_id: data.organization_id,
-      vehicle_registration: data.vehicle_registration,
+      organization_id: applied.organization_id,
     },
   });
-  if (!vehicle) throw intentReused();
+  if (!vehicle) throw vehicleIntentReused();
   return {
     ...vehicle,
     records: await vehicleRecordsFor(tx, ctx.tenantId, vehicle),
   };
+}
+
+function requireWriteIntent(intentId: string | undefined): string {
+  if (!intentId) throw new BadRequestException('intent_id is required');
+  return intentId;
 }
 
 /** Register a vehicle with its evidence in one transaction and report records. */
@@ -330,71 +346,98 @@ export async function createVehicleWithEvidence(
   data: Prisma.transport_vehiclesUncheckedCreateInput & VehicleEvidenceWrite,
   actorUserId: string,
 ) {
-  const { evidence = [], intent_id: intentId, ...vehicleData } = data;
+  const { evidence = [], intent_id, ...vehicleData } = data;
+  const intentId = requireWriteIntent(intent_id);
   const ctx = { tenantId: vehicleData.tenant_id, userId: actorUserId };
-  return prisma.$transaction(async (tx) => {
-    const replayed = await replayedCreate(
-      tx,
-      ctx,
-      vehicleData,
-      evidence,
-      intentId,
-    );
-    if (replayed) return replayed;
-    const vehicle = await tx.transport_vehicles.create({
-      data: {
-        ...vehicleData,
-        // insurance_expiry is a date-only (@db.Date) column; coerce raw string.
-        insurance_expiry: toDateOnly(vehicleData.insurance_expiry),
-      },
-    });
-    await upsertVehicleEvidence(tx, ctx, vehicle, evidence, intentId);
-    await auditTransport(
-      tx,
-      ctx,
-      'transport.vehicle.registered',
-      { type: 'transport_vehicle', id: vehicle.id },
-      { evidence: evidence.length },
-    );
-    return {
-      ...vehicle,
-      records: await vehicleRecordsFor(tx, ctx.tenantId, vehicle),
-    };
-  });
+  const digest = vehicleWriteDigest('create', { vehicleData, evidence });
+  return retryVehicleIntentRace(() =>
+    prisma.$transaction(async (tx) => {
+      const applied = await appliedVehicleWrite(tx, ctx.tenantId, intentId);
+      if (applied) {
+        return replayedVehicle(tx, ctx, applied, {
+          operation: 'create',
+          digest,
+          organizationId: vehicleData.organization_id,
+        });
+      }
+      const vehicle = await tx.transport_vehicles.create({
+        data: {
+          ...vehicleData,
+          // insurance_expiry is a date-only (@db.Date) column; coerce raw string.
+          insurance_expiry: toDateOnly(vehicleData.insurance_expiry),
+        },
+      });
+      await recordVehicleWrite(tx, ctx, vehicle, intentId, 'create', digest);
+      await upsertVehicleEvidence(tx, ctx, vehicle, evidence, intentId);
+      await auditTransport(
+        tx,
+        ctx,
+        'transport.vehicle.registered',
+        { type: 'transport_vehicle', id: vehicle.id },
+        { evidence: evidence.length },
+      );
+      return {
+        ...vehicle,
+        records: await vehicleRecordsFor(tx, ctx.tenantId, vehicle),
+      };
+    }),
+  );
 }
 
-/** Update a vehicle (and any evidence sent with it) and report records. */
+/**
+ * Update a vehicle (and any evidence sent with it) and report records. The
+ * write's intent is recorded first, so a replay or a stale retry of an applied
+ * intent returns the current vehicle and changes nothing.
+ */
 export async function updateVehicleWithEvidence(
   prisma: PrismaService,
   ctx: TransportContext,
   vehicle: { id: string; organization_id: string },
   data: Prisma.transport_vehiclesUncheckedUpdateInput & VehicleEvidenceWrite,
 ) {
-  const { evidence = [], intent_id: intentId, ...vehicleData } = data;
-  return prisma.$transaction(async (tx) => {
-    const updated = await tx.transport_vehicles.update({
-      where: {
-        id: vehicle.id,
-        tenant_id: ctx.tenantId,
-        organization_id: vehicle.organization_id,
-      },
-      data: {
-        ...vehicleData,
-        insurance_expiry: toDateOnly(vehicleData.insurance_expiry),
-        updated_at: new Date(),
-      },
-    });
-    await upsertVehicleEvidence(tx, ctx, vehicle, evidence, intentId);
-    await auditTransport(
-      tx,
-      ctx,
-      'transport.vehicle.updated',
-      { type: 'transport_vehicle', id: vehicle.id },
-      { evidence: evidence.length },
-    );
-    return {
-      ...updated,
-      records: await vehicleRecordsFor(tx, ctx.tenantId, updated),
-    };
+  const { evidence = [], intent_id, ...vehicleData } = data;
+  const intentId = requireWriteIntent(intent_id);
+  const digest = vehicleWriteDigest('update', {
+    vehicleId: vehicle.id,
+    vehicleData,
+    evidence,
   });
+  return retryVehicleIntentRace(() =>
+    prisma.$transaction(async (tx) => {
+      const applied = await appliedVehicleWrite(tx, ctx.tenantId, intentId);
+      if (applied) {
+        return replayedVehicle(tx, ctx, applied, {
+          operation: 'update',
+          digest,
+          organizationId: vehicle.organization_id,
+          vehicleId: vehicle.id,
+        });
+      }
+      await recordVehicleWrite(tx, ctx, vehicle, intentId, 'update', digest);
+      const updated = await tx.transport_vehicles.update({
+        where: {
+          id: vehicle.id,
+          tenant_id: ctx.tenantId,
+          organization_id: vehicle.organization_id,
+        },
+        data: {
+          ...vehicleData,
+          insurance_expiry: toDateOnly(vehicleData.insurance_expiry),
+          updated_at: new Date(),
+        },
+      });
+      await upsertVehicleEvidence(tx, ctx, vehicle, evidence, intentId);
+      await auditTransport(
+        tx,
+        ctx,
+        'transport.vehicle.updated',
+        { type: 'transport_vehicle', id: vehicle.id },
+        { evidence: evidence.length },
+      );
+      return {
+        ...updated,
+        records: await vehicleRecordsFor(tx, ctx.tenantId, updated),
+      };
+    }),
+  );
 }

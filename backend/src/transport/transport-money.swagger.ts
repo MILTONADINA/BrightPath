@@ -10,7 +10,10 @@ import {
   TransportStatsResponseDto,
 } from './dto/transport-money-response.dto';
 import { TransportErrorResponseDto } from './dto/transport-error-response.dto';
-import { TRANSPORT_TENANT_REQUIRED } from './transport-conflict-response.swagger';
+import {
+  TRANSPORT_TENANT_REQUIRED,
+  TransportConflictResponse,
+} from './transport-conflict-response.swagger';
 import {
   TransportNotFoundResponse,
   TransportValidationResponse,
@@ -40,6 +43,7 @@ export function TransportFuelCreateResponse(): MethodDecorator {
       description: FUEL_ROLE_REFUSAL,
     }),
     TransportNotFoundResponse('Vehicle'),
+    TransportConflictResponse('referenceChanged'),
   );
 }
 

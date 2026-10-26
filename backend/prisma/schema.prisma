@@ -5706,6 +5706,24 @@ model transport_vehicle_evidence_history {
   @@schema("public")
 }
 
+/// BPA-TRANSPORT: one row per applied vehicle create/update intent (append-only); a replay of an applied intent changes nothing.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model transport_vehicle_write_intents {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  vehicle_id      String   @db.Uuid
+  intent_id       String   @db.Uuid
+  operation       String   @db.VarChar(10)
+  request_digest  String   @db.VarChar(64)
+  recorded_by     String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "transport_vehicle_write_intents_intent_key")
+  @@index([tenant_id, organization_id, vehicle_id], map: "transport_vehicle_write_intents_vehicle_idx")
+  @@schema("public")
+}
+
 /// BPA-TRANSPORT: one learner on one trip; capacity is enforced serializably against the vehicle.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model transport_trip_assignments {

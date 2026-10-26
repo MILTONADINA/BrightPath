@@ -159,14 +159,13 @@ export class CreateVehicleDto {
   @MaxLength(2000)
   notes?: string;
 
-  @ApiPropertyOptional({
+  @ApiProperty({
     description:
-      'Client-minted id of this write. Required when evidence is sent: a replay of an intent that was already applied changes nothing, even after newer evidence replaced it.',
+      'Client-minted id of this write. A replay of an intent that was already applied changes nothing, so a retried or stale request can never overwrite newer values or evidence.',
     format: 'uuid',
   })
-  @IsOptional()
   @IsUUID()
-  intent_id?: string;
+  intent_id!: string;
 
   @ApiPropertyOptional(EVIDENCE_PROPERTY_DOC)
   @ValidateIf((o: CreateVehicleDto) => o.evidence !== undefined)
@@ -251,14 +250,13 @@ export class UpdateVehicleDto {
   @MaxLength(2000)
   notes?: string;
 
-  @ApiPropertyOptional({
+  @ApiProperty({
     description:
-      'Client-minted id of this write. Required when evidence is sent: a replay of an intent that was already applied changes nothing, even after newer evidence replaced it.',
+      'Client-minted id of this write. A replay of an intent that was already applied changes nothing, so a retried or stale request can never overwrite newer values or evidence.',
     format: 'uuid',
   })
-  @IsOptional()
   @IsUUID()
-  intent_id?: string;
+  intent_id!: string;
 
   @ApiPropertyOptional(EVIDENCE_PROPERTY_DOC)
   @ValidateIf((o: UpdateVehicleDto) => o.evidence !== undefined)
@@ -746,14 +744,18 @@ export class AssignmentPageResponseDto {
 }
 
 publishEnforcedBounds(
+  AssignDriverToVehicleDto,
   AssignStudentDto,
   CreateDriverDto,
   CreateRouteDto,
   CreateRouteStopDto,
   CreateVehicleDto,
+  ReorderStopsDto,
   StopOrderItemDto,
+  TransportAssignmentListQueryDto,
   UpdateDriverDto,
   UpdateRouteDto,
   UpdateRouteStopDto,
   UpdateVehicleDto,
+  VehicleEvidenceDto,
 );

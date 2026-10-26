@@ -20,8 +20,8 @@ import {
   assertStudentRouteOrganization,
 } from './transport-operation-scope.helper';
 import {
-  findDriverAssignmentForWrite,
-  findStudentAssignmentForWrite,
+  endDriverVehicleAssignment,
+  endStudentAssignment,
   AssignmentFilters,
   findStudentAssignmentsForActor,
 } from './transport-assignment-scope.helper';
@@ -112,17 +112,14 @@ export class TransportAssignmentsService {
     tenantId: string,
     actorUserId: string,
   ) {
-    await findStudentAssignmentForWrite(
+    // end_date is @db.Date — tenant-local date, not UTC-truncated new Date().
+    return endStudentAssignment(
       this.prisma,
       assignmentId,
       tenantId,
       actorUserId,
+      () => this.localDate(tenantId),
     );
-    // end_date is @db.Date — tenant-local date, not UTC-truncated new Date().
-    return this.prisma.transport_assignments.update({
-      where: { id: assignmentId, tenant_id: tenantId },
-      data: { is_active: false, end_date: await this.localDate(tenantId) },
-    });
   }
 
   async findStudentAssignments(
@@ -170,17 +167,14 @@ export class TransportAssignmentsService {
     tenantId: string,
     actorUserId: string,
   ) {
-    await findDriverAssignmentForWrite(
+    // end_date is @db.Date — tenant-local date, not UTC-truncated new Date().
+    return endDriverVehicleAssignment(
       this.prisma,
       assignmentId,
       tenantId,
       actorUserId,
+      () => this.localDate(tenantId),
     );
-    // end_date is @db.Date — tenant-local date, not UTC-truncated new Date().
-    return this.prisma.driver_vehicle_assignments.update({
-      where: { id: assignmentId, tenant_id: tenantId },
-      data: { end_date: await this.localDate(tenantId) },
-    });
   }
 
   // ========== STATS ==========

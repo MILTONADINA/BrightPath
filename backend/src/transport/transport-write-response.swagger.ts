@@ -1,4 +1,5 @@
 import { TransportErrorResponseDto } from './dto/transport-error-response.dto';
+import { TransportTooManyRequestsResponse } from './transport-tenant-controller.swagger';
 import { applyDecorators, HttpCode, Type } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -157,6 +158,7 @@ export const TransportTripResponse = (
 /** Shared trip failures from DTO/UUID validation, RolesGuard and scoped reads. */
 export const TransportTripsErrors = () =>
   applyDecorators(
+    TransportTooManyRequestsResponse(),
     ApiTags('Transport'),
     ApiBearerAuth('supabase-jwt'),
     ApiUnauthorizedResponse({

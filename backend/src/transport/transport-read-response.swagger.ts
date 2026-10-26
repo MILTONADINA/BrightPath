@@ -93,6 +93,7 @@ export function TransportRouteCreateResponse(): MethodDecorator {
     ApiCreatedResponse({ type: TransportRouteRowDto }),
     TransportValidationResponse(),
     TransportNotFoundResponse('Organization'),
+    TransportConflictResponse('referenceChanged'),
   );
 }
 
@@ -101,6 +102,7 @@ export function TransportRouteUpdateResponse(): MethodDecorator {
     ApiOperation({ summary: 'Update a route' }),
     ApiOkResponse({ type: TransportRouteRowDto }),
     TransportByIdErrors('Route', 'id'),
+    TransportConflictResponse('referenceChanged'),
     TransportUnavailableResponse(),
   );
 }

@@ -34904,6 +34904,16 @@
               }
             }
           },
+          "429": {
+            "description": "Rate limit exceeded; retry after the interval in Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
           "503": {
             "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied",
             "content": {
@@ -34936,7 +34946,7 @@
               "minimum": 1,
               "maximum": 100000,
               "default": 1,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -34947,7 +34957,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 100,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -35036,6 +35046,16 @@
           },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded; retry after the interval in Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -35146,6 +35166,26 @@
               }
             }
           },
+          "409": {
+            "description": "a row this write references (school, staff member, vehicle or driver) was removed or changed while it ran (the global foreign-key conflict, CONFLICT: A record with these details already exists.); reload and retry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded; retry after the interval in Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -35172,7 +35212,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -35208,6 +35248,7 @@
             "in": "query",
             "description": "Restrict results to one school",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
@@ -35267,6 +35308,16 @@
           },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded; retry after the interval in Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -35369,6 +35420,16 @@
           },
           "404": {
             "description": "Vehicle not found in the authorized scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded; retry after the interval in Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -35497,6 +35558,16 @@
               }
             }
           },
+          "429": {
+            "description": "Rate limit exceeded; retry after the interval in Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
           "503": {
             "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied",
             "content": {
@@ -35614,6 +35685,16 @@
               }
             }
           },
+          "429": {
+            "description": "Rate limit exceeded; retry after the interval in Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -35708,6 +35789,16 @@
           },
           "404": {
             "description": "Vehicle not found in the authorized scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded; retry after the interval in Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -35825,6 +35916,26 @@
               }
             }
           },
+          "409": {
+            "description": "a row this write references (school, staff member, vehicle or driver) was removed or changed while it ran (the global foreign-key conflict, CONFLICT: A record with these details already exists.); reload and retry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded; retry after the interval in Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -35850,7 +35961,7 @@
               "minimum": 1,
               "maximum": 100000,
               "default": 1,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -35861,7 +35972,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 50,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -35938,6 +36049,16 @@
           },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded; retry after the interval in Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -36040,6 +36161,16 @@
           },
           "404": {
             "description": "Driver not found in the authorized scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded; retry after the interval in Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -36158,6 +36289,26 @@
               }
             }
           },
+          "409": {
+            "description": "a row this write references (school, staff member, vehicle or driver) was removed or changed while it ran (the global foreign-key conflict, CONFLICT: A record with these details already exists.); reload and retry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded; retry after the interval in Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -36268,6 +36419,16 @@
               }
             }
           },
+          "429": {
+            "description": "Rate limit exceeded; retry after the interval in Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -36362,6 +36523,16 @@
           },
           "404": {
             "description": "Route not found in the authorized scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded; retry after the interval in Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -36487,6 +36658,26 @@
               }
             }
           },
+          "409": {
+            "description": "a row this write references (school, staff member, vehicle or driver) was removed or changed while it ran (the global foreign-key conflict, CONFLICT: A record with these details already exists.); reload and retry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded; retry after the interval in Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
           "503": {
             "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied",
             "content": {
@@ -36596,6 +36787,16 @@
           },
           "409": {
             "description": "student transport assignments still reference the route; reassign or remove them first; the route has published versions, which are immutable history; trips and riders may reference them, so it cannot be deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded; retry after the interval in Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -36733,6 +36934,16 @@
               }
             }
           },
+          "429": {
+            "description": "Rate limit exceeded; retry after the interval in Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -36855,6 +37066,16 @@
               }
             }
           },
+          "429": {
+            "description": "Rate limit exceeded; retry after the interval in Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -36957,6 +37178,16 @@
           },
           "409": {
             "description": "student transport assignments still use the stop as their boarding point",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded; retry after the interval in Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -37087,6 +37318,16 @@
               }
             }
           },
+          "429": {
+            "description": "Rate limit exceeded; retry after the interval in Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -37209,6 +37450,16 @@
               }
             }
           },
+          "429": {
+            "description": "Rate limit exceeded; retry after the interval in Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
           "503": {
             "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied",
             "content": {
@@ -37252,7 +37503,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -37263,7 +37514,7 @@
             "schema": {
               "minimum": 1,
               "maximum": 2147483647,
-              "type": "number"
+              "type": "integer"
             }
           }
         ],
@@ -37332,6 +37583,16 @@
           },
           "404": {
             "description": "Route not found in the authorized scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded; retry after the interval in Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -37469,6 +37730,16 @@
               }
             }
           },
+          "429": {
+            "description": "Rate limit exceeded; retry after the interval in Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -37563,6 +37834,16 @@
           },
           "404": {
             "description": "Driver, vehicle or assignment not found in the authorized scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded; retry after the interval in Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -37683,6 +37964,16 @@
               }
             }
           },
+          "429": {
+            "description": "Rate limit exceeded; retry after the interval in Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
           "503": {
             "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied",
             "content": {
@@ -37715,7 +38006,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -37784,6 +38075,16 @@
           },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded; retry after the interval in Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -37922,6 +38223,16 @@
               }
             }
           },
+          "429": {
+            "description": "Rate limit exceeded; retry after the interval in Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
           "503": {
             "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied",
             "content": {
@@ -38042,6 +38353,16 @@
               }
             }
           },
+          "429": {
+            "description": "Rate limit exceeded; retry after the interval in Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
           "503": {
             "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied",
             "content": {
@@ -38107,7 +38428,7 @@
               "minimum": 1,
               "maximum": 100000,
               "default": 1,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -38118,7 +38439,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           }
         ],
@@ -38177,6 +38498,16 @@
           },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded; retry after the interval in Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -38298,6 +38629,16 @@
               }
             }
           },
+          "429": {
+            "description": "Rate limit exceeded; retry after the interval in Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
           "503": {
             "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied",
             "content": {
@@ -38407,6 +38748,16 @@
               }
             }
           },
+          "429": {
+            "description": "Rate limit exceeded; retry after the interval in Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -38471,6 +38822,16 @@
           },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded; retry after the interval in Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -38551,6 +38912,16 @@
               }
             }
           },
+          "429": {
+            "description": "Rate limit exceeded; retry after the interval in Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -38578,7 +38949,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 20,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -38589,7 +38960,7 @@
               "minimum": 1,
               "maximum": 1000,
               "default": 1,
-              "type": "number"
+              "type": "integer"
             }
           }
         ],
@@ -38661,6 +39032,16 @@
           },
           "404": {
             "description": "Trip, learner, vehicle or custody event not found in the authorized scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded; retry after the interval in Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -38779,6 +39160,16 @@
               }
             }
           },
+          "429": {
+            "description": "Rate limit exceeded; retry after the interval in Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
           "503": {
             "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied",
             "content": {
@@ -38813,7 +39204,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 100,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -38824,7 +39215,7 @@
               "minimum": 1,
               "maximum": 1000,
               "default": 1,
-              "type": "number"
+              "type": "integer"
             }
           }
         ],
@@ -38896,6 +39287,16 @@
           },
           "404": {
             "description": "Trip, learner, vehicle or custody event not found in the authorized scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded; retry after the interval in Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -39018,6 +39419,16 @@
           },
           "409": {
             "description": "the trip changed during this update; reload and retry; TRANSPORT.TRIP.ROUTE_VERSION_PINNED: the trip was scheduled on a published route version, so its route cannot change",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded; retry after the interval in Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -39155,6 +39566,16 @@
               }
             }
           },
+          "429": {
+            "description": "Rate limit exceeded; retry after the interval in Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
           "503": {
             "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied",
             "content": {
@@ -39284,6 +39705,16 @@
               }
             }
           },
+          "429": {
+            "description": "Rate limit exceeded; retry after the interval in Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
           "503": {
             "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied",
             "content": {
@@ -39395,6 +39826,16 @@
           },
           "413": {
             "description": "The complete trip manifest exceeds the supported size; no partial roster is returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded; retry after the interval in Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -39541,6 +39982,16 @@
               }
             }
           },
+          "429": {
+            "description": "Rate limit exceeded; retry after the interval in Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
           "503": {
             "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied",
             "content": {
@@ -39575,7 +40026,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 20,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -39586,7 +40037,7 @@
               "minimum": 1,
               "maximum": 1000,
               "default": 1,
-              "type": "number"
+              "type": "integer"
             }
           }
         ],
@@ -39648,6 +40099,16 @@
           },
           "403": {
             "description": "The caller lacks a role allowed to read or record transport fuel logs; Tenant context required: the caller carries no tenant, so nothing was read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded; retry after the interval in Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -39748,6 +40209,26 @@
           },
           "404": {
             "description": "Vehicle not found in the authorized scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "a row this write references (school, staff member, vehicle or driver) was removed or changed while it ran (the global foreign-key conflict, CONFLICT: A record with these details already exists.); reload and retry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded; retry after the interval in Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -95451,7 +95932,7 @@
           "code": {
             "type": "string",
             "example": "TRANSPORT.INTENT.CONFLICT",
-            "description": "Machine-readable discriminator, e.g. TRANSPORT.INTENT.CONFLICT or a TRANSPORT.* refusal code; VALIDATION.FAILED for a 400"
+            "description": "Machine-readable discriminator, e.g. TRANSPORT.INTENT.CONFLICT or a TRANSPORT.* refusal code. A body that fails DTO validation is VALIDATION.FAILED; a malformed path id (ParseUUIDPipe) is BAD_REQUEST."
           },
           "message": {
             "type": "string",
@@ -95459,8 +95940,18 @@
           },
           "errors": {
             "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "Validation messages keyed by source (validation or fields), present on a DTO-validation 400"
+          },
+          "details": {
+            "type": "object",
             "additionalProperties": true,
-            "description": "Per-field validation errors, present on a 400"
+            "description": "Structured detail a domain refusal attaches (for example the open custody events); absent otherwise"
           }
         },
         "required": [
@@ -95498,9 +95989,12 @@
             ]
           },
           "data": {
-            "type": "string",
+            "type": "number",
             "nullable": true,
-            "example": null
+            "enum": [
+              null
+            ],
+            "description": "Always null on an error response"
           },
           "error": {
             "$ref": "#/components/schemas/TransportErrorBodyDto"
@@ -95527,12 +96021,15 @@
           },
           "expires_at": {
             "type": "string",
-            "description": "When the evidence lapses; omit for evidence that never expires"
+            "description": "When the evidence lapses; omit for evidence that never expires",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}(?:[Tt ]\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d+)?)?(?:[Zz]|[+-]\\d{2}(?::?\\d{2})?)?)?$"
           },
           "reference": {
             "type": "string",
             "description": "Reference to the document or record (policy number, certificate id)",
-            "maxLength": 255
+            "maxLength": 255,
+            "pattern": "\\S",
+            "minLength": 1
           }
         },
         "required": [
@@ -95547,16 +96044,18 @@
             "type": "string",
             "description": "Vehicle registration number",
             "example": "KAA 123B",
-            "maxLength": 50
+            "maxLength": 50,
+            "minLength": 1
           },
           "vehicle_type": {
             "type": "string",
             "description": "Vehicle type",
             "example": "bus",
-            "maxLength": 50
+            "maxLength": 50,
+            "minLength": 1
           },
           "capacity": {
-            "type": "number",
+            "type": "integer",
             "description": "Seating capacity",
             "example": 30,
             "minimum": 1,
@@ -95580,7 +96079,7 @@
             "maxLength": 100
           },
           "year": {
-            "type": "number",
+            "type": "integer",
             "description": "Year of manufacture",
             "example": 2020,
             "minimum": 1900,
@@ -95599,7 +96098,8 @@
           },
           "insurance_expiry": {
             "type": "string",
-            "description": "Insurance expiry date"
+            "description": "Insurance expiry date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}(?:[Tt ]\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d+)?)?(?:[Zz]|[+-]\\d{2}(?::?\\d{2})?)?)?$"
           },
           "fuel_type": {
             "type": "string",
@@ -95620,7 +96120,7 @@
           },
           "intent_id": {
             "type": "string",
-            "description": "Client-minted id of this write. Required when evidence is sent: a replay of an intent that was already applied changes nothing, even after newer evidence replaced it.",
+            "description": "Client-minted id of this write. A replay of an intent that was already applied changes nothing, so a retried or stale request can never overwrite newer values or evidence.",
             "format": "uuid"
           },
           "evidence": {
@@ -95636,7 +96136,8 @@
           "vehicle_registration",
           "vehicle_type",
           "capacity",
-          "organization_id"
+          "organization_id",
+          "intent_id"
         ]
       },
       "VehicleBlockerDto": {
@@ -95814,7 +96315,8 @@
             "type": "string",
             "description": "Route name",
             "example": "Westlands Route",
-            "maxLength": 255
+            "maxLength": 255,
+            "minLength": 1
           },
           "organization_id": {
             "type": "string",
@@ -95852,7 +96354,7 @@
             "maxLength": 20
           },
           "capacity": {
-            "type": "number",
+            "type": "integer",
             "description": "Capacity",
             "minimum": 1,
             "maximum": 100000
@@ -95862,7 +96364,8 @@
             "description": "Monthly fee",
             "example": "5000.00",
             "minimum": 0,
-            "maximum": 10000000
+            "maximum": 10000000,
+            "pattern": "^(?:0|[1-9]\\d*)(?:\\.\\d{1,2})?$"
           }
         },
         "required": [
@@ -96189,13 +96692,13 @@
             "maxLength": 100
           },
           "year": {
-            "type": "number",
+            "type": "integer",
             "description": "Year of manufacture",
             "minimum": 1900,
             "maximum": 2100
           },
           "capacity": {
-            "type": "number",
+            "type": "integer",
             "description": "Seating capacity",
             "minimum": 1,
             "maximum": 100000
@@ -96207,7 +96710,8 @@
           },
           "insurance_expiry": {
             "type": "string",
-            "description": "Insurance expiry date"
+            "description": "Insurance expiry date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}(?:[Tt ]\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d+)?)?(?:[Zz]|[+-]\\d{2}(?::?\\d{2})?)?)?$"
           },
           "fuel_type": {
             "type": "string",
@@ -96226,7 +96730,7 @@
           },
           "intent_id": {
             "type": "string",
-            "description": "Client-minted id of this write. Required when evidence is sent: a replay of an intent that was already applied changes nothing, even after newer evidence replaced it.",
+            "description": "Client-minted id of this write. A replay of an intent that was already applied changes nothing, so a retried or stale request can never overwrite newer values or evidence.",
             "format": "uuid"
           },
           "evidence": {
@@ -96237,7 +96741,10 @@
               "$ref": "#/components/schemas/VehicleEvidenceDto"
             }
           }
-        }
+        },
+        "required": [
+          "intent_id"
+        ]
       },
       "TransportDeleteResultDto": {
         "type": "object",
@@ -96298,28 +96805,33 @@
             "type": "string",
             "description": "Driver first name",
             "example": "John",
-            "maxLength": 100
+            "maxLength": 100,
+            "minLength": 1
           },
           "last_name": {
             "type": "string",
             "description": "Driver last name",
             "example": "Doe",
-            "maxLength": 100
+            "maxLength": 100,
+            "minLength": 1
           },
           "phone": {
             "type": "string",
             "description": "Phone number",
             "example": "+254712345678",
-            "maxLength": 20
+            "maxLength": 20,
+            "minLength": 1
           },
           "license_number": {
             "type": "string",
             "description": "License number",
-            "maxLength": 100
+            "maxLength": 100,
+            "minLength": 1
           },
           "license_expiry": {
             "type": "string",
-            "description": "License expiry date"
+            "description": "License expiry date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}(?:[Tt ]\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d+)?)?(?:[Zz]|[+-]\\d{2}(?::?\\d{2})?)?)?$"
           },
           "organization_id": {
             "type": "string",
@@ -96812,7 +97324,8 @@
           },
           "license_expiry": {
             "type": "string",
-            "description": "License expiry date"
+            "description": "License expiry date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}(?:[Tt ]\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d+)?)?(?:[Zz]|[+-]\\d{2}(?::?\\d{2})?)?)?$"
           },
           "status": {
             "type": "string",
@@ -97283,7 +97796,7 @@
             "maxLength": 20
           },
           "capacity": {
-            "type": "number",
+            "type": "integer",
             "description": "Capacity",
             "minimum": 1,
             "maximum": 100000
@@ -97293,7 +97806,8 @@
             "description": "Monthly fee",
             "example": "5000.00",
             "minimum": 0,
-            "maximum": 10000000
+            "maximum": 10000000,
+            "pattern": "^(?:0|[1-9]\\d*)(?:\\.\\d{1,2})?$"
           }
         }
       },
@@ -97304,10 +97818,11 @@
             "type": "string",
             "description": "Stop name",
             "example": "Westlands Junction",
-            "maxLength": 255
+            "maxLength": 255,
+            "minLength": 1
           },
           "stop_order": {
-            "type": "number",
+            "type": "integer",
             "description": "Stop order / sequence number",
             "example": 1,
             "maximum": 10000,
@@ -97315,11 +97830,13 @@
           },
           "pickup_time": {
             "type": "string",
-            "description": "Pickup time (HH:mm or HH:mm:ss)"
+            "description": "Pickup time (HH:mm or HH:mm:ss)",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d(:[0-5]\\d)?$"
           },
           "dropoff_time": {
             "type": "string",
-            "description": "Dropoff time (HH:mm or HH:mm:ss)"
+            "description": "Dropoff time (HH:mm or HH:mm:ss)",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d(:[0-5]\\d)?$"
           },
           "location_description": {
             "type": "string",
@@ -97341,18 +97858,20 @@
             "maxLength": 255
           },
           "stop_order": {
-            "type": "number",
+            "type": "integer",
             "description": "Stop order",
             "maximum": 10000,
             "minimum": 1
           },
           "pickup_time": {
             "type": "string",
-            "description": "Pickup time (HH:mm or HH:mm:ss)"
+            "description": "Pickup time (HH:mm or HH:mm:ss)",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d(:[0-5]\\d)?$"
           },
           "dropoff_time": {
             "type": "string",
-            "description": "Dropoff time (HH:mm or HH:mm:ss)"
+            "description": "Dropoff time (HH:mm or HH:mm:ss)",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d(:[0-5]\\d)?$"
           },
           "location_description": {
             "type": "string",
@@ -97370,7 +97889,7 @@
             "format": "uuid"
           },
           "order": {
-            "type": "number",
+            "type": "integer",
             "description": "New order",
             "example": 1,
             "maximum": 10000,
@@ -97682,7 +98201,8 @@
           },
           "captured_at": {
             "type": "string",
-            "example": "2026-10-12T07:05:00.000Z"
+            "example": "2026-10-12T07:05:00.000Z",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}(?:[Tt ]\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d+)?)?(?:[Zz]|[+-]\\d{2}(?::?\\d{2})?)?)?$"
           },
           "location_present": {
             "type": "boolean"
@@ -97887,6 +98407,7 @@
           "reason": {
             "type": "string",
             "maxLength": 1000,
+            "pattern": "\\S",
             "minLength": 1
           }
         },
@@ -97996,6 +98517,7 @@
             "type": "string",
             "description": "Reference to the recorded guardian consent (required with tripId)",
             "maxLength": 100,
+            "pattern": "\\S",
             "minLength": 1
           },
           "intentId": {
@@ -98494,7 +99016,8 @@
           },
           "trip_date": {
             "type": "string",
-            "example": "2026-07-14"
+            "example": "2026-07-14",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}(?:[Tt ]\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d+)?)?(?:[Zz]|[+-]\\d{2}(?::?\\d{2})?)?)?$"
           },
           "departure_time": {
             "type": "string",
@@ -98521,7 +99044,7 @@
             "default": "scheduled"
           },
           "passengers": {
-            "type": "number",
+            "type": "integer",
             "example": 32,
             "maximum": 2147483647,
             "minimum": 0
@@ -98559,7 +99082,8 @@
           },
           "trip_date": {
             "type": "string",
-            "example": "2026-07-14"
+            "example": "2026-07-14",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}(?:[Tt ]\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d+)?)?(?:[Zz]|[+-]\\d{2}(?::?\\d{2})?)?)?$"
           },
           "departure_time": {
             "type": "string",
@@ -98574,7 +99098,7 @@
             "maxLength": 255
           },
           "passengers": {
-            "type": "number",
+            "type": "integer",
             "example": 32,
             "maximum": 2147483647,
             "minimum": 0
@@ -98599,7 +99123,8 @@
           },
           "captured_at": {
             "type": "string",
-            "example": "2026-10-12T06:40:00.000Z"
+            "example": "2026-10-12T06:40:00.000Z",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}(?:[Tt ]\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d+)?)?(?:[Zz]|[+-]\\d{2}(?::?\\d{2})?)?)?$"
           },
           "location_present": {
             "type": "boolean",
@@ -98698,7 +99223,8 @@
           },
           "captured_at": {
             "type": "string",
-            "example": "2026-10-12T06:40:00.000Z"
+            "example": "2026-10-12T06:40:00.000Z",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}(?:[Tt ]\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d+)?)?(?:[Zz]|[+-]\\d{2}(?::?\\d{2})?)?)?$"
           },
           "location_present": {
             "type": "boolean",
@@ -98720,12 +99246,14 @@
           "recipient_ref": {
             "type": "string",
             "description": "Reference of the recipient on the current handover authority",
-            "maxLength": 100
+            "maxLength": 100,
+            "pattern": "\\S"
           },
           "verification_ref": {
             "type": "string",
             "description": "Reference of the recipient verification (ID check, code, ...)",
-            "maxLength": 100
+            "maxLength": 100,
+            "pattern": "\\S"
           },
           "recipient_phone": {
             "type": "string",
@@ -98885,16 +99413,19 @@
           "reason": {
             "type": "string",
             "maxLength": 1000,
+            "pattern": "\\S",
             "minLength": 1
           },
           "verification_ref": {
             "type": "string",
             "maxLength": 100,
+            "pattern": "\\S",
             "minLength": 1
           },
           "recipient_ref": {
             "type": "string",
-            "maxLength": 100
+            "maxLength": 100,
+            "pattern": "\\S"
           }
         },
         "required": [
@@ -99008,7 +99539,8 @@
           },
           "date": {
             "type": "string",
-            "example": "2026-07-14"
+            "example": "2026-07-14",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}(?:[Tt ]\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d+)?)?(?:[Zz]|[+-]\\d{2}(?::?\\d{2})?)?)?$"
           },
           "liters": {
             "type": "number",
@@ -99018,10 +99550,13 @@
           },
           "cost": {
             "type": "string",
-            "example": "6800.00"
+            "example": "6800.00",
+            "pattern": "^(?:0|[1-9]\\d*)(?:\\.\\d{1,2})?$",
+            "minimum": 0,
+            "maximum": 9999999999.99
           },
           "odometer_reading": {
-            "type": "number",
+            "type": "integer",
             "example": 84210,
             "maximum": 2147483647,
             "minimum": 0

@@ -20,7 +20,8 @@ import { UpdateRouteDto } from './dto/transport.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   assignedTransportIds,
-  assertAssignedTransportId,
+  assertDriverScopedDetail,
+  holdsDriverAuthority,
   requiresDriverAssignment,
 } from './transport-driver-scope.helper';
 import {
@@ -86,14 +87,8 @@ export class TransportRoutesController {
     @Req() req: RoleAwareRequest,
   ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    if (requiresDriverAssignment(req.authorizedRoles)) {
-      await assertAssignedTransportId(
-        this.prisma,
-        requireActorId(req.user?.sub),
-        tenantId,
-        'route',
-        id,
-      );
+    if (holdsDriverAuthority(req.authorizedRoles)) {
+      await assertDriverScopedDetail(this.prisma, req, 'route', id);
     }
     const includeRoster = (req.userRoles ?? []).some((r) =>
       STAFF_ROSTER_ROLES.has(r),

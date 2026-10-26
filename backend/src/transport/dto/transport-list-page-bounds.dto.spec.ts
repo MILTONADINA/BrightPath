@@ -47,12 +47,15 @@ describe.each([
   ['drivers', ListTransportDriversQueryDto],
   ['vehicles', ListTransportVehiclesQueryDto],
 ])('%s list query OpenAPI metadata', (_name, cls) => {
-  it.each(['page', 'limit'])('declares %s as a Number schema', (key) => {
-    const meta: unknown = Reflect.getMetadata(
-      'swagger/apiModelProperties',
-      cls.prototype,
-      key,
-    );
-    expect(meta).toEqual(expect.objectContaining({ type: Number }));
-  });
+  it.each(['page', 'limit'])(
+    'declares %s as an integer schema (it is @IsInt)',
+    (key) => {
+      const meta: unknown = Reflect.getMetadata(
+        'swagger/apiModelProperties',
+        cls.prototype,
+        key,
+      );
+      expect(meta).toEqual(expect.objectContaining({ type: 'integer' }));
+    },
+  );
 });

@@ -38,6 +38,7 @@ describe('TransportAssignmentsService', () => {
       findMany: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
       count: jest.fn(),
       groupBy: jest.fn(),
     },
@@ -697,10 +698,10 @@ describe('TransportAssignmentsService', () => {
     it('soft-deletes the assignment, stamping end_date as the tenant-local date', async () => {
       mockPrismaService.transport_assignments.findFirst.mockResolvedValue({
         id: 'a1',
+        is_active: true,
       });
-      mockPrismaService.transport_assignments.update.mockResolvedValue({
-        id: 'a1',
-        is_active: false,
+      mockPrismaService.transport_assignments.updateMany.mockResolvedValue({
+        count: 1,
       });
       // EAT (UTC+3) at 23:30 UTC -> 02:30 local next day. end_date is @db.Date;
       // new Date() would truncate to the UTC day (2026-06-15) instead of the
@@ -711,11 +712,35 @@ describe('TransportAssignmentsService', () => {
       jest.useFakeTimers().setSystemTime(new Date('2026-06-15T23:30:00.000Z'));
       await service.removeStudentFromRoute('a1', 'tenant-1', 'actor-1');
       const arg =
-        mockPrismaService.transport_assignments.update.mock.calls[0][0];
-      expect(arg.where).toEqual({ id: 'a1', tenant_id: 'tenant-1' });
+        mockPrismaService.transport_assignments.updateMany.mock.calls[0][0];
+      // The write repeats the tenant, school and open-row predicates.
+      expect(arg.where).toEqual(
+        expect.objectContaining({
+          id: 'a1',
+          tenant_id: 'tenant-1',
+          is_active: true,
+          transport_routes: expect.anything(),
+        }),
+      );
       expect(arg.data.is_active).toBe(false);
       expect(arg.data.end_date).toBe('2026-06-16');
+      expect(
+        mockPrismaService.transport_assignments.update,
+      ).not.toHaveBeenCalled();
       jest.useRealTimers();
+    });
+
+    it('a repeated DELETE leaves the stored end_date untouched', async () => {
+      const closed = { id: 'a1', is_active: false, end_date: '2026-06-01' };
+      mockPrismaService.transport_assignments.findFirst.mockResolvedValue(
+        closed,
+      );
+      await expect(
+        service.removeStudentFromRoute('a1', 'tenant-1', 'actor-1'),
+      ).resolves.toBe(closed);
+      expect(
+        mockPrismaService.transport_assignments.updateMany,
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -954,10 +979,11 @@ describe('TransportAssignmentsService', () => {
     it('stamps end_date as the tenant-local @db.Date when the assignment is found', async () => {
       mockPrismaService.driver_vehicle_assignments.findFirst.mockResolvedValue({
         id: 'dva1',
+        end_date: null,
       });
-      mockPrismaService.driver_vehicle_assignments.update.mockResolvedValue({
-        id: 'dva1',
-      });
+      mockPrismaService.driver_vehicle_assignments.updateMany.mockResolvedValue(
+        { count: 1 },
+      );
       // EAT (UTC+3) at 23:30 UTC -> 02:30 local next day; tenant-local day is
       // 2026-06-16, not the UTC-truncated 2026-06-15.
       mockPrismaService.tenants.findUnique.mockResolvedValue({
@@ -966,10 +992,34 @@ describe('TransportAssignmentsService', () => {
       jest.useFakeTimers().setSystemTime(new Date('2026-06-15T23:30:00.000Z'));
       await service.endDriverAssignment('dva1', 'tenant-1', 'actor-1');
       const arg =
-        mockPrismaService.driver_vehicle_assignments.update.mock.calls[0][0];
-      expect(arg.where).toEqual({ id: 'dva1', tenant_id: 'tenant-1' });
+        mockPrismaService.driver_vehicle_assignments.updateMany.mock
+          .calls[0][0];
+      expect(arg.where).toEqual(
+        expect.objectContaining({
+          id: 'dva1',
+          tenant_id: 'tenant-1',
+          end_date: null,
+          transport_vehicles: expect.anything(),
+        }),
+      );
       expect(arg.data.end_date).toBe('2026-06-16');
+      expect(
+        mockPrismaService.driver_vehicle_assignments.update,
+      ).not.toHaveBeenCalled();
       jest.useRealTimers();
+    });
+
+    it('a repeated DELETE leaves the stored end_date untouched', async () => {
+      const ended = { id: 'dva1', end_date: '2026-06-01' };
+      mockPrismaService.driver_vehicle_assignments.findFirst.mockResolvedValue(
+        ended,
+      );
+      await expect(
+        service.endDriverAssignment('dva1', 'tenant-1', 'actor-1'),
+      ).resolves.toBe(ended);
+      expect(
+        mockPrismaService.driver_vehicle_assignments.updateMany,
+      ).not.toHaveBeenCalled();
     });
   });
 

@@ -7,6 +7,11 @@ import { TransportAssignmentsService } from './transport-assignments.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { incompleteInput } from './fixtures/incomplete-input';
+import type { VehicleEvidenceWrite } from './transport.helper';
+
+const VEHICLE_INTENT = 'a1b2c3d4-e5f6-4890-abcd-ef1234567891';
+type VehicleCreate = Prisma.transport_vehiclesUncheckedCreateInput &
+  VehicleEvidenceWrite;
 
 describe('TransportService', () => {
   let service: TransportService;
@@ -57,6 +62,7 @@ describe('TransportService', () => {
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
       count: jest.fn().mockResolvedValue(0),
       // Monthly revenue = active assignments per route x that route's fee.
       groupBy: jest.fn().mockResolvedValue([]),
@@ -70,6 +76,10 @@ describe('TransportService', () => {
     transport_trips: { count: jest.fn().mockResolvedValue(0) },
     // BPA-TRANSPORT: vehicle writes report computed records (evidence + school
     // policy) and route reads need to know whether a version is published.
+    transport_vehicle_write_intents: {
+      findUnique: jest.fn().mockResolvedValue(null),
+      create: jest.fn().mockResolvedValue({}),
+    },
     transport_vehicle_evidence: {
       count: jest.fn().mockResolvedValue(0),
       findMany: jest.fn().mockResolvedValue([]),
@@ -161,7 +171,7 @@ describe('TransportService', () => {
       mockPrismaService.transport_vehicles.create.mockResolvedValue(expected);
 
       const result = await service.createVehicle(
-        incompleteInput<Prisma.transport_vehiclesUncheckedCreateInput>(data),
+        incompleteInput<VehicleCreate>({ ...data, intent_id: VEHICLE_INTENT }),
         'actor-1',
       );
 
@@ -198,7 +208,7 @@ describe('TransportService', () => {
       });
 
       await service.createVehicle(
-        incompleteInput<Prisma.transport_vehiclesUncheckedCreateInput>(data),
+        incompleteInput<VehicleCreate>({ ...data, intent_id: VEHICLE_INTENT }),
         'actor-1',
       );
 
@@ -226,7 +236,7 @@ describe('TransportService', () => {
       });
 
       await service.createVehicle(
-        incompleteInput<Prisma.transport_vehiclesUncheckedCreateInput>(data),
+        incompleteInput<VehicleCreate>({ ...data, intent_id: VEHICLE_INTENT }),
         'actor-1',
       );
 
@@ -441,6 +451,7 @@ describe('TransportService', () => {
         'tenant-1',
         {
           make: 'Isuzu',
+          intent_id: VEHICLE_INTENT,
         },
         'actor-1',
       );
@@ -1215,13 +1226,12 @@ describe('TransportService', () => {
 
   describe('endDriverAssignment', () => {
     it('should end a driver assignment', async () => {
-      mockPrismaService.driver_vehicle_assignments.findFirst.mockResolvedValue({
-        id: 'dva-1',
-      });
-      mockPrismaService.driver_vehicle_assignments.update.mockResolvedValue({
-        id: 'dva-1',
-        end_date: new Date(),
-      });
+      mockPrismaService.driver_vehicle_assignments.findFirst
+        .mockResolvedValueOnce({ id: 'dva-1', end_date: null })
+        .mockResolvedValueOnce({ id: 'dva-1', end_date: new Date() });
+      mockPrismaService.driver_vehicle_assignments.updateMany.mockResolvedValue(
+        { count: 1 },
+      );
       const result = await service.endDriverAssignment(
         'dva-1',
         'tenant-1',
@@ -1395,12 +1405,11 @@ describe('TransportService', () => {
 
   describe('removeStudentFromRoute', () => {
     it('should deactivate student assignment', async () => {
-      mockPrismaService.transport_assignments.findFirst.mockResolvedValue({
-        id: 'ta-1',
-      });
-      mockPrismaService.transport_assignments.update.mockResolvedValue({
-        id: 'ta-1',
-        is_active: false,
+      mockPrismaService.transport_assignments.findFirst
+        .mockResolvedValueOnce({ id: 'ta-1', is_active: true })
+        .mockResolvedValueOnce({ id: 'ta-1', is_active: false });
+      mockPrismaService.transport_assignments.updateMany.mockResolvedValue({
+        count: 1,
       });
       const result = await service.removeStudentFromRoute(
         'ta-1',

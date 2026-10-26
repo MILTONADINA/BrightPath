@@ -12,7 +12,7 @@
 //                    (never completed from the platform secret); an
 //                    unparseable body is treated as empty, not a crash
 //   provider errors- Safaricom rejecting is reported without reflecting its
-//                    text; a throwing fetch is a 500
+//                    text; a throwing fetch is a generic 200 success:false
 //   writes         - the function issues no Supabase write, so there is no
 //                    `{ error }` to check; a test pins that
 //

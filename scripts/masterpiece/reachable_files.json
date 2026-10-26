@@ -3591,6 +3591,7 @@
 "backend/src/finance/finance-quarantine-page.helper.ts",
 "backend/src/finance/finance-quarantine.service.ts",
 "backend/src/finance/finance-recent-relation-integrity.helper.ts",
+"backend/src/finance/finance-reconcile-docs.decorator.ts",
 "backend/src/finance/finance-reconciliation-candidates.controller.ts",
 "backend/src/finance/finance-reconciliation.controller.ts",
 "backend/src/finance/finance-refunds-workflow.controller.ts",

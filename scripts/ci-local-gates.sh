@@ -1949,7 +1949,7 @@ echo "     narrowed enums and changed types are refused unless reviewed."
 node scripts/check-openapi-breaking.mjs --selftest \
   && node scripts/check-openapi-breaking.mjs
 [ $? -ne 0 ] && fail=1
-node_test_floor 'OpenAPI breaking-change mutation proof' scripts/check-openapi-breaking.test.mjs 16
+node_test_floor 'OpenAPI breaking-change mutation proof' scripts/check-openapi-breaking.test.mjs 17
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[64] No merge-conflict markers in tracked or working-tree text files."

@@ -1,7 +1,6 @@
 import { expect, request as pwRequest, test, type APIRequestContext } from '@playwright/test';
 import { firstId, gotrue, q, sql } from '../seed/seed-io';
 import { releaseIdentitySql } from '../seed/tenant-scope';
-import { pinBug } from './suite';
 import { acct, call, getData, getLocal, tokenFor } from './support';
 import { createdId, expect2xx, unique, withCleanup } from './writes';
 
@@ -94,8 +93,8 @@ test.describe('write paths succeed with a valid body and clean up', () => {
         fullName: 'E2E Writes Teacher', email, role: 'teacher', hireDate: '2026-01-05', organizationId: s1().orgId,
       }, { 'Idempotency-Key': `e2e-roles-writes-${unique()}` });
       expect2xx(res, 'create staff');
-      const created = sql(local, `select s.id from staff s join auth.users u on u.id = s.user_id where s.tenant_id = ${q(tenant().id)} and u.email = ${q(email)}`);
-      expect(created.length, 'the staff row of the created account').toBe(1);
+      const created = sql(local, `select s.id from staff s join auth.users u on u.id = s.user_id where s.tenant_id = ${q(tenant().id)} and s.organization_id = ${q(s1().orgId)} and u.email = ${q(email)}`);
+      expect(created.length, 'the staff row of the created account, in school 1').toBe(1);
     });
   });
 
@@ -178,7 +177,6 @@ test.describe('write paths succeed with a valid body and clean up', () => {
       const studentId = createdId(await call(api, admin, 'POST', '/students', studentBody(`E2E-W-${unique()}`)), 'create student');
       defer('delete student', () => removeOk(admin, `/students/${studentId}`, 'delete student'));
       const res = await call(api, admin, 'POST', '/academic/enrollment', { student_id: studentId, class_id: s1().classId });
-      pinBug('admin:api:enrollment-create', res);
       expect(res.status, res.text.slice(0, 200)).toBe(201);
     });
   });

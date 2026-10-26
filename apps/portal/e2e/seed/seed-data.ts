@@ -216,7 +216,7 @@ async function ensureInvoice(x: SchoolSeed, studentId: string): Promise<{ invoic
     invoiceId = mustId('invoice', await api(x.env, x.adminToken, 'POST', '/finance/invoices', {
       invoice_number: invoiceNumber, student_id: studentId, academic_year_id: x.yearId,
       issue_date: '2026-01-05', due_date: '2026-03-31',
-      subtotal: '1000.00', total_amount: '1000.00', items: [{ description: 'E2E tuition', amount: '1000.00' }],
+      subtotal: '1000.00', total_amount: '1000.00', status: 'pending', items: [{ description: 'E2E tuition', amount: '1000.00' }],
     }));
   }
   return { invoiceId, invoiceNumber };

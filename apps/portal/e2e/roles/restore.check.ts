@@ -33,6 +33,12 @@ describe('the undo runs after the call, whatever the answer was', () => {
     await assert.rejects(withUndo(() => { undone += 1; }, async () => { throw new Error('boom'); }), /boom/);
     assert.equal(undone, 1);
   });
+  it("keeps the call's own failure when the undo throws too", async () => {
+    await assert.rejects(withUndo(() => { throw new Error('undo broke'); }, async () => { throw new Error('assertion failed'); }), /assertion failed/);
+  });
+  it('reports a failing undo after a call that succeeded', async () => {
+    await assert.rejects(withUndo(() => { throw new Error('undo broke'); }, async () => 1), /undo broke/);
+  });
   it('accepts an endpoint with nothing to undo', async () => {
     assert.equal(await withUndo(undefined, async () => 'ok'), 'ok');
   });

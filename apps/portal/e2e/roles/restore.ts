@@ -1,12 +1,23 @@
 import { q, requireUuid } from '../seed/sql-literal';
 
-/** Run a call and put its real write back afterwards, whether the call returned or threw. */
+/**
+ * Run a call and put its real write back afterwards, whether the call returned or threw.
+ * A failing undo never hides the call's own failure: it is thrown only when the call succeeded.
+ */
 export async function withUndo<T>(undo: (() => void) | undefined, run: () => Promise<T>): Promise<T> {
+  let result: T;
   try {
-    return await run();
-  } finally {
-    undo?.();
+    result = await run();
+  } catch (failure) {
+    try {
+      undo?.();
+    } catch {
+      // the call's own failure is the one worth reporting
+    }
+    throw failure;
   }
+  undo?.();
+  return result;
 }
 
 /**

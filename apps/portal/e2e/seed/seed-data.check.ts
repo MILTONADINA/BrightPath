@@ -17,6 +17,10 @@ describe('the seed leaves the audit trail alone', () => {
       assert.doesNotMatch(text, /(delete\s+from|update|truncate(\s+table)?)\s+(public\.)?security_audit_events/i, f);
     }
   });
+  it('creates the seed invoice as pending: the overdue checks count only pending, partial or overdue invoices', () => {
+    const data = sources.find((s) => s.f === 'seed-data.ts')?.text ?? '';
+    assert.match(data, /'\/finance\/invoices',\s*\{[^}]*status: 'pending'/);
+  });
   it('sends an Idempotency-Key with POST /staff instead', () => {
     const data = sources.find((s) => s.f === 'seed-data.ts')?.text ?? '';
     assert.match(data, /'\/staff',[\s\S]{0,400}'Idempotency-Key': provisioningKey\(\)/);

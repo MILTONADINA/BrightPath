@@ -8,7 +8,7 @@
  * passes (the follow-up flips the pin off, see CTO ruling R1).
  *
  * BUG-01/02/03 are fixed by PR #338 and BUG-05/06 by PR #340 (both open);
- * BUG-04 was fixed by PR #336, which is already merged into this branch.
+ * BUG-04 was fixed by PR #336, already merged into this branch, so it has no pin here.
  * Pure data: no I/O at import time, so policy.check.ts can exercise it.
  */
 export type Observed = { status?: number; text: string; errors?: string[] };
@@ -65,12 +65,6 @@ const SCHOOL_BASIC: KnownBug = {
   title: 'GET /organization/schools/:id/basic returns a sibling school to any school-scoped role',
   symptom: leaksMarker,
 };
-// BUG-04: fixed by PR #336, already merged into this branch; the pin only excuses a 500, so it is inert now.
-const LOCK_500: KnownBug = {
-  id: 'BUG-04',
-  title: 'withNaturalKeyLock: SELECT pg_advisory_xact_lock via $queryRaw -> HTTP 500 (void column)',
-  symptom: (o) => o.status === 500,
-};
 // BUG-05: pinned with test.fail() (CTO ruling R1) until the fixing PR merges.
 const ATTENDANCE: KnownBug = {
   id: 'BUG-05',
@@ -95,7 +89,6 @@ const SETTINGS_403: KnownBug = {
 };
 
 export const BUGS: Record<string, KnownBug> = {
-  'admin:api:enrollment-create': LOCK_500,
   'admin:ui:/admin/school-settings': SETTINGS_403,
   'parent:ui:/parent/child-attendance': ATTENDANCE,
   'student:ui:/student/attendance': ATTENDANCE,

@@ -9,7 +9,13 @@ import {
   ParseUUIDPipe,
   NotFoundException,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { ParentsService } from './parents.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -22,12 +28,15 @@ import {
   assertParentTargetOrganization,
   resolveParentReadOrganizationIds,
 } from './parents-access-scope.helper';
-
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 /**
  * Parents Consents Controller (split from ParentsController)
  */
 @ApiTags('Parents')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('parents')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ParentsConsentsController {
@@ -35,7 +44,6 @@ export class ParentsConsentsController {
     private readonly parentsService: ParentsService,
     private readonly prisma: PrismaService,
   ) {}
-
   @Get(':parentId/consents')
   @ApiOperation({ summary: 'Get parental consents' })
   @Roles(UserRole.PARENT, UserRole.ADMIN)
@@ -43,10 +51,10 @@ export class ParentsConsentsController {
     @Req() req: AuthenticatedRequest,
     @Param('parentId', ParseUUIDPipe) parentId: string,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     const organizationIds = await resolveParentReadOrganizationIds(
       this.prisma,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       parentId,
       tenantId,
     );
@@ -56,7 +64,6 @@ export class ParentsConsentsController {
       organizationIds,
     );
   }
-
   @Post('consents/:consentId/respond')
   @ApiOperation({ summary: 'Respond to a consent request' })
   @Roles(UserRole.PARENT, UserRole.ADMIN)
@@ -65,7 +72,8 @@ export class ParentsConsentsController {
     @Param('consentId', ParseUUIDPipe) consentId: string,
     @Body() dto: RespondToConsentDto,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const actorId = requireActorId(req.user?.sub);
     const consent = await this.prisma.parental_consents.findFirst({
       where: { id: consentId, tenant_id: tenantId },
       select: {
@@ -78,7 +86,7 @@ export class ParentsConsentsController {
     }
     const organizationIds = await resolveParentReadOrganizationIds(
       this.prisma,
-      req.user?.sub ?? '',
+      actorId,
       consent.parent_id ?? '',
       tenantId,
     );
@@ -101,10 +109,10 @@ export class ParentsConsentsController {
     @Req() req: AuthenticatedRequest,
     @Param('parentId', ParseUUIDPipe) parentId: string,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     const organizationIds = await resolveParentReadOrganizationIds(
       this.prisma,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       parentId,
       tenantId,
     );
@@ -123,10 +131,10 @@ export class ParentsConsentsController {
     @Param('parentId', ParseUUIDPipe) parentId: string,
     @Body() dto: ParentGrantConsentDto,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     const organizationIds = await resolveParentReadOrganizationIds(
       this.prisma,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       parentId,
       tenantId,
     );

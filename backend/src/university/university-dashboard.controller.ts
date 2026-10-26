@@ -11,7 +11,6 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
-
 const DVC_ROLES = [
   UserRole.ADMIN,
   UserRole.VICE_CHANCELLOR,
@@ -38,7 +37,8 @@ export class UniversityDashboardController {
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getVCAnnouncements(@Req() req: RoleScopedRequest) {
-    return this.universityService.getVCAnnouncements(req.user?.tenant_id ?? '');
+    const context = universityAuthorizationContext(req);
+    return this.universityService.getVCAnnouncements(context.tenantId);
   }
 
   @Get('dean/stats')

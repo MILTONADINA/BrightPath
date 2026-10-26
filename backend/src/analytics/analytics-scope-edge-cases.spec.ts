@@ -1,4 +1,8 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { AuthUser } from '../auth/authenticated-request.interface';
 import { PrismaService } from '../prisma/prisma.service';
@@ -44,7 +48,9 @@ function sqlShape(sql: Prisma.Sql): {
 
 describe('analytics authorization edge contracts', () => {
   it('builds a context only from a tenant-bound authorizing role row', () => {
-    expect(() => analyticsAccessContext(undefined)).toThrow(ForbiddenException);
+    expect(() => analyticsAccessContext(undefined)).toThrow(
+      UnauthorizedException,
+    );
     expect(() =>
       analyticsAccessContext({
         user: { tenant_id: TENANT, sub: 'user-1' },
@@ -83,7 +89,7 @@ describe('analytics authorization edge contracts', () => {
           user,
           authorizedRoleRows: [{ role: 'admin', organization_id: SCHOOL }],
         }),
-      ).toThrow(ForbiddenException);
+      ).toThrow(UnauthorizedException);
     }
   });
 

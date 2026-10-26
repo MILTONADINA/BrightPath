@@ -11,15 +11,20 @@ import {
   ApiOperation,
   ApiParam,
   ApiTags,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { FinancePayerPaymentsService } from './finance-payer-payments.service';
 import { PAYMENT_ROUTE_ROLES } from './payment-route-roles';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('finance/payer/payments')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinancePayerPaymentsController {
@@ -34,7 +39,7 @@ export class FinancePayerPaymentsController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.payments.status(
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       id,
       req.authorizedRoles ?? [],
     );
@@ -49,7 +54,7 @@ export class FinancePayerPaymentsController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.payments.receipt(
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       id,
       req.authorizedRoles ?? [],
     );

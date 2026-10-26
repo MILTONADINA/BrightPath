@@ -15,6 +15,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { AlumniService } from './alumni.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -23,9 +25,12 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateEmploymentDto, UpdateEmploymentDto } from './dto/alumni.dto';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { alumniRouteScopeArgs } from './alumni-route-scope.helper';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Alumni')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('alumni')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AlumniEmploymentController {
@@ -41,7 +46,7 @@ export class AlumniEmploymentController {
     @Body() data: CreateEmploymentDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.alumniService.addEmployment(
       tenantId,
       {
@@ -62,7 +67,7 @@ export class AlumniEmploymentController {
     @Body() data: UpdateEmploymentDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.alumniService.updateEmployment(
       id,
       tenantId,
@@ -80,7 +85,7 @@ export class AlumniEmploymentController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.alumniService.deleteEmployment(
       id,
       tenantId,

@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { FilesStorageService } from '../files/files-storage.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ForbiddenException } from '@nestjs/common';
 
 describe('LmsMaterialsWriteController', () => {
   let controller: LmsMaterialsWriteController;
@@ -103,14 +104,12 @@ describe('LmsMaterialsWriteController', () => {
       expect(prisma.course_materials.updateMany).not.toHaveBeenCalled();
     });
 
-    it('scopes lookup to empty tenant when user absent', async () => {
-      prisma.course_materials.findFirst.mockResolvedValue(null);
-      await expect(
+    it('rejects with 403 and touches nothing when the user is absent', async () => {
+      await expect(async () =>
         controller.setPublishStatus('m1', { isPublished: true }, {} as any),
-      ).rejects.toBeInstanceOf(NotFoundException);
-      expect(prisma.course_materials.findFirst).toHaveBeenCalledWith({
-        where: { id: 'm1', tenant_id: '' },
-      });
+      ).rejects.toThrow(ForbiddenException);
+      expect(prisma.course_materials.findFirst).not.toHaveBeenCalled();
+      expect(prisma.course_materials.updateMany).not.toHaveBeenCalled();
     });
   });
 

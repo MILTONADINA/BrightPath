@@ -403,6 +403,8 @@ echo "    but nothing ran them: the CI semgrep job passes only registry rulesets
 echo "    and ends in '|| true'. Skips cleanly if semgrep is not installed."
 echo "    INV-SEC-033: the raw-SQL sink rules are ratcheted here against the main"
 echo "    zero baseline; every dynamic Prisma.raw identifier is runtime-guarded."
+echo "     INV-TENANCY-012: brightpath-no-empty-identity-coercion flags a missing"
+echo "     tenant/actor coerced to '' instead of requireTenantId/requireActorId."
 sh scripts/semgrep-invariants-ratchet.sh --selftest && bash scripts/semgrep-invariants-ratchet.sh
 [ $? -ne 0 ] && fail=1
 node scripts/check-direct-db-calls.mjs --selftest \
@@ -1338,6 +1340,7 @@ python3 scripts/test-schema-validation-guards.py
 echo "     INV-VERIFY-050: two-cycle branch graph recurrence behaviour."
 python3 scripts/test-branch-graph-recurrence.py
 [ $? -ne 0 ] && fail=1
+echo "     INV-CONC-037: no-queryraw-void-function Semgrep rule canary."
 python3 scripts/test_brightpath_semgrep_rules.py
 [ $? -ne 0 ] && fail=1
 

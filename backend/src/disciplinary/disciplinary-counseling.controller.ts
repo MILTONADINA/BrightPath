@@ -9,7 +9,6 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
-  BadRequestException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -17,6 +16,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { DisciplinaryService } from './disciplinary.service';
@@ -39,9 +40,13 @@ import {
   CreateCounselingSessionDto,
   UpdateCounselingSessionDto,
 } from './dto/disciplinary.dto';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Disciplinary')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('disciplinary')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class DisciplinaryCounselingController {
@@ -59,15 +64,14 @@ export class DisciplinaryCounselingController {
     @Body() data: CreateCounselingSessionDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
+    const tenantId = requireTenantId(req.user?.tenant_id);
     auditCounseling(this.auditService, req, 'CREATE', 'create');
     // counselor_id is an FK to staff.id (nullable), NOT the auth-user id —
     // see resolveCounselorStaffId for why the JWT sub must not be stamped.
     const counselorId = await resolveCounselorStaffId(
       this.prisma,
       tenantId,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
     return this.disciplinaryService.createCounselingSession({
       ...data,
@@ -87,7 +91,7 @@ export class DisciplinaryCounselingController {
     @Query('fromDate') fromDate?: string,
     @Query('toDate') toDate?: string,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     auditCounseling(this.auditService, req, 'READ', 'list');
     return this.disciplinaryService.findCounselingSessions(tenantId, {
       studentId,
@@ -107,7 +111,7 @@ export class DisciplinaryCounselingController {
     @Body() data: UpdateCounselingSessionDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     auditCounseling(this.auditService, req, 'UPDATE', 'update', id);
     return this.disciplinaryService.updateCounselingSession(id, tenantId, data);
   }
@@ -122,7 +126,7 @@ export class DisciplinaryCounselingController {
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.disciplinaryService.getStudentBehaviorSummary(
       studentId,
       tenantId,
@@ -138,7 +142,7 @@ export class DisciplinaryCounselingController {
     @Query('fromDate') fromDate?: string,
     @Query('toDate') toDate?: string,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     const dateRange = resolveStatsDateRange(fromDate, toDate);
     return this.disciplinaryService.getDisciplinaryStats(tenantId, dateRange);
   }

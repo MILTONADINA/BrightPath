@@ -1,4 +1,8 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { assertSafeIdentifier } from '../common/safe-sql-identifier.helper';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
@@ -12,6 +16,7 @@ import {
   scopeFromRoleRows,
 } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
+import { requireActorId } from '../common/require-actor-id';
 
 export interface AnalyticsAccessContext {
   /** Immutable tenant snapshot set by SupabaseStrategy/RolesGuard. */
@@ -27,9 +32,10 @@ export function analyticsAccessContext(
   req: RoleScopedRequest | undefined,
 ): AnalyticsAccessContext {
   const tenantId = req?.user?.tenant_id;
+  if (!tenantId) throw new UnauthorizedException('Request tenant is required');
+  const userId = requireActorId(req?.user?.sub);
   const rows = req?.authorizedRoleRows ?? [];
-  const userId = req?.user?.sub;
-  if (!tenantId || !userId || rows.length === 0) {
+  if (rows.length === 0) {
     throw new ForbiddenException('Analytics authorization scope is required');
   }
   return {

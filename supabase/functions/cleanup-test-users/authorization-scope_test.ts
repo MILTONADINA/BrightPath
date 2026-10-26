@@ -5,8 +5,13 @@
 // caller's tenant and must never report success after a failed delete.
 //
 // Run:
-//   deno test --no-lock --no-check --allow-read \
+//   bash scripts/test-edge-functions.sh \
 //     supabase/functions/cleanup-test-users/authorization-scope_test.ts
+//
+// INV-SEC-037: the role gate and tenant scope pinned here are the checks the
+// environment flag must never replace. The source-text assertions below are a
+// structural backstop only; handler_test.ts is the behavioural proof of the
+// role-lookup filters, the tenant-scoped deletes and the checked delete errors.
 import { assert } from "https://deno.land/std@0.220.0/assert/mod.ts";
 import { hasCleanupAdminRole } from "./authorization.ts";
 
@@ -63,9 +68,11 @@ Deno.test("cleanup authenticates the JWT and tenant-scopes the admin role lookup
     /\.eq\(\s*['"]tenant_id['"]\s*,\s*tenantId\s*\)/.test(roles),
     "admin role lookup must be scoped to the verified caller's tenant",
   );
+  const gate = source.indexOf("!hasCleanupAdminRole(callerRoles)");
+  assert(gate >= 0, "the role gate must reject callers lacking an admin role");
   assert(
-    /status:\s*403/.test(source) && source.includes("hasCleanupAdminRole"),
-    "a verified low-privilege role must be denied with 403",
+    /status:\s*403/.test(source.slice(gate, gate + 400)),
+    "a verified low-privilege role must be denied with 403 by the role gate",
   );
 });
 
@@ -104,9 +111,11 @@ Deno.test("cleanup checks both Supabase delete errors before reporting success",
   );
 
   const success = source.indexOf("success: true");
+  const studentsCheck = source.indexOf("if (studentsError)");
+  const subjectsCheck = source.indexOf("if (subjectsError)");
+  assert(success >= 0 && studentsCheck >= 0 && subjectsCheck >= 0);
   assert(
-    source.indexOf("if (studentsError)") < success &&
-      source.indexOf("if (subjectsError)") < success,
+    studentsCheck < success && subjectsCheck < success,
     "both delete errors must be handled before a success response",
   );
 });

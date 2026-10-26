@@ -1,5 +1,13 @@
+import { requestFixture } from '../../test/request-fixture';
+import { ListBankTransfersQueryDto } from './dto/bank-transfer.dto';
+import { VerifyBankTransferDto } from './dto/bank-transfer.dto';
+import { CreatePaymentEventDto } from './dto/bank-transfer.dto';
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { BillingBankTransfersController } from './billing-bank-transfers.controller';
 import { BillingBankTransfersService } from './billing-bank-transfers.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -28,20 +36,30 @@ describe('BillingBankTransfersController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  const req: any = { user: { sub: 'u1' } };
+  const req: any = { user: { sub: 'u1', tenant_id: 't1' } };
 
   it('list delegates with the caller sub and status filter', () => {
     svc.list.mockReturnValue([{ id: 'r1' }]);
     const query = { status: 'pending', limit: 25 };
     expect(controller.list(req, query)).toEqual([{ id: 'r1' }]);
-    expect(svc.list).toHaveBeenCalledWith('u1', query, '', undefined);
+    expect(svc.list).toHaveBeenCalledWith('u1', query, 't1', undefined);
   });
 
   it('list passes undefined status when omitted', () => {
     svc.list.mockReturnValue([]);
     const query = {} as any;
     controller.list(req, query);
-    expect(svc.list).toHaveBeenCalledWith('u1', query, '', undefined);
+    expect(svc.list).toHaveBeenCalledWith('u1', query, 't1', undefined);
+  });
+
+  it('list rejects with 403 and never calls the service when the tenant is missing', () => {
+    expect(() =>
+      controller.list(
+        requestFixture({ user: { sub: 'u1' } }),
+        new ListBankTransfersQueryDto(),
+      ),
+    ).toThrow(ForbiddenException);
+    expect(svc.list).not.toHaveBeenCalled();
   });
 
   it('review delegates a valid verify action', () => {
@@ -56,7 +74,7 @@ describe('BillingBankTransfersController', () => {
       'r1',
       'verify',
       dto,
-      '',
+      't1',
       undefined,
     );
   });
@@ -69,9 +87,21 @@ describe('BillingBankTransfersController', () => {
       'r1',
       'reject',
       {},
-      '',
+      't1',
       undefined,
     );
+  });
+
+  it('review rejects with 403 and never calls the service when the tenant is missing', () => {
+    expect(() =>
+      controller.review(
+        requestFixture({ user: { sub: 'u1' } }),
+        'r1',
+        'verify',
+        new VerifyBankTransferDto(),
+      ),
+    ).toThrow(ForbiddenException);
+    expect(svc.review).not.toHaveBeenCalled();
   });
 
   it('review rejects an invalid action', () => {
@@ -85,12 +115,17 @@ describe('BillingBankTransfersController', () => {
     svc.logPaymentEvent.mockReturnValue({ id: 'e1' });
     const dto: any = { event_type: 'charge' };
     expect(controller.logPaymentEvent(req, dto)).toEqual({ id: 'e1' });
-    expect(svc.logPaymentEvent).toHaveBeenCalledWith('u1', dto, '');
+    expect(svc.logPaymentEvent).toHaveBeenCalledWith('u1', dto, 't1');
   });
 
-  it('falls back to an empty subject when the JWT user is absent', () => {
+  it('refuses with 401 when the JWT has no sub', async () => {
     svc.logPaymentEvent.mockReturnValue({});
-    controller.logPaymentEvent({} as any, {} as any);
-    expect(svc.logPaymentEvent).toHaveBeenCalledWith('', {}, '');
+    await expect(async () =>
+      controller.logPaymentEvent(
+        requestFixture({}),
+        new CreatePaymentEventDto(),
+      ),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(svc.logPaymentEvent).not.toHaveBeenCalled();
   });
 });

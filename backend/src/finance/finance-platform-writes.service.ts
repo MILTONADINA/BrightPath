@@ -24,6 +24,7 @@ import {
 import { createTenantSubscriptionInvoice } from './subscription-invoice-create.helper';
 import { assertSubscriptionPaymentMethod } from './subscription-payment-method.helper';
 import { PLATFORM_DEFAULT_CURRENCY } from './currency-default';
+import { logSubscriptionPlanDeletion } from './finance-platform-audit.helper';
 import { completedSubscriptionPaymentReplay } from './subscription-payment-replay.helper';
 
 /** Tenant-scoped fee profiles plus platform-authorized subscription writes. */
@@ -62,21 +63,18 @@ export class FinancePlatformWritesService {
   }
 
   /** Platform admin: delete a global subscription plan (audited). */
-  async deleteSubscriptionPlan(userId: string, planId: string) {
+  async deleteSubscriptionPlan(
+    userId: string,
+    tenantId: string | undefined,
+    id: string,
+  ) {
     // Snapshot the plan before deleting so the audit trail records what was lost.
     const plan = await this.prisma.subscription_plans.findUnique({
-      where: { id: planId },
+      where: { id },
     });
     if (!plan) throw new NotFoundException('Plan not found');
-    await this.prisma.subscription_plans.deleteMany({ where: { id: planId } });
-    this.audit.log({
-      tenantId: (plan as { tenant_id?: string }).tenant_id ?? '',
-      userId,
-      action: 'DELETE',
-      resourceType: 'SubscriptionPlan',
-      resourceId: planId,
-      changes: { name: (plan as { name?: string }).name },
-    });
+    await this.prisma.subscription_plans.deleteMany({ where: { id } });
+    logSubscriptionPlanDeletion(this.audit, tenantId, userId, id, plan.name);
     return { success: true };
   }
 

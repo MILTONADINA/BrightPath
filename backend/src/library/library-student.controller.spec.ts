@@ -4,6 +4,7 @@ import { LibraryService } from './library.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import { ForbiddenException } from '@nestjs/common';
 
 describe('LibraryStudentController', () => {
   let controller: LibraryStudentController;
@@ -51,26 +52,18 @@ describe('LibraryStudentController', () => {
       expect(result).toEqual([{ id: 'b1' }]);
     });
 
-    it('falls back to empty tenant when req.user has no tenant_id', () => {
-      mockService.findStudentBorrowings.mockReturnValue([]);
-      controller.findStudentBorrowings('s2', noTenantReq());
-      expect(mockService.findStudentBorrowings).toHaveBeenCalledWith(
-        '',
-        'u1',
-        's2',
-        [],
-      );
+    it('rejects with 403 and never calls the service when req.user has no tenant_id', async () => {
+      await expect(async () =>
+        controller.findStudentBorrowings('s2', noTenantReq()),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockService.findStudentBorrowings).not.toHaveBeenCalled();
     });
 
-    it('falls back to empty tenant when req.user is undefined', () => {
-      mockService.findStudentBorrowings.mockReturnValue([]);
-      controller.findStudentBorrowings('s3', reqNoUser());
-      expect(mockService.findStudentBorrowings).toHaveBeenCalledWith(
-        '',
-        '',
-        's3',
-        [],
-      );
+    it('rejects with 403 and never calls the service when req.user is undefined', async () => {
+      await expect(async () =>
+        controller.findStudentBorrowings('s3', reqNoUser()),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockService.findStudentBorrowings).not.toHaveBeenCalled();
     });
   });
 });

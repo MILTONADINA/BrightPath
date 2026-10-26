@@ -14,8 +14,9 @@
 #   SUPABASE_ANON_KEY       — Supabase anon/public JWT key
 #   SENTRY_DSN              — Sentry DSN for Flutter (REQUIRED; build fails without it)
 #
-# Fail-closed: the release-guard job requires
-# docs/architecture/native-release-profile-approval.json (INV-VERIFY-063).
+# Fail-closed: the release-guard job requires a run from main (or a tag on
+# main history) and docs/architecture/native-release-profile-approval.json
+# (INV-VERIFY-063).
 # The native release profile stays disabled until the session-custody ADR is
 # accepted and proved; without that file nothing is signed or uploaded.
 # ─────────────────────────────────────────────────────────────
@@ -33,6 +34,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Require release from main history
+        run: bash scripts/check-native-release-ref.sh
 
       - name: Require approved native release profile
         env:
@@ -85,13 +91,15 @@ jobs:
         run: |
           set -euo pipefail
           missing=0
+          # Whitespace-only counts as unset.
+          trimmed() { printf '%s' "${!1:-}" | tr -d '[:space:]'; }
           for v in API_BASE_URL SUPABASE_URL SUPABASE_ANON_KEY; do
-            if [ -z "${!v:-}" ]; then
+            if [ -z "$(trimmed "$v")" ]; then
               echo "::error::Required release secret ${v} is NOT configured — the built app would be non-functional."
               missing=1
             fi
           done
-          if [ -z "${SENTRY_DSN:-}" ]; then
+          if [ -z "$(trimmed SENTRY_DSN)" ]; then
             echo "::error::Required release secret SENTRY_DSN is NOT configured — release would ship WITHOUT crash reporting (SG-5)."
             missing=1
           fi
@@ -115,7 +123,7 @@ jobs:
       - name: Build AAB (Play Store)
         run: |
           flutter build appbundle --release \
-            --obfuscate --split-debug-info=build/debug-info \
+            --obfuscate --split-debug-info=build/debug-info/aab \
             --dart-define=API_BASE_URL=${{ secrets.API_BASE_URL }} \
             --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }} \
             --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }} \
@@ -125,7 +133,7 @@ jobs:
       - name: Build APK (sideloading)
         run: |
           flutter build apk --release --split-per-abi \
-            --obfuscate --split-debug-info=build/debug-info \
+            --obfuscate --split-debug-info=build/debug-info/apk \
             --dart-define=API_BASE_URL=${{ secrets.API_BASE_URL }} \
             --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }} \
             --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }} \

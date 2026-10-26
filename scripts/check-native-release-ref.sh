@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Fail-closed native release ref check (INV-VERIFY-063).
+# Usage: GITHUB_REF=<ref> GITHUB_SHA=<sha> check-native-release-ref.sh
+# Run from a checkout with full history (actions/checkout fetch-depth: 0).
+# The approval file is trusted only because it reached main through a reviewed
+# PR, so a publishing run must come from refs/heads/main, or from a tag whose
+# commit is an ancestor of origin/main. A branch that carries its own approval
+# file (workflow_dispatch from any branch) fails here, before signing.
+set -euo pipefail
+
+ref=${GITHUB_REF:-}
+sha=${GITHUB_SHA:-}
+
+case "$ref" in
+  refs/heads/main)
+    exit 0
+    ;;
+  refs/tags/?*)
+    if ! printf '%s' "$sha" | grep -Eq '^[0-9a-f]{40}$'; then
+      echo "::error::GITHUB_SHA is not a full commit id; cannot prove the tag is on main."
+      exit 1
+    fi
+    if git merge-base --is-ancestor "$sha" refs/remotes/origin/main 2>/dev/null; then
+      exit 0
+    fi
+    echo "::error::Tag commit ${sha} is not an ancestor of origin/main; native releases publish only from reviewed main history."
+    exit 1
+    ;;
+  *)
+    echo "::error::Native release must run from refs/heads/main or a tag on main history; got '${ref}'."
+    exit 1
+    ;;
+esac

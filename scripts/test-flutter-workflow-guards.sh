@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Regression guards for Flutter release/build workflow wiring.
+# Regression guards for Flutter release/build workflow wiring, including the
+# fail-closed native release guard (INV-VERIFY-063).
 set -uo pipefail
 
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
@@ -1043,10 +1044,13 @@ def preflight_issues(step: dict) -> list[str]:
     issues = []
     cases = [("every secret set", None, True)] + [
         (f"{name} unset", name, False) for name in RELEASE_SECRETS
+    ] + [
+        (f"{name} whitespace-only", name, False) for name in RELEASE_SECRETS
     ]
     with tempfile.TemporaryDirectory(prefix="brightpath-release-preflight-") as temp:
         for label, unset, should_pass in cases:
-            secrets = {k: ("" if k == unset else v) for k, v in RELEASE_SECRETS.items()}
+            blank = " \t\n" if label.endswith("whitespace-only") else ""
+            secrets = {k: (blank if k == unset else v) for k, v in RELEASE_SECRETS.items()}
             env = {"PATH": os.environ["PATH"]} | {
                 k: resolve_secrets(v, secrets) for k, v in step_env.items()
             }
@@ -1089,7 +1093,7 @@ def build_issues(step: dict, subcommand: str) -> list[str]:
         expected = (
             ["build", subcommand, "--release"]
             + (["--split-per-abi"] if subcommand == "apk" else [])
-            + ["--obfuscate", "--split-debug-info=build/debug-info"]
+            + ["--obfuscate", f"--split-debug-info=build/debug-info/{'aab' if subcommand == 'appbundle' else 'apk'}"]
             + define
         )
         if ok.returncode != 0 or len(calls) != 1:
@@ -1204,7 +1208,11 @@ def release_issues(text: str) -> list[str]:
     if set(guard) != {"name", "runs-on", "steps"} or guard.get("runs-on") != "ubuntu-latest":
         issues.append("release-guard must have only name, runs-on ubuntu-latest and steps")
     if guard["steps"] != [
-        {"uses": "actions/checkout@v4"},
+        {"uses": "actions/checkout@v4", "with": {"fetch-depth": "0"}},
+        {
+            "name": "Require release from main history",
+            "run": "bash scripts/check-native-release-ref.sh",
+        },
         {
             "name": "Require approved native release profile",
             "env": {"NATIVE_RELEASE_PROFILE": "native-android-production"},
@@ -1212,7 +1220,8 @@ def release_issues(text: str) -> list[str]:
         },
     ]:
         issues.append(
-            "release-guard steps must be exactly checkout then "
+            "release-guard steps must be exactly full-history checkout, "
+            "'bash scripts/check-native-release-ref.sh', then "
             "'bash scripts/check-native-release-approval.sh', unconditional, no shell override"
         )
 
@@ -1337,7 +1346,9 @@ for issue in release_issues(release):
 guard_text = "  release-guard:\n    name: Native release profile approval (fail-closed)\n"
 preflight_name = "      - name: Preflight — required release secrets must exist\n"
 symbols_name = "      - name: Upload debug symbols artifact\n"
-obfuscate = "--obfuscate --split-debug-info=build/debug-info \\\n"
+obfuscate_aab = "--obfuscate --split-debug-info=build/debug-info/aab \\\n"
+obfuscate_apk = "--obfuscate --split-debug-info=build/debug-info/apk \\\n"
+ref_step = "      - name: Require release from main history\n"
 sentry_define = "            --dart-define=SENTRY_DSN=${{ secrets.SENTRY_DSN }} \\\n"
 environment_define = "--dart-define=SENTRY_ENVIRONMENT=production\n"
 release_mutants = [
@@ -1362,11 +1373,22 @@ release_mutants = [
     ("symbols other action", "        uses: actions/upload-artifact@v4\n        with:\n          name: brightpath-release-debug-info", "        uses: actions/cache@v4\n        with:\n          name: brightpath-release-debug-info", "first"),
     ("symbols path commented out", "          path: apps/flutter/build/debug-info\n", "          # path: apps/flutter/build/debug-info\n          path: apps/flutter/build/other\n", "first"),
     ("symbols missing dir only warns", "          if-no-files-found: error\n", "          if-no-files-found: warn\n", "first"),
-    ("AAB drops obfuscate", obfuscate, "--split-debug-info=build/debug-info \\\n", "first"),
-    ("APK drops obfuscate", obfuscate, "--split-debug-info=build/debug-info \\\n", "last"),
-    ("AAB comment-only obfuscate", obfuscate + "            --dart-define=API_BASE_URL=${{ secrets.API_BASE_URL }} \\\n", "--split-debug-info=build/debug-info \\\n            --dart-define=API_BASE_URL=${{ secrets.API_BASE_URL }} # --obfuscate \\\n", "first"),
-    ("AAB other debug-info dir", obfuscate, "--obfuscate --split-debug-info=build/other \\\n", "first"),
-    ("APK other debug-info dir", obfuscate, "--obfuscate --split-debug-info=build/other \\\n", "last"),
+    ("AAB drops obfuscate", obfuscate_aab, "--split-debug-info=build/debug-info/aab \\\n", "first"),
+    ("APK drops obfuscate", obfuscate_apk, "--split-debug-info=build/debug-info/apk \\\n", "first"),
+    ("APK writes symbols over the AAB directory", obfuscate_apk, obfuscate_aab, "first"),
+    ("AAB writes symbols over the APK directory", obfuscate_aab, obfuscate_apk, "first"),
+    ("AAB and APK share the unsplit directory", obfuscate_aab, "--obfuscate --split-debug-info=build/debug-info \\\n", "first"),
+    ("ref step removed", ref_step + "        run: bash scripts/check-native-release-ref.sh\n\n", "", "first"),
+    ("ref step continue-on-error", ref_step, ref_step + "        continue-on-error: true\n", "first"),
+    ("ref step if false", ref_step, ref_step + "        if: false\n", "first"),
+    ("ref step masked", "run: bash scripts/check-native-release-ref.sh", "run: bash scripts/check-native-release-ref.sh || true", "first"),
+    ("guard checkout shallow", "        with:\n          fetch-depth: 0\n", "", "first"),
+    ("guard checkout fetch-depth 1", "fetch-depth: 0", "fetch-depth: 1", "first"),
+    ("AAB comment-only obfuscate", obfuscate_aab + "            --dart-define=API_BASE_URL=${{ secrets.API_BASE_URL }} \\\n", "--split-debug-info=build/debug-info/aab \\\n            --dart-define=API_BASE_URL=${{ secrets.API_BASE_URL }} # --obfuscate \\\n", "first"),
+    ("AAB other debug-info dir", obfuscate_aab, "--obfuscate --split-debug-info=build/other \\\n", "first"),
+    ("APK other debug-info dir", obfuscate_apk, "--obfuscate --split-debug-info=build/other \\\n", "first"),
+    ("preflight whitespace-only SENTRY_DSN passes", "$(trimmed SENTRY_DSN)", "${SENTRY_DSN:-}", "first"),
+    ("preflight whitespace-only API_BASE_URL passes", '$(trimmed "$v")', '${!v:-}', "first"),
     ("AAB masks failure", environment_define, "--dart-define=SENTRY_ENVIRONMENT=production || true\n", "first"),
     ("APK masks failure", environment_define, "--dart-define=SENTRY_ENVIRONMENT=production || true\n", "last"),
     ("AAB drops SENTRY_DSN define", sentry_define, "", "first"),
@@ -1389,8 +1411,8 @@ release_mutants = [
     ("guard extra step", "        run: bash scripts/check-native-release-approval.sh\n", "        run: bash scripts/check-native-release-approval.sh\n\n      - run: echo extra\n", "first"),
     ("build runs-on changed", "    # Stays GitHub-hosted: Android SDK build-tools (aapt2) have no linux-arm64 build.\n    runs-on: ubuntu-latest\n", "    runs-on: self-hosted\n", "first"),
     ("build working directory changed", "        working-directory: apps/flutter\n", "        working-directory: apps/flutter\n        shell: bash {0}\n", "first"),
-    ("AAB adds no-obfuscate", obfuscate, "--obfuscate --no-obfuscate --split-debug-info=build/debug-info \\\n", "first"),
-    ("APK adds no-obfuscate", obfuscate, "--obfuscate --no-obfuscate --split-debug-info=build/debug-info \\\n", "last"),
+    ("AAB adds no-obfuscate", obfuscate_aab, "--obfuscate --no-obfuscate --split-debug-info=build/debug-info/aab \\\n", "first"),
+    ("APK adds no-obfuscate", obfuscate_apk, "--obfuscate --no-obfuscate --split-debug-info=build/debug-info/apk \\\n", "first"),
     ("AAB not release mode", "flutter build appbundle --release", "flutter build appbundle --debug", "first"),
     ("AAB environment not production", environment_define, "--dart-define=SENTRY_ENVIRONMENT=staging\n", "first"),
     ("approval step extra command", "run: bash scripts/check-native-release-approval.sh", "run: bash scripts/check-native-release-approval.sh || true", "first"),
@@ -1624,6 +1646,116 @@ if (root / "docs/architecture/native-release-profile-approval.json").exists():
     approved_now = run_approval(str(approval_script), str(root)) == 0
     if not approved_now:
         failures.append("native-release-profile-approval.json exists but is not a valid approval")
+
+# Ref guard: a publishing run must come from main, or a tag on main history.
+ref_script = root / "scripts/check-native-release-ref.sh"
+
+
+def git_in(repo: Path, *args: str) -> str:
+    return subprocess.run(
+        ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+         "-c", "commit.gpgsign=false", *args],
+        cwd=repo, capture_output=True, text=True, check=True,
+    ).stdout.strip()
+
+
+def ref_issues(script_text: str) -> list[str]:
+    issues = []
+    with tempfile.TemporaryDirectory(prefix="brightpath-release-ref-") as temp:
+        repo = Path(temp) / "repo"
+        repo.mkdir()
+        git_in(repo, "init", "-q")
+        (repo / "f").write_text("1")
+        git_in(repo, "add", "f")
+        git_in(repo, "commit", "-q", "-m", "main")
+        on_main = git_in(repo, "rev-parse", "HEAD")
+        git_in(repo, "update-ref", "refs/remotes/origin/main", on_main)
+        (repo / "f").write_text("2")
+        git_in(repo, "commit", "-q", "-am", "branch only")
+        off_main = git_in(repo, "rev-parse", "HEAD")
+        script = Path(temp) / "check-native-release-ref.sh"
+        script.write_text(script_text)
+        for label, ref, sha, should_pass in (
+            ("main branch", "refs/heads/main", off_main, True),
+            ("feature branch with own approval file", "refs/heads/feature/x", off_main, False),
+            ("dev branch", "refs/heads/dev", on_main, False),
+            ("main-prefixed branch", "refs/heads/main-evil", on_main, False),
+            ("pull request ref", "refs/pull/1/merge", on_main, False),
+            ("empty ref", "", on_main, False),
+            ("tag on main history", "refs/tags/v1.0.0", on_main, True),
+            ("tag off main history", "refs/tags/v1.0.0", off_main, False),
+            ("tag with abbreviated sha", "refs/tags/v1.0.0", on_main[:7], False),
+            ("tag with empty sha", "refs/tags/v1.0.0", "", False),
+            ("bare refs/tags/", "refs/tags/", on_main, False),
+        ):
+            env = {k: v for k, v in os.environ.items() if not k.startswith("GITHUB_")}
+            env |= {"GITHUB_REF": ref, "GITHUB_SHA": sha}
+            code = run_bounded(
+                ["/bin/bash", str(script)], cwd=repo, env=env,
+                capture_output=True, text=True,
+            ).returncode
+            if (code == 0) != should_pass:
+                issues.append(f"ref case '{label}' returned {code}")
+        # No origin/main at all: a tag cannot be proven to be on main.
+        git_in(repo, "update-ref", "-d", "refs/remotes/origin/main")
+        code = run_bounded(
+            ["/bin/bash", str(script)], cwd=repo,
+            env=os.environ | {"GITHUB_REF": "refs/tags/v1.0.0", "GITHUB_SHA": on_main},
+            capture_output=True, text=True,
+        ).returncode
+        if code == 0:
+            issues.append("ref case 'tag with no origin/main' passes")
+    return issues
+
+
+ref_text = ref_script.read_text() if ref_script.is_file() else ""
+if not ref_text:
+    failures.append("check-native-release-ref.sh: file is missing")
+for issue in ref_issues(ref_text) if ref_text else []:
+    failures.append(f"check-native-release-ref.sh: {issue}")
+ref_mutants = [
+    ("any branch accepted", "  refs/heads/main)\n", "  refs/heads/*)\n"),
+    ("main prefix accepted", "  refs/heads/main)\n", "  refs/heads/main*)\n"),
+    ("tag ancestry check dropped", "if git merge-base --is-ancestor", "if true || git merge-base --is-ancestor"),
+    ("tag ancestry checked against HEAD", "refs/remotes/origin/main", "HEAD"),
+    ("sha format check dropped", "'^[0-9a-f]{40}$'", "'.*'"),
+    ("non-main refs accepted", "  *)\n    echo", "  *)\n    exit 0\n    echo"),
+    ("tag ref accepts empty name", "refs/tags/?*)", "refs/tags/*)"),
+    ("error exit dropped", "    exit 1\n    ;;\n  *)", "    exit 0\n    ;;\n  *)"),
+]
+for label, old, new in ref_mutants:
+    if ref_text.count(old) != 1:
+        failures.append(f"ref mutant {label!r}: anchor text not found exactly once")
+        continue
+    if not ref_issues(ref_text.replace(old, new)):
+        failures.append(f"check-native-release-ref.sh guard accepts mutant: {label}")
+
+# CODEOWNERS: the approval file needs an owner entry that no later pattern overrides.
+APPROVAL_OWNER = "/docs/architecture/native-release-profile-approval.json @MILTONADINA"
+
+
+def codeowners_issues(text: str) -> list[str]:
+    rules = [l.strip() for l in text.splitlines() if l.strip() and not l.lstrip().startswith("#")]
+    hits = [i for i, l in enumerate(rules) if l == APPROVAL_OWNER]
+    if len(hits) != 1:
+        return ["CODEOWNERS must contain exactly one approval-file owner entry"]
+    later = rules[hits[0] + 1:]
+    if later:
+        return [f"CODEOWNERS approval entry must be the last rule; found later: {later[0]}"]
+    return []
+
+
+codeowners = read(".github/CODEOWNERS")
+for issue in codeowners_issues(codeowners):
+    failures.append(issue)
+for label, old, new in (
+    ("owner entry removed", APPROVAL_OWNER + "\n", ""),
+    ("owner entry commented out", APPROVAL_OWNER, "# " + APPROVAL_OWNER),
+    ("owner entry without owner", APPROVAL_OWNER, "/docs/architecture/native-release-profile-approval.json"),
+    ("owner entry overridden by later rule", APPROVAL_OWNER + "\n", APPROVAL_OWNER + "\n/docs/ @other\n"),
+):
+    if not codeowners_issues(codeowners.replace(old, new, 1)) if old in codeowners else True:
+        failures.append(f"CODEOWNERS check accepts mutant: {label}")
 
 # The guard test must stay wired into the local gate and the CI workflow.
 guard_workflow = read(".github/workflows/workflow-guard-tests.yml")

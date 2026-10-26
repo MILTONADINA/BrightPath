@@ -45,3 +45,7 @@
 /docs/ @MILTONADINA
 /*.md @MILTONADINA
 
+# Native release approval (INV-VERIFY-063): reviewed PR required. Keep last so
+# no broader pattern above overrides it.
+/docs/architecture/native-release-profile-approval.json @MILTONADINA
+

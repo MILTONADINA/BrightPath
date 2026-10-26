@@ -35,7 +35,7 @@ gh secret set KEYSTORE_PASSWORD                                          # paste
 gh secret set KEY_PASSWORD                                              # paste the key password
 gh secret set KEY_ALIAS         < <(printf 'brightpath')
 ```
-`flutter-release.yml` decodes `KEYSTORE_BASE64` to `android/brightpath-release.jks`
+`flutter-release.yml` decodes `KEYSTORE_BASE64` to `android/app/brightpath-release.jks`
 and writes `android/key.properties` from the other three — already implemented.
 (The non-keystore release secrets — `API_BASE_URL`, `SUPABASE_URL`,
 `SUPABASE_ANON_KEY`, `SENTRY_DSN` — confirm each is set with `gh secret list`; the
@@ -43,7 +43,10 @@ release workflow's preflight fails the run if any is missing, including `SENTRY_
 
 ## 3. Produce the signed release artifacts
 
-**Today this fails at the `release-guard` job on purpose:**
+**Today this fails at the `release-guard` job on purpose.** The guard first
+requires the run to come from `refs/heads/main` or from a tag whose commit is an
+ancestor of `origin/main` (so `gh workflow run` from another branch fails), then
+requires the approval file:
 `docs/architecture/native-release-profile-approval.json` does not exist yet
 (INV-VERIFY-063), so a `v1.0.0` tag stops before signing. The file may only be
 added through a reviewed PR, after the session-custody ADR is accepted. It is a
@@ -94,11 +97,11 @@ Deferred until Apple Developer Program enrolment (miltonadina@gmail.com). When
 ready: create the App Store Connect record + signing certs + provisioning
 profile + the `aps-environment` push entitlement, then
 `flutter build ipa --release --obfuscate --split-debug-info=build/debug-info`
-(keep the debug-info directory; there is no CI iOS release workflow, so run
+(keep the debug-info directory). There is no CI iOS release workflow, so run
 `bash scripts/check-native-release-approval.sh` with
 `NATIVE_RELEASE_PROFILE=native-android-production` first and do not publish if
-it fails; an iOS profile id needs an owner decision) (config in `ios/` is ready: bundle id + team set,
-deployment target iOS 13).
+it fails; an iOS profile id needs an owner decision. The `ios/` config is ready:
+bundle id and team set, deployment target iOS 13.
 
 ## 6. On-device E2E + low-end / 3G load (needs your hardware)
 

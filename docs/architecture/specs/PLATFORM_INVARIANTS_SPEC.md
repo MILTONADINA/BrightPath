@@ -9385,8 +9385,10 @@ uploads or publishes a native (Android/iOS) production artifact
 
 **Normative:** The native release profile stays disabled until the session-custody
 ADR is accepted and proved (`apps/flutter/AGENTS.md`). A publishing workflow MUST
-contain an unconditional guard job running `scripts/check-native-release-approval.sh`,
-and every job that decodes a keystore, signs, builds a release or uploads an artifact
+contain an unconditional guard job that first runs `scripts/check-native-release-ref.sh`
+(the run's `github.ref` MUST be `refs/heads/main`, or a tag whose commit is an ancestor
+of `origin/main`, on a full-history checkout) and then
+`scripts/check-native-release-approval.sh`, and every job that decodes a keystore, signs, builds a release or uploads an artifact
 MUST `needs:` it. The guard passes only when
 `docs/architecture/native-release-profile-approval.json` exists, parses, and has
 `status` exactly `approved`, `session_custody_adr_status` exactly `accepted`, a valid
@@ -9401,27 +9403,33 @@ fails. Every step of the publishing job MUST be unconditional except the tag-gat
 release upload, and `scripts/test-flutter-workflow-guards.sh` MUST stay wired into
 gate [22] of `scripts/ci-local-gates.sh` and `workflow-guard-tests.yml` (whose path
 filters MUST include the approval file). The release preflight MUST fail
-(not warn) when `SENTRY_DSN` is unset. Release builds MUST pass `--obfuscate` with
-`--split-debug-info`, and the split debug symbols MUST be uploaded as an artifact
+(not warn) when `SENTRY_DSN` or another required release secret is unset or
+whitespace-only. `.github/CODEOWNERS` MUST list the approval file as its last rule.
+Release builds MUST pass `--obfuscate` with `--split-debug-info`, each build into its
+own directory (`build/debug-info/aab`, `build/debug-info/apk`), and the split debug symbols MUST be uploaded as an artifact
 whose absence fails the upload.
 
 **Falsified by:** removing or conditioning the guard job; a signing/build job without
 `needs: release-guard`; the approval script exiting 0 for a missing, malformed or
 non-`approved` file or one lacking an accepted ADR status, a valid date or a release
-profile id; a missing `SENTRY_DSN` that does not fail the preflight; a
+profile id; the ref script exiting 0 for a branch other than `main` or a tag off main
+history; a missing or whitespace-only `SENTRY_DSN` that does not fail the preflight; a
 release build without `--obfuscate`/`--split-debug-info`; or a symbols upload that
 tolerates a missing directory.
 
 **Why:** The workflow built and published a signed production AAB/APK with Sentry
 `production` while nothing checked that the native release profile had been approved.
 
-**Enforced by:** `scripts/check-native-release-approval.sh` (the guard job's check) and
+**Enforced by:** `scripts/check-native-release-ref.sh` and
+`scripts/check-native-release-approval.sh` (the guard job's checks) and
 `scripts/test-flutter-workflow-guards.sh` (gate `[22]` in
 `scripts/ci-local-gates.sh` and `workflow-guard-tests.yml`), which executes the
 approval script against a missing/empty/partial/malformed/pending/approved matrix
 (one case per required field, including ADR status, date and release profile), checks
 that every job other than `release-guard` lists it in `needs:`, and runs the real
-preflight step with and without `SENTRY_DSN`, executes the script through its default
+preflight step with each secret unset and whitespace-only, runs the ref script against
+a temporary git repository (main, feature branch, tag on and off main history),
+checks the `CODEOWNERS` entry, executes the script through its default
 root, symlink, directory, wrong/unset profile, BOM and non-UTF8 cases, and requires
 the `workflow-guard-tests.yml` triggers to be exactly `push` on `main` with paths,
 `pull_request` with paths only, and `workflow_dispatch`.
@@ -9430,8 +9438,13 @@ the `workflow-guard-tests.yml` triggers to be exactly `push` on `main` with path
 not the truth of the ADR it names. Semantic review of the ADR stays under
 `docs/architecture/MASTERPIECE_WORKFLOW.md`. The ADR id is not resolved to an ADR
 file and the approval is not bound to a tag, commit or expiry; both are owner
-decisions. The file is deliberately absent, so the
-release workflow fails at the guard until the owner adds it.
+decisions. The guard does not stop someone with write access from editing the
+workflow itself on a branch: `workflow_dispatch` from any branch runs that branch's
+workflow file, so the `refs/heads/main` check in the guard only holds for the
+reviewed version on main. Branch protection and the `CODEOWNERS` entries for
+`/.github/workflows/` and the approval file are the control for that path, and the
+ref script is bypassed by a branch whose workflow omits it. The file is deliberately
+absent, so the release workflow fails at the guard until the owner adds it.
 
 ### INV-DATA-001 — Committed migrations MUST rebuild the full schema from an empty database and cover the Prisma schema (forward drift)
 

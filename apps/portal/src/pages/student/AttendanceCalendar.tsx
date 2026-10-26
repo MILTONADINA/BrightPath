@@ -93,7 +93,7 @@ export function AttendanceCalendar({
             <Box component="span" sx={{ fontSize: '0.875rem' }}>Late</Box>
           </Box>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-            <Box sx={{ width: '12px', height: '12px', borderRadius: '9999px', bgcolor: 'primary.main' }}/>
+            <Box sx={{ width: '12px', height: '12px', borderRadius: '9999px', bgcolor: 'info.main' }}/>
             <Box component="span" sx={{ fontSize: '0.875rem' }}>Excused</Box>
           </Box>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>

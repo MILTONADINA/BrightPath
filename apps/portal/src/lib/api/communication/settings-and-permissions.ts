@@ -4,7 +4,7 @@
 
 import { backendApi } from '../backendApi';
 import { fetchAllPendingMessageApprovals } from './list-pages';
-import { isSchoolScopedRefusal } from './tenant-wide-refusal';
+import { isSchoolScopedRefusal, readCommunicationSettings } from './tenant-wide-refusal';
 
 // COMMUNICATION SETTINGS & PERMISSIONS
 // ============================================================================
@@ -47,15 +47,8 @@ export interface CommunicationOperationalPermission {
 export async function fetchCommunicationSettings(
   _tenantId?: string
 ): Promise<CommunicationSettings | null> {
-  try {
-    const { data } = await backendApi.get<CommunicationSettings | null>('/communication/settings');
-    return data;
-  } catch (error) {
-    // Tenant-wide endpoint (ADR-006): a school-scoped admin's deliberate refusal
-    // degrades to "no settings"; any other 403 still surfaces.
-    if (isSchoolScopedRefusal(error)) return null;
-    throw error;
-  }
+  // 402/404 are NOT degraded here: callers treat them as real faults.
+  return readCommunicationSettings<CommunicationSettings>();
 }
 
 export async function updateCommunicationSettings(

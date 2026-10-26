@@ -19,3 +19,8 @@ export const ATTENDANCE_STATUS_VALUES = {
 export function isAttendanceStatus(value: string): value is AttendanceStatus {
   return ATTENDANCE_STATUSES.some((s) => s.value === value);
 }
+
+/** Human label for a wire status; an unknown status stays verbatim, never hidden. */
+export function attendanceStatusDisplay(status: string): string {
+  return ATTENDANCE_STATUSES.find((s) => s.value === status)?.label ?? status;
+}

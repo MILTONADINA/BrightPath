@@ -2,6 +2,8 @@ import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
+import { ThemeProvider, type Theme } from '@mui/material/styles';
+import { lightTheme, darkTheme } from '@/theme/muiTheme';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('react-router-dom', async () => {
@@ -13,7 +15,11 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-const wire = vi.hoisted(() => ({ records: [] as unknown[], isLoading: false }));
+const wire = vi.hoisted(() => ({
+  records: [] as unknown[],
+  isLoading: false,
+  filters: undefined as unknown,
+}));
 
 /**
  * The REAL shape of useAttendance's single return: records live under
@@ -22,7 +28,9 @@ const wire = vi.hoisted(() => ({ records: [] as unknown[], isLoading: false }));
  * bug invisible here — twelve weeks of "no data" for a class marked daily.
  */
 vi.mock('@/hooks/useAttendance', () => ({
-  useAttendance: () => ({
+  useAttendance: (filters?: unknown) => {
+    wire.filters = filters;
+    return {
     attendanceRecords: wire.records,
     pagination: { total: wire.records.length, page: 1, limit: 25, hasMore: false },
     isLoading: wire.isLoading,
@@ -35,15 +43,19 @@ vi.mock('@/hooks/useAttendance', () => ({
     isMarking: false,
     isUpdating: false,
     isDeleting: false,
-  }),
+    };
+  },
 }));
 
 import { AttendanceHeatmap } from '@/components/attendance/AttendanceHeatmap';
 import { localDateLabel } from '@/lib/db-calendar-date';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+// The app theme, not MUI's default, so token colours resolve as in production.
+const wrap = (ui: React.ReactElement, theme: Theme = lightTheme) => render(
+  <ThemeProvider theme={theme}>
+    <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+  </ThemeProvider>
 );
 
 // A weekday inside the rendered 12-week window (the grid skips weekends).
@@ -298,14 +310,16 @@ describe('AttendanceHeatmap', () => {
     expect(titleFor(days[3])).toMatch(/: Present$/);
   });
 
-  it('class-wide precedence is present > half_day > late > excused > absent', () => {
+  it('class-wide precedence is present > half_day > late > absent > excused', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-08-22T12:00:00.000Z'));
     const cases: Array<{ statuses: string[]; expected: string }> = [
       { statuses: ['half_day', 'late', 'present'], expected: 'Present' },
       { statuses: ['late', 'half_day', 'excused'], expected: 'Half day' },
       { statuses: ['excused', 'late', 'absent'], expected: 'Late' },
-      { statuses: ['absent', 'excused'], expected: 'Excused' },
+      // Excused is not attending: one excused student must not hide an absent class.
+      { statuses: ['absent', 'excused', 'excused'], expected: 'Absent' },
+      { statuses: ['excused', 'excused'], expected: 'Excused' },
       { statuses: ['absent', 'absent'], expected: 'Absent' },
     ];
     const days: Date[] = [];
@@ -331,7 +345,10 @@ describe('AttendanceHeatmap', () => {
     });
   });
 
-  it('paints Excused blue (not the near-black primary) in cell, hover and legend', () => {
+  it.each([
+    ['light', lightTheme],
+    ['dark', darkTheme],
+  ])('paints Excused with the %s theme info token in cell, hover and legend (no hard-coded hex)', (_mode, theme) => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-08-22T12:00:00.000Z'));
     const day = recentWeekday();
@@ -345,17 +362,60 @@ describe('AttendanceHeatmap', () => {
         attendance_entries: [{ id: 'ex', student_id: 'id1', status: 'excused' }],
       },
     ];
-    const { container, getByText } = wrap(<AttendanceHeatmap studentId="id1" classId="id1" />);
+    const { container, getByText } = wrap(<AttendanceHeatmap studentId="id1" classId="id1" />, theme);
+    // The app theme emits CSS variables, so the pinned contract is the token
+    // reference; the palette assertion proves that token is not near-black.
+    expect(theme.palette.info.main).not.toBe(theme.palette.primary.main);
     const cell = container.querySelector('[title$=": Excused"]') as Element;
-    expect(getComputedStyle(cell).backgroundColor).toBe('rgb(37, 99, 235)');
+    expect(getComputedStyle(cell).backgroundColor).toBe('var(--mui-palette-info-main)');
     const cls = cell.className.split(' ').pop() as string;
     const css = Array.from(document.styleSheets)
       .flatMap((s) => Array.from(s.cssRules))
       .map((r) => r.cssText);
     const hover = css.find((t) => t.startsWith(`.${cls}:hover `)) ?? '';
-    expect(hover).toMatch(/background-color:\s*rgb\(29, 78, 216\)/);
+    expect(hover).toContain('var(--mui-palette-info-dark)');
     const swatch = getByText('Excused').previousElementSibling as Element;
-    expect(getComputedStyle(swatch).backgroundColor).toBe('rgb(37, 99, 235)');
+    expect(getComputedStyle(swatch).backgroundColor).toBe('var(--mui-palette-info-main)');
+  });
+
+  it('gives Late and Half day a non-colour cue (outline vs stripes), in cells and legend', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-08-22T12:00:00.000Z'));
+    const day = recentWeekday();
+    const other = new Date(day);
+    other.setDate(other.getDate() - 1);
+    while (other.getDay() === 0 || other.getDay() === 6) other.setDate(other.getDate() - 1);
+    const rec = (id: string, d: Date, status: string) => ({
+      id,
+      class_id: 'id1',
+      date: `${localDateLabel(d)!}T00:00:00.000Z`,
+      created_at: d.toISOString(),
+      updated_at: d.toISOString(),
+      attendance_entries: [{ id: `e-${id}`, student_id: 'id1', status }],
+    });
+    wire.records = [rec('h', day, 'half_day'), rec('l', other, 'late')];
+    const { container, getByText } = wrap(<AttendanceHeatmap studentId="id1" classId="id1" />);
+    const late = getComputedStyle(container.querySelector('[title$=": Late"]') as Element);
+    const half = getComputedStyle(container.querySelector('[title$=": Half day"]') as Element);
+    expect(late.boxShadow).toMatch(/inset/);
+    expect(late.backgroundImage === '' || late.backgroundImage === 'none').toBe(true);
+    expect(half.backgroundImage).toMatch(/repeating-linear-gradient/);
+    const halfSwatch = getComputedStyle(getByText('Half day').previousElementSibling as Element);
+    const lateSwatch = getComputedStyle(getByText('Late').previousElementSibling as Element);
+    expect(halfSwatch.backgroundImage).toMatch(/repeating-linear-gradient/);
+    expect(lateSwatch.boxShadow).toMatch(/inset/);
+  });
+
+  it('asks the backend for exactly the 12-week window at the 100-record page cap', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-08-22T12:00:00.000Z')); // Saturday
+    wrap(<AttendanceHeatmap classId="c1" />);
+    const f = wire.filters as { classId?: string; startDate?: string; endDate?: string; limit?: number };
+    expect(f.classId).toBe('c1');
+    expect(f.limit).toBe(100);
+    // Monday of the week 11 weeks before the week of Sat 22 Aug, through today.
+    expect(f.startDate).toBe('2026-06-01');
+    expect(f.endDate).toBe('2026-08-22');
   });
 
   it('defines distinct hover styles for Late, Half day and Excused', () => {
@@ -391,7 +451,7 @@ describe('AttendanceHeatmap', () => {
     const excused = hoverRule('Excused');
     expect(late).toMatch(/opacity:\s*0\.8/);
     expect(half).toMatch(/opacity:\s*0\.8/);
-    expect(excused).toMatch(/background-color:\s*rgb\(29, 78, 216\)/);
+    expect(excused).toContain('--mui-palette-info-dark');
     expect(late).not.toBe(half);
     expect(half).not.toBe(excused);
   });

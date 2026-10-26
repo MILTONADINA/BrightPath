@@ -5,7 +5,7 @@
 import axios from 'axios';
 import { backendApi } from '../backendApi';
 import { fetchAllRows } from '../pagination';
-import { isSchoolScopedRefusal } from '../communication/tenant-wide-refusal';
+import { readCommunicationSettings } from '../communication/tenant-wide-refusal';
 
 /** Return a fallback when the backend responds 404 (endpoint not implemented). */
 function nullOn404<T>(error: unknown, fallback: T): T {
@@ -107,16 +107,7 @@ export async function fetchCommunicationSettings(_tenantId: string): Promise<Com
     // school-scoped admin gets a deliberate 403 whose message says so; that one
     // refusal degrades to defaults. Any other 403 (role denial, missing tenant
     // context) is a real fault and is rethrown. The tenant comes from the JWT.
-    try {
-        const { data } = await backendApi.get('/communication/settings');
-        return data ?? null;
-    } catch (error) {
-        const status = axios.isAxiosError(error) ? error.response?.status : undefined;
-        if (status === 402 || status === 404 || isSchoolScopedRefusal(error)) {
-            return null;
-        }
-        throw error;
-    }
+    return readCommunicationSettings<CommunicationSettings>([402, 404]);
 }
 
 /**

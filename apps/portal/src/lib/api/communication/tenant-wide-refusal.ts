@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { backendApi } from '../backendApi';
 
 /**
  * GET /communication/settings is tenant-wide (ADR-006,
@@ -18,4 +19,26 @@ export function isSchoolScopedRefusal(error: unknown): boolean {
   if (typeof envelope !== 'object' || envelope === null) return false;
   const message = (envelope as { message?: unknown }).message;
   return typeof message === 'string' && message.startsWith(TENANT_WIDE_REQUIRED_PREFIX);
+}
+
+/**
+ * The single reader of GET /communication/settings. Both portal callers (the
+ * admin school-settings tab and the communication permissions hook) go through
+ * it so the tenant-wide refusal handling cannot drift. `degradeStatuses` is the
+ * only per-caller policy: HTTP statuses that mean "no settings" (null) rather
+ * than a fault. A school-scoped refusal always degrades; everything else throws.
+ */
+export async function readCommunicationSettings<T>(
+  degradeStatuses: readonly number[] = [],
+): Promise<T | null> {
+  try {
+    const { data } = await backendApi.get<T | null>('/communication/settings');
+    return data ?? null;
+  } catch (error) {
+    const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+    if ((status !== undefined && degradeStatuses.includes(status)) || isSchoolScopedRefusal(error)) {
+      return null;
+    }
+    throw error;
+  }
 }

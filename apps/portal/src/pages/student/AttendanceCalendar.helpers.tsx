@@ -20,7 +20,7 @@ export function getStatusIcon(status: AttendanceStatus) {
     case "late":
       return <AccessTimeIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />;
     case "excused":
-      return <ErrorIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />;
+      return <ErrorIcon sx={{ height: 16, width: 16, color: 'info.main' }} />;
     case "half_day":
       return <TimelapseIcon sx={{ height: 16, width: 16, color: 'warning.dark' }} />;
     default:

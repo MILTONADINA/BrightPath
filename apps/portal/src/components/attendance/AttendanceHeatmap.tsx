@@ -18,21 +18,19 @@ import { useMemo } from "react";
 import { dbDateLabel, localDateLabel } from "@/lib/db-calendar-date";
 import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { tenantTodayAsLocalDate } from "@/lib/date/calendar-day-value";
+import { heatmapStatusSx, heatmapSwatchSx } from "./attendanceHeatmapStyles";
 import { ErrorState } from "@/components/shared/ErrorState";
 
 // Class-wide day summary: the first status here that any entry has wins.
+// Absent outranks Excused: excused is not attending, so a day where everyone
+// else is absent must not read as excused.
 const CLASS_DAY_PRECEDENCE: AttendanceStatus[] = [
   ATTENDANCE_STATUS_VALUES.PRESENT,
   ATTENDANCE_STATUS_VALUES.HALF_DAY,
   ATTENDANCE_STATUS_VALUES.LATE,
+  ATTENDANCE_STATUS_VALUES.ABSENT,
   ATTENDANCE_STATUS_VALUES.EXCUSED,
 ];
-
-// Excused is blue everywhere else (text-blue-600 / blue.600). The theme's
-// primary is near-black (light) / near-white (dark) and has no blue key, so the
-// hue is a fixed literal that reads as a status colour in both modes.
-const EXCUSED_BLUE = '#2563EB';
-const EXCUSED_BLUE_DARK = '#1D4ED8';
 
 // Human label for the tooltip/aria text; unknown statuses stay verbatim.
 const statusLabel = (status: string) =>
@@ -54,13 +52,25 @@ export function AttendanceHeatmap({ studentId, classId }: AttendanceHeatmapProps
   // `data: attendanceRecords` was permanently undefined and this heatmap
   // returned [] on every render — twelve weeks of "no attendance recorded" for
   // a class whose register had been marked every day.
-  const { attendanceRecords, isLoading, error, refetch } = useAttendance({
-    classId,
-  });
-
-  // Generate last 12 weeks of data from real attendance records
+  //
+  // The grid shows 12 weeks, but /attendance/records defaults to 25 per page, so
+  // an unbounded query silently dropped older days. Ask for exactly the grid's
+  // window at the backend's page cap (100).
   const weeks = 12;
   const daysPerWeek = 5;
+  const { gridStart, gridEnd } = useMemo(() => {
+    const today = tenantTodayAsLocalDate(locale.timezone);
+    const start = new Date(today);
+    // Align to Monday so every column holds Mon-Fri (see grid generation below).
+    start.setDate(today.getDate() - ((today.getDay() + 6) % 7) - (weeks - 1) * 7);
+    return { gridStart: start, gridEnd: today };
+  }, [locale.timezone]);
+  const { attendanceRecords, isLoading, error, refetch } = useAttendance({
+    classId,
+    startDate: localDateLabel(gridStart) ?? undefined,
+    endDate: localDateLabel(gridEnd) ?? undefined,
+    limit: 100,
+  });
 
   const attendanceData = useMemo(() => {
     if (!attendanceRecords || attendanceRecords.length === 0) {
@@ -104,14 +114,9 @@ export function AttendanceHeatmap({ studentId, classId }: AttendanceHeatmapProps
     });
 
     // Generate grid data for last 12 weeks
-    const today = tenantTodayAsLocalDate(locale.timezone);
-    const startDate = new Date(today);
-    // Align the grid to Monday so every column contains Mon-Fri. Starting at
-    // `today - 12 weeks` made a Saturday-rendered grid contain only Mon-Wed,
-    // silently dropping valid Thursday/Friday @db.Date records. Date keys stay
-    // literal/local per INV-TIME-001; no UTC instant conversion is involved.
-    const daysSinceMonday = (today.getDay() + 6) % 7;
-    startDate.setDate(today.getDate() - daysSinceMonday - ((weeks - 1) * 7));
+    const startDate = new Date(gridStart);
+    // gridStart is already Monday-aligned; date keys stay literal/local per
+    // INV-TIME-001, no UTC instant conversion.
 
     for (let week = 0; week < weeks; week++) {
       for (let day = 0; day < daysPerWeek; day++) {
@@ -134,26 +139,7 @@ export function AttendanceHeatmap({ studentId, classId }: AttendanceHeatmapProps
     }
 
     return data;
-  }, [attendanceRecords, studentId, locale.timezone]);
-
-  const getColorSx = (status: string) => {
-    switch (status) {
-      case ATTENDANCE_STATUS_VALUES.PRESENT:
-        return { bgcolor: 'success.main', '&:hover': { bgcolor: 'success.dark' } };
-      case ATTENDANCE_STATUS_VALUES.ABSENT:
-        return { bgcolor: 'error.main', '&:hover': { bgcolor: 'error.dark' } };
-      case ATTENDANCE_STATUS_VALUES.LATE:
-        return { bgcolor: 'warning.main', '&:hover': { bgcolor: 'warning.main', opacity: 0.8 } };
-      case ATTENDANCE_STATUS_VALUES.HALF_DAY:
-        return { bgcolor: 'warning.dark', '&:hover': { bgcolor: 'warning.dark', opacity: 0.8 } };
-      case ATTENDANCE_STATUS_VALUES.EXCUSED:
-        return { bgcolor: EXCUSED_BLUE, '&:hover': { bgcolor: EXCUSED_BLUE_DARK } };
-      case "none":
-        return { bgcolor: 'action.hover', '&:hover': { bgcolor: 'action.selected' } };
-      default:
-        return { bgcolor: 'grey.300', '&:hover': { bgcolor: 'grey.400' } };
-    }
-  };
+  }, [attendanceRecords, studentId, gridStart]);
 
   const days = ["Mon", "Tue", "Wed", "Thu", "Fri"];
 
@@ -180,27 +166,27 @@ export function AttendanceHeatmap({ studentId, classId }: AttendanceHeatmapProps
             {/* Legend */}
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, fontSize: '0.75rem' }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <Box sx={{ height: 12, width: 12, bgcolor: 'success.main', borderRadius: 0.5 }} />
+                <Box sx={{ height: 12, width: 12, ...heatmapSwatchSx('present'), borderRadius: 0.5 }} />
                 <Box component="span">Present</Box>
               </Box>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <Box sx={{ height: 12, width: 12, bgcolor: 'warning.main', borderRadius: 0.5 }} />
+                <Box sx={{ height: 12, width: 12, ...heatmapSwatchSx('late'), borderRadius: 0.5 }} />
                 <Box component="span">Late</Box>
               </Box>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <Box sx={{ height: 12, width: 12, bgcolor: 'warning.dark', borderRadius: 0.5 }} />
+                <Box sx={{ height: 12, width: 12, ...heatmapSwatchSx('half_day'), borderRadius: 0.5 }} />
                 <Box component="span">Half day</Box>
               </Box>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <Box sx={{ height: 12, width: 12, bgcolor: EXCUSED_BLUE, borderRadius: 0.5 }} />
+                <Box sx={{ height: 12, width: 12, ...heatmapSwatchSx('excused'), borderRadius: 0.5 }} />
                 <Box component="span">Excused</Box>
               </Box>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <Box sx={{ height: 12, width: 12, bgcolor: 'error.main', borderRadius: 0.5 }} />
+                <Box sx={{ height: 12, width: 12, ...heatmapSwatchSx('absent'), borderRadius: 0.5 }} />
                 <Box component="span">Absent</Box>
               </Box>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <Box sx={{ height: 12, width: 12, bgcolor: 'grey.300', borderRadius: 0.5 }} />
+                <Box sx={{ height: 12, width: 12, ...heatmapSwatchSx('unknown'), borderRadius: 0.5 }} />
                 <Box component="span">No Data</Box>
               </Box>
             </Box>
@@ -240,7 +226,7 @@ export function AttendanceHeatmap({ studentId, classId }: AttendanceHeatmapProps
                       return (
                         <Box
                           key={`week-${weekIndex}-day-${dayIndex}`}
-                          sx={{ height: 16, width: 16, borderRadius: 0.5, cursor: 'pointer', transition: 'background-color 0.2s', ...getColorSx(dataPoint?.status || "none") }}
+                          sx={{ height: 16, width: 16, borderRadius: 0.5, cursor: 'pointer', transition: 'background-color 0.2s', ...heatmapStatusSx(dataPoint?.status || "none") }}
                           title={cellLabel}
                           role="img"
                           aria-label={cellLabel}

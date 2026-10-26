@@ -71,10 +71,10 @@ export function ChildAttendanceStatsCards({ stats }: ChildAttendanceStatsCardsPr
       <Card>
         <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
           <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Excused</CardTitle>
-          <ErrorIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
+          <ErrorIcon sx={{ height: 16, width: 16, color: 'info.main' }} />
         </CardHeader>
         <CardContent>
-          <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>{stats.excused}</Box>
+          <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'info.main' }}>{stats.excused}</Box>
         </CardContent>
       </Card>
 

@@ -76,7 +76,7 @@ export function AttendanceCalendar({ studentId }: AttendanceCalendarProps) {
           <Badge sx={{ color: 'warning.main', bgcolor: 'warning.light', borderColor: 'warning.main' }}>
             Late
           </Badge>
-          <Badge sx={{ color: 'primary.main', bgcolor: 'primary.light', borderColor: 'primary.main' }}>
+          <Badge sx={{ color: 'info.main', bgcolor: 'info.light', borderColor: 'info.main' }}>
             Excused
           </Badge>
           <Badge sx={{ color: 'warning.dark', bgcolor: 'warning.light', borderColor: 'warning.dark' }}>

@@ -1,3 +1,5 @@
+import { requireActorId } from '../common/require-actor-id';
+import { requireTenantId } from '../common/require-tenant-id';
 import {
   Controller,
   Get,
@@ -11,6 +13,8 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { StudentsService } from './students.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -20,13 +24,11 @@ import {
   ApiBadRequestParams,
   ApiForbiddenRole,
 } from '../common/decorators/api-student-scope-responses.decorator';
-import {
-  requireRequestTenantId,
-  requireRequestUserId,
-} from '../common/guards/request-user-id';
 
 @ApiTags('Students')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('students')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class StudentsByProfileController {
@@ -54,9 +56,9 @@ export class StudentsByProfileController {
     // self-read, PARENT guardian link, matching staff short-circuit).
     return this.studentsService.getByProfile(
       profileId,
-      requireRequestTenantId(req),
+      requireTenantId(req.user?.tenant_id),
       {
-        userId: requireRequestUserId(req),
+        userId: requireActorId(req.user?.sub),
         roles: req.authorizedRoles ?? [],
         organizationScope: req.organizationScope,
         authorizedRoleRows: req.authorizedRoleRows,
@@ -83,9 +85,9 @@ export class StudentsByProfileController {
   ) {
     return this.studentsService.getByProfileWithEnrollments(
       profileId,
-      requireRequestTenantId(req),
+      requireTenantId(req.user?.tenant_id),
       {
-        userId: requireRequestUserId(req),
+        userId: requireActorId(req.user?.sub),
         roles: req.authorizedRoles ?? [],
         organizationScope: req.organizationScope,
         authorizedRoleRows: req.authorizedRoleRows,
@@ -114,9 +116,9 @@ export class StudentsByProfileController {
     // STUDENT could resolve any in-tenant student's record id by profileId.
     return this.studentsService.getStudentIdByProfile(
       profileId,
-      requireRequestTenantId(req),
+      requireTenantId(req.user?.tenant_id),
       {
-        userId: requireRequestUserId(req),
+        userId: requireActorId(req.user?.sub),
         roles: req.authorizedRoles ?? [],
         organizationScope: req.organizationScope,
         authorizedRoleRows: req.authorizedRoleRows,

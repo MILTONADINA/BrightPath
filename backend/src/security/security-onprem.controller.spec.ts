@@ -1,3 +1,4 @@
+import { requestFixture } from '../../test/request-fixture';
 import { Test, TestingModule } from '@nestjs/testing';
 import { SecurityOnpremController } from './security-onprem.controller';
 import { SecurityApiKeysController } from './security-api-keys.controller';
@@ -6,7 +7,11 @@ import { SecurityApiKeysService } from './security-apikeys.service';
 import { SecuritySettingsService } from './security-settings.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { ForbiddenException, RequestMethod } from '@nestjs/common';
+import {
+  ForbiddenException,
+  RequestMethod,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 
 describe('SecurityOnpremController', () => {
@@ -205,20 +210,26 @@ describe('SecurityOnpremController', () => {
     );
   });
 
-  it('getSessionDetails defaults tenant to empty string when missing', async () => {
+  it('getSessionDetails refuses with a 403 when tenant is missing', async () => {
     settings.getSessionDetails.mockResolvedValue([]);
-    await controller.getSessionDetails({ user: {} } as any, 'target-user');
-    expect(settings.getSessionDetails).toHaveBeenCalledWith(
-      'target-user',
-      '',
-      undefined,
-      undefined,
-    );
+    await expect(
+      Promise.resolve().then(() =>
+        controller.getSessionDetails(
+          requestFixture({ user: {} }),
+          'target-user',
+        ),
+      ),
+    ).rejects.toThrow(ForbiddenException);
+    expect(settings.getSessionDetails).not.toHaveBeenCalled();
   });
 
-  it('defaults sub to empty string when missing on the request', async () => {
+  it('refuses with a 401 when sub is missing on the request', async () => {
     onprem.getStats.mockResolvedValue({});
-    await controller.getStats({ user: {} } as any);
-    expect(onprem.getStats).toHaveBeenCalledWith('', undefined);
+    await expect(
+      Promise.resolve().then(() =>
+        controller.getStats(requestFixture({ user: {} })),
+      ),
+    ).rejects.toThrow(UnauthorizedException);
+    expect(onprem.getStats).not.toHaveBeenCalled();
   });
 });

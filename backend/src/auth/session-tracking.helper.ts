@@ -254,7 +254,7 @@ export async function recordSuccessfulLogin(
   },
   args: {
     userId: string;
-    tenantId: string;
+    tenantId?: string;
     ip: string;
     userAgent: string | null;
     sessionId?: string | null;
@@ -273,6 +273,9 @@ export async function recordSuccessfulLogin(
     ip,
     userAgent: args.userAgent,
   });
+
+  // Tenant audit events require a tenant; global actors still record their login/session.
+  if (!tenantId) return;
 
   // Swallow audit failures so a logging hiccup never blocks the session.
   try {

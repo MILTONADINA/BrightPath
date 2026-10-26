@@ -1,3 +1,4 @@
+import { requireTenantId } from '../common/require-tenant-id';
 import {
   Controller,
   Get,
@@ -12,6 +13,8 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { EnrollmentsService } from './enrollments.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -22,15 +25,15 @@ import {
   EnrollmentSchoolScopeGuard,
   studentReadScopeWhere,
 } from '../common/guards/school-scoped-resource.guards';
-import { requireRequestTenantId } from '../common/guards/request-user-id';
 import { ClassRosterQueryDto } from './dto/enrollment-read-queries.dto';
 import {
   ApiBadRequestUnauthorized,
   ApiSchoolScopeResponses,
 } from '../common/decorators/api-student-scope-responses.decorator';
-
 @ApiTags('Enrollments')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('enrollments')
 @UseGuards(
   SupabaseGuard,
@@ -52,7 +55,7 @@ export class EnrollmentsClassQueriesController {
     @Param('classSectionId', ParseUUIDPipe) classSectionId: string,
     @Query() query: ClassRosterQueryDto,
   ) {
-    const tenantId = requireRequestTenantId(req);
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.enrollmentsService.findByClass(
       tenantId,
       studentReadScopeWhere(req),
@@ -76,7 +79,7 @@ export class EnrollmentsClassQueriesController {
     @Param('classSectionId', ParseUUIDPipe) classSectionId: string,
     @Query() query: ClassRosterQueryDto,
   ) {
-    const tenantId = requireRequestTenantId(req);
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.enrollmentsService.findByClassDetailed(
       tenantId,
       studentReadScopeWhere(req),
@@ -99,7 +102,7 @@ export class EnrollmentsClassQueriesController {
     @Req() req: RoleScopedRequest,
     @Param('classSectionId', ParseUUIDPipe) classSectionId: string,
   ) {
-    const tenantId = requireRequestTenantId(req);
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.enrollmentsService.getClassStats(
       tenantId,
       studentReadScopeWhere(req),
@@ -117,7 +120,7 @@ export class EnrollmentsClassQueriesController {
     @Req() req: RoleScopedRequest,
     @Param('classSectionId', ParseUUIDPipe) classSectionId: string,
   ) {
-    const tenantId = requireRequestTenantId(req);
+    const tenantId = requireTenantId(req.user?.tenant_id);
     const count = await this.enrollmentsService.getActiveCount(
       tenantId,
       studentReadScopeWhere(req),
@@ -137,7 +140,7 @@ export class EnrollmentsClassQueriesController {
     @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    const tenantId = requireRequestTenantId(req);
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.enrollmentsService.findOne(
       tenantId,
       studentReadScopeWhere(req),

@@ -1,3 +1,4 @@
+import { requireTenantId } from '../common/require-tenant-id';
 import {
   Controller,
   Get,
@@ -12,6 +13,8 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { EnrollmentsService } from './enrollments.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -23,7 +26,6 @@ import {
   StudentSchoolScopeGuard,
   studentReadScopeWhere,
 } from '../common/guards/school-scoped-resource.guards';
-import { requireRequestTenantId } from '../common/guards/request-user-id';
 import { ListEnrollmentsQueryDto } from './dto/list-enrollments-query.dto';
 import {
   CheckEnrollmentQueryDto,
@@ -35,9 +37,10 @@ import {
   ApiForbiddenRole,
   ApiSchoolScopeResponses,
 } from '../common/decorators/api-student-scope-responses.decorator';
-
 @ApiTags('Enrollments')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('enrollments')
 @UseGuards(SupabaseGuard, RolesGuard, StudentSchoolScopeGuard)
 export class EnrollmentsController {
@@ -53,7 +56,7 @@ export class EnrollmentsController {
     @Req() req: RoleScopedRequest,
     @Query() query: ListEnrollmentsQueryDto,
   ) {
-    const tenantId = requireRequestTenantId(req);
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.enrollmentsService.findAll(tenantId, requestSchoolScope(req), {
       classSectionId: query.classSectionId,
       academicYearId: query.academicYearId,
@@ -73,7 +76,7 @@ export class EnrollmentsController {
     @Req() req: RoleScopedRequest,
     @Query() query: EnrollmentStatsQueryDto,
   ) {
-    const tenantId = requireRequestTenantId(req);
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.enrollmentsService.getStats(
       tenantId,
       requestSchoolScope(req),
@@ -90,7 +93,7 @@ export class EnrollmentsController {
     @Req() req: RoleScopedRequest,
     @Query() query: CheckEnrollmentQueryDto,
   ) {
-    const tenantId = requireRequestTenantId(req);
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.enrollmentsService.checkExisting(
       tenantId,
       requestSchoolScope(req),
@@ -114,7 +117,7 @@ export class EnrollmentsController {
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Query() window: PageWindowQueryDto,
   ) {
-    const tenantId = requireRequestTenantId(req);
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.enrollmentsService.findByStudent(
       tenantId,
       studentReadScopeWhere(req),
@@ -136,7 +139,7 @@ export class EnrollmentsController {
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Query() window: PageWindowQueryDto,
   ) {
-    const tenantId = requireRequestTenantId(req);
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.enrollmentsService.findByStudentDetailed(
       tenantId,
       studentReadScopeWhere(req),

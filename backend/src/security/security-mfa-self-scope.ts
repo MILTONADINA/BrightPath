@@ -1,4 +1,5 @@
 import { ForbiddenException } from '@nestjs/common';
+import { requireTenantId } from '../common/require-tenant-id';
 import { Request } from 'express';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertActorCanMutateRole } from '../auth/role-mutation-policy';
@@ -17,6 +18,11 @@ const MFA_VERIFY_ADMIN_ROLES = [
   'owner',
   'principal',
 ];
+
+/** Backup codes are tenant rows: refuse (403) rather than insert a NULL tenant. */
+export function mfaTenantId(req: Request): string {
+  return requireTenantId((req.user as { tenant_id?: string })?.tenant_id);
+}
 
 /**
  * Self-scope guard for `POST /security/mfa/:userId/verify`.

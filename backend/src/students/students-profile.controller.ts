@@ -1,3 +1,5 @@
+import { requireActorId } from '../common/require-actor-id';
+import { requireTenantId } from '../common/require-tenant-id';
 import {
   Controller,
   Get,
@@ -14,6 +16,8 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { ApiStudentRecordList } from './student-records-api.decorator';
 import {
@@ -36,13 +40,11 @@ import {
   COUNSELING_ROLES,
   auditCounseling,
 } from '../counseling/counseling.access';
-import {
-  requireRequestTenantId,
-  requireRequestUserId,
-} from '../common/guards/request-user-id';
 
 @ApiTags('Students')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('students')
 @UseGuards(SupabaseGuard, RolesGuard, StudentSchoolScopeGuard)
 export class StudentsProfileController {
@@ -50,7 +52,6 @@ export class StudentsProfileController {
     private readonly studentsService: StudentsService,
     private readonly auditService: AuditService,
   ) {}
-
   @Get(':id/certificates')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT, UserRole.STUDENT)
   @UseGuards(ParentChildGuard)
@@ -62,10 +63,9 @@ export class StudentsProfileController {
   ) {
     return this.studentsService.getCertificates(
       id,
-      requireRequestTenantId(req),
+      requireTenantId(req.user?.tenant_id),
     );
   }
-
   @Get(':id/achievements')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT, UserRole.STUDENT)
   @UseGuards(ParentChildGuard)
@@ -77,7 +77,7 @@ export class StudentsProfileController {
   ) {
     return this.studentsService.getAchievements(
       id,
-      requireRequestTenantId(req),
+      requireTenantId(req.user?.tenant_id),
     );
   }
 
@@ -95,7 +95,7 @@ export class StudentsProfileController {
     const { studentId, counselorId } = query;
     auditCounseling(this.auditService, req, 'READ', 'students-list', studentId);
     return this.studentsService.getCounselingSessions(
-      requireRequestTenantId(req),
+      requireTenantId(req.user?.tenant_id),
       req.organizationScope ?? NO_STUDENT_ORGANIZATION_SCOPE,
       studentId,
       counselorId,
@@ -122,7 +122,7 @@ export class StudentsProfileController {
   ) {
     return this.studentsService.getCoursesCount(
       id,
-      requireRequestTenantId(req),
+      requireTenantId(req.user?.tenant_id),
     );
   }
 
@@ -138,7 +138,7 @@ export class StudentsProfileController {
     auditCounseling(this.auditService, req, 'CREATE', 'create', dto.student_id);
     return this.studentsService.createCounselingSession(
       dto,
-      requireRequestUserId(req),
+      requireActorId(req.user?.sub),
       req.organizationScope ?? NO_STUDENT_ORGANIZATION_SCOPE,
     );
   }

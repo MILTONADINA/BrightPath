@@ -16,6 +16,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
@@ -29,6 +31,7 @@ import {
 import { deleteSubjectSafely } from './subject-delete-guard.helper';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
 import { SUBJECTS_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
+import { requireTenantId } from '../common/require-tenant-id';
 
 /**
  * Subjects Admin Controller
@@ -36,6 +39,8 @@ import { SUBJECTS_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
  */
 @ApiTags('Subjects')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('academic/subjects')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class SubjectsAdminController {
@@ -61,7 +66,7 @@ export class SubjectsAdminController {
     // silently spread into the create.
     const create = await subjectCreateData(
       this.prisma,
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
       data,
     );
     return this.prisma.subjects.create({

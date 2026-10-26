@@ -1956,6 +1956,70 @@ are collected by the backend jest suite and cover the swept set only: the
 students, enrolments, classes and school-profile reads. A school-owned read in
 another module is not covered until its spec is added to this list.
 
+### INV-TENANCY-012 — A missing tenant or actor MUST be refused, never coerced to the empty string
+
+**Applies to:** every `backend/src/**` controller, service and helper that reads
+`tenant_id`, `tenantId`, `sub`, any `*UserId` / `*user_id` key, `actorId`,
+`actor_id` or any other `actor*` key, `sender_id`, `creator_id`, `uploaded_by`,
+`created_by`, `author_id`, any `initiated_by` / `sent_by` / `updated_by` /
+`marked_by` / `approved_by` / `recorded_by` / `assigned_by` / `issued_by` /
+`reviewed_by` / `processed_by` / `deleted_by` / `performed_by` key, `profile_id`
+or `owner_id` from a JWT payload, request context, argument or
+database row (the same key set the Semgrep rule matches)
+
+**Normative:** An authenticated route that needs a tenant MUST obtain it through
+`requireTenantId` (`backend/src/common/require-tenant-id.ts`), which throws 403
+when the tenant is absent, and MUST obtain the acting user through
+`requireActorId` (`backend/src/common/require-actor-id.ts`), which throws 401
+when the actor is absent. Controllers may use the request-level delegates
+`requestTenantId` / `requestActorId` in
+`backend/src/common/request-identity.ts`, which enforce the same refusals.
+A missing tenant or actor MUST NOT be coerced to `''`
+by `?? ''` or `|| ''` (single or double quotes) and forwarded to a service,
+query or audit record: Prisma runs as `service_role` and an empty string is a
+valid-looking but unscoped value. Public and system callers that legitimately
+have no tenant or actor MUST declare an honest optional type (`string |
+undefined`) instead of `''`. Optional non-identity inputs such as a search
+filter `q ?? ''` are outside this clause.
+
+**Falsified by:** `<expr> ?? ''`, `<expr> || ''`, `<expr> ??= ''`,
+`<expr> ||= ''`, the same with an empty template literal, or
+`<expr> ? <expr> : ''`, in single or double quotes, where `<expr>` is a bare or
+member expression, or a computed string key such as `user['tenant_id']`, ending
+in `tenant_id`, `tenantId`, `sub`, `*UserId` / `*user_id` (for example `userId`,
+`user_id`, `ownerUserId`), `actor*` (for example `actorId`, `actor_id`),
+`sender_id`, `creator_id`, `uploaded_by`, `created_by`, `author_id`, the
+`*_by` verbs `initiated`, `sent`, `updated`, `marked`, `approved`, `recorded`,
+`assigned`, `issued`, `reviewed`, `processed`, `deleted` and `performed`
+(camelCase or snake_case), `profile_id` or `owner_id`, optionally wrapped in
+parentheses such as `(user.sub) ?? ''`
+(for example `user.tenantId`, `req.user.tenant_id`, `app_metadata?.tenant_id`,
+`req.user!.sub`, `args.userId`, `row.user_id`), in non-spec `backend/src/**/*.ts`;
+a request with no tenant reaching a service with `''`; a request with no `sub`
+recorded as an actor of `''`. Database-row projections such as
+`row.user_id ?? ''` are NOT exempt: an absent owner column is a missing identity
+and must stay `null`/`undefined`. Object literals that assign an empty string
+(single/double quotes or an empty template literal) to a key matching
+`[tT]enant_?[iI]d`, `[a-zA-Z]*[uU]ser_?[iI]d`, `[aA]ctor[a-zA-Z_]*`, `sender_?[iI]d`,
+`creator_?[iI]d`, `uploaded_?[bB]y`, `created_?[bB]y`, `author_?[iI]d`,
+`(initiated|sent|updated|marked|approved|recorded|assigned|issued|reviewed|processed|deleted|performed)_?[bB]y`,
+`profile_?[iI]d`, `owner_?[iI]d` or `sub`
+also falsify the gate, for example `{ tenantId: '' }` or `{ userId: "" }`, as do
+destructuring defaults to an empty string for those keys, for example
+`const { tenantId = '' } = user`, `{ tenantId: t = '' }` or `({ sub = '' }) =>`.
+
+**Why:** Coercing a missing identity to `''` turns an authorization failure
+into a silent unscoped read or an unattributed write, and the type system no
+longer records that the value may be absent.
+
+**Enforced by:** Semgrep rule `brightpath-no-empty-identity-coercion` in
+`.claude/semgrep/brightpath-invariants.yml`, run by ratchet gate `[8]`
+(`scripts/semgrep-invariants-ratchet.sh`) against a zero baseline, with a
+positive and negative fixture in `scripts/tests/semgrep-gates-regression.sh`;
+helper behavior is covered by
+`backend/src/common/require-request-identity.spec.ts` and the request-level
+delegation tests in `backend/src/common/request-identity.spec.ts`.
+
 ---
 
 ## INV-AUTHZ — who may do what
@@ -4672,6 +4736,64 @@ through `scripts/run-migration-regression-gate.sh`,
 `apps/portal/src/tests/lib/api/imports.test.ts`, and
 `apps/portal/src/tests/components/import/bulk-import/useImportWizard.test.tsx`.
 
+### INV-CONC-037 — An effect-only or void SQL statement MUST use `$executeRaw`
+
+**Applies to:** backend
+
+**Normative:** A raw SQL statement whose top-level result set is `void`, or that
+is executed only for its effect, MUST be issued with `$executeRaw` /
+`$executeRawUnsafe`, never `$queryRaw` / `$queryRawUnsafe`. This covers
+`pg_advisory_xact_lock`, `pg_advisory_lock`, `pg_notify`, `pg_sleep` and any
+other void-returning function. Prisma's `$queryRaw` cannot deserialize a `void`
+column ("Failed to deserialize column of type 'void'"), so every such call
+throws at runtime and the surrounding request returns HTTP 500. A lock taken
+inside a CTE whose outer `SELECT` returns real rows is not a void result set and
+MAY use `$queryRaw`. The lock key expression MUST NOT change when a call is
+moved between the two APIs.
+
+**Falsified by:** a `$queryRaw`/`$queryRawUnsafe` whose literal statement is a
+top-level `SELECT` that names `pg_advisory_xact_lock`, `pg_advisory_lock` (or
+their `_shared` forms), `pg_advisory_unlock_all`, `pg_notify` or `pg_sleep`/
+`pg_sleep_for`/`pg_sleep_until` anywhere in its select list or FROM clause
+(bare, parenthesised, after `*`, `ALL` or other projections, schema-qualified
+with any spacing, or double-quoted), after optional leading whitespace, escaped
+whitespace or SQL comments, passed as a template, a string, `Prisma.sql` or
+`Prisma.raw`.
+
+**Why:** Unit tests mock Prisma, so nine call sites (including the shared
+`withNaturalKeyLock`, used by about 26 files) shipped broken: a real-Postgres run
+returned 500 on `POST /academic/enrollment` and `POST /staff/assignments`.
+
+**Enforced by:** Semgrep rule `brightpath-no-queryraw-void-function` in
+`.claude/semgrep/brightpath-invariants.yml`, run by gate `[8]`
+(`scripts/semgrep-invariants-ratchet.sh`) and canaried (positive, negative and
+mutation cases) in `scripts/test_brightpath_semgrep_rules.py`, which gate `[30]`
+(`scripts/ci-local-gates.sh`) and the `Prove BrightPath Semgrep rules can fail`
+step of `.github/workflows/code-quality-gates.yml` run and which cites this
+clause in its header and PASS line. The rule matches
+a literal statement that begins with `SELECT` (after optional whitespace, escaped
+whitespace or SQL comments) and names `pg_advisory_xact_lock`,
+`pg_advisory_lock`, their `_shared` forms, `pg_advisory_unlock_all`,
+`pg_notify` or `pg_sleep`/`pg_sleep_for`/`pg_sleep_until` before its closing
+quote, in any projection or qualification, passed directly to
+`$queryRaw`/`$queryRawUnsafe` (as a template, string, `Prisma.sql` or
+`Prisma.raw`). Gate `[8]` prints `SKIP: semgrep not installed` and does not
+evaluate the rule when Semgrep is absent from the local machine, so a local run
+without Semgrep is not enforcement evidence for this clause; the CI Semgrep
+install and the fail-closed gate `[30]` canary are. A statement that begins with
+`WITH` (the CTE form) is not
+matched; that
+closed list is the mechanically enforced scope of "any other void-returning
+function". The real PostgreSQL proof in
+`backend/src/common/natural-key-lock.postgres.integration.spec.ts` is executed
+by gate `[17]` through `scripts/run-migration-regression-gate.sh`, which runs
+the r124 finance Postgres regression runner (its `# INV-CONC-037` block), and
+covers the shared `withNaturalKeyLock` helper. Admitted residuals: SQL assembled in a
+variable or by concatenation before `$queryRaw(q)`, a `Prisma.raw` argument built
+from a non-literal, a void function called through an alias or a user-defined
+wrapper, and void functions outside the list, are not detected statically; a new void function is added to the rule's list in the
+same change that introduces it.
+
 ---
 
 ## INV-STORAGE — externally stored bytes and mutation outcomes
@@ -5715,6 +5837,158 @@ without explicit binding risks algorithm confusion or attacker-driven fetches.
 `backend/src/auth/supabase-verification-config.helper.spec.ts`, and
 `backend/src/auth/supabase.strategy.spec.ts`.
 
+
+### INV-SEC-037 — Destructive development utilities MUST fail closed outside an explicit non-production flag
+
+**Applies to:** every Edge Function (and any other service-role entrypoint)
+whose purpose is bulk deletion or reset of tenant data for development or test
+convenience, currently `cleanup-test-users`.
+
+**Normative:** Such an entrypoint MUST refuse every request with `403` before
+resolving the caller, building a database client, parsing the body or touching
+any row, unless the deployment carries the exact flag
+`ENVIRONMENT=development`. A credential-free CORS preflight (`OPTIONS`) has no
+effect and MUST be answered first through the shared `handleCors`, so a browser
+sees a normal CORS response rather than an opaque failure; it MUST NOT resolve
+the caller, build a client or touch any row. An unset, empty, differently-cased,
+whitespace-padded or unreadable flag MUST refuse; the absence of a flag MUST NOT
+enable the function. Its responses MUST take `Access-Control-Allow-Origin` from
+the shared exact-match origin allowlist (`_shared/cors.ts`), echoing an
+allowlisted request origin and falling back to the canonical origin otherwise,
+and MUST NOT answer `*`. The flag MUST NOT replace authorization: the
+tenant-wide admin role check and tenant-scoped predicates remain required, the
+role check MUST precede body validation (a non-admin gets `403`, never a `400`
+that describes the body contract), and every delete's `{ error }` MUST be
+inspected before success is reported.
+
+`olderThanDays` MUST default to 7 only when absent or `null`; it MUST accept
+only a finite number, or a string that after trimming surrounding whitespace is
+plain decimal digits optionally followed by a fraction (so `" 30 "` and `"1.5"`
+are honoured), in the closed range 0 to 36500. `""`, `false`, `[]` (which
+`Number()` turns into 0, an immediate cutoff), `"0x10"`, `"1e3"` and any value
+above 36500 (which would make `toISOString()` throw into a `500`) are refused
+with `400`. A request body that is not a JSON object is treated as empty and
+refused with `400`, never `500`.
+
+**Falsified by:** an `olderThanDays` of `" 30 "` or `"1.5"` refused, or of
+`"0x10"`/`"1e3"` accepted; the function deleting, resolving a caller or building a client
+with `ENVIRONMENT` unset, empty, `production` or a case/whitespace variant of
+`development`; a refusal or preflight carrying `Access-Control-Allow-Origin: *`,
+a look-alike origin, or the canonical origin in place of an allowlisted request
+origin; the flag being treated as a substitute for the role check; a body
+validation `400` reaching a non-admin; a delete failure producing a success
+response; `olderThanDays` of `""`, `false`, `[]`, `"0x10"`, `"1e3"` or above
+36500 not being refused with `400`; or a non-object JSON body producing `500`.
+
+**Why:** a development-only service-role deletion path with a wildcard CORS
+policy, or a guard that enables on absence, would let any origin drive bulk
+deletion in production. A retention window that silently coerces to zero, or
+an out-of-range value that surfaces as a server error, turns a typo into total
+data loss or an uninterpretable failure.
+
+**Enforced by:** `supabase/functions/cleanup-test-users/handler_test.ts`
+(behavioural: runs the shipped handler under the flag values unset, empty,
+`production`, `staging`, `Development`, `DEVELOPMENT` and whitespace-padded
+`development`, and under each origin, role, `olderThanDays`, body-shape,
+response-class CORS and delete-error case; the unreadable-flag case is
+exercised only against `isCleanupEnvironmentEnabled` in `environment-guard.ts`,
+because a handler test cannot make the runner's granted `ENVIRONMENT` read
+throw). `supabase/functions/cleanup-test-users/authorization-scope_test.ts`
+adds a source-text structural backstop only; it is not behavioural proof. The
+runner `scripts/test-edge-functions.sh` grants the tests the `ENVIRONMENT`
+variable among the names pinned by INV-VERIFY-057.
+
+
+### INV-SEC-038 — Provider connection-test and invitation-SMS entrypoints MUST authorize, validate and bound their effects
+
+**Applies to:** the Edge Functions `test-email-connection`,
+`test-mpesa-connection` and `send-invitation-sms`.
+
+**Normative:**
+1. `test-email-connection` and `test-mpesa-connection` MUST verify a real user
+   (the anon key and a header-only check are rejected with `401`) before any
+   provider request. The platform's own provider credentials MUST be used only
+   for a verified caller holding a role in `PLATFORM_ADMIN_ROLE_VALUES`
+   (`platform_admin` or `super_admin`, `_shared/invitation-roles.ts`); a caller
+   who supplies no credentials of their own and does not hold one MUST NOT
+   trigger a provider request. The role lookup is skipped only when
+   `test-mpesa-connection` is given a complete caller-supplied credential pair;
+   a role-lookup outage MUST be a `503`, never a `403` or a silent skip.
+   `test-email-connection` MUST answer `403` to a verified caller who holds no
+   platform role, before any provider request.
+2. `test-mpesa-connection` MUST answer `401` before any validation `400`, and
+   `400` when exactly one of `consumer_key`/`consumer_secret` is supplied, for
+   every caller, and MUST NOT complete the pair from the platform secret. A body
+   that is not a JSON object is treated as empty. `environment`, when present,
+   MUST be exactly `"production"` or `"sandbox"` and `is_sandbox`, when present,
+   MUST be a boolean; anything else is a `400` for every caller before any role
+   lookup or provider request. Production is probed only for
+   `environment: "production"` or an explicit `is_sandbox: false`;
+   `environment` takes precedence over `is_sandbox`; a request naming neither
+   probes the sandbox host. The probe MUST be a `GET` of
+   `/oauth/v1/generate?grant_type=client_credentials`. `consumer_key` and
+   `consumer_secret`, when present and not `null`, MUST be strings (anything
+   else is a `400` before any role lookup or provider request); an empty
+   or whitespace-only string is treated as not supplied, and a supplied string
+   is used trimmed. `null` is equivalent to absent, so `null` for one member
+   is a half pair (`400`) and `null` for both is no credentials. A caller with
+   no credentials of their own who holds no platform role receives `200` with
+   `configured: false` and `environment: "simulation"`, with no provider
+   request. `MPESA_ENVIRONMENT` is not read and MUST NOT influence the host.
+3. Provider failure text MUST NOT be reflected to the caller.
+4. `send-invitation-sms` MUST admit only the internal service-role caller. It
+   MUST answer `400` when `X-Idempotency-Key` is missing/blank, when the body
+   is not `{ data: {...} }` (unparseable JSON, `null`, a non-object `data`), when
+   `phone`, `message` or `tenant_id` is missing or not a non-blank string, or
+   when `invitation_id` is present (not absent/`null`) yet not a non-blank
+   string. `invitation_id` is optional: without it the SMS is sent untracked and
+   the response MUST report `data.tracked: false`. For tracked and untracked
+   sends alike, the function MUST answer `500` (never `200`) when the downstream
+   send is unsuccessful: an invoke `{ error }` yields the generic
+   `Failed to send SMS invitation`; `data: null`, `success` not exactly boolean `true` (a truthy `"false"` or `1` included), or
+   `simulation: true` with `success: false` yields the message
+   `SMS invitation not sent`. When `invitation_id` is supplied the function MUST
+   resolve the `user_invitations` tracking row (by id and `tenant_id`) before the
+   billable send, MUST use `phone`, `tenant_id` and `invitation_id` trimmed (the
+   same form validated), MUST inspect the `{ error }` and matched row of the tracking
+   update before reporting success, and MUST record `sms_simulated` alongside
+   `sms_sent` so a simulated send is distinguishable from a delivered one.
+   The caller gate (`_shared/send-auth.ts`) may answer `401`, `403` or `503`
+   to a wrong or unconfigured caller before any read, invoke or write.
+5. Every response of these functions MUST take `Access-Control-Allow-Origin`
+   from the shared exact-match allowlist (echoing an allowlisted request
+   origin, otherwise the canonical origin) and MUST NOT answer `*`.
+
+**Falsified by:** a non-admin or unauthenticated caller causing a provider
+request with platform credentials; a caller-supplied credential pair being
+refused or a platform-credential probe skipping the role lookup; a half-supplied
+M-Pesa pair reaching Safaricom; a bare request, an unknown `environment` or a
+string `is_sandbox` reaching the production host; provider text in a response;
+an SMS sent for a malformed body or a falsy/non-string `invitation_id`, an
+untracked send not reporting `tracked: false`, an unsuccessful send or failed
+tracking write reported as success, or a simulated send recorded as
+indistinguishable from a delivered one; a validation `400` (or any
+body-dependent response) answered before the `401`; an M-Pesa probe that is
+not the `GET` token request; `is_sandbox` overriding an explicit `environment`; a role-lookup
+outage answered `403`, `200` or skipped instead of `500`; `send-invitation-sms`
+proceeding without an `X-Idempotency-Key`, or admitting the anon key or a tenant
+user JWT; a non-string `consumer_key`/`consumer_secret` reaching Safaricom; a
+whitespace-only credential counted as supplied; `MPESA_ENVIRONMENT` selecting
+the host; a truthy non-boolean `success` (`"false"`, `1`) recorded as `sms_sent`
+or answered `200`; a padded `tenant_id`/`invitation_id` used untrimmed in a
+query; a null role count answered other than `500`;
+`test-email-connection` answering a non-platform caller other than `403`; a
+wildcard, look-alike or non-echoed allowlisted CORS origin.
+
+**Why:** these entrypoints spend platform credentials and billable SMS credit.
+A default that reaches production, a truthy-string flag, or a silently
+untracked send each let a caller trigger an effect they cannot observe or
+reason about.
+
+**Enforced by:** `supabase/functions/test-email-connection/handler_test.ts`,
+`supabase/functions/test-mpesa-connection/handler_test.ts` and
+`supabase/functions/send-invitation-sms/handler_test.ts` (behavioural, run
+through `scripts/test-edge-functions.sh`).
 
 ## INV-VERIFY — the integrity of the checks themselves
 
@@ -9059,7 +9333,13 @@ given ambient application secrets or unrestricted host filesystem, network,
 write, subprocess, FFI or system access merely to make a suite pass. Every
 canonical Edge Function test path MUST use `scripts/test-edge-functions.sh`.
 That runner MUST pin the exact Deno version, verify the frozen root `deno.lock`,
-start with an empty environment, expose only the named test variables and
+start with an empty environment, expose only the named test variables
+(exactly `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,
+`RESEND_API_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_SECRET_KEY`, `CRON_SECRET`,
+`BACKEND_URL`, `ENCRYPTION_KEY`, `TMPDIR`, `ENVIRONMENT`, `MPESA_CONSUMER_KEY`,
+`MPESA_CONSUMER_SECRET`, `SENDGRID_API_KEY` and `MPESA_ENVIRONMENT`, pinned by
+`scripts/test-edge-functions.test.mjs`; adding a name requires amending this
+clause) and
 read-only repository roots proven necessary, deny permission prompts, accept
 only real paths beneath `supabase/functions`, and grant no runtime network,
 subprocess, FFI or system permission. Test writes MAY target only the runner's

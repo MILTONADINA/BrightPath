@@ -1,3 +1,4 @@
+import { requestFixture } from '../../test/request-fixture';
 import { Test, TestingModule } from '@nestjs/testing';
 import { EnrollmentsController } from './enrollments.controller';
 import { EnrollmentsClassQueriesController } from './enrollments-class-queries.controller';
@@ -551,8 +552,8 @@ describe('EnrollmentsController', () => {
     });
   });
 
-  // ========== Branch coverage: ?? falsy paths (missing tenant_id) ==========
-  describe('branch coverage — missing tenant_id triggers ?? falsy path', () => {
+  // ========== Missing tenant_id fails closed ==========
+  describe('missing tenant_id is refused with 403', () => {
     const reqNoTenant = () => ({ user: { sub: 'u1' } }) as any;
 
     it('findAll with missing tenant_id and default pagination is refused (no tenant, no service call)', async () => {
@@ -813,7 +814,7 @@ describe('EnrollmentsController', () => {
   // =========================================================================
   // Branch coverage — req.user entirely undefined (?. chain)
   // =========================================================================
-  describe('branch coverage — req.user undefined triggers ?. chain', () => {
+  describe('undefined req.user is refused with 403', () => {
     const reqNoUser = () => ({}) as any;
 
     it('findAll with undefined req.user is refused (no tenant, no service call)', async () => {
@@ -1796,5 +1797,531 @@ describe('EnrollmentsController', () => {
         ),
       );
     } catch (_) {}
+  });
+
+  describe('missing tenant_id is refused with 403', () => {
+    const reqNoTenant = () => requestFixture({ user: { sub: 'u1' } });
+
+    it('findAll with missing tenant_id and default pagination is refused with 403', async () => {
+      getSvc().findAll = jest.fn().mockResolvedValue({ data: [] });
+      await expect(
+        (async () => controller.findAll(reqNoTenant(), {}))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().findAll).not.toHaveBeenCalled();
+    });
+
+    it('findAll with explicit pagination values is refused with 403', async () => {
+      getSvc().findAll = jest.fn().mockResolvedValue({ data: [] });
+      await expect(
+        (async () =>
+          controller.findAll(reqNoTenant(), {
+            page: 3,
+            limit: 50,
+            classSectionId: 'cs1',
+            academicYearId: 'ay1',
+            status: 'active',
+          }))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().findAll).not.toHaveBeenCalled();
+    });
+
+    it('getStats with missing tenant_id and no academicYearId is refused with 403', async () => {
+      getSvc().getStats = jest.fn().mockResolvedValue({});
+      await expect(
+        (async () => controller.getStats(reqNoTenant(), {}))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().getStats).not.toHaveBeenCalled();
+    });
+
+    it('getStats with academicYearId is refused with 403', async () => {
+      getSvc().getStats = jest.fn().mockResolvedValue({});
+      await expect(
+        (async () =>
+          controller.getStats(reqNoTenant(), { academicYearId: 'ay1' }))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().getStats).not.toHaveBeenCalled();
+    });
+
+    it('checkExisting with missing tenant_id is refused with 403', async () => {
+      getSvc().checkExisting = jest.fn().mockResolvedValue(null);
+      await expect(
+        (async () =>
+          controller.checkExisting(reqNoTenant(), {
+            studentId: 's1',
+            classSectionId: 'cs1',
+            academicYearId: 'ay1',
+          }))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().checkExisting).not.toHaveBeenCalled();
+    });
+
+    it('checkExisting with optional status is refused with 403', async () => {
+      getSvc().checkExisting = jest.fn().mockResolvedValue(null);
+      await expect(
+        (async () =>
+          controller.checkExisting(reqNoTenant(), {
+            studentId: 's1',
+            classSectionId: 'cs1',
+            academicYearId: 'ay1',
+            status: 'enrolled',
+          }))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().checkExisting).not.toHaveBeenCalled();
+    });
+
+    it('findByStudent with missing tenant_id is refused with 403', async () => {
+      getSvc().findByStudent = jest.fn().mockResolvedValue([]);
+      await expect(
+        (async () => controller.findByStudent(reqNoTenant(), 's1', {}))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().findByStudent).not.toHaveBeenCalled();
+    });
+
+    it('findByStudentDetailed with missing tenant_id is refused with 403', async () => {
+      getSvc().findByStudentDetailed = jest.fn().mockResolvedValue([]);
+      await expect(
+        (async () =>
+          controller.findByStudentDetailed(reqNoTenant(), 's1', {}))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().findByStudentDetailed).not.toHaveBeenCalled();
+    });
+
+    it('findByClass with missing tenant_id and no status (defaults to enrolled) is refused with 403', async () => {
+      getSvc().findByClass = jest.fn().mockResolvedValue([]);
+      await expect(
+        (async () => controller.findByClass(reqNoTenant(), 'cs1', {}))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().findByClass).not.toHaveBeenCalled();
+    });
+
+    it('findByClass with explicit status is refused with 403', async () => {
+      getSvc().findByClass = jest.fn().mockResolvedValue([]);
+      await expect(
+        (async () =>
+          controller.findByClass(reqNoTenant(), 'cs1', {
+            status: 'withdrawn',
+          }))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().findByClass).not.toHaveBeenCalled();
+    });
+
+    it('findByClassDetailed with missing tenant_id and no status is refused with 403', async () => {
+      getSvc().findByClassDetailed = jest.fn().mockResolvedValue([]);
+      await expect(
+        (async () =>
+          controller.findByClassDetailed(reqNoTenant(), 'cs1', {}))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().findByClassDetailed).not.toHaveBeenCalled();
+    });
+
+    it('findByClassDetailed with explicit status is refused with 403', async () => {
+      getSvc().findByClassDetailed = jest.fn().mockResolvedValue([]);
+      await expect(
+        (async () =>
+          controller.findByClassDetailed(reqNoTenant(), 'cs1', {
+            status: 'active',
+          }))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().findByClassDetailed).not.toHaveBeenCalled();
+    });
+
+    it('getClassStats with missing tenant_id is refused with 403', async () => {
+      getSvc().getClassStats = jest.fn().mockResolvedValue({});
+      await expect(
+        (async () => controller.getClassStats(reqNoTenant(), 'cs1'))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().getClassStats).not.toHaveBeenCalled();
+    });
+
+    it('getActiveCount with missing tenant_id is refused with 403', async () => {
+      getSvc().getActiveCount = jest.fn().mockResolvedValue(0);
+      await expect(
+        (async () => controller.getActiveCount(reqNoTenant(), 'cs1'))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().getActiveCount).not.toHaveBeenCalled();
+    });
+
+    it('findOne with missing tenant_id is refused with 403', async () => {
+      getSvc().findOne = jest.fn().mockResolvedValue({});
+      await expect(
+        (async () => controller.findOne(reqNoTenant(), 'e1'))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().findOne).not.toHaveBeenCalled();
+    });
+
+    it('create with missing tenant_id is refused with 403', async () => {
+      getSvc().create = jest.fn().mockResolvedValue({});
+      await expect(
+        (async () =>
+          controller.create(
+            {
+              student_id: 's1',
+              class_section_id: 'cs1',
+              grade_level_id: 'gl1',
+              academic_year_id: 'ay1',
+            },
+            reqNoTenant(),
+          ))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().create).not.toHaveBeenCalled();
+    });
+
+    it('bulkEnroll with missing tenant_id is refused with 403', async () => {
+      getSvc().bulkEnroll = jest.fn().mockResolvedValue([]);
+      await expect(
+        (async () =>
+          controller.bulkEnroll(
+            {
+              enrollments: [
+                {
+                  student_id: 's1',
+                  class_section_id: 'cs1',
+                  grade_level_id: 'gl1',
+                  academic_year_id: 'ay1',
+                },
+              ],
+            },
+            reqNoTenant(),
+          ))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().bulkEnroll).not.toHaveBeenCalled();
+    });
+
+    it('bulkEnrollStudents with missing tenant_id is refused with 403', async () => {
+      getSvc().bulkEnrollStudents = jest.fn().mockResolvedValue([]);
+      await expect(
+        (async () =>
+          controller.bulkEnrollStudents(
+            {
+              studentIds: ['s1'],
+              classSectionId: 'cs1',
+              gradeLevelId: 'gl1',
+              academicYearId: 'ay1',
+            },
+            reqNoTenant(),
+          ))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().bulkEnrollStudents).not.toHaveBeenCalled();
+    });
+
+    it('promote with missing tenant_id is refused with 403', async () => {
+      getSvc().promote = jest.fn().mockResolvedValue([]);
+      await expect(
+        (async () =>
+          controller.promote(reqNoTenant(), {
+            fromClassSectionId: 'cs1',
+            toClassSectionId: 'cs2',
+            toGradeLevelId: 'gl2',
+            academicYearId: 'ay1',
+          }))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().promote).not.toHaveBeenCalled();
+    });
+
+    it('batchPromote with missing tenant_id is refused with 403', async () => {
+      getSvc().batchPromote = jest.fn().mockResolvedValue([]);
+      await expect(
+        (async () =>
+          controller.batchPromote(reqNoTenant(), {
+            enrollmentIds: ['e1'],
+            toClassSectionId: 'cs2',
+            toGradeLevelId: 'gl2',
+            academicYearId: 'ay1',
+          }))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().batchPromote).not.toHaveBeenCalled();
+    });
+
+    it('batchWithdraw with missing tenant_id is refused with 403', async () => {
+      getSvc().batchWithdraw = jest.fn().mockResolvedValue([]);
+      await expect(
+        (async () =>
+          controller.batchWithdraw(reqNoTenant(), {
+            enrollmentIds: ['e1'],
+            reason: 'left',
+          }))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().batchWithdraw).not.toHaveBeenCalled();
+    });
+
+    it('update with missing tenant_id is refused with 403', async () => {
+      getSvc().update = jest.fn().mockResolvedValue({});
+      await expect(
+        (async () =>
+          controller.update(reqNoTenant(), 'e1', {
+            status: 'active',
+          }))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().update).not.toHaveBeenCalled();
+    });
+
+    it('withdraw with missing tenant_id is refused with 403', async () => {
+      getSvc().withdraw = jest.fn().mockResolvedValue({});
+      await expect(
+        (async () =>
+          controller.withdraw(reqNoTenant(), 'e1', {
+            reason: 'left',
+          }))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().withdraw).not.toHaveBeenCalled();
+    });
+
+    it('transfer with missing tenant_id is refused with 403', async () => {
+      getSvc().transfer = jest.fn().mockResolvedValue({});
+      await expect(
+        (async () =>
+          controller.transfer(reqNoTenant(), 'e1', {
+            newClassSectionId: 'cs2',
+            newGradeLevelId: 'gl2',
+          }))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().transfer).not.toHaveBeenCalled();
+    });
+
+    it('complete with missing tenant_id is refused with 403', async () => {
+      getSvc().complete = jest.fn().mockResolvedValue({});
+      await expect(
+        (async () => controller.complete(reqNoTenant(), 'e1'))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().complete).not.toHaveBeenCalled();
+    });
+
+    it('delete with missing tenant_id is refused with 403', async () => {
+      getSvc().delete = jest.fn().mockResolvedValue({});
+      await expect(
+        (async () => controller.delete(reqNoTenant(), 'e1'))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().delete).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('undefined req.user is refused with 403', () => {
+    const reqNoUser = () => requestFixture();
+
+    it('findAll with undefined req.user is refused with 403', async () => {
+      getSvc().findAll = jest.fn().mockResolvedValue({ data: [] });
+      await expect(
+        (async () => controller.findAll(reqNoUser(), {}))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().findAll).not.toHaveBeenCalled();
+    });
+
+    it('getStats with undefined req.user is refused with 403', async () => {
+      getSvc().getStats = jest.fn().mockResolvedValue({});
+      await expect(
+        (async () => controller.getStats(reqNoUser(), {}))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().getStats).not.toHaveBeenCalled();
+    });
+
+    it('checkExisting with undefined req.user is refused with 403', async () => {
+      getSvc().checkExisting = jest.fn().mockResolvedValue(null);
+      await expect(
+        (async () =>
+          controller.checkExisting(reqNoUser(), {
+            studentId: 's1',
+            classSectionId: 'cs1',
+            academicYearId: 'ay1',
+          }))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().checkExisting).not.toHaveBeenCalled();
+    });
+
+    it('findByStudent with undefined req.user is refused with 403', async () => {
+      getSvc().findByStudent = jest.fn().mockResolvedValue([]);
+      await expect(
+        (async () => controller.findByStudent(reqNoUser(), 's1', {}))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().findByStudent).not.toHaveBeenCalled();
+    });
+
+    it('findByStudentDetailed with undefined req.user is refused with 403', async () => {
+      getSvc().findByStudentDetailed = jest.fn().mockResolvedValue([]);
+      await expect(
+        (async () => controller.findByStudentDetailed(reqNoUser(), 's1', {}))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().findByStudentDetailed).not.toHaveBeenCalled();
+    });
+
+    it('findByClass with undefined req.user defaults status to enrolled is refused with 403', async () => {
+      getSvc().findByClass = jest.fn().mockResolvedValue([]);
+      await expect(
+        (async () => controller.findByClass(reqNoUser(), 'cs1', {}))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().findByClass).not.toHaveBeenCalled();
+    });
+
+    it('findByClassDetailed with undefined req.user defaults status to enrolled is refused with 403', async () => {
+      getSvc().findByClassDetailed = jest.fn().mockResolvedValue([]);
+      await expect(
+        (async () => controller.findByClassDetailed(reqNoUser(), 'cs1', {}))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().findByClassDetailed).not.toHaveBeenCalled();
+    });
+
+    it('getClassStats with undefined req.user is refused with 403', async () => {
+      getSvc().getClassStats = jest.fn().mockResolvedValue({});
+      await expect(
+        (async () => controller.getClassStats(reqNoUser(), 'cs1'))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().getClassStats).not.toHaveBeenCalled();
+    });
+
+    it('getActiveCount with undefined req.user is refused with 403', async () => {
+      getSvc().getActiveCount = jest.fn().mockResolvedValue(5);
+      await expect(
+        (async () => controller.getActiveCount(reqNoUser(), 'cs1'))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().getActiveCount).not.toHaveBeenCalled();
+    });
+
+    it('findOne with undefined req.user is refused with 403', async () => {
+      getSvc().findOne = jest.fn().mockResolvedValue({});
+      await expect(
+        (async () => controller.findOne(reqNoUser(), 'e1'))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().findOne).not.toHaveBeenCalled();
+    });
+
+    it('create with undefined req.user is refused with 403', async () => {
+      getSvc().create = jest.fn().mockResolvedValue({});
+      await expect(
+        (async () =>
+          controller.create(
+            {
+              student_id: 's1',
+              class_section_id: 'cs1',
+              grade_level_id: 'gl1',
+              academic_year_id: 'ay1',
+            },
+            reqNoUser(),
+          ))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().create).not.toHaveBeenCalled();
+    });
+
+    it('bulkEnroll with undefined req.user is refused with 403', async () => {
+      getSvc().bulkEnroll = jest.fn().mockResolvedValue([]);
+      await expect(
+        (async () =>
+          controller.bulkEnroll(
+            {
+              enrollments: [
+                {
+                  student_id: 's1',
+                  class_section_id: 'cs1',
+                  grade_level_id: 'gl1',
+                  academic_year_id: 'ay1',
+                },
+              ],
+            },
+            reqNoUser(),
+          ))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().bulkEnroll).not.toHaveBeenCalled();
+    });
+
+    it('bulkEnrollStudents with undefined req.user is refused with 403', async () => {
+      getSvc().bulkEnrollStudents = jest.fn().mockResolvedValue([]);
+      await expect(
+        (async () =>
+          controller.bulkEnrollStudents(
+            {
+              studentIds: ['s1'],
+              classSectionId: 'cs1',
+              gradeLevelId: 'gl1',
+              academicYearId: 'ay1',
+            },
+            reqNoUser(),
+          ))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().bulkEnrollStudents).not.toHaveBeenCalled();
+    });
+
+    it('promote with undefined req.user is refused with 403', async () => {
+      getSvc().promote = jest.fn().mockResolvedValue([]);
+      await expect(
+        (async () =>
+          controller.promote(reqNoUser(), {
+            fromClassSectionId: 'cs1',
+            toClassSectionId: 'cs2',
+            toGradeLevelId: 'gl2',
+            academicYearId: 'ay1',
+          }))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().promote).not.toHaveBeenCalled();
+    });
+
+    it('batchPromote with undefined req.user is refused with 403', async () => {
+      getSvc().batchPromote = jest.fn().mockResolvedValue([]);
+      await expect(
+        (async () =>
+          controller.batchPromote(reqNoUser(), {
+            enrollmentIds: ['e1'],
+            toClassSectionId: 'cs2',
+            toGradeLevelId: 'gl2',
+            academicYearId: 'ay1',
+          }))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().batchPromote).not.toHaveBeenCalled();
+    });
+
+    it('batchWithdraw with undefined req.user is refused with 403', async () => {
+      getSvc().batchWithdraw = jest.fn().mockResolvedValue([]);
+      await expect(
+        (async () =>
+          controller.batchWithdraw(reqNoUser(), {
+            enrollmentIds: ['e1'],
+            reason: 'left',
+          }))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().batchWithdraw).not.toHaveBeenCalled();
+    });
+
+    it('update with undefined req.user is refused with 403', async () => {
+      getSvc().update = jest.fn().mockResolvedValue({});
+      await expect(
+        (async () =>
+          controller.update(reqNoUser(), 'e1', { status: 'active' }))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().update).not.toHaveBeenCalled();
+    });
+
+    it('withdraw with undefined req.user is refused with 403', async () => {
+      getSvc().withdraw = jest.fn().mockResolvedValue({});
+      await expect(
+        (async () =>
+          controller.withdraw(reqNoUser(), 'e1', { reason: 'left' }))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().withdraw).not.toHaveBeenCalled();
+    });
+
+    it('transfer with undefined req.user is refused with 403', async () => {
+      getSvc().transfer = jest.fn().mockResolvedValue({});
+      await expect(
+        (async () =>
+          controller.transfer(reqNoUser(), 'e1', {
+            newClassSectionId: 'cs2',
+            newGradeLevelId: 'gl2',
+          }))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().transfer).not.toHaveBeenCalled();
+    });
+
+    it('complete with undefined req.user is refused with 403', async () => {
+      getSvc().complete = jest.fn().mockResolvedValue({});
+      await expect(
+        (async () => controller.complete(reqNoUser(), 'e1'))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().complete).not.toHaveBeenCalled();
+    });
+
+    it('delete with undefined req.user is refused with 403', async () => {
+      getSvc().delete = jest.fn().mockResolvedValue({});
+      await expect(
+        (async () => controller.delete(reqNoUser(), 'e1'))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().delete).not.toHaveBeenCalled();
+    });
   });
 });

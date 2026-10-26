@@ -12,12 +12,15 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { ClassesService } from './classes.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CLASSES_READ_ROLES } from './classes-policy.roles';
+import { requireTenantId } from '../common/require-tenant-id';
 
 /**
  * ClassesSubjectsController — subjects taught in a class section.
@@ -25,6 +28,8 @@ import { CLASSES_READ_ROLES } from './classes-policy.roles';
  */
 @ApiTags('Classes')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('classes')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ClassesSubjectsController {
@@ -42,7 +47,7 @@ export class ClassesSubjectsController {
   ) {
     return this.classesService.getSubjects(
       id,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       req.organizationScope ?? { tenantWide: false, organizationIds: [] },
     );
   }

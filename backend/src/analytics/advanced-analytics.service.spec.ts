@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AdvancedAnalyticsService } from './advanced-analytics.service';
 import { AdvancedPerformanceService } from './advanced-performance.service';
@@ -858,12 +859,12 @@ describe('AdvancedAnalyticsService', () => {
       (mockPrismaService as any).$queryRaw = jest.fn();
     });
 
-    it('should return null when user has no tenant', async () => {
+    it('should refuse with a 403 when user has no tenant', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(null);
 
-      const result = await service.getAdvancedAnalytics('user-1');
-
-      expect(result).toBeNull();
+      await expect(service.getAdvancedAnalytics('user-1')).rejects.toThrow(
+        ForbiddenException,
+      );
     });
 
     it('INV-TENANCY-003 scopes every school-labelled overview aggregate to the authenticated organization', async () => {

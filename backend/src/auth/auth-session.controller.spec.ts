@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { AuthSessionController } from './auth-session.controller';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecurityService } from '../security/security.service';
@@ -12,10 +12,20 @@ import { ALLOW_WITHOUT_MFA_KEY } from './allow-without-mfa.decorator';
 describe('AuthSessionController', () => {
   let controller: AuthSessionController;
 
+  const sessionStore = {
+    $executeRaw: jest.fn(),
+    user_sessions: {
+      updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+      create: jest.fn().mockResolvedValue({ id: 'session-row' }),
+    },
+  };
   const prisma = {
+    ...sessionStore,
+    $transaction: jest.fn((write: (tx: typeof sessionStore) => Promise<void>) =>
+      write(sessionStore),
+    ),
     profiles: { findUnique: jest.fn() },
     tenant_settings: { upsert: jest.fn() },
-    $executeRaw: jest.fn(),
   };
   const security = {
     recordLoginAttempt: jest.fn(),
@@ -77,6 +87,57 @@ describe('AuthSessionController', () => {
       );
     });
 
+    it.each([undefined, null])(
+      'records a platform administrator login with tenant %p without inventing a tenant',
+      async (tenantId) => {
+        const globalReq: Parameters<AuthSessionController['recordLogin']>[0] =
+          structuredClone(req);
+        globalReq.user = {
+          sub: 'platform-1',
+          tenant_id: tenantId,
+          sessionId: 'global-session',
+        };
+        security.recordLoginAttempt.mockResolvedValue(undefined);
+        security.logSecurityEvent.mockResolvedValue({ id: 'global-event' });
+
+        await expect(
+          controller.recordLogin(globalReq),
+        ).resolves.toBeUndefined();
+
+        expect(security.recordLoginAttempt).toHaveBeenCalledWith(
+          'platform-1',
+          '203.0.113.7',
+          true,
+          undefined,
+        );
+        expect(sessionStore.user_sessions.create).toHaveBeenCalledWith({
+          data: expect.objectContaining({
+            user_id: 'platform-1',
+            tenant_id: null,
+            session_token: 'global-session',
+          }),
+        });
+        expect(security.logSecurityEvent).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each([undefined, ''])(
+      'refuses actor %p before recording a login',
+      async (sub) => {
+        const actorlessReq: Parameters<
+          AuthSessionController['recordLogin']
+        >[0] = structuredClone(req);
+        Reflect.set(actorlessReq.user, 'sub', sub);
+
+        await expect(
+          controller.recordLogin(actorlessReq),
+        ).rejects.toBeInstanceOf(UnauthorizedException);
+        expect(security.recordLoginAttempt).not.toHaveBeenCalled();
+        expect(security.logSecurityEvent).not.toHaveBeenCalled();
+        expect(prisma.$executeRaw).not.toHaveBeenCalled();
+      },
+    );
+
     it('swallows an audit-event failure so logging never blocks the login', async () => {
       security.recordLoginAttempt.mockResolvedValue(undefined);
       security.logSecurityEvent.mockRejectedValue(new Error('db down'));
@@ -106,6 +167,16 @@ describe('AuthSessionController', () => {
   });
 
   describe('updateSessionSettings', () => {
+    it('refuses a request without an actor (401) before any read', async () => {
+      await expect(
+        controller.updateSessionSettings(
+          { user: { tenant_id: 't-1' } } as never,
+          { sessionTimeoutMinutes: 30 } as never,
+        ),
+      ).rejects.toThrow(UnauthorizedException);
+      expect(prisma.tenant_settings.upsert).not.toHaveBeenCalled();
+    });
+
     it('rejects a school-scoped administrator before the tenant-wide write', async () => {
       await expect(
         controller.updateSessionSettings(

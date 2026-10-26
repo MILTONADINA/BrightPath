@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { FinanceReconciliationController } from './finance-reconciliation.controller';
 import { ReconciliationService } from './reconciliation.service';
@@ -67,9 +68,11 @@ describe('FinanceReconciliationController', () => {
       );
     });
 
-    it('falls back to an empty tenant when the JWT carries none', () => {
-      controller.getReconciliationHistory(reqNoTenant, 10);
-      expect(svc.getHistory).toHaveBeenCalledWith('', 10, undefined);
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
+      await expect(async () =>
+        controller.getReconciliationHistory(reqNoTenant, 10),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(svc.getHistory).not.toHaveBeenCalled();
     });
   });
 
@@ -87,15 +90,11 @@ describe('FinanceReconciliationController', () => {
       );
     });
 
-    it('falls back to an empty tenant when the JWT carries none', () => {
-      controller.reconcilePaymentManual(reqNoTenant, dto);
-      expect(svc.applyPaymentToInvoice).toHaveBeenCalledWith(
-        'p-1',
-        'inv-1',
-        500,
-        '',
-        undefined,
-      );
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
+      await expect(async () =>
+        controller.reconcilePaymentManual(reqNoTenant, dto),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(svc.applyPaymentToInvoice).not.toHaveBeenCalled();
     });
   });
 
@@ -108,9 +107,11 @@ describe('FinanceReconciliationController', () => {
       );
     });
 
-    it('falls back to an empty tenant when the JWT carries none', () => {
-      controller.autoMatchPayments(reqNoTenant);
-      expect(svc.autoMatchAll).toHaveBeenCalledWith('', undefined);
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
+      await expect(async () =>
+        controller.autoMatchPayments(reqNoTenant),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(svc.autoMatchAll).not.toHaveBeenCalled();
     });
   });
 

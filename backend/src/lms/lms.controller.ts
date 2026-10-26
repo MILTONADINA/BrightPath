@@ -13,6 +13,8 @@ import {
   LmsMaterialsQueryService,
   CourseMaterialWithDetails,
 } from './lms-materials-query.service';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('LMS')
 @ApiBearerAuth('supabase-jwt')
@@ -47,15 +49,12 @@ export class LmsController {
     @Req() req: AuthenticatedRequest,
     @Query('classId') classId?: string,
   ): Promise<CourseMaterialWithDetails[]> {
-    const tenantId = req.tenantId;
-    if (!tenantId) {
-      return [];
-    }
+    const tenantId = requireTenantId(req.tenantId);
 
     try {
       return await this.materialsQuery.listDetailed({
         tenantId,
-        userId: req.user?.sub,
+        userId: requireActorId(req.user?.sub),
         userRoles: req.userRoles ?? [],
         classId,
       });
@@ -66,8 +65,8 @@ export class LmsController {
       // UI unreachable (StudentMaterials.tsx renders <ErrorState … retry/> only
       // on a rejected query) AND skipped the shared client's >=500 toast, so an
       // outage looked like an empty shelf. The global HttpExceptionFilter maps
-      // this to a real status. (The `return []` above is a different case: no
-      // tenant context means an empty tenant view, not a failure.)
+      // this to a real status. (A missing tenant is refused with 403 by
+      // requireTenantId above, never an empty 200.)
       this.logger.error('Error fetching materials:', error);
       throw error;
     }

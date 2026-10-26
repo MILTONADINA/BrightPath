@@ -14,6 +14,8 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { AssignmentsService } from './assignments.service';
 import { CreateAssignmentDto } from './dto/create-assignment.dto';
@@ -23,9 +25,13 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { ASSIGNMENT_MANAGER_ROLES } from './assignment-route-roles';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Assignments')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('assignments')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AssignmentsAdminController {
@@ -42,8 +48,8 @@ export class AssignmentsAdminController {
     @Body() createAssignmentDto: CreateAssignmentDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    const userId = req.user?.sub ?? ''; // Or resolve user_id via service if needed
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const userId = requireActorId(req.user?.sub); // Or resolve user_id via service if needed
     return this.assignmentsService.create(
       createAssignmentDto,
       tenantId,
@@ -65,12 +71,12 @@ export class AssignmentsAdminController {
     @Body() updateAssignmentDto: UpdateAssignmentDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.assignmentsService.update(
       id,
       tenantId,
       updateAssignmentDto,
-      req.user?.sub,
+      requireActorId(req.user?.sub),
       req.authorizedRoles ?? req.userRoles ?? [],
     );
   }
@@ -89,11 +95,11 @@ export class AssignmentsAdminController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.assignmentsService.publish(
       id,
       tenantId,
-      req.user?.sub,
+      requireActorId(req.user?.sub),
       req.authorizedRoles ?? req.userRoles ?? [],
     );
   }
@@ -109,11 +115,11 @@ export class AssignmentsAdminController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.assignmentsService.close(
       id,
       tenantId,
-      req.user?.sub,
+      requireActorId(req.user?.sub),
       req.authorizedRoles ?? req.userRoles ?? [],
     );
   }
@@ -129,11 +135,11 @@ export class AssignmentsAdminController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.assignmentsService.remove(
       id,
       tenantId,
-      req.user?.sub,
+      requireActorId(req.user?.sub),
       req.authorizedRoles ?? req.userRoles ?? [],
     );
   }

@@ -14,13 +14,14 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { EnrollmentsService } from './enrollments.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { EnrollmentWriteScopeGuard } from './enrollment-write-scope.guard';
-import { requireRequestTenantId } from '../common/guards/request-user-id';
 import {
   ApiBadRequestUnauthorized,
   ApiSchoolScopeNotFound,
@@ -30,9 +31,12 @@ import { CreateEnrollmentDto } from './dto/create-enrollment.dto';
 import { WithdrawEnrollmentDto } from './dto/withdraw-enrollment.dto';
 import { EnrollmentsTransferEnrollmentDto } from './dto/transfer-enrollment.dto';
 import { UpdateEnrollmentDto } from './dto/bulk-enroll.dto';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Enrollments')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('enrollments')
 @UseGuards(SupabaseGuard, RolesGuard, EnrollmentWriteScopeGuard)
 export class EnrollmentsMutationsController {
@@ -47,7 +51,7 @@ export class EnrollmentsMutationsController {
   @ApiSchoolScopeNotFound('Referenced record')
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   async create(@Body() body: CreateEnrollmentDto, @Req() req: Request) {
-    const tenantId = requireRequestTenantId(req);
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.enrollmentsService.create({ ...body, tenant_id: tenantId });
   }
 
@@ -68,7 +72,7 @@ export class EnrollmentsMutationsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateEnrollmentDto,
   ) {
-    const tenantId = requireRequestTenantId(req);
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.enrollmentsService.update(tenantId, id, dto);
   }
 
@@ -87,7 +91,7 @@ export class EnrollmentsMutationsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: WithdrawEnrollmentDto,
   ) {
-    const tenantId = requireRequestTenantId(req);
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.enrollmentsService.withdraw(tenantId, id, dto.reason);
   }
 
@@ -103,7 +107,7 @@ export class EnrollmentsMutationsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: EnrollmentsTransferEnrollmentDto,
   ) {
-    const tenantId = requireRequestTenantId(req);
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.enrollmentsService.transfer(
       tenantId,
       id,
@@ -120,7 +124,7 @@ export class EnrollmentsMutationsController {
   @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
   @ApiResponse({ status: 404, description: 'Enrollment not found' })
   async complete(@Req() req: Request, @Param('id', ParseUUIDPipe) id: string) {
-    const tenantId = requireRequestTenantId(req);
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.enrollmentsService.complete(tenantId, id);
   }
 
@@ -132,7 +136,7 @@ export class EnrollmentsMutationsController {
   @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
   @ApiResponse({ status: 404, description: 'Enrollment not found' })
   async delete(@Req() req: Request, @Param('id', ParseUUIDPipe) id: string) {
-    const tenantId = requireRequestTenantId(req);
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.enrollmentsService.delete(tenantId, id);
   }
 }

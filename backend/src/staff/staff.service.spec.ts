@@ -65,6 +65,9 @@ describe('StaffService', () => {
       }
       return Promise.all(operation as Promise<unknown>[]);
     }),
+    $queryRaw: jest.fn(),
+    // Effect-only advisory locks use $executeRaw (INV-CONC-037).
+    $executeRaw: jest.fn(),
   };
 
   const mockSupabaseClient = {
@@ -132,9 +135,8 @@ describe('StaffService', () => {
       }
       return Promise.all(operation as Promise<unknown>[]);
     });
-    (mockPrismaService as any).$queryRaw = jest
-      .fn()
-      .mockResolvedValue([{ locked: true }]);
+    mockPrismaService.$queryRaw.mockResolvedValue([]);
+    mockPrismaService.$executeRaw.mockResolvedValue(1);
   });
 
   afterEach(() => {
@@ -683,6 +685,13 @@ describe('StaffService', () => {
       expect(result.contract).toBe(5);
     });
 
+    it('refuses an organization scope with no actor instead of coercing to an empty id', async () => {
+      await expect(
+        service.getStats('tenant-1', 'org-1', undefined),
+      ).rejects.toThrow('Authenticated actor required');
+      expect(mockPrismaService.organizations.findFirst).not.toHaveBeenCalled();
+    });
+
     it('authorizes an organization against the actor before scoped counts', async () => {
       mockPrismaService.organizations.findFirst.mockResolvedValue({
         id: 'org-1',
@@ -785,7 +794,7 @@ describe('StaffService', () => {
       expect(mockPrismaService.$transaction.mock.calls[0][0]).toEqual(
         expect.any(Function),
       );
-      expect((mockPrismaService as any).$queryRaw).toHaveBeenCalled();
+      expect(mockPrismaService.$executeRaw).toHaveBeenCalled();
       expect(mockPrismaService.classes.updateMany).toHaveBeenCalled();
       expect(mockPrismaService.subject_assignments.create).toHaveBeenCalled();
       expect(result).toEqual({ id: 'assign-1' });

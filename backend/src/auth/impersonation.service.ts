@@ -23,7 +23,7 @@ export class ImpersonationService {
 
   async startImpersonation(
     adminId: string,
-    tenantId: string,
+    tenantId: string | undefined,
     data: StartImpersonationDto,
     allowGlobalPlatformAdmin = false,
   ) {
@@ -88,7 +88,7 @@ export class ImpersonationService {
   async endImpersonation(
     sessionId: string,
     adminId: string,
-    tenantId: string,
+    tenantId: string | undefined,
     scope?: ActorOrganizationScope,
     allowGlobalPlatformAdmin = false,
   ) {

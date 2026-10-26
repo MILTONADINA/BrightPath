@@ -1,3 +1,4 @@
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import {
   medicalAudit,
   populatedMedicalFields,
@@ -70,15 +71,22 @@ describe('medical-records-audit.helper', () => {
       expect(audit.log).not.toHaveBeenCalled();
     });
 
-    it('defaults a tenant-less/anonymous principal to empty strings', async () => {
-      await facade().read({} as any, 'tenant-wide-list');
-      expect(audit.logAwait).toHaveBeenCalledWith(
-        expect.objectContaining({
-          tenantId: '',
-          userId: '',
-          resourceId: undefined,
-        }),
-      );
+    it('refuses a tenant-less principal with 403 and audits nothing', async () => {
+      await expect(
+        (async () => facade().read({} as never, 'tenant-wide-list'))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(audit.logAwait).not.toHaveBeenCalled();
+    });
+
+    it('refuses an actor-less principal with 401 and audits nothing', async () => {
+      await expect(
+        (async () =>
+          facade().read(
+            { user: { tenant_id: 't1' } } as never,
+            'tenant-wide-list',
+          ))(),
+      ).rejects.toThrow(UnauthorizedException);
+      expect(audit.logAwait).not.toHaveBeenCalled();
     });
   });
 

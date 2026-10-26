@@ -9,7 +9,13 @@ import {
   Logger,
   InternalServerErrorException,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { Response } from 'express';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { DataExportService } from './export.service';
@@ -23,12 +29,15 @@ import {
   FeatureEntitlementGuard,
   RequireEntitlement,
 } from '../entitlements/feature-entitlement.guard';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Export')
 @ApiBearerAuth('supabase-jwt')
 // Exports are heavy (full-table reads + file generation) — tighter than the
 // global tier so a single client cannot monopolize the worker (audit BDB).
 @Throttle({ medium: { limit: 10, ttl: 60_000 } })
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('export')
 @UseGuards(SupabaseGuard, RolesGuard, FeatureEntitlementGuard)
 @RequireEntitlement('bulk_operations')
@@ -48,7 +57,7 @@ export class ExportStudentsController {
     @Req() req: AuthenticatedRequest,
     @Res() res: Response,
   ) {
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     // Paged: a single unbounded select is capped at PostgREST max_rows (1000)
     // and comes back with error === null, so a 1,400-student register would
     // download as an official-looking file missing 400 students.

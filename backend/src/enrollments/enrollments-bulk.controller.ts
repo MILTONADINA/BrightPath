@@ -4,13 +4,14 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { EnrollmentsService } from './enrollments.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { EnrollmentWriteScopeGuard } from './enrollment-write-scope.guard';
-import { requireRequestTenantId } from '../common/guards/request-user-id';
 import { ApiSchoolScopeNotFound } from '../common/decorators/api-student-scope-responses.decorator';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import {
@@ -20,9 +21,12 @@ import {
   BatchPromoteDto,
 } from './dto/bulk-enroll.dto';
 import { BatchWithdrawEnrollmentDto } from './dto/batch-withdraw-enrollment.dto';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Enrollments')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('enrollments')
 @UseGuards(SupabaseGuard, RolesGuard, EnrollmentWriteScopeGuard)
 export class EnrollmentsBulkController {
@@ -40,7 +44,7 @@ export class EnrollmentsBulkController {
   @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
   @ApiSchoolScopeNotFound('Referenced record')
   async bulkEnroll(@Body() dto: BulkEnrollDto, @Req() req: Request) {
-    const tenantId = requireRequestTenantId(req);
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.enrollmentsService.bulkEnroll(
       dto.enrollments.map((e) => ({ ...e, tenant_id: tenantId })),
     );
@@ -61,7 +65,7 @@ export class EnrollmentsBulkController {
     @Body() dto: BulkEnrollStudentsDto,
     @Req() req: Request,
   ) {
-    const tenantId = requireRequestTenantId(req);
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.enrollmentsService.bulkEnrollStudents(
       dto.studentIds,
       dto.classSectionId,
@@ -80,7 +84,7 @@ export class EnrollmentsBulkController {
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   @ApiSchoolScopeNotFound('Referenced record')
   async promote(@Req() req: Request, @Body() dto: PromoteEnrollmentsDto) {
-    const tenantId = requireRequestTenantId(req);
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.enrollmentsService.promote(
       tenantId,
       dto.fromClassSectionId,
@@ -102,7 +106,7 @@ export class EnrollmentsBulkController {
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   @ApiSchoolScopeNotFound('Referenced record')
   async batchPromote(@Req() req: Request, @Body() dto: BatchPromoteDto) {
-    const tenantId = requireRequestTenantId(req);
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.enrollmentsService.batchPromote(
       tenantId,
       dto.enrollmentIds,
@@ -127,7 +131,7 @@ export class EnrollmentsBulkController {
     @Req() req: Request,
     @Body() dto: BatchWithdrawEnrollmentDto,
   ) {
-    const tenantId = requireRequestTenantId(req);
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.enrollmentsService.batchWithdraw(
       tenantId,
       dto.enrollmentIds,

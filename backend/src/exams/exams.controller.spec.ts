@@ -1,3 +1,13 @@
+import { GenerateSeatingDto } from './dto/exams.dto';
+import { requestFixture } from '../../test/request-fixture';
+import { ExamSessionsQueryDto } from './dto/exams.dto';
+import { UpdateExamSessionDto } from './dto/exams.dto';
+import { CreateExamTimetableEntryDto } from './dto/exams.dto';
+import { AssignInvigilatorDto } from './dto/exams.dto';
+import { CompletenessQueryDto } from './dto/exams.dto';
+import { MissingGradesQueryDto } from './dto/exams.dto';
+import { ExamReportStatsQueryDto } from './dto/exams.dto';
+import { GeneratePdfReportDto } from './dto/exams.dto';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException } from '@nestjs/common';
 import { ExamsController } from './exams.controller';
@@ -266,16 +276,19 @@ describe('ExamsController', () => {
       expect(mockExamsService.generateSeating).not.toHaveBeenCalled();
     });
 
-    it('passes empty tenant when the JWT carries none (service fails closed)', () => {
+    it('refuses with 403 when the JWT carries no tenant_id', async () => {
       mockSeatingService.generateSeating.mockResolvedValue({ seats: [] });
-      controller.generateSeating(
-        { exam_timetable_entry_id: 'tt-1' } as any,
-        { user: { sub: 'u1' } } as any,
-      );
-      expect(mockSeatingService.generateSeating).toHaveBeenCalledWith(
-        { exam_timetable_entry_id: 'tt-1' },
-        '',
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.generateSeating(
+            Object.assign(new GenerateSeatingDto(), {
+              exam_timetable_entry_id: 'tt-1',
+            }),
+            requestFixture({ user: { sub: 'u1' } }),
+          ),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockSeatingService.generateSeating).not.toHaveBeenCalled();
     });
   });
 
@@ -507,7 +520,7 @@ describe('ExamsController', () => {
   });
 
   // =========================================================================
-  // BRANCH COVERAGE — null/undefined tenant_id (?? '' falsy paths)
+  // BRANCH COVERAGE — null/undefined tenant_id (refusal paths)
   // =========================================================================
   const noTenantReq = () => ({ user: { sub: 'u1' } }) as any;
 
@@ -522,213 +535,269 @@ describe('ExamsController', () => {
   });
 
   describe('branch: findAllSessions with no tenant_id', () => {
-    it('should fall back to empty string', () => {
+    it('should refuse the request and not call the service', async () => {
       mockExamsService.findAllSessions.mockResolvedValue([]);
-      sessionsController.findAllSessions(noTenantReq(), {} as any);
-      expect(mockExamsService.findAllSessions).toHaveBeenCalledWith(
-        '',
-        undefined,
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          sessionsController.findAllSessions(
+            noTenantReq(),
+            new ExamSessionsQueryDto(),
+          ),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockExamsService.findAllSessions).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: findOneSession with no tenant_id', () => {
-    it('should fall back to empty string', () => {
+    it('should refuse the request and not call the service', async () => {
       mockExamsService.findOneSession.mockResolvedValue(null);
-      sessionsController.findOneSession('s1', noTenantReq());
-      expect(mockExamsService.findOneSession).toHaveBeenCalledWith('s1', '');
+      await expect(
+        Promise.resolve().then(() =>
+          sessionsController.findOneSession('s1', noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockExamsService.findOneSession).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: updateSession with no tenant_id', () => {
-    it('should fall back to empty string', () => {
+    it('should refuse the request and not call the service', async () => {
       mockExamsService.updateSession.mockResolvedValue({});
-      sessionsController.updateSession('s1', {} as any, noTenantReq());
-      expect(mockExamsService.updateSession).toHaveBeenCalledWith('s1', '', {});
+      await expect(
+        Promise.resolve().then(() =>
+          sessionsController.updateSession(
+            's1',
+            new UpdateExamSessionDto(),
+            noTenantReq(),
+          ),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockExamsService.updateSession).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: getStatistics with no tenant_id', () => {
-    it('should fall back to empty string', () => {
+    it('should refuse the request and not call the service', async () => {
       mockExamsService.getStatistics.mockResolvedValue({});
-      sessionsController.getStatistics('s1', noTenantReq());
-      expect(mockExamsService.getStatistics).toHaveBeenCalledWith('s1', '');
+      await expect(
+        Promise.resolve().then(() =>
+          sessionsController.getStatistics('s1', noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockExamsService.getStatistics).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: createTimetableEntry with no tenant_id', () => {
-    it('should fall back to empty string', () => {
+    it('should refuse the request and not call the service', async () => {
       mockExamsService.createTimetableEntry.mockResolvedValue({});
-      controller.createTimetableEntry({} as any, noTenantReq());
-      expect(mockExamsService.createTimetableEntry).toHaveBeenCalledWith(
-        {},
-        '',
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.createTimetableEntry(
+            new CreateExamTimetableEntryDto(),
+            noTenantReq(),
+          ),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockExamsService.createTimetableEntry).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: getTimetable with no tenant_id', () => {
-    it('should fall back to empty string', () => {
+    it('should refuse the request and not call the service', async () => {
       mockExamsService.getTimetable.mockResolvedValue([]);
-      controller.getTimetable('s1', noTenantReq());
-      expect(mockExamsService.getTimetable).toHaveBeenCalledWith(
-        's1',
-        '',
-        false,
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.getTimetable('s1', noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockExamsService.getTimetable).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: getSeating with no tenant_id', () => {
-    it('should fall back to empty string', () => {
+    it('should refuse the request and not call the service', async () => {
       mockExamsService.getSeating.mockResolvedValue([]);
-      controller.getSeating('e1', noTenantReq());
-      expect(mockExamsService.getSeating).toHaveBeenCalledWith('e1', '');
+      await expect(
+        Promise.resolve().then(() =>
+          controller.getSeating('e1', noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockExamsService.getSeating).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: getStudentSeating with no tenant_id', () => {
-    it('should fall back to empty string', () => {
+    it('should refuse the request and not call the service', async () => {
       mockExamsService.getStudentSeating.mockResolvedValue(null);
-      controller.getStudentSeating('st1', 'es1', noTenantReq());
-      expect(mockExamsService.getStudentSeating).toHaveBeenCalledWith(
-        'st1',
-        'es1',
-        '',
-        false,
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.getStudentSeating('st1', 'es1', noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockExamsService.getStudentSeating).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: assignInvigilator with no tenant_id', () => {
-    it('should fall back to empty string', () => {
+    it('should refuse the request and not call the service', async () => {
       mockExamsService.assignInvigilator.mockResolvedValue({});
-      operationsController.assignInvigilator(
-        { teacher_id: 't1' } as any,
-        noTenantReq(),
-      );
-      expect(mockExamsService.assignInvigilator).toHaveBeenCalledWith(
-        expect.objectContaining({ tenant_id: '' }),
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          operationsController.assignInvigilator(
+            Object.assign(new AssignInvigilatorDto(), { teacher_id: 't1' }),
+            noTenantReq(),
+          ),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockExamsService.assignInvigilator).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: getInvigilatorAssignments with no tenant_id', () => {
-    it('should fall back to empty string', () => {
+    it('should refuse the request and not call the service', async () => {
       mockExamsService.getInvigilatorAssignments.mockResolvedValue([]);
-      operationsController.getInvigilatorAssignments('e1', noTenantReq());
-      expect(mockExamsService.getInvigilatorAssignments).toHaveBeenCalledWith(
-        'e1',
-        '',
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          operationsController.getInvigilatorAssignments('e1', noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockExamsService.getInvigilatorAssignments).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: getStaffSchedule with no tenant_id', () => {
-    it('should fall back to empty string', () => {
+    it('should refuse the request and not call the service', async () => {
       mockExamsService.getStaffSchedule.mockResolvedValue([]);
-      operationsController.getStaffSchedule('st1', 'es1', noTenantReq());
-      expect(mockExamsService.getStaffSchedule).toHaveBeenCalledWith(
-        'st1',
-        'es1',
-        '',
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          operationsController.getStaffSchedule('st1', 'es1', noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockExamsService.getStaffSchedule).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: getTerms with no tenant_id', () => {
-    it('should fall back to empty string', () => {
+    it('should refuse the request and not call the service', async () => {
       mockExamsService.getTerms.mockResolvedValue([]);
-      completenessController.getTerms(noTenantReq());
-      expect(mockExamsService.getTerms).toHaveBeenCalledWith('');
+      await expect(
+        Promise.resolve().then(() =>
+          completenessController.getTerms(noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockExamsService.getTerms).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: getClasses with no tenant_id', () => {
-    it('should fall back to empty string', () => {
+    it('should refuse the request and not call the service', async () => {
       mockExamsService.getClasses.mockResolvedValue([]);
-      completenessController.getClasses(noTenantReq());
-      expect(mockExamsService.getClasses).toHaveBeenCalledWith('');
+      await expect(
+        Promise.resolve().then(() =>
+          completenessController.getClasses(noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockExamsService.getClasses).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: getSubjects with no tenant_id', () => {
-    it('should fall back to empty string', () => {
+    it('should refuse the request and not call the service', async () => {
       mockExamsService.getSubjects.mockResolvedValue([]);
-      completenessController.getSubjects(noTenantReq());
-      expect(mockExamsService.getSubjects).toHaveBeenCalledWith('');
+      await expect(
+        Promise.resolve().then(() =>
+          completenessController.getSubjects(noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockExamsService.getSubjects).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: getClassSections with no tenant_id', () => {
-    it('should fall back to empty string', () => {
+    it('should refuse the request and not call the service', async () => {
       mockExamsService.getClassSections.mockResolvedValue([]);
-      completenessController.getClassSections(noTenantReq());
-      expect(mockExamsService.getClassSections).toHaveBeenCalledWith('');
+      await expect(
+        Promise.resolve().then(() =>
+          completenessController.getClassSections(noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockExamsService.getClassSections).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: getGradeCompleteness with no tenant_id', () => {
-    it('should fall back to empty string', () => {
+    it('should refuse the request and not call the service', async () => {
       mockExamsService.getGradeCompleteness.mockResolvedValue({});
-      completenessController.getGradeCompleteness(noTenantReq(), {
-        term_id: 't1',
-      } as any);
-      expect(mockExamsService.getGradeCompleteness).toHaveBeenCalledWith(
-        '',
-        't1',
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          completenessController.getGradeCompleteness(
+            noTenantReq(),
+            Object.assign(new CompletenessQueryDto(), {
+              term_id: 't1',
+            }),
+          ),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockExamsService.getGradeCompleteness).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: getMissingGrades with no tenant_id', () => {
-    it('should fall back to empty string', () => {
+    it('should refuse the request and not call the service', async () => {
       mockExamsService.getMissingGrades.mockResolvedValue([]);
-      completenessController.getMissingGrades(noTenantReq(), {
-        assessment_id: 'a1',
-        subject_id: 's1',
-        class_section_id: 'cs1',
-      } as any);
-      expect(mockExamsService.getMissingGrades).toHaveBeenCalledWith(
-        '',
-        'a1',
-        's1',
-        'cs1',
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          completenessController.getMissingGrades(
+            noTenantReq(),
+            Object.assign(new MissingGradesQueryDto(), {
+              assessment_id: 'a1',
+              subject_id: 's1',
+              class_section_id: 'cs1',
+            }),
+          ),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockExamsService.getMissingGrades).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: getExamReportStats with no tenant_id', () => {
-    it('should fall back to empty string', () => {
+    it('should refuse the request and not call the service', async () => {
       mockExamsService.getExamReportStats.mockResolvedValue({});
-      operationsController.getExamReportStats(noTenantReq(), {
-        term_id: 't1',
-        class_id: 'c1',
-        subject_id: 's1',
-      } as any);
-      expect(mockExamsService.getExamReportStats).toHaveBeenCalledWith(
-        '',
-        't1',
-        'c1',
-        's1',
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          operationsController.getExamReportStats(
+            noTenantReq(),
+            Object.assign(new ExamReportStatsQueryDto(), {
+              term_id: 't1',
+              class_id: 'c1',
+              subject_id: 's1',
+            }),
+          ),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockExamsService.getExamReportStats).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: generatePdfReport with no tenant_id', () => {
-    it('should fall back to empty string', () => {
+    it('should refuse the request and not call the service', async () => {
       mockExamsService.generatePdfReport.mockResolvedValue({});
-      operationsController.generatePdfReport(noTenantReq(), {
-        term_id: 't1',
-        class_id: 'c1',
-        course_id: 'co1',
-      } as any);
-      expect(mockExamsService.generatePdfReport).toHaveBeenCalledWith(
-        '',
-        't1',
-        'c1',
-        'co1',
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          operationsController.generatePdfReport(
+            noTenantReq(),
+            Object.assign(new GeneratePdfReportDto(), {
+              term_id: 't1',
+              class_id: 'c1',
+              course_id: 'co1',
+            }),
+          ),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockExamsService.generatePdfReport).not.toHaveBeenCalled();
     });
   });
 
@@ -746,177 +815,231 @@ describe('ExamsController', () => {
       expect(mockExamsService.createSession).not.toHaveBeenCalled();
     });
 
-    it('findAllSessions with undefined req.user', () => {
+    it('findAllSessions with undefined req.user', async () => {
       mockExamsService.findAllSessions.mockResolvedValue([]);
-      sessionsController.findAllSessions(reqNoUser(), {} as any);
-      expect(mockExamsService.findAllSessions).toHaveBeenCalledWith(
-        '',
-        undefined,
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          sessionsController.findAllSessions(
+            reqNoUser(),
+            new ExamSessionsQueryDto(),
+          ),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockExamsService.findAllSessions).not.toHaveBeenCalled();
     });
 
-    it('findOneSession with undefined req.user', () => {
+    it('findOneSession with undefined req.user', async () => {
       mockExamsService.findOneSession.mockResolvedValue({});
-      sessionsController.findOneSession('s1', reqNoUser());
-      expect(mockExamsService.findOneSession).toHaveBeenCalledWith('s1', '');
+      await expect(
+        Promise.resolve().then(() =>
+          sessionsController.findOneSession('s1', reqNoUser()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockExamsService.findOneSession).not.toHaveBeenCalled();
     });
 
-    it('updateSession with undefined req.user', () => {
+    it('updateSession with undefined req.user', async () => {
       mockExamsService.updateSession.mockResolvedValue({});
-      sessionsController.updateSession('s1', {} as any, reqNoUser());
-      expect(mockExamsService.updateSession).toHaveBeenCalledWith('s1', '', {});
+      await expect(
+        Promise.resolve().then(() =>
+          sessionsController.updateSession(
+            's1',
+            new UpdateExamSessionDto(),
+            reqNoUser(),
+          ),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockExamsService.updateSession).not.toHaveBeenCalled();
     });
 
-    it('getStatistics with undefined req.user', () => {
+    it('getStatistics with undefined req.user', async () => {
       mockExamsService.getStatistics.mockResolvedValue({});
-      sessionsController.getStatistics('s1', reqNoUser());
-      expect(mockExamsService.getStatistics).toHaveBeenCalledWith('s1', '');
+      await expect(
+        Promise.resolve().then(() =>
+          sessionsController.getStatistics('s1', reqNoUser()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockExamsService.getStatistics).not.toHaveBeenCalled();
     });
 
-    it('createTimetableEntry with undefined req.user', () => {
+    it('createTimetableEntry with undefined req.user', async () => {
       mockExamsService.createTimetableEntry.mockResolvedValue({});
-      controller.createTimetableEntry({} as any, reqNoUser());
-      expect(mockExamsService.createTimetableEntry).toHaveBeenCalledWith(
-        {},
-        '',
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.createTimetableEntry(
+            new CreateExamTimetableEntryDto(),
+            reqNoUser(),
+          ),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockExamsService.createTimetableEntry).not.toHaveBeenCalled();
     });
 
-    it('getTimetable with undefined req.user', () => {
+    it('getTimetable with undefined req.user', async () => {
       mockExamsService.getTimetable.mockResolvedValue([]);
-      controller.getTimetable('s1', reqNoUser());
-      expect(mockExamsService.getTimetable).toHaveBeenCalledWith(
-        's1',
-        '',
-        false,
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.getTimetable('s1', reqNoUser()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockExamsService.getTimetable).not.toHaveBeenCalled();
     });
 
-    it('getSeating with undefined req.user', () => {
+    it('getSeating with undefined req.user', async () => {
       mockExamsService.getSeating.mockResolvedValue([]);
-      controller.getSeating('tt1', reqNoUser());
-      expect(mockExamsService.getSeating).toHaveBeenCalledWith('tt1', '');
+      await expect(
+        Promise.resolve().then(() => controller.getSeating('tt1', reqNoUser())),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockExamsService.getSeating).not.toHaveBeenCalled();
     });
 
-    it('getStudentSeating with undefined req.user', () => {
+    it('getStudentSeating with undefined req.user', async () => {
       mockExamsService.getStudentSeating.mockResolvedValue({});
-      controller.getStudentSeating('stu1', 'es1', reqNoUser());
-      expect(mockExamsService.getStudentSeating).toHaveBeenCalledWith(
-        'stu1',
-        'es1',
-        '',
-        false,
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.getStudentSeating('stu1', 'es1', reqNoUser()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockExamsService.getStudentSeating).not.toHaveBeenCalled();
     });
 
-    it('assignInvigilator with undefined req.user', () => {
+    it('assignInvigilator with undefined req.user', async () => {
       mockExamsService.assignInvigilator.mockResolvedValue({});
-      operationsController.assignInvigilator(
-        { staff_id: 's1' } as any,
-        reqNoUser(),
-      );
-      expect(mockExamsService.assignInvigilator).toHaveBeenCalledWith(
-        expect.objectContaining({ tenant_id: '' }),
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          operationsController.assignInvigilator(
+            Object.assign(new AssignInvigilatorDto(), { staff_id: 's1' }),
+            reqNoUser(),
+          ),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockExamsService.assignInvigilator).not.toHaveBeenCalled();
     });
 
-    it('getInvigilatorAssignments with undefined req.user', () => {
+    it('getInvigilatorAssignments with undefined req.user', async () => {
       mockExamsService.getInvigilatorAssignments.mockResolvedValue([]);
-      operationsController.getInvigilatorAssignments('tt1', reqNoUser());
-      expect(mockExamsService.getInvigilatorAssignments).toHaveBeenCalledWith(
-        'tt1',
-        '',
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          operationsController.getInvigilatorAssignments('tt1', reqNoUser()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockExamsService.getInvigilatorAssignments).not.toHaveBeenCalled();
     });
 
-    it('getStaffSchedule with undefined req.user', () => {
+    it('getStaffSchedule with undefined req.user', async () => {
       mockExamsService.getStaffSchedule.mockResolvedValue([]);
-      operationsController.getStaffSchedule('staff1', 'es1', reqNoUser());
-      expect(mockExamsService.getStaffSchedule).toHaveBeenCalledWith(
-        'staff1',
-        'es1',
-        '',
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          operationsController.getStaffSchedule('staff1', 'es1', reqNoUser()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockExamsService.getStaffSchedule).not.toHaveBeenCalled();
     });
 
-    it('getTerms with undefined req.user', () => {
+    it('getTerms with undefined req.user', async () => {
       mockExamsService.getTerms.mockResolvedValue([]);
-      completenessController.getTerms(reqNoUser());
-      expect(mockExamsService.getTerms).toHaveBeenCalledWith('');
+      await expect(
+        Promise.resolve().then(() =>
+          completenessController.getTerms(reqNoUser()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockExamsService.getTerms).not.toHaveBeenCalled();
     });
 
-    it('getClasses with undefined req.user', () => {
+    it('getClasses with undefined req.user', async () => {
       mockExamsService.getClasses.mockResolvedValue([]);
-      completenessController.getClasses(reqNoUser());
-      expect(mockExamsService.getClasses).toHaveBeenCalledWith('');
+      await expect(
+        Promise.resolve().then(() =>
+          completenessController.getClasses(reqNoUser()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockExamsService.getClasses).not.toHaveBeenCalled();
     });
 
-    it('getSubjects with undefined req.user', () => {
+    it('getSubjects with undefined req.user', async () => {
       mockExamsService.getSubjects.mockResolvedValue([]);
-      completenessController.getSubjects(reqNoUser());
-      expect(mockExamsService.getSubjects).toHaveBeenCalledWith('');
+      await expect(
+        Promise.resolve().then(() =>
+          completenessController.getSubjects(reqNoUser()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockExamsService.getSubjects).not.toHaveBeenCalled();
     });
 
-    it('getClassSections with undefined req.user', () => {
+    it('getClassSections with undefined req.user', async () => {
       mockExamsService.getClassSections.mockResolvedValue([]);
-      completenessController.getClassSections(reqNoUser());
-      expect(mockExamsService.getClassSections).toHaveBeenCalledWith('');
+      await expect(
+        Promise.resolve().then(() =>
+          completenessController.getClassSections(reqNoUser()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockExamsService.getClassSections).not.toHaveBeenCalled();
     });
 
-    it('getGradeCompleteness with undefined req.user', () => {
+    it('getGradeCompleteness with undefined req.user', async () => {
       mockExamsService.getGradeCompleteness.mockResolvedValue({});
-      completenessController.getGradeCompleteness(reqNoUser(), {
-        term_id: 't1',
-      } as any);
-      expect(mockExamsService.getGradeCompleteness).toHaveBeenCalledWith(
-        '',
-        't1',
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          completenessController.getGradeCompleteness(
+            reqNoUser(),
+            Object.assign(new CompletenessQueryDto(), {
+              term_id: 't1',
+            }),
+          ),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockExamsService.getGradeCompleteness).not.toHaveBeenCalled();
     });
 
-    it('getMissingGrades with undefined req.user', () => {
+    it('getMissingGrades with undefined req.user', async () => {
       mockExamsService.getMissingGrades.mockResolvedValue([]);
-      completenessController.getMissingGrades(reqNoUser(), {
-        assessment_id: 'a1',
-        subject_id: 's1',
-        class_section_id: 'cs1',
-      } as any);
-      expect(mockExamsService.getMissingGrades).toHaveBeenCalledWith(
-        '',
-        'a1',
-        's1',
-        'cs1',
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          completenessController.getMissingGrades(
+            reqNoUser(),
+            Object.assign(new MissingGradesQueryDto(), {
+              assessment_id: 'a1',
+              subject_id: 's1',
+              class_section_id: 'cs1',
+            }),
+          ),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockExamsService.getMissingGrades).not.toHaveBeenCalled();
     });
 
-    it('getExamReportStats with undefined req.user', () => {
+    it('getExamReportStats with undefined req.user', async () => {
       mockExamsService.getExamReportStats.mockResolvedValue({});
-      operationsController.getExamReportStats(reqNoUser(), {
-        term_id: 't1',
-        class_id: 'c1',
-        subject_id: 's1',
-      } as any);
-      expect(mockExamsService.getExamReportStats).toHaveBeenCalledWith(
-        '',
-        't1',
-        'c1',
-        's1',
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          operationsController.getExamReportStats(
+            reqNoUser(),
+            Object.assign(new ExamReportStatsQueryDto(), {
+              term_id: 't1',
+              class_id: 'c1',
+              subject_id: 's1',
+            }),
+          ),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockExamsService.getExamReportStats).not.toHaveBeenCalled();
     });
 
-    it('generatePdfReport with undefined req.user', () => {
+    it('generatePdfReport with undefined req.user', async () => {
       mockExamsService.generatePdfReport.mockResolvedValue({});
-      operationsController.generatePdfReport(reqNoUser(), {
-        term_id: 't1',
-        class_id: 'c1',
-        course_id: 'co1',
-      } as any);
-      expect(mockExamsService.generatePdfReport).toHaveBeenCalledWith(
-        '',
-        't1',
-        'c1',
-        'co1',
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          operationsController.generatePdfReport(
+            reqNoUser(),
+            Object.assign(new GeneratePdfReportDto(), {
+              term_id: 't1',
+              class_id: 'c1',
+              course_id: 'co1',
+            }),
+          ),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockExamsService.generatePdfReport).not.toHaveBeenCalled();
     });
   });
 

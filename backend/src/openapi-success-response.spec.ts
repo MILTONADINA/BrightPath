@@ -53,9 +53,10 @@ describe('read routes behind the assessment migration gate', () => {
 describe('GradesController error documentation', () => {
   // The read route can 404: assertStudentGradeAccess throws NotFoundException for
   // a student outside the tenant (grades-read-authorization.helper.ts). Only the
-  // write-only 409 must stay off it.
+  // write-only 409 must stay off it. The class itself documents only the
+  // actor/tenant refusals (401/403, INV-TENANCY-012), never a write error.
   it('keeps the write-only 409 off the read route and the class', () => {
-    expect(documented(GradesController)).toEqual([]);
+    expect(documented(GradesController).sort()).toEqual(['401', '403']);
     const read = documented(
       GradesController.prototype.getStudentDetailed as Handler,
     );

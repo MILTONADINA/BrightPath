@@ -224,4 +224,30 @@ describe('StudentsByProfileController', () => {
       expect(mockStudentsService.getStudentIdByProfile).not.toHaveBeenCalled();
     });
   });
+
+  it('should refuse with 403 and not call the service when no tenant_id', () => {
+    mockStudentsService.getByProfile.mockClear();
+    expect(() => controller.getByProfile('p1', noTenantReq)).toThrow(
+      ForbiddenException,
+    );
+    expect(mockStudentsService.getByProfile).not.toHaveBeenCalled();
+  });
+
+  it('should refuse with 403 and not call the service when no tenant_id', () => {
+    mockStudentsService.getByProfileWithEnrollments.mockClear();
+    expect(() =>
+      controller.getByProfileWithEnrollments('p1', noTenantReq),
+    ).toThrow(ForbiddenException);
+    expect(
+      mockStudentsService.getByProfileWithEnrollments,
+    ).not.toHaveBeenCalled();
+  });
+
+  it('should refuse with 403 and not call the service when no tenant_id', () => {
+    mockStudentsService.getStudentIdByProfile.mockClear();
+    expect(() => controller.getStudentIdByProfile('p1', noTenantReq)).toThrow(
+      ForbiddenException,
+    );
+    expect(mockStudentsService.getStudentIdByProfile).not.toHaveBeenCalled();
+  });
 });

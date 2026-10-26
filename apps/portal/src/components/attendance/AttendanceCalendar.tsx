@@ -95,7 +95,7 @@ export function AttendanceCalendar({ studentId }: AttendanceCalendarProps) {
           mode="single"
           month={selectedMonth}
           onMonthChange={setSelectedMonth}
-          sx={{ borderRadius: 1, border: 1, borderColor: 'divider' }}
+          sx={{ borderRadius: 1, border: 1, borderColor: 'divider', '& .attendance-half-day': { bgcolor: 'warning.light' } }}
           modifiers={{
             present: (day) => {
               const dateStr = format(day, "yyyy-MM-dd");
@@ -127,7 +127,7 @@ export function AttendanceCalendar({ studentId }: AttendanceCalendarProps) {
             present: "bg-success/20",
             absent: "bg-destructive/20",
             late: "bg-warning/20",
-            halfDay: "bg-warning/10",
+            halfDay: "attendance-half-day",
           }}
         />}
       </CardContent>

@@ -109,3 +109,16 @@ describe('communication permissions fetcher scope handling (GET /communication/p
     await expect(fetchCommunicationPermissions('t1')).rejects.toBeInstanceOf(AxiosError);
   });
 });
+
+describe('communication permissions fetcher settings read: 402/404 are not degraded', () => {
+  beforeEach(() => {
+    get.mockReset();
+  });
+
+  // Unlike the admin school-settings tab (which shows defaults when the add-on
+  // is absent), this reader only degrades the deliberate school-scoped refusal.
+  it.each([402, 404])('rethrows %i instead of returning silent defaults', async (status) => {
+    get.mockRejectedValue(httpError(status));
+    await expect(fetchPermissionsSettings('t1')).rejects.toBeInstanceOf(AxiosError);
+  });
+});

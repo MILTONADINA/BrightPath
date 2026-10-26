@@ -22,6 +22,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { studentPortalService } from "@/lib/api/student-portal";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval } from "date-fns";
 import { AttendanceCalendar } from "./AttendanceCalendar";
+import { AttendanceHalfDayStatCard } from "./AttendanceHalfDayStatCard";
 import { attendanceBadgeVariant, attendanceStatusLabel, getStatusIcon } from "./AttendanceCalendar.helpers";
 import {
   Select,
@@ -78,7 +79,7 @@ const StudentAttendance = () => {
 
   // Calculate attendance statistics
   const stats = useMemo(() => {
-    if (!attendanceRecords) return { present: 0, absent: 0, late: 0, excused: 0, rate: 0 };
+    if (!attendanceRecords) return { present: 0, absent: 0, late: 0, excused: 0, halfDay: 0, rate: 0 };
 
     const present = attendanceRecords.filter(r => r.status === "present").length;
     const absent = attendanceRecords.filter(r => r.status === "absent").length;
@@ -93,7 +94,7 @@ const StudentAttendance = () => {
     // the parent dashboard and a higher one on this page.
     const rate = attendanceRate(present, total);
 
-    return { present, absent, late, excused, rate };
+    return { present, absent, late, excused, halfDay, rate };
   }, [attendanceRecords]);
 
   // Generate calendar days for the month
@@ -120,8 +121,8 @@ const StudentAttendance = () => {
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <Skeleton sx={{ height: 32, width: 256 }} />
-        <Box sx={{ gridTemplateColumns: { md: 'repeat(5, 1fr)' } ,  display: 'grid', gap: 2 }}>
-          {Array.from({ length: 5 }).map((_, i) => (
+        <Box sx={{ gridTemplateColumns: { md: 'repeat(6, 1fr)' } ,  display: 'grid', gap: 2 }}>
+          {Array.from({ length: 6 }).map((_, i) => (
             <Skeleton key={i} sx={{ height: 128 }} />
           ))}
         </Box>
@@ -191,7 +192,7 @@ const StudentAttendance = () => {
       </Card>
 
       {/* Statistics */}
-      <Box sx={{ gridTemplateColumns: { md: 'repeat(5, 1fr)' } ,  display: 'grid', gap: 2 }}>
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(6, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Attendance Rate</CardTitle>
@@ -241,6 +242,8 @@ const StudentAttendance = () => {
             <Box sx={{ fontSize: '1.875rem', fontWeight: 700, color: 'blue.600' }}>{stats.excused}</Box>
           </CardContent>
         </Card>
+
+        <AttendanceHalfDayStatCard count={stats.halfDay} fontSize="1.875rem" />
       </Box>
 
       {/* Attendance Calendar */}

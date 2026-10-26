@@ -22,6 +22,18 @@ export function ChildAttendanceDetailList({
   attendanceRecords,
   isLoading,
 }: ChildAttendanceDetailListProps) {
+  // Rows carry only { date, status }, and a day can hold several entries, so
+  // key on date + status + the occurrence ordinal of that pair (stable when
+  // other rows are added or removed) rather than the array position.
+  const rowKeys = new Map<AttendanceRecord, string>();
+  const seen = new Map<string, number>();
+  for (const record of attendanceRecords ?? []) {
+    const base = `${record.date}-${record.status}`;
+    const ordinal = seen.get(base) ?? 0;
+    seen.set(base, ordinal + 1);
+    rowKeys.set(record, `${base}-${ordinal}`);
+  }
+
   return (
     <Card>
       <CardHeader>
@@ -44,9 +56,9 @@ export function ChildAttendanceDetailList({
           </Alert>
         ) : (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            {attendanceRecords.map((record, index) => (
+            {attendanceRecords.map((record) => (
               <Box
-                key={`${record.date}-${index}`}
+                key={rowKeys.get(record)}
                 sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}
               >
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>

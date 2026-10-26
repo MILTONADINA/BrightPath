@@ -91,4 +91,28 @@ describe('half_day rendering', () => {
     expect(chips.length).toBeGreaterThan(0);
     expect(chips.some((n) => n.className.includes('MuiChip-colorSecondary'))).toBe(true);
   });
+
+  // The rate denominator includes half_day, so the visible counts must too.
+  const statCardTexts = (container: HTMLElement) =>
+    Array.from(container.querySelectorAll('*'))
+      .filter((el) => el.children.length >= 2)
+      .map((el) => el.textContent ?? '');
+
+  const twoHalfDays = [
+    { status: 'present', date: monthDay(1) },
+    { status: 'half_day', date: monthDay(2) },
+    { status: 'half_day', date: monthDay(3) },
+  ];
+
+  it('student page shows a Half day stat card with the half_day count', async () => {
+    mockBackend(() => envelope(twoHalfDays, 1, false, 3));
+    const { container } = renderPage(<StudentAttendance />);
+    await waitFor(() => expect(statCardTexts(container)).toContain('Half day2'));
+  });
+
+  it('parent page shows a Half day stat card with the half_day count', async () => {
+    mockBackend(() => envelope(twoHalfDays, 1, false, 3));
+    const { container } = renderPage(<ChildAttendance />);
+    await waitFor(() => expect(statCardTexts(container)).toContain('Half day2'));
+  });
 });

@@ -12,7 +12,11 @@ const { get, calendarProps } = vi.hoisted(() => ({
   calendarProps: {
     current: undefined as
       | undefined
-      | { modifiers: Record<string, (d: Date) => boolean>; modifiersClassNames: Record<string, string> },
+      | {
+          modifiers: Record<string, (d: Date) => boolean>;
+          modifiersClassNames: Record<string, string>;
+          sx?: unknown;
+        },
   },
 }));
 
@@ -21,6 +25,7 @@ vi.mock('@/components/ui/calendar', () => ({
   Calendar: (props: {
     modifiers: Record<string, (d: Date) => boolean>;
     modifiersClassNames: Record<string, string>;
+    sx?: unknown;
   }) => {
     calendarProps.current = props;
     return <div data-testid="calendar" />;
@@ -100,5 +105,8 @@ describe('AttendanceCalendar paging', () => {
     expect(classes.halfDay).toBeTruthy();
     expect(classes.halfDay).not.toBe(classes.late);
     expect(classes.halfDay).not.toBe(classes.present);
+    // New styling is MUI sx on the Calendar, not a Tailwind utility string.
+    expect(classes.halfDay).toBe('attendance-half-day');
+    expect(JSON.stringify(calendarProps.current?.sx)).toContain('& .attendance-half-day');
   });
 });

@@ -89,7 +89,7 @@ describe('AttendanceHeatmap', () => {
     const titles = Array.from(container.querySelectorAll('[title]')).map((n) =>
       n.getAttribute('title'),
     );
-    expect(titles.some((t) => t?.endsWith(': present'))).toBe(true);
+    expect(titles.some((t) => t?.endsWith(': Present'))).toBe(true);
   });
 
   it('shows nothing marked when there really are no records', () => {
@@ -117,13 +117,35 @@ describe('AttendanceHeatmap', () => {
     ];
     const { container, getByText } = wrap(<AttendanceHeatmap studentId="id1" classId="id1" />);
     const cells = Array.from(container.querySelectorAll('[title]')).filter((n) =>
-      n.getAttribute('title')?.endsWith(': half_day'),
+      n.getAttribute('title')?.endsWith(': Half day'),
     );
     expect(cells).toHaveLength(1);
     const noData = Array.from(container.querySelectorAll('[title$=": none"]'))[0];
     expect(getComputedStyle(cells[0]).backgroundColor).not.toBe('');
     expect(getComputedStyle(cells[0]).backgroundColor).not.toBe(getComputedStyle(noData).backgroundColor);
     expect(getByText('Half day')).toBeTruthy();
+  });
+
+  it('labels cells with the human status name in both title and aria-label, never raw half_day', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-08-22T12:00:00.000Z'));
+    const day = recentWeekday();
+    wire.records = [
+      {
+        id: 'ar-3',
+        class_id: 'id1',
+        date: `${localDateLabel(day)!}T00:00:00.000Z`,
+        created_at: day.toISOString(),
+        updated_at: day.toISOString(),
+        attendance_entries: [{ id: 'e3', student_id: 'id1', status: 'half_day' }],
+      },
+    ];
+    const { container } = wrap(<AttendanceHeatmap studentId="id1" classId="id1" />);
+    const cell = container.querySelector('[title$=": Half day"]');
+    expect(cell).not.toBeNull();
+    expect(cell?.getAttribute('aria-label')).toBe(cell?.getAttribute('title'));
+    expect(container.querySelector('[title$="half_day"]')).toBeNull();
+    expect(container.querySelector('[aria-label$="half_day"]')).toBeNull();
   });
 
   it('paints half_day with its own case, not the unknown-status fallback or late', () => {
@@ -155,10 +177,10 @@ describe('AttendanceHeatmap', () => {
       expect(cell).not.toBeNull();
       return getComputedStyle(cell as Element).backgroundColor;
     };
-    const half = colour('half_day');
+    const half = colour('Half day');
     expect(half).not.toBe('');
     expect(half).not.toBe(colour('unknown_status')); // default branch (grey.300)
-    expect(half).not.toBe(colour('late')); // warning.main
+    expect(half).not.toBe(colour('Late')); // warning.main
   });
 
   it('class-wide view paints a day by its attending statuses instead of absent', () => {
@@ -190,21 +212,21 @@ describe('AttendanceHeatmap', () => {
       Array.from(container.querySelectorAll('[title]'))
         .map((n) => n.getAttribute('title') ?? '')
         .find((t) => t.startsWith(day.toLocaleDateString() + ':'));
-    expect(titleFor(days[0])).toMatch(/: half_day$/);
-    expect(titleFor(days[1])).toMatch(/: late$/);
-    expect(titleFor(days[2])).toMatch(/: absent$/);
-    expect(titleFor(days[3])).toMatch(/: present$/);
+    expect(titleFor(days[0])).toMatch(/: Half day$/);
+    expect(titleFor(days[1])).toMatch(/: Late$/);
+    expect(titleFor(days[2])).toMatch(/: Absent$/);
+    expect(titleFor(days[3])).toMatch(/: Present$/);
   });
 
   it('class-wide precedence is present > half_day > late > excused > absent', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-08-22T12:00:00.000Z'));
     const cases: Array<{ statuses: string[]; expected: string }> = [
-      { statuses: ['half_day', 'late', 'present'], expected: 'present' },
-      { statuses: ['late', 'half_day', 'excused'], expected: 'half_day' },
-      { statuses: ['excused', 'late', 'absent'], expected: 'late' },
-      { statuses: ['absent', 'excused'], expected: 'excused' },
-      { statuses: ['absent', 'absent'], expected: 'absent' },
+      { statuses: ['half_day', 'late', 'present'], expected: 'Present' },
+      { statuses: ['late', 'half_day', 'excused'], expected: 'Half day' },
+      { statuses: ['excused', 'late', 'absent'], expected: 'Late' },
+      { statuses: ['absent', 'excused'], expected: 'Excused' },
+      { statuses: ['absent', 'absent'], expected: 'Absent' },
     ];
     const days: Date[] = [];
     const d = recentWeekday();

@@ -31,6 +31,11 @@ describe('ATTENDANCE_STATUSES', () => {
     }
   });
 
+  it('half_day status uses a MUI palette token, not a Tailwind utility string', () => {
+    const half = ATTENDANCE_STATUSES.find((s) => s.value === 'half_day');
+    expect(half?.color).toMatch(/^[a-z]+\.(main|light|dark)$/);
+  });
+
   it('present status has a green color class', () => {
     const present = ATTENDANCE_STATUSES.find((s) => s.value === 'present');
     expect(present?.color).toContain('green');

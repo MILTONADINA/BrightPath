@@ -108,4 +108,34 @@ describe('ChildAttendanceDetailList', () => {
     const badges = getAllByTestId('badge');
     expect(badges.map((b) => b.getAttribute('variant'))).toEqual(['secondary', 'outline']);
   });
+
+  it('keeps a row mounted when an earlier row is removed (key is not the array index)', () => {
+    const a: AttendanceRecord = { date: '2026-03-02', status: 'present' };
+    const b: AttendanceRecord = { date: '2026-03-03', status: 'late' };
+    const view = wrap(<ChildAttendanceDetailList attendanceRecords={[a, b]} isLoading={false} />);
+    const lateRow = view.getByText('late').closest('[class*="MuiBox"]');
+    expect(lateRow).toBeTruthy();
+    view.rerender(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter>
+          <ChildAttendanceDetailList attendanceRecords={[{ ...b }]} isLoading={false} />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+    const after = view.getByText('late').closest('[class*="MuiBox"]');
+    expect(after).toBe(lateRow);
+  });
+
+  it('gives two same-day same-status entries distinct keys', () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const records: AttendanceRecord[] = [
+      { date: '2026-03-02', status: 'present' },
+      { date: '2026-03-02', status: 'present' },
+    ];
+    const { getAllByTestId } = wrap(<ChildAttendanceDetailList attendanceRecords={records} isLoading={false} />);
+    const keyWarnings = err.mock.calls.filter((c) => /same key|unique "key"/.test(String(c[0])));
+    err.mockRestore();
+    expect(getAllByTestId('badge')).toHaveLength(2);
+    expect(keyWarnings).toHaveLength(0);
+  });
 });

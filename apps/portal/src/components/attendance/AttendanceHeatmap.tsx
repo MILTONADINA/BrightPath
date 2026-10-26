@@ -9,6 +9,7 @@ import {
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import CircularProgress from "@mui/material/CircularProgress";
 import {
+  ATTENDANCE_STATUSES,
   ATTENDANCE_STATUS_VALUES,
   AttendanceStatus,
 } from "@/lib/constants/attendance";
@@ -26,6 +27,10 @@ const CLASS_DAY_PRECEDENCE: AttendanceStatus[] = [
   ATTENDANCE_STATUS_VALUES.LATE,
   ATTENDANCE_STATUS_VALUES.EXCUSED,
 ];
+
+// Human label for the tooltip/aria text; unknown statuses stay verbatim.
+const statusLabel = (status: string) =>
+  ATTENDANCE_STATUSES.find((s) => s.value === status)?.label ?? status;
 
 interface AttendanceHeatmapProps {
   studentId?: string;
@@ -132,7 +137,9 @@ export function AttendanceHeatmap({ studentId, classId }: AttendanceHeatmapProps
       case ATTENDANCE_STATUS_VALUES.LATE:
         return { bgcolor: 'warning.main', '&:hover': { bgcolor: 'warning.dark' } };
       case ATTENDANCE_STATUS_VALUES.HALF_DAY:
-        return { bgcolor: 'warning.light', '&:hover': { bgcolor: 'warning.main' } };
+        return { bgcolor: 'warning.dark', '&:hover': { bgcolor: 'warning.dark', opacity: 0.8 } };
+      case ATTENDANCE_STATUS_VALUES.EXCUSED:
+        return { bgcolor: 'primary.main', '&:hover': { bgcolor: 'primary.main', opacity: 0.8 } };
       case "none":
         return { bgcolor: 'action.hover', '&:hover': { bgcolor: 'action.selected' } };
       default:
@@ -173,8 +180,12 @@ export function AttendanceHeatmap({ studentId, classId }: AttendanceHeatmapProps
                 <Box component="span">Late</Box>
               </Box>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <Box sx={{ height: 12, width: 12, bgcolor: 'warning.light', borderRadius: 0.5 }} />
+                <Box sx={{ height: 12, width: 12, bgcolor: 'warning.dark', borderRadius: 0.5 }} />
                 <Box component="span">Half day</Box>
+              </Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Box sx={{ height: 12, width: 12, bgcolor: 'primary.main', borderRadius: 0.5 }} />
+                <Box component="span">Excused</Box>
               </Box>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Box sx={{ height: 12, width: 12, bgcolor: 'error.main', borderRadius: 0.5 }} />
@@ -215,17 +226,15 @@ export function AttendanceHeatmap({ studentId, classId }: AttendanceHeatmapProps
                       const dataPoint = attendanceData.find(
                         (d) => d.week === weekIndex && d.day === dayIndex
                       );
+                      const cellLabel = dataPoint
+                        ? `${dataPoint.date.toLocaleDateString()}: ${statusLabel(dataPoint.status)}`
+                        : "No data";
                       return (
                         <Box
                           key={`week-${weekIndex}-day-${dayIndex}`}
                           sx={{ height: 16, width: 16, borderRadius: 0.5, cursor: 'pointer', transition: 'background-color 0.2s', ...getColorSx(dataPoint?.status || "none") }}
-                          title={
-                            dataPoint
-                              ? `${dataPoint.date.toLocaleDateString()}: ${
-                                  dataPoint.status
-                                }`
-                              : "No data"
-                          }
+                          title={cellLabel}
+                          aria-label={cellLabel}
                         />
                       );
                     })}

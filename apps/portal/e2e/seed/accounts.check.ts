@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { listOnlyAccounts, parseAccounts, type AccountsFile } from './accounts.ts';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { clearAccounts, listOnlyAccounts, parseAccounts, type AccountsFile } from './accounts.ts';
 import { learnerFirstName } from './names.ts';
 
 const id = (n: number): string => `3f2b8c1e-9a4d-4e57-8b21-${String(n).padStart(12, '0')}`;
@@ -79,5 +82,20 @@ describe('the --list stand-in is a valid accounts file', () => {
     const file = listOnlyAccounts();
     assert.doesNotThrow(() => parseAccounts(JSON.stringify(file)));
     assert.equal(file.accounts.length, 18);
+  });
+});
+
+describe('a failed seed run leaves no stale credentials', () => {
+  it('clearAccounts removes the file and tolerates a missing one', () => {
+    const target = path.join(mkdtempSync(path.join(tmpdir(), 'accounts-')), '.accounts.local.json');
+    writeFileSync(target, '{}');
+    clearAccounts(target);
+    assert.equal(existsSync(target), false);
+    clearAccounts(target);
+  });
+  it('seedRoles() clears the file before the first password is reset', () => {
+    const src = readFileSync(new URL('../seed-roles.ts', import.meta.url), 'utf8');
+    assert.ok(src.includes('clearAccounts('), 'seed-roles.ts calls clearAccounts');
+    assert.ok(src.indexOf('clearAccounts(') < src.indexOf("seedTenant(env, 'A'"), 'cleared before tenant A is seeded');
   });
 });

@@ -59,6 +59,11 @@ export function readTamperColumnSql(kind: TamperKind, id: string, tenantId: stri
 /** Put the column back, only where it holds the marker. `before` is the row read by readTamperColumnSql. */
 export function restoreTamperColumnSql(kind: TamperKind, id: string, tenantId: string, marker: string, before: string[] | undefined): string {
   const { table, column } = TAMPER_COLUMNS[kind];
-  const value = before === undefined || before[0] === 'true' ? 'null' : q(before[1] ?? '');
+  let value = 'null';
+  if (before !== undefined) {
+    const [isNull, text, ...extra] = before;
+    if (isNull === undefined || text === undefined || extra.length > 0) throw new Error('tamper column read-back is malformed: expected a null flag and a value');
+    if (isNull !== 'true') value = q(text);
+  }
   return `update ${table} set ${column} = ${value} where id = ${q(requireUuid('record id', id))} and tenant_id = ${q(requireUuid('tenant id', tenantId))} and ${column} = ${q(marker)};`;
 }

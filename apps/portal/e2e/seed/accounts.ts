@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { requireUuid } from './sql-literal';
@@ -163,6 +163,15 @@ export function writeSecretFile(target: string, content: string): void {
   const staging = `${target}.${process.pid}.tmp`;
   writeFileSync(staging, content, { mode: 0o600, flag: 'wx' });
   renameSync(staging, target);
+}
+
+/**
+ * Removes the credentials file. The seed resets passwords as it goes, so a run
+ * that fails half-way would leave the previous file holding passwords that no
+ * longer work: it is removed first, and only a completed run writes a new one.
+ */
+export function clearAccounts(target: string = ACCOUNTS_PATH): void {
+  rmSync(target, { force: true });
 }
 
 export function writeAccounts(file: AccountsFile, target: string = ACCOUNTS_PATH): void {

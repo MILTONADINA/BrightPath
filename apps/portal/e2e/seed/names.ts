@@ -32,11 +32,15 @@ export const siblingFirstName = (t: TenantKey, s: SchoolKey): string => `Sibling
 export const admissionNumberOf = (t: TenantKey, s: SchoolKey, n: 1 | 2): string => `E2E-${t}-${s.toUpperCase()}-00${n}`;
 
 /**
- * The admission number kept for a student whose row exists: psql prints a NULL
- * column as '' (or not at all), and an empty string is no admission number, so
- * the deterministic one is used instead.
+ * The admission number of a student whose row exists. psql prints a NULL column
+ * as '' (or not at all), and an empty string is no admission number: that row
+ * is broken data, so it stops the seed instead of getting an invented number
+ * that no record carries.
  */
-export const storedAdmissionNumber = (stored: string | undefined, fallback: string): string => (stored !== undefined && stored.trim() !== '' ? stored : fallback);
+export function storedAdmissionNumber(stored: string | undefined): string {
+  if (stored === undefined || stored.trim() === '') throw new Error('The stored student has no admission number; fix or remove the row before seeding.');
+  return stored;
+}
 
 /** The invoice the seed creates for a school's primary student; the invoice leak checks look for it. */
 export const invoiceNumberOf = (t: TenantKey, s: SchoolKey): string => `E2E-INV-${t}-${s.toUpperCase()}-001`;

@@ -10,7 +10,7 @@
  * and the guardian -> Auth-user link.
  */
 import { pathToFileURL } from 'node:url';
-import { bindAccount, writeAccounts, type Account, type AccountsFile, type TenantKey, type TenantRefs } from './seed/accounts';
+import { bindAccount, clearAccounts, writeAccounts, type Account, type AccountsFile, type TenantKey, type TenantRefs } from './seed/accounts';
 import { assertBackendUsesLocalStack } from './seed/backend-guard';
 import { displayNameOf } from './seed/names';
 import { assertLocalHost, resolveLocalEnv, type LocalEnv } from './seed/local-env';
@@ -71,6 +71,8 @@ export async function seedRoles(): Promise<void> {
   // Most seed data is written through the backend, so prove it is wired to the local stack first.
   await assertBackendUsesLocalStack(env);
 
+  // Passwords are reset from here on: a failed run must not leave the old credentials file behind.
+  clearAccounts();
   const accounts: Account[] = [];
   const A = await seedTenant(env, 'A', accounts);
   const B = await seedTenant(env, 'B', accounts);

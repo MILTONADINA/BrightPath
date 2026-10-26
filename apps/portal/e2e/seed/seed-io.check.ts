@@ -6,7 +6,7 @@ import path from 'node:path';
 import { NULL_TENANT, mirrorTenantProblem } from './tenant-scope.ts';
 import { bindAccount, writeSecretFile } from './accounts.ts';
 import type { LocalEnv } from './local-env.ts';
-import { api, ensureAuthUser, firstId, parseRows, provisioningKey, psqlArgs, psqlEnv, q, requireUuid, uuidOrNull } from './seed-io.ts';
+import { api, ensureAuthUser, firstId, parseRows, provisioningKey, psqlArgs, psqlEnv, q, requireUuid, sql, uuidOrNull } from './seed-io.ts';
 
 const UUID = '3f2b8c1e-9a4d-4e57-8b21-0c6d5a7e9f10';
 
@@ -177,5 +177,12 @@ describe('staff provisioning carries its own Idempotency-Key, so the seed never 
       assert.equal(calls[0].headers['Idempotency-Key'], 'k-1');
       assert.equal(calls[0].headers.Authorization, 'Bearer tok');
     });
+  });
+});
+
+describe('sql() re-asserts the local-host guard itself', () => {
+  it('refuses a non-loopback database before spawning psql', () => {
+    const hosted = { dbUrl: 'postgresql://postgres:x@db.example.supabase.co:5432/postgres' } as LocalEnv;
+    assert.throws(() => sql(hosted, 'select 1'), /Database host is "db\.example\.supabase\.co"/);
   });
 });

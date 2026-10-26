@@ -3,7 +3,9 @@ import type { LocalEnv } from './local-env';
 import { api, dataOf, firstId, gotrue, provisioningKey, q, requireUuid, signIn, sql } from './seed-io';
 import { admissionNumberOf, className, storedAdmissionNumber, invoiceNumberOf, learnerFirstName, siblingClassName, siblingFirstName } from './names';
 import { ensureMember, mkAccount } from './seed-people';
-import { activeEnrollmentSql, firstSectionSql, invoiceInSchoolSql, staffInSchoolSql, studentByAccountSql, studentByAdmissionSql } from './school-scope';
+import {
+  activeEnrollmentSql, classSubjectSql, firstSectionSql, invoiceInSchoolSql, setYearCurrentSql, staffInSchoolSql, studentByAccountSql, studentByAdmissionSql, yearByNameSql,
+} from './school-scope';
 import {
   activateProfileSql, assertE2eEmail, linkGuardianUserSql, mirrorTenantProblem, mirrorUserTenantSql, organizationInTenantSql, releaseIdentitySql,
   staleMirrorEmailSql, upsertMirrorUserSql,
@@ -27,13 +29,24 @@ function mustId(label: string, r: { status: number; body: unknown }): string {
   return requireUuid(`${label} id`, must(label, r).id);
 }
 
+const YEAR_NAME = 'E2E 2026';
+
 /** Academic year is tenant-wide, so the tenant-wide seeder creates it. */
 export async function ensureYear(env: LocalEnv, tenantId: string, seederToken: string): Promise<string> {
   requireUuid('tenant id', tenantId);
-  const known = one(env, `select id from academic_years where tenant_id = ${q(tenantId)} and name = 'E2E 2026'`);
-  if (known) return known;
+  const known = sql(env, yearByNameSql(tenantId, YEAR_NAME))[0];
+  if (known) {
+    const yearId = requireUuid('stored academic year id', known[0]);
+    if (known[1] === 'true') return yearId;
+    // The flag was cleared since the last run: the seeded records need it, so put it back (the write is a no-op while another year is current).
+    sql(env, setYearCurrentSql(yearId, tenantId));
+    if (sql(env, yearByNameSql(tenantId, YEAR_NAME))[0]?.[1] !== 'true') {
+      throw new Error('The E2E academic year is not current and another year of the tenant is; make it current before seeding.');
+    }
+    return yearId;
+  }
   const r = await api(env, seederToken, 'POST', '/academic-years', {
-    name: 'E2E 2026',
+    name: YEAR_NAME,
     start_date: '2026-01-05T00:00:00.000Z',
     end_date: '2026-12-18T00:00:00.000Z',
     is_current: true,
@@ -62,10 +75,10 @@ export async function ensureStaffAccount(
   if (!userId || !one(env, staffInSchoolSql(userId, tenantId, orgId))) {
     // No staff row of THIS tenant yet: clear any bootstrap-only identity from an
     // earlier run so POST /staff can provision the account (each attempt carries its
-    // own Idempotency-Key, so a failed earlier attempt needs no audit-row cleanup). The release is tenant-scoped and refuses (before deleting anything)
-    // a user that has a profile or role rows in another tenant.
+    // own Idempotency-Key, so a failed earlier attempt needs no audit-row cleanup). The release is tenant- and school-scoped and refuses (before deleting anything)
+    // a user that has a profile, staff or role rows in another tenant or in another school of this one.
     if (userId) {
-      sql(env, releaseIdentitySql(userId, tenantId));
+      sql(env, releaseIdentitySql(userId, tenantId, orgId));
       const removed = await gotrue(env, `/auth/v1/admin/users/${userId}`, { method: 'DELETE' });
       // 404: already gone, which is the state wanted. Anything else leaves the old user behind.
       if (removed.status !== 200 && removed.status !== 404) {
@@ -135,14 +148,17 @@ async function ensureClass(x: SchoolSeed, name: string, teacher: boolean): Promi
       subjectId = mustId('subject', await api(x.env, x.seederToken, 'POST', '/academic/subjects', { name: `Mathematics ${x.t}${x.s}`, code }));
     }
     // The teacher's class list is built from class_subjects (see /teacher/classes), which
-    // POST /timetables/assign-teacher writes. POST /staff/assignments answered 500 while
-    // this seed was written; it is not a pinned bug in bugs.ts, so the seed avoids it.
+    // POST /timetables/assign-teacher writes.
     const section = one(x.env, firstSectionSql(classId, x.tenantId));
     if (!section) throw new Error(`No class section for class in school ${x.s}.`);
-    if (!one(x.env, `select id from class_subjects where tenant_id = ${q(x.tenantId)} and class_section_id = ${q(section)} and teacher_id = ${q(teacherUserId)}`)) {
+    // The unique key is (class_section_id, subject_id): a row of another teacher is a conflict, not a missing row.
+    const linked = sql(x.env, classSubjectSql(section, subjectId, x.tenantId))[0];
+    if (linked === undefined) {
       must('teacher assignment', await api(x.env, x.adminToken, 'POST', '/timetables/assign-teacher', {
         userId: teacherUserId, subjectId, classId: section,
       }));
+    } else if (linked[0] !== teacherUserId) {
+      throw new Error(`Subject ${code} of school ${x.s} is already assigned to another teacher; remove that assignment before seeding.`);
     }
   }
   return { classId, gradeLevelId };
@@ -158,7 +174,7 @@ async function ensureStudent(x: SchoolSeed, classId: string, gradeLevelId: strin
   const byAccount = account
     ? sql(x.env, studentByAccountSql(account.userId, x.tenantId, x.orgId))[0]
     : undefined;
-  if (byAccount) admissionNumber = storedAdmissionNumber(byAccount[1], admissionNumber);
+  if (byAccount) admissionNumber = storedAdmissionNumber(byAccount[1]);
   let studentId = byAccount ? requireUuid('stored student id', byAccount[0]) : one(x.env, studentByAdmissionSql(admissionNumber, x.tenantId, x.orgId));
   if (!studentId) {
     const body = {
@@ -172,7 +188,7 @@ async function ensureStudent(x: SchoolSeed, classId: string, gradeLevelId: strin
       studentId = mustId('student', await api(x.env, x.adminToken, 'POST', '/students', body));
     }
   }
-  // POST /academic/enrollment returns 500 (see bug list), so placement uses the bulk endpoint.
+  // Placement goes through the bulk endpoint, the one that takes the section and the grade level together.
   if (!one(x.env, activeEnrollmentSql(studentId, x.tenantId, x.orgId))) {
     const section = one(x.env, firstSectionSql(classId, x.tenantId));
     if (!section) throw new Error(`No class section for class in school ${x.s}.`);

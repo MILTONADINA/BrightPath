@@ -52,12 +52,31 @@ export function deleteTenantRolesSql(userId: string, tenantId: string): string {
   return `delete from user_roles where user_id = ${q(requireUuid('user id', userId))} and tenant_id = ${q(requireUuid('tenant id', tenantId))};`;
 }
 
-/** Guarded, tenant-scoped removal of a user's bootstrap identity (roles + profile). */
-export function releaseIdentitySql(userId: string, tenantId: string): string {
+/**
+ * Raises when the user is staffed, roled or profiled in ANOTHER school of the
+ * tenant. The tenant guard alone lets an account that belongs to school 2 be
+ * deleted as "stale" by the seed of school 1.
+ */
+export function foreignSchoolGuardSql(userId: string, tenantId: string, orgId: string): string {
+  const user = q(requireUuid('user id', userId));
+  const tenant = q(requireUuid('tenant id', tenantId));
+  const org = q(requireUuid('organization id', orgId));
+  return `do $school$ begin
+      if exists (select 1 from staff where user_id = ${user} and tenant_id = ${tenant} and organization_id is distinct from ${org})
+        or exists (select 1 from user_roles where user_id = ${user} and tenant_id = ${tenant} and organization_id is not null and organization_id <> ${org})
+        or exists (select 1 from profiles where id = ${user} and organization_id is not null and organization_id <> ${org}) then
+        raise exception 'user belongs to another school of this tenant';
+      end if;
+    end $school$;`;
+}
+
+/** Guarded, tenant- and school-scoped removal of a user's bootstrap identity (roles + profile). */
+export function releaseIdentitySql(userId: string, tenantId: string, orgId: string): string {
   const user = q(requireUuid('user id', userId));
   const tenant = q(requireUuid('tenant id', tenantId));
   return `begin;
-    ${foreignTenantGuardSql(userId, tenantId)}
+    ${foreignTenantGuardSql(userId, tenantId, orgId)}
+    ${foreignSchoolGuardSql(userId, tenantId, orgId)}
     ${deleteTenantRolesSql(userId, tenantId)}
     delete from profiles where id = ${user} and (tenant_id = ${tenant} or tenant_id is null);
     commit;`;

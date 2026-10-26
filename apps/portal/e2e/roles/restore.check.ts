@@ -61,6 +61,11 @@ describe('the cross-scope PATCH marker is put back', () => {
     assert.match(restoreTamperColumnSql('invoice', ID, TENANT, 'E2E-TAMPERED', ['true', '']), /set notes = null where/);
     assert.match(restoreTamperColumnSql('student', ID, TENANT, 'E2E-TAMPERED', ['false', "O'Brien"]), /set first_name = 'O''Brien' where/);
   });
+  it('refuses a "before" row that is not null-flag plus value, instead of writing an empty string', () => {
+    assert.throws(() => restoreTamperColumnSql('student', ID, TENANT, 'm', ['false']), /malformed/);
+    assert.throws(() => restoreTamperColumnSql('student', ID, TENANT, 'm', []), /malformed/);
+    assert.match(restoreTamperColumnSql('student', ID, TENANT, 'm', ['false', '']), /set first_name = '' where/);
+  });
   it('rejects a non-UUID id or tenant', () => {
     assert.throws(() => readTamperColumnSql('student', "x'; --", TENANT), /not a UUID/);
     assert.throws(() => restoreTamperColumnSql('student', ID, '', 'm', undefined), /not a UUID/);

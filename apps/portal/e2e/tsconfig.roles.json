@@ -1,5 +1,5 @@
 {
   "extends": "../tsconfig.e2e.json",
   "compilerOptions": { "baseUrl": ".." },
-  "include": ["./**/*.ts", "../playwright.roles.config.ts", "../playwright.config.ts"]
+  "include": ["./roles/**/*.ts", "./seed/**/*.ts", "./seed-roles.ts", "./run-roles.ts", "./global-setup.ts", "./global-setup.check.ts", "./harness.check.ts", "../playwright.roles.config.ts", "../playwright.config.ts"]
 }

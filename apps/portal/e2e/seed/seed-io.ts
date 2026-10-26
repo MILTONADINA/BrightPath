@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
-import { assertDbName, type LocalEnv } from './local-env';
+import { assertDbName, assertLocalHost, type LocalEnv } from './local-env';
 import { q, requireUuid, uuidOrNull } from './sql-literal';
 import { assertE2eEmail } from './tenant-scope';
 
@@ -39,6 +39,8 @@ export function psqlArgs(dbUrl: string, statement: string): string[] {
 
 /** psql against the LOCAL database; used for bootstrap rows only. */
 export function sql(env: LocalEnv, statement: string): string[][] {
+  // Re-asserted here, not only at the entry points: every caller of sql() reaches psql through this line.
+  assertLocalHost('Database', env.dbUrl);
   const url = new URL(env.dbUrl);
   const out = execFileSync('psql', psqlArgs(env.dbUrl, statement), {
     encoding: 'utf8',

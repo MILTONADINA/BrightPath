@@ -14,9 +14,9 @@ describe('shared seed names', () => {
     assert.equal(teacherName('A'), 'E2E Teacher A');
     assert.equal(displayNameOf('teacher', 'A'), teacherName('A'));
   });
-  it('keeps a stored admission number but never an empty one', () => {
-    assert.equal(storedAdmissionNumber('ADM-7', 'E2E-A-S1-001'), 'ADM-7');
-    for (const empty of [undefined, '', '  ']) assert.equal(storedAdmissionNumber(empty, 'E2E-A-S1-001'), 'E2E-A-S1-001');
+  it('keeps a stored admission number and refuses to invent one for an empty value', () => {
+    assert.equal(storedAdmissionNumber('ADM-7'), 'ADM-7');
+    for (const empty of [undefined, '', '  ']) assert.throws(() => storedAdmissionNumber(empty), /no admission number/);
   });
   it('gives every role a distinct display name per tenant', () => {
     const roles = ['owner', 'seeder', 'seeder2', 'admin', 'principal', 'finance', 'teacher', 'parent', 'student'] as const;

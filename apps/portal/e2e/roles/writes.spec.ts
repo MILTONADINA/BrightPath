@@ -85,7 +85,7 @@ test.describe('write paths succeed with a valid body and clean up', () => {
         if (!userId) return;
         const staffId = firstId('staff id', sql(local, `select id from staff where tenant_id = ${q(tenant().id)} and user_id = ${q(userId)}`));
         if (staffId) await removeOk(admin, `/staff/${staffId}`, 'delete staff');
-        sql(local, releaseIdentitySql(userId, tenant().id));
+        sql(local, releaseIdentitySql(userId, tenant().id, s1().orgId));
         const removed = await gotrue(local, `/auth/v1/admin/users/${userId}`, { method: 'DELETE' });
         expect([200, 404], `delete Auth user (HTTP ${removed.status})`).toContain(removed.status);
       });

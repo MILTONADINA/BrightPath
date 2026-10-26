@@ -20,6 +20,7 @@ import {
 
 const USER = '3f2b8c1e-9a4d-4e57-8b21-0c6d5a7e9f10';
 const TENANT = '7a1c2d3e-4b5f-4a6b-8c7d-9e0f1a2b3c4d';
+const SCHOOL = '9b8a7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d';
 
 describe('identity SQL is tenant scoped', () => {
   it('deletes only this tenant\'s role rows, never by user id alone', () => {
@@ -27,7 +28,7 @@ describe('identity SQL is tenant scoped', () => {
     assert.match(sql, new RegExp(`user_id = '${USER}' and tenant_id = '${TENANT}';$`));
   });
   it('releases roles and profile only inside the tenant, after the foreign-tenant guard', () => {
-    const sql = releaseIdentitySql(USER, TENANT);
+    const sql = releaseIdentitySql(USER, TENANT, SCHOOL);
     assert.ok(sql.indexOf('raise exception') < sql.indexOf('delete from user_roles'), 'guard runs before any delete');
     assert.match(sql, new RegExp(`delete from user_roles where user_id = '${USER}' and tenant_id = '${TENANT}'`));
     assert.match(sql, new RegExp(`delete from profiles where id = '${USER}' and \\(tenant_id = '${TENANT}' or tenant_id is null\\)`));
@@ -44,7 +45,7 @@ describe('identity SQL is tenant scoped', () => {
     assert.match(linkGuardianUserSql(USER, USER, TENANT), new RegExp(`and tenant_id = '${TENANT}';$`));
   });
   it('rejects a non-UUID id before it can reach a SQL literal', () => {
-    assert.throws(() => releaseIdentitySql("x'; drop table profiles; --", TENANT), /not a UUID/);
+    assert.throws(() => releaseIdentitySql("x'; drop table profiles; --", TENANT, SCHOOL), /not a UUID/);
     assert.throws(() => deleteTenantRolesSql(USER, ''), /not a UUID/);
   });
 });
@@ -64,7 +65,7 @@ describe('the foreign-tenant guard covers every table a global Auth delete would
     assert.match(sql, /from students where profile_id = .* tenant_id is distinct from/);
     assert.match(sql, /from guardians where user_id = .* tenant_id is distinct from/);
     assert.match(sql, /from public\.users where id = .* tenant_id is distinct from/);
-    assert.ok(releaseIdentitySql(USER, TENANT).indexOf('user has staff, student') < releaseIdentitySql(USER, TENANT).indexOf('delete from user_roles'));
+    assert.ok(releaseIdentitySql(USER, TENANT, SCHOOL).indexOf('user has staff, student') < releaseIdentitySql(USER, TENANT, SCHOOL).indexOf('delete from user_roles'));
   });
 });
 
@@ -139,5 +140,19 @@ describe('an organization is looked up inside its tenant', () => {
     const ORG = '9b8a7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d';
     assert.match(organizationInTenantSql(ORG, TENANT), new RegExp(`where id = '${ORG}' and tenant_id = '${TENANT}'$`));
     assert.throws(() => organizationInTenantSql("x'", TENANT), /not a UUID/);
+  });
+});
+
+describe('releasing an identity is bound to the school as well as the tenant', () => {
+  it('refuses a staff, role or profile row of another school of the same tenant, before any delete', () => {
+    const sql = releaseIdentitySql(USER, TENANT, SCHOOL);
+    assert.match(sql, new RegExp(`from staff where user_id = '${USER}' and tenant_id = '${TENANT}' and organization_id is distinct from '${SCHOOL}'`));
+    assert.match(sql, new RegExp(`from user_roles where user_id = '${USER}' and tenant_id = '${TENANT}' and organization_id is not null and organization_id <> '${SCHOOL}'`));
+    assert.match(sql, new RegExp(`from profiles where id = '${USER}' and organization_id is not null and organization_id <> '${SCHOOL}'`));
+    assert.match(sql, /user belongs to another school of this tenant/);
+    assert.ok(sql.indexOf('another school of this tenant') < sql.indexOf('delete from user_roles'));
+  });
+  it('rejects a non-UUID school', () => {
+    assert.throws(() => releaseIdentitySql(USER, TENANT, ''), /not a UUID/);
   });
 });

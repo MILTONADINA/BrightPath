@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { runRoles, type RunDeps } from './run-roles.ts';
+import type { LocalEnv } from './seed/local-env.ts';
 
 /**
  * The wiring around the role suite: the main Playwright config must leave it
@@ -12,6 +15,8 @@ import { fileURLToPath } from 'node:url';
 const e2eDir = path.dirname(fileURLToPath(import.meta.url));
 const portalDir = path.dirname(e2eDir);
 const read = (p: string): string => readFileSync(path.join(portalDir, p), 'utf8');
+/** Source without comments: a commented-out `testIgnore` must not satisfy a check. */
+const code = (p: string): string => read(p).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1');
 const scripts = (JSON.parse(read('package.json')) as { scripts: Record<string, string> }).scripts;
 
 function checkFiles(dir: string): string[] {
@@ -24,9 +29,9 @@ function checkFiles(dir: string): string[] {
 
 describe('the role suite is kept apart from the default suite', () => {
   it('playwright.config.ts ignores roles/** and playwright.roles.config.ts runs only e2e/roles', () => {
-    assert.match(read('playwright.config.ts'), /testIgnore:\s*\[[^\]]*'roles\/\*\*'/);
-    assert.match(read('playwright.roles.config.ts'), /testDir:\s*'\.\/e2e\/roles'/);
-    assert.match(read('playwright.roles.config.ts'), /forbidOnly:\s*true/);
+    assert.match(code('playwright.config.ts'), /testIgnore:\s*\[[^\]]*'roles\/\*\*'/);
+    assert.match(code('playwright.roles.config.ts'), /testDir:\s*'\.\/e2e\/roles'/);
+    assert.match(code('playwright.roles.config.ts'), /forbidOnly:\s*true/);
   });
   it('run-roles.ts seeds, then runs Playwright with the roles config', () => {
     const run = read('e2e/run-roles.ts');
@@ -36,7 +41,8 @@ describe('the role suite is kept apart from the default suite', () => {
   it('the README counts the spec files that exist', () => {
     const specs = readdirSync(path.join(e2eDir, 'roles')).filter((f) => f.endsWith('.spec.ts'));
     const readme = read('e2e/roles/README.md');
-    assert.ok(readme.includes(`${specs.length} spec files`), `README names ${specs.length} spec files`);
+    // writes.spec.ts is the one spec that is not a role.
+    assert.ok(readme.includes(`${specs.length - 1} per-role specs`), `README names ${specs.length - 1} per-role specs`);
     for (const spec of specs) assert.ok(readme.includes(spec), `README names ${spec}`);
   });
 });
@@ -54,5 +60,86 @@ describe('the offline checks cannot be forgotten', () => {
     const tsconfig = JSON.parse(read('e2e/tsconfig.roles.json')) as { include: string[] };
     assert.ok(!tsconfig.include.some((g) => g === './**/*.ts' || g === '**/*.ts'), 'no whole-directory glob');
     for (const g of ['./roles/**/*.ts', './seed/**/*.ts']) assert.ok(tsconfig.include.includes(g), g);
+    assert.ok(!tsconfig.include.some((g) => g.endsWith('playwright.config.ts')), 'the default config is not part of the role harness');
+  });
+});
+
+/** The Playwright CLI as the scripts run it, with no stack variables: a --list that needs the stack fails here. */
+function listTests(config: string | undefined): { status: number | null; out: string } {
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('E2E_') && k !== 'APP_URL'));
+  const args = ['test', ...(config ? ['--config', config] : []), '--list', '--reporter=json'];
+  const res = spawnSync(path.join(portalDir, 'node_modules/.bin/playwright'), args, { cwd: portalDir, env, encoding: 'utf8' });
+  return { status: res.status, out: `${res.stdout}${res.stderr}` };
+}
+/** The spec files the JSON reporter listed, and how many tests they hold. */
+function listed(out: string): { files: string[]; tests: number } {
+  const report = JSON.parse(out.slice(out.indexOf('{'))) as { suites: { file: string }[]; stats: { skipped: number } };
+  return { files: report.suites.map((s) => s.file), tests: report.stats.skipped };
+}
+
+describe('the Playwright configs behave as the wiring says (behavioural)', () => {
+  it('playwright.roles.config.ts --list enumerates every role spec without a stack', () => {
+    const { status, out } = listTests('playwright.roles.config.ts');
+    assert.equal(status, 0, out.slice(0, 400));
+    const { files, tests } = listed(out);
+    assert.ok(tests > 0, 'role tests are listed');
+    const specs = readdirSync(path.join(e2eDir, 'roles')).filter((f) => f.endsWith('.spec.ts')).sort();
+    assert.deepEqual([...files].sort(), specs);
+  });
+  it('the default config lists no roles/ test', () => {
+    const { status, out } = listTests(undefined);
+    assert.equal(status, 0, out.slice(0, 400));
+    const { files, tests } = listed(out);
+    assert.ok(tests > 0, 'the default suite is not empty');
+    assert.deepEqual(files.filter((f) => f.split(/[\\/]/)[0] === 'roles'), []);
+  });
+  it('without --list the roles config does not fall back to placeholders (it needs the stack)', () => {
+    const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('E2E_')));
+    const res = spawnSync(path.join(portalDir, 'node_modules/.bin/playwright'), ['test', '--config', 'playwright.roles.config.ts', '--grep', 'no-such-test'], {
+      cwd: portalDir, env: { ...env, E2E_DB_URL: 'postgresql://db.example.supabase.co:5432/postgres', E2E_SUPABASE_URL: 'http://127.0.0.1:1', E2E_SUPABASE_ANON_KEY: 'k', E2E_SUPABASE_SERVICE_KEY: 'k' }, encoding: 'utf8',
+    });
+    assert.notEqual(res.status, 0, 'a hosted database host stops the run');
+    assert.match(`${res.stdout}${res.stderr}`, /only runs against 127\.0\.0\.1 or localhost/);
+  });
+});
+
+describe('run-roles.ts: health probe, seed order and exit codes (behavioural)', () => {
+  const stack: LocalEnv = {
+    apiUrl: 'http://127.0.0.1:54321', dbUrl: 'postgresql://127.0.0.1:54322/postgres', backendUrl: 'http://127.0.0.1:3000', portalUrl: 'http://localhost:8080',
+    anonKey: 'k', serviceKey: 'k', publishableKey: 'k',
+  };
+  function deps(over: Partial<RunDeps>): { d: RunDeps; calls: string[] } {
+    const calls: string[] = [];
+    const d: RunDeps = {
+      resolveEnv: () => { calls.push('resolve'); return stack; },
+      backendHealthy: async (url) => { calls.push(`health ${url}`); return true; },
+      seed: async () => { calls.push('seed'); },
+      playwright: (args) => { calls.push(`playwright ${args.join(' ')}`); return 0; },
+      report: (m) => { calls.push(`report ${m}`); },
+      ...over,
+    };
+    return { d, calls };
+  }
+  it('an unreachable backend exits 2 and neither seeds nor runs Playwright', async () => {
+    const { d, calls } = deps({ backendHealthy: async () => false });
+    assert.equal(await runRoles([], d), 2);
+    assert.deepEqual(calls.map((c) => c.split(' ')[0]), ['resolve', 'report']);
+    assert.match(calls[1], /http:\/\/127\.0\.0\.1:3000/);
+  });
+  it('seeds first, then runs Playwright with the roles config and the extra arguments, and returns its code', async () => {
+    const { d, calls } = deps({ playwright: (args) => { calls.push(`playwright ${args.join(' ')}`); return 7; } });
+    assert.equal(await runRoles(['--grep', 'owner'], d), 7);
+    assert.deepEqual(calls, ['resolve', 'health http://127.0.0.1:3000', 'seed', 'playwright playwright test --config playwright.roles.config.ts --grep owner']);
+  });
+  it('a Playwright that died without an exit code is a failure (1)', async () => {
+    assert.equal(await runRoles([], deps({ playwright: () => null }).d), 1);
+  });
+  it('a failed seed or a refused environment never reaches Playwright', async () => {
+    const seeded = deps({ seed: async () => { throw new Error('seed failed'); } });
+    await assert.rejects(runRoles([], seeded.d), /seed failed/);
+    assert.ok(!seeded.calls.some((c) => c.startsWith('playwright')));
+    const refused = deps({ resolveEnv: () => { throw new Error('host is not local'); } });
+    await assert.rejects(runRoles([], refused.d), /not local/);
+    assert.deepEqual(refused.calls, []);
   });
 });

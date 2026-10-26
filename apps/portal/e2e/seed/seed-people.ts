@@ -52,7 +52,9 @@ export function ensureSubscription(env: LocalEnv, tenantId: string): void {
 }
 
 /**
- * Two leaf schools under the group root. No API creates schools: bootstrap SQL.
+ * Two leaf schools under the group root, written by bootstrap SQL. (An owner
+ * endpoint, POST /owner/organizations/{id}/schools, also creates schools; this
+ * seed does not use it.)
  * Looked up by `schools.code`, the only globally unique code column
  * (`organizations.code` has no unique constraint, so it is never the key), and
  * the match must be this tenant's school under this tenant's root. A re-run

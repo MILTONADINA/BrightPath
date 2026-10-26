@@ -4,7 +4,7 @@ import { api, dataOf, firstId, gotrue, provisioningKey, q, requireUuid, signIn, 
 import { admissionNumberOf, className, storedAdmissionNumber, invoiceNumberOf, learnerFirstName, siblingClassName, siblingFirstName } from './names';
 import { ensureMember, mkAccount } from './seed-people';
 import {
-  activeEnrollmentSql, classSubjectSql, firstSectionSql, invoiceInSchoolSql, setYearCurrentSql, staffInSchoolSql, studentByAccountSql, studentByAdmissionSql, yearByNameSql,
+  activeEnrollmentSql, assertInvoiceFacts, assertStudentProfile, classSubjectSql, firstSectionSql, invoiceFactsSql, invoiceInSchoolSql, setYearCurrentSql, staffInSchoolSql, studentByAccountSql, studentByAdmissionSql, yearByNameSql,
 } from './school-scope';
 import {
   activateProfileSql, assertE2eEmail, linkGuardianUserSql, mirrorTenantProblem, mirrorUserTenantSql, organizationInTenantSql, releaseIdentitySql,
@@ -97,6 +97,10 @@ export async function ensureStaffAccount(
     }, { 'Idempotency-Key': provisioningKey() });
     must(`staff ${acct.role}`, r);
     userId = one(env, `select id from auth.users where email = ${q(acct.email)}`);
+    // POST /staff took the organization from the body: prove the new row is in that school.
+    if (userId && !one(env, staffInSchoolSql(userId, tenantId, orgId))) {
+      throw new Error(`Staff account ${acct.key} was provisioned outside the seeded school.`);
+    }
   }
   if (!userId) throw new Error(`Staff account ${acct.key} was not provisioned.`);
   const reset = await gotrue(env, `/auth/v1/admin/users/${userId}`, {
@@ -130,7 +134,7 @@ async function ensureClass(x: SchoolSeed, name: string, teacher: boolean): Promi
     gradeLevelId = mustId('grade level', r);
   }
   // Class names are unique per tenant+year, so each class of each school gets its own.
-  let classId = one(x.env, `select id from classes where tenant_id = ${q(x.tenantId)} and organization_id = ${q(x.orgId)} and name = ${q(name)}`);
+  let classId = one(x.env, `select id from classes where tenant_id = ${q(x.tenantId)} and organization_id = ${q(x.orgId)} and academic_year_id = ${q(x.yearId)} and name = ${q(name)}`);
   if (!classId) {
     const r = await api(x.env, x.adminToken, 'POST', '/classes', {
       name, organization_id: x.orgId, academic_year_id: x.yearId, grade_level_id: gradeLevelId, capacity: 40,
@@ -175,7 +179,14 @@ async function ensureStudent(x: SchoolSeed, classId: string, gradeLevelId: strin
     ? sql(x.env, studentByAccountSql(account.userId, x.tenantId, x.orgId))[0]
     : undefined;
   if (byAccount) admissionNumber = storedAdmissionNumber(byAccount[1]);
-  let studentId = byAccount ? requireUuid('stored student id', byAccount[0]) : one(x.env, studentByAdmissionSql(admissionNumber, x.tenantId, x.orgId));
+  let studentId = byAccount ? requireUuid('stored student id', byAccount[0]) : undefined;
+  if (!studentId) {
+    const byNumber = sql(x.env, studentByAdmissionSql(admissionNumber, x.tenantId, x.orgId))[0];
+    if (byNumber) {
+      assertStudentProfile(byNumber[1], account?.userId, admissionNumber);
+      studentId = requireUuid('stored student id', byNumber[0]);
+    }
+  }
   if (!studentId) {
     const body = {
       first_name: n === 1 ? learnerFirstName(x.t, x.s) : siblingFirstName(x.t, x.s), last_name: 'E2E', admission_number: admissionNumber,
@@ -189,9 +200,9 @@ async function ensureStudent(x: SchoolSeed, classId: string, gradeLevelId: strin
     }
   }
   // Placement goes through the bulk endpoint, the one that takes the section and the grade level together.
-  if (!one(x.env, activeEnrollmentSql(studentId, x.tenantId, x.orgId))) {
-    const section = one(x.env, firstSectionSql(classId, x.tenantId));
-    if (!section) throw new Error(`No class section for class in school ${x.s}.`);
+  const section = one(x.env, firstSectionSql(classId, x.tenantId));
+  if (!section) throw new Error(`No class section for class in school ${x.s}.`);
+  if (!one(x.env, activeEnrollmentSql(studentId, x.tenantId, x.orgId, section, x.yearId))) {
     must('enrolment', await api(x.env, x.adminToken, 'POST', '/enrollments/bulk-students', {
       studentIds: [studentId], classSectionId: section, gradeLevelId, academicYearId: x.yearId,
     }));
@@ -235,6 +246,7 @@ async function ensureInvoice(x: SchoolSeed, studentId: string): Promise<{ invoic
       subtotal: '1000.00', total_amount: '1000.00', status: 'pending', items: [{ description: 'E2E tuition', amount: '1000.00' }],
     }));
   }
+  assertInvoiceFacts(sql(x.env, invoiceFactsSql(invoiceId, x.tenantId))[0], x.orgId, studentId, invoiceNumber);
   return { invoiceId, invoiceNumber };
 }
 

@@ -61,3 +61,19 @@ describe('ids are validated before any SQL or API call', () => {
     assert.ok(data.indexOf('organizationInTenantSql(orgId, tenantId)') < data.indexOf("'/staff',"));
   });
 });
+
+describe('what the seed creates is proven to be in the seeded school', () => {
+  const data = () => sources.find((s) => s.f === 'seed-data.ts')?.text ?? '';
+  it('a new staff row is looked up in the school after POST /staff', () => {
+    assert.ok(data().indexOf("'/staff',") < data().indexOf('was provisioned outside the seeded school'));
+  });
+  it('a class is found by its whole unique key, including the academic year', () => {
+    assert.match(data(), /from classes where tenant_id = .* and organization_id = .* and academic_year_id = .* and name = /);
+  });
+  it('a student found by admission number is checked against the intended account', () => {
+    assert.match(data(), /assertStudentProfile\(/);
+  });
+  it('the invoice is verified after it was created or found', () => {
+    assert.match(data(), /assertInvoiceFacts\(sql\(/);
+  });
+});

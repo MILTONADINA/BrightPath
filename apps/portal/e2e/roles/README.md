@@ -1,7 +1,7 @@
 # Per-role journeys (local only)
 
 `pnpm run e2e:roles` runs `e2e:roles:verify` first, then seeds the LOCAL Supabase
-stack and runs the role suites: 8 spec files, one per role (`owner.spec.ts`,
+stack and runs the role suites: 7 per-role specs (`owner.spec.ts`,
 `admin.spec.ts`, `principal.spec.ts`, `finance.spec.ts`, `teacher.spec.ts`,
 `parent.spec.ts`, `student.spec.ts`) plus `writes.spec.ts` (the write paths).
 

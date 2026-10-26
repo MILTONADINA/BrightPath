@@ -2,18 +2,22 @@ import { expect, request as pwRequest, test, type APIRequestContext } from '@pla
 import { firstId, gotrue, q, sql } from '../seed/seed-io';
 import { releaseIdentitySql } from '../seed/tenant-scope';
 import { acct, call, getData, getLocal, tokenFor } from './support';
-import { createdId, expect2xx, unique, withCleanup } from './writes';
+import { WRITE_INVOICE_PREFIX, createdId, deletePlacementsSql, deleteWriteInvoiceSql, expect2xx, unique, withCleanup } from './writes';
 
 /**
  * Success paths of the write endpoints. matrix.ts sends empty bodies, so it
  * proves the role gate only; here a VALID body is sent and a 2xx is asserted,
- * then every record is removed again (newest first, and a failed cleanup fails
- * the test). Everything runs against the local seed tenant A, school 1.
+ * then the records are undone again (newest first, and a failed cleanup fails
+ * the test). Where the API only soft-deletes (students) or cancels (invoices),
+ * the cleanup also removes the row that API leaves behind, by local SQL scoped
+ * to the tenant and to the one record the test created: enrollment_history rows
+ * count against class capacity and cancelled invoices fill the invoice list.
+ * Everything runs against the local seed tenant A, school 1.
  */
 const tenant = () => getData().tenants.A;
 const s1 = () => tenant().schools.s1;
 
-test.describe('write paths succeed with a valid body and clean up', () => {
+test.describe('write paths succeed with a valid body and are undone', () => {
   let api: APIRequestContext;
   let admin: string;
   let finance: string;
@@ -48,6 +52,12 @@ test.describe('write paths succeed with a valid body and clean up', () => {
     first_name: 'Write', last_name: 'E2E', admission_number: admissionNumber,
     date_of_birth: '2012-03-04', gender: 'female', enrollment_date: '2026-01-05', organization_id: s1().orgId,
   });
+
+  /** Hard-deletes a row the API only soft-deletes or cancels; exactly one row must go. */
+  const purgeRow = (statement: string, what: string): void => {
+    expect(sql(getLocal(), statement).length, `${what}: rows removed`).toBe(1);
+  };
+  const purgeInvoice = (id: string): void => purgeRow(deleteWriteInvoiceSql(id, tenant().id), 'remove cancelled invoice');
 
   const removeOk = async (token: string, route: string, what: string): Promise<void> => {
     expect2xx(await call(api, token, 'DELETE', route), what);
@@ -110,10 +120,11 @@ test.describe('write paths succeed with a valid body and clean up', () => {
     });
   });
 
-  test('[allowed] finance POST /finance/invoices creates an invoice that can be read, and cancelling it cleans up', async () => {
+  test('[allowed] finance POST /finance/invoices creates an invoice that can be read, then it is cancelled and its row removed', async () => {
     await withCleanup(async (defer) => {
-      const number = `E2E-INV-W-${unique()}`;
+      const number = `${WRITE_INVOICE_PREFIX}-${unique()}`;
       const id = createdId(await call(api, finance, 'POST', '/finance/invoices', invoiceBody(number)), 'create invoice');
+      defer('remove cancelled invoice', async () => purgeInvoice(id));
       defer('cancel invoice', async () => {
         const cancelled = await call(api, finance, 'POST', `/finance/invoices/${id}/cancel`);
         expect2xx(cancelled, 'cancel invoice');
@@ -159,10 +170,11 @@ test.describe('write paths succeed with a valid body and clean up', () => {
     });
   });
 
-  test('[allowed] admin POST /finance/invoices creates an invoice that can be read, and cancelling it cleans up', async () => {
+  test('[allowed] admin POST /finance/invoices creates an invoice that can be read, then it is cancelled and its row removed', async () => {
     await withCleanup(async (defer) => {
-      const number = `E2E-INV-WA-${unique()}`;
+      const number = `${WRITE_INVOICE_PREFIX}A-${unique()}`;
       const id = createdId(await call(api, admin, 'POST', '/finance/invoices', invoiceBody(number)), 'admin create invoice');
+      defer('remove cancelled invoice', async () => purgeInvoice(id));
       defer('cancel invoice', async () => {
         expect2xx(await call(api, finance, 'POST', `/finance/invoices/${id}/cancel`), 'cancel invoice');
       });
@@ -172,10 +184,14 @@ test.describe('write paths succeed with a valid body and clean up', () => {
     });
   });
 
-  test('[allowed] admin POST /academic/enrollment places a student that has no placement (201)', async () => {
+  test('[allowed] admin POST /academic/enrollment places a student that has no placement (201), and the placement row is removed', async () => {
     await withCleanup(async (defer) => {
       const studentId = createdId(await call(api, admin, 'POST', '/students', studentBody(`E2E-W-${unique()}`)), 'create student');
       defer('delete student', () => removeOk(admin, `/students/${studentId}`, 'delete student'));
+      // Registered before the call and run before the student delete: a placement written by a failed attempt is removed too.
+      defer('remove the placement', async () => {
+        expect(sql(getLocal(), deletePlacementsSql(studentId, tenant().id)).length, 'placement rows removed').toBeLessThanOrEqual(1);
+      });
       const res = await call(api, admin, 'POST', '/academic/enrollment', { student_id: studentId, class_id: s1().classId });
       expect(res.status, res.text.slice(0, 200)).toBe(201);
     });

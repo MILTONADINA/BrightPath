@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect } from '@playwright/test';
-import { requireUuid } from '../seed/sql-literal';
+import { q, requireUuid } from '../seed/sql-literal';
 import type { ApiOutcome } from './support';
 
 /** Short random suffix: every record a write test creates is unique, so a re-run never collides with an earlier one. */
@@ -47,4 +47,29 @@ export async function withCleanup(body: (defer: Defer) => Promise<void>): Promis
   }
   if (failure) throw failure;
   expect(problems, 'cleanup of the records the test created').toEqual([]);
+}
+
+/**
+ * Removal of the placement rows a write test created for a student it created
+ * itself. Soft-deleting a student never touches enrollment_history, and the
+ * placement service counts open rows against the class capacity, so a row left
+ * behind by every run would eventually make POST /academic/enrollment answer
+ * "Class is at full capacity". Scoped to the tenant and to that one student.
+ */
+export function deletePlacementsSql(studentId: string, tenantId: string): string {
+  return `delete from enrollment_history where tenant_id = ${q(requireUuid('tenant id', tenantId))} and student_id = ${q(requireUuid('student id', studentId))} returning id`;
+}
+
+/** Prefix of every invoice number a write test creates; the removal below refuses any other invoice. */
+export const WRITE_INVOICE_PREFIX = 'E2E-INV-W';
+
+/**
+ * Removal of an invoice a write test created and cancelled. A cancelled invoice
+ * stays in GET /finance/invoices, which the list-leak check reads one page at a
+ * time, so leftovers would push the seeded invoice off that page. Items and
+ * allocations cascade; payments keep their row (invoice_id is set to null).
+ * Scoped to the tenant, the id and the test-only number prefix.
+ */
+export function deleteWriteInvoiceSql(invoiceId: string, tenantId: string): string {
+  return `delete from invoices where id = ${q(requireUuid('invoice id', invoiceId))} and tenant_id = ${q(requireUuid('tenant id', tenantId))} and invoice_number like ${q(`${WRITE_INVOICE_PREFIX}%`)} returning id`;
 }

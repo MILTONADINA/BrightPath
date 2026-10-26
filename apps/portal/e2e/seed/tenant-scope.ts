@@ -53,8 +53,8 @@ export function deleteTenantRolesSql(userId: string, tenantId: string): string {
 }
 
 /**
- * Raises when the user is staffed, roled or profiled in ANOTHER school of the
- * tenant. The tenant guard alone lets an account that belongs to school 2 be
+ * Raises when the user is staffed, roled, profiled, a student account or a
+ * guardian of a student in ANOTHER school of the tenant. The tenant guard alone lets an account that belongs to school 2 be
  * deleted as "stale" by the seed of school 1.
  */
 export function foreignSchoolGuardSql(userId: string, tenantId: string, orgId: string): string {
@@ -64,10 +64,22 @@ export function foreignSchoolGuardSql(userId: string, tenantId: string, orgId: s
   return `do $school$ begin
       if exists (select 1 from staff where user_id = ${user} and tenant_id = ${tenant} and organization_id is distinct from ${org})
         or exists (select 1 from user_roles where user_id = ${user} and tenant_id = ${tenant} and organization_id is not null and organization_id <> ${org})
-        or exists (select 1 from profiles where id = ${user} and organization_id is not null and organization_id <> ${org}) then
+        or exists (select 1 from profiles where id = ${user} and organization_id is not null and organization_id <> ${org})
+        or exists (select 1 from students where profile_id = ${user} and tenant_id = ${tenant} and organization_id <> ${org})
+        or exists (select 1 from guardians g join student_guardians sg on sg.guardian_id = g.id and sg.tenant_id = g.tenant_id join students s on s.id = sg.student_id and s.tenant_id = sg.tenant_id where g.user_id = ${user} and g.tenant_id = ${tenant} and s.organization_id <> ${org}) then
         raise exception 'user belongs to another school of this tenant';
       end if;
     end $school$;`;
+}
+
+/**
+ * This tenant's public.users mirror row of the user. The Auth user is deleted
+ * and later created again under a new id with the same email, and a mirror row
+ * left under the old id would raise a unique-email violation on that re-provision.
+ * A mirror row of another tenant is never matched (the guard above refuses it).
+ */
+export function deleteTenantMirrorSql(userId: string, tenantId: string): string {
+  return `delete from public.users where id = ${q(requireUuid('user id', userId))} and tenant_id = ${q(requireUuid('tenant id', tenantId))};`;
 }
 
 /** Guarded, tenant- and school-scoped removal of a user's bootstrap identity (roles + profile). */
@@ -79,6 +91,7 @@ export function releaseIdentitySql(userId: string, tenantId: string, orgId: stri
     ${foreignSchoolGuardSql(userId, tenantId, orgId)}
     ${deleteTenantRolesSql(userId, tenantId)}
     delete from profiles where id = ${user} and (tenant_id = ${tenant} or tenant_id is null);
+    ${deleteTenantMirrorSql(userId, tenantId)}
     commit;`;
 }
 

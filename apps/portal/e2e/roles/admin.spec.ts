@@ -17,10 +17,13 @@ const cfg: RoleConfig = {
   uiRefused: ['/owner/console', '/teacher/home', '/parent/home'],
   extraApi: [
     {
-      // The student is already placed by the seed. The service replays an existing
-      // placement (returns the stored row, no 409 branch), so a working endpoint
-      // answers 201 and nothing else is acceptable. A fresh placement is asserted
-      // in writes.spec.ts.
+      // The seed placed this student through POST /enrollments/bulk-students, which
+      // writes student_enrollments. POST /academic/enrollment looks only in
+      // enrollment_history, so the FIRST run creates a row there (201) and every
+      // later run replays that row (also 201, no 409 branch). That is one row for
+      // the seeded student, not one per run, so the class capacity is not eaten.
+      // A working endpoint answers 201 and nothing else is acceptable. A placement
+      // of a fresh student, removed again afterwards, is asserted in writes.spec.ts.
       id: 'enrollment-create',
       method: 'POST',
       path: () => '/academic/enrollment',

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { createdId, expect2xx, unique, withCleanup } from './writes.ts';
+import { WRITE_INVOICE_PREFIX, createdId, deletePlacementsSql, deleteWriteInvoiceSql, expect2xx, unique, withCleanup } from './writes.ts';
 
 const UUID = '3f2b8c1e-9a4d-4e57-8b21-0c6d5a7e9f10';
 const reply = (status: number, data: unknown) => ({ status, text: JSON.stringify({ success: true, data }) });
@@ -53,5 +53,23 @@ describe('withCleanup undoes the records, newest first, and surfaces a failed cl
   });
   it('makes unique suffixes', () => {
     assert.notEqual(unique(), unique());
+  });
+});
+
+describe('the cleanup SQL removes only the one record the test created', () => {
+  const TENANT = '7a1c2d3e-4b5f-4a6b-8c7d-9e0f1a2b3c4d';
+  it('removes the placement rows of one student of one tenant', () => {
+    assert.equal(
+      deletePlacementsSql(UUID, TENANT),
+      `delete from enrollment_history where tenant_id = '${TENANT}' and student_id = '${UUID}' returning id`,
+    );
+    assert.throws(() => deletePlacementsSql("x'", TENANT), /not a UUID/);
+    assert.throws(() => deletePlacementsSql(UUID, ''), /not a UUID/);
+  });
+  it('removes an invoice only by id, tenant and the test-only number prefix', () => {
+    const sql = deleteWriteInvoiceSql(UUID, TENANT);
+    assert.equal(sql, `delete from invoices where id = '${UUID}' and tenant_id = '${TENANT}' and invoice_number like '${WRITE_INVOICE_PREFIX}%' returning id`);
+    assert.doesNotMatch(WRITE_INVOICE_PREFIX, /^E2E-INV-[AB]-/, 'the prefix cannot match a seeded invoice number');
+    assert.throws(() => deleteWriteInvoiceSql("x'", TENANT), /not a UUID/);
   });
 });

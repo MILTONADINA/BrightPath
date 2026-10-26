@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import {
-  activeEnrollmentSql, classSubjectSql, firstSectionSql, invoiceInSchoolSql, setYearCurrentSql, staffInSchoolSql, studentByAccountSql, studentByAdmissionSql, yearByNameSql,
+  activeEnrollmentSql, assertInvoiceFacts, assertStudentProfile, classSubjectSql, firstSectionSql, invoiceFactsSql, invoiceInSchoolSql, setYearCurrentSql, staffInSchoolSql, studentByAccountSql, studentByAdmissionSql, yearByNameSql,
 } from './school-scope.ts';
 import { ownOverdueSql } from '../roles/overdue.ts';
 
@@ -11,15 +11,18 @@ const TENANT = '7a1c2d3e-4b5f-4a6b-8c7d-9e0f1a2b3c4d';
 const ORG = '9b8a7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d';
 const ORG_PRED = `organization_id = '${ORG}'`;
 
+const SECTION = '5c4d3e2f-1a0b-4c9d-8e7f-6a5b4c3d2e1f';
+const YEAR = '8f7a6b5c-4d3e-4f2a-9b1c-0d9e8f7a6b5c';
+
 describe('seed existence lookups are bound to the school as well as the tenant', () => {
   it('staff and students carry the organization predicate', () => {
-    assert.match(staffInSchoolSql(USER, TENANT, ORG), new RegExp(`tenant_id = '${TENANT}' and ${ORG_PRED} and user_id = '${USER}'$`));
-    assert.match(studentByAccountSql(USER, TENANT, ORG), new RegExp(`${ORG_PRED} and profile_id = '${USER}'$`));
-    assert.match(studentByAdmissionSql('ADM-1', TENANT, ORG), new RegExp(`${ORG_PRED} and admission_number = 'ADM-1'$`));
+    assert.match(staffInSchoolSql(USER, TENANT, ORG), new RegExp(`tenant_id = '${TENANT}' and ${ORG_PRED} and user_id = '${USER}' and deleted_at is null$`));
+    assert.match(studentByAccountSql(USER, TENANT, ORG), new RegExp(`${ORG_PRED} and profile_id = '${USER}' and deleted_at is null$`));
+    assert.match(studentByAdmissionSql('ADM-1', TENANT, ORG), new RegExp(`${ORG_PRED} and admission_number = 'ADM-1' and deleted_at is null$`));
   });
   it('enrollments and invoices are scoped through the student\'s school', () => {
-    assert.match(activeEnrollmentSql(USER, TENANT, ORG), new RegExp(`s\\.${ORG_PRED} and e\\.student_id = '${USER}' and e\\.deleted_at is null$`));
-    assert.match(invoiceInSchoolSql('INV-1', TENANT, ORG), new RegExp(`i\\.${ORG_PRED} and s\\.${ORG_PRED} and i\\.invoice_number = 'INV-1'$`));
+    assert.match(activeEnrollmentSql(USER, TENANT, ORG, SECTION, YEAR), new RegExp(`s\\.${ORG_PRED} and e\\.student_id = '${USER}'`));
+    assert.match(invoiceInSchoolSql('INV-1', TENANT, ORG), new RegExp(`i\\.${ORG_PRED} and s\\.${ORG_PRED} and i\\.invoice_number = 'INV-1' and i\\.deleted_at is null$`));
   });
   it('the first section is a deterministic row', () => {
     assert.match(firstSectionSql(USER, TENANT), /order by created_at, id limit 1$/);
@@ -27,7 +30,7 @@ describe('seed existence lookups are bound to the school as well as the tenant',
   it('rejects a non-UUID id and quotes strings', () => {
     assert.throws(() => staffInSchoolSql("x'", TENANT, ORG), /not a UUID/);
     assert.throws(() => studentByAdmissionSql('a', TENANT, ''), /not a UUID/);
-    assert.match(studentByAdmissionSql("O'1", TENANT, ORG), /'O''1'$/);
+    assert.match(studentByAdmissionSql("O'1", TENANT, ORG), /'O''1' and deleted_at is null$/);
   });
   it('seed-data.ts has no inline tenant-only lookup of these tables', () => {
     const data = readFileSync(new URL('./seed-data.ts', import.meta.url), 'utf8');
@@ -35,10 +38,7 @@ describe('seed existence lookups are bound to the school as well as the tenant',
   });
 });
 
-const SECTION = '5c4d3e2f-1a0b-4c9d-8e7f-6a5b4c3d2e1f';
 const SUBJECT = '6d5e4f30-2b1c-4d0e-9f80-7b6c5d4e3f20';
-const YEAR = '8f7a6b5c-4d3e-4f2a-9b1c-0d9e8f7a6b5c';
-
 describe('seed lookups use the real unique keys', () => {
   it('class_subjects is found by (class_section_id, subject_id), not by teacher', () => {
     const sql = classSubjectSql(SECTION, SUBJECT, TENANT);
@@ -62,5 +62,28 @@ describe('seed lookups use the real unique keys', () => {
     assert.match(data, /yearByNameSql\(/);
     assert.doesNotMatch(data, /from class_subjects where/);
     assert.doesNotMatch(data, /POST \/academic\/enrollment returns 500/);
+  });
+});
+
+describe('the placement, student account and invoice lookups name what they mean', () => {
+  it('a placement counts only in the same section and year, enrolled and not deleted', () => {
+    const sql = activeEnrollmentSql(USER, TENANT, ORG, SECTION, YEAR);
+    assert.match(sql, new RegExp(`e\\.class_section_id = '${SECTION}' and e\\.academic_year_id = '${YEAR}' and e\\.status = 'enrolled' and e\\.deleted_at is null$`));
+    assert.throws(() => activeEnrollmentSql(USER, TENANT, ORG, "x'", YEAR), /not a UUID/);
+  });
+  it('the admission-number lookup returns the profile id, so another account\'s student is noticed', () => {
+    assert.match(studentByAdmissionSql('ADM-1', TENANT, ORG), /^select id, coalesce\(profile_id::text, ''\) from students/);
+    assert.doesNotThrow(() => assertStudentProfile(USER, USER, 'ADM-1'));
+    assert.doesNotThrow(() => assertStudentProfile('', undefined, 'ADM-2'));
+    assert.throws(() => assertStudentProfile('', USER, 'ADM-1'), /another account/);
+    assert.throws(() => assertStudentProfile(YEAR, USER, 'ADM-1'), /another account/);
+    assert.throws(() => assertStudentProfile(USER, undefined, 'ADM-2'), /another account/);
+  });
+  it('an invoice must be of the seeded school and student after it was created or found', () => {
+    assert.match(invoiceFactsSql(SECTION, TENANT), new RegExp(`from invoices where id = '${SECTION}' and tenant_id = '${TENANT}'$`));
+    assert.doesNotThrow(() => assertInvoiceFacts([ORG, USER], ORG, USER, 'INV-1'));
+    assert.throws(() => assertInvoiceFacts(undefined, ORG, USER, 'INV-1'), /INV-1/);
+    assert.throws(() => assertInvoiceFacts(['', USER], ORG, USER, 'INV-1'), /INV-1/);
+    assert.throws(() => assertInvoiceFacts([ORG, YEAR], ORG, USER, 'INV-1'), /INV-1/);
   });
 });

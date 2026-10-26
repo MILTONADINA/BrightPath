@@ -12,7 +12,7 @@
  *    must belong to exactly one tenant AND exactly one of the two payment
  *    tables: a reference present in both is ambiguous, so the amount could be
  *    checked against one row and settled on the other (retryable, no verdict);
- *  - its currency must be KES when one is stored;
+ *  - its currency must be exactly KES (a NULL currency is refused);
  *  - for a success callback, the callback amount must equal the stored amount
  *    exactly. A mismatch is rejected, never "quarantined" from here, so a
  *    forged amount cannot push a pending payment out of `pending`.
@@ -109,10 +109,11 @@ function compare(
   row: PaymentRow,
   facts: BindingFacts,
 ): { readonly reason: string } | null {
-  if (row.currency !== undefined && row.currency !== null) {
-    if (row.currency !== "KES") {
-      return { reason: "local payment currency is not KES" };
-    }
+  // Round 20: a NULL/absent stored currency is refused, never defaulted to
+  // KES. M-Pesa settles in KES only, so a row that does not say KES is not
+  // provably the payment this callback pays.
+  if (row.currency !== "KES") {
+    return { reason: "local payment currency is not KES" };
   }
   // A success callback without a usable amount never reaches settlement
   // (processCallback records the anomaly and retries), so only a PRESENT

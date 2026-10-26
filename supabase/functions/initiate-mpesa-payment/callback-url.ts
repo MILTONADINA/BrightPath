@@ -1,4 +1,7 @@
-import { meetsWebhookSecretFloor } from "../_shared/mpesa-webhook-secret.ts";
+import {
+  meetsWebhookSecretFloor,
+  normalizeWebhookSecret,
+} from "../_shared/mpesa-webhook-secret.ts";
 
 /** Resolve a pre-configured, secret-bearing callback URL sent to Daraja. */
 export function resolveMpesaCallbackUrl(
@@ -33,7 +36,7 @@ export function resolveMpesaCallbackUrl(
     url.searchParams.get("secret");
   const pathSecret = pathTarget ? segments.at(-1) : null;
   const presentedSecret = querySecret ?? pathSecret;
-  if (!presentedSecret?.trim() || presentedSecret !== webhookSecret) {
+  if (!presentedSecret?.trim() || presentedSecret !== normalizeWebhookSecret(webhookSecret)) {
     return null;
   }
 

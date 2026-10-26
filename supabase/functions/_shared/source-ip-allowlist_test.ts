@@ -188,6 +188,43 @@ Deno.test("library edge cases: leading zeros, whitespace, mapped IPv6, /0", () =
   assert(edge.ok && !isIpAllowed(edge, "196.202.0.0"), "/16 excludes next net");
 });
 
+Deno.test("handler: a whitespace-padded secret is trimmed once, like the backend (round 20)", async () => {
+  const hdr = { [CLIENT_IP_HEADER]: "196.201.214.200" };
+  const core = "c".repeat(32);
+  // The backend builds the callback URL from the TRIMMED secret, so a padded
+  // env value must still match that URL...
+  const accepted = await handleMpesaWebhook(
+    new Request(`https://x.test/mpesa-webhook?s=${core}`, {
+      method: "GET",
+      headers: hdr,
+    }),
+    env({
+      MPESA_WEBHOOK_SECRET: `  ${core}\n`,
+      MPESA_CALLBACK_ALLOWED_CIDRS: CONFIG,
+    }),
+  );
+  assert(
+    accepted.status === 405,
+    `padded 32-char secret passes the gate, got ${accepted.status}`,
+  );
+  // ...and padding must never help a short secret clear the floor.
+  const short = "d".repeat(31);
+  const refused = await handleMpesaWebhook(
+    new Request(`https://x.test/mpesa-webhook?s=${short}`, {
+      method: "GET",
+      headers: hdr,
+    }),
+    env({
+      MPESA_WEBHOOK_SECRET: `  ${short}  `,
+      MPESA_CALLBACK_ALLOWED_CIDRS: CONFIG,
+    }),
+  );
+  assert(
+    refused.status === 503,
+    `padded 31-char secret must 503, got ${refused.status}`,
+  );
+});
+
 function env(vars: Record<string, string>) {
   return (name: string) => vars[name];
 }

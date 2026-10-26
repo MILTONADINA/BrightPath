@@ -3,9 +3,9 @@
 > Branch `audit/launch-final`. Phase A `c0de1682` → Phase B `a534e8d1` → Phase C `ba88f0a9`.
 > Detect / fix / verify kept separate by gate. Every CLOSED has a passing command (Definition of Done owned by the verification-gatekeeper, which has authority to reject).
 
-## Verdict: 72/76 CLOSED · 4 RESIDUAL (F-012 open) (honest, not dropped)
+## Verdict: 72/76 CLOSED · 4 RESIDUAL · F-012 (HIGH) OPEN, listed under RESIDUAL (honest, not dropped)
 
-Independent Phase-C re-verification (clean context) **CONFIRMED every CRITICAL + HIGH fix** and the gates. It REJECTED one claim (F-034 god-file — the F-035-auth fix had pushed auth.controller.ts to 155); that is now fixed (107 lines) and re-verified.
+Independent Phase-C re-verification (clean context) **CONFIRMED every CRITICAL + HIGH fix except F-012 (HIGH, still open: see RESIDUAL)** and the gates. It REJECTED one claim (F-034 god-file — the F-035-auth fix had pushed auth.controller.ts to 155); that is now fixed (107 lines) and re-verified.
 
 ### Gates (re-run by the gatekeeper, post-Phase-C)
 | Gate | Result |
@@ -43,6 +43,8 @@ F-016/18/19/20/21/22/23/24/25/26/27/28/032/033/034/036/037/038/039/040/041/042/0
 **External toolchain blockers (local `npm install`/`build` broken — documented cross-platform monorepo gotcha; CODE is in place, needs a Linux build to verify):**
 - **F-029 RTL**: `DirectionProvider` + parametrized theme wired; `stylis-plugin-rtl`/`@emotion/cache` declared in package.json but not installed. → run `npm install` on Linux, restore the emotion CacheProvider, regen lockfile.
 - **F-030 bundle budget**: `manualChunks` config + workbox globIgnores in place; entry chunk still ~1.5 MB until a real `npm run build` validates the split. → build on Linux, assert 0 chunks >500 KB.
+
+- **F-012 M-Pesa webhook (HIGH, OPEN)**: the control (Daraja STK-query re-query, URL secret, `MPESA_CALLBACK_ALLOWED_CIDRS` defence-in-depth) is branch work, undeployed and unverified live. A callback refused with the permanent 403 is not settled automatically; a finance user reconciles it manually with `POST payments/:id/reconcile` (see `docs/ops/RUNBOOKS/MPESA_ALLOWLIST_ROTATION.md`). Tracked in FINDINGS_REGISTER.
 
 **Owner launch gates (deploy/secret/provider — cannot be done from code):**
 1. `supabase functions deploy` the 9 touched edge fns (payments/webhooks/network-usage) — fixes don't take effect until deployed.

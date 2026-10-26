@@ -54,6 +54,7 @@ Deno.test("a different amount, currency or missing tenant is a mismatch carrying
     [row({ amount: "100.00" }), "amount", "tenant-a"],
     [row({ amount: null }), "amount", "tenant-a"],
     [row({ currency: "USD" }), "currency", "tenant-a"],
+    [row({ currency: null }), "null currency (round 20)", "tenant-a"],
     [row({ tenant_id: null }), "tenant", null],
     [row({ tenant_id: "" }), "tenant", null],
   ];

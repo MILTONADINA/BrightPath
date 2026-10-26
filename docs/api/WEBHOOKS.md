@@ -104,7 +104,7 @@ if (existing) {
 | Provider | Retry Strategy |
 |----------|---------------|
 | Stripe | Exponential backoff, up to 3 days |
-| M-Pesa | Safaricom's redelivery schedule is not documented in this repository; do not rely on it. A callback answered non-2xx may be lost, so reconcile by Daraja status query (`docs/ops/RUNBOOKS/MPESA_ALLOWLIST_ROTATION.md`). |
+| M-Pesa | Safaricom's redelivery schedule is not documented in this repository; do not rely on it. A callback answered non-2xx may be lost, and there is no automatic STK-query settlement: a manual reconcile is needed (`POST payments/:id/reconcile`, supplying the receipt number; see `docs/ops/RUNBOOKS/MPESA_ALLOWLIST_ROTATION.md`). |
 
 ### Logging
 

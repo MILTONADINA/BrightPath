@@ -5841,6 +5841,9 @@ provider callback (currently `mpesa-webhook`, Daraja STK Push).
    entries in refusal reasons) is rendered by `safeLogValue`, which also
    neutralises the double quote that frames the denied-IP log field.
 4. `MPESA_WEBHOOK_SECRET` is MANDATORY and MUST be at least 32 characters
+   (measured AFTER trimming surrounding whitespace, and compared trimmed, the
+   same as the backend initiator, so a padded value never passes one floor
+   and fails the other)
    (CTO ruling R-M1, 2026-10-22): an unset secret or one shorter than 32
    characters answers 503 before any other processing, and a missing or wrong
    presented value answers 403, before the allowlist and before any other

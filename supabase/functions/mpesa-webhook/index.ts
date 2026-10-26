@@ -33,6 +33,7 @@ import {
 import {
   meetsWebhookSecretFloor,
   MIN_WEBHOOK_SECRET_LENGTH,
+  normalizeWebhookSecret,
 } from "../_shared/mpesa-webhook-secret.ts";
 import {
   extractMetadata,
@@ -224,7 +225,9 @@ export const handleMpesaWebhook = async (
   // for this function; do not assume one exists.
   // CTO ruling R-M1: the secret must be at least MIN_WEBHOOK_SECRET_LENGTH
   // characters. A shorter or unset secret answers 503 before any processing.
-  const webhookSecret = readEnv("MPESA_WEBHOOK_SECRET");
+  const webhookSecret = normalizeWebhookSecret(
+    readEnv("MPESA_WEBHOOK_SECRET"),
+  );
   if (!meetsWebhookSecretFloor(webhookSecret)) {
     console.error(
       `[M-Pesa Webhook] MPESA_WEBHOOK_SECRET unset or shorter than ${MIN_WEBHOOK_SECRET_LENGTH} characters — rejecting all requests`,
@@ -483,8 +486,7 @@ export const handleMpesaWebhook = async (
           // confirmed callback with the wrong amount repairs nothing.
           acceptLocalReservation: (row) => {
             reservationTenantId = nonEmptyTenantId(row.tenant_id);
-            const accepted = row.currency === undefined ||
-                row.currency === null || row.currency === "KES"
+            const accepted = row.currency === "KES"
               ? !(ResultCode === 0 && facts.amount !== null) ||
                 authenticatedAmountVerdict(row.amount, facts.amount) === "match"
               : false;

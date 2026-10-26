@@ -26,6 +26,7 @@ SUITES = [
     "supabase/functions/_shared/mpesa-reference-handoff_test.ts",
     "supabase/functions/_shared/mpesa-stk-query_test.ts",
     "supabase/functions/_shared/source-ip-allowlist_test.ts",
+    "supabase/functions/initiate-mpesa-payment/callback-url_test.ts",
     "supabase/functions/_shared/mobile-money-amount-mismatch_test.ts",
 ]
 H = "supabase/functions/mpesa-webhook/index.ts"
@@ -36,6 +37,7 @@ R = "supabase/functions/_shared/mpesa-reference-handoff.ts"
 Q = "supabase/functions/_shared/mpesa-stk-query.ts"
 B = "supabase/functions/_shared/mpesa-local-binding.ts"
 A = "supabase/functions/_shared/source-ip-allowlist.ts"
+W = "supabase/functions/_shared/mpesa-webhook-secret.ts"
 M = "supabase/functions/_shared/mobile-money-payment-state.ts"
 
 # id, file, text that must occur `count` times, replacement
@@ -44,7 +46,11 @@ MUTANTS = [
     ("rejected-repair-tenant-dropped", H, "          reason,\n          rejectedReservationTenantId,\n", "          reason,\n          null,\n", 1),
     ("documentation-range-allowed", A, '  ["192.0.2.0", 24], // documentation (TEST-NET-1)\n', "", 1),
     ("prefix-zero-mask-raw-shift", A, "return prefix === 0 ? 0 : (0xffffffff << (32 - prefix)) >>> 0;", "return (0xffffffff << (32 - prefix)) >>> 0;", 1),
-    ("secret-floor-removed", H, "webhookSecret.length < MIN_WEBHOOK_SECRET_LENGTH", "false", 1),
+    ("secret-floor-removed", W, "secret.trim().length >= MIN_WEBHOOK_SECRET_LENGTH", "true", 1),
+    ("null-currency-accepted-in-binding", B, 'if (row.currency !== "KES") {', 'if (row.currency !== undefined && row.currency !== null && row.currency !== "KES") {', 1),
+    ("null-currency-accepted-in-repair", H, 'const accepted = row.currency === "KES"\n', 'const accepted = (row.currency ?? "KES") === "KES"\n', 1),
+    ("secret-trim-removed-in-normalizer", W, "typeof secret === \"string\" ? secret.trim() : undefined", "secret ?? undefined", 1),
+    ("secret-trim-removed-in-floor", W, "secret.trim().length >= MIN_WEBHOOK_SECRET_LENGTH", "secret.length >= MIN_WEBHOOK_SECRET_LENGTH", 1),
     ("secret-plain-equality", H, "dependencies.secretEquals ?? timingSafeEqual", "((a: string, b: string) => a === b)", 1),
     ("xff-leftmost-token", A, "chain[chain.length - hops]", "chain[0]", 1),
     ("hop-cap-removed", A, "return hops <= MAX_TRUSTED_HOPS ? hops : null;", "return hops;", 1),

@@ -889,6 +889,25 @@ Deno.test("round 5: a confirmed callback with the wrong amount repairs nothing b
   assertEquals(run.settlement.requests.length, 0);
 });
 
+Deno.test("round 20: an aliased reservation with a NULL currency repairs nothing and is refused (403)", async () => {
+  const run = await drive(
+    body(0),
+    confirms(),
+    {
+      subscription_payments: [{ ...unmappedSub(), currency: null }],
+      webhook_logs: [aliasLog()],
+    },
+    HINTED_URL,
+  );
+  assertEquals(run.res.status, 403);
+  assertEquals(run.db.writesTo("subscription_payments").length, 0);
+  assertEquals(
+    run.db.tables.subscription_payments[0].payment_reference,
+    IDENTITY.localReference,
+  );
+  assertEquals(run.settlement.requests.length, 0);
+});
+
 Deno.test("round 5: a confirmed callback with the right amount still repairs the aliased reservation", async () => {
   const run = await drive(
     body(0),

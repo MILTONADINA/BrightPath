@@ -94,3 +94,17 @@ Deno.test("round 18: a secret below the 32-character floor registers no callback
     `${SUPABASE_URL}/functions/v1/mpesa-webhook?s=${ok32}`,
   );
 });
+
+Deno.test("round 20: a whitespace-padded secret is measured and compared trimmed, like the backend", () => {
+  const core = "e".repeat(32);
+  const url = `${SUPABASE_URL}/functions/v1/mpesa-webhook?s=${core}`;
+  assertEquals(resolveMpesaCallbackUrl(url, `  ${core}\n`), url);
+  const short = "f".repeat(31);
+  assertEquals(
+    resolveMpesaCallbackUrl(
+      `${SUPABASE_URL}/functions/v1/mpesa-webhook?s=${short}`,
+      `  ${short}  `,
+    ),
+    null,
+  );
+});

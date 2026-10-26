@@ -55,6 +55,11 @@ test('a conditional OpenAPI required job is refused', () => {
 test('removing the source proof command is refused', () => {
   reject({ gate: current.gate.replace('node scripts/check-governance-bootstrap-source.mjs',
     'node -e "process.exit(0)"') }, /source and proof commands/);
+  // INV-DATA-002: without full history the merge base does not exist, so the checkout must stay unshallow.
+  const shallow = current.gate.replace('        with:\n          # INV-DATA-002 needs the merge base with the PR\'s base branch.\n          fetch-depth: 0\n', '');
+  assert.notEqual(shallow, current.gate, 'the mutation must remove the fetch-depth lines');
+  reject({ gate: shallow }, /source and proof commands/);
+  reject({ gate: current.gate.replace('fetch-depth: 0', 'fetch-depth: 1') }, /source and proof commands/);
 });
 
 test('renaming the required status in the live verifier is refused', () => {

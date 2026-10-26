@@ -51,8 +51,8 @@
  * or a --base value starting with "-" (a --root value is resolved to an absolute path first, so a
  * leading dash is harmless there). A missing path, a path that git cannot open and a path that is not a
  * top level each print their own cause. Any unexpected failure also exits 2, never 1. Control characters in file names are
- * escaped in the violation output: C0/C1 controls, DEL, U+2028/2029 and the
- * bidirectional and zero-width format characters (e.g. U+202E).
+ * escaped in the violation output: C0/C1 controls, DEL, U+2028/2029 and every
+ * Unicode format (Cf) or invisible filler character (e.g. U+202E, U+206A, U+0600, U+034F, U+3164, U+FE0F, U+E0001).
  * --base defaults to origin/dev, falling back to dev. An unresolvable base or
  * an empty migrations directory fails closed (exit 2), never passes. So does a
  * merge-base listing that has migration files but none with a parseable name.
@@ -94,12 +94,24 @@ function makeGit(root) {
   };
 }
 
-// Control and bidi/format characters in a file name are escaped so a name cannot forge or reorder an output line.
-const printable = (s) =>
-  s.replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff\ufff9-\ufffb]/g, (c) => {
-    const h = c.charCodeAt(0).toString(16);
-    return c.charCodeAt(0) < 0x100 ? `\\x${h.padStart(2, '0')}` : `\\u${h.padStart(4, '0')}`;
+// Control, format and invisible-filler characters in a file name are escaped so a name cannot forge or reorder an
+// output line: every C0/C1 control (Cc), every format character (Cf: soft hyphen, Arabic number signs U+0600-0605,
+// U+061C, zero-width and bidi marks, U+2060-2064 and U+2066-206F, U+FEFF, U+FFF9-FFFB, the astral tag characters),
+// the line and paragraph separators, the unassigned U+2065, and the blank fillers U+034F, U+115F/1160, U+17B4/17B5,
+// U+180B-180F, U+3164, U+FE00-FE0F, U+FFA0 and the variation selectors supplement.
+export const printable = (s) =>
+  s.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\u034f\u115f\u1160\u17b4\u17b5\u180b-\u180f\u2065\u3164\ufe00-\ufe0f\uffa0\u{e0100}-\u{e01ef}]/gu, (c) => {
+    const cp = c.codePointAt(0);
+    const h = cp.toString(16);
+    return cp < 0x100 ? `\\x${h.padStart(2, '0')}` : cp < 0x10000 ? `\\u${h.padStart(4, '0')}` : `\\u{${h}}`;
   });
+
+// Why a --root directory could not be opened; exported so each cause is testable on any host (a superuser reads every directory).
+export function rootOpenCause(e) {
+  if (e.code === 'EACCES' || e.code === 'EPERM') return 'cannot be read (permission denied)';
+  if (e.code === 'ENOENT' || e.code === 'ENOTDIR') return 'does not exist or is not a directory';
+  return `cannot be opened (${e.code ?? 'unknown error'})`;
+}
 
 function resolveBase(git, requested) {
   const candidates = requested ? [requested] : ['origin/dev', 'dev'];
@@ -228,10 +240,7 @@ function main(argv) {
     try {
       opendirSync(root).closeSync();
     } catch (e) {
-      const cause = e.code === 'EACCES' || e.code === 'EPERM'
-        ? 'cannot be read (permission denied)'
-        : e.code === 'ENOENT' || e.code === 'ENOTDIR' ? 'does not exist or is not a directory' : `cannot be opened (${e.code ?? 'unknown error'})`;
-      console.error(`check-migration-order: --root ${shown} ${cause}`);
+      console.error(`check-migration-order: --root ${shown} ${rootOpenCause(e)}`);
       return 2;
     }
     if (noGit()) return 2;

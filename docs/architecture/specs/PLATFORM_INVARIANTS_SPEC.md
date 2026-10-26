@@ -9449,7 +9449,9 @@ verdict MUST NOT depend on the directory the check is started from. File names i
 violation output MUST have control characters (C0, DEL, C1, U+2028/2029) and bidirectional
 or zero-width format characters (e.g. U+202E) escaped, so a name cannot forge or reorder
 an output line; this covers every echoed argument and revision as well as file names, and
-the format characters U+00AD, U+061C, U+180E and U+FFF9-FFFB. The check compares versions only, not file content or the suffix
+every Unicode format character (category Cf: U+00AD, U+0600-0605, U+061C, U+180E, U+200B-200F, U+202A-202E,
+U+2060-2064, U+2066-206F, U+FEFF, U+FFF9-FFFB and the astral tag characters such as U+E0001), the unassigned U+2065, and the blank
+fillers U+034F, U+3164 and U+FE00-FE0F. The check compares versions only, not file content or the suffix
 text. An unresolvable base, no merge base, a missing migrations directory, or an empty
 one MUST fail the check, never pass it, and MUST name the real cause: git missing from `PATH`,
 a `--root` that cannot be read (permission denied) as distinct from one that does not exist, a
@@ -9519,12 +9521,16 @@ dash-leading roots in either flag order, a root ending in a space or spelled in 
 case, distinct `--root` failure causes, a listing over the 1 MB default buffer (the gate itself allows 1 GiB), an unexpected failure exiting 2,
 an empty criss-cross merge base, `--base`/`--root` followed by another flag or written
 as `--flag=value` rejected with the correct form, the guard test (also an `after()` hook) that the enclosing repository is
-unchanged, and the retained `mutation proof:` tests (the suite passes, the git helper without
-its directory, each kind of leak, an unreadable guard)),
+unchanged (HEAD, refs, status including ignored files, loose objects, `.git/config`, remotes,
+`info/exclude`, hooks, worktrees), and the retained `mutation proof:` tests (the guard and the
+`a correct addition passes` test pass in a throwaway enclosing repository, which does not re-run the other tests; the git
+helper without its directory; each kind of leak; a late leak that only the `after()` hook sees; an unreadable guard)),
 wired as gate [61] of `scripts/ci-local-gates.sh` (floor 88), as a step of the required
 `Enforcement machinery` job in `.github/workflows/gate-integrity.yml` (which also runs
-`run_proof scripts/check-migration-order.test.mjs 88`), and as a proof run
-in `.github/workflows/workflow-guard-tests.yml` (`run_proof scripts/check-migration-order.test.mjs 88`).
+`run_proof scripts/check-migration-order.test.mjs 88`), as a proof run
+in `.github/workflows/workflow-guard-tests.yml` (`run_proof scripts/check-migration-order.test.mjs 88`), and with
+full history (`fetch-depth: 0`, needed for the merge base) in the checkouts of `.github/workflows/gate-integrity.yml`
+(pinned by `scripts/check-governance-bootstrap-source.mjs`) and `.github/workflows/code-quality-gates.yml`.
 
 ## Enforcement debt
 

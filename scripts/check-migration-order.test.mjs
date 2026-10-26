@@ -6,6 +6,7 @@ import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSyn
 import { devNull, tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { printable, rootOpenCause } from './check-migration-order.mjs';
 
 const GATE = resolve(dirname(fileURLToPath(import.meta.url)), 'check-migration-order.mjs');
 // R-MO1: every fixture repo lives under os.tmpdir(), and every git/spawn call below names its directory
@@ -26,11 +27,20 @@ function enclosingState() {
     if (r.status !== 0) throw new Error(`guard cannot read the enclosing repository: git ${args[0]} exited ${r.status}: ${r.stderr}`);
     return r.stdout;
   };
+  // Files under the git directory are read through `rev-parse --git-path`, so a linked worktree resolves correctly.
+  const gitFile = (name) => resolve(here, q('rev-parse', '--git-path', name).trim());
+  const readOr = (file) => (existsSync(file) ? readFileSync(file, 'utf8') : '<absent>');
   const state = {
     head: q('rev-parse', 'HEAD').trim(),
     refs: q('for-each-ref'),
     porcelain: q('status', '--porcelain', '--untracked-files=all'),
+    ignored: q('status', '--porcelain', '--ignored=matching', '--untracked-files=all'), // ignored files are invisible to plain status
     objects: /^count: \d+$/m.exec(q('count-objects', '-v'))?.[0], // a stray `hash-object -w` adds a loose object
+    config: readOr(gitFile('config')), // remotes, branch settings, any `git config` write
+    remotes: q('remote', '-v'),
+    exclude: readOr(gitFile('info/exclude')),
+    hooks: existsSync(gitFile('hooks')) ? readdirSync(gitFile('hooks')).sort().join('\n') : '<absent>',
+    worktrees: q('worktree', 'list', '--porcelain'),
   };
   if (state.objects === undefined) throw new Error('guard cannot read the loose object count of the enclosing repository');
   if (!/^[0-9a-f]{40}$/.test(state.head)) throw new Error(`guard read a HEAD that is not a 40-hex SHA: ${JSON.stringify(state.head)}`);
@@ -44,6 +54,12 @@ function assertEnclosingUnchanged() {
   assert.equal(now.refs, ENCLOSING_BEFORE.refs, 'refs changed in the enclosing repo');
   assert.equal(now.porcelain, ENCLOSING_BEFORE.porcelain, 'git status --porcelain changed in the enclosing repo');
   assert.equal(now.objects, ENCLOSING_BEFORE.objects, 'loose objects were added to the enclosing repo');
+  assert.equal(now.ignored, ENCLOSING_BEFORE.ignored, 'ignored files changed in the enclosing repo');
+  assert.equal(now.config, ENCLOSING_BEFORE.config, '.git/config changed in the enclosing repo');
+  assert.equal(now.remotes, ENCLOSING_BEFORE.remotes, 'remotes changed in the enclosing repo');
+  assert.equal(now.exclude, ENCLOSING_BEFORE.exclude, '.git/info/exclude changed in the enclosing repo');
+  assert.equal(now.hooks, ENCLOSING_BEFORE.hooks, 'hooks changed in the enclosing repo');
+  assert.equal(now.worktrees, ENCLOSING_BEFORE.worktrees, 'worktrees changed in the enclosing repo');
 }
 // Structural: runs after every test whatever their order, so the guard cannot be defeated by moving it.
 after(assertEnclosingUnchanged);
@@ -51,7 +67,8 @@ after(assertEnclosingUnchanged);
 // Ambient repo variables (e.g. inside a git hook) would redirect fixture git calls to the outer repo.
 function cleanEnv() {
   const env = { ...process.env };
-  for (const k of ['GIT_DIR', 'GIT_INDEX_FILE', 'GIT_WORK_TREE']) delete env[k];
+  // Every GIT_* variable goes (GIT_COMMON_DIR, GIT_OBJECT_DIRECTORY, GIT_NAMESPACE, GIT_CONFIG_COUNT, ... redirect git too).
+  for (const k of Object.keys(env)) if (k.startsWith('GIT_')) delete env[k];
   // Pin git config so a user's global/system settings cannot change fixture behaviour.
   env.GIT_CONFIG_GLOBAL = devNull;
   env.GIT_CONFIG_NOSYSTEM = '1';
@@ -585,10 +602,15 @@ test('deleting or renaming a base file with a malformed name fails; keeping it b
   assert.doesNotMatch(keptRun.out, /was deleted or renamed/);
 });
 
-test('ambient GIT_DIR, GIT_INDEX_FILE and GIT_WORK_TREE do not redirect the fixtures', () => {
+test('ambient GIT_DIR, GIT_INDEX_FILE, GIT_WORK_TREE, GIT_COMMON_DIR, GIT_OBJECT_DIRECTORY and GIT_NAMESPACE do not redirect the fixtures', () => {
   const outer = scratch();
   const saved = {};
-  for (const k of ['GIT_DIR', 'GIT_INDEX_FILE', 'GIT_WORK_TREE']) saved[k] = process.env[k];
+  const redirecting = ['GIT_DIR', 'GIT_INDEX_FILE', 'GIT_WORK_TREE', 'GIT_COMMON_DIR', 'GIT_OBJECT_DIRECTORY', 'GIT_NAMESPACE', 'GIT_CEILING_DIRECTORIES'];
+  for (const k of redirecting) saved[k] = process.env[k];
+  process.env.GIT_COMMON_DIR = join(outer, 'nope-common.git');
+  process.env.GIT_OBJECT_DIRECTORY = join(outer, 'nope-objects');
+  process.env.GIT_NAMESPACE = 'nope';
+  process.env.GIT_CEILING_DIRECTORIES = outer;
   process.env.GIT_DIR = join(outer, 'nope.git');
   process.env.GIT_INDEX_FILE = join(outer, 'nope-index');
   process.env.GIT_WORK_TREE = outer;
@@ -599,6 +621,8 @@ test('ambient GIT_DIR, GIT_INDEX_FILE and GIT_WORK_TREE do not redirect the fixt
     assert.equal(r.code, 0, r.out);
     assert.ok(existsSync(join(dir, '.git')), 'fixture must own its .git');
     assert.ok(!existsSync(join(outer, 'nope.git')), 'ambient GIT_DIR must not receive the fixture repo');
+    assert.ok(!existsSync(join(outer, 'nope-common.git')), 'ambient GIT_COMMON_DIR must not receive the fixture repo');
+    assert.ok(!existsSync(join(outer, 'nope-objects')), 'ambient GIT_OBJECT_DIRECTORY must not receive fixture objects');
   } finally {
     for (const [k, v] of Object.entries(saved)) {
       if (v === undefined) delete process.env[k];
@@ -811,6 +835,21 @@ test('control, bidi and format characters are escaped in violation output', () =
     ['\ufff9', '\\ufff9'],
     ['\ufffa', '\\ufffa'],
     ['\ufffb', '\\ufffb'],
+    ['\u200c', '\\u200c'],
+    ['\u200f', '\\u200f'],
+    ['\u202a', '\\u202a'],
+    ['\u202d', '\\u202d'],
+    ['\u2060', '\\u2060'],
+    ['\u2067', '\\u2067'],
+    ['\u2069', '\\u2069'],
+    ['\u206a', '\\u206a'],
+    ['\u206f', '\\u206f'],
+    ['\u0600', '\\u0600'],
+    ['\u034f', '\\u034f'],
+    ['\u3164', '\\u3164'],
+    ['\ufe0f', '\\ufe0f'],
+    ['\u{e0001}', '\\u{e0001}'],
+    ['\u{e007f}', '\\u{e007f}'],
   ];
   for (const [ch, esc] of cases) {
     const dir = fixture(BASE);
@@ -820,6 +859,17 @@ test('control, bidi and format characters are escaped in violation output', () =
     assert.ok(r.out.includes(`20261019000000_a${esc}b.sql: malformed name`), `${esc}: ${r.out}`);
     assert.ok(!r.out.includes(ch), `${esc} must not appear raw: ${JSON.stringify(r.out)}`);
   }
+  // A path cannot hold U+0000 and APFS refuses the unassigned U+2065; the fixtures above cover a sample of each range; the escaper itself is swept over all of them.
+  assert.equal(printable('a\u0000b'), 'a\\x00b');
+  const ranges = [[0, 0x1f], [0x7f, 0x9f], [0xad, 0xad], [0x34f, 0x34f], [0x600, 0x605], [0x61c, 0x61c], [0x180e, 0x180e], [0x200b, 0x200f],
+    [0x2028, 0x202e], [0x2060, 0x206f], [0x3164, 0x3164], [0xfe00, 0xfe0f], [0xfeff, 0xfeff], [0xfff9, 0xfffb], [0xe0001, 0xe0001], [0xe0020, 0xe007f]];
+  for (const [lo, hi] of ranges) {
+    for (let cp = lo; cp <= hi; cp++) {
+      const out = printable(`a${String.fromCodePoint(cp)}b`);
+      assert.match(out, /^a\\(x[0-9a-f]{2}|u[0-9a-f]{4}|u\{[0-9a-f]+\})b$/, `U+${cp.toString(16)} is not escaped: ${JSON.stringify(out)}`);
+    }
+  }
+  assert.equal(printable('20261019000000_plain.sql'), '20261019000000_plain.sql');
 });
 
 test('README.md is exempt only by its exact case: readme.md and Readme.md are flagged', () => {
@@ -1060,24 +1110,23 @@ test('a missing git binary is reported as that, with and without --root', () => 
 });
 
 test('a root that cannot be read is reported as permission denied, not as missing', () => {
+  // Every cause is checked on any host: a superuser reads a chmod 000 directory, so the real one is only part of the proof.
+  assert.match(rootOpenCause({ code: 'EACCES' }), /cannot be read \(permission denied\)/);
+  assert.match(rootOpenCause({ code: 'EPERM' }), /cannot be read \(permission denied\)/);
+  assert.match(rootOpenCause({ code: 'ENOENT' }), /does not exist or is not a directory/);
+  assert.match(rootOpenCause({ code: 'ENOTDIR' }), /does not exist or is not a directory/);
+  assert.equal(rootOpenCause({ code: 'EMFILE' }), 'cannot be opened (EMFILE)');
+  assert.equal(rootOpenCause({}), 'cannot be opened (unknown error)');
   const dir = fixture(BASE);
   const locked = join(dir, 'locked');
   mkdirSync(locked);
   chmodSync(locked, 0o000);
   try {
-    let readable = true;
-    try {
-      readdirSync(locked);
-    } catch {
-      readable = false; // a superuser reads any directory; the permission cause is then not reachable
-    }
     const r = gate(locked, ['--base', 'main'], dir);
+    // Same assertions on every host: refused, and never reported as a missing path.
     assert.equal(r.status, 2, `${r.stdout}${r.stderr}`);
-    if (readable) assert.match(r.stderr, /is not a usable repository work tree|is not a repository top level/);
-    else {
-      assert.match(r.stderr, /cannot be read \(permission denied\)/);
-      assert.doesNotMatch(r.stderr, /does not exist/);
-    }
+    assert.match(r.stderr, /cannot be read \(permission denied\)|is not a usable repository work tree|is not a repository top level/);
+    assert.doesNotMatch(r.stderr, /does not exist/);
   } finally {
     chmodSync(locked, 0o755);
   }
@@ -1200,13 +1249,11 @@ test('--root spelled in a different case matches where the filesystem ignores ca
   const dir = namedFixture('Case');
   const swapped = join(dirname(dir), 'case');
   const r = gate(swapped, ['--base', 'main'], dirname(dir));
-  if (existsSync(swapped)) {
-    assert.equal(r.status, 0, `${r.stdout}${r.stderr}`); // case-insensitive filesystem: same directory
-    assert.match(r.stdout, /PASS/);
-  } else {
-    assert.equal(r.status, 2, `${r.stdout}${r.stderr}`);
-    assert.match(r.stderr, /does not exist/);
-  }
+  // One assertion set for both kinds of filesystem: the expectation follows what the host does with the swapped spelling.
+  const sameDirectory = existsSync(swapped);
+  const expected = sameDirectory ? { status: 0, out: /PASS/, stream: r.stdout } : { status: 2, out: /does not exist/, stream: r.stderr };
+  assert.equal(r.status, expected.status, `${r.stdout}${r.stderr}`);
+  assert.match(expected.stream, expected.out);
 });
 
 test('--root failures name their cause: missing path, file, bare repository, sub-directory', () => {
@@ -1258,7 +1305,7 @@ test('an unexpected failure exits 2, never 1 (1 means a rule violation)', () => 
 // R-MO1 mutation proofs, retained. Each runs in a throwaway "enclosing repository" holding a copy of the gate and of this
 // suite, with pending work in it so that a leaking `git add -A && git commit` has something to sweep up. The nested run
 // is limited to `a correct addition passes` plus the guard (and an injected leak): the whole suite is not re-run in it.
-//   1. the suite as written passes in it;
+//   1. the guard and `a correct addition passes` pass in it (the other tests are not re-run there);
 //   2. the git helper without its explicit directory (how the junk commits of 2026-10-23 01:34 arose) fails the guard;
 //   3. each way the enclosing repository can change -- an untracked file, a new ref, a new commit, a new loose
 //      object -- fails the guard with its own message, so the reader `enclosingState()` and the comparison
@@ -1298,7 +1345,7 @@ if (!process.env.BP_MIG_ORDER_NESTED) {
     return text.replace(from, to);
   };
 
-  test('mutation proof: the suite as written passes, with the guard, in a throwaway enclosing repository', () => {
+  test('mutation proof: the guard and `a correct addition passes` pass in a throwaway enclosing repository', () => {
     const outer = enclosing(() => ({}));
     const clean = runNested(outer, 'check-migration-order.test.mjs');
     assert.equal(clean.status, 0, clean.stdout + clean.stderr);
@@ -1313,15 +1360,21 @@ if (!process.env.BP_MIG_ORDER_NESTED) {
     }));
     const leaky = runNested(outer, 'check-migration-order.leak.test.mjs');
     assert.notEqual(leaky.status, 0, 'a leaking helper must fail the suite');
-    assert.match(leaky.stdout, /^not ok \d+ - guard: the suite left the enclosing repository/m);
+    const out = leaky.stdout + leaky.stderr;
+    assert.match(out, /^not ok \d+ - guard: the suite left the enclosing repository/m);
+    // The fixtures' `git commit` landed in the enclosing repository: HEAD moved, and the guard names exactly that.
+    assert.match(out, /HEAD moved: a fixture committed into the enclosing repo/, out);
   });
 
-  test('mutation proof: each change to the enclosing repository fails the guard with its own message', () => {
+  test('mutation proof: each change to the enclosing repository fails the guard with its own message, and the after() hook alone catches a late one', () => {
     const guardTitle = "test('guard: the suite left the enclosing repository";
     const leaks = {
       'an untracked file': ["writeFileSync(join(here, 'leaked.txt'), 'x\\n');", /git status --porcelain changed/],
       'a new ref': ["gitIn(here, ['tag', 'leaked']);", /refs changed/],
       'a new commit': ["git(here, 'commit', '-q', '--allow-empty', '-m', 'leaked');", /HEAD moved/],
+      'a changed config': ["gitIn(here, ['config', 'leaked.key', 'x']);", /\.git\/config changed/],
+      'a new remote': ["gitIn(here, ['remote', 'add', 'leaked', 'https://example.invalid/x.git']);", /\.git\/config changed|remotes changed/],
+      'an ignored file': ["mkdirSync(join(here, '..', '.git', 'info'), { recursive: true }); writeFileSync(join(here, '..', '.git', 'info', 'exclude'), 'ignored.log\\n'); writeFileSync(join(here, 'ignored.log'), 'x\\n');", /ignored files changed|\.git\/info\/exclude changed/],
       'a new loose object': ["gitIn(here, ['hash-object', '-w', '--stdin'], { input: 'leaked\\n' });", /loose objects were added/],
     };
     for (const [label, [code, message]] of Object.entries(leaks)) {
@@ -1342,6 +1395,31 @@ if (!process.env.BP_MIG_ORDER_NESTED) {
       assert.match(out, /^not ok \d+ - guard: the suite left the enclosing repository/m, `${label}: ${out}`);
       assert.match(out, message, `${label}: ${out}`);
     }
+
+    // The in-test guard runs before this leak, so only the after() hook can see it. With the hook the run fails; with the hook
+    // deleted the same run is green, which proves line `after(assertEnclosingUnchanged);` is what catches it.
+    const hookLine = 'after(assertEnclosingUnchanged);';
+    const lateMarker = '/** Fake `git` first on PATH';
+    const late = (text) => (dir) => {
+      const injected = `test('injected leak: late commit', () => {
+  const here = dirname(fileURLToPath(import.meta.url));
+  assert.ok(realpathSync(here).startsWith(realpathSync(${JSON.stringify(dir)})), 'the injected leak must run in the nested copy only');
+  git(here, 'commit', '-q', '--allow-empty', '-m', 'late leak');
+});
+
+`;
+      return { 'check-migration-order.late.test.mjs': mutate(text, lateMarker, injected + lateMarker) };
+    };
+    const withHook = runNested(enclosing(late(source)), 'check-migration-order.late.test.mjs');
+    const hookOut = withHook.stdout + withHook.stderr;
+    assert.match(hookOut, /^ok \d+ - guard: the suite left the enclosing repository/m, hookOut);
+    assert.match(hookOut, /^ok \d+ - injected leak: late commit/m, hookOut);
+    assert.notEqual(withHook.status, 0, `the after() hook must fail the run\n${hookOut}`);
+    assert.match(hookOut, /HEAD moved: a fixture committed into the enclosing repo/, hookOut);
+    const noHook = runNested(enclosing(late(mutate(source, hookLine, ''))), 'check-migration-order.late.test.mjs');
+    const noHookOut = noHook.stdout + noHook.stderr;
+    assert.match(noHookOut, /^ok \d+ - injected leak: late commit/m, noHookOut);
+    assert.equal(noHook.status, 0, `without the hook the late leak goes unseen, so the hook is load-bearing\n${noHookOut}`);
   });
 
   test('mutation proof: a guard that cannot read the enclosing repository fails closed', () => {

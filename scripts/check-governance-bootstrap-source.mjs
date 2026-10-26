@@ -105,6 +105,7 @@ export function sourceProblems({ gate, quality, verifier, prWorkflow, root, spec
   const steps = job?.steps;
   if (!Array.isArray(steps) || steps.length !== 12 ||
       steps[0]?.uses !== "actions/checkout@v4" ||
+      !same(steps[0]?.with, { 'fetch-depth': 0 }) || // INV-DATA-002 needs the merge base: a shallow clone has none
       steps[1]?.uses !== "pnpm/action-setup@v6" ||
       steps[2]?.uses !== "actions/setup-node@v7" ||
       String(steps[2]?.with?.['node-version']) !== '24.21.0' ||

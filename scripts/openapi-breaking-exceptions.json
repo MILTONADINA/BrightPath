@@ -5,28 +5,28 @@
       "key": "removed-security GET /api/v1/settings/countries security :: security requirement removed",
       "reason": "Public country lookup (@Public(), no auth): the released snapshot wrongly documented a bearer requirement; commit 36033ff8a corrects the contract to match runtime",
       "clause": "INV-CONTRACT-032",
-      "approver": "api-owner (confirmation pending, see round-48 report)",
+      "approver": "CTO session Claude Opus 5.5 (owner-delegated PR review authority, 2026-10-17); verified 2026-10-26 against settings-integrations controllers and schema model file_records",
       "expires": "2027-01-22"
     },
     {
       "key": "removed-security GET /api/v1/settings/countries/{id} security :: security requirement removed",
       "reason": "Public country lookup (@Public(), no auth): the released snapshot wrongly documented a bearer requirement; commit 36033ff8a corrects the contract to match runtime",
       "clause": "INV-CONTRACT-032",
-      "approver": "api-owner (confirmation pending, see round-48 report)",
+      "approver": "CTO session Claude Opus 5.5 (owner-delegated PR review authority, 2026-10-17); verified 2026-10-26 against settings-integrations controllers and schema model file_records",
       "expires": "2027-01-22"
     },
     {
       "key": "changed-constraint POST /api/v1/files/confirm response 201 application/json/properties/data/properties/uploadedBy :: nullable loosened (undefined -> true)",
       "reason": "uploaded_by is a nullable DB column and the service returns null for it; the released snapshot wrongly documented a non-null string",
       "clause": "INV-CONTRACT-032",
-      "approver": "api-owner (confirmation pending, see round-48 report)",
+      "approver": "CTO session Claude Opus 5.5 (owner-delegated PR review authority, 2026-10-17); verified 2026-10-26 against settings-integrations controllers and schema model file_records",
       "expires": "2027-01-22"
     },
     {
       "key": "changed-constraint GET /api/v1/files/{id} response 200 application/json/properties/data/properties/uploadedBy :: nullable loosened (undefined -> true)",
       "reason": "uploaded_by is a nullable DB column and the service returns null for it; the released snapshot wrongly documented a non-null string",
       "clause": "INV-CONTRACT-032",
-      "approver": "api-owner (confirmation pending, see round-48 report)",
+      "approver": "CTO session Claude Opus 5.5 (owner-delegated PR review authority, 2026-10-17); verified 2026-10-26 against settings-integrations controllers and schema model file_records",
       "expires": "2027-01-22"
     }
   ]

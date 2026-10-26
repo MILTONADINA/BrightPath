@@ -1345,15 +1345,16 @@ export function replayChain(files) {
         if (column) {
           // A conditional rename away may run: fail closed, the table then needs a control-plane exemption.
           if (unquote(column[1]) === 'tenant_id') state.tenant = false;
-          if (unquote(column[2]) === 'tenant_id') state.tenant = true;
+          // Only an unconditional rename proves the column; a conditional one may never run.
+          if (unquote(column[2]) === 'tenant_id' && !conditional) state.tenant = true;
           continue;
         }
         // Keywords inside a string literal (`DEFAULT 'ENABLE ROW LEVEL SECURITY'`) are data.
         const code = blankStrings(actions);
         if (/\benable\s+row\s+level\s+security\b/i.test(code) && branchesRun(conds, state, q.name)) state.rls = true;
         if (/\bdisable\s+row\s+level\s+security\b/i.test(code)) state.rls = false;
-        if (new RegExp(`\\badd\\s+column\\s+(?:if\\s+not\\s+exists\\s+)?"?tenant_id"?\\b`, 'i').test(code)) {
-          state.tenant = true;
+        if (new RegExp(`\\badd\\s+column\\s+(?:if\\s+not\\s+exists\\s+)?"?tenant_id"?\\b`, 'i').test(code) && !conditional) {
+          state.tenant = true; // a conditional ADD COLUMN may never run, so it proves nothing
         }
         // A DROP inside an IF branch may run (`IF true THEN ... DROP COLUMN tenant_id`): fail closed, treat it as run.
         if (DROP_TENANT_COLUMN.test(code)) state.tenant = false;
@@ -1530,6 +1531,18 @@ export function selftest() {
     `CREATE TABLE public.e (id int); ALTER TABLE public.e ENABLE ROW LEVEL SECURITY;
      CREATE POLICY p ON public.e USING (tenant_id = public.get_user_tenant_id());`,
   ])).includes('e:unclassified-no-tenant-id'));
+  const needsTenant = (t, body) => `CREATE TABLE public.${t} (id int, org uuid); ${body}
+     ALTER TABLE public.${t} ENABLE ROW LEVEL SECURITY; CREATE POLICY p ON public.${t} USING (tenant_id = public.get_user_tenant_id());`;
+  expect('conditional ADD COLUMN tenant_id does not prove the column', probs(run([
+    needsTenant('ca', "DO $$ BEGIN IF EXISTS (SELECT 1) THEN ALTER TABLE public.ca ADD COLUMN tenant_id uuid; END IF; END $$;"),
+  ])).includes('ca:unclassified-no-tenant-id'));
+  expect('conditional RENAME COLUMN to tenant_id does not prove the column', probs(run([
+    needsTenant('cr', "DO $$ BEGIN IF EXISTS (SELECT 1) THEN ALTER TABLE public.cr RENAME COLUMN org TO tenant_id; END IF; END $$;"),
+  ])).includes('cr:unclassified-no-tenant-id'));
+  expect('unconditional ADD/RENAME COLUMN tenant_id still proves the column', !probs(run([
+    needsTenant('ua', 'ALTER TABLE public.ua ADD COLUMN tenant_id uuid;'),
+    needsTenant('ur', 'ALTER TABLE public.ur RENAME COLUMN org TO tenant_id;'),
+  ])).some((p) => p.endsWith('unclassified-no-tenant-id')));
   expect('quoted table without RLS is flagged', probs(run([
     'CREATE TABLE IF NOT EXISTS "public"."Q" ("tenant_id" uuid);',
   ])).includes('Q:no-rls'));

@@ -1,4 +1,4 @@
-// Caller-supplied credential parsing for test-sms-connection.
+// INV-SEC-044: caller-supplied credential parsing for test-sms-connection.
 //
 // A supplied credential set is exactly one complete provider set, never a
 // half that the handler completes from the platform's own keys:

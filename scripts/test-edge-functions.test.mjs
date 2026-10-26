@@ -55,10 +55,12 @@ test('runner freezes dependencies and exposes only declared runtime capabilities
     assert(args.some((arg) => arg.startsWith('--allow-read=')));
     assert(args.some((arg) => arg.startsWith('--allow-env=')));
     // INV-VERIFY-057: the granted variable names are pinned exactly. Adding a
-    // name requires editing this list and the clause together. The provider
-    // names (SENDGRID, WHATSAPP, SUPABASE_PUBLISHABLE_KEY, AFRICASTALKING,
-    // INFOBIP, MPESA) are read by the five connection-test handlers' specs
-    // (INV-SEC-039..044); the runner only grants the names, never a value.
+    // name requires editing this list and the clause together. The seven
+    // names added for the connection tests (WHATSAPP_ACCESS_TOKEN,
+    // WHATSAPP_PHONE_NUMBER_ID, SUPABASE_PUBLISHABLE_KEY, AFRICASTALKING_API_KEY,
+    // AFRICASTALKING_USERNAME, INFOBIP_API_KEY, INFOBIP_BASE_URL) are each read
+    // by one handler or verifyUser (INV-VERIFY-057); the runner only grants
+    // the names, never a value.
     assert.deepEqual(
       args.find((arg) => arg.startsWith('--allow-env=')).slice('--allow-env='.length).split(','),
       [

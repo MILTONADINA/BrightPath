@@ -1,3 +1,6 @@
+// INV-SEC-043 / INV-SEC-039: submitted credentials are probed only for a
+// tenant-wide administrator or a platform administrator; a half-supplied pair is
+// invalid and is never completed from the platform credential (INV-SEC-044).
 import {
   hasTenantAdminRole,
   type TenantRoleRow,

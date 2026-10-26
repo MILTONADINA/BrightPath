@@ -43,12 +43,40 @@ type Scenario = {
   /** null => getUser() returns no user (invalid/expired token). */
   user: { id: string } | null;
   /**
-   * The caller's role, used to seed the user_roles authZ probe. A role of
-   * "platform_admin" yields a count of 1 (admin); any other role, or null,
-   * yields a count of 0 (isPlatformAdmin fails closed).
+   * The caller's user_roles rows. The stub evaluates the PostgREST predicates
+   * isPlatformAdmin sends (role in, tenant_id/organization_id is null), so a
+   * count of 0 (no admitting row) makes isPlatformAdmin fail closed.
    */
-  profile: { role: string } | null;
+  roles: RoleRow[];
 };
+
+interface RoleRow {
+  role: string;
+  tenant_id: string | null;
+  organization_id: string | null;
+}
+
+const roleRow = (
+  role: string,
+  scope: Partial<Pick<RoleRow, "tenant_id" | "organization_id">> = {},
+): RoleRow => ({ role, tenant_id: null, organization_id: null, ...scope });
+
+/** Counts the rows the request's predicates select (user_roles stand-in). */
+function countMatching(url: string, rows: RoleRow[]): number {
+  const params = new URL(url).searchParams;
+  return rows.filter((row) => {
+    for (const column of ["tenant_id", "organization_id"] as const) {
+      if (params.get(column) === "is.null" && row[column] !== null) {
+        return false;
+      }
+    }
+    const role = params.get("role");
+    if (role?.startsWith("in.(") && role.endsWith(")")) {
+      return role.slice(4, -1).split(",").includes(row.role);
+    }
+    return role === null;
+  }).length;
+}
 
 const realFetch = globalThis.fetch;
 
@@ -98,13 +126,8 @@ function installFetchStub(s: Scenario) {
 
     if (url.includes("/rest/v1/user_roles")) {
       // isPlatformAdmin uses a head+exact count query; supabase-js reads the
-      // count from the `content-range` response header (`*/N`). A count of 0
-      // (no matching platform_admin row) makes isPlatformAdmin fail closed.
-      const count = ["platform_admin", "super_admin"].includes(
-          s.profile?.role ?? "",
-        )
-        ? 1
-        : 0;
+      // count from the `content-range` response header (`*/N`).
+      const count = countMatching(url, s.roles);
       return Promise.resolve(
         new Response(null, {
           status: 200,
@@ -139,9 +162,9 @@ const reqWith = (auth?: string) =>
 
 // ---- verifyUser: authN fails closed ----------------------------------------
 
-Deno.test("R44-01: missing Authorization header -> verifyUser 401", async () => {
+Deno.test("INV-SEC-038: missing Authorization header -> verifyUser 401", async () => {
   setEnv();
-  installFetchStub({ user: { id: "u1" }, profile: { role: "platform_admin" } });
+  installFetchStub({ user: { id: "u1" }, roles: [roleRow("platform_admin")] });
   try {
     const res = await verifyUser(reqWith(undefined));
     assert("error" in res);
@@ -151,11 +174,11 @@ Deno.test("R44-01: missing Authorization header -> verifyUser 401", async () => 
   }
 });
 
-Deno.test("R44-01: the public anon key is rejected 401 (it is NOT a user)", async () => {
+Deno.test("INV-SEC-038: the public anon key is rejected 401 (it is NOT a user)", async () => {
   setEnv();
   // The anon key is a structurally valid JWT — the pre-fix code treated its
   // mere presence as auth. The gate must reject it before touching any secret.
-  installFetchStub({ user: null, profile: null });
+  installFetchStub({ user: null, roles: [] });
   try {
     const res = await verifyUser(reqWith(`Bearer ${ANON_KEY}`));
     assert("error" in res);
@@ -165,9 +188,9 @@ Deno.test("R44-01: the public anon key is rejected 401 (it is NOT a user)", asyn
   }
 });
 
-Deno.test("R44-01: an invalid/expired user JWT is rejected 401", async () => {
+Deno.test("INV-SEC-038: an invalid/expired user JWT is rejected 401", async () => {
   setEnv();
-  installFetchStub({ user: null, profile: null });
+  installFetchStub({ user: null, roles: [] });
   try {
     const res = await verifyUser(reqWith("Bearer garbage-or-expired"));
     assert("error" in res);
@@ -177,9 +200,9 @@ Deno.test("R44-01: an invalid/expired user JWT is rejected 401", async () => {
   }
 });
 
-Deno.test("R44-01: a valid user JWT resolves to { userId }", async () => {
+Deno.test("INV-SEC-038: a valid user JWT resolves to { userId }", async () => {
   setEnv();
-  installFetchStub({ user: { id: "u9" }, profile: { role: "admin" } });
+  installFetchStub({ user: { id: "u9" }, roles: [roleRow("admin")] });
   try {
     const res = await verifyUser(reqWith("Bearer valid-user"));
     assert(!("error" in res));
@@ -191,9 +214,9 @@ Deno.test("R44-01: a valid user JWT resolves to { userId }", async () => {
 
 // ---- isPlatformAdmin: authZ for the platform-secret disclosure -------------
 
-Deno.test("R44-01: isPlatformAdmin true only for the platform_admin role", async () => {
+Deno.test("INV-SEC-039: isPlatformAdmin true only for the platform_admin role", async () => {
   setEnv();
-  installFetchStub({ user: { id: "pa" }, profile: { role: "platform_admin" } });
+  installFetchStub({ user: { id: "pa" }, roles: [roleRow("platform_admin")] });
   try {
     assert(await isPlatformAdmin(serviceClient(), "pa"));
   } finally {
@@ -201,9 +224,9 @@ Deno.test("R44-01: isPlatformAdmin true only for the platform_admin role", async
   }
 });
 
-Deno.test("canonical super_admin alias has platform-admin access", async () => {
+Deno.test("INV-SEC-039: canonical super_admin alias has platform-admin access", async () => {
   setEnv();
-  installFetchStub({ user: { id: "super" }, profile: { role: "super_admin" } });
+  installFetchStub({ user: { id: "super" }, roles: [roleRow("super_admin")] });
   try {
     assert(await isPlatformAdmin(serviceClient(), "super"));
   } finally {
@@ -211,12 +234,12 @@ Deno.test("canonical super_admin alias has platform-admin access", async () => {
   }
 });
 
-Deno.test("R44-01: a non-platform-admin user is NOT a platform admin (403 for test-stripe)", async () => {
+Deno.test("INV-SEC-039: a non-platform-admin user is NOT a platform admin (403 for test-stripe)", async () => {
   setEnv();
   // An ordinary tenant admin (or any other role) must not disclose the platform
   // Stripe account identity. This is exactly what gates test-stripe's 403.
   for (const role of ["admin", "owner", "teacher", "student", "parent"]) {
-    installFetchStub({ user: { id: "u" }, profile: { role } });
+    installFetchStub({ user: { id: "u" }, roles: [roleRow(role)] });
     try {
       assertFalse(
         await isPlatformAdmin(serviceClient(), "u"),
@@ -228,9 +251,31 @@ Deno.test("R44-01: a non-platform-admin user is NOT a platform admin (403 for te
   }
 });
 
-Deno.test("R44-01: a missing profile fails closed (not a platform admin)", async () => {
+Deno.test("INV-SEC-039: a platform-labelled row with any tenant or school scope is not a platform admin (the null/null predicate is exercised)", async () => {
   setEnv();
-  installFetchStub({ user: { id: "u" }, profile: null });
+  for (
+    const roles of [
+      [roleRow("platform_admin", { tenant_id: "t1" })],
+      [roleRow("super_admin", { organization_id: "school-1" })],
+      [roleRow("platform_admin", { tenant_id: "t1", organization_id: "s1" })],
+      [roleRow("admin")],
+    ]
+  ) {
+    installFetchStub({ user: { id: "u" }, roles });
+    try {
+      assertFalse(
+        await isPlatformAdmin(serviceClient(), "u"),
+        JSON.stringify(roles),
+      );
+    } finally {
+      restoreFetch();
+    }
+  }
+});
+
+Deno.test("INV-SEC-039: a missing profile fails closed (not a platform admin)", async () => {
+  setEnv();
+  installFetchStub({ user: { id: "u" }, roles: [] });
   try {
     assertFalse(await isPlatformAdmin(serviceClient(), "u"));
   } finally {
@@ -238,7 +283,7 @@ Deno.test("R44-01: a missing profile fails closed (not a platform admin)", async
   }
 });
 
-Deno.test("an unavailable platform-role lookup has a typed outage identity", async () => {
+Deno.test("INV-SEC-039: an unavailable platform-role lookup has a typed outage identity", async () => {
   let thrown: unknown;
   try {
     await isPlatformAdmin(
@@ -283,7 +328,7 @@ async function read(fn: string): Promise<string> {
 }
 
 for (const fn of CONNECTION_FNS) {
-  Deno.test(`R44-01: ${fn} verifies the user via the shared gate`, async () => {
+  Deno.test(`INV-SEC-038: ${fn} verifies the user via the shared gate`, async () => {
     const src = await read(fn);
     assert(
       src.includes('from "../_shared/test-connection-auth.ts"') &&
@@ -292,7 +337,7 @@ for (const fn of CONNECTION_FNS) {
     );
   });
 
-  Deno.test(`R44-01: ${fn} drops the header-presence-only check`, async () => {
+  Deno.test(`INV-SEC-038: ${fn} drops the header-presence-only check`, async () => {
     const src = await read(fn);
     // The abandoned `if (!authHeader)` gate (presence-only auth) must be gone.
     assertFalse(
@@ -301,7 +346,7 @@ for (const fn of CONNECTION_FNS) {
     );
   });
 
-  Deno.test(`R44-01: ${fn} requires platform_admin before touching platform secrets`, async () => {
+  Deno.test(`INV-SEC-039: ${fn} requires platform_admin before touching platform secrets`, async () => {
     const src = await read(fn);
     assert(
       src.includes("isPlatformAdmin"),
@@ -312,7 +357,7 @@ for (const fn of CONNECTION_FNS) {
 
 // test-stripe-connection discloses the platform Stripe account identity, so it
 // must reject a non-platform-admin with 403 unconditionally (no body-cred path).
-Deno.test("R44-01: test-stripe-connection returns 403 for a non-platform-admin", async () => {
+Deno.test("INV-SEC-039: test-stripe-connection returns 403 for a non-platform-admin", async () => {
   const src = await read("test-stripe-connection");
   assert(
     /isPlatformAdmin\([\s\S]*?\)\)\s*\)\s*\{[\s\S]*?connectionTestRefusal\(req, "forbidden"\)/
@@ -322,7 +367,7 @@ Deno.test("R44-01: test-stripe-connection returns 403 for a non-platform-admin",
 });
 
 // test-mpesa-connection must stop reflecting the raw Safaricom error text.
-Deno.test("R44-01: test-mpesa-connection does not reflect the raw provider error", async () => {
+Deno.test("INV-SEC-038: test-mpesa-connection does not reflect the raw provider error", async () => {
   const src = await read("test-mpesa-connection");
   // The failure branch must return the generic message, not the raw body.
   assert(

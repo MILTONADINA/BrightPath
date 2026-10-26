@@ -78,7 +78,10 @@ export async function handleTestWhatsappConnection(
     // Test WhatsApp Business API
     try {
       const response = await fetch(
-        `https://graph.facebook.com/v17.0/${credentials.phoneNumberId}`,
+        // INV-SEC-044 (same class): a caller-supplied id never steers the path.
+        `https://graph.facebook.com/v17.0/${
+          encodeURIComponent(credentials.phoneNumberId)
+        }`,
         {
           headers: { Authorization: `Bearer ${credentials.accessToken}` },
         },

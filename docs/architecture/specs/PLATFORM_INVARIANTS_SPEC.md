@@ -5820,14 +5820,22 @@ connection-test obligations).
    (the anon key and a header-only check are rejected with `401`) before any
    provider request. The platform's own provider credentials MUST be used only
    for a verified caller holding a role in `PLATFORM_ADMIN_ROLE_VALUES`
-   (`platform_admin` or `super_admin`, `_shared/invitation-roles.ts`); a caller
-   who supplies no credentials of their own and does not hold one MUST NOT
-   trigger a provider request. A caller who supplies a complete credential pair
-   to `test-mpesa-connection` must be a tenant or platform administrator
-   (INV-SEC-043); a role-lookup outage MUST be a `503`, never a `403` or a silent
-   skip (R-SYNC-2; INV-SEC-039), in all five connection-test functions.
-   `test-email-connection` MUST answer `403` to a verified caller who holds no
-   platform role, before any provider request.
+   (`platform_admin` or `super_admin`, `_shared/invitation-roles.ts`), judged
+   per `user_roles` row as INV-SEC-039 defines (R-EAS-2); a caller who supplies
+   no credentials of their own and does not hold one MUST NOT trigger a
+   provider request. Every connection-test handler (stripe, mpesa, sms, email
+   and whatsapp) MUST, before any provider request, require a verified caller
+   holding a tenant administrator role for that tenant or a platform role, even
+   when the caller supplies their own credentials (R-EAS-1, least privilege;
+   INV-SEC-043): a caller who is neither MUST receive `403` and no provider
+   request, and a tenant or platform administrator's own complete credential
+   pair MUST be probed. `test-stripe-connection` and `test-email-connection`
+   accept no caller credentials: they gate on a platform role only, so a
+   tenant administrator who is not a platform administrator is refused `403`
+   even when the body carries a credential pair. A role-lookup outage MUST be a
+   `503`, never a `403` or a silent skip (R-SYNC-2; INV-SEC-039), in all five
+   connection-test functions. `test-email-connection` MUST answer `403` to a
+   verified caller who holds no platform role, before any provider request.
 2. `test-mpesa-connection` MUST answer `401` before any validation `400`, and
    `400` when exactly one of `consumer_key`/`consumer_secret` is supplied, for
    every caller, and MUST NOT complete the pair from the platform secret. A body
@@ -5844,9 +5852,11 @@ connection-test obligations).
    or whitespace-only string is treated as not supplied, and a supplied string
    is used trimmed. `null` is equivalent to absent, so `null` for one member
    is a half pair (`400`) and `null` for both is no credentials. A caller with
-   no credentials of their own who holds no platform role receives `200` with
-   `configured: false` and `environment: "simulation"`, with no provider
-   request. `MPESA_ENVIRONMENT` is not read and MUST NOT influence the host.
+   no credentials of their own who holds no platform role receives `403`
+   (`Forbidden`), as from `test-sms-connection` and `test-whatsapp-connection`,
+   with no provider request; a platform administrator with no credentials and
+   no platform secret configured receives `200` with `configured: false` and
+   `environment: "simulation"`. `MPESA_ENVIRONMENT` is not read and MUST NOT influence the host.
 3. Provider failure text MUST NOT be reflected to the caller.
 4. `send-invitation-sms` MUST admit only the internal service-role caller. It
    MUST answer `400` when `X-Idempotency-Key` is missing/blank, when the body
@@ -5872,8 +5882,13 @@ connection-test obligations).
    origin, otherwise the canonical origin) and MUST NOT answer `*`.
 
 **Falsified by:** a non-admin or unauthenticated caller causing a provider
-request with platform credentials; a caller-supplied credential pair being
-refused or a platform-credential probe skipping the role lookup; a half-supplied
+request with platform credentials; a tenant or platform administrator's own
+complete credential pair being refused; a caller holding neither role causing
+a provider request with credentials they supplied, or a tenant administrator
+who is not a platform administrator causing a stripe or email provider request
+(INV-SEC-043); a platform-credential probe skipping the role lookup;
+`test-mpesa-connection` answering `200` instead of `403` to a caller with no
+credentials and no platform role; a half-supplied
 M-Pesa pair reaching Safaricom; a bare request, an unknown `environment` or a
 string `is_sandbox` reaching the production host; provider text in a response;
 an SMS sent for a malformed body or a falsy/non-string `invitation_id`, an
@@ -5941,7 +5956,6 @@ tenant-scoped grant is never broad authority.
 **Enforced by:** `supabase/functions/_shared/connection-test-guards_test.ts` (its stub rejects filters
 on columns `user_roles` lacks; the 503 outage is pinned for all five handlers),
 `supabase/functions/_shared/test-connection-auth_test.ts`,
-`supabase/functions/test-stripe-connection/failure-response_test.ts`,
 `supabase/functions/test-email-connection/handler_test.ts`,
 `supabase/functions/test-mpesa-connection/handler_test.ts` and
 `supabase/functions/test-whatsapp-connection/tenant-probe_test.ts`.
@@ -6017,7 +6031,13 @@ text. Every non-preflight JSON response of the five handlers and of the shared
 rate-limit and role-outage guards MUST be built by `connectionTestJson`, so
 status, body, `Content-Type` and CORS headers have one construction site. A
 handler MUST NOT construct a `Response` other than the `OPTIONS` preflight, and
-`verifyUser` MUST NOT hold refusal text or a refusal status of its own.
+`verifyUser` MUST NOT hold refusal text or a refusal status of its own. A
+failure thrown outside the provider request (`verifyUser`, the rate limiter or a
+role lookup) is never a connection-test result: it MUST be the `503`
+authorization-unavailable refusal for a role-lookup outage and otherwise a
+generic `500` with `{"success":false,"error":"Connection test failed"}`, in
+`test-stripe-connection` as in the other four handlers; only a failure of the
+Stripe request itself answers `200` with `configured: true`.
 
 **Falsified by:** a handler that hardcodes a refusal status or text, a
 `verifyUser` branch that returns a string not in the table, a handler catch
@@ -6031,12 +6051,18 @@ a closed table pinned literally per branch and per handler removes the class.
 (per-branch and per-handler exact status, body and headers; source-grammar
 checks that no handler or guard builds a response of its own) and
 `supabase/functions/_shared/connection-test-results_test.ts` (the exact 200
-result bodies of all five handlers).
+result bodies of all five handlers) and
+`supabase/functions/test-stripe-connection/failure-response_test.ts` (the exact
+failed-Stripe-request body).
 
 ### INV-SEC-043 — Caller-supplied provider credentials MUST be probed only for a tenant or platform administrator
 
-**Applies to:** the Edge Functions `test-mpesa-connection`,
-`test-sms-connection` and `test-whatsapp-connection`.
+**Applies to:** all five connection-test Edge Functions. `test-mpesa-connection`,
+`test-sms-connection` and `test-whatsapp-connection` accept caller-supplied
+credentials and apply the tenant-or-platform rule below. `test-stripe-connection`
+and `test-email-connection` accept none and gate on a platform role only
+(INV-SEC-038 item 1): they ignore any credential in the body, and a tenant
+administrator who is not a platform administrator receives `403` from them.
 
 **Normative:** When a request supplies provider credentials of its own, the
 handler MUST, after authentication and the rate-limit ticket and before any
@@ -6060,11 +6086,17 @@ the member has no authority over.
 
 **Enforced by:** `supabase/functions/_shared/connection-test-guards_test.ts`,
 `supabase/functions/test-mpesa-connection/handler_test.ts` and
-`supabase/functions/test-whatsapp-connection/tenant-probe_test.ts`.
+`supabase/functions/test-whatsapp-connection/tenant-probe_test.ts`. The
+two-role cases (a non-admin with own credentials receives `403` and no provider
+request; a tenant administrator with own credentials is probed) cover mpesa, sms
+and whatsapp, and the tenant-administrator-with-body-credentials `403` cases
+cover stripe and email, all in
+`supabase/functions/_shared/connection-test-guards_test.ts`.
 
 ### INV-SEC-044 — `test-sms-connection` MUST probe exactly one complete, string-typed credential set
 
-**Applies to:** the Edge Function `test-sms-connection`.
+**Applies to:** the Edge Function `test-sms-connection`; its URL-encoding
+obligation also covers `test-whatsapp-connection`.
 
 **Normative:** The body MAY supply Africa's Talking credentials (`api_key`,
 optionally `username`) or Twilio credentials (`account_sid` AND `auth_token`
@@ -6074,7 +6106,9 @@ lookup or provider request, for every caller. A blank string counts as not
 supplied. Submitted credentials MUST NOT be combined with a platform value, and
 the platform credentials MUST be used only when the body supplies none and the
 caller holds the tenant-less platform grant. The probe MUST percent-encode the
-`username` and `account_sid` it places in a provider URL.
+`username` and `account_sid` it places in a provider URL, and
+`test-whatsapp-connection` MUST percent-encode `phone_number_id` in the Graph
+URL path.
 
 **Falsified by:** a half-supplied pair completed from a platform key or
 username, a lone `account_sid` or `auth_token` accepted, or a `username` or
@@ -9454,9 +9488,12 @@ or access unrelated to the test.
 
 The seven names `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`,
 `SUPABASE_PUBLISHABLE_KEY`, `AFRICASTALKING_API_KEY`, `AFRICASTALKING_USERNAME`,
-`INFOBIP_API_KEY` and `INFOBIP_BASE_URL` are admitted only because the five
-provider connection-test handlers and `verifyUser` (INV-SEC-039 to INV-SEC-044)
-read each of them with `Deno.env.get`, and a read of an ungranted name throws
+`INFOBIP_API_KEY` and `INFOBIP_BASE_URL` are admitted only because the code
+named here reads each of them with `Deno.env.get`: `test-whatsapp-connection`
+reads the two `WHATSAPP_*` names, `test-sms-connection` reads the two
+`AFRICASTALKING_*` and the two `INFOBIP_*` names, and `verifyUser`
+(`_shared/test-connection-auth.ts`) reads `SUPABASE_PUBLISHABLE_KEY`
+(INV-SEC-039 to INV-SEC-044). A read of an ungranted name throws
 a permission error rather than returning undefined. The grant is of the name
 alone: the runner's environment starts empty, no real value reaches a test, and
 the specs set and delete stub values in-process. A name no tested code path

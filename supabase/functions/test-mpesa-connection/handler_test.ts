@@ -136,17 +136,13 @@ Deno.test("an invalid token -> 401 and no Safaricom request", async () => {
   }
 });
 
-Deno.test("a non-admin without body credentials never gets the platform secrets", async () => {
+Deno.test("INV-SEC-038: a non-admin without body credentials is refused 403 and never gets the platform secrets", async () => {
   platformCreds(true);
   const scenario = startScenario({ ...USER, provider: SAFARICOM_OK });
   try {
     const response = await loaded.handler(request(bearer(USER_TOKEN), {}));
-    assertEquals(response.status, 200);
-    const body = await response.json();
-    assertEquals(body.success, false);
-    assertEquals(body.configured, false);
-    assertEquals(body.message, "M-Pesa credentials not configured");
-    assertEquals(body.environment, "simulation");
+    assertEquals(response.status, 403);
+    assertEquals(await response.json(), { error: "Forbidden" });
     assertEquals(scenario.providerRequests().length, 0);
     assertPlatformAdminLookup(scenario.requests, "user-1");
   } finally {
@@ -198,8 +194,8 @@ for (
 }
 
 Deno.test("an unparseable body is treated as empty, not a crash", async () => {
-  platformCreds(true);
-  const scenario = startScenario({ ...USER, provider: SAFARICOM_OK });
+  platformCreds(false);
+  const scenario = startScenario({ ...ADMIN, provider: SAFARICOM_OK });
   try {
     const response = await loaded.handler(
       request(bearer(USER_TOKEN), "{not json"),
@@ -439,8 +435,8 @@ for (
   ] as const
 ) {
   Deno.test(`${label} is treated as empty (200 not configured), not a 500`, async () => {
-    platformCreds(true);
-    const scenario = startScenario({ ...USER, provider: SAFARICOM_OK });
+    platformCreds(false);
+    const scenario = startScenario({ ...ADMIN, provider: SAFARICOM_OK });
     try {
       const response = await loaded.handler(request(bearer(USER_TOKEN), raw));
       assertEquals(response.status, 200);
@@ -487,7 +483,8 @@ Deno.test("every response class answers the allowlisted origin", async () => {
     user,
     {},
   );
-  await hit(200, () => startScenario(USER), user, {});
+  await hit(403, () => startScenario(USER), user, {});
+  await hit(200, () => startScenario(ADMIN), user, {});
   await hit(
     200,
     () => startScenario({ ...USER, provider: SAFARICOM_OK }),
@@ -695,7 +692,8 @@ Deno.test("a non-OPTIONS response echoes an allowlisted non-canonical origin", a
   for (
     const [status, setup, headers, body] of [
       [401, {}, {}, {}],
-      [200, USER, bearer(USER_TOKEN), {}],
+      [403, USER, bearer(USER_TOKEN), {}],
+      [200, ADMIN, bearer(USER_TOKEN), {}],
       [400, USER, bearer(USER_TOKEN), { consumer_key: "k" }],
     ] as const
   ) {
@@ -848,8 +846,8 @@ for (
 }
 
 Deno.test("empty-string credentials are treated as not supplied", async () => {
-  platformCreds(true);
-  const scenario = startScenario({ ...USER, provider: SAFARICOM_OK });
+  platformCreds(false);
+  const scenario = startScenario({ ...ADMIN, provider: SAFARICOM_OK });
   try {
     const response = await loaded.handler(request(bearer(USER_TOKEN), {
       consumer_key: "",
@@ -969,7 +967,7 @@ for (
   });
 }
 
-Deno.test("whitespace-only credentials are not supplied; a non-admin gets configured:false", async () => {
+Deno.test("whitespace-only credentials are not supplied; a non-admin gets 403", async () => {
   platformCreds(true);
   const scenario = startScenario({ ...USER, provider: SAFARICOM_OK });
   try {
@@ -977,10 +975,8 @@ Deno.test("whitespace-only credentials are not supplied; a non-admin gets config
       consumer_key: " ",
       consumer_secret: "\t ",
     }));
-    assertEquals(response.status, 200);
-    const body = await response.json();
-    assertEquals(body.configured, false);
-    assertEquals(body.environment, "simulation");
+    assertEquals(response.status, 403);
+    assertEquals(await response.json(), { error: "Forbidden" });
     assertEquals(scenario.providerRequests().length, 0);
     assertEquals(rolesLookups(scenario.requests), 1);
   } finally {

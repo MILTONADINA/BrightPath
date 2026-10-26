@@ -113,12 +113,16 @@ Deno.test("INV-CONTRACT-008: every profiles filter names an APPLIED column", asy
   }
 });
 
-Deno.test("the soft-delete filter is the real column, and status still gates", () => {
+Deno.test("INV-SEC-040: the soft-delete column is the real one (archived_at), and status still gates", () => {
   const query = profilesQuery();
   assert(
-    /\.select\(\s*["'][^"']*\barchived_at\b/.test(query) &&
-      /profile\.archived_at\s*!==\s*null/.test(code),
-    "archived profiles must be read via archived_at and refused",
+    /\.select\(\s*["'][^"']*\barchived_at\b/.test(query),
+    "archived_at must be selected so an archived profile can be refused",
+  );
+  assert(
+    /if\s*\(\s*profile\.archived_at\s*!==\s*null\s*&&\s*profile\.archived_at\s*!==\s*undefined\s*\)\s*\{\s*return\s*\{\s*\.\.\.REFUSALS\.accountInactive\s*\}/
+      .test(code),
+    "INV-SEC-040: an archived profile (archived_at set) must be refused with the accountInactive refusal",
   );
   assert(
     /\.select\(\s*["'][^"']*\bstatus\b/.test(query),

@@ -19,7 +19,7 @@ const codeOfHandler = () => codeOf("./index.ts");
 const codeOfTenantGate = () =>
   codeOf("../_shared/connection-test-tenant-admin.ts");
 
-Deno.test("R97-43: tenant admins probe the credentials submitted by the dialog", () => {
+Deno.test("INV-SEC-043: R97-43: tenant admins probe the credentials submitted by the dialog", () => {
   assert(canProbeTenantWhatsApp([{ role: "admin" }]));
   assert(canProbeTenantWhatsApp([{ role: "principal" }]));
   assertEquals(
@@ -38,13 +38,13 @@ Deno.test("R97-43: tenant admins probe the credentials submitted by the dialog",
   );
 });
 
-Deno.test("R97-43: non-administrators cannot use the tenant credential probe", () => {
+Deno.test("INV-SEC-043: R97-43: non-administrators cannot use the tenant credential probe", () => {
   for (const role of ["teacher", "student", "parent", "finance", null]) {
     assertEquals(canProbeTenantWhatsApp([{ role }]), false);
   }
 });
 
-Deno.test("R97-43: partial submitted credentials fail instead of falling back to platform secrets", () => {
+Deno.test("INV-SEC-043: R97-43: partial submitted credentials fail instead of falling back to platform secrets", () => {
   assertEquals(
     selectWhatsAppProbeCredentials(
       { access_token: "tenant-token" },
@@ -54,7 +54,7 @@ Deno.test("R97-43: partial submitted credentials fail instead of falling back to
   );
 });
 
-Deno.test("R97-43: the handler wires tenant-scoped authorization before probing submitted credentials", async () => {
+Deno.test("INV-SEC-043: R97-43: the handler wires tenant-scoped authorization before probing submitted credentials", async () => {
   const source = await codeOfHandler();
   const body = source.indexOf("await req.json()");
   const tenantRole = source.lastIndexOf("maySubmitProbeCredentials(auth)");

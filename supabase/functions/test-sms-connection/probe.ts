@@ -1,3 +1,5 @@
+// INV-SEC-044: the probe percent-encodes the username and account_sid it
+// places in a provider URL.
 // Provider-probe logic for test-sms-connection, extracted so it is unit-testable
 // without the top-level serve() side effect.
 //

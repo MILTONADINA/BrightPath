@@ -17,7 +17,8 @@ import {
   serviceClient,
   verifyUser,
 } from "../_shared/test-connection-auth.ts";
-import { stripeConnectionFailureResponse } from "./failure-response.ts";
+import { platformRoleOutageResponse } from "../_shared/platform-role-outage.ts";
+import { STRIPE_PROVIDER_FAILURE_BODY } from "./failure-response.ts";
 
 export async function handleTestStripeConnection(
   req: Request,
@@ -60,13 +61,20 @@ export async function handleTestStripeConnection(
       });
     }
 
-    // Test by fetching account info
-    const stripe = new Stripe(stripeSecretKey, {
-      apiVersion: "2023-10-16",
-      httpClient: Stripe.createFetchHttpClient(),
-    });
-
-    const account = await stripe.accounts.retrieve();
+    // Test by fetching account info. Only a failure of the Stripe request
+    // itself is a connection-test result (200); everything before it is
+    // authentication/authorization and falls through to the catch below.
+    let account;
+    try {
+      const stripe = new Stripe(stripeSecretKey, {
+        apiVersion: "2023-10-16",
+        httpClient: Stripe.createFetchHttpClient(),
+      });
+      account = await stripe.accounts.retrieve();
+    } catch (error) {
+      console.error("Stripe test error:", error);
+      return connectionTestJson(req, 200, { ...STRIPE_PROVIDER_FAILURE_BODY });
+    }
 
     return connectionTestJson(req, 200, {
       success: true,
@@ -76,9 +84,13 @@ export async function handleTestStripeConnection(
       country: account.country,
     });
   } catch (error) {
+    const outage = platformRoleOutageResponse(error, req);
+    if (outage) return outage;
     console.error("Stripe test error:", error);
-    const failure = stripeConnectionFailureResponse(error);
-    return connectionTestJson(req, failure.status, failure.body);
+    return connectionTestJson(req, 500, {
+      success: false,
+      error: "Connection test failed",
+    });
   }
 }
 

@@ -118,13 +118,19 @@ export async function handleTestMpesaConnection(
     // INV-SEC-043: caller-supplied credentials are probed only for a tenant or
     // platform administrator; the platform's own credentials only for a
     // platform administrator.
+    // A caller with no credentials of their own who is not a platform
+    // administrator is refused 403 (like sms and whatsapp), not told
+    // `configured: false` (INV-SEC-038 item 2).
     let mayUsePlatformCreds = false;
     if (hasBodyCreds) {
       if (!(await maySubmitProbeCredentials(auth))) {
         return connectionTestRefusal(req, "forbidden");
       }
     } else {
-      mayUsePlatformCreds = await isPlatformAdmin(serviceClient(), auth.userId);
+      if (!(await isPlatformAdmin(serviceClient(), auth.userId))) {
+        return connectionTestRefusal(req, "forbidden");
+      }
+      mayUsePlatformCreds = true;
     }
 
     const consumerKey = bodyKey ??

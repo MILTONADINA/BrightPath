@@ -1390,12 +1390,7 @@ Deno.test("INV-SEC-042: the WhatsApp tenant probe's read outages answer the exac
 });
 
 const CATCH_RESPONSES: Array<[HandlerCase, number, Record<string, unknown>]> = [
-  [HANDLERS[0], 200, {
-    success: false,
-    configured: true,
-    message: "Stripe connection failed",
-    error: "Connection test failed",
-  }],
+  [HANDLERS[0], 500, { success: false, error: "Connection test failed" }],
   [HANDLERS[1], 500, {
     success: false,
     message: "Connection test failed",
@@ -1473,7 +1468,24 @@ Deno.test("INV-SEC-039: a null-scope platform row confers platform authority eve
   );
 });
 
+Deno.test("INV-SEC-039: a null/null row with a non-platform role admits nothing, beside a scoped platform row (R-EAS-2, per row)", async () => {
+  assertFalse(
+    await platformVerdict([
+      grant("admin"),
+      grant("platform_admin", { tenant_id: "tenant-1" }),
+    ]),
+  );
+  assertFalse(
+    await platformVerdict([
+      grant("teacher"),
+      grant("super_admin", { organization_id: "school-1" }),
+    ]),
+  );
+});
+
 // ---- INV-SEC-043: caller-supplied credentials need a tenant/platform admin --
+
+const TENANT_ADMIN_ROLES_FOR_EAS = [grant("admin", { tenant_id: "tenant-1" })];
 
 const SUBMITTING = HANDLERS.filter((testCase) =>
   ["test-mpesa-connection", "test-sms-connection", "test-whatsapp-connection"]
@@ -1547,6 +1559,99 @@ for (const testCase of SUBMITTING) {
     assertEquals(providerCalls, []);
   });
 }
+
+// ---- INV-SEC-038 / INV-SEC-043: R-EAS-1, every handler, two roles ----------
+//
+// stripe and email accept no caller credentials: a tenant administrator (who
+// is not a platform administrator) who sends a complete provider credential
+// pair is still refused 403 with no provider call. Swapping either handler to
+// the tenant-admin gate would admit this caller, so these cases fail then.
+const OWN_CREDENTIALS = {
+  consumer_key: "k",
+  consumer_secret: "s",
+  api_key: "k",
+  account_sid: "AC1",
+  auth_token: "t",
+  access_token: "token",
+  phone_number_id: "123",
+  secret_key: "sk_test_caller",
+  resend_api_key: "re_caller",
+};
+
+for (const testCase of [HANDLERS[0], HANDLERS[3]]) {
+  Deno.test(`INV-SEC-038: ${testCase.fn} refuses a tenant admin who supplies their own credentials with 403 and no provider call`, async () => {
+    for (
+      const roles of [
+        TENANT_ADMIN_ROLES_FOR_EAS,
+        [grant("principal", { tenant_id: "tenant-1" })],
+      ]
+    ) {
+      const providerCalls: string[] = [];
+      const response = await callHandler(
+        testCase,
+        () => Promise.resolve(null),
+        providerCalls,
+        { roles },
+        OWN_CREDENTIALS,
+      );
+      await assertRefusal(response, REFUSAL.forbidden);
+      assertEquals(providerCalls, []);
+    }
+  });
+
+  Deno.test(`INV-SEC-038: ${testCase.fn} still probes for a platform admin who sends the same body (the refusal can fail)`, async () => {
+    const providerCalls: string[] = [];
+    const response = await callHandler(
+      testCase,
+      () => Promise.resolve(null),
+      providerCalls,
+      { roles: [grant("platform_admin")] },
+      OWN_CREDENTIALS,
+    );
+    assertEquals(response.status, 200);
+    assert(providerCalls.length >= 1);
+  });
+}
+
+// A caller who supplies nothing of their own and holds no platform role is
+// refused 403 by mpesa (as by sms and whatsapp), not told `configured: false`.
+for (const testCase of [HANDLERS[1], HANDLERS[2], HANDLERS[4]]) {
+  Deno.test(`INV-SEC-038: ${testCase.fn} refuses a tenant admin who supplies no credentials with 403 and no provider call`, async () => {
+    const providerCalls: string[] = [];
+    Deno.env.set("MPESA_CONSUMER_KEY", "platform-key");
+    Deno.env.set("MPESA_CONSUMER_SECRET", "platform-secret");
+    try {
+      const response = await callHandler(
+        testCase,
+        () => Promise.resolve(null),
+        providerCalls,
+        { roles: TENANT_ADMIN_ROLES_FOR_EAS },
+        {},
+      );
+      await assertRefusal(response, REFUSAL.forbidden);
+      assertEquals(providerCalls, []);
+    } finally {
+      Deno.env.delete("MPESA_CONSUMER_KEY");
+      Deno.env.delete("MPESA_CONSUMER_SECRET");
+    }
+  });
+}
+
+// ---- INV-SEC-044: the WhatsApp probe percent-encodes phone_number_id ------
+
+Deno.test("INV-SEC-044: test-whatsapp-connection percent-encodes phone_number_id in the Graph URL path", async () => {
+  const providerCalls: string[] = [];
+  await callHandler(
+    whatsapp,
+    () => Promise.resolve(null),
+    providerCalls,
+    { roles: [grant("platform_admin")] },
+    { access_token: "token", phone_number_id: "1/../me?fields=x#y&z" },
+  );
+  assertEquals(providerCalls, [
+    "https://graph.facebook.com/v17.0/1%2F..%2Fme%3Ffields%3Dx%23y%26z",
+  ]);
+});
 
 // ---- INV-SEC-044: test-sms-connection credential shape --------------------
 

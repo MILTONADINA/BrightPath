@@ -176,6 +176,26 @@ Deno.test("INV-SEC-042: test-stripe-connection pins the success 200 body", async
   );
 });
 
+Deno.test("INV-SEC-042: test-stripe-connection pins the failed-request 200 body", async () => {
+  await expect200(
+    run(handleTestStripeConnection, {
+      providers: {
+        "api.stripe.com": {
+          status: 401,
+          body: { error: { type: "invalid_request_error", message: "no" } },
+        },
+      },
+      env: { STRIPE_SECRET_KEY: "sk_test_stub" },
+    }),
+    {
+      success: false,
+      configured: true,
+      message: "Stripe connection failed",
+      error: "Connection test failed",
+    },
+  );
+});
+
 // ---- M-Pesa ---------------------------------------------------------------
 
 const MPESA_BODY = { consumer_key: "key", consumer_secret: "secret" };

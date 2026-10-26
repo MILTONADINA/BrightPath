@@ -836,7 +836,7 @@ test('vehicle evidence is retained: it moves only under a new intent, is recorde
   }
 });
 
-test('evidence constraints: blank reference, bad kind, foreign school and the retention purge opt-in', async () => {
+test('evidence constraints: blank reference, bad kind, foreign school and evidence retained despite the retired purge setting', async () => {
   const insert = (organization, kind, reference) =>
     db.query(
       `INSERT INTO public.transport_vehicle_evidence

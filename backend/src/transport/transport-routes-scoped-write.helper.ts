@@ -252,14 +252,28 @@ export async function reorderTransportRouteStopsForActor(
   return prisma.$transaction(async (tx) => {
     for (const { stopId, order } of stopOrders) {
       await tx.route_stops.updateMany({
-        where: { id: stopId, route_id: routeId },
+        where: {
+          id: stopId,
+          route_id: routeId,
+          transport_routes: {
+            tenant_id: tenantId,
+            organization_id: route.organization_id,
+          },
+        },
         data: { stop_order: order + offset },
       });
     }
     let count = 0;
     for (const { stopId, order } of stopOrders) {
       const done = await tx.route_stops.updateMany({
-        where: { id: stopId, route_id: routeId },
+        where: {
+          id: stopId,
+          route_id: routeId,
+          transport_routes: {
+            tenant_id: tenantId,
+            organization_id: route.organization_id,
+          },
+        },
         data: { stop_order: order },
       });
       count += done.count;

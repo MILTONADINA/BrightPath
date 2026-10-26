@@ -879,9 +879,11 @@ describe('TransportAssignmentsService', () => {
     it('closes prior open assignments then creates a new one atomically, with tenant-local @db.Date stamps', async () => {
       mockPrismaService.transport_drivers.findFirst.mockResolvedValue({
         id: 'd1',
+        organization_id: 'org-1',
       });
       mockPrismaService.transport_vehicles.findFirst.mockResolvedValue({
         id: 'v1',
+        organization_id: 'org-1',
       });
       mockPrismaService.driver_vehicle_assignments.updateMany.mockResolvedValue(
         {
@@ -911,7 +913,13 @@ describe('TransportAssignmentsService', () => {
         mockPrismaService.driver_vehicle_assignments.updateMany,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { driver_id: 'd1', tenant_id: 'tenant-1', end_date: null },
+          where: {
+            driver_id: 'd1',
+            tenant_id: 'tenant-1',
+            end_date: null,
+            transport_drivers: { organization_id: 'org-1' },
+            transport_vehicles: { organization_id: 'org-1' },
+          },
           data: { end_date: '2026-06-16' },
         }),
       );

@@ -79,7 +79,8 @@ function withoutBlankReferences(input: CreateTransportTripInput): CreateTranspor
 }
 export async function createTransportTrip(_tenantId: string, input: CreateTransportTripInput): Promise<TransportTrip> { const { data } = await backendApi.post<TransportTrip>('/transport/trips', withoutBlankReferences(input)); return data; }
 /** PATCH body: the backend rejects `route_id: null` (400), so the route can be changed but not cleared. */
-export type TransportTripUpdate = Partial<Omit<TransportTrip, 'route_id'>> & { route_id?: string };
+/** Only the fields `UpdateTripDto` whitelists: the backend 400s on anything else (`id`, `tenant_id`, `vehicle_id`, ...). */
+export type TransportTripUpdate = Partial<Pick<TransportTrip, 'status' | 'driver_id' | 'trip_date' | 'departure_time' | 'arrival_time' | 'purpose' | 'passengers' | 'notes'>> & { route_id?: string };
 export async function updateTransportTrip(tripId: string, updates: TransportTripUpdate): Promise<TransportTrip> { const { data } = await backendApi.patch<TransportTrip>(`/transport/trips/${tripId}`, updates); return data; }
 export async function updateTripStatus(tripId: string, status: TransportTrip['status']): Promise<TransportTrip> { return updateTransportTrip(tripId, { status }); }
 

@@ -55,6 +55,7 @@ export async function assertStudentRouteOrganization(
       'Student and transport route must belong to the same school',
     );
   }
+  return { organizationId: route.organization_id };
 }
 
 export async function assertDriverVehicleOrganization(
@@ -87,6 +88,7 @@ export async function assertDriverVehicleOrganization(
       'Driver and vehicle must belong to the same school',
     );
   }
+  return { organizationId: vehicle.organization_id };
 }
 
 export async function assertTransportTripOrganizations(

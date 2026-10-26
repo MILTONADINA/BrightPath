@@ -8,8 +8,7 @@ import {
   runSerializableTransportTransaction,
 } from './transport-assignment-idempotency.helper';
 import {
-  assertDriverInTenant,
-  assertVehicleInTenant,
+  assertDriverVehicleInSchool,
   assertStudentInTenant,
   assertRouteInTenant,
   assertStopInRouteTenant,
@@ -50,7 +49,7 @@ export class TransportAssignmentsService {
     },
     actorUserId: string,
   ) {
-    await assertStudentRouteOrganization(
+    const { organizationId } = await assertStudentRouteOrganization(
       this.prisma,
       data.tenantId,
       actorUserId,
@@ -60,7 +59,12 @@ export class TransportAssignmentsService {
     );
     // Tenant-ownership (Prisma bypasses RLS, so these guards are the only layer).
     await assertStudentInTenant(this.prisma, data.studentId, data.tenantId);
-    await assertRouteInTenant(this.prisma, data.routeId, data.tenantId);
+    await assertRouteInTenant(
+      this.prisma,
+      data.routeId,
+      data.tenantId,
+      organizationId,
+    );
     if (data.stopId) {
       await assertStopInRouteTenant(
         this.prisma,
@@ -144,7 +148,7 @@ export class TransportAssignmentsService {
     },
     actorUserId: string,
   ) {
-    await assertDriverVehicleOrganization(
+    const { organizationId } = await assertDriverVehicleOrganization(
       this.prisma,
       data.tenantId,
       actorUserId,
@@ -152,13 +156,12 @@ export class TransportAssignmentsService {
       data.vehicleId,
     );
     // Tenant-ownership (Prisma bypasses RLS): tenant A can't supply B's ids.
-    await assertDriverInTenant(this.prisma, data.driverId, data.tenantId);
-    await assertVehicleInTenant(this.prisma, data.vehicleId, data.tenantId);
+    await assertDriverVehicleInSchool(this.prisma, data, data.tenantId, organizationId); // prettier-ignore
     const today = await this.localDate(data.tenantId);
     // SERIALIZABLE + retry makes the read/close/create sequence concurrency
     // safe: two requests for one driver can no longer leave two open rows.
     return runSerializableTransportTransaction(this.prisma, (tx) =>
-      assignDriverVehicleGuarded(tx, data, today),
+      assignDriverVehicleGuarded(tx, { ...data, organizationId }, today),
     );
   }
 

@@ -105,7 +105,12 @@ export function findOpenDriverVehicle(
 
 export async function assignDriverVehicleGuarded(
   tx: Prisma.TransactionClient,
-  data: { driverId: string; vehicleId: string; tenantId: string },
+  data: {
+    driverId: string;
+    vehicleId: string;
+    tenantId: string;
+    organizationId: string;
+  },
   today: string,
 ) {
   // R77-05 idempotency: skip if this driver+vehicle is already open.
@@ -121,6 +126,8 @@ export async function assignDriverVehicleGuarded(
       driver_id: data.driverId,
       tenant_id: data.tenantId,
       end_date: null,
+      transport_drivers: { organization_id: data.organizationId },
+      transport_vehicles: { organization_id: data.organizationId },
     },
     data: { end_date: today },
   });

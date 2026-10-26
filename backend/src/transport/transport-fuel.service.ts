@@ -76,14 +76,18 @@ export class TransportFuelService {
     dto: CreateFuelLogDto,
   ): Promise<FuelLogView> {
     const { tenantId, userId } = actor;
-    await assertTransportTripOrganizations(
+    const { organizationId } = await assertTransportTripOrganizations(
       this.prisma,
       tenantId,
       userId,
       dto.vehicle_id,
     );
     const vehicle = await this.prisma.transport_vehicles.findFirst({
-      where: { id: dto.vehicle_id, tenant_id: tenantId },
+      where: {
+        id: dto.vehicle_id,
+        tenant_id: tenantId,
+        organization_id: organizationId,
+      },
       select: { id: true },
     });
     if (!vehicle) throw new BadRequestException('Vehicle not found in tenant');

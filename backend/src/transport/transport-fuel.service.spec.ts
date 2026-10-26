@@ -157,6 +157,20 @@ describe('TransportFuelService', () => {
       expect(res.cost).toBe('6800.00');
     });
 
+    it('re-checks the vehicle against tenant AND school before the write', async () => {
+      prisma.fuel_logs.create.mockResolvedValue(row());
+      await service.create(actor, {
+        vehicle_id: 'v1',
+        date: '2026-07-14',
+        liters: 1,
+        cost: '2.00',
+      });
+      expect(prisma.transport_vehicles.findFirst).toHaveBeenLastCalledWith({
+        where: { id: 'v1', tenant_id: 'tenant-1', organization_id: 'org-1' },
+        select: { id: true },
+      });
+    });
+
     it('nulls optional fields when omitted', async () => {
       prisma.transport_vehicles.findFirst.mockResolvedValue({ id: 'v1' });
       prisma.fuel_logs.create.mockResolvedValue(row({ notes: null }));

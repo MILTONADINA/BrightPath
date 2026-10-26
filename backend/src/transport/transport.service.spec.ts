@@ -1132,9 +1132,11 @@ describe('TransportService', () => {
     it('should end existing assignment and create new one (tenant-scoped, in a transaction)', async () => {
       mockPrismaService.transport_drivers.findFirst.mockResolvedValue({
         id: 'd-1',
+        organization_id: 'org-1',
       });
       mockPrismaService.transport_vehicles.findFirst.mockResolvedValue({
         id: 'v-1',
+        organization_id: 'org-1',
       });
       mockPrismaService.driver_vehicle_assignments.updateMany.mockResolvedValue(
         { count: 1 },
@@ -1165,7 +1167,13 @@ describe('TransportService', () => {
       expect(
         mockPrismaService.driver_vehicle_assignments.updateMany,
       ).toHaveBeenCalledWith({
-        where: { driver_id: 'd-1', tenant_id: 'tenant-1', end_date: null },
+        where: {
+          driver_id: 'd-1',
+          tenant_id: 'tenant-1',
+          end_date: null,
+          transport_drivers: { organization_id: 'org-1' },
+          transport_vehicles: { organization_id: 'org-1' },
+        },
         // R76: end_date is @db.Date — the source now writes the tenant-local
         // calendar date STRING from resolveTenantLocalDate (`const today =
         // await this.localDate(...)`, returns Promise<string>), not new Date().

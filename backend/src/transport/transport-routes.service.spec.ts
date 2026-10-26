@@ -702,6 +702,7 @@ describe('TransportRoutesService', () => {
     it('two-pass reorders each stop inside a transaction (temp range then final)', async () => {
       mockPrismaService.transport_routes.findFirst.mockResolvedValue({
         id: 'r1',
+        organization_id: 'org-1',
       });
       mockPrismaService.route_stops.updateMany.mockResolvedValue({ count: 1 });
       const result = await service.reorderRouteStops(
@@ -717,12 +718,18 @@ describe('TransportRoutesService', () => {
       // Two passes × two stops = 4 scoped updateMany calls. Pass 1 parks the
       // stop in the +1_000_000 temp range to avoid the unique-constraint swap.
       expect(mockPrismaService.route_stops.updateMany).toHaveBeenCalledTimes(4);
+      // The write itself carries tenant + school (service_role bypasses RLS).
+      const scopedWhere = (id: string) => ({
+        id,
+        route_id: 'r1',
+        transport_routes: { tenant_id: 'tenant-1', organization_id: 'org-1' },
+      });
       expect(mockPrismaService.route_stops.updateMany).toHaveBeenCalledWith({
-        where: { id: 'st1', route_id: 'r1' },
+        where: scopedWhere('st1'),
         data: { stop_order: 1_000_002 },
       });
       expect(mockPrismaService.route_stops.updateMany).toHaveBeenCalledWith({
-        where: { id: 'st1', route_id: 'r1' },
+        where: scopedWhere('st1'),
         data: { stop_order: 2 },
       });
       expect(mockPrismaService.$transaction).toHaveBeenCalled();

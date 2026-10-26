@@ -182,6 +182,27 @@ describe('TransportTripsService', () => {
       expect(prisma.transport_trips.create).not.toHaveBeenCalled();
     });
 
+    it('pins the route and driver to the vehicle school before creating', async () => {
+      prisma.transport_trips.create.mockResolvedValue({ id: 'new' });
+      await service.create(as('u1'), {
+        intent_id: INTENT,
+        vehicle_id: 'v1',
+        route_id: 'r1',
+        driver_id: 'd1',
+        trip_date: '2026-07-14',
+      });
+      const scoped = (id: string) => ({
+        where: { id, tenant_id: 'tenant-1', organization_id: 'org-1' },
+        select: { id: true },
+      });
+      expect(prisma.transport_routes.findFirst).toHaveBeenCalledWith(
+        scoped('r1'),
+      );
+      expect(prisma.transport_drivers.findFirst).toHaveBeenCalledWith(
+        scoped('d1'),
+      );
+    });
+
     it('rejects a stale vehicle that became unschedulable under a row lock', async () => {
       prisma.$queryRaw.mockResolvedValueOnce([
         { id: 'v-maintenance-tag', status: 'maintenance' },
@@ -434,6 +455,28 @@ describe('TransportTripsService', () => {
         expect.objectContaining({
           where: { id: 't1', tenant_id: 'tenant-1', status: 'completed' },
         }),
+      );
+    });
+
+    it('repoints route and driver only within the trip vehicle school', async () => {
+      prisma.transport_trips.findFirst.mockResolvedValue({
+        id: 't1',
+        vehicle_id: 'v1',
+        status: 'scheduled',
+      });
+      await service.update(as('u1'), 't1', {
+        route_id: 'r1',
+        driver_id: 'd1',
+      });
+      const scoped = (id: string) => ({
+        where: { id, tenant_id: 'tenant-1', organization_id: 'org-1' },
+        select: { id: true },
+      });
+      expect(prisma.transport_routes.findFirst).toHaveBeenCalledWith(
+        scoped('r1'),
+      );
+      expect(prisma.transport_drivers.findFirst).toHaveBeenCalledWith(
+        scoped('d1'),
       );
     });
 

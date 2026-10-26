@@ -9,10 +9,7 @@ import {
   TRANSPORT_LIST_MAX_LIMIT,
   UpdateTripDto,
 } from './dto/transport-trips.dto';
-import {
-  assertRouteInTenant,
-  assertDriverInTenant,
-} from './transport-tenant-guards';
+import { assertTripRefsInSchool } from './transport-tenant-guards';
 import { recentTripsPage, todayTripsPage } from './transport-trip-page.helper';
 import {
   assertTripStatusChangeAllowed,
@@ -99,10 +96,7 @@ export class TransportTripsService extends TransportCustodyOperations {
       dto.driver_id,
     );
     // The FK alone accepts any real UUID: route/driver must be in the tenant.
-    if (dto.route_id)
-      await assertRouteInTenant(this.prisma, dto.route_id, tenantId);
-    if (dto.driver_id)
-      await assertDriverInTenant(this.prisma, dto.driver_id, tenantId);
+    await assertTripRefsInSchool(this.prisma, { routeId: dto.route_id, driverId: dto.driver_id }, tenantId, organizationId); // prettier-ignore
     const payload = {
       vehicle_id: dto.vehicle_id,
       route_id: dto.route_id ?? null,
@@ -129,7 +123,7 @@ export class TransportTripsService extends TransportCustodyOperations {
     // Re-assert tenant ownership of the trip before mutating.
     const { tenantId, userId } = actor;
     const existing = await this.findOne(actor, id);
-    await assertTransportTripOrganizations(
+    const { organizationId } = await assertTransportTripOrganizations(
       this.prisma,
       tenantId,
       userId,
@@ -140,15 +134,14 @@ export class TransportTripsService extends TransportCustodyOperations {
     assertTripStatusChangeAllowed(existing.status, dto.status);
     // A repointed route/driver must belong to the caller's tenant too, and a
     // trip scheduled on a route version keeps its route (FR-012).
-    if (dto.route_id)
-      await assertRouteInTenant(this.prisma, dto.route_id, tenantId);
+    const org = organizationId;
+    await assertTripRefsInSchool(this.prisma, { routeId: dto.route_id }, tenantId, org); // prettier-ignore
     // Presence, not truthiness: a null that slipped past validation must hit
     // this typed 409, never the database trigger's raw 23514.
     if (dto.route_id !== undefined && dto.route_id !== existing.route_id) {
       await assertTripRouteUnpinned(this.prisma, tenantId, id);
     }
-    if (dto.driver_id)
-      await assertDriverInTenant(this.prisma, dto.driver_id, tenantId);
+    await assertTripRefsInSchool(this.prisma, { driverId: dto.driver_id }, tenantId, org); // prettier-ignore
     const changed = await this.prisma.transport_trips.updateMany({
       where: {
         id,

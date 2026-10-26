@@ -11,6 +11,7 @@ describe('ActivitiesSportsFacadeService', () => {
 
   const mockPrismaService = {
     $queryRaw: jest.fn(),
+    $executeRaw: jest.fn().mockResolvedValue(1),
     $transaction: jest.fn(),
     organizations: {
       findFirst: jest.fn(),

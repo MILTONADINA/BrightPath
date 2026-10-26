@@ -39,7 +39,7 @@ export async function writeJssScoreSerialized(
 ) {
   return prisma.$transaction(async (tx: Prisma.TransactionClient) => {
     const lockKey = `${tenantId}:${data.assessment_id}:${data.student_id}`;
-    await tx.$queryRaw`
+    await tx.$executeRaw`
       SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))
     `;
 

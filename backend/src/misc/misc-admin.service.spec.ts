@@ -18,6 +18,7 @@ describe('MiscEmailWhitelistService', () => {
       updateMany: jest.fn(),
     },
     $queryRaw: jest.fn().mockResolvedValue([{ locked: true }]),
+    $executeRaw: jest.fn().mockResolvedValue(1),
     $transaction: jest.fn((work: unknown) =>
       typeof work === 'function'
         ? (work as (tx: unknown) => unknown)(prisma)
@@ -101,7 +102,7 @@ describe('MiscEmailWhitelistService', () => {
     });
     expect(prisma.email_whitelist.create).not.toHaveBeenCalled();
     expect(res.email).toBe('a@b.com');
-    expect(prisma.$queryRaw).toHaveBeenCalled();
+    expect(prisma.$executeRaw).toHaveBeenCalled();
   });
 
   it('database-serializes two concurrent creates to one logical row', async () => {
@@ -142,7 +143,7 @@ describe('MiscEmailWhitelistService', () => {
     expect(first.id).toBe('winner');
     expect(second.id).toBe('winner');
     expect(prisma.email_whitelist.create).toHaveBeenCalledTimes(1);
-    expect(prisma.$queryRaw).toHaveBeenCalledTimes(2);
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(2);
   });
 
   it('rejects a school-scoped admin before the tenant-wide whitelist write', async () => {

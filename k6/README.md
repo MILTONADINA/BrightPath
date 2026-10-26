@@ -67,7 +67,7 @@ k6 run k6/scenarios/finance-dashboard.js
 
 ### Against a remote, non-production API
 
-Aim load at a local or staging API you control, never at the live API (INV-SEC-029): the
+Aim load at a local or staging API you control, never at the live API (INV-SEC-045): the
 scenarios send sustained traffic and authenticated requests. `BASE_URL` has no remote default.
 
 ```bash

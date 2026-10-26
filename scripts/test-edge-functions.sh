@@ -107,6 +107,13 @@ allowed_reads=(
   "$test_tmp"
 )
 read_permission=$(IFS=,; printf '%s' "${allowed_reads[*]}")
+# The granted names are pinned by scripts/test-edge-functions.test.mjs and
+# listed in INV-VERIFY-057. ENVIRONMENT drives the cleanup-test-users guard
+# (INV-SEC-037); MPESA_CONSUMER_KEY/SECRET and SENDGRID_API_KEY are read by
+# test-mpesa-connection and test-email-connection (INV-SEC-038), whose handler
+# tests set them per case to prove missing-credential handling; MPESA_ENVIRONMENT is
+# never read and is granted only so a test can prove it is ignored. The runner
+# starts with an empty environment, so the tests only ever see values they set.
 env_permission=$(
   printf '%s' \
     'SUPABASE_URL,SUPABASE_ANON_KEY,SUPABASE_SERVICE_ROLE_KEY,'\
@@ -114,7 +121,7 @@ env_permission=$(
 'BACKEND_URL,ENCRYPTION_KEY,SENDGRID_API_KEY,WHATSAPP_ACCESS_TOKEN,'\
 'WHATSAPP_PHONE_NUMBER_ID,SUPABASE_PUBLISHABLE_KEY,MPESA_CONSUMER_KEY,'\
 'MPESA_CONSUMER_SECRET,MPESA_ENVIRONMENT,AFRICASTALKING_API_KEY,'\
-'AFRICASTALKING_USERNAME,INFOBIP_API_KEY,INFOBIP_BASE_URL,TMPDIR'
+'AFRICASTALKING_USERNAME,INFOBIP_API_KEY,INFOBIP_BASE_URL,TMPDIR,ENVIRONMENT'
 )
 
 cd "$repo_root"

@@ -5282,6 +5282,7 @@
 "supabase/functions/bulk-import-validate/index.ts",
 "supabase/functions/bulk-import-validate/validation-result.ts",
 "supabase/functions/cleanup-test-users/authorization.ts",
+"supabase/functions/cleanup-test-users/environment-guard.ts",
 "supabase/functions/cleanup-test-users/index.ts",
 "supabase/functions/compute-usage-snapshot/index.ts",
 "supabase/functions/compute-usage-snapshot/usage-authz.ts",

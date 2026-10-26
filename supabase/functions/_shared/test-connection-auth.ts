@@ -179,7 +179,7 @@ export class PlatformRoleLookupUnavailableError extends Error {
 
 /**
  * @returns true when the caller holds a tenant-less, organization-less
- *          `platform_admin`/`super_admin` grant. The role
+ *          grant in PLATFORM_ADMIN_ROLE_VALUES (`platform_admin`/`super_admin`). The role
  *          lives in the canonical `user_roles` table (the profiles table has
  *          NO `role` column). No matching row -> false (callers refuse 403).
  * @throws PlatformRoleLookupUnavailableError when the query errors or returns

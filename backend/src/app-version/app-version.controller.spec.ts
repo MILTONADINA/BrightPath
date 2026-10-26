@@ -2,7 +2,10 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { AppVersionController } from './app-version.controller';
 import { ConfigService } from '@nestjs/config';
 import * as helpers from './app-version.helpers';
-import { VersionCheckQueryDto } from './app-version-check-query.dto';
+import {
+  APP_VERSION_PLATFORMS,
+  VersionCheckQueryDto,
+} from './app-version-check-query.dto';
 import { VersionCheckErrorDetailDto } from './app-version-response.dto';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
@@ -37,10 +40,6 @@ describe('AppVersionController', () => {
 
   it('should be defined', () => {
     expect(controller).toBeDefined();
-  });
-
-  it('should have version check methods', () => {
-    expect(typeof controller.versionCheck).toBe('function');
   });
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
@@ -94,16 +93,38 @@ describe('AppVersionController', () => {
       expect(result.updateUrl).toContain('vercel.app');
     });
 
-    it('handles unknown/garbage platform', () => {
-      // Bypasses the pipe: proves the helper still degrades safely
-      const raw: string = 'blackberry';
-      const result = controller.versionCheck({
-        platform: raw as VersionCheckQueryDto['platform'],
-        currentVersion: '1.0.0',
-      });
-      // unknown → default URL
-      expect(result.updateUrl).toContain('vercel.app');
+    it('DTO accepts exactly the documented platforms', async () => {
+      expect([...APP_VERSION_PLATFORMS]).toEqual([
+        'android',
+        'ios',
+        'windows',
+        'macos',
+        'unknown',
+      ]);
+      for (const platform of APP_VERSION_PLATFORMS) {
+        const errors = await validate(
+          plainToInstance(VersionCheckQueryDto, {
+            platform,
+            currentVersion: '1.2.3',
+          }),
+        );
+        expect(errors).toHaveLength(0);
+      }
     });
+
+    it.each(['01.2.3', '1.02.3', '1.2.03'])(
+      'DTO rejects leading-zero version %s',
+      async (currentVersion) => {
+        const [e] = await validate(
+          plainToInstance(VersionCheckQueryDto, {
+            platform: 'android',
+            currentVersion,
+          }),
+        );
+        expect(e?.property).toBe('currentVersion');
+        expect(Object.keys(e?.constraints ?? {})).toEqual(['matches']);
+      },
+    );
 
     it('documented 400 example uses the real class-validator isIn message', async () => {
       const [e] = await validate(

@@ -3,7 +3,6 @@ import {
   getVersionConfig,
   defaultStoreUrl,
   compareSemver,
-  AppPlatform,
 } from './app-version.helpers';
 
 describe('app-version.helpers', () => {
@@ -199,7 +198,7 @@ describe('app-version.helpers', () => {
       expect(compareSemver('1.2.5', '1.2.4')).toBeGreaterThan(0);
     });
 
-    it.each(['1', '1.2', '', '1.x.0', 'a.b.c', '01.2.3'])(
+    it.each(['1', '1.2', '', '1.x.0', 'a.b.c', '01.2.3', '1.02.3', '1.2.03'])(
       'rejects non-strict version %s',
       (value) => {
         expect(() => compareSemver(value, '1.0.0')).toThrow(
@@ -234,19 +233,6 @@ describe('app-version.helpers', () => {
       expect(
         compareSemver('9007199254740993.0.0', '9007199254740992.0.0'),
       ).toBeGreaterThan(0);
-    });
-  });
-
-  describe('AppPlatform type compatibility', () => {
-    it('exports the AppPlatform type for use in consuming modules', () => {
-      const platforms: AppPlatform[] = [
-        'android',
-        'ios',
-        'windows',
-        'macos',
-        'unknown',
-      ];
-      expect(platforms).toHaveLength(5);
     });
   });
 });

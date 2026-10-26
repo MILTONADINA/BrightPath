@@ -65,7 +65,10 @@ export class VersionCheckErrorMetaDto {
   method!: string;
 }
 
-/** Failure envelope returned with HTTP 400 for GET /app/version-check. */
+/**
+ * Failure envelope for GET /app/version-check (400, 429, 500, 503). The
+ * `code`/`message`/`errors` examples illustrate the 400 validation failure.
+ */
 export class VersionCheckErrorResponseDto {
   @ApiProperty({ example: false })
   success!: boolean;

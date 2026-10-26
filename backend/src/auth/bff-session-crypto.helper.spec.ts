@@ -1,4 +1,4 @@
-import { createCipheriv, createHmac, randomBytes } from 'node:crypto';
+import { Cipheriv, createCipheriv, createHmac, randomBytes } from 'node:crypto';
 import {
   BffSessionCrypto,
   type BffCredentialBinding,
@@ -223,7 +223,27 @@ describe('ADR-005 BFF credential custody', () => {
 
   it('authenticates the key ID as associated data, independent of the key', () => {
     const overlap = new BffSessionCrypto('k1', [first, second]);
+    // Record the AAD and plaintext the implementation itself feeds the cipher
+    // for k2, so this test does not restate the AAD layout.
+    const aadSpy = jest.spyOn(Cipheriv.prototype, 'setAAD');
+    const updateSpy = jest.spyOn(Cipheriv.prototype, 'update');
+    const realAad: string[] = [];
+    const realPlain: string[] = [];
+    try {
+      new BffSessionCrypto('k2', [first, second]).encrypt(tokens, binding);
+      realAad.push(...aadSpy.mock.calls.map((call) => String(call[0])));
+      realPlain.push(...updateSpy.mock.calls.map((call) => String(call[0])));
+    } finally {
+      aadSpy.mockRestore();
+      updateSpy.mockRestore();
+    }
+    expect(realAad).toHaveLength(1);
+    expect(realAad[0]).toContain('"k2"');
+    expect(realPlain).toHaveLength(1);
     const seal = (aadKeyId: string) => {
+      const aad = (JSON.parse(realAad[0]) as unknown[]).map((part) =>
+        part === 'k2' ? aadKeyId : part,
+      );
       const nonce = randomBytes(12);
       const cipher = createCipheriv(
         'aes-256-gcm',
@@ -231,21 +251,9 @@ describe('ADR-005 BFF credential custody', () => {
         nonce,
         { authTagLength: 16 },
       );
-      cipher.setAAD(
-        Buffer.from(
-          JSON.stringify([
-            'brightpath-bff-credentials-v1',
-            aadKeyId,
-            binding.sessionId,
-            binding.userId,
-            binding.scope,
-            binding.tenantId,
-            binding.generation,
-          ]),
-        ),
-      );
+      cipher.setAAD(Buffer.from(JSON.stringify(aad)));
       const ciphertext = Buffer.concat([
-        cipher.update(JSON.stringify(tokens)),
+        cipher.update(realPlain[0]),
         cipher.final(),
       ]);
       return [
@@ -284,6 +292,8 @@ describe('ADR-005 BFF credential custody', () => {
       [{ ...first, id: '.' }],
       [{ ...first, handleKey: Buffer.alloc(31) }],
       [{ ...first, encryptionKey: Buffer.alloc(31) }],
+      [{ ...first, handleKey: Buffer.alloc(33, 1) }],
+      [{ ...first, encryptionKey: Buffer.alloc(33, 2) }],
       [{ ...first, encryptionKey: first.handleKey }],
       [first, { ...second, encryptionKey: first.encryptionKey }],
       [first, { ...second, handleKey: first.handleKey }],

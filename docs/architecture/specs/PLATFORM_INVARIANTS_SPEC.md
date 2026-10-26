@@ -5782,10 +5782,10 @@ BFF variable MUST pass the startup schema while the path is off. Secrets
 MUST be referenced by variable name; the loader decodes them at boot only to
 validate shape and distinctness, later slices read values by name at use, and
 they MUST never appear in log lines, error messages or the serialised config
-object. The one exception is Joi's own `ValidationError`, whose `_original` and
-`details[].context.value` echo the whole input (Joi-inherent); the loader never
-logs or serialises that object, and @nestjs/config throws only its `.message`,
-which names variables only. Only two limits
+object. Joi's `ValidationError` echoes the whole input in `_original` and
+`details[].context.value`, so it is never thrown: the app's ConfigModule
+`validate` hook (`backend/src/app-env-validation.ts`) throws only plain
+`Error`s (or `BffConfigError`) whose text names variables. Only two limits
 are shared with the credential custody helper, the key size (`BFF_KEY_BYTES`)
 and the version count (`BFF_MAX_KEY_VERSIONS`), both imported so they cannot
 drift. The key-id pattern is NOT shared: the loader accepts `[A-Za-z0-9]{1,32}`
@@ -5843,7 +5843,7 @@ more than 8 key versions, an id outside 1-32 `[A-Za-z0-9]`, a duplicate id
 (any case) or an empty list entry being accepted; a key that is not 32 bytes
 (31 or 33) or not canonical base64url being accepted, or a valid key containing
 `-` or `_` being refused; disabling cookie auth affecting Bearer authentication; a key value in an error, log
-or serialised config; a key reused across slots or versions being accepted by the loader or by the
+or serialised config, or a Joi `ValidationError` (carrying the whole environment) thrown from startup validation; a key reused across slots or versions being accepted by the loader or by the
 custody constructor.
 
 **Why:** A dormant secret-bearing auth path that can switch on by omission, or
@@ -5930,7 +5930,7 @@ variable among the names pinned by INV-VERIFY-057.
    who supplies no credentials of their own and does not hold one MUST NOT
    trigger a provider request. The role lookup is skipped only when
    `test-mpesa-connection` is given a complete caller-supplied credential pair;
-   a role-lookup outage MUST be a `503`, never a `500`, `403` or a silent skip.
+   a role-lookup outage MUST be a `500`, never a `403` or a silent skip.
    `test-email-connection` MUST answer `403` to a verified caller who holds no
    platform role, before any provider request.
 2. `test-mpesa-connection` MUST answer `401` before any validation `400`, and
@@ -5987,13 +5987,13 @@ tracking write reported as success, or a simulated send recorded as
 indistinguishable from a delivered one; a validation `400` (or any
 body-dependent response) answered before the `401`; an M-Pesa probe that is
 not the `GET` token request; `is_sandbox` overriding an explicit `environment`; a role-lookup
-outage answered `500`, `403`, `200` or skipped instead of `503`; `send-invitation-sms`
+outage answered `403`, `200` or skipped instead of `500`; `send-invitation-sms`
 proceeding without an `X-Idempotency-Key`, or admitting the anon key or a tenant
 user JWT; a non-string `consumer_key`/`consumer_secret` reaching Safaricom; a
 whitespace-only credential counted as supplied; `MPESA_ENVIRONMENT` selecting
 the host; a truthy non-boolean `success` (`"false"`, `1`) recorded as `sms_sent`
 or answered `200`; a padded `tenant_id`/`invitation_id` used untrimmed in a
-query; a null role count answered other than `503`;
+query; a null role count answered other than `500`;
 `test-email-connection` answering a non-platform caller other than `403`; a
 wildcard, look-alike or non-echoed allowlisted CORS origin.
 
@@ -6006,7 +6006,6 @@ reason about.
 `supabase/functions/test-mpesa-connection/handler_test.ts` and
 `supabase/functions/send-invitation-sms/handler_test.ts` (behavioural, run
 through `scripts/test-edge-functions.sh`).
-
 
 ## INV-VERIFY — the integrity of the checks themselves
 

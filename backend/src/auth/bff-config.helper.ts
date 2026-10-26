@@ -172,7 +172,7 @@ export function resolveBffKeyVersions(
 
 /** Joi fields for the existing ConfigModule validation path (app.module). */
 export const bffEnvConfig = {
-  // Shape only; loadBffConfig (via validateBffEnv) owns every decision. Blank
+  // Shape only; loadBffConfig (via validateAppEnv) owns every decision. Blank
   // values are allowed so a leftover `NAME=` cannot block a contained boot, and
   // no default is declared because @nestjs/config copies defaults into
   // process.env (disabled mode must not write anything).
@@ -182,19 +182,3 @@ export const bffEnvConfig = {
   BFF_IDLE_TIMEOUT_SECONDS: Joi.string().allow(''),
   BFF_ABSOLUTE_TIMEOUT_SECONDS: Joi.string().allow(''),
 };
-
-/** Whole-environment check; messages name variables only, never values. */
-export function validateBffEnv(
-  env: Env,
-  helpers: Joi.CustomHelpers,
-): Env | Joi.ErrorReport {
-  try {
-    loadBffConfig(env);
-    return env;
-  } catch (error) {
-    if (error instanceof BffConfigError) {
-      return helpers.message({ custom: error.message });
-    }
-    throw error;
-  }
-}

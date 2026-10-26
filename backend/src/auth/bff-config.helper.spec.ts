@@ -1,14 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import * as Joi from 'joi';
 import { ConfigModule } from '@nestjs/config';
 import {
   BffConfigError,
   bffEnvConfig,
   loadBffConfig,
   resolveBffKeyVersions,
-  validateBffEnv,
 } from './bff-config.helper';
+import { validateAppEnv } from '../app-env-validation';
 import { sign } from 'jsonwebtoken';
 import { BffSessionCrypto } from './bff-session-crypto.helper';
 import { verifyRequestBearer } from './supabase-token-verification.helper';
@@ -46,6 +45,22 @@ const failure = (env: Env): BffConfigError => {
     return error as BffConfigError;
   }
   throw new Error('expected loadBffConfig to throw');
+};
+const APP_ENV: Env = {
+  DATABASE_URL: 'placeholder',
+  SUPABASE_URL: 'https://placeholder.invalid',
+  EVENT_FEED_CURSOR_SECRET: 'placeholder',
+  SUPABASE_SERVICE_ROLE_KEY: 'placeholder',
+  ENCRYPTION_KEY: 'placeholder',
+  FRONTEND_URL: 'https://placeholder.invalid',
+};
+const appEnvFailure = (env: Env): Error => {
+  try {
+    validateAppEnv(env);
+  } catch (error) {
+    return error as Error;
+  }
+  throw new Error('expected validateAppEnv to throw');
 };
 const IDLE = 'BFF_IDLE_TIMEOUT_SECONDS';
 const ABS = 'BFF_ABSOLUTE_TIMEOUT_SECONDS';
@@ -191,7 +206,11 @@ describe('BFF activation config (INV-SEC-035, AUTH-WEB-AC-009)', () => {
         process.env.SUPABASE_URL = 'https://unit.supabase.co';
         process.env.SUPABASE_JWT_SECRET = 'unit-test-legacy-secret';
         process.env.BFF_WEB_SESSION_ENABLED = flag;
+        const before = { ...process.env };
         expect(loadBffConfig(process.env).enabled).toBe(false);
+        // Loading config while off must not write or remove any variable the
+        // Bearer verifier reads.
+        expect(process.env).toEqual(before);
         const claims = { sub: 'u1', role: 'authenticated' };
         const options = {
           audience: 'authenticated',
@@ -260,6 +279,14 @@ describe('BFF activation config (INV-SEC-035, AUTH-WEB-AC-009)', () => {
     ['absolute with a leading space', { [ABS]: ' 43200' }, [ABS]],
     ['non-numeric', { [ABS]: '12h' }, [ABS]],
     ['idle 59 (below floor)', { [IDLE]: '59' }, [IDLE]],
+    ['idle with a plus sign', { [IDLE]: '+60' }, [IDLE]],
+    ['fractional idle', { [IDLE]: '60.5' }, [IDLE]],
+    ['fractional absolute', { [ABS]: '43200.5' }, [ABS]],
+    [
+      'invalid key list and invalid active id together',
+      { BFF_SESSION_KEYS: 'v2,,v1', BFF_SESSION_ACTIVE_KEY_ID: 'v 2' },
+      ['BFF_SESSION_KEYS', 'BFF_SESSION_ACTIVE_KEY_ID'],
+    ],
     ['leading zero idle', { [IDLE]: '060' }, [IDLE]],
     ['leading zero absolute', { [ABS]: '0043200' }, [ABS]],
     ['11-digit idle', { [IDLE]: '12345678901' }, [IDLE]],
@@ -485,24 +512,26 @@ describe('BFF activation config (INV-SEC-035, AUTH-WEB-AC-009)', () => {
         failure({ ...full(), [IDLE]: '0' }),
         failure(without('BFF_HANDLE_KEY_V1')),
       ];
-      const joiResult = Joi.object({ ...bffEnvConfig })
-        .unknown(true)
-        .custom(validateBffEnv)
-        .validate({ ...full(), BFF_ENCRYPTION_KEY_V2: HANDLE_SECRET });
+      const appError = appEnvFailure({
+        ...APP_ENV,
+        ...full(),
+        BFF_ENCRYPTION_KEY_V2: HANDLE_SECRET,
+      });
       const rendered = [
         ...errors.map((e) => `${e.message}${e.stack}${JSON.stringify(e)}`),
         JSON.stringify(loadBffConfig(full())),
-        // Joi's ValidationError echoes the whole input in _original and
-        // details[].context.value (Joi-inherent, cannot be removed here), so
-        // assert on every projection that can leave the process: @nestjs/config
-        // throws `Config validation error: ${error.message}` only
-        // (node_modules/@nestjs/config/dist/config.module.js:96).
-        `Config validation error: ${joiResult.error?.message}`,
-        JSON.stringify(joiResult.error?.details.map((d) => d.message)),
-        JSON.stringify(joiResult.error?.details.map((d) => d.type)),
+        // The thrown object is what @nestjs/config propagates: it must be a
+        // plain Error carrying no Joi `details` / `_original` copy of the env.
+        `${appError.message}${appError.stack}`,
+        JSON.stringify(appError),
+        JSON.stringify(Object.getOwnPropertyNames(appError)),
       ].join('\n');
       for (const secret of SECRETS) expect(rendered).not.toContain(secret);
-      expect(joiResult.error?.message).toContain('BFF_ENCRYPTION_KEY_V2');
+      expect(appError.message).toContain('BFF_ENCRYPTION_KEY_V2');
+      expect(Object.getOwnPropertyNames(appError)).not.toEqual(
+        expect.arrayContaining(['details']),
+      );
+      expect(Object.getOwnPropertyNames(appError)).not.toContain('_original');
       for (const spy of spies) {
         const logged = JSON.stringify(spy.mock.calls);
         for (const secret of SECRETS) expect(logged).not.toContain(secret);
@@ -569,70 +598,83 @@ describe('BFF activation config (INV-SEC-035, AUTH-WEB-AC-009)', () => {
     ]);
   });
 
-  it('validateBffEnv returns the very environment it was given', () => {
-    const env = { ...full(), UNRELATED: 'kept' };
-    const result = Joi.any().custom(validateBffEnv).validate(env);
-    expect(result.error).toBeUndefined();
-    expect(result.value).toBe(env);
-    expect(result.value.UNRELATED).toBe('kept');
-  });
-
-  it('validateBffEnv rethrows non-config errors unchanged', () => {
-    const boom = new TypeError('boom');
-    const hostile = new Proxy(
-      {},
-      {
-        get: () => {
-          throw boom;
-        },
-      },
+  it('resolved versions hold pairwise-distinct material across all slots', () => {
+    const env = manyVersions(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']);
+    const versions = resolveBffKeyVersions(loadBffConfig(env), env);
+    const material = versions.flatMap((v) => [v.handleKey, v.encryptionKey]);
+    expect(material).toHaveLength(16);
+    expect(new Set(material.map((m) => m.toString('base64url'))).size).toBe(16);
+    expect(() => new BffSessionCrypto('a', versions)).not.toThrow();
+    // Reuse introduced after load is still refused by the custody constructor.
+    const reused = versions.map((v, i) =>
+      i === 1 ? { ...v, handleKey: versions[0].handleKey } : v,
     );
-    // Joi reports a throwing custom validator with type any.custom and the
-    // original error; a BffConfigError would instead surface as our message.
-    const result = Joi.any().custom(validateBffEnv).validate(hostile);
-    expect(result.error?.details[0].type).toBe('any.custom');
-    expect(result.error?.details[0].context?.error).toBe(boom);
+    expect(() => new BffSessionCrypto('a', reused)).toThrow(
+      'BFF credential custody refused',
+    );
   });
 
-  describe('real app.module ConfigModule schema', () => {
-    const APP_ENV: Env = {
-      DATABASE_URL: 'placeholder',
-      SUPABASE_URL: 'https://placeholder.invalid',
-      EVENT_FEED_CURSOR_SECRET: 'placeholder',
-      SUPABASE_SERVICE_ROLE_KEY: 'placeholder',
-      ENCRYPTION_KEY: 'placeholder',
-      FRONTEND_URL: 'https://placeholder.invalid',
-    };
-    let schema: Joi.ObjectSchema;
-    let options: Joi.ValidationOptions;
+  describe('real app.module ConfigModule validation', () => {
+    let wired: unknown;
 
     beforeAll(async () => {
       const spy = jest
         .spyOn(ConfigModule, 'forRoot')
         .mockImplementation(() => ({ module: ConfigModule }));
-      let captured: Parameters<typeof ConfigModule.forRoot>[0];
       try {
         await import('../app.module');
-        captured = spy.mock.calls
+        wired = spy.mock.calls
           .map((call) => call[0])
-          .find((o) => o?.validationSchema);
+          .find((o) => o?.validate)?.validate;
       } finally {
         spy.mockRestore();
       }
-      schema = captured?.validationSchema as Joi.ObjectSchema;
-      options = captured?.validationOptions as Joi.ValidationOptions;
     });
 
-    const run = (extra: Env) =>
-      schema.validate({ ...APP_ENV, ...extra }, options);
+    it('app.module wires validateAppEnv as the ConfigModule validate hook', () => {
+      expect(wired).toBe(validateAppEnv);
+    });
+
+    const run = (extra: Env) => {
+      try {
+        return {
+          error: undefined,
+          value: validateAppEnv({ ...APP_ENV, ...extra }),
+        };
+      } catch (error) {
+        return { error: error as Error, value: undefined };
+      }
+    };
 
     it('registers the five BFF variables in the app schema', () => {
-      expect(
-        Object.keys(schema.describe().keys)
-          .filter((n) => n.startsWith('BFF_'))
-          .sort(),
-      ).toEqual(Object.keys(bffEnvConfig).sort());
       expect(Object.keys(bffEnvConfig)).toHaveLength(5);
+      // A blank value of each is accepted by the schema (shape only).
+      for (const name of Object.keys(bffEnvConfig)) {
+        expect(run({ [name]: '' }).error).toBeUndefined();
+      }
+    });
+
+    it('returns the environment unchanged apart from non-BFF defaults', () => {
+      const result = run({ UNRELATED: 'kept' });
+      expect(result.error).toBeUndefined();
+      expect(result.value?.UNRELATED).toBe('kept');
+      expect(result.value?.PORT).toBe(3000);
+    });
+
+    it('a Joi failure surfaces as a plain Error with no env copy', () => {
+      const secret = 'joi-failure-canary-value';
+      let thrown: Error | undefined;
+      try {
+        validateAppEnv({ ...full(), PORT: secret });
+      } catch (error) {
+        thrown = error as Error;
+      }
+      expect(thrown).toBeInstanceOf(Error);
+      expect(thrown?.constructor).toBe(Error);
+      expect(Object.getOwnPropertyNames(thrown)).not.toContain('details');
+      expect(Object.getOwnPropertyNames(thrown)).not.toContain('_original');
+      expect(JSON.stringify(thrown)).not.toContain(HANDLE_SECRET);
+      expect(thrown?.message).toContain('Config validation error');
     });
 
     it('boots with no BFF variables and writes no BFF default', () => {

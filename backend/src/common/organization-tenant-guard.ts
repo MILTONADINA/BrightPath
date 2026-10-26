@@ -1,4 +1,8 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   assertScopeCoversOrganization,
@@ -35,7 +39,11 @@ export async function assertOrganizationInTenant(
       'Cannot resolve the caller for an organization-scoped operation',
     );
   }
-  if (!organizationId) return;
+  if (organizationId === null || organizationId === undefined) return;
+  // An empty string is not "no school": it would skip the school check below.
+  if (!organizationId.trim()) {
+    throw new BadRequestException('organization_id must not be empty');
+  }
   const org = await prisma.organizations.findFirst({
     where: { id: organizationId, tenant_id: tenantId },
     select: { id: true },

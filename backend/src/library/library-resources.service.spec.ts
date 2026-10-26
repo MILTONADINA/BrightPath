@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { LibraryResourcesService } from './library-resources.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ResourceAccessLevel } from './dto/library-resources.dto';
@@ -145,7 +149,7 @@ describe('LibraryResourcesService', () => {
 
   beforeEach(async () => {
     prisma = {
-      user_roles: { findMany: jest.fn() },
+      user_roles: { findMany: jest.fn(), findFirst: jest.fn() },
       shared_resources: {
         findFirst: jest.fn(),
         findMany: jest.fn(),
@@ -369,27 +373,21 @@ describe('LibraryResourcesService', () => {
       expect(prisma.shared_resources.create).not.toHaveBeenCalled();
     });
 
-    it('treats an empty organization_id as tenant-wide in the authority check AND the stored columns', async () => {
-      prisma.shared_resources.create.mockResolvedValue({ id: 'new5' });
-      prisma.user_roles.findMany.mockResolvedValue([
-        { role: 'teacher', organization_id: 'org1' },
-      ]);
-      // A school-scoped caller is refused tenant-wide content; '' must not slip past.
-      await expect(
-        service.create(
-          { title: 'X', is_published: false, organization_id: '' },
-          'u1',
-          't1',
-        ),
-      ).rejects.toBeInstanceOf(ForbiddenException);
-      prisma.user_roles.findMany.mockResolvedValue([{ role: 'admin' }]);
-      await service.create(
-        { title: 'X', is_published: false, organization_id: '' },
-        'u1',
-        't1',
-      );
-      const data = prisma.shared_resources.create.mock.calls[0][0].data;
-      expect([data.school_id, data.organization_id]).toEqual([null, null]);
+    it('rejects an empty organization_id for any caller instead of storing a tenant-wide resource (round-39)', async () => {
+      for (const roles of [
+        [{ role: 'teacher', organization_id: 'org1' }],
+        [{ role: 'admin' }],
+      ]) {
+        prisma.user_roles.findMany.mockResolvedValue(roles);
+        await expect(
+          service.create(
+            { title: 'X', is_published: false, organization_id: '' },
+            'u1',
+            't1',
+          ),
+        ).rejects.toBeInstanceOf(BadRequestException);
+      }
+      expect(prisma.shared_resources.create).not.toHaveBeenCalled();
     });
 
     it('rejects an organization_id outside the caller tenant', async () => {
@@ -523,6 +521,53 @@ describe('LibraryResourcesService', () => {
   });
 
   describe('grantPermission', () => {
+    it('refuses a grantee from another school than the resource (round-39)', async () => {
+      prisma.shared_resources.findFirst.mockResolvedValue({
+        id: 'res1',
+        created_by: 'u1',
+        organization_id: 'school-a',
+      });
+      prisma.profiles.findFirst
+        .mockResolvedValueOnce({ id: 'b-user' })
+        .mockResolvedValueOnce(null);
+      prisma.user_roles.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.grantPermission(
+          {
+            resource_id: 'res1',
+            access_level: ResourceAccessLevel.VIEW,
+            user_id: 'b-user',
+          },
+          'u1',
+          't1',
+        ),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.resource_permissions.create).not.toHaveBeenCalled();
+    });
+
+    it('grants to a member of the resource school', async () => {
+      prisma.shared_resources.findFirst.mockResolvedValue({
+        id: 'res1',
+        created_by: 'u1',
+        organization_id: 'school-a',
+      });
+      prisma.profiles.findFirst.mockResolvedValue({ id: 'a-user' });
+      prisma.user_roles.findFirst.mockResolvedValue(null);
+      prisma.resource_permissions.create.mockResolvedValue({ id: 'p9' });
+
+      await service.grantPermission(
+        {
+          resource_id: 'res1',
+          access_level: ResourceAccessLevel.VIEW,
+          user_id: 'a-user',
+        },
+        'u1',
+        't1',
+      );
+      expect(prisma.resource_permissions.create).toHaveBeenCalled();
+    });
+
     it('refuses a grantee who is not a user of the caller tenant', async () => {
       prisma.shared_resources.findFirst.mockResolvedValue({
         id: 'res1',

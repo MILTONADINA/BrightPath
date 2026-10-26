@@ -56,7 +56,7 @@ export class LibraryResourcesService {
 
   /** Create a shared resource owned by the caller's tenant. */
   async create(dto: CreateSharedResourceDto, userId: string, tenantId: string) {
-    const organizationId = dto.organization_id || null;
+    const organizationId = dto.organization_id ?? null;
     await assertOrganizationInTenant(
       this.prisma,
       tenantId,

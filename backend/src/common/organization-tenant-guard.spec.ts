@@ -33,10 +33,10 @@ describe('assertOrganizationInTenant (R42-02)', () => {
     expect(findFirst).not.toHaveBeenCalled();
   });
 
-  it('returns early (no query) when organizationId is empty string', async () => {
+  it('rejects (no query) an empty-string organizationId: it is not "no school"', async () => {
     await expect(
       assertOrganizationInTenant(prisma, 'tenant-1', '', 'actor-1', ['owner']),
-    ).resolves.toBeUndefined();
+    ).rejects.toThrow('organization_id must not be empty');
     expect(findFirst).not.toHaveBeenCalled();
   });
 

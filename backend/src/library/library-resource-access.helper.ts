@@ -345,13 +345,39 @@ export async function assertResourceGrantable(
     granteeId?: string;
   },
 ): Promise<void> {
-  await resolveManageableResource(prisma, params);
+  const resource = await resolveManageableResource(prisma, params);
   if (!params.granteeId) return;
   const grantee = await prisma.profiles.findFirst({
     where: { id: params.granteeId, tenant_id: params.tenantId },
     select: { id: true },
   });
   if (!grantee) throw new NotFoundException('Grantee not found');
+  if (resource.organization_id === null) return;
+  // INV-TENANCY-002: a school's resource is granted only to a member of that
+  // school (profile school, or a role row for it / tenant-wide), never to a
+  // user of a sibling school in the same tenant.
+  const schoolId = resource.organization_id;
+  const [profileInSchool, roleInSchool] = await Promise.all([
+    prisma.profiles.findFirst({
+      where: {
+        id: params.granteeId,
+        tenant_id: params.tenantId,
+        organization_id: schoolId,
+      },
+      select: { id: true },
+    }),
+    prisma.user_roles.findFirst({
+      where: {
+        user_id: params.granteeId,
+        tenant_id: params.tenantId,
+        OR: [{ organization_id: schoolId }, { organization_id: null }],
+      },
+      select: { id: true },
+    }),
+  ]);
+  if (!profileInSchool && !roleInSchool) {
+    throw new NotFoundException('Grantee not found');
+  }
 }
 
 /**

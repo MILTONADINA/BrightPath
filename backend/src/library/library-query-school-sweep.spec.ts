@@ -77,7 +77,10 @@ describe('shared-resource writes repeat the authorized tenant and school', () =>
     roleRows: { role: string; organization_id: string | null }[] = [],
   ) {
     const prisma = {
-      user_roles: { findMany: jest.fn().mockResolvedValue(roleRows) },
+      user_roles: {
+        findMany: jest.fn().mockResolvedValue(roleRows),
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
       shared_resources: {
         findFirst: jest.fn().mockResolvedValue({
           id: 'res-1',

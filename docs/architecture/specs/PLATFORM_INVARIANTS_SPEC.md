@@ -9401,21 +9401,25 @@ or directory, no BOM); a missing, empty, partial or
 malformed file, a file with duplicate JSON keys, or one containing `NaN`/`Infinity`
 fails. Every step of the publishing job MUST be unconditional except the tag-gated
 release upload, and `scripts/test-flutter-workflow-guards.sh` MUST stay wired into
-gate [22] of `scripts/ci-local-gates.sh` and `workflow-guard-tests.yml` (whose path
-filters MUST include the approval file). The release preflight MUST fail
+gate [22] of `scripts/ci-local-gates.sh` and `workflow-guard-tests.yml` (whose `push` and
+`pull_request` path filters MUST include the approval file, `.github/CODEOWNERS`,
+`scripts/check-native-release-ref.sh` and `scripts/check-native-release-approval.sh`). The release preflight MUST fail
 (not warn) when `SENTRY_DSN` or another required release secret is unset or
 whitespace-only. `.github/CODEOWNERS` MUST list the approval file as its last rule.
 Release builds MUST pass `--obfuscate` with `--split-debug-info`, each build into its
 own directory (`build/debug-info/aab`, `build/debug-info/apk`), and the split debug symbols MUST be uploaded as an artifact
-whose absence fails the upload.
+whose absence fails the upload. Every artifact upload MUST set `if-no-files-found: error`
+and `overwrite: true` (`upload-artifact@v4` names are unique per run, so a re-run of the
+same run id would otherwise fail on the fixed names).
 
 **Falsified by:** removing or conditioning the guard job; a signing/build job without
 `needs: release-guard`; the approval script exiting 0 for a missing, malformed or
 non-`approved` file or one lacking an accepted ADR status, a valid date or a release
 profile id; the ref script exiting 0 for a branch other than `main` or a tag off main
 history; a missing or whitespace-only `SENTRY_DSN` that does not fail the preflight; a
-release build without `--obfuscate`/`--split-debug-info`; or a symbols upload that
-tolerates a missing directory.
+release build without `--obfuscate`/`--split-debug-info`; or a symbols, AAB or APK upload that
+tolerates a missing output or has no `overwrite: true`; or a guard-script or `CODEOWNERS`
+path missing from the `workflow-guard-tests.yml` filters.
 
 **Why:** The workflow built and published a signed production AAB/APK with Sentry
 `production` while nothing checked that the native release profile had been approved.
@@ -9443,7 +9447,10 @@ workflow itself on a branch: `workflow_dispatch` from any branch runs that branc
 workflow file, so the `refs/heads/main` check in the guard only holds for the
 reviewed version on main. Branch protection and the `CODEOWNERS` entries for
 `/.github/workflows/` and the approval file are the control for that path, and the
-ref script is bypassed by a branch whose workflow omits it. The file is deliberately
+ref script is bypassed by a branch whose workflow omits it. A `v*.*.*` tag on a main-ancestor
+commit that predates the guard (for example `b20445815`, whose workflow has no `needs`) runs
+that commit's old, unguarded workflow file; the guard cannot protect those tags, so a
+tag-creation ruleset is the owner control. The file is deliberately
 absent, so the release workflow fails at the guard until the owner adds it.
 
 ### INV-DATA-001 — Committed migrations MUST rebuild the full schema from an empty database and cover the Prisma schema (forward drift)

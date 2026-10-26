@@ -71,7 +71,10 @@ AAB (Play) + APK (sideload):
 git tag v1.0.0 && git push origin v1.0.0     # triggers flutter-release.yml
 # or: gh workflow run flutter-release.yml
 ```
-Download the AAB from the workflow's release artifacts. (CI already builds a
+Download the AAB from the workflow's release artifacts. Also keep the
+`brightpath-release-debug-info` artifact (split debug symbols, one directory each for
+the AAB and APK builds; retained 90 days): without it obfuscated crash stack traces
+cannot be symbolicated, so download it to permanent storage before it expires. (CI already builds a
 DEBUG APK on every push to prove the app compiles — verified 2026-06-10, run
 27299854905; the signed path only adds your keystore.)
 
@@ -97,11 +100,15 @@ Deferred until Apple Developer Program enrolment (miltonadina@gmail.com). When
 ready: create the App Store Connect record + signing certs + provisioning
 profile + the `aps-environment` push entitlement, then
 `flutter build ipa --release --obfuscate --split-debug-info=build/debug-info`
-(keep the debug-info directory). There is no CI iOS release workflow, so run
-`bash scripts/check-native-release-approval.sh` with
-`NATIVE_RELEASE_PROFILE=native-android-production` first and do not publish if
-it fails; an iOS profile id needs an owner decision. The `ios/` config is ready:
-bundle id and team set, deployment target iOS 13.
+(keep the debug-info directory).
+
+There is no CI iOS release workflow. Before publishing an iOS build, run
+`bash scripts/check-native-release-approval.sh` and do not publish if it fails.
+The script requires `NATIVE_RELEASE_PROFILE` to match the `release_profile` in the
+approval file. Only `native-android-production` exists; an iOS profile id needs an
+owner decision, so there is nothing valid to set for iOS yet.
+
+The `ios/` config is ready: bundle id and team set, deployment target iOS 13.
 
 ## 6. On-device E2E + low-end / 3G load (needs your hardware)
 

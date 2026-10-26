@@ -1147,6 +1147,7 @@ EXPECTED_BUILD_STEPS = [
             "path": "apps/flutter/build/debug-info",
             "if-no-files-found": "error",
             "retention-days": "90",
+            "overwrite": True,
         },
     },
     {
@@ -1154,6 +1155,8 @@ EXPECTED_BUILD_STEPS = [
         "with": {
             "name": "brightpath-release-aab",
             "path": "apps/flutter/build/app/outputs/bundle/release/app-release.aab",
+            "if-no-files-found": "error",
+            "overwrite": True,
         },
     },
     {
@@ -1161,6 +1164,8 @@ EXPECTED_BUILD_STEPS = [
         "with": {
             "name": "brightpath-release-apks",
             "path": "apps/flutter/build/app/outputs/flutter-apk/app-*-release.apk",
+            "if-no-files-found": "error",
+            "overwrite": True,
         },
     },
     {
@@ -1313,6 +1318,8 @@ def wiring_issues(gates: str, guard_workflow: str) -> list[str]:
         paths = (triggers.get(event) or {}).get("paths") if isinstance(triggers.get(event), dict) else None
         for needle in (
             "scripts/check-native-release-approval.sh",
+            "scripts/check-native-release-ref.sh",
+            ".github/CODEOWNERS",
             "scripts/test-flutter-workflow-guards.sh",
             "docs/architecture/native-release-profile-approval.json",
             ".github/workflows/**",
@@ -1372,6 +1379,11 @@ release_mutants = [
     ("symbols if false", symbols_name, symbols_name + "        if: false\n", "first"),
     ("symbols other action", "        uses: actions/upload-artifact@v4\n        with:\n          name: brightpath-release-debug-info", "        uses: actions/cache@v4\n        with:\n          name: brightpath-release-debug-info", "first"),
     ("symbols path commented out", "          path: apps/flutter/build/debug-info\n", "          # path: apps/flutter/build/debug-info\n          path: apps/flutter/build/other\n", "first"),
+    ("debug-info artifact name not rerun-safe", "          retention-days: 90\n          overwrite: true\n", "          retention-days: 90\n", "first"),
+    ("AAB artifact name not rerun-safe", "app-release.aab\n          if-no-files-found: error\n          overwrite: true\n", "app-release.aab\n          if-no-files-found: error\n", "first"),
+    ("APK artifact name not rerun-safe", "app-*-release.apk\n          if-no-files-found: error\n          overwrite: true\n", "app-*-release.apk\n          if-no-files-found: error\n", "first"),
+    ("AAB missing output only warns", "          path: apps/flutter/build/app/outputs/bundle/release/app-release.aab\n          if-no-files-found: error\n", "          path: apps/flutter/build/app/outputs/bundle/release/app-release.aab\n", "first"),
+    ("APK missing output only warns", "          path: apps/flutter/build/app/outputs/flutter-apk/app-*-release.apk\n          if-no-files-found: error\n", "          path: apps/flutter/build/app/outputs/flutter-apk/app-*-release.apk\n", "first"),
     ("symbols missing dir only warns", "          if-no-files-found: error\n", "          if-no-files-found: warn\n", "first"),
     ("AAB drops obfuscate", obfuscate_aab, "--split-debug-info=build/debug-info/aab \\\n", "first"),
     ("APK drops obfuscate", obfuscate_apk, "--split-debug-info=build/debug-info/apk \\\n", "first"),
@@ -1785,6 +1797,10 @@ wiring_mutants = [
     ("gate banner gains a suffix", "gates", "native release approval).\"\n", "native release approval). extra\"\n", "first"),
     ("CI push path JSON dropped", "ci", "      - 'docs/architecture/native-release-profile-approval.json'\n", "", "first"),
     ("CI pull_request path JSON dropped", "ci", "      - 'docs/architecture/native-release-profile-approval.json'\n", "", "last"),
+    ("CI push path ref script dropped", "ci", "      - 'scripts/check-native-release-ref.sh'\n", "", "first"),
+    ("CI pull_request path ref script dropped", "ci", "      - 'scripts/check-native-release-ref.sh'\n", "", "last"),
+    ("CI push path CODEOWNERS dropped", "ci", "      - '.github/CODEOWNERS'\n", "", "first"),
+    ("CI pull_request path CODEOWNERS dropped", "ci", "      - '.github/CODEOWNERS'\n", "", "last"),
     ("CI push path script dropped", "ci", "      - 'scripts/check-native-release-approval.sh'\n", "", "first"),
     ("CI pull_request path script dropped", "ci", "      - 'scripts/check-native-release-approval.sh'\n", "", "last"),
     ("CI push path test dropped", "ci", "      - 'scripts/test-flutter-workflow-guards.sh'\n", "", "first"),

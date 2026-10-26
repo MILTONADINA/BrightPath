@@ -9,10 +9,15 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
+import 'package:brightpath_api/src/model/course_materials_write_controller_create201_response.dart';
 import 'package:brightpath_api/src/model/create_course_material_dto.dart';
 import 'package:brightpath_api/src/model/create_discussion_forum_dto.dart';
 import 'package:brightpath_api/src/model/create_forum_post_dto.dart';
 import 'package:brightpath_api/src/model/create_lms_assignment_dto.dart';
+import 'package:brightpath_api/src/model/lms_controller_get_materials_detailed200_response.dart';
+import 'package:brightpath_api/src/model/lms_materials_controller_delete_material200_response.dart';
+import 'package:brightpath_api/src/model/lms_materials_controller_delete_material_file200_response.dart';
+import 'package:brightpath_api/src/model/lms_materials_write_controller_get_download_url200_response.dart';
 import 'package:brightpath_api/src/model/submit_assignment_dto.dart';
 import 'package:brightpath_api/src/model/track_material_progress_dto.dart';
 import 'package:brightpath_api/src/model/update_lms_assignment_dto.dart';
@@ -220,9 +225,9 @@ class LMSApi {
   ///
   ///
   /// Parameters:
-  /// * [classId]
   /// * [page] - 1-based page
   /// * [limit] - Page size, 1-100 (default 100)
+  /// * [classId] - Class section UUID
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -230,12 +235,13 @@ class LMSApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsControllerGetMaterialsDetailed200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsControllerGetMaterialsDetailed({
+  Future<Response<LmsControllerGetMaterialsDetailed200Response>>
+  lmsControllerGetMaterialsDetailed({
+    num? page,
+    num? limit = 100,
     String? classId,
-    String? page,
-    String? limit,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -257,22 +263,18 @@ class LMSApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      if (classId != null)
-        r'classId': encodeQueryParameter(
-          _serializers,
-          classId,
-          const FullType(String),
-        ),
       if (page != null)
-        r'page': encodeQueryParameter(
-          _serializers,
-          page,
-          const FullType(String),
-        ),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
       if (limit != null)
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
+          const FullType(num),
+        ),
+      if (classId != null)
+        r'classId': encodeQueryParameter(
+          _serializers,
+          classId,
           const FullType(String),
         ),
     };
@@ -286,7 +288,38 @@ class LMSApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsControllerGetMaterialsDetailed200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LmsControllerGetMaterialsDetailed200Response,
+              ),
+            ) as LmsControllerGetMaterialsDetailed200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsControllerGetMaterialsDetailed200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Create a discussion forum
@@ -444,9 +477,10 @@ class LMSApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsMaterialsControllerDeleteMaterial200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsMaterialsControllerDeleteMaterial({
+  Future<Response<LmsMaterialsControllerDeleteMaterial200Response>>
+  lmsMaterialsControllerDeleteMaterial({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -481,7 +515,38 @@ class LMSApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsMaterialsControllerDeleteMaterial200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LmsMaterialsControllerDeleteMaterial200Response,
+              ),
+            ) as LmsMaterialsControllerDeleteMaterial200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsMaterialsControllerDeleteMaterial200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Remove the file attached to a course material
@@ -496,9 +561,10 @@ class LMSApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsMaterialsControllerDeleteMaterialFile200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsMaterialsControllerDeleteMaterialFile({
+  Future<Response<LmsMaterialsControllerDeleteMaterialFile200Response>>
+  lmsMaterialsControllerDeleteMaterialFile({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -533,7 +599,38 @@ class LMSApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsMaterialsControllerDeleteMaterialFile200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LmsMaterialsControllerDeleteMaterialFile200Response,
+              ),
+            ) as LmsMaterialsControllerDeleteMaterialFile200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsMaterialsControllerDeleteMaterialFile200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Create a course-material metadata record
@@ -548,9 +645,10 @@ class LMSApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [CourseMaterialsWriteControllerCreate201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsMaterialsCreateControllerCreate({
+  Future<Response<CourseMaterialsWriteControllerCreate201Response>>
+  lmsMaterialsCreateControllerCreate({
     required CreateCourseMaterialDto createCourseMaterialDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -599,7 +697,38 @@ class LMSApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    CourseMaterialsWriteControllerCreate201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                CourseMaterialsWriteControllerCreate201Response,
+              ),
+            ) as CourseMaterialsWriteControllerCreate201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<CourseMaterialsWriteControllerCreate201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Get a signed download URL for a course material
@@ -614,9 +743,10 @@ class LMSApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsMaterialsWriteControllerGetDownloadUrl200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsMaterialsWriteControllerGetDownloadUrl({
+  Future<Response<LmsMaterialsWriteControllerGetDownloadUrl200Response>>
+  lmsMaterialsWriteControllerGetDownloadUrl({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -651,7 +781,38 @@ class LMSApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsMaterialsWriteControllerGetDownloadUrl200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LmsMaterialsWriteControllerGetDownloadUrl200Response,
+              ),
+            ) as LmsMaterialsWriteControllerGetDownloadUrl200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsMaterialsWriteControllerGetDownloadUrl200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Publish or unpublish a course material
@@ -667,9 +828,10 @@ class LMSApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [CourseMaterialsWriteControllerCreate201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsMaterialsWriteControllerSetPublishStatus({
+  Future<Response<CourseMaterialsWriteControllerCreate201Response>>
+  lmsMaterialsWriteControllerSetPublishStatus({
     required String id,
     required UpdateMaterialPublishDto updateMaterialPublishDto,
     CancelToken? cancelToken,
@@ -724,7 +886,38 @@ class LMSApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    CourseMaterialsWriteControllerCreate201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                CourseMaterialsWriteControllerCreate201Response,
+              ),
+            ) as CourseMaterialsWriteControllerCreate201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<CourseMaterialsWriteControllerCreate201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// List course materials for the tenant

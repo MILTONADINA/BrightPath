@@ -36,6 +36,13 @@ describe('files-storage-gc.helper', () => {
         update: jest.fn().mockResolvedValue({}),
         ...over,
       },
+      // The caller is a tenant-wide admin unless a test says otherwise.
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+      },
+      students: { findFirst: jest.fn().mockResolvedValue(null) },
     }) as unknown as PrismaService;
 
   beforeEach(() => {
@@ -206,7 +213,12 @@ describe('files-storage-gc.helper', () => {
 
     expect(findFirst).toHaveBeenCalledWith({
       where: { id: 'missing', tenant_id: TENANT, deleted_at: null },
-      select: { id: true },
+      select: {
+        id: true,
+        uploaded_by: true,
+        entity_type: true,
+        entity_id: true,
+      },
     });
     expect(update).not.toHaveBeenCalled();
     expect(remove).not.toHaveBeenCalled();

@@ -3,7 +3,7 @@ import {
   ApiTags,
   ApiOperation,
   ApiBearerAuth,
-  ApiQuery,
+  ApiOkResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -15,7 +15,9 @@ import {
 } from './lms-materials-query.service';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
-import { parseMaterialPage } from './material-page.helper';
+import { toMaterialPage } from './material-page.helper';
+import { MaterialDetailedQueryDto } from './dto/material-page-query.dto';
+import { CourseMaterialDetailResponseDto } from './dto/course-material-response.dto';
 
 @ApiTags('LMS')
 @ApiBearerAuth('supabase-jwt')
@@ -45,28 +47,20 @@ export class LmsController {
     UserRole.STUDENT,
   )
   @ApiOperation({ summary: 'Get course materials with details' })
-  @ApiQuery({ name: 'classId', required: false })
-  @ApiQuery({ name: 'page', required: false, description: '1-based page' })
-  @ApiQuery({
-    name: 'limit',
-    required: false,
-    description: 'Page size, 1-100 (default 100)',
-  })
+  @ApiOkResponse({ type: [CourseMaterialDetailResponseDto] })
   async getMaterialsDetailed(
     @Req() req: AuthenticatedRequest,
-    @Query('classId') classId?: string,
-    @Query('page') page?: string,
-    @Query('limit') limit?: string,
+    @Query() query: MaterialDetailedQueryDto,
   ): Promise<CourseMaterialWithDetails[]> {
     const tenantId = requireTenantId(req.tenantId);
-    const paging = parseMaterialPage(page, limit);
+    const paging = toMaterialPage(query);
 
     try {
       return await this.materialsQuery.listDetailed({
         tenantId,
         userId: requireActorId(req.user?.sub),
         userRoles: req.userRoles ?? [],
-        classId,
+        classId: query.classId,
         paging,
       });
     } catch (error) {

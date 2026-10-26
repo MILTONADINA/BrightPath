@@ -12,13 +12,17 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiTags,
+  ApiTooManyRequestsResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import { AllowPasswordChange } from './allow-password-change.decorator';
 import { AllowWithoutMfa } from './allow-without-mfa.decorator';
-import { ApiBffErrors } from './bff-error-responses.decorator';
+import {
+  ApiBffErrors,
+  ApiBffSessionErrors,
+} from './bff-error-responses.decorator';
 import { BffTransition } from './bff-transition.decorator';
 import { BffWebSessionService } from './bff-web-session.service';
 import { Public } from './public.decorator';
@@ -36,6 +40,7 @@ import {
  * @BffTransition() means ordinary cookie intake defers to the service policy.
  */
 @ApiTags('Auth')
+@ApiTooManyRequestsResponse({ description: 'Request rate limit exceeded' })
 @Controller('auth/web-session')
 @SkipSubscription()
 @Public()
@@ -61,7 +66,7 @@ export class BffWebSessionController {
   @AllowWithoutMfa()
   @AllowPasswordChange()
   @Throttle({ long: { ttl: 60000, limit: 60 } })
-  @ApiBffErrors(401, 403, 429, 503)
+  @ApiBffSessionErrors(401, 403, 429, 503)
   @ApiOperation({ summary: 'Live principal and CSRF value for the cookie' })
   @ApiOkResponse({ type: BffWebSessionResponseDto })
   current(
@@ -86,7 +91,7 @@ export class BffWebSessionController {
   @Post('refresh')
   @HttpCode(200)
   @Throttle({ long: { ttl: 60000, limit: 20 } })
-  @ApiBffErrors(401, 403, 429, 503)
+  @ApiBffSessionErrors(401, 403, 429, 503)
   @ApiOperation({ summary: 'Rotate the session and provider credentials' })
   @ApiOkResponse({ type: BffWebSessionResponseDto })
   refresh(
@@ -99,7 +104,7 @@ export class BffWebSessionController {
   @Post('logout')
   @HttpCode(204)
   @Throttle({ long: { ttl: 60000, limit: 20 } })
-  @ApiBffErrors(401, 403, 429, 503)
+  @ApiBffSessionErrors(401, 403, 429, 503)
   @ApiOperation({ summary: 'Revoke this session and clear the cookie' })
   @ApiNoContentResponse()
   logout(

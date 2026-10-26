@@ -10,7 +10,7 @@ import {
   ApiTags,
   ApiOperation,
   ApiResponse,
-  ApiQuery,
+  ApiOkResponse,
   ApiBearerAuth,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
@@ -26,7 +26,12 @@ import {
 } from './academic-course-material-policy.roles';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
-import { parseMaterialPage } from '../lms/material-page.helper';
+import { toMaterialPage } from '../lms/material-page.helper';
+import {
+  MaterialByClassQueryDto,
+  MaterialByCoursesQueryDto,
+} from '../lms/dto/material-page-query.dto';
+import { CourseMaterialResponseDto } from '../lms/dto/course-material-response.dto';
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -49,24 +54,18 @@ export class CourseMaterialsController {
   @Get()
   @Roles(...ACADEMIC_COURSE_MATERIAL_READ_ROLES)
   @ApiOperation({ summary: 'List course materials for a class section' })
-  @ApiQuery({ name: 'classId', description: 'Class section UUID' })
-  @ApiQuery({ name: 'page', required: false, description: '1-based page' })
-  @ApiQuery({
-    name: 'limit',
-    required: false,
-    description: 'Page size, 1-100 (default 100)',
+  @ApiOkResponse({
+    type: [CourseMaterialResponseDto],
+    description: 'List of course materials',
   })
-  @ApiResponse({ status: 200, description: 'List of course materials' })
   @ApiResponse({ status: 400, description: 'Invalid class id' })
   async byClass(
     @Request() req: AuthenticatedRequest,
-    @Query('classId') classId?: string,
-    @Query('page') page?: string,
-    @Query('limit') limit?: string,
+    @Query() query: MaterialByClassQueryDto,
   ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    const paging = parseMaterialPage(page, limit);
-    const id = (classId ?? '').trim();
+    const paging = toMaterialPage(query);
+    const id = (query.classId ?? '').trim();
     if (id.length === 0) return [];
     if (!UUID_RE.test(id)) {
       throw new BadRequestException('classId must be a valid UUID');
@@ -88,27 +87,18 @@ export class CourseMaterialsController {
   @Get('by-courses')
   @Roles(...ACADEMIC_COURSE_MATERIAL_READ_ROLES)
   @ApiOperation({ summary: 'List course materials for a set of courses' })
-  @ApiQuery({
-    name: 'courseIds',
-    description: 'Comma-separated list of course UUIDs',
+  @ApiOkResponse({
+    type: [CourseMaterialResponseDto],
+    description: 'List of course materials',
   })
-  @ApiQuery({ name: 'page', required: false, description: '1-based page' })
-  @ApiQuery({
-    name: 'limit',
-    required: false,
-    description: 'Page size, 1-100 (default 100)',
-  })
-  @ApiResponse({ status: 200, description: 'List of course materials' })
   @ApiResponse({ status: 400, description: 'Invalid course ids' })
   async byCourses(
     @Request() req: AuthenticatedRequest,
-    @Query('courseIds') courseIds?: string,
-    @Query('page') page?: string,
-    @Query('limit') limit?: string,
+    @Query() query: MaterialByCoursesQueryDto,
   ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    const paging = parseMaterialPage(page, limit);
-    const ids = (courseIds ?? '')
+    const paging = toMaterialPage(query);
+    const ids = (query.courseIds ?? '')
       .split(',')
       .map((id) => id.trim())
       .filter((id) => id.length > 0);

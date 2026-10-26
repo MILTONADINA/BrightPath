@@ -106,6 +106,10 @@ export class FilesManagementController {
   @ApiParam({ name: 'id', description: 'File UUID', type: String })
   @ApiResponse({ status: 204, description: 'File soft-deleted successfully' })
   @ApiResponse({ status: 404, description: 'File not found' })
+  @ApiResponse({
+    status: 409,
+    description: 'FILE.ALREADY_ATTACHED — remove it from its record first',
+  })
   async deleteFile(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Req() req: Request,

@@ -32,8 +32,9 @@ export const MATERIAL_VISIBILITIES = [
  *
  * Mirrors the portal's `CourseMaterialRecordInput` (and the wider
  * `uploadCourseMaterial` shape). Server-owned fields — tenant_id,
- * organization_id, uploaded_by, id, created_at, updated_at — are IGNORED even
- * if sent: tenant/organization come from the JWT subject, never the client.
+ * organization_id, uploaded_by, id, created_at, updated_at — are not part of
+ * this contract and are rejected (forbidNonWhitelisted): tenant/organization
+ * come from the JWT subject and the uploader is the JWT actor, never the client.
  * Column widths: title VarChar(500); material_type/visibility VarChar(50).
  */
 export class CreateCourseMaterialDto {
@@ -119,16 +120,4 @@ export class CreateCourseMaterialDto {
   // course_materials.display_order is int4; keep ordering input bounded.
   @Max(100_000)
   display_order?: number;
-
-  /** Accepted for wire compatibility; IGNORED — resolved from the tenant. */
-  @ApiPropertyOptional({ format: 'uuid' })
-  @IsOptional()
-  @IsUUID()
-  organization_id?: string;
-
-  /** Accepted for wire compatibility; IGNORED — the uploader is the JWT subject. */
-  @ApiPropertyOptional({ format: 'uuid' })
-  @IsOptional()
-  @IsUUID()
-  uploaded_by?: string;
 }

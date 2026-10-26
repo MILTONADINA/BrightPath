@@ -3,7 +3,9 @@ import {
   claimFileForScan,
   fetchLeadingBytes,
   inspectClaimedFile,
+  isScanActionable,
   isScanClaimable,
+  isScanExhausted,
   runFileScan,
   ScanDeps,
   ScanRecord,
@@ -652,5 +654,66 @@ describe('INV-STORAGE-004 scan helper [PENDING MIGRATION — NOT DEPLOYED: file_
         FileIngestState.USABLE,
       );
     });
+  });
+});
+
+describe('settleExhaustedFile — rows that used every attempt', () => {
+  const baseRecord = {
+    id: 'f1',
+    tenant_id: 't1',
+    path: 't1/document/2026/x.pdf',
+    mime_type: 'application/pdf',
+    size_bytes: 10,
+    object_etag: 'etag',
+    ingest_state: 'quarantined',
+    scan_attempts: 5,
+    scan_started_at: null,
+  };
+  const build = (claimCount: number) => {
+    const remove = jest.fn().mockResolvedValue({ error: null });
+    const updateMany = jest
+      .fn()
+      .mockResolvedValueOnce({ count: claimCount })
+      .mockResolvedValue({ count: 1 });
+    const deps = {
+      prisma: { file_records: { updateMany, findFirst: jest.fn() } },
+      client: { storage: { from: () => ({ remove }) } },
+      bucket: 'uploads',
+      logger: { warn: jest.fn(), error: jest.fn(), log: jest.fn() },
+      fetchImpl: jest.fn(),
+    };
+    return { deps: deps as never, remove, updateMany };
+  };
+
+  it('is actionable and reported exhausted only at the cap', () => {
+    const now = new Date();
+    expect(isScanExhausted(baseRecord, now)).toBe(true);
+    expect(isScanActionable(baseRecord, now)).toBe(true);
+    expect(isScanExhausted({ ...baseRecord, scan_attempts: 4 }, now)).toBe(
+      false,
+    );
+    expect(
+      isScanExhausted({ ...baseRecord, ingest_state: 'usable' }, now),
+    ).toBe(false);
+  });
+
+  it('rejects the row and removes the stored object', async () => {
+    const { deps, remove, updateMany } = build(1);
+    await expect(runFileScan(deps, baseRecord)).resolves.toBe('rejected');
+    expect(remove).toHaveBeenCalledWith([baseRecord.path]);
+    expect(updateMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          ingest_state: 'rejected',
+          rejection_reason: 'scan-attempts-exhausted',
+        }),
+      }),
+    );
+  });
+
+  it('does nothing when another worker already took the claim', async () => {
+    const { deps, remove } = build(0);
+    await expect(runFileScan(deps, baseRecord)).resolves.toBe('scan_pending');
+    expect(remove).not.toHaveBeenCalled();
   });
 });

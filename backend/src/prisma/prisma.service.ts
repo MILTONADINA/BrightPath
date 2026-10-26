@@ -7,6 +7,7 @@ import {
 import { PrismaClient } from '@prisma/client';
 import { Pool } from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
+import { pinSessionTimeZoneToUtc } from './session-timezone.helper';
 import { applyAssessmentSoftDelete } from '../assessments/assessment-soft-delete.proxy';
 
 @Injectable()
@@ -44,6 +45,8 @@ export class PrismaService
         err.stack,
       );
     });
+
+    pinSessionTimeZoneToUtc(pool);
 
     const adapter = new PrismaPg(pool, { schema: 'public' });
 

@@ -175,8 +175,8 @@ describe('file-binding.helper', () => {
       });
     });
 
-    it('does not inspect a row past the attempt cap and keeps it not-ready', async () => {
-      const inspector = scan();
+    it('settles a row past the attempt cap (rejected) instead of answering not-ready forever', async () => {
+      const inspector = scan(FileIngestState.REJECTED);
       const prisma = prismaWith(
         row({
           ingest_state: FileIngestState.QUARANTINED,
@@ -187,8 +187,8 @@ describe('file-binding.helper', () => {
         await codeOf(
           requireAttachableOwnedFile(prisma as never, inspector, req),
         ),
-      ).toBe(ErrorCode.FILE_NOT_READY);
-      expect(inspector.reconcileFile).not.toHaveBeenCalled();
+      ).toBe(ErrorCode.FILE_REJECTED);
+      expect(inspector.reconcileFile).toHaveBeenCalledTimes(1);
     });
 
     it('answers a fresh scan_pending claim as not ready without a second attempt', async () => {

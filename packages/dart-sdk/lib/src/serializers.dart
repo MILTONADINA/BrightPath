@@ -187,6 +187,12 @@ import 'package:brightpath_api/src/model/convert_to_alumni_dto.dart';
 import 'package:brightpath_api/src/model/counseling_cancel_session_dto.dart';
 import 'package:brightpath_api/src/model/counseling_create_session_dto.dart';
 import 'package:brightpath_api/src/model/counseling_update_session_dto.dart';
+import 'package:brightpath_api/src/model/course_material_detail_response_dto.dart';
+import 'package:brightpath_api/src/model/course_material_detail_response_dto_courses.dart';
+import 'package:brightpath_api/src/model/course_material_removed_response_dto.dart';
+import 'package:brightpath_api/src/model/course_material_response_dto.dart';
+import 'package:brightpath_api/src/model/course_materials_controller_by_class200_response.dart';
+import 'package:brightpath_api/src/model/course_materials_write_controller_create201_response.dart';
 import 'package:brightpath_api/src/model/course_offering_course_dto.dart';
 import 'package:brightpath_api/src/model/course_offering_lecturer_dto.dart';
 import 'package:brightpath_api/src/model/course_offering_list_item_dto.dart';
@@ -519,6 +525,10 @@ import 'package:brightpath_api/src/model/library_return_response_dto.dart';
 import 'package:brightpath_api/src/model/library_stats_response_dto.dart';
 import 'package:brightpath_api/src/model/link_guardian_to_student_dto.dart';
 import 'package:brightpath_api/src/model/link_household_student_dto.dart';
+import 'package:brightpath_api/src/model/lms_controller_get_materials_detailed200_response.dart';
+import 'package:brightpath_api/src/model/lms_materials_controller_delete_material200_response.dart';
+import 'package:brightpath_api/src/model/lms_materials_controller_delete_material_file200_response.dart';
+import 'package:brightpath_api/src/model/lms_materials_write_controller_get_download_url200_response.dart';
 import 'package:brightpath_api/src/model/log_debug_dto.dart';
 import 'package:brightpath_api/src/model/log_entitlement_denial_dto.dart';
 import 'package:brightpath_api/src/model/log_equipment_maintenance_dto.dart';
@@ -536,6 +546,9 @@ import 'package:brightpath_api/src/model/markable_attendance_class_dto.dart';
 import 'package:brightpath_api/src/model/markable_attendance_classes_meta_dto.dart';
 import 'package:brightpath_api/src/model/markable_attendance_classes_response_dto.dart';
 import 'package:brightpath_api/src/model/match_payment_dto.dart';
+import 'package:brightpath_api/src/model/material_deleted_response_dto.dart';
+import 'package:brightpath_api/src/model/material_download_url_response_dto.dart';
+import 'package:brightpath_api/src/model/material_file_removed_response_dto.dart';
 import 'package:brightpath_api/src/model/message_response_dto.dart';
 import 'package:brightpath_api/src/model/message_sender_dto.dart';
 import 'package:brightpath_api/src/model/messages_controller_get_stats200_response.dart';
@@ -1182,6 +1195,12 @@ part 'serializers.g.dart';
   CounselingCancelSessionDto,
   CounselingCreateSessionDto,
   CounselingUpdateSessionDto,
+  CourseMaterialDetailResponseDto,
+  CourseMaterialDetailResponseDtoCourses,
+  CourseMaterialRemovedResponseDto,
+  CourseMaterialResponseDto,
+  CourseMaterialsControllerByClass200Response,
+  CourseMaterialsWriteControllerCreate201Response,
   CourseOfferingCourseDto,
   CourseOfferingLecturerDto,
   CourseOfferingListItemDto,
@@ -1514,6 +1533,10 @@ part 'serializers.g.dart';
   LibraryStatsResponseDto,
   LinkGuardianToStudentDto,
   LinkHouseholdStudentDto,
+  LmsControllerGetMaterialsDetailed200Response,
+  LmsMaterialsControllerDeleteMaterial200Response,
+  LmsMaterialsControllerDeleteMaterialFile200Response,
+  LmsMaterialsWriteControllerGetDownloadUrl200Response,
   LogDebugDto,
   LogEntitlementDenialDto,
   LogEquipmentMaintenanceDto,
@@ -1531,6 +1554,9 @@ part 'serializers.g.dart';
   MarkableAttendanceClassesMetaDto,
   MarkableAttendanceClassesResponseDto,
   MatchPaymentDto,
+  MaterialDeletedResponseDto,
+  MaterialDownloadUrlResponseDto,
+  MaterialFileRemovedResponseDto,
   MessageResponseDto,
   MessageSenderDto,
   MessagesControllerGetStats200Response,

@@ -7719,12 +7719,6 @@
           "400": {
             "description": "Body failed validation, or the password was rejected"
           },
-          "401": {
-            "description": "No valid session cookie, link or credential"
-          },
-          "403": {
-            "description": "Request refused by the web-session policy (Origin, Fetch Metadata or CSRF) or the invitation is unavailable"
-          },
           "429": {
             "description": "Throttled, or password verification is locked"
           },
@@ -7735,6 +7729,10 @@
         "summary": "Email/password sign-in issuing the opaque cookie",
         "tags": [
           "Auth"
+        ],
+        "x-bff-auth-refusal-statuses": [
+          401,
+          403
         ]
       }
     },
@@ -7788,6 +7786,11 @@
             "description": "Sign-in is disabled, or the identity provider or store is unavailable"
           }
         },
+        "security": [
+          {
+            "bff-session": []
+          }
+        ],
         "summary": "Live principal and CSRF value for the cookie",
         "tags": [
           "Auth"
@@ -7831,12 +7834,6 @@
               }
             }
           },
-          "401": {
-            "description": "No valid session cookie, link or credential"
-          },
-          "403": {
-            "description": "Request refused by the web-session policy (Origin, Fetch Metadata or CSRF) or the invitation is unavailable"
-          },
           "429": {
             "description": "Throttled, or password verification is locked"
           },
@@ -7847,6 +7844,10 @@
         "summary": "CSRF value bound to the presented cookie",
         "tags": [
           "Auth"
+        ],
+        "x-bff-auth-refusal-statuses": [
+          401,
+          403
         ]
       }
     },
@@ -7900,6 +7901,11 @@
             "description": "Sign-in is disabled, or the identity provider or store is unavailable"
           }
         },
+        "security": [
+          {
+            "bff-session": []
+          }
+        ],
         "summary": "Rotate the session and provider credentials",
         "tags": [
           "Auth"
@@ -7927,6 +7933,11 @@
             "description": "Sign-in is disabled, or the identity provider or store is unavailable"
           }
         },
+        "security": [
+          {
+            "bff-session": []
+          }
+        ],
         "summary": "Revoke this session and clear the cookie",
         "tags": [
           "Auth"
@@ -7983,9 +7994,6 @@
           "400": {
             "description": "Body failed validation, or the password was rejected"
           },
-          "403": {
-            "description": "Request refused by the web-session policy (Origin, Fetch Metadata or CSRF) or the invitation is unavailable"
-          },
           "429": {
             "description": "Throttled, or password verification is locked"
           },
@@ -7996,6 +8004,9 @@
         "summary": "Request a single-use password-recovery link",
         "tags": [
           "Auth"
+        ],
+        "x-bff-auth-refusal-statuses": [
+          403
         ],
         "x-ceremony-error-codes": [
           "CEREMONY_UNAVAILABLE"
@@ -8023,12 +8034,6 @@
           "400": {
             "description": "Body failed validation, or the password was rejected"
           },
-          "401": {
-            "description": "No valid session cookie, link or credential"
-          },
-          "403": {
-            "description": "Request refused by the web-session policy (Origin, Fetch Metadata or CSRF) or the invitation is unavailable"
-          },
           "429": {
             "description": "Throttled, or password verification is locked"
           },
@@ -8039,6 +8044,10 @@
         "summary": "Redeem a recovery link and choose a new password",
         "tags": [
           "Auth"
+        ],
+        "x-bff-auth-refusal-statuses": [
+          401,
+          403
         ],
         "x-ceremony-error-codes": [
           "CEREMONY_LINK_INVALID",
@@ -8069,12 +8078,6 @@
           "400": {
             "description": "Body failed validation, or the password was rejected"
           },
-          "401": {
-            "description": "No valid session cookie, link or credential"
-          },
-          "403": {
-            "description": "Request refused by the web-session policy (Origin, Fetch Metadata or CSRF) or the invitation is unavailable"
-          },
           "429": {
             "description": "Throttled, or password verification is locked"
           },
@@ -8085,6 +8088,10 @@
         "summary": "Redeem an account-setup link and set the first password",
         "tags": [
           "Auth"
+        ],
+        "x-bff-auth-refusal-statuses": [
+          401,
+          403
         ],
         "x-ceremony-error-codes": [
           "CEREMONY_LINK_INVALID",
@@ -8157,6 +8164,11 @@
             "description": "Sign-in is disabled, or the identity provider or store is unavailable"
           }
         },
+        "security": [
+          {
+            "bff-session": []
+          }
+        ],
         "summary": "Step-up: re-authenticate with the current password",
         "tags": [
           "Auth"
@@ -8231,6 +8243,11 @@
             "description": "Sign-in is disabled, or the identity provider or store is unavailable"
           }
         },
+        "security": [
+          {
+            "bff-session": []
+          }
+        ],
         "summary": "Change the password (also clears a forced change) and replace the session",
         "tags": [
           "Auth"
@@ -13498,21 +13515,14 @@
         "operationId": "CourseMaterialsController_byClass",
         "parameters": [
           {
-            "name": "classId",
-            "required": true,
-            "in": "query",
-            "description": "Class section UUID",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
             "name": "page",
             "required": false,
             "in": "query",
             "description": "1-based page",
             "schema": {
-              "type": "string"
+              "minimum": 1,
+              "maximum": 100000,
+              "type": "number"
             }
           },
           {
@@ -13521,13 +13531,57 @@
             "in": "query",
             "description": "Page size, 1-100 (default 100)",
             "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "classId",
+            "required": false,
+            "in": "query",
+            "description": "Class section UUID",
+            "schema": {
               "type": "string"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "List of course materials"
+            "description": "List of course materials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CourseMaterialResponseDto"
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid class id"
@@ -13558,21 +13612,14 @@
         "operationId": "CourseMaterialsController_byCourses",
         "parameters": [
           {
-            "name": "courseIds",
-            "required": true,
-            "in": "query",
-            "description": "Comma-separated list of course UUIDs",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
             "name": "page",
             "required": false,
             "in": "query",
             "description": "1-based page",
             "schema": {
-              "type": "string"
+              "minimum": 1,
+              "maximum": 100000,
+              "type": "number"
             }
           },
           {
@@ -13581,13 +13628,57 @@
             "in": "query",
             "description": "Page size, 1-100 (default 100)",
             "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "courseIds",
+            "required": false,
+            "in": "query",
+            "description": "Comma-separated list of course UUIDs",
+            "schema": {
               "type": "string"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "List of course materials"
+            "description": "List of course materials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CourseMaterialResponseDto"
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid course ids"
@@ -13629,7 +13720,36 @@
         },
         "responses": {
           "201": {
-            "description": "Course material created"
+            "description": "Course material created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CourseMaterialResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Validation failed"
@@ -13680,13 +13800,20 @@
         ],
         "responses": {
           "200": {
-            "description": "Course material deleted"
+            "description": "Course material deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseMaterialRemovedResponseDto"
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Not the owner or no role row authorizes this"
           },
           "404": {
             "description": "Course material not found"
@@ -14210,6 +14337,9 @@
           },
           "404": {
             "description": "File not found"
+          },
+          "409": {
+            "description": "FILE.ALREADY_ATTACHED — remove it from its record first"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -66117,12 +66247,6 @@
           "400": {
             "description": "Body failed validation, or the password was rejected"
           },
-          "401": {
-            "description": "No valid session cookie, link or credential"
-          },
-          "403": {
-            "description": "Request refused by the web-session policy (Origin, Fetch Metadata or CSRF) or the invitation is unavailable"
-          },
           "429": {
             "description": "Throttled, or password verification is locked"
           },
@@ -66133,6 +66257,10 @@
         "summary": "Preview a pending invitation by its token",
         "tags": [
           "Onboarding"
+        ],
+        "x-bff-auth-refusal-statuses": [
+          401,
+          403
         ],
         "x-ceremony-error-codes": [
           "CEREMONY_LINK_INVALID",
@@ -66161,12 +66289,6 @@
           "400": {
             "description": "Body failed validation, or the password was rejected"
           },
-          "401": {
-            "description": "No valid session cookie, link or credential"
-          },
-          "403": {
-            "description": "Request refused by the web-session policy (Origin, Fetch Metadata or CSRF) or the invitation is unavailable"
-          },
           "409": {
             "description": "The account already exists for this invitation"
           },
@@ -66180,6 +66302,10 @@
         "summary": "Create the invited account with the chosen password and accept the invitation",
         "tags": [
           "Onboarding"
+        ],
+        "x-bff-auth-refusal-statuses": [
+          401,
+          403
         ],
         "x-ceremony-error-codes": [
           "CEREMONY_LINK_INVALID",
@@ -72296,20 +72422,14 @@
         "operationId": "LmsController_getMaterialsDetailed",
         "parameters": [
           {
-            "name": "classId",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
             "name": "page",
             "required": false,
             "in": "query",
             "description": "1-based page",
             "schema": {
-              "type": "string"
+              "minimum": 1,
+              "maximum": 100000,
+              "type": "number"
             }
           },
           {
@@ -72318,13 +72438,57 @@
             "in": "query",
             "description": "Page size, 1-100 (default 100)",
             "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "classId",
+            "required": false,
+            "in": "query",
+            "description": "Class section UUID",
+            "schema": {
               "type": "string"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CourseMaterialDetailResponseDto"
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -72363,7 +72527,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Course material deleted"
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MaterialDeletedResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -72416,7 +72609,36 @@
         },
         "responses": {
           "200": {
-            "description": "Material publish status updated"
+            "description": "Material publish status updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CourseMaterialResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Caller identity incomplete"
@@ -72461,7 +72683,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Material file removed"
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MaterialFileRemovedResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -72506,7 +72757,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Signed download URL returned"
+            "description": "Signed download URL returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MaterialDownloadUrlResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Caller identity incomplete"
@@ -72782,7 +73062,36 @@
         },
         "responses": {
           "201": {
-            "description": "Course material created"
+            "description": "Course material created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CourseMaterialResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Validation failed"
@@ -73797,6 +74106,9 @@
           "404": {
             "description": "Conversation not found"
           },
+          "429": {
+            "description": "Daily message limit exceeded"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -73887,6 +74199,9 @@
           },
           "403": {
             "description": "Not a participant of the conversation"
+          },
+          "429": {
+            "description": "Hourly read limit exceeded"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -78081,6 +78396,12 @@
         "bearerFormat": "JWT",
         "type": "http",
         "description": "Supabase JWT token"
+      },
+      "bff-session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "__Host-bp_session",
+        "description": "Opaque HttpOnly portal session cookie (ADR-005)"
       }
     },
     "schemas": {
@@ -83917,6 +84238,101 @@
           }
         }
       },
+      "CourseMaterialResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "course_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "subject_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "class_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "material_type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "file_url": {
+            "type": "string",
+            "nullable": true,
+            "description": "Always null: download through GET /lms/materials/{id}/download"
+          },
+          "has_file": {
+            "type": "boolean",
+            "description": "A stored file exists for this material"
+          },
+          "external_url": {
+            "type": "string",
+            "nullable": true
+          },
+          "file_size_bytes": {
+            "type": "number",
+            "nullable": true
+          },
+          "duration_seconds": {
+            "type": "object",
+            "nullable": true
+          },
+          "uploaded_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "visibility": {
+            "type": "string",
+            "nullable": true
+          },
+          "display_order": {
+            "type": "object",
+            "nullable": true
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "material_type",
+          "title",
+          "file_url",
+          "has_file",
+          "uploaded_by",
+          "created_at",
+          "updated_at"
+        ]
+      },
       "AcademicCreateCourseMaterialDto": {
         "type": "object",
         "properties": {
@@ -83975,6 +84391,20 @@
         },
         "required": [
           "title"
+        ]
+      },
+      "CourseMaterialRemovedResponseDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          }
+        },
+        "required": [
+          "success"
         ]
       },
       "CreateAcademicYearCompatDto": {
@@ -106540,6 +106970,150 @@
           "checkpoint"
         ]
       },
+      "CourseMaterialDetailResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "course_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "subject_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "class_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "material_type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "file_url": {
+            "type": "string",
+            "nullable": true,
+            "description": "Always null: download through GET /lms/materials/{id}/download"
+          },
+          "has_file": {
+            "type": "boolean",
+            "description": "A stored file exists for this material"
+          },
+          "external_url": {
+            "type": "string",
+            "nullable": true
+          },
+          "file_size_bytes": {
+            "type": "number",
+            "nullable": true
+          },
+          "duration_seconds": {
+            "type": "object",
+            "nullable": true
+          },
+          "uploaded_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "visibility": {
+            "type": "string",
+            "nullable": true
+          },
+          "display_order": {
+            "type": "object",
+            "nullable": true
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "courses": {
+            "type": "object",
+            "nullable": true,
+            "description": "Course name and code",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "material_type",
+          "title",
+          "file_url",
+          "has_file",
+          "uploaded_by",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "MaterialDeletedResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deleted": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "deleted"
+        ]
+      },
+      "MaterialFileRemovedResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "file_url": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "file_url"
+        ]
+      },
       "UpdateMaterialPublishDto": {
         "type": "object",
         "properties": {
@@ -106551,6 +107125,18 @@
         },
         "required": [
           "isPublished"
+        ]
+      },
+      "MaterialDownloadUrlResponseDto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "Short-lived signed download URL"
+          }
+        },
+        "required": [
+          "url"
         ]
       },
       "TrackMaterialProgressDto": {
@@ -106749,14 +107335,6 @@
           "display_order": {
             "type": "number",
             "minimum": 0
-          },
-          "organization_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "uploaded_by": {
-            "type": "string",
-            "format": "uuid"
           }
         },
         "required": [

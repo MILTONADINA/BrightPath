@@ -12,7 +12,7 @@ import {
 } from './file-entity-binding-authz.helper';
 import { callerMayReadFile, FileReadCaller } from './file-read-authz.helper';
 import { FileIngestState } from './file-ingest-state';
-import { isScanClaimable } from './file-scan.helper';
+import { isScanActionable } from './file-scan.helper';
 import { withAppliedFileSchema } from './file-schema-gate.helper';
 
 export type { FileReadCaller } from './file-read-authz.helper';
@@ -110,7 +110,7 @@ export class FilesService {
     // INV-STORAGE-004: an authorized read of a row still awaiting inspection
     // runs one bounded attempt; only that inspection can produce USABLE.
     let state = record.ingest_state as FileIngestState;
-    if (isScanClaimable(record, new Date())) {
+    if (isScanActionable(record, new Date())) {
       state = await this.scanService.reconcileFile(record.id, tenantId);
     }
 

@@ -4,7 +4,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import type { FileCategory } from './dto';
 import { FileIngestState } from './file-ingest-state';
-import { isScanClaimable } from './file-scan.helper';
+import { isScanActionable } from './file-scan.helper';
 
 /**
  * INV-STORAGE-006 — the business resources a canonical upload may be bound
@@ -103,7 +103,7 @@ export async function requireAttachableOwnedFile(
   if (!row) fileNotFound();
 
   let state = row.ingest_state as FileIngestState;
-  if (isScanClaimable(row, now)) {
+  if (isScanActionable(row, now)) {
     state = await scan.reconcileFile(row.id, req.tenantId);
   }
   if (state === FileIngestState.USABLE) {

@@ -3,10 +3,7 @@ import { PendingMigrationException } from '../common/pending-schema.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { FILE_SCAN_FETCH, FilesScanService } from './files-scan.service';
-import {
-  FILE_SCAN_MAX_ATTEMPTS,
-  FILE_SCAN_SWEEP_BATCH,
-} from './file-ingest-state';
+import { FILE_SCAN_SWEEP_BATCH } from './file-ingest-state';
 
 // PENDING-MIGRATION-COVERAGE: file_records.ingest_state @ 20261018060000_file_ingest_lifecycle.sql
 // PENDING-MIGRATION-COVERAGE: file_records.scan_attempts @ 20261018060000_file_ingest_lifecycle.sql
@@ -149,7 +146,8 @@ describe('FilesScanService [PENDING MIGRATION — NOT DEPLOYED: file_records.ing
       expect(args.take).toBe(FILE_SCAN_SWEEP_BATCH);
       expect(args.orderBy).toEqual({ created_at: 'asc' });
       expect(args.where.deleted_at).toBeNull();
-      expect(args.where.scan_attempts).toEqual({ lt: FILE_SCAN_MAX_ATTEMPTS });
+      // Rows at the attempt cap stay in the queue so they can be settled.
+      expect(args.where.scan_attempts).toBeUndefined();
       expect(args.where.OR[0]).toEqual({ ingest_state: 'quarantined' });
       expect(args.where.OR[1].ingest_state).toBe('scan_pending');
       expect(args.where.OR[1].OR[0]).toEqual({ scan_started_at: null });

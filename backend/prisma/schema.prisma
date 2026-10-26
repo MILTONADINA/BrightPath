@@ -7998,3 +7998,53 @@ model parent_verifications {
 
   @@schema("public")
 }
+
+/// ADR-005 / INV-SEC-030 (20261018060100_web_ceremony_challenges.sql): single-use
+/// recovery / account-setup challenges. Mutated only through the private
+/// `web_ceremony_*` routines (raw SQL in the ceremony store); the model exists so
+/// the table is visible to schema tooling, never as a free-form write path.
+/// `user_id` references auth.users (cross-schema FK, no relation field).
+model web_ceremony_challenges {
+  id             String    @id @db.Uuid
+  purpose        String
+  user_id        String    @db.Uuid
+  mailbox_digest String
+  token_hash     String    @unique
+  origin         String
+  state          String    @default("ISSUED")
+  claim_id       String?   @db.Uuid
+  claimed_at     DateTime? @db.Timestamptz(6)
+  attempts       Int       @default(0)
+  created_at     DateTime  @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  expires_at     DateTime  @db.Timestamptz(6)
+  terminal_at    DateTime? @db.Timestamptz(6)
+
+  events web_ceremony_events[]
+
+  @@index([user_id, purpose, created_at], map: "web_ceremony_challenges_user")
+  @@index([expires_at], map: "web_ceremony_challenges_expiry")
+  @@schema("public")
+}
+
+model web_ceremony_events {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  challenge_id String?  @db.Uuid
+  user_id      String   @db.Uuid
+  purpose      String
+  kind         String
+  created_at   DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+
+  challenge web_ceremony_challenges? @relation(fields: [challenge_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([user_id, created_at], map: "web_ceremony_events_user")
+  @@index([challenge_id], map: "web_ceremony_events_challenge")
+  @@schema("public")
+}
+
+model web_ceremony_verification_budgets {
+  user_id           String   @id @db.Uuid
+  window_started_at DateTime @db.Timestamptz(6)
+  attempts          Int
+
+  @@schema("public")
+}

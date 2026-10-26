@@ -21,6 +21,7 @@ import { Roles } from '../auth/roles.decorator';
 import { LMS_MATERIAL_AUTHOR_ROLES } from './lms-access-roles';
 import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
+import { CourseMaterialResponseDto } from './dto/course-material-response.dto';
 
 /**
  * LmsMaterialsCreateController — create course-material metadata rows.
@@ -40,7 +41,11 @@ export class LmsMaterialsCreateController {
   @HttpCode(HttpStatus.CREATED)
   @Roles(...LMS_MATERIAL_AUTHOR_ROLES)
   @ApiOperation({ summary: 'Create a course-material metadata record' })
-  @ApiResponse({ status: 201, description: 'Course material created' })
+  @ApiResponse({
+    status: 201,
+    description: 'Course material created',
+    type: CourseMaterialResponseDto,
+  })
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({

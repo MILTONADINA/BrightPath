@@ -28,12 +28,16 @@ interface RelatedEntityInput {
   related_entity_id?: string | null;
 }
 
-/** The school a related record belongs to; null = tenant-wide record. */
+/**
+ * The school a related record belongs to. `catalogue` marks a record that is
+ * tenant-wide BY DESIGN (a course); any other null school is an unresolved
+ * school and is treated as outside every school-scoped caller's reach.
+ */
 type Lookup = (
   prisma: PrismaService,
   id: string,
   tenantId: string,
-) => Promise<{ organizationId: string | null } | null>;
+) => Promise<{ organizationId: string | null; catalogue?: true } | null>;
 
 const DEPARTMENT_ORG = { departments: { select: { organization_id: true } } };
 
@@ -59,7 +63,7 @@ const LOOKUPS: Record<RelatedType, Lookup> = {
       where: { id, tenant_id: tenantId },
       select: { id: true },
     });
-    return row && { organizationId: null };
+    return row && { organizationId: null, catalogue: true };
   },
   subject: async (p, id, tenantId) => {
     const row = await p.subjects.findFirst({
@@ -117,7 +121,6 @@ export async function assertDocumentRelatedEntity(
   }
   const found = await LOOKUPS[type as RelatedType](prisma, id, tenantId);
   if (!found) throw new NotFoundException('Related entity not found');
-  if (found.organizationId === null) return;
   const rows = roleRowsAuthorizingCapabilities(
     await resolveActorRoleRows(prisma, tenantId, actorId),
     DOCUMENT_WRITE_ROLES,
@@ -125,8 +128,18 @@ export async function assertDocumentRelatedEntity(
   if (rows.length === 0) {
     throw new ForbiddenException('No role row authorizes document creation');
   }
+  const scope = scopeFromRoleRows(rows);
+  if (found.organizationId === null) {
+    // A catalogue record is tenant-wide; a record whose school cannot be
+    // resolved must not be a loophole around the school predicate, so only a
+    // tenant-wide caller may label a document with it.
+    if (found.catalogue || scope.tenantWide) return;
+    throw new ForbiddenException(
+      'The related record has no resolvable school; a tenant-wide role is required',
+    );
+  }
   assertScopeCoversOrganization(
-    scopeFromRoleRows(rows),
+    scope,
     found.organizationId,
     'the related record school',
   );

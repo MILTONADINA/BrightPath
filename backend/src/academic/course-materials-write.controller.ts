@@ -24,6 +24,10 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { ACADEMIC_COURSE_MATERIAL_WRITE_ROLES } from './academic-course-material-policy.roles';
+import {
+  CourseMaterialRemovedResponseDto,
+  CourseMaterialResponseDto,
+} from '../lms/dto/course-material-response.dto';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
 
@@ -44,7 +48,11 @@ export class CourseMaterialsWriteController {
   @Post()
   @Roles(...ACADEMIC_COURSE_MATERIAL_WRITE_ROLES)
   @ApiOperation({ summary: 'Create a course material record' })
-  @ApiResponse({ status: 201, description: 'Course material created' })
+  @ApiResponse({
+    status: 201,
+    description: 'Course material created',
+    type: CourseMaterialResponseDto,
+  })
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'No role row authorizes this' })
@@ -67,7 +75,16 @@ export class CourseMaterialsWriteController {
   @Roles(...ACADEMIC_COURSE_MATERIAL_WRITE_ROLES)
   @ApiOperation({ summary: 'Delete a course material' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Course material deleted' })
+  @ApiResponse({
+    status: 200,
+    description: 'Course material deleted',
+    type: CourseMaterialRemovedResponseDto,
+  })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({
+    status: 403,
+    description: 'Not the owner or no role row authorizes this',
+  })
   @ApiResponse({ status: 404, description: 'Course material not found' })
   remove(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = requireTenantId(req.user?.tenant_id);

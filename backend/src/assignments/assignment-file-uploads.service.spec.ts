@@ -1,9 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import {
-  BadRequestException,
-  ForbiddenException,
-  NotFoundException,
-} from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { AssignmentFileUploadsService } from './assignment-file-uploads.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { FilesScanService } from '../files/files-scan.service';

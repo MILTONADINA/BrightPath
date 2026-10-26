@@ -24,6 +24,7 @@ import { CacheService } from '../cache/cache.service';
 import { PostgresThrottlerStorage } from '../cache/postgres-throttler.storage';
 import { ReleaseEnvelopeService } from '../release-authority/release-envelope.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { pinSessionTimeZoneToUtc } from '../prisma/session-timezone.helper';
 import { SecuritySessionsService } from '../security/security-sessions.service';
 import { OnboardingInvitationAcceptanceService } from '../onboarding/onboarding-invitation-acceptance.service';
 import { InvitationCeremonyController } from '../onboarding/invitation-ceremony.controller';
@@ -546,6 +547,9 @@ describePg(
         application_name: `bff-ceremony-${name}`,
         max: 6,
       });
+      // Same pin PrismaService applies: the proof must not depend on the
+      // database's default session time zone (it failed 6 of 27 off UTC).
+      pinSessionTimeZoneToUtc(pool);
       const prisma = new PrismaClient({
         adapter: new PrismaPg(pool, { schema: 'public' }),
       });

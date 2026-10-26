@@ -13,6 +13,7 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiTags,
+  ApiTooManyRequestsResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
@@ -45,6 +46,7 @@ import { SupabaseGuard } from './supabase.guard';
  * ceremony runtime is disabled.
  */
 @ApiTags('Auth')
+@ApiTooManyRequestsResponse({ description: 'Request rate limit exceeded' })
 @Controller('auth/web-session')
 @SkipSubscription()
 export class BffCeremonyController {

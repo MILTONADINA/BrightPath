@@ -26,6 +26,10 @@ import { Roles } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { FilesStorageService } from '../files/files-storage.service';
+import {
+  CourseMaterialResponseDto,
+  MaterialDownloadUrlResponseDto,
+} from './dto/course-material-response.dto';
 import { UpdateMaterialPublishDto } from './dto/update-material-publish.dto';
 import {
   LMS_MATERIAL_AUTHOR_ROLES,
@@ -68,7 +72,11 @@ export class LmsMaterialsWriteController {
   @Roles(...LMS_MATERIAL_AUTHOR_ROLES)
   @ApiOperation({ summary: 'Publish or unpublish a course material' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Material publish status updated' })
+  @ApiResponse({
+    status: 200,
+    description: 'Material publish status updated',
+    type: CourseMaterialResponseDto,
+  })
   @ApiResponse({ status: 401, description: 'Caller identity incomplete' })
   @ApiResponse({ status: 404, description: 'Course material not found' })
   @ApiResponse({ status: 409, description: 'Course material scope changed' })
@@ -114,7 +122,11 @@ export class LmsMaterialsWriteController {
   @Roles(...LMS_MATERIAL_READ_ROLES)
   @ApiOperation({ summary: 'Get a signed download URL for a course material' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Signed download URL returned' })
+  @ApiResponse({
+    status: 200,
+    description: 'Signed download URL returned',
+    type: MaterialDownloadUrlResponseDto,
+  })
   @ApiResponse({ status: 401, description: 'Caller identity incomplete' })
   @ApiResponse({ status: 404, description: 'Course material file not found' })
   @ApiResponse({ status: 409, description: 'FILE.NOT_READY — retry shortly' })

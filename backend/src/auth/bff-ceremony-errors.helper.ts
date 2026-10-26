@@ -9,7 +9,10 @@ import {
 } from '@nestjs/common';
 import { applyDecorators } from '@nestjs/common';
 import { ApiExtension } from '@nestjs/swagger';
-import { ApiBffErrors } from './bff-error-responses.decorator';
+import {
+  ApiBffErrors,
+  ApiBffSessionErrors,
+} from './bff-error-responses.decorator';
 import { PasswordPolicy } from './password-policy';
 
 /**
@@ -81,7 +84,9 @@ const CODE_STATUS: Readonly<Record<string, number>> = Object.freeze({
 export const ApiCeremonyErrors = (route: keyof typeof CEREMONY_ROUTE_ERRORS) =>
   applyDecorators(
     ApiExtension('x-ceremony-error-codes', [...CEREMONY_ROUTE_ERRORS[route]]),
-    ApiBffErrors(
+    (route === 'reauth' || route === 'passwordChange'
+      ? ApiBffSessionErrors
+      : ApiBffErrors)(
       400,
       403,
       429,

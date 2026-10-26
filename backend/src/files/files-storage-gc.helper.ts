@@ -4,6 +4,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { assertSafeTenantPath } from './path-safety.helper';
 import { FileIngestState } from './file-ingest-state';
+import { assertCallerMayDeleteFile } from './file-delete-authz.helper';
 
 /**
  * Storage garbage collection for deleted `file_records`.
@@ -183,7 +184,7 @@ export async function softDeleteFileRecord(
 
   const record = await prisma.file_records.findFirst({
     where: { id: fileId, tenant_id: tenantId, deleted_at: null },
-    select: { id: true },
+    select: { id: true, uploaded_by: true, entity_type: true, entity_id: true },
   });
   if (!record) {
     throw new DomainException(
@@ -191,6 +192,7 @@ export async function softDeleteFileRecord(
       `File with ID "${fileId}" not found`,
     );
   }
+  await assertCallerMayDeleteFile(prisma, tenantId, userId, fileId, record);
 
   await prisma.file_records.update({
     where: { id: fileId, tenant_id: tenantId },

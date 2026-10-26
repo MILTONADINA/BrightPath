@@ -189,6 +189,15 @@ function maybeSetupSwagger(
       },
       'supabase-jwt',
     )
+    .addCookieAuth(
+      '__Host-bp_session',
+      {
+        type: 'apiKey',
+        in: 'cookie',
+        description: 'Opaque HttpOnly portal session cookie (ADR-005)',
+      },
+      'bff-session',
+    )
     .addServer('http://localhost:3000', 'Local development')
     .addServer(SWAGGER_PROD_SERVER, 'Production')
     .build();

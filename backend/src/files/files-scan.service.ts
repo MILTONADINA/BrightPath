@@ -2,7 +2,6 @@ import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import {
-  FILE_SCAN_MAX_ATTEMPTS,
   FILE_SCAN_STALE_MS,
   FILE_SCAN_SWEEP_BATCH,
   FileIngestState,
@@ -85,7 +84,6 @@ export class FilesScanService {
       const rows = await this.prisma.file_records.findMany({
         where: {
           deleted_at: null,
-          scan_attempts: { lt: FILE_SCAN_MAX_ATTEMPTS },
           OR: [
             { ingest_state: FileIngestState.QUARANTINED },
             {

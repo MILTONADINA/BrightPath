@@ -1,4 +1,5 @@
 import { backendApi } from '../backendApi';
+import { fetchAllMaterialPages } from '../lms/material-pages';
 import { fetchAllStudentGradeRows, fetchStudentGradePage } from '../grades/student-grade-pages';
 import { fetchAllRows } from '../pagination';
 import type { StudentFeeSummary } from './dashboard.types';
@@ -213,10 +214,7 @@ export async function fetchStudentAttendanceSummary(studentId: string) {
  * which filters course_materials by class_id and tenant-scopes via req.user.tenant_id.
  */
 export async function fetchStudentMaterials(classId: string): Promise<LearningMaterial[]> {
-  const { data } = await backendApi.get<LearningMaterial[]>('/academic/materials', {
-    params: { classId },
-  });
-  return data;
+  return fetchAllMaterialPages<LearningMaterial>('/academic/materials', { classId });
 }
 
 /**

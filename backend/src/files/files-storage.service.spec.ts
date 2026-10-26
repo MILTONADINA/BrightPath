@@ -72,7 +72,14 @@ describe('FilesStorageService — delete is recoverable, not destructive', () =>
         },
         {
           provide: PrismaService,
-          useValue: { file_records: { findFirst, update } },
+          useValue: {
+            file_records: { findFirst, update },
+            user_roles: {
+              findMany: jest
+                .fn()
+                .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+            },
+          },
         },
       ],
     }).compile();
@@ -120,7 +127,12 @@ describe('FilesStorageService — delete is recoverable, not destructive', () =>
 
     expect(findFirst).toHaveBeenCalledWith({
       where: { id: 'file-1', tenant_id: 'other-tenant', deleted_at: null },
-      select: { id: true },
+      select: {
+        id: true,
+        uploaded_by: true,
+        entity_type: true,
+        entity_id: true,
+      },
     });
     expect(remove).not.toHaveBeenCalled();
     expect(update).not.toHaveBeenCalled();

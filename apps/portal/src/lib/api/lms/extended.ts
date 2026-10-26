@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { fetchAllMaterialPages } from './material-pages';
 import { fetchAllNumberedRows } from '../pagination';
 import type { CourseMaterial } from './materials';
 
@@ -19,7 +20,7 @@ export interface CourseMaterialWithDetails extends CourseMaterial {
 }
 
 export async function fetchCourseMaterialsWithDetails(_tenantId?: string): Promise<CourseMaterialWithDetails[]> {
-  const { data } = await backendApi.get<CourseMaterialWithDetails[]>('/lms/materials/detailed');
+  const data = await fetchAllMaterialPages<CourseMaterialWithDetails>('/lms/materials/detailed');
   return data.map(m => ({ ...m, category: (m.material_type as CourseMaterialWithDetails['category']) || 'other', download_count: 0 }));
 }
 

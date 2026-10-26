@@ -87,6 +87,27 @@ export function isScanClaimable(record: ScanRecord, now: Date): boolean {
 }
 
 /**
+ * True when the row exhausted its attempts and is still not terminal. Without
+ * a settle step such a row answered FILE_NOT_READY forever and its stored
+ * object was never reaped; it is rejected (and its bytes removed) instead.
+ */
+export function isScanExhausted(record: ScanRecord, now: Date): boolean {
+  if (record.scan_attempts < FILE_SCAN_MAX_ATTEMPTS) return false;
+  const state = record.ingest_state as FileIngestState;
+  if (state === FileIngestState.QUARANTINED) return true;
+  return (
+    state === FileIngestState.SCAN_PENDING &&
+    (record.scan_started_at === null ||
+      record.scan_started_at.getTime() < now.getTime() - FILE_SCAN_STALE_MS)
+  );
+}
+
+/** Something to do for this row now: inspect it, or settle an exhausted one. */
+export function isScanActionable(record: ScanRecord, now: Date): boolean {
+  return isScanClaimable(record, now) || isScanExhausted(record, now);
+}
+
+/**
  * Atomically claim one row for inspection: QUARANTINED, or an abandoned
  * SCAN_PENDING claim, moves to SCAN_PENDING with the attempt counted. Exactly
  * one concurrent claimant wins; every other caller sees count 0.
@@ -401,6 +422,7 @@ export async function runFileScan(
   record: ScanRecord,
 ): Promise<FileIngestState> {
   const now = (deps.now ?? (() => new Date()))();
+  if (isScanExhausted(record, now)) return settleExhaustedFile(deps, record);
   if (!isScanClaimable(record, now)) {
     return record.ingest_state as FileIngestState;
   }
@@ -408,4 +430,40 @@ export async function runFileScan(
   if (!claimed) return FileIngestState.SCAN_PENDING;
   const outcome = await inspectClaimedFile(deps, record);
   return settleScan(deps, record, outcome);
+}
+
+/**
+ * Terminal settle for a row that used every attempt without a conclusive
+ * result: take the claim (no further attempt is counted), then reject it with
+ * the stored object removed, exactly like any other rejection. The REJECTED
+ * row then ages out through the normal purge window.
+ */
+export async function settleExhaustedFile(
+  deps: ScanDeps,
+  record: ScanRecord,
+): Promise<FileIngestState> {
+  const now = (deps.now ?? (() => new Date()))();
+  const stale = new Date(now.getTime() - FILE_SCAN_STALE_MS);
+  const claim = await deps.prisma.file_records.updateMany({
+    where: {
+      id: record.id,
+      tenant_id: record.tenant_id,
+      deleted_at: null,
+      scan_attempts: { gte: FILE_SCAN_MAX_ATTEMPTS },
+      OR: [
+        { ingest_state: FileIngestState.QUARANTINED },
+        {
+          ingest_state: FileIngestState.SCAN_PENDING,
+          OR: [{ scan_started_at: null }, { scan_started_at: { lt: stale } }],
+        },
+      ],
+    },
+    data: { ingest_state: FileIngestState.SCAN_PENDING, scan_started_at: now },
+  });
+  if (claim.count !== 1) return FileIngestState.SCAN_PENDING;
+  return settleScan(deps, record, {
+    kind: 'rejected',
+    reason: 'scan-attempts-exhausted',
+    bytesPresent: true,
+  });
 }

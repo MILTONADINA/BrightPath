@@ -45,7 +45,9 @@ describe('LmsController', () => {
         user: { sub: 'u1' },
         userRoles: ['admin'],
       };
-      const result = await controller.getMaterialsDetailed(req, 'class-1');
+      const result = await controller.getMaterialsDetailed(req, {
+        classId: 'class-1',
+      });
 
       expect(result).toBe(rows);
       expect(materialsQuery.listDetailed).toHaveBeenCalledWith({
@@ -59,7 +61,7 @@ describe('LmsController', () => {
 
     it('refuses (403) when no tenantId, with no service call', async () => {
       const req: any = { tenantId: undefined };
-      await expect(controller.getMaterialsDetailed(req)).rejects.toThrow(
+      await expect(controller.getMaterialsDetailed(req, {})).rejects.toThrow(
         ForbiddenException,
       );
       expect(materialsQuery.listDetailed).not.toHaveBeenCalled();
@@ -67,7 +69,7 @@ describe('LmsController', () => {
 
     it('refuses (401) a request with no actor, before querying', async () => {
       const req: any = { tenantId: 't1', user: undefined };
-      await expect(controller.getMaterialsDetailed(req)).rejects.toThrow(
+      await expect(controller.getMaterialsDetailed(req, {})).rejects.toThrow(
         'Authenticated actor required',
       );
       expect(materialsQuery.listDetailed).not.toHaveBeenCalled();
@@ -76,7 +78,7 @@ describe('LmsController', () => {
     it('should default userRoles to [] and pass undefined classId', async () => {
       materialsQuery.listDetailed.mockResolvedValue([]);
       const req: any = { tenantId: 't1', user: { sub: 'u1' } };
-      await controller.getMaterialsDetailed(req);
+      await controller.getMaterialsDetailed(req, {});
       expect(materialsQuery.listDetailed).toHaveBeenCalledWith({
         tenantId: 't1',
         userId: 'u1',
@@ -98,7 +100,7 @@ describe('LmsController', () => {
         user: { sub: 'u1' },
         userRoles: ['student'],
       };
-      await expect(controller.getMaterialsDetailed(req)).rejects.toThrow(
+      await expect(controller.getMaterialsDetailed(req, {})).rejects.toThrow(
         'DB failed',
       );
     });

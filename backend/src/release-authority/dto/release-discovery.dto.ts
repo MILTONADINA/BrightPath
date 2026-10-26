@@ -22,7 +22,10 @@ export class ReleaseDiscoveryQueryDto {
   @IsInt()
   @Min(1)
   @Max(100)
-  @Transform(({ value }) => Number.parseInt(String(value), 10))
+  // Digits only: parseInt would read `5abc` as 5 and `1e1`/` 5` loosely.
+  @Transform(({ value }: { value: unknown }): unknown =>
+    typeof value === 'string' && /^[0-9]+$/.test(value) ? Number(value) : value,
+  )
   limit = 100;
 
   @ApiPropertyOptional({

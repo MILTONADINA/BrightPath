@@ -14,6 +14,7 @@ import {
   ApiTags,
   ApiOperation,
   ApiResponse,
+  ApiOkResponse,
   ApiParam,
   ApiBearerAuth,
   ApiUnauthorizedResponse,
@@ -35,6 +36,10 @@ import {
   authorizeLmsMaterialTarget,
   lmsMaterialIdentityWhere,
 } from './lms-material-authorization.helper';
+import {
+  MaterialDeletedResponseDto,
+  MaterialFileRemovedResponseDto,
+} from './dto/course-material-response.dto';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
 
@@ -80,16 +85,13 @@ export class LmsMaterialsController {
     );
   }
 
-  /**
-   * DELETE /api/v1/lms/materials/:id
-   * Permanently removes a course material. Scoped to the caller's tenant.
-   */
+  /** DELETE /api/v1/lms/materials/:id — permanent, tenant-scoped. */
   @Delete('materials/:id')
   @HttpCode(HttpStatus.OK)
   @Roles(...LMS_MATERIAL_AUTHOR_ROLES)
   @ApiOperation({ summary: 'Delete a course material' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Course material deleted' })
+  @ApiOkResponse({ type: MaterialDeletedResponseDto })
   @ApiResponse({ status: 404, description: 'Course material not found' })
   @ApiResponse({ status: 409, description: 'Course material scope changed' })
   async deleteMaterial(
@@ -118,7 +120,7 @@ export class LmsMaterialsController {
   @Roles(...LMS_MATERIAL_AUTHOR_ROLES)
   @ApiOperation({ summary: 'Remove the file attached to a course material' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Material file removed' })
+  @ApiOkResponse({ type: MaterialFileRemovedResponseDto })
   @ApiResponse({ status: 404, description: 'Course material not found' })
   @ApiResponse({ status: 409, description: 'Course material scope changed' })
   async deleteMaterialFile(

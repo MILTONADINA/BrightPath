@@ -15,6 +15,7 @@ import {
   ApiOperation,
   ApiBearerAuth,
   ApiResponse,
+  ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
 } from '@nestjs/swagger';
@@ -69,6 +70,7 @@ export class RealTimeMessagesController {
     description: 'Not a participant of the conversation',
   })
   @ApiResponse({ status: 404, description: 'Conversation not found' })
+  @ApiTooManyRequestsResponse({ description: 'Daily message limit exceeded' })
   async sendMessage(
     @Body() dto: CreateMessageDto,
     @Request() req: AuthenticatedRequest,
@@ -94,6 +96,7 @@ export class RealTimeMessagesController {
     status: 403,
     description: 'Not a participant of the conversation',
   })
+  @ApiTooManyRequestsResponse({ description: 'Hourly read limit exceeded' })
   async listMessages(
     @Query() query: MessagesQueryDto,
     @Request() req: AuthenticatedRequest,

@@ -12,6 +12,9 @@ import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/academic_create_course_material_dto.dart';
 import 'package:brightpath_api/src/model/academic_create_grade_level_dto.dart';
 import 'package:brightpath_api/src/model/academic_update_grade_level_dto.dart';
+import 'package:brightpath_api/src/model/course_material_removed_response_dto.dart';
+import 'package:brightpath_api/src/model/course_materials_controller_by_class200_response.dart';
+import 'package:brightpath_api/src/model/course_materials_write_controller_create201_response.dart';
 import 'package:brightpath_api/src/model/create_academic_year_compat_dto.dart';
 import 'package:brightpath_api/src/model/create_academic_year_dto.dart';
 import 'package:brightpath_api/src/model/create_course_dto.dart';
@@ -1677,9 +1680,9 @@ class AcademicApi {
   ///
   ///
   /// Parameters:
-  /// * [classId] - Class section UUID
   /// * [page] - 1-based page
   /// * [limit] - Page size, 1-100 (default 100)
+  /// * [classId] - Class section UUID
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -1687,12 +1690,13 @@ class AcademicApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [CourseMaterialsControllerByClass200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> courseMaterialsControllerByClass({
-    required String classId,
-    String? page,
-    String? limit,
+  Future<Response<CourseMaterialsControllerByClass200Response>>
+  courseMaterialsControllerByClass({
+    num? page,
+    num? limit = 100,
+    String? classId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1714,21 +1718,18 @@ class AcademicApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'classId': encodeQueryParameter(
-        _serializers,
-        classId,
-        const FullType(String),
-      ),
       if (page != null)
-        r'page': encodeQueryParameter(
-          _serializers,
-          page,
-          const FullType(String),
-        ),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
       if (limit != null)
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
+          const FullType(num),
+        ),
+      if (classId != null)
+        r'classId': encodeQueryParameter(
+          _serializers,
+          classId,
           const FullType(String),
         ),
     };
@@ -1742,16 +1743,47 @@ class AcademicApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    CourseMaterialsControllerByClass200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                CourseMaterialsControllerByClass200Response,
+              ),
+            ) as CourseMaterialsControllerByClass200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<CourseMaterialsControllerByClass200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// List course materials for a set of courses
   ///
   ///
   /// Parameters:
-  /// * [courseIds] - Comma-separated list of course UUIDs
   /// * [page] - 1-based page
   /// * [limit] - Page size, 1-100 (default 100)
+  /// * [courseIds] - Comma-separated list of course UUIDs
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -1759,12 +1791,13 @@ class AcademicApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [CourseMaterialsControllerByClass200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> courseMaterialsControllerByCourses({
-    required String courseIds,
-    String? page,
-    String? limit,
+  Future<Response<CourseMaterialsControllerByClass200Response>>
+  courseMaterialsControllerByCourses({
+    num? page,
+    num? limit = 100,
+    String? courseIds,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1786,21 +1819,18 @@ class AcademicApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'courseIds': encodeQueryParameter(
-        _serializers,
-        courseIds,
-        const FullType(String),
-      ),
       if (page != null)
-        r'page': encodeQueryParameter(
-          _serializers,
-          page,
-          const FullType(String),
-        ),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
       if (limit != null)
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
+          const FullType(num),
+        ),
+      if (courseIds != null)
+        r'courseIds': encodeQueryParameter(
+          _serializers,
+          courseIds,
           const FullType(String),
         ),
     };
@@ -1814,7 +1844,38 @@ class AcademicApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    CourseMaterialsControllerByClass200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                CourseMaterialsControllerByClass200Response,
+              ),
+            ) as CourseMaterialsControllerByClass200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<CourseMaterialsControllerByClass200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Create a course material record
@@ -1829,9 +1890,10 @@ class AcademicApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [CourseMaterialsWriteControllerCreate201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> courseMaterialsWriteControllerCreate({
+  Future<Response<CourseMaterialsWriteControllerCreate201Response>>
+  courseMaterialsWriteControllerCreate({
     required AcademicCreateCourseMaterialDto academicCreateCourseMaterialDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1880,7 +1942,38 @@ class AcademicApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    CourseMaterialsWriteControllerCreate201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                CourseMaterialsWriteControllerCreate201Response,
+              ),
+            ) as CourseMaterialsWriteControllerCreate201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<CourseMaterialsWriteControllerCreate201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Delete a course material
@@ -1895,9 +1988,10 @@ class AcademicApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [CourseMaterialRemovedResponseDto] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> courseMaterialsWriteControllerRemove({
+  Future<Response<CourseMaterialRemovedResponseDto>>
+  courseMaterialsWriteControllerRemove({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1932,7 +2026,36 @@ class AcademicApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    CourseMaterialRemovedResponseDto? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(CourseMaterialRemovedResponseDto),
+            ) as CourseMaterialRemovedResponseDto;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<CourseMaterialRemovedResponseDto>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// List student program enrollments for the current tenant

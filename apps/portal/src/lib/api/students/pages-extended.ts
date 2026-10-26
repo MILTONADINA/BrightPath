@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { fetchAllMaterialPages } from '../lms/material-pages';
 import { prodConsole } from '@/lib/production-logger';
 import type { ActivityItem } from './core';
 
@@ -65,10 +66,9 @@ export async function fetchEnrolledSubjectsFromTimetable(classIds: string[]) {
  * Fetch course materials for student
  */
 export async function fetchCourseMaterialsForStudent(courseIds: string[], _tenantId?: string) {
-  const { data } = await backendApi.get('/academic/materials/by-courses', {
-    params: { courseIds: courseIds.join(',') },
+  return fetchAllMaterialPages('/academic/materials/by-courses', {
+    courseIds: courseIds.join(','),
   });
-  return data;
 }
 
 // ============================================================================

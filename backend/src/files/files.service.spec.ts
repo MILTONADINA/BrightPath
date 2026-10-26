@@ -1159,16 +1159,25 @@ describe('FilesService', () => {
       ).not.toHaveBeenCalled();
     });
 
-    it('never re-inspects a row past the attempt cap; it stays QUARANTINED for review', async () => {
+    it('hands a row past the attempt cap to the scan service to be settled, never leaving it QUARANTINED forever', async () => {
       const capped = await seedFile('uploader-1');
       rows.get(capped.id)!.scan_attempts = 5;
+      mockScanService.reconcileFile.mockImplementationOnce(
+        async (id: string) => {
+          rows.get(id)!.ingest_state = 'rejected';
+          return 'rejected';
+        },
+      );
       const result = await service.getFile(capped.id, 'tenant-1', {
         userId: 'uploader-1',
         roles: ['teacher'],
       });
-      expect(result.ingestState).toBe('quarantined');
+      expect(mockScanService.reconcileFile).toHaveBeenCalledWith(
+        capped.id,
+        'tenant-1',
+      );
+      expect(result.ingestState).toBe('rejected');
       expect(result.signedUrl).toBeUndefined();
-      expect(mockScanService.reconcileFile).not.toHaveBeenCalled();
     });
 
     it('does not re-run the inspection for a USABLE row', async () => {
@@ -1250,6 +1259,9 @@ describe('FilesService', () => {
         1024,
       );
 
+      mockPrismaService.user_roles.findMany.mockResolvedValueOnce([
+        { role: 'admin', organization_id: null },
+      ]);
       await service.deleteFile(confirmed.id, 'tenant-1', 'user-1');
 
       // File should no longer be accessible
@@ -1300,6 +1312,9 @@ describe('FilesService', () => {
         1024,
       );
 
+      mockPrismaService.user_roles.findMany.mockResolvedValueOnce([
+        { role: 'admin', organization_id: null },
+      ]);
       await service.deleteFile(confirmed.id, 'tenant-1', 'user-1');
       await expect(
         service.deleteFile(confirmed.id, 'tenant-1', 'user-1'),

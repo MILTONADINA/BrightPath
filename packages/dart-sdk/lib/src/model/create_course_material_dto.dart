@@ -24,8 +24,6 @@ part 'create_course_material_dto.g.dart';
 /// * [fileSizeBytes]
 /// * [durationSeconds]
 /// * [displayOrder]
-/// * [organizationId]
-/// * [uploadedBy]
 @BuiltValue()
 abstract class CreateCourseMaterialDto
     implements Built<CreateCourseMaterialDto, CreateCourseMaterialDtoBuilder> {
@@ -67,12 +65,6 @@ abstract class CreateCourseMaterialDto
 
   @BuiltValueField(wireName: r'display_order')
   num? get displayOrder;
-
-  @BuiltValueField(wireName: r'organization_id')
-  String? get organizationId;
-
-  @BuiltValueField(wireName: r'uploaded_by')
-  String? get uploadedBy;
 
   CreateCourseMaterialDto._();
 
@@ -182,20 +174,6 @@ class _$CreateCourseMaterialDtoSerializer
       yield serializers.serialize(
         object.displayOrder,
         specifiedType: const FullType(num),
-      );
-    }
-    if (object.organizationId != null) {
-      yield r'organization_id';
-      yield serializers.serialize(
-        object.organizationId,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.uploadedBy != null) {
-      yield r'uploaded_by';
-      yield serializers.serialize(
-        object.uploadedBy,
-        specifiedType: const FullType(String),
       );
     }
   }
@@ -312,20 +290,6 @@ class _$CreateCourseMaterialDtoSerializer
             specifiedType: const FullType(num),
           ) as num;
           result.displayOrder = valueDes;
-          break;
-        case r'organization_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.organizationId = valueDes;
-          break;
-        case r'uploaded_by':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.uploadedBy = valueDes;
           break;
         default:
           unhandled.add(key);

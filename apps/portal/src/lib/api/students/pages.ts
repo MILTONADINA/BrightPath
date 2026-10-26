@@ -1,4 +1,5 @@
 import { backendApi } from '../backendApi';
+import { fetchAllMaterialPages } from '../lms/material-pages';
 import { fetchCompleteAssignments } from '../assignments/pages';
 import { fetchAllStudentGradeRows } from '../grades/student-grade-pages';
 import { fetchAllStudentInvoiceRows } from '../financial/student-invoice-pages';
@@ -226,10 +227,7 @@ export async function fetchStudentBookLoansDetailed(studentId: string) {
  * Fetch student learning materials
  */
 export async function fetchStudentLearningMaterials(classId: string) {
-  const { data } = await backendApi.get('/lms/materials/detailed', {
-    params: { classId },
-  });
-  return data;
+  return fetchAllMaterialPages('/lms/materials/detailed', { classId });
 }
 
 // ============================================================================

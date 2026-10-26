@@ -60,7 +60,7 @@ export interface ForumPost {
 // COURSE MATERIALS
 // ============================================================================
 
-export async function uploadCourseMaterial(input: Omit<CourseMaterial, 'id' | 'tenant_id' | 'created_at' | 'updated_at'>, _userId?: string): Promise<CourseMaterial> {
+export async function uploadCourseMaterial(input: Omit<CourseMaterial, 'id' | 'tenant_id' | 'organization_id' | 'uploaded_by' | 'created_at' | 'updated_at'>, _userId?: string): Promise<CourseMaterial> {
   const { data } = await backendApi.post<CourseMaterial>('/lms/materials', input); return data;
 }
 

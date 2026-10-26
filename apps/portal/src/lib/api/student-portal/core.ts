@@ -5,6 +5,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { fetchAllMaterialPages } from '../lms/material-pages';
 import { fetchAllStudentGradeRows, fetchStudentGradePage } from '../grades/student-grade-pages';
 import { prodConsole } from "@/lib/production-logger";
 import { fetchAllStudentInvoiceRows } from '../financial/student-invoice-pages';
@@ -220,7 +221,7 @@ export const studentPortalService = {
       courses?: { name: string; code: string } | null;
       profiles?: { full_name: string } | null;
     };
-    const { data } = await backendApi.get<RawMaterial[]>('/lms/materials/detailed');
+    const data = await fetchAllMaterialPages<RawMaterial>('/lms/materials/detailed');
     return data.map((material) => ({
       id: material.id,
       file_name: material.title,

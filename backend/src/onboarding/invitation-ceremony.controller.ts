@@ -4,6 +4,7 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiTags,
+  ApiTooManyRequestsResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
@@ -26,6 +27,7 @@ import { InvitationCeremonyService } from './invitation-ceremony.service';
  * ordinary cookie intake defers to the ceremony policy applied in the service.
  */
 @ApiTags('Onboarding')
+@ApiTooManyRequestsResponse({ description: 'Request rate limit exceeded' })
 @Controller('auth/web-session/invitation')
 @SkipSubscription()
 @Public()

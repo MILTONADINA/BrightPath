@@ -8,6 +8,7 @@ import {
   scopeCoversOrganization,
 } from '../common/organization-scope.helper';
 import { FileBindingType } from './file-binding.helper';
+import { isEndUserRole } from './file-read-authz.helper';
 
 /** Roles `DELETE /files/:id` admits (files-management.controller). */
 export const FILE_DELETE_ROLES = [
@@ -47,14 +48,18 @@ async function fileSchoolIds(
   }
   if (!file.uploaded_by) return [];
   const rows = await resolveActorRoleRows(prisma, tenantId, file.uploaded_by);
-  return rows.map((row) => row.organization_id ?? null);
+  // Staff rows only, like callerRelatedToStudent: the uploader's student or
+  // parent row at another school grants that school no authority over the file.
+  return rows
+    .filter((row) => !isEndUserRole(row.role))
+    .map((row) => row.organization_id ?? null);
 }
 
 /**
  * file_records has no school column and Prisma bypasses RLS, so a tenant
  * predicate alone lets a one-school admin delete another school's file. A
  * school-scoped caller may delete only its own upload or a file whose owning
- * school (student's school, else a school its uploader holds a role in) its
+ * school (student's school, else a school its uploader holds a STAFF role in) its
  * role rows cover; anything else answers 404 so existence is not confirmed.
  * A file still bound to an assignment, submission, material or document is
  * owned by that record and is refused (409) — its owner's delete detaches it.

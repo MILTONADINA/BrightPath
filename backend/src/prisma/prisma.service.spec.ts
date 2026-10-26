@@ -103,6 +103,21 @@ describe('PrismaService', () => {
     logSpy.mockRestore();
   });
 
+  // @prisma/adapter-pg reads timestamptz with its offset dropped, so every
+  // pooled connection must be pinned to UTC or expiry maths is hours off.
+  it("pins each new pooled connection's session time zone to UTC", () => {
+    const { PrismaService } = require('./prisma.service');
+    new PrismaService();
+
+    const listener = mockPoolOn.mock.calls.find(
+      (c) => c[0] === 'connect',
+    )?.[1] as (client: { query: jest.Mock }) => void;
+    expect(listener).toEqual(expect.any(Function));
+    const client = { query: jest.fn().mockResolvedValue(undefined) };
+    listener(client);
+    expect(client.query).toHaveBeenCalledWith("SET TIME ZONE 'UTC'");
+  });
+
   it('falls back to an empty connection string when DATABASE_URL is unset', () => {
     delete process.env.DATABASE_URL;
     const { PrismaService } = require('./prisma.service');

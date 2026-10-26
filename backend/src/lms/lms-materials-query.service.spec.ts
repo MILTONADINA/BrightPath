@@ -56,6 +56,34 @@ describe('LmsMaterialsQueryService', () => {
 
   afterEach(() => jest.clearAllMocks());
 
+  describe('BigInt file_size_bytes is JSON-safe', () => {
+    const big = { ...sampleRow, file_size_bytes: BigInt(5) };
+
+    it('listRawForClass', async () => {
+      prisma.course_materials.findMany.mockResolvedValue([big]);
+      const rows = await service.listRawForClass({
+        tenantId: 't1',
+        userId: 'u1',
+        userRoles: ['teacher'],
+        classId: 'k1',
+      });
+      expect(() => JSON.stringify(rows)).not.toThrow();
+      expect(rows[0].file_size_bytes).toBe(5);
+    });
+
+    it('listRawForCourses', async () => {
+      prisma.course_materials.findMany.mockResolvedValue([big]);
+      const rows = await service.listRawForCourses({
+        tenantId: 't1',
+        userId: 'u1',
+        userRoles: ['teacher'],
+        courseIds: ['c1'],
+      });
+      expect(() => JSON.stringify(rows)).not.toThrow();
+      expect(rows[0].file_size_bytes).toBe(5);
+    });
+  });
+
   describe('staff view', () => {
     it('returns the whole tenant with no visibility/class restriction', async () => {
       prisma.course_materials.findMany.mockResolvedValue([sampleRow]);

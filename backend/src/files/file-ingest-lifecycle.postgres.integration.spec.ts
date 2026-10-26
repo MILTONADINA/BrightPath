@@ -480,7 +480,7 @@ describePg(
       });
     });
 
-    it('holds an object QUARANTINED through provider outages and stops retrying at the cap', async () => {
+    it('holds an object QUARANTINED through provider outages, then settles it REJECTED at the cap', async () => {
       const row = await confirm(nextPath());
       const d = deps({ fetchFails: true });
       for (let attempt = 1; attempt <= FILE_SCAN_MAX_ATTEMPTS; attempt++) {
@@ -492,14 +492,16 @@ describePg(
       }
       const capped = (await state(row.id)) as ScanRecord;
       d.fetchImpl.mockClear();
+      // At the cap no further inspection happens: the row is settled to a
+      // terminal REJECTED (its bytes reaped) rather than left FILE_NOT_READY.
       await expect(runFileScan(d, capped)).resolves.toBe(
-        FileIngestState.QUARANTINED,
+        FileIngestState.REJECTED,
       );
       expect(d.fetchImpl).not.toHaveBeenCalled();
       expect(await state(row.id)).toMatchObject({
-        ingest_state: 'quarantined',
+        ingest_state: 'rejected',
+        rejection_reason: 'scan-attempts-exhausted',
         scan_attempts: FILE_SCAN_MAX_ATTEMPTS,
-        scanned_at: null,
       });
       // A listing outage is equally inconclusive.
       const other = await confirm(nextPath());

@@ -28,6 +28,13 @@ export interface CourseMaterial {
   created_at: string; updated_at: string;
 }
 
+/**
+ * What the backend accepts when a material is created. The server owns
+ * `file_url` (never the stored key) and `has_file`; sending either is a 400
+ * under forbidNonWhitelisted, so the client type cannot carry them.
+ */
+export type CourseMaterialInput = Omit<CourseMaterial, 'id' | 'tenant_id' | 'organization_id' | 'uploaded_by' | 'created_at' | 'updated_at' | 'file_url' | 'has_file'>;
+
 export interface LMSAssignment {
   id: string; tenant_id: string; course_id?: string | null; course_offering_id?: string | null;
   subject_id?: string | null; class_id?: string | null; title: string; description: string;
@@ -60,7 +67,7 @@ export interface ForumPost {
 // COURSE MATERIALS
 // ============================================================================
 
-export async function uploadCourseMaterial(input: Omit<CourseMaterial, 'id' | 'tenant_id' | 'organization_id' | 'uploaded_by' | 'created_at' | 'updated_at'>, _userId?: string): Promise<CourseMaterial> {
+export async function uploadCourseMaterial(input: CourseMaterialInput, _userId?: string): Promise<CourseMaterial> {
   const { data } = await backendApi.post<CourseMaterial>('/lms/materials', input); return data;
 }
 

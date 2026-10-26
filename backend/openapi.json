@@ -13638,8 +13638,9 @@
             "name": "courseIds",
             "required": false,
             "in": "query",
-            "description": "Comma-separated list of course UUIDs",
+            "description": "Comma-separated list of at most 50 course UUIDs",
             "schema": {
+              "maxLength": 1849,
               "type": "string"
             }
           }
@@ -72450,6 +72451,7 @@
             "in": "query",
             "description": "Class section UUID",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
@@ -72999,10 +73001,35 @@
         "operationId": "LmsReadsController_listMaterials",
         "parameters": [
           {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "1-based page",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size, 1-100 (default 100)",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
+          },
+          {
             "name": "courseId",
             "required": false,
             "in": "query",
+            "description": "Course UUID",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           },
@@ -73010,7 +73037,9 @@
             "name": "subjectId",
             "required": false,
             "in": "query",
+            "description": "Subject UUID",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           },
@@ -73018,14 +73047,51 @@
             "name": "classId",
             "required": false,
             "in": "query",
+            "description": "Class section UUID",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CourseMaterialResponseDto"
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid filter id or paging"
           },
           "401": {
             "description": "Unauthorized"
@@ -84296,7 +84362,7 @@
             "nullable": true
           },
           "duration_seconds": {
-            "type": "object",
+            "type": "number",
             "nullable": true
           },
           "uploaded_by": {
@@ -84308,7 +84374,7 @@
             "nullable": true
           },
           "display_order": {
-            "type": "object",
+            "type": "number",
             "nullable": true
           },
           "created_at": {
@@ -84561,12 +84627,12 @@
         "properties": {
           "reservationId": {
             "type": "string",
-            "description": "Opaque reservation id returned by POST /files/upload-url. Preferred; the server resolves the storage path it chose at reservation time.",
+            "description": "Opaque reservation id returned by POST /files/upload-url. Preferred; the server resolves the storage path it chose at reservation time. Send exactly one of reservationId or path (400 otherwise).",
             "example": "a1b2c3d4-e5f6-4890-abcd-ef1234567890"
           },
           "path": {
             "type": "string",
-            "description": "Transitional: storage path returned from the upload-url endpoint. Only for clients that checkpointed a path before reservation ids existed.",
+            "description": "Transitional: storage path returned from the upload-url endpoint. Only for clients that checkpointed a path before reservation ids existed. Send exactly one of reservationId or path (400 otherwise).",
             "example": "tenant-123/avatar/2026/abc-def.jpg",
             "maxLength": 512
           },
@@ -107028,7 +107094,7 @@
             "nullable": true
           },
           "duration_seconds": {
-            "type": "object",
+            "type": "number",
             "nullable": true
           },
           "uploaded_by": {
@@ -107040,7 +107106,7 @@
             "nullable": true
           },
           "display_order": {
-            "type": "object",
+            "type": "number",
             "nullable": true
           },
           "created_at": {

@@ -42,7 +42,7 @@ import {
 } from './lms-material-authorization.helper';
 import {
   materialDownloadUrl,
-  materialFileFields,
+  serializeMaterialRow,
 } from './material-evidence.helper';
 
 /**
@@ -107,7 +107,7 @@ export class LmsMaterialsWriteController {
     const updated = await this.prisma.course_materials.findFirst({
       where: lmsMaterialIdentityWhere(material),
     });
-    return updated && { ...updated, ...materialFileFields(updated) };
+    return updated && serializeMaterialRow(updated);
   }
 
   /**

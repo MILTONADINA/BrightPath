@@ -9,6 +9,7 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
+import 'package:brightpath_api/src/model/course_materials_controller_by_class200_response.dart';
 import 'package:brightpath_api/src/model/course_materials_write_controller_create201_response.dart';
 import 'package:brightpath_api/src/model/create_course_material_dto.dart';
 import 'package:brightpath_api/src/model/create_discussion_forum_dto.dart';
@@ -924,9 +925,11 @@ class LMSApi {
   ///
   ///
   /// Parameters:
-  /// * [courseId]
-  /// * [subjectId]
-  /// * [classId]
+  /// * [page] - 1-based page
+  /// * [limit] - Page size, 1-100 (default 100)
+  /// * [courseId] - Course UUID
+  /// * [subjectId] - Subject UUID
+  /// * [classId] - Class section UUID
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -934,9 +937,12 @@ class LMSApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [CourseMaterialsControllerByClass200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsReadsControllerListMaterials({
+  Future<Response<CourseMaterialsControllerByClass200Response>>
+  lmsReadsControllerListMaterials({
+    num? page,
+    num? limit = 100,
     String? courseId,
     String? subjectId,
     String? classId,
@@ -961,6 +967,14 @@ class LMSApi {
     );
 
     final _queryParameters = <String, dynamic>{
+      if (page != null)
+        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(num),
+        ),
       if (courseId != null)
         r'courseId': encodeQueryParameter(
           _serializers,
@@ -990,7 +1004,38 @@ class LMSApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    CourseMaterialsControllerByClass200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                CourseMaterialsControllerByClass200Response,
+              ),
+            ) as CourseMaterialsControllerByClass200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<CourseMaterialsControllerByClass200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// A student&#39;s learning progress across materials

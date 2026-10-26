@@ -1783,7 +1783,7 @@ class AcademicApi {
   /// Parameters:
   /// * [page] - 1-based page
   /// * [limit] - Page size, 1-100 (default 100)
-  /// * [courseIds] - Comma-separated list of course UUIDs
+  /// * [courseIds] - Comma-separated list of at most 50 course UUIDs
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request

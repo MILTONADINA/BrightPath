@@ -28,11 +28,13 @@ export class CourseMaterialResponseDto {
   external_url?: string | null;
   @ApiPropertyOptional({ nullable: true, type: Number })
   file_size_bytes?: number | null;
-  @ApiPropertyOptional({ nullable: true }) duration_seconds?: number | null;
+  @ApiPropertyOptional({ nullable: true, type: Number })
+  duration_seconds?: number | null;
   @ApiProperty({ format: 'uuid' }) uploaded_by!: string;
   @ApiPropertyOptional({ nullable: true, type: String })
   visibility?: string | null;
-  @ApiPropertyOptional({ nullable: true }) display_order?: number | null;
+  @ApiPropertyOptional({ nullable: true, type: Number })
+  display_order?: number | null;
   @ApiProperty({ format: 'date-time' }) created_at!: Date;
   @ApiProperty({ format: 'date-time' }) updated_at!: Date;
 }

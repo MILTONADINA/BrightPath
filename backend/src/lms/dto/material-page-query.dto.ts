@@ -1,6 +1,14 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
+import {
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
 import { MATERIAL_PAGE_CAP } from '../lms-materials-types';
 
 /** `page` is capped so a huge value cannot emit an unbounded SQL OFFSET. */
@@ -38,10 +46,31 @@ export class MaterialPageQueryDto {
   limit?: number;
 }
 
+/** Most course ids one by-courses read accepts (UUIDs are 36 characters). */
+export const MATERIAL_MAX_COURSE_IDS = 50;
+
 export class MaterialDetailedQueryDto extends MaterialPageQueryDto {
-  @ApiPropertyOptional({ description: 'Class section UUID' })
+  @ApiPropertyOptional({ description: 'Class section UUID', format: 'uuid' })
   @IsOptional()
-  @IsString()
+  @IsUUID()
+  classId?: string;
+}
+
+/** GET /lms/materials: the filters are ids, validated before they reach SQL. */
+export class MaterialListQueryDto extends MaterialPageQueryDto {
+  @ApiPropertyOptional({ description: 'Course UUID', format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  courseId?: string;
+
+  @ApiPropertyOptional({ description: 'Subject UUID', format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  subjectId?: string;
+
+  @ApiPropertyOptional({ description: 'Class section UUID', format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
   classId?: string;
 }
 
@@ -53,8 +82,12 @@ export class MaterialByClassQueryDto extends MaterialPageQueryDto {
 }
 
 export class MaterialByCoursesQueryDto extends MaterialPageQueryDto {
-  @ApiPropertyOptional({ description: 'Comma-separated list of course UUIDs' })
+  @ApiPropertyOptional({
+    description: `Comma-separated list of at most ${MATERIAL_MAX_COURSE_IDS} course UUIDs`,
+    maxLength: MATERIAL_MAX_COURSE_IDS * 37 - 1,
+  })
   @IsOptional()
   @IsString()
+  @MaxLength(MATERIAL_MAX_COURSE_IDS * 37 - 1)
   courseIds?: string;
 }

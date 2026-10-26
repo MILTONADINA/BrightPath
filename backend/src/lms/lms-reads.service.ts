@@ -2,6 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { materialFileFields } from './material-evidence.helper';
+import {
+  DEFAULT_MATERIAL_PAGE,
+  type MaterialPage,
+} from './material-page.helper';
 import type { AppRole } from '../auth/app-roles';
 import { materialAccessWhereForCaller } from './lms-material-access.helper';
 import {
@@ -75,6 +79,7 @@ export class LmsReadsService {
     userId: string,
     filter: MaterialFilter,
     roles: AppRole[],
+    paging: MaterialPage = DEFAULT_MATERIAL_PAGE,
   ): Promise<CourseMaterialView[]> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return [];
@@ -93,7 +98,8 @@ export class LmsReadsService {
     const rows = await this.prisma.course_materials.findMany({
       where,
       orderBy: [{ display_order: 'asc' }, { created_at: 'desc' }],
-      take: 1000,
+      skip: paging.skip,
+      take: paging.take,
     });
     return rows.map((m) => ({
       id: m.id,

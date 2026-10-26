@@ -30,7 +30,7 @@ export type FileReadPrisma = Pick<
 /** End-user roles (PARENT 80 / STUDENT 100) hold no school authority. */
 const END_USER_LEVEL = 80;
 
-function isEndUserRole(role: string): boolean {
+export function isEndUserRole(role: string): boolean {
   const level = ROLE_HIERARCHY[role];
   return level !== undefined && level >= END_USER_LEVEL;
 }

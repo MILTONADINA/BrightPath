@@ -90,6 +90,37 @@ describe('Messages DTO barrel exports', () => {
       expect(errors).toHaveLength(0);
     });
 
+    const ATTACH = 'a1b2c3d4-e5f6-4890-abcd-ef1234567890';
+    const withAttachment = (content: unknown) =>
+      plainToInstance(CreateMessageDto, {
+        conversationId: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+        attachmentFileId: ATTACH,
+        content,
+        clientMessageId: 'abc',
+      });
+
+    it('allows omitted or empty content with an attachmentFileId', async () => {
+      expect(await validate(withAttachment(undefined))).toHaveLength(0);
+      expect(await validate(withAttachment(''))).toHaveLength(0);
+      expect(await validate(withAttachment('caption'))).toHaveLength(0);
+    });
+
+    it('still validates content that IS sent alongside an attachment', async () => {
+      for (const bad of [12345, { a: 1 }, 'x'.repeat(10001)]) {
+        const errors = await validate(withAttachment(bad));
+        expect(errors.find((e) => e.property === 'content')).toBeDefined();
+      }
+    });
+
+    it('requires content when there is no attachment, even if omitted', async () => {
+      const dto = plainToInstance(CreateMessageDto, {
+        conversationId: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+        clientMessageId: 'abc',
+      });
+      const errors = await validate(dto);
+      expect(errors.find((e) => e.property === 'content')).toBeDefined();
+    });
+
     it('should fail when content exceeds max length', async () => {
       const dto = plainToInstance(CreateMessageDto, {
         conversationId: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',

@@ -12,8 +12,8 @@ part 'confirm_upload_dto.g.dart';
 /// ConfirmUploadDto
 ///
 /// Properties:
-/// * [reservationId] - Opaque reservation id returned by POST /files/upload-url. Preferred; the server resolves the storage path it chose at reservation time.
-/// * [path] - Transitional: storage path returned from the upload-url endpoint. Only for clients that checkpointed a path before reservation ids existed.
+/// * [reservationId] - Opaque reservation id returned by POST /files/upload-url. Preferred; the server resolves the storage path it chose at reservation time. Send exactly one of reservationId or path (400 otherwise).
+/// * [path] - Transitional: storage path returned from the upload-url endpoint. Only for clients that checkpointed a path before reservation ids existed. Send exactly one of reservationId or path (400 otherwise).
 /// * [category] - File category (must match the original upload request)
 /// * [entityType] - Entity type this file is associated with (e.g. student, assignment, course)
 /// * [entityId] - UUID of the entity this file is associated with
@@ -23,11 +23,11 @@ part 'confirm_upload_dto.g.dart';
 @BuiltValue()
 abstract class ConfirmUploadDto
     implements Built<ConfirmUploadDto, ConfirmUploadDtoBuilder> {
-  /// Opaque reservation id returned by POST /files/upload-url. Preferred; the server resolves the storage path it chose at reservation time.
+  /// Opaque reservation id returned by POST /files/upload-url. Preferred; the server resolves the storage path it chose at reservation time. Send exactly one of reservationId or path (400 otherwise).
   @BuiltValueField(wireName: r'reservationId')
   String? get reservationId;
 
-  /// Transitional: storage path returned from the upload-url endpoint. Only for clients that checkpointed a path before reservation ids existed.
+  /// Transitional: storage path returned from the upload-url endpoint. Only for clients that checkpointed a path before reservation ids existed. Send exactly one of reservationId or path (400 otherwise).
   @BuiltValueField(wireName: r'path')
   String? get path;
 

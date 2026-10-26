@@ -136,6 +136,25 @@ export function materialFileFields(
 }
 
 /**
+ * A raw course_materials row made JSON-safe: the stored key is replaced by
+ * file evidence and the BigInt `file_size_bytes` (which JSON.stringify cannot
+ * serialize) becomes a number.
+ */
+export function serializeMaterialRow<
+  T extends Pick<MaterialFileRow, 'file_url' | 'external_url'> & {
+    file_size_bytes?: bigint | number | null;
+  },
+>(row: T) {
+  return {
+    ...row,
+    ...materialFileFields(row),
+    ...(typeof row.file_size_bytes === 'bigint'
+      ? { file_size_bytes: Number(row.file_size_bytes) }
+      : {}),
+  };
+}
+
+/**
  * Mint the download capability for a material the caller is ALREADY
  * authorized to read: only a usable record bound to this material (or its
  * uploader's pre-binding record), or a record-less legacy key.

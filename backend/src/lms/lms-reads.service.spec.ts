@@ -74,6 +74,24 @@ describe('LmsReadsService', () => {
       expect(prisma.course_materials.findMany).not.toHaveBeenCalled();
     });
 
+    it('pages the read: skip/take from the caller, default 100, never 1000', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.course_materials.findMany.mockResolvedValue([]);
+      await service.listMaterials('u1', {}, ['teacher']);
+      expect(prisma.course_materials.findMany.mock.calls[0][0]).toMatchObject({
+        skip: 0,
+        take: 100,
+      });
+      await service.listMaterials('u1', {}, ['teacher'], {
+        skip: 40,
+        take: 20,
+      });
+      expect(prisma.course_materials.findMany.mock.calls[1][0]).toMatchObject({
+        skip: 40,
+        take: 20,
+      });
+    });
+
     it('tenant-wide staff see private materials with filters applied', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
       prisma.course_materials.findMany.mockResolvedValue([materialRow()]);

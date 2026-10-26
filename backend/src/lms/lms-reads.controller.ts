@@ -13,6 +13,8 @@ import {
   ApiParam,
   ApiQuery,
   ApiBearerAuth,
+  ApiOkResponse,
+  ApiResponse,
 } from '@nestjs/swagger';
 import { LmsReadsService } from './lms-reads.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -20,6 +22,9 @@ import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { LMS_MATERIAL_READ_ROLES } from './lms-access-roles';
+import { MaterialListQueryDto } from './dto/material-page-query.dto';
+import { CourseMaterialResponseDto } from './dto/course-material-response.dto';
+import { toMaterialPage } from './material-page.helper';
 
 /**
  * LmsReadsController — tenant-scoped list reads: course materials and a
@@ -35,19 +40,21 @@ export class LmsReadsController {
   @Get('materials')
   @Roles(...LMS_MATERIAL_READ_ROLES)
   @ApiOperation({ summary: 'List course materials for the tenant' })
-  @ApiQuery({ name: 'courseId', required: false })
-  @ApiQuery({ name: 'subjectId', required: false })
-  @ApiQuery({ name: 'classId', required: false })
+  @ApiOkResponse({ type: [CourseMaterialResponseDto] })
+  @ApiResponse({ status: 400, description: 'Invalid filter id or paging' })
   listMaterials(
     @Req() req: RoleScopedRequest,
-    @Query('courseId') courseId?: string,
-    @Query('subjectId') subjectId?: string,
-    @Query('classId') classId?: string,
+    @Query() query: MaterialListQueryDto,
   ) {
     return this.service.listMaterials(
       req.user.sub,
-      { courseId, subjectId, classId },
+      {
+        courseId: query.courseId,
+        subjectId: query.subjectId,
+        classId: query.classId,
+      },
       req.authorizedRoles ?? req.userRoles ?? [],
+      toMaterialPage(query),
     );
   }
 

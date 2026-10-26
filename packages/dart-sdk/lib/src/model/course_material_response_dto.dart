@@ -3,7 +3,6 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -77,7 +76,7 @@ abstract class CourseMaterialResponseDto
   num? get fileSizeBytes;
 
   @BuiltValueField(wireName: r'duration_seconds')
-  JsonObject? get durationSeconds;
+  num? get durationSeconds;
 
   @BuiltValueField(wireName: r'uploaded_by')
   String get uploadedBy;
@@ -86,7 +85,7 @@ abstract class CourseMaterialResponseDto
   String? get visibility;
 
   @BuiltValueField(wireName: r'display_order')
-  JsonObject? get displayOrder;
+  num? get displayOrder;
 
   @BuiltValueField(wireName: r'created_at')
   DateTime get createdAt;
@@ -207,7 +206,7 @@ class _$CourseMaterialResponseDtoSerializer
       yield r'duration_seconds';
       yield serializers.serialize(
         object.durationSeconds,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(num),
       );
     }
     yield r'uploaded_by';
@@ -226,7 +225,7 @@ class _$CourseMaterialResponseDtoSerializer
       yield r'display_order';
       yield serializers.serialize(
         object.displayOrder,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(num),
       );
     }
     yield r'created_at';
@@ -367,8 +366,8 @@ class _$CourseMaterialResponseDtoSerializer
         case r'duration_seconds':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(num),
+          ) as num?;
           if (valueDes == null) continue;
           result.durationSeconds = valueDes;
           break;
@@ -390,8 +389,8 @@ class _$CourseMaterialResponseDtoSerializer
         case r'display_order':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(num),
+          ) as num?;
           if (valueDes == null) continue;
           result.displayOrder = valueDes;
           break;

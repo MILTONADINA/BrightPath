@@ -69,6 +69,20 @@ describe('assertCallerMayDeleteFile', () => {
     await expect(run(p, file({}))).resolves.toBeUndefined();
   });
 
+  it('ignores the uploader student/parent rows: only staff rows name the file school', async () => {
+    const p = prismaWith({
+      caller: [{ role: 'admin', organization_id: 'school-a' }],
+      uploader: [
+        { role: 'teacher', organization_id: 'school-b' },
+        { role: 'student', organization_id: 'school-a' },
+        { role: 'parent', organization_id: 'school-a' },
+      ],
+    });
+    await expect(run(p, file({}))).rejects.toMatchObject({
+      code: ErrorCode.FILE_NOT_FOUND,
+    });
+  });
+
   it('judges a student-bound file by the student school, not the uploader', async () => {
     const other = prismaWith({
       caller: [{ role: 'admin', organization_id: 'school-a' }],

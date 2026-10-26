@@ -93,6 +93,29 @@ describe('LmsMaterialsWriteController', () => {
       });
     });
 
+    it('returns a JSON-safe row when file_size_bytes is a BigInt', async () => {
+      prisma.course_materials.findFirst
+        .mockResolvedValueOnce({
+          uploaded_by: 'u1',
+          id: 'm1',
+          tenant_id: 't1',
+          organization_id: 'o1',
+        })
+        .mockResolvedValueOnce({
+          id: 'm1',
+          visibility: 'students_only',
+          file_size_bytes: BigInt(5),
+        });
+      prisma.course_materials.updateMany.mockResolvedValue({ count: 1 });
+      const result = await controller.setPublishStatus(
+        'm1',
+        { isPublished: true },
+        req,
+      );
+      expect(() => JSON.stringify(result)).not.toThrow();
+      expect(result).toMatchObject({ file_size_bytes: 5 });
+    });
+
     it('maps isPublished=false → visibility draft', async () => {
       prisma.course_materials.findFirst.mockResolvedValue({
         uploaded_by: 'u1',

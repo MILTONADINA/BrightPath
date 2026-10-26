@@ -3,7 +3,10 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AppRole } from '../auth/app-roles';
 import { materialAccessWhereForCaller } from './lms-material-access.helper';
-import { materialFileFields } from './material-evidence.helper';
+import {
+  materialFileFields,
+  serializeMaterialRow,
+} from './material-evidence.helper';
 import type { CourseMaterialWithDetails } from './lms-materials-types';
 import {
   DEFAULT_MATERIAL_PAGE,
@@ -118,7 +121,7 @@ export class LmsMaterialsQueryService {
       skip,
       take,
     });
-    return rows.map((row) => ({ ...row, ...materialFileFields(row) }));
+    return rows.map((row) => serializeMaterialRow(row));
   }
 
   // Raw rows for a set of courses, gated for non-staff (enrolled class +
@@ -153,6 +156,6 @@ export class LmsMaterialsQueryService {
       skip,
       take,
     });
-    return rows.map((row) => ({ ...row, ...materialFileFields(row) }));
+    return rows.map((row) => serializeMaterialRow(row));
   }
 }

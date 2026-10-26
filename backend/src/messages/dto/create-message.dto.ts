@@ -7,6 +7,8 @@ import {
   IsUrl,
   IsNotEmpty,
   ValidateIf,
+  registerDecorator,
+  ValidationArguments,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
@@ -15,6 +17,25 @@ export enum ContentType {
   IMAGE = 'image',
   FILE = 'file',
   SYSTEM = 'system',
+}
+
+const hasAttachment = (o: CreateMessageDto): boolean =>
+  Boolean(o.attachmentUrl || o.attachmentFileId);
+
+/** A caption may be empty only when the message carries an attachment. */
+function NonEmptyUnlessAttachment() {
+  return (target: object, propertyName: string) =>
+    registerDecorator({
+      name: 'nonEmptyUnlessAttachment',
+      target: target.constructor,
+      propertyName,
+      validator: {
+        validate: (value: unknown, args: ValidationArguments) =>
+          hasAttachment(args.object as CreateMessageDto) ||
+          (typeof value === 'string' && value.length > 0),
+        defaultMessage: () => 'content should not be empty',
+      },
+    });
 }
 
 export class CreateMessageDto {
@@ -34,12 +55,13 @@ export class CreateMessageDto {
     maxLength: 10000,
     required: false,
   })
+  // With an attachment, content may be omitted or an empty caption; whenever
+  // it IS sent it is still a bounded string. Without one it must be non-empty.
+  @ValidateIf(
+    (o: CreateMessageDto) => o.content !== undefined || !hasAttachment(o),
+  )
   @IsString()
-  // Non-emptiness is required only when there is no attachment. Image/file
-  // messages legitimately carry an empty caption + an attachmentUrl, so the
-  // @IsNotEmpty() check is skipped once attachmentUrl is set.
-  @ValidateIf((o: CreateMessageDto) => !o.attachmentUrl && !o.attachmentFileId)
-  @IsNotEmpty()
+  @NonEmptyUnlessAttachment()
   @MaxLength(10000)
   content!: string;
 

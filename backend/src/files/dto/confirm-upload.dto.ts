@@ -43,7 +43,8 @@ export class ConfirmUploadDto {
   @ApiPropertyOptional({
     description:
       'Opaque reservation id returned by POST /files/upload-url. Preferred; ' +
-      'the server resolves the storage path it chose at reservation time.',
+      'the server resolves the storage path it chose at reservation time. ' +
+      'Send exactly one of reservationId or path (400 otherwise).',
     example: 'a1b2c3d4-e5f6-4890-abcd-ef1234567890',
   })
   @ValidateIf((o: ConfirmUploadDto) => o.path === undefined)
@@ -53,7 +54,8 @@ export class ConfirmUploadDto {
   @ApiPropertyOptional({
     description:
       'Transitional: storage path returned from the upload-url endpoint. Only ' +
-      'for clients that checkpointed a path before reservation ids existed.',
+      'for clients that checkpointed a path before reservation ids existed. ' +
+      'Send exactly one of reservationId or path (400 otherwise).',
     example: 'tenant-123/avatar/2026/abc-def.jpg',
     maxLength: 512,
   })

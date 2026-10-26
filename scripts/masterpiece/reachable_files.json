@@ -5096,6 +5096,7 @@
 "backend/src/transport/transport-trip-page.helper.ts",
 "backend/src/transport/transport-trips.controller.ts",
 "backend/src/transport/transport-trips.service.ts",
+"backend/src/transport/transport-vehicle-intent.helper.ts",
 "backend/src/transport/transport-vehicle-records.controller.ts",
 "backend/src/transport/transport-vehicle-records.helper.ts",
 "backend/src/transport/transport-write-response.swagger.ts",

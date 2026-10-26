@@ -1607,7 +1607,8 @@ resource grant addressed to a user (`resource_permissions.user_id` set) MUST
 count only while the grantee is a current member of the resource's school;
 a grant with `user_id IS NULL AND role_id IS NULL` stays tenant-wide (owner
 product decision) and a role-targeted grant (`role_id` set) never matches it
-(CTO ruling R-LIB-R123, 2026-10-26).
+(CTO ruling R-LIB-R123, 2026-10-26, recorded in
+`docs/architecture/rulings/R-LIB-R123.md`).
 
 **Falsified by:** a
 role query selecting `role` without `organization_id`, followed by a check that
@@ -1647,7 +1648,9 @@ Edge reminder dispatch role-row pairing is covered by
 `supabase/functions/send-payment-reminder/role-gate_test.ts`. The R-LIB-R123
 library-grant membership rule (addressed grant excluded for a non-member,
 included for a member) is covered by
-`backend/src/lms/lms-library-authorization-boundary.spec.ts`. Repository-wide
+`backend/src/lms/lms-library-authorization-boundary.spec.ts`, and a
+role-targeted grant never matching the tenant-wide arm by
+`backend/src/library/library-resource-access.organization-scope.spec.ts`. Repository-wide
 coverage remains detection-only.
 
 ### INV-TENANCY-003 — A school-scoped label MUST be a school-scoped figure

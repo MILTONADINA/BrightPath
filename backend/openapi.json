@@ -33878,16 +33878,6 @@
               }
             }
           },
-          "410": {
-            "description": "The reservation or hold has lapsed and can no longer be used",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
-                }
-              }
-            }
-          },
           "422": {
             "description": "Well-formed but refused by a library rule (stable `code`)",
             "content": {
@@ -34336,16 +34326,6 @@
               }
             }
           },
-          "410": {
-            "description": "The reservation or hold has lapsed and can no longer be used",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
-                }
-              }
-            }
-          },
           "422": {
             "description": "Well-formed but refused by a library rule (stable `code`)",
             "content": {
@@ -34475,16 +34455,6 @@
           },
           "409": {
             "description": "Conflicts with the current state of the record",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
-                }
-              }
-            }
-          },
-          "410": {
-            "description": "The reservation or hold has lapsed and can no longer be used",
             "content": {
               "application/json": {
                 "schema": {
@@ -34733,16 +34703,6 @@
           },
           "409": {
             "description": "Conflicts with the current state of the record",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
-                }
-              }
-            }
-          },
-          "410": {
-            "description": "The reservation or hold has lapsed and can no longer be used",
             "content": {
               "application/json": {
                 "schema": {
@@ -35025,16 +34985,6 @@
               }
             }
           },
-          "410": {
-            "description": "The reservation or hold has lapsed and can no longer be used",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
-                }
-              }
-            }
-          },
           "422": {
             "description": "Well-formed but refused by a library rule (stable `code`)",
             "content": {
@@ -35166,16 +35116,6 @@
           },
           "409": {
             "description": "Conflicts with the current state of the record",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
-                }
-              }
-            }
-          },
-          "410": {
-            "description": "The reservation or hold has lapsed and can no longer be used",
             "content": {
               "application/json": {
                 "schema": {
@@ -35333,16 +35273,6 @@
               }
             }
           },
-          "410": {
-            "description": "The reservation or hold has lapsed and can no longer be used",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
-                }
-              }
-            }
-          },
           "422": {
             "description": "Well-formed but refused by a library rule (stable `code`)",
             "content": {
@@ -35482,16 +35412,6 @@
               }
             }
           },
-          "410": {
-            "description": "The reservation or hold has lapsed and can no longer be used",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
-                }
-              }
-            }
-          },
           "422": {
             "description": "Well-formed but refused by a library rule (stable `code`)",
             "content": {
@@ -35623,16 +35543,6 @@
           },
           "409": {
             "description": "Conflicts with the current state of the record",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
-                }
-              }
-            }
-          },
-          "410": {
-            "description": "The reservation or hold has lapsed and can no longer be used",
             "content": {
               "application/json": {
                 "schema": {
@@ -35978,7 +35888,7 @@
             }
           },
           "410": {
-            "description": "The reservation or hold has lapsed and can no longer be used",
+            "description": "The reservation, hold or licence has lapsed and can no longer be used",
             "content": {
               "application/json": {
                 "schema": {
@@ -36136,16 +36046,6 @@
               }
             }
           },
-          "410": {
-            "description": "The reservation or hold has lapsed and can no longer be used",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
-                }
-              }
-            }
-          },
           "422": {
             "description": "Well-formed but refused by a library rule (stable `code`)",
             "content": {
@@ -36277,16 +36177,6 @@
           },
           "409": {
             "description": "Conflicts with the current state of the record",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
-                }
-              }
-            }
-          },
-          "410": {
-            "description": "The reservation or hold has lapsed and can no longer be used",
             "content": {
               "application/json": {
                 "schema": {
@@ -36436,16 +36326,6 @@
           },
           "409": {
             "description": "Conflicts with the current state of the record",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
-                }
-              }
-            }
-          },
-          "410": {
-            "description": "The reservation or hold has lapsed and can no longer be used",
             "content": {
               "application/json": {
                 "schema": {
@@ -36757,7 +36637,7 @@
             }
           },
           "410": {
-            "description": "The reservation or hold has lapsed and can no longer be used",
+            "description": "The reservation, hold or licence has lapsed and can no longer be used",
             "content": {
               "application/json": {
                 "schema": {
@@ -37024,16 +36904,6 @@
           },
           "409": {
             "description": "Conflicts with the current state of the record",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
-                }
-              }
-            }
-          },
-          "410": {
-            "description": "The reservation or hold has lapsed and can no longer be used",
             "content": {
               "application/json": {
                 "schema": {
@@ -37312,16 +37182,6 @@
               }
             }
           },
-          "410": {
-            "description": "The reservation or hold has lapsed and can no longer be used",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
-                }
-              }
-            }
-          },
           "422": {
             "description": "Well-formed but refused by a library rule (stable `code`)",
             "content": {
@@ -37463,16 +37323,6 @@
           },
           "409": {
             "description": "Conflicts with the current state of the record",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
-                }
-              }
-            }
-          },
-          "410": {
-            "description": "The reservation or hold has lapsed and can no longer be used",
             "content": {
               "application/json": {
                 "schema": {
@@ -37630,16 +37480,6 @@
               }
             }
           },
-          "410": {
-            "description": "The reservation or hold has lapsed and can no longer be used",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
-                }
-              }
-            }
-          },
           "422": {
             "description": "Well-formed but refused by a library rule (stable `code`)",
             "content": {
@@ -37771,16 +37611,6 @@
           },
           "409": {
             "description": "Conflicts with the current state of the record",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
-                }
-              }
-            }
-          },
-          "410": {
-            "description": "The reservation or hold has lapsed and can no longer be used",
             "content": {
               "application/json": {
                 "schema": {
@@ -37930,16 +37760,6 @@
           },
           "409": {
             "description": "Conflicts with the current state of the record",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
-                }
-              }
-            }
-          },
-          "410": {
-            "description": "The reservation or hold has lapsed and can no longer be used",
             "content": {
               "application/json": {
                 "schema": {
@@ -38249,16 +38069,6 @@
               }
             }
           },
-          "410": {
-            "description": "The reservation or hold has lapsed and can no longer be used",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
-                }
-              }
-            }
-          },
           "422": {
             "description": "Well-formed but refused by a library rule (stable `code`)",
             "content": {
@@ -38398,16 +38208,6 @@
               }
             }
           },
-          "410": {
-            "description": "The reservation or hold has lapsed and can no longer be used",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
-                }
-              }
-            }
-          },
           "422": {
             "description": "Well-formed but refused by a library rule (stable `code`)",
             "content": {
@@ -38539,16 +38339,6 @@
           },
           "409": {
             "description": "Conflicts with the current state of the record",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
-                }
-              }
-            }
-          },
-          "410": {
-            "description": "The reservation or hold has lapsed and can no longer be used",
             "content": {
               "application/json": {
                 "schema": {
@@ -38698,16 +38488,6 @@
           },
           "409": {
             "description": "Conflicts with the current state of the record",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
-                }
-              }
-            }
-          },
-          "410": {
-            "description": "The reservation or hold has lapsed and can no longer be used",
             "content": {
               "application/json": {
                 "schema": {
@@ -95271,7 +95051,9 @@
           },
           "purchase_price": {
             "type": "string",
-            "description": "Exact decimal purchase price"
+            "description": "Exact decimal purchase price",
+            "pattern": "^(?:0|[1-9]\\d*)(?:\\.\\d{1,2})?$",
+            "maxLength": 11
           },
           "is_active": {
             "type": "boolean",
@@ -95492,7 +95274,9 @@
           },
           "purchase_price": {
             "type": "string",
-            "description": "Exact decimal purchase price"
+            "description": "Exact decimal purchase price",
+            "pattern": "^(?:0|[1-9]\\d*)(?:\\.\\d{1,2})?$",
+            "maxLength": 11
           },
           "is_active": {
             "type": "boolean",
@@ -97369,7 +97153,8 @@
             "enum": [
               "LOST",
               "DAMAGED"
-            ]
+            ],
+            "description": "REQUIRED when decision is CORRECT (the corrected kind); ignored for CONFIRM"
           },
           "notes": {
             "type": "string",

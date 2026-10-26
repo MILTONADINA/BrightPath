@@ -36,7 +36,14 @@ export function IsRealCalendarDay(
     });
 }
 
-/** Validates that the date part of an ISO 8601 date or date-time names a real day. */
+/**
+ * Longest accepted ISO 8601 date / date-time. `IsDateString` itself bounds
+ * nothing: a 100,000-digit fractional second passed it. 40 characters fit
+ * `2026-04-15T10:00:00.123456789+05:30` (35) with room for a space separator.
+ */
+export const MAX_ISO_DATE_TIME_LENGTH = 40;
+
+/** Validates that an ISO 8601 date or date-time is bounded and its date part names a real day. */
 export function IsRealIsoDatePart(
   options?: ValidationOptions,
 ): PropertyDecorator {
@@ -46,12 +53,14 @@ export function IsRealIsoDatePart(
       target: target.constructor,
       propertyName: String(propertyKey),
       options: {
-        message: `${String(propertyKey)} must name a real calendar day`,
+        message: `${String(propertyKey)} must name a real calendar day and be at most ${MAX_ISO_DATE_TIME_LENGTH} characters`,
         ...options,
       },
       validator: {
         validate: (value: unknown) =>
-          typeof value === 'string' && isRealCalendarDay(value.slice(0, 10)),
+          typeof value === 'string' &&
+          value.length <= MAX_ISO_DATE_TIME_LENGTH &&
+          isRealCalendarDay(value.slice(0, 10)),
       },
     });
 }

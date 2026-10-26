@@ -64,6 +64,7 @@ export async function assertNoActiveLibraryDependents(
     fineHistory,
     legacyLoans,
     reservations,
+    titles,
   ] = await Promise.all([
     // A copy is still physically out (loan not yet returned).
     prisma.library_borrowings.count({
@@ -131,6 +132,20 @@ export async function assertNoActiveLibraryDependents(
     prisma.library_reservations.count({
       where: { book_id: bookId, tenant_id: tenantId, ...bookSchool },
     }),
+    // The copy-level custody model (library_titles / library_copies /
+    // library_loans) points back at the book through library_titles.legacy_book_id,
+    // a plain UUID with NO foreign key (20261018030000_bpa_library.sql:59). A
+    // book that has only custody-model loans has no borrowing, fine, book_loans
+    // or reservation row, so every count above reads it as unused; deleting it
+    // would leave the title, its copies and their loans orphaned. Any title
+    // minted from the book blocks the delete: retire the book instead.
+    prisma.library_titles.count({
+      where: {
+        legacy_book_id: bookId,
+        tenant_id: tenantId,
+        organization_id: organizationId,
+      },
+    }),
   ]);
 
   if (activeLoans + pendingFines > 0) {
@@ -138,6 +153,14 @@ export async function assertNoActiveLibraryDependents(
       `Cannot delete book: ${activeLoans} active loan(s) and ${pendingFines} ` +
         `pending fine(s) reference it. Return the outstanding copies and clear ` +
         `the fines first, or set the book inactive instead of deleting it.`,
+    );
+  }
+
+  if (titles > 0) {
+    throw new ConflictException(
+      `Cannot delete book: ${titles} catalogue title(s) with copy-level ` +
+        `custody records were created from it and carry no foreign key back ` +
+        `to it. Retire the book instead by setting is_active to false.`,
     );
   }
 

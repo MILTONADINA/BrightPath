@@ -66,6 +66,10 @@ const legacyHoldSchoolMigration = await readFile(
   'utf8',
 );
 const r38Migration = `${r38HardeningMigration}\n${legacyHoldSchoolMigration}`;
+const r43Migration = await readFile(
+  join(here, '..', '20261026140000_library_review_r43_integrity.sql'),
+  'utf8',
+);
 
 // The wave-D shared_resources table the R37 migration reconciles.
 const sharedResourcesDdl = `
@@ -1394,6 +1398,151 @@ test('R38 polymorphic references: obligations and holds must name a real, same-s
       VALUES ('${ids.tenantKes}', '${ids.schoolA}', 'COPY', '${target}', gen_random_uuid(), '${ids.student}', 'active', '2026-12-02')`;
     assert.equal(await code(db, hold(uuid(70))), '23503');
     assert.equal(await code(db, hold(copy)), null);
+  } finally {
+    await db.close();
+  }
+});
+
+async function migratedR43() {
+  const db = await migrated();
+  await db.exec(r37Migration);
+  await db.exec(r38Migration);
+  await db.exec(r43Migration);
+  return db;
+}
+
+test('R43 a fine relink or borrower change is checked against the loan, and the cutover relink skips a fine of another borrower', async () => {
+  const db = await migratedR43();
+  try {
+    const { copy } = await fixture(db);
+    const loan = (await rows(db, `
+      INSERT INTO public.library_loans (tenant_id, organization_id, copy_id, borrower_type, borrower_id, due_on, loaned_by, intent_id)
+      VALUES ('${ids.tenantKes}', '${ids.schoolA}', '${copy}', 'student', '${ids.student}', '2026-12-01', '${ids.user}', '${uuid(701)}') RETURNING id::text`))[0].id;
+    // A legacy-shaped fine (no loan yet) is relinked by an UPDATE: the borrower must be the loan's.
+    const legacy = (borrower, n) => `
+      INSERT INTO public.library_fine_obligations
+        (tenant_id, organization_id, source_kind, source_id, loan_id, legacy_fine_id, borrower_type, borrower_id, amount_minor, currency, policy_version, ledger_ref, assessed_by, intent_id)
+      VALUES ('${ids.tenantKes}', '${ids.schoolA}', 'LOAN', '${uuid(710 + n)}', NULL, '${uuid(715 + n)}', 'student', '${borrower}', 500, 'KES', 'p1', 'ref-${n}', '${ids.user}', '${uuid(720 + n)}')
+      RETURNING id::text`;
+    await db.exec(`INSERT INTO public.library_borrowings (id, tenant_id, book_id, borrower_type, borrower_id, borrowed_date, due_date, issued_by)
+      VALUES ('${uuid(711)}', '${ids.tenantKes}', '${ids.bookKes}', 'student', '${ids.user2}', '2026-05-01', '2026-05-15', '${ids.user}'),
+             ('${uuid(712)}', '${ids.tenantKes}', '${ids.bookKes}', 'student', '${ids.student}', '2026-05-01', '2026-05-15', '${ids.user}')`);
+    const wrong = (await rows(db, legacy(ids.user2, 1)))[0].id;
+    const right = (await rows(db, legacy(ids.student, 2)))[0].id;
+    assert.equal(
+      await code(db, `UPDATE public.library_fine_obligations SET loan_id = '${loan}', source_id = '${loan}' WHERE id = '${wrong}'`),
+      '23514',
+    );
+    assert.equal(
+      await code(db, `UPDATE public.library_fine_obligations SET loan_id = '${loan}', source_id = '${loan}' WHERE id = '${right}'`),
+      null,
+    );
+    // A state-only update does not re-run the relink check.
+    assert.equal(await code(db, `UPDATE public.library_fine_obligations SET state = 'DISPUTED' WHERE id = '${wrong}'`), null);
+    // The cutover opens a loan for an open legacy borrowing and relinks only a
+    // fine whose borrower IS that loan's borrower; the other is left unlinked.
+    const bookNew = '60000000-0000-4000-8000-0000000000bb';
+    await db.exec(`
+      INSERT INTO public.library_books
+        (id, tenant_id, organization_id, title, category, total_copies, available_copies, is_active)
+      VALUES ('${bookNew}', '${ids.tenantKes}', '${ids.schoolA}', 'Cutover', 'fiction', 2, 0, true);
+      INSERT INTO public.library_borrowings
+        (id, tenant_id, book_id, borrower_type, borrower_id, borrowed_date, due_date, issued_by)
+      VALUES ('${uuid(780)}', '${ids.tenantKes}', '${bookNew}', 'student', '${ids.student}', '2026-05-01', '2026-05-15', '${ids.user}'),
+             ('${uuid(781)}', '${ids.tenantKes}', '${bookNew}', 'student', '${ids.student}', '2026-05-02', '2026-05-16', '${ids.user}');`);
+    const fineFor = (borrowing, borrower, n) => `
+      INSERT INTO public.library_fine_obligations
+        (tenant_id, organization_id, source_kind, source_id, loan_id, legacy_fine_id, borrower_type, borrower_id, amount_minor, currency, policy_version, ledger_ref, assessed_by, intent_id)
+      VALUES ('${ids.tenantKes}', '${ids.schoolA}', 'LOAN', '${borrowing}', NULL, '${uuid(790 + n)}', 'student', '${borrower}', 500, 'KES', 'p1', 'cut-${n}', '${ids.user}', '${uuid(795 + n)}')
+      RETURNING id::text`;
+    const same = (await rows(db, fineFor(uuid(780), ids.student, 0)))[0].id;
+    const other = (await rows(db, fineFor(uuid(781), ids.user2, 1)))[0].id;
+    await db.query(`SELECT * FROM public.library_cutover_delta_backfill('${ids.tenantKes}')`);
+    assert.deepEqual(
+      await rows(db, `SELECT id::text, loan_id IS NOT NULL AS linked FROM public.library_fine_obligations WHERE id IN ('${same}', '${other}') ORDER BY id = '${other}'`),
+      [{ id: same, linked: true }, { id: other, linked: false }],
+    );
+  } finally {
+    await db.close();
+  }
+});
+
+test('R43 an appeal disputes its obligation\'s own amount and currency', async () => {
+  const db = await migratedR43();
+  try {
+    await db.exec(`INSERT INTO public.library_borrowings (id, tenant_id, book_id, borrower_type, borrower_id, borrowed_date, due_date, issued_by)
+      VALUES ('${uuid(730)}', '${ids.tenantKes}', '${ids.bookKes}', 'student', '${ids.student}', '2026-05-01', '2026-05-15', '${ids.user}')`);
+    const fineId = (await rows(db, `
+      INSERT INTO public.library_fine_obligations
+        (tenant_id, organization_id, source_kind, source_id, loan_id, legacy_fine_id, borrower_type, borrower_id, amount_minor, currency, policy_version, ledger_ref, assessed_by, intent_id)
+      VALUES ('${ids.tenantKes}', '${ids.schoolA}', 'LOAN', '${uuid(730)}', NULL, '${uuid(732)}', 'student', '${ids.student}', 3000, 'KES', 'p1', 'ref-730', '${ids.user}', '${uuid(731)}')
+      RETURNING id::text`))[0].id;
+    const appeal = (amount, currency, n) => `INSERT INTO public.library_fine_appeals
+      (tenant_id, organization_id, fine_id, filed_by, reasoning, disputed_amount_minor, currency, filed_intent_id)
+      VALUES ('${ids.tenantKes}', '${ids.schoolA}', '${fineId}', '${ids.student}', 'r', ${amount}, '${currency}', '${uuid(740 + n)}')`;
+    assert.equal(await code(db, appeal(1, 'KES', 1)), '23514');
+    assert.equal(await code(db, appeal(3000, 'UGX', 2)), '23514');
+    assert.equal(await code(db, appeal(3000, 'KES', 3)), null);
+    assert.equal(
+      await code(db, `UPDATE public.library_fine_appeals SET disputed_amount_minor = 1 WHERE filed_intent_id = '${uuid(743)}'`),
+      '23514',
+    );
+  } finally {
+    await db.close();
+  }
+});
+
+test('R43 custody ledger rows name a real same-scope target and reference, and an orphan commit is refused at commit time', async () => {
+  const db = await migratedR43();
+  try {
+    const { copy } = await fixture(db);
+    const loan = (await rows(db, `
+      INSERT INTO public.library_loans (tenant_id, organization_id, copy_id, borrower_type, borrower_id, due_on, loaned_by, intent_id)
+      VALUES ('${ids.tenantKes}', '${ids.schoolA}', '${copy}', 'student', '${ids.student}', '2026-12-01', '${ids.user}', '${uuid(750)}') RETURNING id::text`))[0].id;
+    const move = (n, target, kind, ref, org = ids.schoolA) => `INSERT INTO public.library_custody_transitions
+      (tenant_id, organization_id, target_kind, target_id, event, from_state, to_state, resulting_version, intent_id, actor_id, reference_kind, reference_id)
+      VALUES ('${ids.tenantKes}', '${org}', 'COPY', '${target}', 'LOAN', 'AVAILABLE', 'ON_LOAN', ${n}, '${uuid(760 + n)}', '${ids.user}',
+        ${kind ? `'${kind}'` : 'NULL'}, ${ref ? `'${ref}'` : 'NULL'})`;
+    assert.equal(await code(db, move(2, copy, 'LOAN', loan)), null);
+    assert.equal(await code(db, move(3, uuid(751), 'LOAN', loan)), '23503'); // dangling target
+    assert.equal(await code(db, move(4, copy, 'LOAN', uuid(752))), '23503'); // dangling reference
+    assert.equal(await code(db, move(5, copy, 'LOAN', loan, ids.schoolB)), '23503'); // other school
+    assert.equal(await code(db, move(6, copy, 'FINE', loan)), '23514'); // closed reference kinds
+    assert.equal(await code(db, move(7, copy, null, loan)), '23514'); // an id travels with its kind
+    // A ledger row may be written before its target inside one transaction.
+    await db.exec('BEGIN');
+    await db.exec(move(8, uuid(753), null, null));
+    await db.exec(`INSERT INTO public.library_copies (id, tenant_id, organization_id, title_id, copy_identifier)
+      SELECT '${uuid(753)}', tenant_id, organization_id, title_id, 'FX-LATE' FROM public.library_copies WHERE id = '${copy}'`);
+    await db.exec('COMMIT');
+  } finally {
+    await db.close();
+  }
+});
+
+test('R43 a loan names an existing reservation and a loss version supersedes an earlier version of its own loss', async () => {
+  const db = await migratedR43();
+  try {
+    const { copy } = await fixture(db);
+    const loan = (reservation, n) => `INSERT INTO public.library_loans
+      (tenant_id, organization_id, copy_id, borrower_type, borrower_id, due_on, loaned_by, intent_id, reservation_id)
+      VALUES ('${ids.tenantKes}', '${ids.schoolA}', '${copy}', 'student', '${ids.student}', '2026-12-01', '${ids.user}', '${uuid(770 + n)}', ${reservation ? `'${reservation}'` : 'NULL'})`;
+    assert.equal(await code(db, loan(uuid(779), 1)), '23503');
+    assert.equal(await code(db, loan(null, 2)), null);
+    const lossOf = async () => (await rows(db, `
+      INSERT INTO public.library_losses (tenant_id, organization_id, copy_id)
+      VALUES ('${ids.tenantKes}', '${ids.schoolA}', '${copy}') RETURNING id::text`))[0].id;
+    const a = await lossOf();
+    const b = await lossOf();
+    const version = (loss, v, supersedes, n, extra = '') => `INSERT INTO public.library_loss_versions
+      (tenant_id, organization_id, loss_id, version, kind, notes, recorded_by, ${extra ? 'reviewed_by, review_decision, ' : ''}supersedes_version, custody_evidence, intent_id)
+      VALUES ('${ids.tenantKes}', '${ids.schoolA}', '${loss}', ${v}, 'LOST', 'n', '${ids.user}', ${extra ? `${extra}, ` : ''}${supersedes}, '{}'::jsonb, '${uuid(790 + n)}')`;
+    assert.equal(await code(db, version(a, 1, 'NULL', 1)), null);
+    assert.equal(await code(db, version(b, 1, 'NULL', 2)), null);
+    // Version 2 of loss b supersedes version 1 of b - which exists.
+    assert.equal(await code(db, version(b, 2, 1, 3, `'${ids.user2}', 'CONFIRM'`)), null);
+    // Version 3 of loss a supersedes version 2, which does not exist for a.
+    assert.equal(await code(db, version(a, 3, 2, 4, `'${ids.user2}', 'CONFIRM'`)), '23503');
   } finally {
     await db.close();
   }

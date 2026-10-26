@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "generated_at": "2026-10-18T05:00:03.884Z",
-  "base_commit": "f52ee11761e31c304939fbe721bf7f17d48c7cec",
+  "generated_at": "2026-10-26T18:39:35.445Z",
+  "base_commit": "193082b8d0609c5e4016d97cc62fc78fa7c0376d",
   "specs": [
     "src/common/graph-library-policy-helper.spec.ts",
     "src/library/library.controller.spec.ts",
@@ -11,24 +11,24 @@
     "src/common/graph-library-acceptance.spec.ts"
   ],
   "baseline": {
-    "tests": 273,
-    "passed": 273
+    "tests": 289,
+    "passed": 289
   },
   "source_sha256": {
-    "backend/src/library/library-circulation.service.ts": "08a483d5a280e91e3651a1853c1c66ace2944c13022f0ec0a8e4c7fdc43e8daa",
+    "backend/src/library/library-circulation.service.ts": "09ccfc8420145a4b9e4dceba6c990e9c3654ce8660cb27f3877a083251029998",
     "backend/src/library/library-copy.helper.ts": "9371489c797788c885cb752ed0fc876507734d8e17b09059b2f0f3ee7ed55f68",
     "backend/src/library/library-custody.helper.ts": "35fae32322cbcb01b1cbdd5c92e8ae9a7037adc139679286f8698afe8cc32acf",
-    "backend/src/library/library-fine-appeal-decide.helper.ts": "aeb25e568adac270619fa6b278ccb8df63e363c6c7e1f65cd1dc7f35c549e3d6",
-    "backend/src/library/library-fine-appeal-file.helper.ts": "263e82eba38d5229b9bd10e5174bf7da9f24dccb2eaf701e82d245e172d17bb9",
-    "backend/src/library/library-fine-assess.helper.ts": "4c9477300a51272eae7741f2d8617b8cc3bf0b0b8e36c225e62afcd6ace56d69",
+    "backend/src/library/library-fine-appeal-decide.helper.ts": "ab4dbd8c1c93fa9e85c51e2a408b0f925205bd52266c489e20216025d71bb03e",
+    "backend/src/library/library-fine-appeal-file.helper.ts": "64b66b579d66b24cfceae7ea79961fe078f2312f08ae5faf43574e1c4e8dab3d",
+    "backend/src/library/library-fine-assess.helper.ts": "832976b0e24a1a3751c49dcea68b6f4004efb57a9a592611a9c9ca7eec877f94",
     "backend/src/library/library-licence.helper.ts": "96298e1b0300e97ed8cea442726ad3a9a941d7d30dece147f118f3d9f75d11f3",
     "backend/src/library/library-loan-commit.helper.ts": "8784ca95d53ca88f835e051cf416e4727ca29a90e7623477b0a42f9549a4529f",
-    "backend/src/library/library-loss.helper.ts": "ef1b164f0693fde7df9b9b1111a6c0da443fe80f0900dbd7dfb4f8de375b4c2d",
+    "backend/src/library/library-loss.helper.ts": "45088aec443c8ddd0d011fc6574a1d248743a4fd3c4963b464cf1ac742e3477b",
     "backend/src/library/library-reservation-cancel.helper.ts": "c205b7dab309613dd6a3ed18cf5c0c3d4fb6014a0c3f2e45f5d3dd8d02fa46ee",
-    "backend/src/library/library-reservation-expiry.helper.ts": "ed3bc184bd6d6e749bfbae0acda39e5d67fc66f3cf8cd07a4c2c54c450974e7e",
+    "backend/src/library/library-reservation-expiry.helper.ts": "c847bf8f3184e7f4591210eae09b156bc652f5d2f2fef89f2fc1ce8150247a46",
     "backend/src/library/library-reservation-reserve.helper.ts": "9c4b02004501022443b06e3f5e1253ac0f16fd1d6e01407076bafb93846fdb9b",
     "backend/src/library/library-return.helper.ts": "04022e08d4cf988d73073852cd49dd3e0cff5393edf2119e2a90ff1d730bb33b",
-    "backend/src/library/library-title.helper.ts": "911f5dffdf2f29c7960e767bea44798a0b407de8ebdd57ac5087b85908e59290",
+    "backend/src/library/library-title.helper.ts": "aa89a58efe80404e3181aa077d4b736ac92fc1e2df1b16c3d8edd05082cccc3d",
     "backend/src/library/library-views.helper.ts": "27ca85cf7f4659ce6de7238dd528e2db08679a8939ca5b6d4db207a16b859e12"
   },
   "summary": {
@@ -70,7 +70,9 @@
       "expect": "KILLED",
       "result": "KILLED",
       "failing_tests": [
-        "Library D4 joined journey isolation: sibling school and foreign tenant reads never cross a school or a tenant"
+        "Library D4 joined journey BP-LIBRARY-COPY-REGISTER-AC-001 duplicated copy identifiers or wrong-school acquisition cannot",
+        "Library D4 joined journey isolation: sibling school and foreign tenant reads never cross a school or a tenant",
+        "Library acceptance BP-LIBRARY-COPY-REGISTER-AC-001 duplicated copy identifiers or wrong-school acquisition cannot"
       ]
     },
     {
@@ -518,7 +520,8 @@
       "expect": "KILLED",
       "result": "KILLED",
       "failing_tests": [
-        "Library D4 joined journey casCopyTransition is bound to tenant, school, version and state moves a copy only for the exact tenant, school, version and state"
+        "Library D4 joined journey casCopyTransition is bound to tenant, school, version and state moves a copy only for the exact tenant, school, version and state",
+        "Library acceptance isolation: sibling school and foreign tenant a TENANT-WIDE desk and head of another tenant, and its borrower, get a 404 from every write route"
       ]
     },
     {

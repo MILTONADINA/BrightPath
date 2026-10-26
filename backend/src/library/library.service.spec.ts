@@ -83,6 +83,10 @@ describe('LibraryService', () => {
       // The delete guard counts reservations: they cascade from library_books.
       count: jest.fn().mockResolvedValue(0),
     },
+    // The delete guard counts custody-model titles (legacy_book_id has no FK).
+    library_titles: {
+      count: jest.fn().mockResolvedValue(0),
+    },
     library_fines: {
       findMany: jest.fn(),
       findFirst: jest.fn(),

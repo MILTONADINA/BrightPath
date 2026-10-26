@@ -84,6 +84,8 @@ describe('LibraryController', () => {
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
       .useValue({ canActivate: () => true })
+      .overrideGuard(LibraryLegacyCirculationGuard)
+      .useValue({ canActivate: () => true })
       .compile();
 
     controller = module.get<LibraryController>(LibraryController);

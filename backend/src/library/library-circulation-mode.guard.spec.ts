@@ -155,7 +155,18 @@ describe('which routes the rollout flag governs (route inventory)', () => {
     }
   });
 
-  it('leaves every other library route, the custody routes and the legacy reads ungated by it', () => {
+  it('gates the legacy book create, update and delete for the desk roles only (a custody tenant must not mint or drop a book with no title)', () => {
+    for (const handler of ['createBook', 'updateBook', 'deleteBook'] as const) {
+      expect(guardsOf(LibraryController, handler)).toContain(
+        LibraryLegacyCirculationGuard,
+      );
+      expect(
+        Reflect.getMetadata(ROLES_KEY, LibraryController.prototype[handler]),
+      ).toEqual(['admin', 'librarian']);
+    }
+  });
+
+  it('gates the legacy catalogue writes with the circulation flag and leaves every other library route, the custody routes and the legacy reads ungated', () => {
     const controllers = [
       LibraryCirculationController,
       LibraryController,
@@ -175,6 +186,9 @@ describe('which routes the rollout flag governs (route inventory)', () => {
     expect(gated.sort()).toEqual([
       'LibraryCirculationController.borrowBook',
       'LibraryCirculationController.returnBook',
+      'LibraryController.createBook',
+      'LibraryController.deleteBook',
+      'LibraryController.updateBook',
     ]);
   });
 });

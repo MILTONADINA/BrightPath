@@ -16,6 +16,7 @@ import {
   IsNotEmpty,
   Min,
   Max,
+  ValidateIf,
 } from 'class-validator';
 import {
   LibraryIntentDto,
@@ -177,8 +178,15 @@ export class ReviewLibraryLossDto extends LibraryIntentDto {
   @IsIn(['CONFIRM', 'CORRECT'])
   decision!: 'CONFIRM' | 'CORRECT';
 
-  @ApiPropertyOptional({ enum: LIBRARY_LOSS_KINDS })
-  @IsOptional()
+  @ApiPropertyOptional({
+    enum: LIBRARY_LOSS_KINDS,
+    description:
+      'REQUIRED when decision is CORRECT (the corrected kind); ignored for CONFIRM',
+  })
+  @ValidateIf(
+    (o: ReviewLibraryLossDto) =>
+      o.decision === 'CORRECT' || o.corrected_kind != null,
+  )
   @IsIn(LIBRARY_LOSS_KINDS)
   corrected_kind?: (typeof LIBRARY_LOSS_KINDS)[number];
 

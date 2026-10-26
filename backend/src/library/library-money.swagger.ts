@@ -47,6 +47,8 @@ export function LibraryRoute(
     status?: 'created' | 'ok';
     /** The route has a `:id` path parameter: a record uuid. */
     idParam?: boolean;
+    /** The route can answer 410 (a lapsed hold / licence): only these document it. */
+    gone?: boolean;
   } = {},
 ): MethodDecorator {
   const roles =
@@ -57,6 +59,15 @@ export function LibraryRoute(
     ...(bucket ? [Throttle(LIBRARY_THROTTLE[bucket])] : []),
     ...(options.idParam ? [ApiParam({ name: 'id', format: 'uuid' })] : []),
     LibraryOperation(summary, type, options.status),
+    ...(options.gone
+      ? [
+          ApiGoneResponse({
+            description:
+              'The reservation, hold or licence has lapsed and can no longer be used',
+            type: LibraryErrorResponseDto,
+          }),
+        ]
+      : []),
   );
 }
 
@@ -121,8 +132,9 @@ export function LibraryStatsResponse(): MethodDecorator {
  * scope, the per-principal rate limit, and the 503 of the circulation-mode
  * guard or a pending migration. A state conflict (stale version, duplicate,
  * open dependants) can only answer a write, so the 409 is attached to every
- * non-GET route of the class and never to a read; the 422 rule refusals and
- * the 410 lapsed-hold refusal are write-only the same way.
+ * non-GET route of the class and never to a read; the 422 rule refusals are write-only the same way. The 410 lapsed-hold
+ * refusal is documented only on the handlers that can throw it (`gone` option
+ * of `LibraryRoute`).
  */
 export function LibraryApi(): ClassDecorator {
   const type = LibraryErrorResponseDto;
@@ -154,10 +166,6 @@ export function LibraryApi(): ClassDecorator {
     description: 'Well-formed but refused by a library rule (stable `code`)',
     type,
   });
-  const gone = ApiGoneResponse({
-    description: 'The reservation or hold has lapsed and can no longer be used',
-    type,
-  });
   return (target) => {
     shared(target);
     const prototype = target.prototype as object;
@@ -175,7 +183,6 @@ export function LibraryApi(): ClassDecorator {
       if (method === undefined || method === RequestMethod.GET) continue;
       conflict(prototype, key, descriptor);
       unprocessable(prototype, key, descriptor);
-      gone(prototype, key, descriptor);
     }
   };
 }

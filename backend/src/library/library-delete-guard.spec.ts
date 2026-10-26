@@ -25,6 +25,7 @@ function makePrisma(counts: {
   fineHistory: number; // justified: Prisma row count for historical fine records, never money.
   legacyLoans?: number;
   reservations?: number;
+  titles?: number;
 }) {
   const borrowingCalls: unknown[] = [];
   const fineCalls: unknown[] = [];
@@ -33,6 +34,9 @@ function makePrisma(counts: {
   const prisma = {
     library_reservations: {
       count: jest.fn().mockResolvedValue(counts.reservations ?? 0),
+    },
+    library_titles: {
+      count: jest.fn().mockResolvedValue(counts.titles ?? 0),
     },
     $queryRaw: jest
       .fn()
@@ -61,6 +65,29 @@ describe('assertNoActiveLibraryDependents', () => {
   const BOOK = 'book-1';
   const TENANT = 'tenant-1';
   const SCHOOL = 'org-1';
+
+  it('blocks a book that has a custody-model title (library_titles.legacy_book_id has no foreign key, so nothing else counts it)', async () => {
+    const { prisma } = makePrisma({
+      activeLoans: 0,
+      pendingFines: 0,
+      loanHistory: 0,
+      fineHistory: 0,
+      titles: 1,
+    });
+    await expect(
+      assertNoActiveLibraryDependents(prisma, BOOK, TENANT, SCHOOL),
+    ).rejects.toThrow(ConflictException);
+    expect(
+      (prisma as unknown as { library_titles: { count: jest.Mock } })
+        .library_titles.count,
+    ).toHaveBeenCalledWith({
+      where: {
+        legacy_book_id: BOOK,
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+      },
+    });
+  });
 
   it('allows the hard delete for a book that was never lent and has no fines', async () => {
     const { prisma } = makePrisma({

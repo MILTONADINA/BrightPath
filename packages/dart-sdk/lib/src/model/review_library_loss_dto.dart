@@ -15,7 +15,7 @@ part 'review_library_loss_dto.g.dart';
 /// * [intentId] - Client-minted idempotency intent; a retry returns the first effect
 /// * [expectedVersion] - The loss version this review saw
 /// * [decision]
-/// * [correctedKind]
+/// * [correctedKind] - REQUIRED when decision is CORRECT (the corrected kind); ignored for CONFIRM
 /// * [notes]
 @BuiltValue()
 abstract class ReviewLibraryLossDto
@@ -32,6 +32,7 @@ abstract class ReviewLibraryLossDto
   ReviewLibraryLossDtoDecisionEnum get decision;
   // enum decisionEnum {  CONFIRM,  CORRECT,  };
 
+  /// REQUIRED when decision is CORRECT (the corrected kind); ignored for CONFIRM
   @BuiltValueField(wireName: r'corrected_kind')
   ReviewLibraryLossDtoCorrectedKindEnum? get correctedKind;
   // enum correctedKindEnum {  LOST,  DAMAGED,  };
@@ -208,9 +209,12 @@ class ReviewLibraryLossDtoDecisionEnum extends EnumClass {
 }
 
 class ReviewLibraryLossDtoCorrectedKindEnum extends EnumClass {
+  /// REQUIRED when decision is CORRECT (the corrected kind); ignored for CONFIRM
   @BuiltValueEnumConst(wireName: r'LOST')
   static const ReviewLibraryLossDtoCorrectedKindEnum LOST =
       _$reviewLibraryLossDtoCorrectedKindEnum_LOST;
+
+  /// REQUIRED when decision is CORRECT (the corrected kind); ignored for CONFIRM
   @BuiltValueEnumConst(wireName: r'DAMAGED')
   static const ReviewLibraryLossDtoCorrectedKindEnum DAMAGED =
       _$reviewLibraryLossDtoCorrectedKindEnum_DAMAGED;

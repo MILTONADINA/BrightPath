@@ -50,21 +50,31 @@ describe('BPA-LIBRARY OpenAPI contract', () => {
     ).toEqual([]);
   });
 
-  it('documents the 422 rule refusal and the 410 lapsed hold on every write and on no read', () => {
+  it('documents the 422 rule refusal on every write and on no read', () => {
     const reads = operations.filter(({ method }) => method === 'get');
     const writes = operations.filter(({ method }) => method !== 'get');
-    for (const code of ['422', '410']) {
-      expect(
-        reads
-          .filter(({ op }) => code in op.responses)
-          .map(({ method, path }) => `${method} ${path}`),
-      ).toEqual([]);
-      expect(
-        writes
-          .filter(({ op }) => !(code in op.responses))
-          .map(({ method, path }) => `${method} ${path}`),
-      ).toEqual([]);
-    }
+    expect(
+      reads
+        .filter(({ op }) => '422' in op.responses)
+        .map(({ method, path }) => `${method} ${path}`),
+    ).toEqual([]);
+    expect(
+      writes
+        .filter(({ op }) => !('422' in op.responses))
+        .map(({ method, path }) => `${method} ${path}`),
+    ).toEqual([]);
+  });
+
+  it('documents the 410 lapsed hold only on the writes whose handler can throw GoneException', () => {
+    expect(
+      operations
+        .filter(({ op }) => '410' in op.responses)
+        .map(({ method, path }) => `${method} ${path}`)
+        .sort(),
+    ).toEqual([
+      'post /api/v1/library/loans',
+      'post /api/v1/library/reservations',
+    ]);
   });
 
   it('declares the resolved `borrower` on the borrowing list items', () => {

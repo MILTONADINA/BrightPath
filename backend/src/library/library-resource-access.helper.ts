@@ -280,6 +280,11 @@ export async function hasLiveResourceGrant(
   return ctx.organizationId === null || schools.includes(ctx.organizationId);
 }
 
+/** True when the caller holds at least one authoring role row (any school, or tenant-wide). */
+function holdsAuthoringScope(scope: ActorOrganizationScope): boolean {
+  return scope.tenantWide || scope.organizationIds.length > 0;
+}
+
 /**
  * Build the `shared_resources` WHERE for a list read by this caller.
  *
@@ -321,11 +326,18 @@ export async function buildResourceListWhere(
       // contracts. They must not inherit the caller's school predicate.
       { is_published: true },
       ...(granted.length > 0 ? [{ id: { in: granted } }] : []),
-      // Draft-only branches retain their own organization boundary.
-      {
-        created_by: params.userId,
-        ...organizationRecordScopeWhere(scope),
-      },
+      // Draft-only branches retain their own organization boundary. The author
+      // arm needs a CURRENT authoring role row: with none, `organization_id IS
+      // NULL` must not let a former author reach their own tenant-wide drafts
+      // (assertResourceReadable applies the same rule to one resource).
+      ...(holdsAuthoringScope(scope)
+        ? [
+            {
+              created_by: params.userId,
+              ...organizationRecordScopeWhere(scope),
+            },
+          ]
+        : []),
       ...(manager.organizationIds.length > 0
         ? [{ organization_id: { in: manager.organizationIds } }]
         : []),
@@ -379,6 +391,7 @@ export async function assertResourceReadable(
   const isScopedAuthor =
     resource.created_by !== null &&
     resource.created_by === params.userId &&
+    holdsAuthoringScope(scope) &&
     scopeCoversRecordOrganization(scope, resource.organization_id);
   if (isScopedAuthor) return { id: resource.id };
 

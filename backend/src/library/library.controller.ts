@@ -31,6 +31,7 @@ import {
 } from './dto/library.dto';
 import { LibraryBookDeleteResponseDto } from './dto/library-book-delete-response.dto';
 import * as R from './dto/library-money-response.dto';
+import { LegacyCirculationRoute } from './library-circulation-mode.guard';
 import { LIB_CAP } from './library-organization-scope.helper';
 import { libraryActor } from './library.helper';
 import {
@@ -53,7 +54,7 @@ export class LibraryController {
   constructor(private readonly libraryService: LibraryService) {}
 
   @Post('books')
-  @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
+  @LegacyCirculationRoute()
   @LibraryOperation('Add a new book to the library', R.LibraryBookResponseDto)
   async createBook(@Body() data: CreateBookDto, @Req() req: Request) {
     const [tenant_id, actor] = who(req);
@@ -82,7 +83,7 @@ export class LibraryController {
     return this.libraryService.findBookById(id, ...who(req));
   }
   @Patch('books/:id')
-  @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
+  @LegacyCirculationRoute()
   @LibraryOperation('Update a book', R.LibraryBookResponseDto, 'ok')
   @ApiParam({ name: 'id', format: 'uuid' })
   updateBook(
@@ -93,7 +94,7 @@ export class LibraryController {
     return this.libraryService.updateBook(id, ...who(req), data);
   }
   @Delete('books/:id')
-  @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
+  @LegacyCirculationRoute()
   @LibraryOperation(
     'Delete a book from the library',
     LibraryBookDeleteResponseDto,

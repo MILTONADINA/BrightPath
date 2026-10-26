@@ -100,6 +100,7 @@ export class LibraryStudentController {
     LIB_CAP.reserve,
     'Reserve a copy or licence seat',
     LibraryReservationResponseDto,
+    { gone: true },
   )
   reserve(@Body() dto: CreateReservationDto, @Req() req: Request) {
     return this.libraryService.reserve(libraryActor(req), dto);

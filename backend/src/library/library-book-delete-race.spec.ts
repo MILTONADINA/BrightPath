@@ -84,6 +84,12 @@ describe('LibraryBooksService delete/borrow serialization', () => {
           return 0;
         }),
       },
+      library_titles: {
+        count: jest.fn(async () => {
+          recordGuardRead();
+          return 0;
+        }),
+      },
       $queryRaw: jest.fn(async (query: Prisma.Sql | TemplateStringsArray) => {
         if (isLockQuery(query)) {
           bookLockHeld = true;

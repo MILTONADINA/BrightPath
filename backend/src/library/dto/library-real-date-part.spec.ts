@@ -52,4 +52,12 @@ describe.each(fields)('%s is a real calendar day', (_name, ctor, prop) => {
       expect(await failsOn(ctor, prop, value)).toBe(true);
     },
   );
+
+  it('rejects an unbounded fractional second but accepts a nanosecond date-time', async () => {
+    const huge = `2026-04-15T10:00:00.${'1'.repeat(100000)}Z`;
+    expect(await failsOn(ctor, prop, huge)).toBe(true);
+    expect(
+      await failsOn(ctor, prop, '2026-04-15T10:00:00.123456789+05:30'),
+    ).toBe(false);
+  });
 });

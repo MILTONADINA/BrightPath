@@ -85,7 +85,9 @@ export class LibraryCirculationController {
   }
   @Post('loans')
   @CustodyCirculationRoute()
-  @LibraryRoute(LIB_CAP.loan, 'Commit a loan', R.LibraryLoanResponseDto)
+  @LibraryRoute(LIB_CAP.loan, 'Commit a loan', R.LibraryLoanResponseDto, {
+    gone: true,
+  })
   commitLoan(@Body() dto: CommitLibraryLoanDto, @Req() req: Request) {
     return this.libraryService.commitLoan(libraryActor(req), dto);
   }

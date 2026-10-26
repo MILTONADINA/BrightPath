@@ -19,6 +19,7 @@ describe('LibraryBooksService — deleteBook cascade guard', () => {
     library_borrowings: { count: jest.Mock };
     library_fines: { count: jest.Mock };
     library_reservations: { count: jest.Mock };
+    library_titles: { count: jest.Mock };
     user_roles: { findMany: jest.Mock };
     $queryRaw: jest.Mock;
     $transaction: jest.Mock;
@@ -62,6 +63,8 @@ describe('LibraryBooksService — deleteBook cascade guard', () => {
         .mockResolvedValue([{ n: BigInt(0) }]),
       // library_reservations cascades from library_books too; default none.
       library_reservations: { count: jest.fn().mockResolvedValue(0) },
+      // custody-model titles point back at the book with no FK; default none.
+      library_titles: { count: jest.fn().mockResolvedValue(0) },
       $transaction: jest.fn((callback: (tx: unknown) => unknown) =>
         callback(prisma),
       ),

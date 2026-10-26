@@ -106,6 +106,92 @@ describe('shared-resource access — organization scope', () => {
     });
   });
 
+  it('gives an author with no current authoring role neither the list arm nor the per-resource read of their own tenant-wide draft', async () => {
+    const draft = {
+      id: 'r1',
+      organization_id: null,
+      is_published: false,
+      created_by: 'u1',
+    };
+    const prisma = makePrisma([], [draft]);
+
+    const where = (await buildResourceListWhere(prisma, ctx)) as {
+      OR: Record<string, unknown>[];
+    };
+    expect(where.OR).toEqual([{ is_published: true }]);
+    await expect(
+      assertResourceReadable(prisma, { ...ctx, resourceId: 'r1' }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+
+    // With a current authoring row, the same author reads their own draft.
+    const authoring = makePrisma(
+      [{ role: 'teacher', organization_id: 'school-a' }],
+      [draft],
+    );
+    await expect(
+      assertResourceReadable(authoring, { ...ctx, resourceId: 'r1' }),
+    ).resolves.toEqual({ id: 'r1' });
+  });
+
+  it('R-LIB-R123: a role-targeted grant (role_id set) never matches the tenant-wide arm, while a user_id/role_id-null grant does', async () => {
+    const grants = [
+      { resource_id: 'role-r', user_id: null, role_id: 'role-1' },
+      { resource_id: 'open-r', user_id: null, role_id: null },
+    ];
+    const matches = (where: Record<string, unknown>) =>
+      grants.filter(
+        (grant) =>
+          (!('user_id' in where) || grant.user_id === where.user_id) &&
+          (!('role_id' in where) || grant.role_id === where.role_id) &&
+          (!where.resource_id ||
+            typeof where.resource_id !== 'object' ||
+            grant.resource_id !== null),
+      );
+    const findMany = jest.fn(async ({ where }: any) => matches(where));
+    const findFirst = jest.fn(
+      async ({ where }: any) =>
+        matches(where).find((g) => g.resource_id === where.resource_id) ?? null,
+    );
+    const prisma = {
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([
+            { role: 'teacher', organization_id: 'school-a' },
+          ]),
+      },
+      resource_permissions: { findMany, findFirst },
+      shared_resources: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'role-r',
+          organization_id: 'school-a',
+          is_published: false,
+          created_by: 'someone-else',
+        }),
+      },
+    } as never;
+
+    const where = (await buildResourceListWhere(prisma, ctx)) as {
+      OR: Record<string, unknown>[];
+    };
+    // The tenant-wide arm asks for BOTH ids null: the real `where` argument.
+    expect(findMany.mock.calls[0][0].where).toMatchObject({
+      tenant_id: 't1',
+      user_id: null,
+      role_id: null,
+    });
+    expect(where.OR).toContainEqual({ id: { in: ['open-r'] } });
+    expect(where.OR).not.toContainEqual({ id: { in: ['role-r'] } });
+    await expect(
+      assertResourceReadable(prisma, { ...ctx, resourceId: 'role-r' }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(findFirst.mock.calls[0][0].where).toMatchObject({
+      user_id: null,
+      role_id: null,
+      resource_id: 'role-r',
+    });
+  });
+
   it('leaves a tenant-wide manager read untouched', async () => {
     const prisma = makePrisma([{ role: 'principal' }]);
 

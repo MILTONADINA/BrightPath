@@ -168,6 +168,8 @@ export class CreateBookDto {
   @ApiPropertyOptional({
     description: 'Exact decimal purchase price',
     type: String,
+    pattern: '^(?:0|[1-9]\\d*)(?:\\.\\d{1,2})?$',
+    maxLength: 11,
   })
   @IsOptional()
   @IsExactMoney({ min: '0', max: '10000000' })
@@ -312,6 +314,8 @@ export class UpdateBookDto {
   @ApiPropertyOptional({
     description: 'Exact decimal purchase price',
     type: String,
+    pattern: '^(?:0|[1-9]\\d*)(?:\\.\\d{1,2})?$',
+    maxLength: 11,
   })
   @IsOptional()
   @IsExactMoney({ min: '0', max: '10000000' })

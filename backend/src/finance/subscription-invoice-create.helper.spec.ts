@@ -12,8 +12,10 @@ const baseDto = {
 function makePrisma(prior: unknown[] = []) {
   const create = jest.fn().mockResolvedValue({ id: 'invoice-1' });
   const queryRaw = jest.fn().mockResolvedValue(prior);
+  const executeRaw = jest.fn().mockResolvedValue(1);
   const tx = {
     $queryRaw: queryRaw,
+    $executeRaw: executeRaw,
     subscription_invoices: { create },
   };
   const prisma = {
@@ -24,12 +26,12 @@ function makePrisma(prior: unknown[] = []) {
       work(tx),
     ),
   } as unknown as PrismaService;
-  return { prisma, create, queryRaw };
+  return { prisma, create, queryRaw, executeRaw };
 }
 
 describe('createTenantSubscriptionInvoice calendar-day contract', () => {
   it('normalizes an offset timestamp to the tenant-local due day before both DATE writes', async () => {
-    const { prisma, create } = makePrisma();
+    const { prisma, create, queryRaw, executeRaw } = makePrisma();
 
     await createTenantSubscriptionInvoice(
       prisma,
@@ -38,6 +40,18 @@ describe('createTenantSubscriptionInvoice calendar-day contract', () => {
       Date.parse('2026-08-31T21:30:00.000Z'),
     );
 
+    const sqlOf = (call: unknown[]) =>
+      (call[0] as { strings?: string[] }).strings?.join(' ') ?? '';
+    expect(
+      executeRaw.mock.calls.filter((c) =>
+        sqlOf(c).includes('pg_advisory_xact_lock'),
+      ),
+    ).toHaveLength(1);
+    expect(
+      queryRaw.mock.calls.filter((c) =>
+        sqlOf(c).includes('pg_advisory_xact_lock'),
+      ),
+    ).toHaveLength(0);
     expect(create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({

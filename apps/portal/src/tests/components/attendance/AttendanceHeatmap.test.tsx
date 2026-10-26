@@ -330,4 +330,69 @@ describe('AttendanceHeatmap', () => {
       expect(t).toMatch(new RegExp(`: ${c.expected}$`));
     });
   });
+
+  it('paints Excused blue (not the near-black primary) in cell, hover and legend', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-08-22T12:00:00.000Z'));
+    const day = recentWeekday();
+    wire.records = [
+      {
+        id: 'ar-x',
+        class_id: 'id1',
+        date: `${localDateLabel(day)!}T00:00:00.000Z`,
+        created_at: day.toISOString(),
+        updated_at: day.toISOString(),
+        attendance_entries: [{ id: 'ex', student_id: 'id1', status: 'excused' }],
+      },
+    ];
+    const { container, getByText } = wrap(<AttendanceHeatmap studentId="id1" classId="id1" />);
+    const cell = container.querySelector('[title$=": Excused"]') as Element;
+    expect(getComputedStyle(cell).backgroundColor).toBe('rgb(37, 99, 235)');
+    const cls = cell.className.split(' ').pop() as string;
+    const css = Array.from(document.styleSheets)
+      .flatMap((s) => Array.from(s.cssRules))
+      .map((r) => r.cssText);
+    const hover = css.find((t) => t.startsWith(`.${cls}:hover `)) ?? '';
+    expect(hover).toMatch(/background-color:\s*rgb\(29, 78, 216\)/);
+    const swatch = getByText('Excused').previousElementSibling as Element;
+    expect(getComputedStyle(swatch).backgroundColor).toBe('rgb(37, 99, 235)');
+  });
+
+  it('defines distinct hover styles for Late, Half day and Excused', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-08-22T12:00:00.000Z'));
+    const days: Date[] = [];
+    const d = recentWeekday();
+    for (let n = 0; n < 3; n++) {
+      days.push(new Date(d));
+      d.setDate(d.getDate() - 1);
+      while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() - 1);
+    }
+    const statuses = ['late', 'half_day', 'excused'];
+    wire.records = statuses.map((status, i) => ({
+      id: `hv${i}`,
+      class_id: 'id1',
+      date: `${localDateLabel(days[i])!}T00:00:00.000Z`,
+      created_at: days[i].toISOString(),
+      updated_at: days[i].toISOString(),
+      attendance_entries: [{ id: `hve${i}`, student_id: 'id1', status }],
+    }));
+    const { container } = wrap(<AttendanceHeatmap studentId="id1" classId="id1" />);
+    const css = Array.from(document.styleSheets)
+      .flatMap((s) => Array.from(s.cssRules))
+      .map((r) => r.cssText);
+    const hoverRule = (suffix: string) => {
+      const cell = container.querySelector(`[title$=": ${suffix}"]`) as Element;
+      const cls = cell.className.split(' ').pop() as string;
+      return css.find((t) => t.startsWith(`.${cls}:hover `)) ?? '';
+    };
+    const late = hoverRule('Late');
+    const half = hoverRule('Half day');
+    const excused = hoverRule('Excused');
+    expect(late).toMatch(/opacity:\s*0\.8/);
+    expect(half).toMatch(/opacity:\s*0\.8/);
+    expect(excused).toMatch(/background-color:\s*rgb\(29, 78, 216\)/);
+    expect(late).not.toBe(half);
+    expect(half).not.toBe(excused);
+  });
 });

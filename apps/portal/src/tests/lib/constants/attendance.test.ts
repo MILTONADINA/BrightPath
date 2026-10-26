@@ -32,10 +32,14 @@ describe('ATTENDANCE_STATUSES', () => {
     }
   });
 
-  it('every status colour uses the same Tailwind "text-* bg-*" convention', () => {
-    for (const status of ATTENDANCE_STATUSES) {
-      expect(status.color).toMatch(/^text-[a-z]+-\d+ bg-[a-z]+-\d+$/);
-    }
+  it('every status uses a distinct text-* bg-* hue pair of one family', () => {
+    const hues = ATTENDANCE_STATUSES.map((status) => {
+      const m = /^text-([a-z]+)-\d+ bg-([a-z]+)-\d+$/.exec(status.color);
+      expect(m).not.toBeNull();
+      expect(m![1]).toBe(m![2]);
+      return m![1];
+    });
+    expect(new Set(hues).size).toBe(hues.length);
   });
 
   it('half_day status has a yellow color class', () => {
@@ -103,8 +107,17 @@ describe('ATTENDANCE_STATUS_VALUES', () => {
 
 describe('AttendanceStatus type', () => {
   it('valid status values compile without error', () => {
-    const status: AttendanceStatus = 'present';
-    expect(['present', 'absent', 'late', 'excused']).toContain(status);
+    const all: AttendanceStatus[] = [
+      'present',
+      'absent',
+      'late',
+      'excused',
+      'half_day',
+    ];
+    expect(all.map((v) => isAttendanceStatus(v))).toEqual(all.map(() => true));
+    expect([...all].sort()).toEqual(
+      ATTENDANCE_STATUSES.map((s) => s.value).sort(),
+    );
   });
 });
 

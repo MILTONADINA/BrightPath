@@ -28,6 +28,12 @@ const CLASS_DAY_PRECEDENCE: AttendanceStatus[] = [
   ATTENDANCE_STATUS_VALUES.EXCUSED,
 ];
 
+// Excused is blue everywhere else (text-blue-600 / blue.600). The theme's
+// primary is near-black (light) / near-white (dark) and has no blue key, so the
+// hue is a fixed literal that reads as a status colour in both modes.
+const EXCUSED_BLUE = '#2563EB';
+const EXCUSED_BLUE_DARK = '#1D4ED8';
+
 // Human label for the tooltip/aria text; unknown statuses stay verbatim.
 const statusLabel = (status: string) =>
   status === "none"
@@ -141,7 +147,7 @@ export function AttendanceHeatmap({ studentId, classId }: AttendanceHeatmapProps
       case ATTENDANCE_STATUS_VALUES.HALF_DAY:
         return { bgcolor: 'warning.dark', '&:hover': { bgcolor: 'warning.dark', opacity: 0.8 } };
       case ATTENDANCE_STATUS_VALUES.EXCUSED:
-        return { bgcolor: 'primary.main', '&:hover': { bgcolor: 'primary.main', opacity: 0.8 } };
+        return { bgcolor: EXCUSED_BLUE, '&:hover': { bgcolor: EXCUSED_BLUE_DARK } };
       case "none":
         return { bgcolor: 'action.hover', '&:hover': { bgcolor: 'action.selected' } };
       default:
@@ -186,7 +192,7 @@ export function AttendanceHeatmap({ studentId, classId }: AttendanceHeatmapProps
                 <Box component="span">Half day</Box>
               </Box>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <Box sx={{ height: 12, width: 12, bgcolor: 'primary.main', borderRadius: 0.5 }} />
+                <Box sx={{ height: 12, width: 12, bgcolor: EXCUSED_BLUE, borderRadius: 0.5 }} />
                 <Box component="span">Excused</Box>
               </Box>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>

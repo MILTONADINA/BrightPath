@@ -1,4 +1,5 @@
-import { applyDecorators, type Type } from '@nestjs/common';
+import { applyDecorators, RequestMethod, type Type } from '@nestjs/common';
+import { METHOD_METADATA } from '@nestjs/common/constants';
 import { Throttle } from '@nestjs/throttler';
 import {
   ApiBadRequestResponse,
@@ -115,13 +116,14 @@ export function LibraryStatsResponse(): MethodDecorator {
 /**
  * Class-level tag, bearer auth plus the refusals every BPA-LIBRARY route can answer: invalid
  * input, no session, no authority in the school, an id outside the caller's
- * scope, a state conflict (stale version, duplicate, open dependants), the
- * per-principal rate limit, and the 503 of the circulation-mode guard or a
- * pending migration.
+ * scope, the per-principal rate limit, and the 503 of the circulation-mode
+ * guard or a pending migration. A state conflict (stale version, duplicate,
+ * open dependants) can only answer a write, so the 409 is attached to every
+ * non-GET route of the class and never to a read.
  */
 export function LibraryApi(): ClassDecorator {
   const type = LibraryErrorResponseDto;
-  return applyDecorators(
+  const shared = applyDecorators(
     ApiTags('Library'),
     ApiBearerAuth('supabase-jwt'),
     ApiBadRequestResponse({ description: 'Invalid request', type }),
@@ -134,10 +136,6 @@ export function LibraryApi(): ClassDecorator {
       description: 'Not found, or outside the caller tenant and school',
       type,
     }),
-    ApiConflictResponse({
-      description: 'Conflicts with the current state of the record',
-      type,
-    }),
     ApiTooManyRequestsResponse({ description: 'Rate limit exceeded', type }),
     ApiServiceUnavailableResponse({
       description:
@@ -145,4 +143,26 @@ export function LibraryApi(): ClassDecorator {
       type,
     }),
   );
+  const conflict = ApiConflictResponse({
+    description: 'Conflicts with the current state of the record',
+    type,
+  });
+  return (target) => {
+    shared(target);
+    const prototype = target.prototype as object;
+    for (const key of Object.getOwnPropertyNames(prototype)) {
+      const descriptor = Object.getOwnPropertyDescriptor(prototype, key);
+      const handler: unknown = descriptor?.value;
+      if (
+        !descriptor ||
+        key === 'constructor' ||
+        typeof handler !== 'function'
+      ) {
+        continue;
+      }
+      const method: unknown = Reflect.getMetadata(METHOD_METADATA, handler);
+      if (method === undefined || method === RequestMethod.GET) continue;
+      conflict(prototype, key, descriptor);
+    }
+  };
 }

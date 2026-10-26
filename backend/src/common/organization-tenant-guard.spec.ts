@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { assertOrganizationInTenant } from './organization-tenant-guard';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -30,6 +30,21 @@ describe('assertOrganizationInTenant (R42-02)', () => {
         'owner',
       ]),
     ).resolves.toBeUndefined();
+    expect(findFirst).not.toHaveBeenCalled();
+  });
+
+  it('rejects (no query) a non-string organizationId with a 400, not a TypeError 500', async () => {
+    for (const value of [123, {}, ['x'], true]) {
+      await expect(
+        assertOrganizationInTenant(
+          prisma,
+          'tenant-1',
+          value as unknown as string,
+          'actor-1',
+          ['owner'],
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    }
     expect(findFirst).not.toHaveBeenCalled();
   });
 

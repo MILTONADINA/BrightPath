@@ -1602,11 +1602,18 @@ prove that every Prisma operation on every tenant-scoped model carries
 **school**-scoped and a tenant holds many schools. A capability and the
 organization it applies to MUST come from the **same role row**. A role row for
 school A MUST NOT authorize an action on school B, and a role row with
-`organization_id IS NULL` is the only tenant-wide grant.
+`organization_id IS NULL` is the only tenant-wide grant. A shared-library
+resource grant addressed to a user (`resource_permissions.user_id` set) MUST
+count only while the grantee is a current member of the resource's school;
+a grant with `user_id IS NULL AND role_id IS NULL` stays tenant-wide (owner
+product decision) and a role-targeted grant (`role_id` set) never matches it
+(CTO ruling R-LIB-R123, 2026-10-26).
 
 **Falsified by:** a
 role query selecting `role` without `organization_id`, followed by a check that
-only compares `tenant_id`.
+only compares `tenant_id`; or a library grant read that skips the
+grantee-membership predicate (`resolveGranteeSchoolIds`), as
+`backend/src/lms/lms-library-authorization-boundary.spec.ts` r123-000425 proves.
 
 **Why:** a school-A principal could download every
 school-B student's submissions, and a school-A finance role could reach school

@@ -22,15 +22,32 @@ describe('BPA-LIBRARY OpenAPI contract', () => {
     expect(operations.length).toBeGreaterThanOrEqual(26);
   });
 
-  it('documents the 400, 401, 403, 404, 409, 429 and 503 refusals on every route', () => {
+  it('documents the 400, 401, 403, 404, 429 and 503 refusals on every route', () => {
     const missing = operations
       .filter(({ op }) =>
-        ['400', '401', '403', '404', '409', '429', '503'].some(
+        ['400', '401', '403', '404', '429', '503'].some(
           (code) => !(code in op.responses),
         ),
       )
       .map(({ method, path }) => `${method} ${path}`);
     expect(missing).toEqual([]);
+  });
+
+  it('documents the 409 state conflict on every write and on no read', () => {
+    const reads = operations.filter(({ method }) => method === 'get');
+    const writes = operations.filter(({ method }) => method !== 'get');
+    expect(reads.length).toBeGreaterThan(0);
+    expect(writes.length).toBeGreaterThan(0);
+    expect(
+      reads
+        .filter(({ op }) => '409' in op.responses)
+        .map(({ method, path }) => `${method} ${path}`),
+    ).toEqual([]);
+    expect(
+      writes
+        .filter(({ op }) => !('409' in op.responses))
+        .map(({ method, path }) => `${method} ${path}`),
+    ).toEqual([]);
   });
 
   it('types the page and limit query parameters as bounded integers', () => {

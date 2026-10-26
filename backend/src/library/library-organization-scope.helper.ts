@@ -190,7 +190,10 @@ export async function resolveLibraryWriteOrganization(
   requestedOrganizationId?: string | null,
 ): Promise<string> {
   const roles = LIBRARY_CAPABILITY_ROLES[capability];
-  if (requestedOrganizationId) {
+  if (
+    requestedOrganizationId !== undefined &&
+    requestedOrganizationId !== null
+  ) {
     try {
       await assertOrganizationAccessibleToActor(
         prisma,

@@ -34060,16 +34060,6 @@
               }
             }
           },
-          "409": {
-            "description": "Conflicts with the current state of the record",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
-                }
-              }
-            }
-          },
           "429": {
             "description": "Rate limit exceeded",
             "content": {
@@ -34181,16 +34171,6 @@
           },
           "404": {
             "description": "Not found, or outside the caller tenant and school",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflicts with the current state of the record",
             "content": {
               "application/json": {
                 "schema": {
@@ -34572,16 +34552,6 @@
               }
             }
           },
-          "409": {
-            "description": "Conflicts with the current state of the record",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
-                }
-              }
-            }
-          },
           "429": {
             "description": "Rate limit exceeded",
             "content": {
@@ -34828,16 +34798,6 @@
           },
           "404": {
             "description": "Not found, or outside the caller tenant and school",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflicts with the current state of the record",
             "content": {
               "application/json": {
                 "schema": {
@@ -35708,16 +35668,6 @@
               }
             }
           },
-          "409": {
-            "description": "Conflicts with the current state of the record",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
-                }
-              }
-            }
-          },
           "429": {
             "description": "Rate limit exceeded",
             "content": {
@@ -36417,16 +36367,6 @@
               }
             }
           },
-          "409": {
-            "description": "Conflicts with the current state of the record",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
-                }
-              }
-            }
-          },
           "429": {
             "description": "Rate limit exceeded",
             "content": {
@@ -36665,16 +36605,6 @@
           },
           "404": {
             "description": "Not found, or outside the caller tenant and school",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflicts with the current state of the record",
             "content": {
               "application/json": {
                 "schema": {
@@ -36947,16 +36877,6 @@
           },
           "404": {
             "description": "Not found, or outside the caller tenant and school",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflicts with the current state of the record",
             "content": {
               "application/json": {
                 "schema": {
@@ -37794,16 +37714,6 @@
           },
           "404": {
             "description": "Not found, or outside the caller tenant and school",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflicts with the current state of the record",
             "content": {
               "application/json": {
                 "schema": {

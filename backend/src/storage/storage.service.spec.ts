@@ -15,7 +15,9 @@ describe('StorageService', () => {
   let service: StorageService;
   let prisma: {
     profiles: { findUnique: jest.Mock };
-    shared_resources: { findFirst: jest.Mock };
+    shared_resources: { findFirst: jest.Mock; findMany: jest.Mock };
+    user_roles: { findMany: jest.Mock };
+    resource_permissions: { findFirst: jest.Mock };
   };
   let createSignedUrl: jest.Mock;
   const from = jest.fn();
@@ -35,9 +37,19 @@ describe('StorageService', () => {
     from.mockReturnValue({ createSignedUrl });
     prisma = {
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
+      // The library read predicate runs for every candidate resource: a
+      // PUBLISHED resource is readable by anyone in the tenant.
       shared_resources: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'r1' }),
+        findMany: jest.fn().mockResolvedValue([{ id: 'r1' }]),
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'r1',
+          organization_id: null,
+          is_published: true,
+          created_by: 'someone-else',
+        }),
       },
+      user_roles: { findMany: jest.fn().mockResolvedValue([]) },
+      resource_permissions: { findFirst: jest.fn().mockResolvedValue(null) },
     };
     const supabase = { getClient: () => ({ storage: { from } }) };
     const module: TestingModule = await Test.createTestingModule({
@@ -68,7 +80,7 @@ describe('StorageService', () => {
   });
 
   it('throws NotFound when the path is not one of the tenant resources', async () => {
-    prisma.shared_resources.findFirst.mockResolvedValueOnce(null);
+    prisma.shared_resources.findMany.mockResolvedValueOnce([]);
     await expect(service.createSignedUrl(U, dto())).rejects.toBeInstanceOf(
       NotFoundException,
     );
@@ -79,11 +91,11 @@ describe('StorageService', () => {
     // Even if the caller planted a foreign object key in their own resource
     // row (shared_resources.findFirst would MATCH), the tenant-prefix gate must
     // reject it BEFORE the ownership lookup — the path is not under `${T}/`.
-    prisma.shared_resources.findFirst.mockResolvedValue({ id: 'planted' });
+    prisma.shared_resources.findMany.mockResolvedValue([{ id: 'planted' }]);
     await expect(
       service.createSignedUrl(U, dto({ path: 'tenant-2/secret/exam.pdf' })),
     ).rejects.toBeInstanceOf(NotFoundException);
-    expect(prisma.shared_resources.findFirst).not.toHaveBeenCalled();
+    expect(prisma.shared_resources.findMany).not.toHaveBeenCalled();
     expect(from).not.toHaveBeenCalled();
   });
 
@@ -96,16 +108,74 @@ describe('StorageService', () => {
 
   it('verifies ownership tenant-scoped against content.file_paths', async () => {
     await service.createSignedUrl(U, dto());
-    expect(prisma.shared_resources.findFirst).toHaveBeenCalledWith({
-      where: {
-        tenant_id: T,
-        deleted_at: null,
-        content: {
-          path: ['file_paths'],
-          array_contains: 'tenant-1/lesson.pdf',
+    expect(prisma.shared_resources.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          tenant_id: T,
+          deleted_at: null,
+          content: {
+            path: ['file_paths'],
+            array_contains: 'tenant-1/lesson.pdf',
+          },
         },
-      },
-      select: { id: true },
+        select: { id: true },
+      }),
+    );
+  });
+
+  describe('read authorization of the resource that holds the path', () => {
+    const draft = (over: Record<string, unknown> = {}) => ({
+      id: 'r1',
+      organization_id: 'school-a',
+      is_published: false,
+      created_by: 'author',
+      ...over,
+    });
+
+    it('refuses to sign a file of an unpublished resource the caller cannot read', async () => {
+      prisma.shared_resources.findFirst.mockResolvedValue(draft());
+      await expect(service.createSignedUrl(U, dto())).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(createSignedUrl).not.toHaveBeenCalled();
+    });
+
+    it("refuses a sibling school's draft even to a school-scoped librarian", async () => {
+      prisma.user_roles.findMany.mockResolvedValue([
+        { role: 'admin', organization_id: 'school-b' },
+      ]);
+      prisma.shared_resources.findFirst.mockResolvedValue(draft());
+      await expect(service.createSignedUrl(U, dto())).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+    });
+
+    it('signs the file of the caller own draft', async () => {
+      prisma.user_roles.findMany.mockResolvedValue([
+        { role: 'teacher', organization_id: 'school-a' },
+      ]);
+      prisma.shared_resources.findFirst.mockResolvedValue(
+        draft({ created_by: U }),
+      );
+      await expect(service.createSignedUrl(U, dto())).resolves.toEqual({
+        signedUrl: 'https://cdn/x?t=1',
+      });
+    });
+
+    it('signs when ANY resource holding the path is readable', async () => {
+      prisma.shared_resources.findMany.mockResolvedValue([
+        { id: 'hidden' },
+        { id: 'open' },
+      ]);
+      prisma.shared_resources.findFirst.mockImplementation(
+        async ({ where }: { where: { id: string } }) =>
+          where.id === 'open'
+            ? draft({ id: 'open', is_published: true })
+            : draft({ id: 'hidden' }),
+      );
+      await expect(service.createSignedUrl(U, dto())).resolves.toEqual({
+        signedUrl: 'https://cdn/x?t=1',
+      });
     });
   });
 

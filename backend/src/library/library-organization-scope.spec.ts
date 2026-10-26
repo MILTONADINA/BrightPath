@@ -1,10 +1,17 @@
 import { Prisma } from '@prisma/client';
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { LibraryBooksService } from './library-books.service';
 import { LibraryBorrowingsService } from './library-borrowings.service';
 import { LibraryCirculationService } from './library-circulation.service';
-import { assertBorrowerInBookOrganization } from './library-organization-scope.helper';
+import {
+  assertBorrowerInBookOrganization,
+  resolveLibraryWriteOrganization,
+} from './library-organization-scope.helper';
 import { double } from '../../test/support/test-double';
 
 // PENDING-MIGRATION-COVERAGE: library_copies @ 20261018030000_bpa_library.sql
@@ -445,5 +452,25 @@ describe('BPA-LIBRARY pending-migration fixtures', () => {
       'library_intents',
     ])
       expect(models).toContain(name);
+  });
+});
+
+describe('resolveLibraryWriteOrganization treats an empty school as named, not absent', () => {
+  it('rejects an empty requested school instead of choosing one for the caller', async () => {
+    const findFirst = jest.fn();
+    const prisma = double<PrismaService>({
+      organizations: { findFirst },
+      user_roles: roleRows(),
+    });
+    await expect(
+      resolveLibraryWriteOrganization(
+        prisma,
+        TENANT,
+        ACTOR,
+        'library.catalogue.write',
+        '',
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(findFirst).not.toHaveBeenCalled();
   });
 });

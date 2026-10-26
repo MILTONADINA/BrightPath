@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
+import { assertResourceReadable } from '../library/library-resource-access.helper';
 import { CreateSignedUrlDto } from './dto/create-signed-url.dto';
 
 /** Buckets a signed download URL may be minted for (defence-in-depth). */
@@ -15,6 +16,7 @@ const ALLOWED_BUCKETS = new Set<string>(['shared-resources']);
 /** Hard cap on signed-URL lifetime (seconds) regardless of the request. */
 const MAX_TTL_SECONDS = 3600;
 const DEFAULT_TTL_SECONDS = 3600;
+const MAX_PATH_CANDIDATES = 20;
 
 /**
  * StorageService — mints short-lived signed download URLs for objects the
@@ -65,24 +67,45 @@ export class StorageService {
 
   /**
    * True when `path` appears in the content.file_paths array of a non-deleted
-   * shared_resource owned by `tenantId`. shared_resources has no dedicated
-   * file_paths column — the paths live inside the content JSON (see
-   * LibraryResourcesService.create), so we match against that. Defence-in-depth
-   * only: assertOwnPrefix (not this) is the cross-tenant authorization gate.
+   * shared_resource of `tenantId` that the CALLER may read. shared_resources has
+   * no dedicated file_paths column — the paths live inside the content JSON (see
+   * LibraryResourcesService.create), so we match against that. Tenancy alone is
+   * not read access: a draft, or a sibling school's resource, the caller could
+   * not open through the library read predicate must not be signable either
+   * (assertResourceReadable is that predicate). assertOwnPrefix remains the
+   * cross-tenant authorization gate.
    */
-  private async pathBelongsToTenant(
+  private async pathReadableByCaller(
     tenantId: string,
+    userId: string,
     path: string,
   ): Promise<boolean> {
-    const match = await this.prisma.shared_resources.findFirst({
+    const candidates = await this.prisma.shared_resources.findMany({
       where: {
         tenant_id: tenantId,
         deleted_at: null,
         content: { path: ['file_paths'], array_contains: path },
       },
+      orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
+      // The same path can only sit in a handful of resources; the cap keeps a
+      // planted path from fanning out into one authorization read per row.
+      take: MAX_PATH_CANDIDATES,
       select: { id: true },
     });
-    return match != null;
+    for (const candidate of candidates) {
+      try {
+        await assertResourceReadable(this.prisma, {
+          resourceId: candidate.id,
+          tenantId,
+          userId,
+          now: new Date(),
+        });
+        return true;
+      } catch (error) {
+        if (!(error instanceof NotFoundException)) throw error;
+      }
+    }
+    return false;
   }
 
   /**
@@ -105,7 +128,7 @@ export class StorageService {
     // caller's own tenant prefix (see assertOwnPrefix). Checked BEFORE the
     // client-controlled file_paths lookup so a planted foreign path is refused.
     this.assertOwnPrefix(tenantId, dto.path);
-    if (!(await this.pathBelongsToTenant(tenantId, dto.path))) {
+    if (!(await this.pathReadableByCaller(tenantId, userId, dto.path))) {
       throw new NotFoundException('Resource not found for the requested path');
     }
 

@@ -1,5 +1,10 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { resolveGranteeSchoolIds } from './library-grantee-school.helper';
 import {
   APP_ROLES,
   type AppRole,
@@ -160,49 +165,119 @@ async function resourceIsInManagedSchool(
 }
 
 /**
- * WHERE fragment matching grants that apply to the caller RIGHT NOW: the grant
- * is either addressed to them or tenant-wide (`user_id IS NULL`, the shape
- * `grantPermission()` writes when the DTO omits `user_id`), and has not expired.
+ * WHERE fragment matching grants that apply to the caller RIGHT NOW and have
+ * not expired. Two arms, never mixed:
+ *  - `addressed`: the grant names the caller (`user_id = caller`);
+ *  - `tenant-wide`: the grant names no one (`user_id IS NULL`, the shape
+ *    `grantPermission()` writes when the DTO omits `user_id`). A row that names
+ *    a ROLE (`role_id` set, `user_id` null) is addressed to that role's
+ *    holders, not to the tenant, so it never matches here.
  */
-function liveGrantWhere({ tenantId, userId, now }: ResourceReadContext) {
+function liveGrantWhere(
+  { tenantId, userId, now }: ResourceReadContext,
+  arm: 'addressed' | 'tenant-wide',
+) {
   return {
     tenant_id: tenantId,
     resource_type: SHARED_RESOURCE_PERMISSION_TYPE,
-    AND: [
-      { OR: [{ user_id: userId }, { user_id: null }] },
-      { OR: [{ expires_at: null }, { expires_at: { gt: now } }] },
-    ],
+    ...(arm === 'addressed'
+      ? { user_id: userId }
+      : { user_id: null, role_id: null }),
+    AND: [{ OR: [{ expires_at: null }, { expires_at: { gt: now } }] }],
   };
 }
 
-/** Resource ids the caller holds a live grant on, for the list predicate. */
+/**
+ * Resource ids the caller holds a live grant on, for the list predicate. A
+ * grant addressed to the caller only counts while the caller is STILL a member
+ * of the resource's school (see resolveGranteeSchoolIds); a tenant-wide grant
+ * is left to the owner's product decision and is not school-filtered.
+ */
 export async function grantedResourceIds(
   prisma: PrismaService,
   ctx: ResourceReadContext,
 ): Promise<string[]> {
-  const rows = await prisma.resource_permissions.findMany({
-    // prisma-scan-allow-unbounded: bounded by the grants issued to ONE caller
-    // in ONE tenant, collapsed to one row per resource by DISTINCT. Capping it
-    // would silently hide a resource the caller was legitimately granted.
-    where: { ...liveGrantWhere(ctx), resource_id: { not: null } },
-    select: { resource_id: true },
-    distinct: ['resource_id'],
-  });
-  return rows
-    .map((row) => row.resource_id)
-    .filter((id): id is string => id !== null);
-}
-
-/** True when a live grant addresses this specific resource. */
-export async function hasLiveResourceGrant(
-  prisma: PrismaService,
-  ctx: ResourceReadContext & { resourceId: string },
-): Promise<boolean> {
-  const grant = await prisma.resource_permissions.findFirst({
-    where: { ...liveGrantWhere(ctx), resource_id: ctx.resourceId },
+  const select = { resource_id: true };
+  const [tenantWide, addressed] = await Promise.all([
+    prisma.resource_permissions.findMany({
+      // prisma-scan-allow-unbounded: bounded by the tenant-wide grants of ONE
+      // tenant, collapsed to one row per resource by DISTINCT. Capping it would
+      // silently hide a resource the caller was legitimately granted.
+      where: {
+        ...liveGrantWhere(ctx, 'tenant-wide'),
+        resource_id: { not: null },
+      },
+      select,
+      distinct: ['resource_id'],
+    }),
+    prisma.resource_permissions.findMany({
+      // prisma-scan-allow-unbounded: bounded by the grants issued to ONE
+      // caller in ONE tenant, collapsed to one row per resource by DISTINCT.
+      where: {
+        ...liveGrantWhere(ctx, 'addressed'),
+        resource_id: { not: null },
+      },
+      select,
+      distinct: ['resource_id'],
+    }),
+  ]);
+  const ids = (rows: { resource_id: string | null }[]) =>
+    rows
+      .map((row) => row.resource_id)
+      .filter((id): id is string => id !== null);
+  const addressedIds = ids(addressed);
+  if (addressedIds.length === 0) return ids(tenantWide);
+  const schools = await resolveGranteeSchoolIds(
+    prisma,
+    ctx.tenantId,
+    ctx.userId,
+  );
+  if (schools === null) return ids(tenantWide);
+  const stillMember = await prisma.shared_resources.findMany({
+    // prisma-scan-allow-unbounded: a subset of the caller's own addressed
+    // grants (ids listed above), never wider.
+    where: {
+      id: { in: addressedIds },
+      tenant_id: ctx.tenantId,
+      deleted_at: null,
+      OR: [{ organization_id: null }, { organization_id: { in: schools } }],
+    },
     select: { id: true },
   });
-  return grant !== null;
+  return [...new Set([...ids(tenantWide), ...stillMember.map((r) => r.id)])];
+}
+
+/**
+ * True when a live grant addresses this specific resource. An addressed grant
+ * is dead once the grantee has left the resource's school (`organizationId`).
+ */
+export async function hasLiveResourceGrant(
+  prisma: PrismaService,
+  ctx: ResourceReadContext & {
+    resourceId: string;
+    organizationId: string | null;
+  },
+): Promise<boolean> {
+  const tenantWide = await prisma.resource_permissions.findFirst({
+    where: {
+      ...liveGrantWhere(ctx, 'tenant-wide'),
+      resource_id: ctx.resourceId,
+    },
+    select: { id: true },
+  });
+  if (tenantWide !== null) return true;
+  const addressed = await prisma.resource_permissions.findFirst({
+    where: { ...liveGrantWhere(ctx, 'addressed'), resource_id: ctx.resourceId },
+    select: { id: true },
+  });
+  if (addressed === null) return false;
+  const schools = await resolveGranteeSchoolIds(
+    prisma,
+    ctx.tenantId,
+    ctx.userId,
+  );
+  if (schools === null) return false;
+  return ctx.organizationId === null || schools.includes(ctx.organizationId);
 }
 
 /**
@@ -220,7 +295,9 @@ export async function buildResourceListWhere(
   const base = {
     tenant_id: params.tenantId,
     deleted_at: null,
-    ...(params.resourceType ? { resource_type: params.resourceType } : {}),
+    ...(params.resourceType !== undefined && params.resourceType !== null
+      ? { resource_type: params.resourceType }
+      : {}),
   };
   const rows = await resolveActorRoleRows(
     prisma,
@@ -287,7 +364,14 @@ export async function assertResourceReadable(
     throw new NotFoundException('Shared resource not found');
   }
   if (resource.is_published) return { id: resource.id };
-  if (await hasLiveResourceGrant(prisma, params)) return { id: resource.id };
+  if (
+    await hasLiveResourceGrant(prisma, {
+      ...params,
+      organizationId: resource.organization_id ?? null,
+    })
+  ) {
+    return { id: resource.id };
+  }
 
   const scope = scopeFromRoleRows(
     roleRowsAuthorizingCapabilities(rows, RESOURCE_AUTHOR_ROLES),
@@ -346,36 +430,24 @@ export async function assertResourceGrantable(
   },
 ): Promise<void> {
   const resource = await resolveManageableResource(prisma, params);
-  if (!params.granteeId) return;
-  const grantee = await prisma.profiles.findFirst({
-    where: { id: params.granteeId, tenant_id: params.tenantId },
-    select: { id: true },
-  });
-  if (!grantee) throw new NotFoundException('Grantee not found');
-  if (resource.organization_id === null) return;
-  // INV-TENANCY-002: a school's resource is granted only to a member of that
-  // school (profile school, or a role row for it / tenant-wide), never to a
-  // user of a sibling school in the same tenant.
-  const schoolId = resource.organization_id;
-  const [profileInSchool, roleInSchool] = await Promise.all([
-    prisma.profiles.findFirst({
-      where: {
-        id: params.granteeId,
-        tenant_id: params.tenantId,
-        organization_id: schoolId,
-      },
-      select: { id: true },
-    }),
-    prisma.user_roles.findFirst({
-      where: {
-        user_id: params.granteeId,
-        tenant_id: params.tenantId,
-        OR: [{ organization_id: schoolId }, { organization_id: null }],
-      },
-      select: { id: true },
-    }),
-  ]);
-  if (!profileInSchool && !roleInSchool) {
+  if (params.granteeId === undefined || params.granteeId === null) return;
+  // An empty id is not "no grantee": it would skip the school check below.
+  if (typeof params.granteeId !== 'string' || !params.granteeId.trim()) {
+    throw new BadRequestException('user_id must not be empty');
+  }
+  // A grantee must be an ACTIVE user of the caller's tenant; a school's
+  // resource is granted only to a member of that school (INV-TENANCY-002),
+  // never to a user of a sibling school in the same tenant.
+  const schools = await resolveGranteeSchoolIds(
+    prisma,
+    params.tenantId,
+    params.granteeId,
+  );
+  if (schools === null) throw new NotFoundException('Grantee not found');
+  if (
+    resource.organization_id !== null &&
+    !schools.includes(resource.organization_id)
+  ) {
     throw new NotFoundException('Grantee not found');
   }
 }

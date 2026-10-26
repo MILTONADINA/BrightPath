@@ -148,31 +148,69 @@ describe('R123 U011 library/LMS authorization boundaries', () => {
     expect(prisma.material_progress.findMany).not.toHaveBeenCalled();
   });
 
-  it('r123-000425 keeps published and explicitly granted resources tenant-wide', async () => {
+  // R-LIB-R123 (round-40 contract): a published resource stays tenant-wide, a
+  // tenant-wide grant (user_id and role_id NULL) is not school-filtered, but an
+  // ADDRESSED grant counts only while the grantee is a member of the resource's
+  // school (resolveGranteeSchoolIds).
+  function grantFixture(
+    memberRows: { role: string; organization_id: string }[],
+  ) {
+    const schoolOf = memberRows[0].organization_id;
+    return {
+      user_roles: { findMany: jest.fn().mockResolvedValue(memberRows) },
+      profiles: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 'actor-1', organization_id: schoolOf }),
+      },
+      resource_permissions: {
+        findMany: jest
+          .fn()
+          .mockImplementation(async ({ where }: any) =>
+            where.user_id === 'actor-1' ? [{ resource_id: 'granted-b' }] : [],
+          ),
+        findFirst: jest
+          .fn()
+          .mockImplementation(async ({ where }: any) =>
+            where.user_id === 'actor-1' ? { id: 'grant-1' } : null,
+          ),
+      },
+      shared_resources: {
+        findFirst: jest.fn(),
+        // Membership lookup: honours the real school predicate in `where`.
+        findMany: jest.fn().mockImplementation(async ({ where }: any) => {
+          const inSchool = where.OR.some((arm: any) =>
+            arm.organization_id?.in?.includes('school-b'),
+          );
+          return inSchool ? [{ id: 'granted-b' }] : [];
+        }),
+      },
+    };
+  }
+
+  it('r123-000425 keeps published tenant-wide but drops an addressed grant for a non-member', async () => {
     const published = {
       id: 'published-b',
       organization_id: 'school-b',
       is_published: true,
       created_by: 'author-b',
     };
-    const prisma: any = {
-      user_roles: { findMany: jest.fn().mockResolvedValue(TEACHER_A) },
-      resource_permissions: {
-        findMany: jest.fn().mockResolvedValue([{ resource_id: 'granted-b' }]),
-        findFirst: jest.fn().mockResolvedValue({ id: 'grant-1' }),
-      },
-      shared_resources: { findFirst: jest.fn().mockResolvedValue(published) },
-    };
+    const prisma: any = grantFixture(TEACHER_A);
+    prisma.shared_resources.findFirst.mockResolvedValue(published);
     const ctx = { tenantId: 'tenant-1', userId: 'actor-1', now: NOW };
     const where = await buildResourceListWhere(prisma, ctx);
 
     expect(where.OR).toContainEqual({ is_published: true });
-    expect(where.OR).toContainEqual({ id: { in: ['granted-b'] } });
+    expect(where.OR).not.toContainEqual({ id: { in: ['granted-b'] } });
+    const membership = prisma.shared_resources.findMany.mock.calls[0][0].where;
+    expect(membership.id).toEqual({ in: ['granted-b'] });
+    expect(membership.tenant_id).toBe('tenant-1');
+    expect(membership.OR).toEqual([
+      { organization_id: null },
+      { organization_id: { in: ['school-a'] } },
+    ]);
     await expect(
-      assertResourceReadable(prisma, {
-        ...ctx,
-        resourceId: 'published-b',
-      }),
+      assertResourceReadable(prisma, { ...ctx, resourceId: 'published-b' }),
     ).resolves.toEqual({ id: 'published-b' });
     expect(prisma.shared_resources.findFirst.mock.calls[0][0].where).toEqual({
       id: 'published-b',
@@ -184,6 +222,29 @@ describe('R123 U011 library/LMS authorization boundaries', () => {
       ...published,
       id: 'granted-b',
       is_published: false,
+    });
+    await expect(
+      assertResourceReadable(prisma, { ...ctx, resourceId: 'granted-b' }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('r123-000425 includes an addressed grant when the grantee is a member of the resource school', async () => {
+    const prisma: any = grantFixture(TEACHER_B);
+    const ctx = { tenantId: 'tenant-1', userId: 'actor-1', now: NOW };
+    const where = await buildResourceListWhere(prisma, ctx);
+
+    expect(where.OR).toContainEqual({ is_published: true });
+    expect(where.OR).toContainEqual({ id: { in: ['granted-b'] } });
+    expect(prisma.shared_resources.findMany.mock.calls[0][0].where.OR).toEqual([
+      { organization_id: null },
+      { organization_id: { in: ['school-b'] } },
+    ]);
+
+    prisma.shared_resources.findFirst.mockResolvedValue({
+      id: 'granted-b',
+      organization_id: 'school-b',
+      is_published: false,
+      created_by: 'author-b',
     });
     await expect(
       assertResourceReadable(prisma, { ...ctx, resourceId: 'granted-b' }),

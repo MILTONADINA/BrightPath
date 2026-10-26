@@ -390,6 +390,18 @@ describe('LibraryResourcesService', () => {
       expect(prisma.shared_resources.create).not.toHaveBeenCalled();
     });
 
+    it('rejects a whitespace-only organization_id instead of storing a tenant-wide resource', async () => {
+      prisma.user_roles.findMany.mockResolvedValue([{ role: 'admin' }]);
+      await expect(
+        service.create(
+          { title: 'X', is_published: false, organization_id: '  ' },
+          'u1',
+          't1',
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.shared_resources.create).not.toHaveBeenCalled();
+    });
+
     it('rejects an organization_id outside the caller tenant', async () => {
       prisma.organizations.findFirst.mockResolvedValue(null);
       await expect(
@@ -521,76 +533,148 @@ describe('LibraryResourcesService', () => {
   });
 
   describe('grantPermission', () => {
-    it('refuses a grantee from another school than the resource (round-39)', async () => {
+    const SCHOOL_A = 'school-a';
+    const SCHOOL_B = 'school-b';
+    const PROFILES = [
+      { id: 'a-user', tenant_id: 't1', organization_id: SCHOOL_A },
+      { id: 'b-user', tenant_id: 't1', organization_id: SCHOOL_B },
+      { id: 'floating', tenant_id: 't1', organization_id: null },
+      { id: 'a-user-t2', tenant_id: 't2', organization_id: SCHOOL_A },
+      {
+        id: 'inactive-a',
+        tenant_id: 't1',
+        organization_id: SCHOOL_A,
+        status: 'suspended',
+      },
+      {
+        id: 'archived-a',
+        tenant_id: 't1',
+        organization_id: SCHOOL_A,
+        archived_at: new Date('2026-01-01T00:00:00.000Z'),
+      },
+    ];
+
+    /** Fake grantee tables that evaluate the `where` the code passes. */
+    function wireGrantee(roleRows: any[] = []) {
+      prisma.profiles.findFirst.mockImplementation(async ({ where }: any) => {
+        const row = PROFILES.find((p) =>
+          matches({ status: 'active', archived_at: null, ...p }, where),
+        );
+        return row
+          ? { id: row.id, organization_id: row.organization_id }
+          : null;
+      });
+      prisma.user_roles.findMany.mockImplementation(async ({ where }: any) =>
+        where.user_id === 'u1'
+          ? [{ role: 'teacher', organization_id: null }]
+          : roleRows.filter((r) => matches(r, where)),
+      );
+    }
+
+    const grant = (userId: string | undefined, resourceOrg = SCHOOL_A) => {
       prisma.shared_resources.findFirst.mockResolvedValue({
         id: 'res1',
         created_by: 'u1',
-        organization_id: 'school-a',
+        organization_id: resourceOrg,
       });
-      prisma.profiles.findFirst
-        .mockResolvedValueOnce({ id: 'b-user' })
-        .mockResolvedValueOnce(null);
-      prisma.user_roles.findFirst.mockResolvedValue(null);
-
-      await expect(
-        service.grantPermission(
-          {
-            resource_id: 'res1',
-            access_level: ResourceAccessLevel.VIEW,
-            user_id: 'b-user',
-          },
-          'u1',
-          't1',
-        ),
-      ).rejects.toBeInstanceOf(NotFoundException);
-      expect(prisma.resource_permissions.create).not.toHaveBeenCalled();
-    });
-
-    it('grants to a member of the resource school', async () => {
-      prisma.shared_resources.findFirst.mockResolvedValue({
-        id: 'res1',
-        created_by: 'u1',
-        organization_id: 'school-a',
-      });
-      prisma.profiles.findFirst.mockResolvedValue({ id: 'a-user' });
-      prisma.user_roles.findFirst.mockResolvedValue(null);
       prisma.resource_permissions.create.mockResolvedValue({ id: 'p9' });
-
-      await service.grantPermission(
+      return service.grantPermission(
         {
           resource_id: 'res1',
           access_level: ResourceAccessLevel.VIEW,
-          user_id: 'a-user',
+          user_id: userId,
         },
         'u1',
         't1',
       );
+    };
+
+    it('refuses a grantee whose only school is a sibling school (round-39)', async () => {
+      wireGrantee();
+      await expect(grant('b-user')).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.resource_permissions.create).not.toHaveBeenCalled();
+    });
+
+    it('grants to a member of the resource school by profile', async () => {
+      wireGrantee();
+      await grant('a-user');
       expect(prisma.resource_permissions.create).toHaveBeenCalled();
     });
 
-    it('refuses a grantee who is not a user of the caller tenant', async () => {
-      prisma.shared_resources.findFirst.mockResolvedValue({
-        id: 'res1',
-        created_by: 'u1',
-      });
-      prisma.profiles.findFirst.mockResolvedValue(null);
+    it('grants to a user placed in the school only by a role row for it', async () => {
+      wireGrantee([
+        {
+          user_id: 'floating',
+          tenant_id: 't1',
+          role: 'student',
+          organization_id: SCHOOL_A,
+        },
+      ]);
+      await grant('floating');
+      expect(prisma.resource_permissions.create).toHaveBeenCalled();
+    });
 
-      await expect(
-        service.grantPermission(
-          {
-            resource_id: 'res1',
-            access_level: ResourceAccessLevel.VIEW,
-            user_id: 'foreign-user',
-          },
-          'u1',
-          't1',
-        ),
-      ).rejects.toBeInstanceOf(NotFoundException);
-      expect(prisma.profiles.findFirst).toHaveBeenCalledWith({
-        where: { id: 'foreign-user', tenant_id: 't1' },
-        select: { id: true },
-      });
+    it('refuses a role row for a sibling school and a role row with no school', async () => {
+      wireGrantee([
+        {
+          user_id: 'floating',
+          tenant_id: 't1',
+          role: 'teacher',
+          organization_id: SCHOOL_B,
+        },
+        {
+          user_id: 'floating',
+          tenant_id: 't1',
+          role: 'admin',
+          organization_id: null,
+        },
+      ]);
+      await expect(grant('floating')).rejects.toBeInstanceOf(NotFoundException);
       expect(prisma.resource_permissions.create).not.toHaveBeenCalled();
+    });
+
+    it('refuses a user of another tenant, an inactive profile and an archived one', async () => {
+      wireGrantee();
+      for (const id of ['a-user-t2', 'inactive-a', 'archived-a']) {
+        await expect(grant(id)).rejects.toBeInstanceOf(NotFoundException);
+      }
+      expect(prisma.resource_permissions.create).not.toHaveBeenCalled();
+    });
+
+    it('lets a user of any tenant school be granted a tenant-wide (no school) resource', async () => {
+      wireGrantee();
+      await grant('b-user', null as never);
+      expect(prisma.resource_permissions.create).toHaveBeenCalled();
+    });
+
+    it('rejects a whitespace-only grantee id instead of skipping the school check', async () => {
+      wireGrantee();
+      await expect(grant('   ')).rejects.toBeInstanceOf(BadRequestException);
+      await expect(grant('')).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.profiles.findFirst).not.toHaveBeenCalled();
+      expect(prisma.resource_permissions.create).not.toHaveBeenCalled();
+    });
+
+    it('grants with no grantee at all (a tenant-wide grant) without a grantee lookup', async () => {
+      wireGrantee();
+      await grant(undefined);
+      expect(prisma.profiles.findFirst).not.toHaveBeenCalled();
+      expect(prisma.resource_permissions.create).toHaveBeenCalled();
+    });
+
+    it('refuses a grantee who is not a user of the caller tenant, asking the tenant of the caller', async () => {
+      wireGrantee();
+      await expect(grant('a-user-t2')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(prisma.profiles.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            id: 'a-user-t2',
+            tenant_id: 't1',
+          }),
+        }),
+      );
     });
 
     it('maps access_level to permission and stamps granted_by', async () => {
@@ -685,6 +769,111 @@ describe('LibraryResourcesService', () => {
         data: { expires_at: expect.any(Date) },
       });
       expect(prisma.resource_permissions.create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('a grant is live only while its grantee still belongs', () => {
+    const SCHOOL_A = 'school-a';
+    const SCHOOL_B = 'school-b';
+    const DRAFT = {
+      id: 'draft-a',
+      tenant_id: 't1',
+      deleted_at: null,
+      is_published: false,
+      created_by: 'author-x',
+      organization_id: SCHOOL_A,
+      resource_type: 'assessment',
+    };
+    const grantRow = (over: Record<string, unknown>) => ({
+      id: 'g',
+      tenant_id: 't1',
+      resource_type: 'shared_resource',
+      resource_id: 'draft-a',
+      user_id: 'u1',
+      role_id: null,
+      permission: 'view',
+      expires_at: null,
+      ...over,
+    });
+
+    /** The caller u1 is a teacher placed in `callerSchool` (profile school). */
+    function wire(
+      grants: any[],
+      callerSchool: string | null,
+      status = 'active',
+    ) {
+      const profile = {
+        id: 'u1',
+        tenant_id: 't1',
+        organization_id: callerSchool,
+        status,
+        archived_at: null,
+      };
+      prisma.profiles.findFirst.mockImplementation(async ({ where }: any) =>
+        matches(profile, where)
+          ? { id: 'u1', organization_id: callerSchool }
+          : null,
+      );
+      prisma.user_roles.findMany.mockImplementation(async ({ where }: any) =>
+        [
+          {
+            user_id: 'u1',
+            tenant_id: 't1',
+            role: 'teacher',
+            organization_id: callerSchool,
+          },
+        ].filter((r) => matches(r, where)),
+      );
+      prisma.shared_resources.findMany.mockImplementation(
+        async ({ where }: any) => [DRAFT].filter((r) => matches(r, where)),
+      );
+      prisma.shared_resources.findFirst.mockImplementation(
+        async ({ where }: any) =>
+          [DRAFT].find((r) => matches(r, where)) ?? null,
+      );
+      prisma.resource_permissions.findMany.mockImplementation(
+        async ({ where }: any) =>
+          grants
+            .filter((g) => matches(g, where))
+            .map((g) => ({ resource_id: g.resource_id })),
+      );
+      prisma.resource_permissions.findFirst.mockImplementation(
+        async ({ where }: any) => grants.find((g) => matches(g, where)) ?? null,
+      );
+    }
+
+    const listed = async () => idsOf((await service.list('u1', 't1', {})).data);
+    const usage = () =>
+      service.logUsage('draft-a', { action: 'view' } as never, 'u1', 't1');
+
+    it('opens the draft to a grantee still in the resource school', async () => {
+      wire([grantRow({})], SCHOOL_A);
+      expect(await listed()).toContain('draft-a');
+      await expect(usage()).resolves.toBeUndefined();
+    });
+
+    it('stops opening it once the grantee moved to a sibling school', async () => {
+      wire([grantRow({})], SCHOOL_B);
+      expect(await listed()).not.toContain('draft-a');
+      await expect(usage()).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('stops opening it when the grantee profile is no longer active', async () => {
+      wire([grantRow({})], SCHOOL_A, 'suspended');
+      expect(await listed()).not.toContain('draft-a');
+      await expect(usage()).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('reads a user-less, role-less grant as tenant-wide', async () => {
+      wire([grantRow({ user_id: null })], SCHOOL_B);
+      expect(await listed()).toContain('draft-a');
+      await expect(usage()).resolves.toBeUndefined();
+    });
+
+    it('does NOT read a role-addressed grant (role_id set, user_id null) as tenant-wide', async () => {
+      wire([grantRow({ user_id: null, role_id: 'role-1' })], SCHOOL_A);
+      expect(await listed()).not.toContain('draft-a');
+      await expect(usage()).rejects.toBeInstanceOf(NotFoundException);
     });
   });
 

@@ -41,7 +41,7 @@ export async function assertOrganizationInTenant(
   }
   if (organizationId === null || organizationId === undefined) return;
   // An empty string is not "no school": it would skip the school check below.
-  if (!organizationId.trim()) {
+  if (typeof organizationId !== 'string' || !organizationId.trim()) {
     throw new BadRequestException('organization_id must not be empty');
   }
   const org = await prisma.organizations.findFirst({

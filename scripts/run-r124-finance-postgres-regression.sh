@@ -18,6 +18,9 @@ readonly WRITER_POSTGRES_DATABASE="brightpath_r124_lock_writer_proof"
 readonly SCHOOL_SCOPE_POSTGRES_DATABASE="brightpath_r124_school_scope_proof"
 readonly BULK_IMPORT_POSTGRES_DATABASE="brightpath_r124_bulk_import_proof"
 readonly PASSKEY_POSTGRES_DATABASE="brightpath_r124_passkey_inventory_proof"
+readonly NATURAL_KEY_LOCK_POSTGRES_DATABASE="brightpath_natural_key_lock_proof"
+readonly NATURAL_KEY_LOCK_JEST_TEST_FILE="src/common/natural-key-lock.postgres.integration.spec.ts"
+readonly NATURAL_KEY_LOCK_JEST_TEST_FLOOR=5
 readonly BFF_POSTGRES_DATABASE="brightpath_bff_session_test"
 readonly BFF_JEST_TEST_FILE="src/auth/bff-session-store.integration.spec.ts"
 readonly BFF_JEST_TEST_FLOOR=32 # 31 actual database cases plus one admission case
@@ -226,6 +229,18 @@ selftest() {
     echo "FAIL: the Jest floor admitted missing summary evidence"
     return 1
   fi
+  require_jest_floor selftest 0 "$NATURAL_KEY_LOCK_JEST_TEST_FLOOR" \
+      "$NATURAL_KEY_LOCK_JEST_TEST_FLOOR" \
+      "$NATURAL_KEY_LOCK_JEST_TEST_FLOOR" >/dev/null || {
+    echo "FAIL: the natural-key lock Jest floor rejected a complete suite"
+    return 1
+  }
+  if require_jest_floor selftest 0 "$NATURAL_KEY_LOCK_JEST_TEST_FLOOR" \
+      "$((NATURAL_KEY_LOCK_JEST_TEST_FLOOR - 1))" \
+      "$((NATURAL_KEY_LOCK_JEST_TEST_FLOOR - 1))" >/dev/null; then
+    echo "FAIL: the natural-key lock Jest floor admitted a shrunken suite"
+    return 1
+  fi
   require_plain_balance_contract "NEVER:null:null" || {
     echo "FAIL: the balance-contract check rejected the canonical plain column"
     return 1
@@ -234,7 +249,7 @@ selftest() {
     echo "FAIL: the balance-contract check admitted a generated column"
     return 1
   fi
-  echo "PASS: PostgreSQL regression runner selftest (17 mutation cases)"
+  echo "PASS: PostgreSQL regression runner selftest (19 mutation cases)"
 }
 
 if [ "${1:-}" = "--selftest" ]; then
@@ -491,6 +506,40 @@ if ! require_jest_floor \
   exit 1
 fi
 
+# INV-CONC-037: the production withNaturalKeyLock helper must run and serialize
+# on real PostgreSQL; mocked Prisma cannot see that a void lock result fails
+# under $queryRaw.
+if ! docker exec "$CONTAINER_NAME" \
+    createdb -U "$POSTGRES_USER" -O "$POSTGRES_USER" \
+      "$NATURAL_KEY_LOCK_POSTGRES_DATABASE" >/dev/null 2>&1; then
+  echo "FAIL: cannot create the owned natural-key lock proof database"
+  exit 1
+fi
+NATURAL_KEY_LOCK_POSTGRES_URL="postgresql://$POSTGRES_USER:$POSTGRES_PASSWORD@127.0.0.1:$HOST_PORT/$NATURAL_KEY_LOCK_POSTGRES_DATABASE"
+NATURAL_KEY_LOCK_JEST_OUT=$(cd backend && \
+  BP_NATURAL_KEY_LOCK_POSTGRES_URL="$NATURAL_KEY_LOCK_POSTGRES_URL" \
+  ./node_modules/.bin/jest \
+    --config ./test/jest-integration.json \
+    --runInBand \
+    --runTestsByPath "$NATURAL_KEY_LOCK_JEST_TEST_FILE" \
+    --colors=false 2>&1)
+NATURAL_KEY_LOCK_JEST_STATUS=$?
+NATURAL_KEY_LOCK_JEST_PASSES=$(printf '%s\n' "$NATURAL_KEY_LOCK_JEST_OUT" \
+  | sed -nE 's/^Tests:[[:space:]]+([0-9]+) passed, ([0-9]+) total$/\1/p' \
+  | tail -1)
+NATURAL_KEY_LOCK_JEST_TESTS=$(printf '%s\n' "$NATURAL_KEY_LOCK_JEST_OUT" \
+  | sed -nE 's/^Tests:[[:space:]]+([0-9]+) passed, ([0-9]+) total$/\2/p' \
+  | tail -1)
+if ! require_jest_floor \
+    "natural-key advisory lock PostgreSQL proof" \
+    "$NATURAL_KEY_LOCK_JEST_STATUS" \
+    "$NATURAL_KEY_LOCK_JEST_TEST_FLOOR" \
+    "$NATURAL_KEY_LOCK_JEST_TESTS" \
+    "$NATURAL_KEY_LOCK_JEST_PASSES"; then
+  printf '%s\n' "$NATURAL_KEY_LOCK_JEST_OUT"
+  exit 1
+fi
+
 JEST_OUT=$(cd backend && \
   R124_POSTGRES_URL="$POSTGRES_URL" \
   DATABASE_URL="$POSTGRES_URL" \
@@ -641,4 +690,5 @@ echo "PASS: real PostgreSQL 17 durable bulk-import proof ($BULK_IMPORT_POSTGRES_
 echo "PASS: actual production import coordinator/store PostgreSQL proof ($IMPORT_RECOVERY_JEST_PASSES/$IMPORT_RECOVERY_JEST_TESTS tests, floor $IMPORT_RECOVERY_JEST_TEST_FLOOR)"
 echo "PASS: actual passkey PostgreSQL snapshot and authority proof ($PASSKEY_JEST_PASSES/$PASSKEY_JEST_TESTS tests, floor $PASSKEY_JEST_TEST_FLOOR)"
 echo "PASS: actual production-helper PostgreSQL proof ($JEST_PASSES/$JEST_TESTS tests, floor $JEST_TEST_FLOOR)"
+echo "PASS: natural-key advisory lock PostgreSQL proof ($NATURAL_KEY_LOCK_JEST_PASSES/$NATURAL_KEY_LOCK_JEST_TESTS tests, floor $NATURAL_KEY_LOCK_JEST_TEST_FLOOR)"
 echo "PASS: production finance-writer call-graph PostgreSQL proof ($WRITER_JEST_PASSES/$WRITER_JEST_TESTS tests, floor $WRITER_JEST_TEST_FLOOR)"

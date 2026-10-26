@@ -96,6 +96,7 @@ jobs:
       # INV-VERIFY-011/012/013: the fingerprint ratchet cannot tell whether a
       # rule became syntactically incapable of seeing its subject. Run positive,
       # negative and live mutation canaries through the real Semgrep engine.
+      # INV-CONC-037: includes the brightpath-no-queryraw-void-function canary.
       - name: Prove BrightPath Semgrep rules can fail
         run: python3 scripts/test_brightpath_semgrep_rules.py
 

@@ -88,6 +88,12 @@ describe('the enrollment write test proves a placement was written', () => {
   it('requires exactly one placement inside the test body, after the 201', () => {
     assert.match(spec, /toBe\(201\);\s*\/\/[^\n]*\n\s*expect\(sql\(getLocal\(\), placementCountSql\(studentId, tenant\(\)\.id\)\)\[0\]\?\.\[0\], 'placement rows written by the 201'\)\.toBe\('1'\)/);
   });
+  it('creates and deletes guardians as the tenant-wide seeder, never as the school-scoped admin', () => {
+    assert.doesNotMatch(spec, /call\(api, admin, 'POST', '\/guardians',/);
+    assert.doesNotMatch(spec, /removeOk\(admin, `\/guardians\/\$\{guardianId\}`/);
+    assert.equal(spec.match(/call\(api, seeder, 'POST', '\/guardians', guardianBody\(\)\)/g)?.length, 2);
+    assert.equal(spec.match(/removeOk\(seeder, `\/guardians\/\$\{guardianId\}`/g)?.length, 2);
+  });
   it('does not accept a missing Auth user as a successful deletion', () => {
     assert.doesNotMatch(spec, /\[200, 404\]/);
     assert.match(spec, /expect\(removed\.status, 'delete Auth user'\)\.toBe\(200\)/);

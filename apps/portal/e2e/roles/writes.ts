@@ -70,8 +70,8 @@ export const WRITE_INVOICE_PREFIX = 'E2E-INV-W';
 
 /**
  * Removal of an invoice a write test created and cancelled. A cancelled invoice
- * stays in GET /finance/invoices, which the list-leak check reads one page at a
- * time, so leftovers would push the seeded invoice off that page. Items and
+ * stays in GET /finance/invoices, which the list-leak check reads page by page
+ * (collectPages), so leftovers would push the seeded invoice off that page. Items and
  * allocations cascade; payments keep their row (invoice_id is set to null).
  * Scoped to the tenant, the id and the test-only number prefix.
  */

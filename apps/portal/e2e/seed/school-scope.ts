@@ -68,8 +68,8 @@ export function invoiceInSchoolSql(invoiceNumber: string, tenantId: string, orgI
 
 /**
  * The class-subject link of a (class_section_id, subject_id) pair; the teacher is only its payload.
- * No constraint makes the pair unique (the baseline CREATE TABLE has none), so the seed treats the
- * pair as its lookup key. teacher_id is NULL after releaseIdentitySql (ON DELETE SET NULL on
+ * The baseline has a unique index on the pair (class_subjects_class_section_id_subject_id_key), so it
+ * is the lookup key: at most one row matches. teacher_id is NULL after releaseIdentitySql (ON DELETE SET NULL on
  * public.users); a bare NULL would print as an empty line that parseRows drops, which reads as
  * "no link", so the column is selected as '' instead.
  */

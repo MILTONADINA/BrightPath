@@ -26,6 +26,8 @@ test.describe('write paths succeed with a valid body; the cleanup undoes what th
   let finance: string;
   let teacher: string;
   let principal: string;
+  // Guardian create/delete is tenant-wide only (guardians.service create); the school-scoped admin gets 403/404.
+  let seeder: string;
 
   test.beforeAll(async () => {
     api = await pwRequest.newContext();
@@ -33,6 +35,7 @@ test.describe('write paths succeed with a valid body; the cleanup undoes what th
     finance = await tokenFor(api, acct('A', 'finance'));
     teacher = await tokenFor(api, acct('A', 'teacher'));
     principal = await tokenFor(api, acct('A', 'principal'));
+    seeder = await tokenFor(api, acct('A', 'seeder'));
   });
   test.afterAll(async () => {
     await api?.dispose();
@@ -116,8 +119,8 @@ test.describe('write paths succeed with a valid body; the cleanup undoes what th
     await withCleanup(async (defer) => {
       const studentId = createdId(await call(api, admin, 'POST', '/students', studentBody(`E2E-W-${unique()}`)), 'create student');
       defer('delete student', () => removeOk(admin, `/students/${studentId}`, 'delete student'));
-      const guardianId = createdId(await call(api, admin, 'POST', '/guardians', guardianBody()), 'create guardian');
-      defer('delete guardian', () => removeOk(admin, `/guardians/${guardianId}`, 'delete guardian'));
+      const guardianId = createdId(await call(api, seeder, 'POST', '/guardians', guardianBody()), 'create guardian');
+      defer('delete guardian', () => removeOk(seeder, `/guardians/${guardianId}`, 'delete guardian'));
       const link = await call(api, admin, 'POST', '/guardians/link', { student_id: studentId, guardian_id: guardianId, relationship: 'mother' });
       expect2xx(link, 'link guardian');
       defer('unlink guardian', () => removeOk(admin, `/guardians/link/${studentId}/${guardianId}`, 'unlink guardian'));
@@ -166,8 +169,8 @@ test.describe('write paths succeed with a valid body; the cleanup undoes what th
     await withCleanup(async (defer) => {
       const studentId = createdId(await call(api, admin, 'POST', '/students', studentBody(`E2E-W-${unique()}`)), 'create student');
       defer('delete student', () => removeOk(admin, `/students/${studentId}`, 'delete student'));
-      const guardianId = createdId(await call(api, admin, 'POST', '/guardians', guardianBody()), 'create guardian');
-      defer('delete guardian', () => removeOk(admin, `/guardians/${guardianId}`, 'delete guardian'));
+      const guardianId = createdId(await call(api, seeder, 'POST', '/guardians', guardianBody()), 'create guardian');
+      defer('delete guardian', () => removeOk(seeder, `/guardians/${guardianId}`, 'delete guardian'));
       const link = await call(api, principal, 'POST', '/guardians/link', { student_id: studentId, guardian_id: guardianId, relationship: 'father' });
       expect2xx(link, 'principal link guardian');
       defer('unlink guardian', () => removeOk(admin, `/guardians/link/${studentId}/${guardianId}`, 'unlink guardian'));

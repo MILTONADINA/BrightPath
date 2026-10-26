@@ -67,7 +67,7 @@ export async function seedRoles(): Promise<void> {
   const env = resolveLocalEnv();
   assertLocalHost('Database', env.dbUrl);
   assertLocalHost('Backend', env.backendUrl);
-  const health = await fetch(`${env.backendUrl}/api/v1/health`, { redirect: 'error' }).catch(() => null);
+  const health = await fetch(`${env.backendUrl}/api/v1/health`, { redirect: 'error', signal: AbortSignal.timeout(5_000) }).catch(() => null);
   if (!health?.ok) throw new Error(`Local backend is not reachable at ${env.backendUrl}; start it first.`);
   // Most seed data is written through the backend, so prove it is wired to the local stack first.
   await assertBackendUsesLocalStack(env);

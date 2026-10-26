@@ -19,7 +19,7 @@ export function nextPageCursor(text: string): string | undefined {
 /**
  * Every page of a list, as one outcome: the first non-200 status wins and the texts are joined. A leak or
  * "own record present" check on page one alone stops meaning anything once the list outgrows a page (the
- * invoice list is ordered by due date, so the seeded invoice can sit beyond the first 100 rows).
+ * invoice list is ordered newest first by created_at, so the seeded invoice can sit beyond the first 100 rows).
  */
 export async function collectPages(fetchPage: (after: string | undefined) => Promise<ApiOutcome>): Promise<ApiOutcome> {
   const texts: string[] = [];

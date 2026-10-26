@@ -157,9 +157,9 @@ describe('every Playwright and probe request refuses redirects and re-asserts th
   it('they assert the host before sending a token', () => {
     assert.equal(support.match(/assertLocalHost\(/g)?.length, 3);
   });
-  it('the unauthenticated health probes refuse redirects too', () => {
-    assert.match(code('e2e/seed-roles.ts'), /api\/v1\/health`, \{ redirect: 'error' \}/);
-    assert.match(code('e2e/run-roles.ts'), /api\/v1\/health`, \{ redirect: 'error' \}/);
+  it('the unauthenticated health probes refuse redirects and time out', () => {
+    assert.match(code('e2e/seed-roles.ts'), /api\/v1\/health`, \{ redirect: 'error', signal: AbortSignal\.timeout\(5_000\) \}/);
+    assert.match(code('e2e/run-roles.ts'), /api\/v1\/health`, \{ redirect: 'error', signal: AbortSignal\.timeout\(5_000\) \}/);
     assert.match(code('e2e/run-roles.ts'), /assertLocalHost\('Backend', backendUrl\)/);
   });
 });

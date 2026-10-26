@@ -26,7 +26,7 @@ const defaults: RunDeps = {
   resolveEnv: () => resolveLocalEnv(),
   backendHealthy: async (backendUrl) => {
     assertLocalHost('Backend', backendUrl);
-    return (await fetch(`${backendUrl}/api/v1/health`, { redirect: 'error' }).catch(() => null))?.ok === true;
+    return (await fetch(`${backendUrl}/api/v1/health`, { redirect: 'error', signal: AbortSignal.timeout(5_000) }).catch(() => null))?.ok === true;
   },
   seed: () => seedRoles(),
   playwright: (args) => spawnSync('pnpm', ['exec', ...args], { stdio: 'inherit', env: process.env }).status,

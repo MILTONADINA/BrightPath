@@ -85,6 +85,35 @@ describe('subscription M-Pesa provider boundary', () => {
     ).toBe(callbackWith(ok32));
   });
 
+  it('trims the webhook secret before the floor and before building the callback URL', () => {
+    const base = {
+      MPESA_CONSUMER_KEY: CONFIG.consumerKey,
+      MPESA_CONSUMER_SECRET: CONFIG.consumerSecret,
+      MPESA_PASSKEY: CONFIG.passkey,
+      MPESA_SHORTCODE: CONFIG.shortcode,
+      MPESA_ENVIRONMENT: CONFIG.environment,
+    };
+    const callbackWith = (secret: string) =>
+      `https://project.supabase.co/functions/v1/mpesa-webhook?s=${secret}`;
+    const ok32 = 'a'.repeat(32);
+    // Padding is not secret material: the trimmed value is what is registered.
+    expect(
+      resolveMpesaSubscriptionProviderConfig({
+        ...base,
+        MPESA_CALLBACK_URL: callbackWith(ok32),
+        MPESA_WEBHOOK_SECRET: `  ${ok32}\n`,
+      } as NodeJS.ProcessEnv)?.callbackUrl,
+    ).toBe(callbackWith(ok32));
+    // Padding must not lift a 31-character secret over the floor.
+    expect(
+      resolveMpesaSubscriptionProviderConfig({
+        ...base,
+        MPESA_CALLBACK_URL: callbackWith('a'.repeat(31)),
+        MPESA_WEBHOOK_SECRET: `  ${'a'.repeat(31)}  `,
+      } as NodeJS.ProcessEnv),
+    ).toBeNull();
+  });
+
   it.each([
     'not a URL',
     `http://project.supabase.co/functions/v1/mpesa-webhook?s=${SECRET}`,

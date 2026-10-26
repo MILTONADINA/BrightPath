@@ -500,6 +500,8 @@ echo "     renamed migration. An unrun test suite is worse than no suite: it"
 echo "     reads as coverage while protecting nothing."
 echo "     --no-check is required: 'deno check' fails on a pre-existing"
 echo "     npm:@types/node resolution issue unrelated to any change."
+# INV-SEC-036 (M-Pesa callback authenticity) is enforced by this gate: the
+# mpesa-webhook and _shared/mpesa-* Deno suites run in the full-suite call below.
 if command -v deno >/dev/null 2>&1; then
   node --test scripts/test-edge-functions.test.mjs
   [ $? -ne 0 ] && fail=1

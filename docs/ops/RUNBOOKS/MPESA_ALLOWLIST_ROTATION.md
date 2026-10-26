@@ -20,7 +20,8 @@ validation (the test command at the end) is always allowed.
 ## Settings
 
 - `MPESA_CALLBACK_ALLOWED_CIDRS`: IPv4 CIDRs separated by commas or whitespace
-  (a bare address means /32), e.g. `196.201.214.200, 196.201.212.0/24`. No
+  (a bare address means /32), e.g. `196.201.214.200, 196.201.214.206` (two hosts the original source listed; the
+  example is syntax only, take real values from the Daraja portal). No
   default in source. Unset, empty, malformed, IPv6, `/0`, a union covering all
   IPv4, a non-canonical prefix (`/08`) or host bits set (`1.2.3.4/24`) answer
   503 `MPESA_ALLOWLIST_NOT_CONFIGURED` after the secret gate. Never fails open.
@@ -45,8 +46,9 @@ validation (the test command at the end) is always allowed.
 
 ## Rotating
 
-1. Get the new ranges from Safaricom (Daraja portal or account manager); record
-   source and date in the change ticket.
+1. Get the new ranges from the Safaricom Daraja portal, the only source the
+   original code cited (no other channel is verified here); record the exact
+   portal page and date in the change ticket.
 2. Set the UNION of old and new ranges as the Edge secret
    `MPESA_CALLBACK_ALLOWED_CIDRS` through the owner-authorised, release-admitted
    secret procedure (see "Release authority first"). Do not run ad-hoc CLI or

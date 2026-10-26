@@ -43,7 +43,10 @@ M = "supabase/functions/_shared/mobile-money-payment-state.ts"
 # id, file, text that must occur `count` times, replacement
 MUTANTS = [
     ("requery-skipped", H, 'if (verification.kind !== "confirmed") {', "if (false) {", 1),
-    ("rejected-repair-tenant-dropped", H, "          reason,\n          rejectedReservationTenantId,\n", "          reason,\n          null,\n", 1),
+    # Round 21: "rejected-repair-tenant-dropped" (`rejectedReservationTenantId ?? reservationTenantId`
+    # -> `reservationTenantId`) was removed: both variables are assigned from the same row in
+    # acceptLocalReservation, so the mutant is behaviourally equivalent and can never be killed.
+    ("handler-secret-normalisation-removed", H, 'const webhookSecret = normalizeWebhookSecret(\n    readEnv(\"MPESA_WEBHOOK_SECRET\"),\n  );', 'const webhookSecret = readEnv(\"MPESA_WEBHOOK_SECRET\");', 1),
     ("documentation-range-allowed", A, '  ["192.0.2.0", 24], // documentation (TEST-NET-1)\n', "", 1),
     ("prefix-zero-mask-raw-shift", A, "return prefix === 0 ? 0 : (0xffffffff << (32 - prefix)) >>> 0;", "return (0xffffffff << (32 - prefix)) >>> 0;", 1),
     ("secret-floor-removed", W, "secret.trim().length >= MIN_WEBHOOK_SECRET_LENGTH", "true", 1),

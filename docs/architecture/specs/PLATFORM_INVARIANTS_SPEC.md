@@ -5769,8 +5769,9 @@ provider callback (currently `mpesa-webhook`, Daraja STK Push).
       answer with an `Amount` against a callback with none is a mismatch.
    b. Bind the callback to the STORED local payment found by the confirmed
       CheckoutRequestID (`_shared/mpesa-local-binding.ts`): exactly one row,
-      a tenant, currency KES when stored, and, for a success callback, an
-      amount exactly equal to the stored amount. A reference present in BOTH
+      a tenant, currency exactly `KES` (a NULL, missing or any other stored
+      currency is refused: NULL does not pass as "KES by default") and, for a
+      success callback, an amount exactly equal to the stored amount. A reference present in BOTH
       `payments` and `subscription_payments` is ambiguous and is refused
       (retryable), so the amount is never checked against one row and settled
       on another; a replay re-settles with the STORED row's amount, never the
@@ -5906,7 +5907,8 @@ durable tenant-less 403; a raw callback body stored on a tenant-less error row; 
 stored row's; an `MPESA_ENVIRONMENT` other than exactly `sandbox` or
 `production` being accepted, or defaulted to the sandbox; a 403 returned when
 its durable record did not land; a log tenant looked up from the callback's
-CheckoutRequestID; a forged, amount-mismatched, currency-mismatched or
+CheckoutRequestID; a forged, amount-mismatched, currency-mismatched (including a stored NULL
+or missing currency accepted as KES) or
 reference-mismatched callback being credited, or its callback receipt being
 written to the payment row before the re-query-gated settlement, or any
 credit, idempotency or replay decision reading the receipt; a payment lookup
@@ -5940,8 +5942,11 @@ the stored payment is done locally, not by the provider.
 `supabase/functions/_shared/mpesa-reference-handoff_test.ts`,
 `supabase/functions/_shared/source-ip-allowlist_test.ts` and the mutation proof
 `supabase/functions/_shared/mpesa-mutation-proof_test.ts` (each mutant of a
-control must fail an oracle), all run by `scripts/test-edge-functions.sh` (the
-Edge Function gate in `scripts/ci-local-gates.sh`). An on-demand mutation script that runs the REAL
+control must fail an oracle), all run by `scripts/test-edge-functions.sh`, which is registered as gate
+`[12]` ("Edge-function (Deno) test suite") in `scripts/ci-local-gates.sh`;
+that step carries a comment naming INV-SEC-036. The backend initiator's
+secret floor and trim are pinned by
+`backend/src/finance/subscription-mpesa-provider.helper.spec.ts`. An on-demand mutation script that runs the REAL
 suites against one defect per scratch copy exists beside the other scripts but
 is not a registered gate, so nothing here relies on it.
 Constant-time comparison cannot be observed from a pure test: `authenticity_test.ts`

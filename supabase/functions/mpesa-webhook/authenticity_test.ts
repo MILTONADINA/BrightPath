@@ -585,6 +585,25 @@ Deno.test("an empty ?s= does not suppress the path-secret fallback", async () =>
   }
 });
 
+Deno.test("a whitespace-padded MPESA_WEBHOOK_SECRET is trimmed for both the floor and the comparison in the handler", async () => {
+  // The backend initiator registers the TRIMMED secret in the callback URL,
+  // so the handler must compare against the trimmed env value.
+  assertEquals(
+    await gateStatus({ MPESA_WEBHOOK_SECRET: `  ${SECRET}\n` }, ALLOWED_IP),
+    400,
+    "padded env secret, trimmed URL secret: both gates pass",
+  );
+  // The floor is measured after trimming: 31 characters plus padding is 503.
+  assertEquals(
+    await gateStatus(
+      { MPESA_WEBHOOK_SECRET: `  ${"a".repeat(31)}  ` },
+      ALLOWED_IP,
+    ),
+    503,
+    "31 characters padded to 35 is still below the floor",
+  );
+});
+
 Deno.test("missing platform configuration fails closed with a retryable 503 instead of building a client on nothing", async () => {
   const res = await handleMpesaWebhook(
     new Request(`https://x.test/mpesa-webhook?s=${SECRET}`, {

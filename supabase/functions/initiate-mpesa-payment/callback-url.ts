@@ -28,10 +28,13 @@ export function resolveMpesaCallbackUrl(
     "functions/v1/mpesa-webhook";
   if (!queryTarget && !pathTarget) return null;
 
-  // Match mpesa-webhook's precedence exactly: an explicitly-present `s` wins
-  // over `secret`, and either query value wins over the trailing path secret.
-  // This prevents accepting a URL the webhook itself would reject, such as
-  // `...?s=&secret=valid` or `.../valid-path-secret?s=`.
+  // Deliberately STRICTER than mpesa-webhook: the webhook takes the first
+  // NON-EMPTY of `s`, `secret` and the trailing path segment, but here an
+  // explicitly-present `s` wins over `secret`, and either query value wins over
+  // the trailing path secret. So a URL with an empty `s`, such as
+  // `...?s=&secret=valid` or `.../valid-path-secret?s=`, is refused here even
+  // though the webhook would accept it; registering only unambiguous URLs is
+  // safe, accepting one the webhook rejects would not be.
   const querySecret = url.searchParams.get("s") ??
     url.searchParams.get("secret");
   const pathSecret = pathTarget ? segments.at(-1) : null;

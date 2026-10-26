@@ -29,16 +29,24 @@ export class VersionCheckResponseDto {
 
 /** `error` member of the standard failure envelope (HttpExceptionFilter). */
 export class VersionCheckErrorDetailDto {
-  @ApiProperty({ example: 'VALIDATION.FAILED' })
+  @ApiProperty({
+    description:
+      'Machine-readable failure code: VALIDATION.FAILED (400), ' +
+      'TOO_MANY_REQUESTS (429), INTERNAL_SERVER_ERROR (500) or ' +
+      'SERVICE_UNAVAILABLE (503)',
+  })
   code!: string;
 
-  @ApiProperty({ example: 'Validation failed' })
+  @ApiProperty({
+    description: 'Human-readable failure message; Validation failed for a 400',
+  })
   message!: string;
 
   @ApiPropertyOptional({
     type: Object,
     description:
-      'Per-field validation failures, e.g. { fields: [{ field, constraints }] }',
+      'Present on a 400 only: per-field validation failures, e.g. ' +
+      '{ fields: [{ field, constraints }] }. Absent on 429, 500 and 503.',
     example: {
       fields: [
         {
@@ -66,8 +74,8 @@ export class VersionCheckErrorMetaDto {
 }
 
 /**
- * Failure envelope for GET /app/version-check (400, 429, 500, 503). The
- * `code`/`message`/`errors` examples illustrate the 400 validation failure.
+ * Failure envelope for GET /app/version-check (400, 429, 500, 503). `code`
+ * differs per status; only the `errors` example illustrates a 400.
  */
 export class VersionCheckErrorResponseDto {
   @ApiProperty({ example: false })

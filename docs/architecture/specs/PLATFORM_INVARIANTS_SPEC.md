@@ -3673,7 +3673,9 @@ returning 500 (or a missing `currentVersion` returning 200 with a forced
 update), or `?platform=fridge`, an omitted `platform`, or a repeated
 `platform`/`currentVersion` returning anything but 400, or a `currentVersion`
 with a leading-zero component (`01.2.3`) or longer than 32 characters returning
-anything but 400.
+anything but 400, a whitespace-padded `platform` (`' android'`, `'android\n'`)
+returning anything but 400, or an unknown query parameter returning anything
+but 400.
 
 **Behaviour change (recorded):** before this clause the handler normalised
 `platform` with `normalizePlatform`, so `linux`, `web` and an omitted `platform`
@@ -3717,7 +3719,8 @@ that removing each rule in turn (`@IsIn`, the lowercase `@Transform` and its
 of the three `(0|[1-9]\d*)` leading-zero alternations, each of the three `\d*`
 quantifiers and each of the two `\.` separators of `STRICT_VERSION`, and
 an entry of `APP_VERSION_PLATFORMS`; also a `String(value)` substitute for the
-`typeof` guard and an added `trim()`) makes at least one of those specs fail, and
+`typeof` guard, an added `trim()`, `platform` made optional, and a whitelisted
+extra query property that admits an unknown parameter) makes at least one of those specs fail, and
 that moving the `@MaxLength` limit or `APP_VERSION_MAX_LENGTH` by one character
 also fails, before this clause may be
 recorded as conforming. No static gate detects a silently removed rule; that

@@ -20,14 +20,16 @@ describe('AppVersionController', () => {
         {
           provide: ConfigService,
           useValue: {
-            // Versions return '1.0.0'; URL keys return undefined so the
-            // helper falls back to defaultStoreUrl.
+            // CURRENT and MINIMUM differ so the response mapping is pinned;
+            // URL keys return undefined so the helper falls back to
+            // defaultStoreUrl.
             get: jest.fn((key: string, def?: unknown) => {
               if (key === 'APP_STORE_URL_IOS') {
                 return 'https://apps.apple.com/ke/app/brightpath/id1234567890';
               }
               if (key.startsWith('APP_STORE_URL_')) return undefined;
-              if (key.startsWith('APP_VERSION_')) return '1.0.0';
+              if (key.endsWith('_CURRENT')) return '2.0.0';
+              if (key.endsWith('_MINIMUM')) return '1.5.0';
               return def;
             }),
           },
@@ -64,6 +66,39 @@ describe('AppVersionController', () => {
       const result = controller.versionCheck({
         platform: 'android',
         currentVersion: '2.0.0',
+      });
+      expect(result.isForceUpdate).toBe(false);
+    });
+
+    it('maps server current/minimum exactly and never echoes the query', () => {
+      expect(
+        controller.versionCheck({
+          platform: 'android',
+          currentVersion: '1.4.9',
+        }),
+      ).toEqual({
+        currentVersion: '2.0.0',
+        minimumVersion: '1.5.0',
+        updateUrl:
+          'https://play.google.com/store/apps/details?id=school.brightpath.brightpath',
+        isForceUpdate: true,
+      });
+    });
+
+    it('is not a forced update when the client is exactly at the minimum', () => {
+      const result = controller.versionCheck({
+        platform: 'android',
+        currentVersion: '1.5.0',
+      });
+      expect(result.isForceUpdate).toBe(false);
+      expect(result.minimumVersion).toBe('1.5.0');
+    });
+
+    it('compares the client against the minimum, not the server current', () => {
+      // 1.9.0 is above minimum (1.5.0) but below current (2.0.0).
+      const result = controller.versionCheck({
+        platform: 'android',
+        currentVersion: '1.9.0',
       });
       expect(result.isForceUpdate).toBe(false);
     });
@@ -125,6 +160,35 @@ describe('AppVersionController', () => {
         expect(Object.keys(e?.constraints ?? {})).toEqual(['matches']);
       },
     );
+
+    it.each([' android', 'android ', 'android\n', '\tandroid'])(
+      'DTO does not trim platform: %j is rejected',
+      async (platform) => {
+        const [e] = await validate(
+          plainToInstance(VersionCheckQueryDto, {
+            platform,
+            currentVersion: '1.2.3',
+          }),
+        );
+        expect(e?.property).toBe('platform');
+        expect(Object.keys(e?.constraints ?? {})).toEqual(['isIn']);
+      },
+    );
+
+    it('DTO rejects an unknown query parameter under the production pipe flags', async () => {
+      const [e] = await validate(
+        plainToInstance(VersionCheckQueryDto, {
+          platform: 'android',
+          currentVersion: '1.2.3',
+          debug: '1',
+        }),
+        { whitelist: true, forbidNonWhitelisted: true },
+      );
+      expect(e?.property).toBe('debug');
+      expect(Object.keys(e?.constraints ?? {})).toEqual([
+        'whitelistValidation',
+      ]);
+    });
 
     it('documented 400 example uses the real class-validator isIn message', async () => {
       const [e] = await validate(
@@ -229,7 +293,9 @@ describe('AppVersionController', () => {
     // instead of reaching into the controller instance.
 
     it('compareSemver rejects null version strings', () => {
-      expect(() => helpers.compareSemver(null as any, null as any)).toThrow();
+      expect(() =>
+        Reflect.apply(helpers.compareSemver, undefined, [null, null]),
+      ).toThrow();
     });
 
     it('compareSemver rejects missing version parts', () => {

@@ -2,7 +2,6 @@ import { Controller, Get, Query, HttpCode, HttpStatus } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { ConfigService } from '@nestjs/config';
 import { Public } from '../auth/public.decorator';
-import { SERVICE_UNAVAILABLE_DESCRIPTION } from '../openapi-service-unavailable';
 import { getVersionConfig, compareSemver } from './app-version.helpers';
 import { VersionCheckQueryDto } from './app-version-check-query.dto';
 import {
@@ -88,7 +87,9 @@ export class AppVersionController {
   })
   @ApiResponse({
     status: 503,
-    description: SERVICE_UNAVAILABLE_DESCRIPTION,
+    description:
+      'Service unavailable (e.g. the platform is temporarily unreachable). ' +
+      'This route reads only configuration, never the database.',
     type: VersionCheckErrorResponseDto,
   })
   versionCheck(@Query() query: VersionCheckQueryDto): VersionCheckResponseDto {

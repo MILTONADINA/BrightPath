@@ -74059,7 +74059,7 @@
             }
           },
           "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable",
+            "description": "Service unavailable (e.g. the platform is temporarily unreachable). This route reads only configuration, never the database.",
             "content": {
               "application/json": {
                 "schema": {
@@ -106281,15 +106281,15 @@
         "properties": {
           "code": {
             "type": "string",
-            "example": "VALIDATION.FAILED"
+            "description": "Machine-readable failure code: VALIDATION.FAILED (400), TOO_MANY_REQUESTS (429), INTERNAL_SERVER_ERROR (500) or SERVICE_UNAVAILABLE (503)"
           },
           "message": {
             "type": "string",
-            "example": "Validation failed"
+            "description": "Human-readable failure message; Validation failed for a 400"
           },
           "errors": {
             "type": "object",
-            "description": "Per-field validation failures, e.g. { fields: [{ field, constraints }] }",
+            "description": "Present on a 400 only: per-field validation failures, e.g. { fields: [{ field, constraints }] }. Absent on 429, 500 and 503.",
             "example": {
               "fields": [
                 {

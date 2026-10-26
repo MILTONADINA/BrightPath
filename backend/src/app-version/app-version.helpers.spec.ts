@@ -77,6 +77,9 @@ describe('app-version.helpers', () => {
       ['APP_VERSION_ANDROID_CURRENT', '2.0'],
       ['APP_VERSION_ANDROID_MINIMUM', '2.x.0'],
       ['APP_VERSION_ANDROID_MINIMUM', ''],
+      ['APP_VERSION_ANDROID_CURRENT', ''],
+      ['APP_VERSION_ANDROID_CURRENT', '   '],
+      ['APP_VERSION_ANDROID_MINIMUM', '   '],
     ])('rejects malformed policy setting %s=%s', (key, value) => {
       const values = {
         APP_VERSION_ANDROID_CURRENT: '2.0.0',
@@ -86,6 +89,36 @@ describe('app-version.helpers', () => {
       expect(() => getVersionConfig(mockConfig(values), 'android')).toThrow(
         'strict MAJOR.MINOR.PATCH',
       );
+    });
+
+    it.each(['http://example.com/android', 'not a url', 'ftp://example.com/a'])(
+      'rejects a non-HTTPS store URL %p',
+      (url) => {
+        expect(() =>
+          getVersionConfig(
+            mockConfig({ APP_STORE_URL_ANDROID: url }),
+            'android',
+          ),
+        ).toThrow('APP_STORE_URL_ANDROID must be a valid HTTPS URL');
+      },
+    );
+
+    it('trims surrounding whitespace from the store URL', () => {
+      const result = getVersionConfig(
+        mockConfig({
+          APP_STORE_URL_ANDROID: '  https://example.com/android\n',
+        }),
+        'android',
+      );
+      expect(result.updateUrl).toBe('https://example.com/android');
+    });
+
+    it('falls back to the default store URL when it is only whitespace', () => {
+      const result = getVersionConfig(
+        mockConfig({ APP_STORE_URL_ANDROID: '   ' }),
+        'android',
+      );
+      expect(result.updateUrl).toContain('play.google.com');
     });
 
     it('rejects a minimum newer than the current release', () => {

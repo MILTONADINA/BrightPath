@@ -50,7 +50,7 @@ rules of `VersionCheckQueryDto`. For any change to it, remove each rule in turn
 `@Matches`, the `^` anchor, the `$` anchor, each of the three `(0|[1-9]\d*)`
 leading-zero alternations, each of the three `\d*` quantifiers and each of the
 two `\.` separators of `STRICT_VERSION`, one `APP_VERSION_PLATFORMS` entry;
-also replace the `typeof` guard with `String(value)` and add a `trim()`), run `jest src/app-version`, and require a red run for each; also change
+also replace the `typeof` guard with `String(value)`, add a `trim()` to the platform transform, make `platform` optional, and add a whitelisted extra query property so an unknown parameter is accepted), run `jest src/app-version`, and require a red run for each; also change
 the `@MaxLength` limit and the `APP_VERSION_MAX_LENGTH` value by one. A surviving mutation is verdict REOPEN.
 
 DELEGATED-PROMPT ADMISSION CONTROL (INV-VERIFY-043): before accepting evidence

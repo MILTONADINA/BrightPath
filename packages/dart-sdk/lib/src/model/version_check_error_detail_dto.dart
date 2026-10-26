@@ -12,20 +12,22 @@ part 'version_check_error_detail_dto.g.dart';
 /// VersionCheckErrorDetailDto
 ///
 /// Properties:
-/// * [code]
-/// * [message]
-/// * [errors] - Per-field validation failures, e.g. { fields: [{ field, constraints }] }
+/// * [code] - Machine-readable failure code: VALIDATION.FAILED (400), TOO_MANY_REQUESTS (429), INTERNAL_SERVER_ERROR (500) or SERVICE_UNAVAILABLE (503)
+/// * [message] - Human-readable failure message; Validation failed for a 400
+/// * [errors] - Present on a 400 only: per-field validation failures, e.g. { fields: [{ field, constraints }] }. Absent on 429, 500 and 503.
 @BuiltValue()
 abstract class VersionCheckErrorDetailDto
     implements
         Built<VersionCheckErrorDetailDto, VersionCheckErrorDetailDtoBuilder> {
+  /// Machine-readable failure code: VALIDATION.FAILED (400), TOO_MANY_REQUESTS (429), INTERNAL_SERVER_ERROR (500) or SERVICE_UNAVAILABLE (503)
   @BuiltValueField(wireName: r'code')
   String get code;
 
+  /// Human-readable failure message; Validation failed for a 400
   @BuiltValueField(wireName: r'message')
   String get message;
 
-  /// Per-field validation failures, e.g. { fields: [{ field, constraints }] }
+  /// Present on a 400 only: per-field validation failures, e.g. { fields: [{ field, constraints }] }. Absent on 429, 500 and 503.
   @BuiltValueField(wireName: r'errors')
   JsonObject? get errors;
 

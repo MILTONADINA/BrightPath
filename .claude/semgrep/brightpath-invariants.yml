@@ -685,6 +685,19 @@ rules:
       exclude: ["**/*.test.*", "**/*.spec.*", "**/tests/**"]
     pattern: addDays(new Date(), ...)
 
+  - id: brightpath-no-queryraw-void-function
+    languages: [ts]
+    severity: ERROR
+    message: >
+      INV-CONC-037: pg_advisory_xact_lock, pg_advisory_lock (and their _shared
+      forms), pg_advisory_unlock_all, pg_notify and pg_sleep* return void, and
+      Prisma $queryRaw cannot deserialize a void column (it throws at runtime).
+      Use $executeRaw / $executeRawUnsafe.
+    paths:
+      include: ["backend/src"]
+      exclude: ["**/*.spec.ts", "**/*.test.ts"]
+    pattern-regex: '(?i)\$queryRaw(?:Unsafe)?\s*(?:<[^(`]*>)?\s*\(?\s*(?:Prisma\.(?:sql\s*|raw\s*\(\s*))?([`''"])(?:\s|\\[trn]|/\*[\s\S]*?\*/|--[^\n]*(?:\n|$))*SELECT\b(?:(?!\1)[\s\S])*?(?:(?<![\w$])|(?<=\\[trn]))pg_(?:advisory_(?:xact_)?lock(?:_shared)?|advisory_unlock_all|notify|sleep(?:_for|_until)?)\b'
+
   - id: brightpath-no-empty-identity-coercion
     languages: [ts]
     severity: ERROR

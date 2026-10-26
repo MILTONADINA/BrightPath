@@ -1348,6 +1348,7 @@ node_test_floor 'staging smoke guard hermetic proof' scripts/ops/staging-smoke-g
 echo "     INV-VERIFY-050: two-cycle branch graph recurrence behaviour."
 python3 scripts/test-branch-graph-recurrence.py
 [ $? -ne 0 ] && fail=1
+echo "     INV-CONC-037: no-queryraw-void-function Semgrep rule canary."
 python3 scripts/test_brightpath_semgrep_rules.py
 [ $? -ne 0 ] && fail=1
 

@@ -20,6 +20,9 @@ describe('AssignmentsService', () => {
     // count: assignment_submissions.assignment_id is ON DELETE CASCADE, so an
     // unlocked count let a submission be erased silently.
     $queryRaw: jest.fn().mockResolvedValue([{ id: 'assignment-1' }]),
+    // create() serializes on withNaturalKeyLock; the void advisory lock is
+    // effect-only and uses $executeRaw (INV-CONC-037).
+    $executeRaw: jest.fn().mockResolvedValue(1),
     $transaction: jest.fn((arg: unknown) =>
       typeof arg === 'function'
         ? (arg as (tx: unknown) => unknown)(mockPrismaService)

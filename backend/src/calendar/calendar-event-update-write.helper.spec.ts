@@ -13,12 +13,14 @@ describe('calendar partial-date arbitration (INV-CONC-001)', () => {
         async (operation: (tx: any) => Promise<unknown>) => {
           let release: (() => void) | undefined;
           const tx = {
-            $queryRaw: jest.fn(async (sql: { strings: readonly string[] }) => {
-              lockSql.push(sql.strings.join(' '));
-              const predecessor = lockTail;
-              lockTail = new Promise<void>((resolve) => (release = resolve));
-              await predecessor;
-            }),
+            $executeRaw: jest.fn(
+              async (sql: { strings: readonly string[] }) => {
+                lockSql.push(sql.strings.join(' '));
+                const predecessor = lockTail;
+                lockTail = new Promise<void>((resolve) => (release = resolve));
+                await predecessor;
+              },
+            ),
             calendar_events: {
               findFirst: jest.fn(async () => ({ ...row })),
               update: jest.fn(async ({ data }: any) => {

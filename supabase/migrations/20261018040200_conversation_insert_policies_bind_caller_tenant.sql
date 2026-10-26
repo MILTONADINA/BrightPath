@@ -1,3 +1,5 @@
+-- SUPERSEDED by 20261026160900, which recreates these INSERT policies TO authenticated
+-- (this file created them FOR INSERT TO public). Kept unchanged as migration history.
 -- The INSERT policies on conversations and conversation_participants only
 -- required `auth.uid() IS NOT NULL AND tenant_id IS NOT NULL`: any signed-in
 -- caller could write a row into any tenant. Bind the row to the caller's tenant.

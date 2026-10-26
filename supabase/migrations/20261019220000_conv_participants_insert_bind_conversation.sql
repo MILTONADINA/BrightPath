@@ -1,3 +1,5 @@
+-- SUPERSEDED by 20261026160900, which recreates these INSERT policies TO authenticated
+-- (this file created them FOR INSERT TO public). Kept unchanged as migration history.
 -- conv_participants_insert (20261018040200) bound only the row's own tenant_id:
 -- a signed-in caller could insert a participant row for themselves into ANY
 -- conversation, including another tenant's, because conversation_id was never

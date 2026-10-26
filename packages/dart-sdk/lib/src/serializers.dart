@@ -829,6 +829,9 @@ import 'package:brightpath_api/src/model/sync_push_security_round_dto.dart';
 import 'package:brightpath_api/src/model/sync_record_controller_sync_record_create_request.dart';
 import 'package:brightpath_api/src/model/teacher_assessments_controller_get_assessment_roster200_response.dart';
 import 'package:brightpath_api/src/model/teacher_grade_entry_dto.dart';
+import 'package:brightpath_api/src/model/teacher_lms_dashboard_controller_materials_with_courses200_response.dart';
+import 'package:brightpath_api/src/model/teacher_material_subject_dto.dart';
+import 'package:brightpath_api/src/model/teacher_material_with_course_response_dto.dart';
 import 'package:brightpath_api/src/model/term_currency_total_dto.dart';
 import 'package:brightpath_api/src/model/term_financial_report_response_dto.dart';
 import 'package:brightpath_api/src/model/term_invoice_response_dto.dart';
@@ -1837,6 +1840,9 @@ part 'serializers.g.dart';
   SyncRecordControllerSyncRecordCreateRequest,
   TeacherAssessmentsControllerGetAssessmentRoster200Response,
   TeacherGradeEntryDto,
+  TeacherLmsDashboardControllerMaterialsWithCourses200Response,
+  TeacherMaterialSubjectDto,
+  TeacherMaterialWithCourseResponseDto,
   TermCurrencyTotalDto,
   TermFinancialReportResponseDto,
   TermInvoiceResponseDto,

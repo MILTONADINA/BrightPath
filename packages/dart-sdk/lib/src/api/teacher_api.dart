@@ -15,6 +15,7 @@ import 'package:brightpath_api/src/model/create_teacher_assessment_dto.dart';
 import 'package:brightpath_api/src/model/get_parents_by_ids_dto.dart';
 import 'package:brightpath_api/src/model/save_grades_dto.dart';
 import 'package:brightpath_api/src/model/teacher_assessments_controller_get_assessment_roster200_response.dart';
+import 'package:brightpath_api/src/model/teacher_lms_dashboard_controller_materials_with_courses200_response.dart';
 
 class TeacherApi {
   final Dio _dio;
@@ -2261,9 +2262,10 @@ class TeacherApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TeacherLmsDashboardControllerMaterialsWithCourses200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> teacherLmsDashboardControllerMaterialsWithCourses({
+  Future<Response<TeacherLmsDashboardControllerMaterialsWithCourses200Response>>
+  teacherLmsDashboardControllerMaterialsWithCourses({
     int? page,
     int? limit = 100,
     CancelToken? cancelToken,
@@ -2306,7 +2308,40 @@ class TeacherApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TeacherLmsDashboardControllerMaterialsWithCourses200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TeacherLmsDashboardControllerMaterialsWithCourses200Response,
+              ),
+            ) as TeacherLmsDashboardControllerMaterialsWithCourses200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      TeacherLmsDashboardControllerMaterialsWithCourses200Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// The teacher&#39;s recent LMS assignments

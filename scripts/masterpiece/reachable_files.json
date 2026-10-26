@@ -448,7 +448,6 @@
 "apps/portal/src/components/attendance/ConflictCompareTab.tsx",
 "apps/portal/src/components/attendance/ConflictPreviewTab.tsx",
 "apps/portal/src/components/attendance/ConflictResolutionDialog.tsx",
-"apps/portal/src/components/attendance/attendanceHeatmapStyles.ts",
 "apps/portal/src/components/attendance/conflictStatus.helpers.tsx",
 "apps/portal/src/components/attendance/conflictTypes.ts",
 "apps/portal/src/components/auth/ChangePasswordPrompt.tsx",

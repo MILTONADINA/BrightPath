@@ -6075,7 +6075,9 @@ call path; or an over-specific detector failing a known equivalent mutation.
 
 **Why:** the role-rank bug was fixed in three
 separate rounds because each pass covered only the reported instances. This
-clause is why SPECIFY exists.
+clause is why SPECIFY exists. The BPA-LIBRARY mutation proof is wired under gate
+`[62]` by CTO ruling R-LIB1 (2026-10-23, recorded in
+`docs/architecture/rulings/R-LIB1.md`).
 
 **Enforced by:** the Semgrep mutation suite at gate `[8]`, the controller/DTO
 semantic parser at gate `[46]`, the round's clause-bound mutation manifest, and

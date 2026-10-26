@@ -839,6 +839,46 @@ export function classifyEnforcement(
 // ---------------------------------------------------------------------------
 // Selftest — the classifier must be proven able to say NO (INV-VERIFY-001).
 // ---------------------------------------------------------------------------
+const RULINGS_DIR = 'docs/architecture/rulings';
+
+/**
+ * Rulings are binding records the spec cites. A ruling file absent from the
+ * index is unfindable, and a cited ruling path that does not exist is a dead
+ * citation: both fail.
+ */
+export function rulingProblems(specText, rulingFiles, indexText) {
+  const problems = [];
+  const files = new Set(rulingFiles);
+  for (const file of [...files].sort()) {
+    if (file === 'README.md') continue;
+    if (!indexText.includes(`](${file})`)) {
+      problems.push(`${RULINGS_DIR}/${file} is not listed in ${RULINGS_DIR}/README.md.`);
+    }
+  }
+  const cited = new Set(
+    [...specText.matchAll(/docs\/architecture\/rulings\/([A-Za-z0-9._-]+\.md)/g)].map(
+      (m) => m[1],
+    ),
+  );
+  for (const file of [...cited].sort()) {
+    if (!files.has(file)) {
+      problems.push(`${SPEC_FILE} cites ${RULINGS_DIR}/${file}, which does not exist.`);
+    }
+  }
+  return problems;
+}
+
+function rulingProblemsFromRepo(specText) {
+  if (!existsSync(`${RULINGS_DIR}/README.md`)) {
+    return [`${RULINGS_DIR}/README.md (the rulings index) is missing.`];
+  }
+  return rulingProblems(
+    specText,
+    readdirSync(RULINGS_DIR),
+    readFileSync(`${RULINGS_DIR}/README.md`, 'utf8'),
+  );
+}
+
 const SELFTEST = [
   {
     name: 'a clause heading is parsed with its id and title',
@@ -1267,6 +1307,21 @@ const SELFTEST = [
       );
     },
   },
+  {
+    // R-LIB1: a ruling the spec cites must exist and be indexed.
+    name: 'an unindexed ruling file and a dead ruling citation both fail',
+    run: () => {
+      const spec = 'see `docs/architecture/rulings/R-A.md` and `docs/architecture/rulings/R-GONE.md`';
+      const bad = rulingProblems(spec, ['README.md', 'R-A.md', 'R-B.md'], '[A](R-A.md)');
+      const good = rulingProblems(spec.replace('R-GONE', 'R-A'), ['README.md', 'R-A.md'], '[A](R-A.md)');
+      return (
+        bad.length === 2 &&
+        bad.some((item) => item.includes('R-B.md is not listed')) &&
+        bad.some((item) => item.includes('R-GONE.md, which does not exist')) &&
+        good.length === 0
+      );
+    },
+  },
 ];
 
 function selftest() {
@@ -1323,6 +1378,7 @@ function main() {
   }
 
   const problems = [];
+  problems.push(...rulingProblemsFromRepo(md));
   const mechanical = discoverMechanicalPaths();
   const processControls = discoverProcessPaths();
   const discoveryMetrics = {

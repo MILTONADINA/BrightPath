@@ -38,6 +38,6 @@ cross-school authority) and it only narrows access.
 
 ## Related rulings in the same loop
 
-- R-LIB1 (2026-10-23): `scripts/library-mutation-proof.mjs` is registered under
+- [R-LIB1](R-LIB1.md) (2026-10-23): `scripts/library-mutation-proof.mjs` is registered under
   a gate and `supabase/migrations/tests/r23_bpa_library.test.mjs` passes
   unskipped.

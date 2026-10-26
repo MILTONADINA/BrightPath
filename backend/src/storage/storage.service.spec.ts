@@ -40,7 +40,7 @@ describe('StorageService', () => {
       // The library read predicate runs for every candidate resource: a
       // PUBLISHED resource is readable by anyone in the tenant.
       shared_resources: {
-        findMany: jest.fn().mockResolvedValue([{ id: 'r1' }]),
+        findMany: jest.fn().mockResolvedValue([{ id: 'r1', created_by: null }]),
         findFirst: jest.fn().mockResolvedValue({
           id: 'r1',
           organization_id: null,
@@ -91,7 +91,9 @@ describe('StorageService', () => {
     // Even if the caller planted a foreign object key in their own resource
     // row (shared_resources.findFirst would MATCH), the tenant-prefix gate must
     // reject it BEFORE the ownership lookup — the path is not under `${T}/`.
-    prisma.shared_resources.findMany.mockResolvedValue([{ id: 'planted' }]);
+    prisma.shared_resources.findMany.mockResolvedValue([
+      { id: 'planted', created_by: null },
+    ]);
     await expect(
       service.createSignedUrl(U, dto({ path: 'tenant-2/secret/exam.pdf' })),
     ).rejects.toBeInstanceOf(NotFoundException);
@@ -118,7 +120,7 @@ describe('StorageService', () => {
             array_contains: 'tenant-1/lesson.pdf',
           },
         },
-        select: { id: true },
+        select: { id: true, created_by: true },
       }),
     );
   });
@@ -162,23 +164,47 @@ describe('StorageService', () => {
       });
     });
 
-    it('refuses when the FIRST claimant is unreadable even if a later resource is readable', async () => {
-      prisma.shared_resources.findMany.mockResolvedValue([{ id: 'hidden' }]);
-      prisma.shared_resources.findFirst.mockImplementation(
-        async ({ where }: { where: { id: string } }) =>
-          where.id === 'open'
-            ? draft({ id: 'open', is_published: true })
-            : draft({ id: 'hidden' }),
-      );
+    const readableByCaller = async ({ where }: { where: { id: string } }) =>
+      where.id === 'open'
+        ? draft({ id: 'open', is_published: true, created_by: 'author' })
+        : draft({ id: 'hidden', created_by: 'author' });
+
+    it('signs when the same author later published a resource listing an unreadable oldest draft path', async () => {
+      prisma.shared_resources.findMany.mockResolvedValue([
+        { id: 'hidden', created_by: 'author' },
+        { id: 'open', created_by: 'author' },
+      ]);
+      prisma.shared_resources.findFirst.mockImplementation(readableByCaller);
+      await expect(service.createSignedUrl(U, dto())).resolves.toEqual({
+        signedUrl: 'https://cdn/x?t=1',
+      });
+    });
+
+    it('refuses when a DIFFERENT user later re-lists the unreadable first claimant path', async () => {
+      prisma.shared_resources.findMany.mockResolvedValue([
+        { id: 'hidden', created_by: 'author' },
+        { id: 'open', created_by: 'other' },
+      ]);
+      prisma.shared_resources.findFirst.mockImplementation(readableByCaller);
       await expect(service.createSignedUrl(U, dto())).rejects.toBeInstanceOf(
         NotFoundException,
       );
       expect(createSignedUrl).not.toHaveBeenCalled();
       expect(prisma.shared_resources.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          take: 1,
           orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
         }),
+      );
+    });
+
+    it('never widens past the first claimant when it has no author', async () => {
+      prisma.shared_resources.findMany.mockResolvedValue([
+        { id: 'hidden', created_by: null },
+        { id: 'open', created_by: null },
+      ]);
+      prisma.shared_resources.findFirst.mockImplementation(readableByCaller);
+      await expect(service.createSignedUrl(U, dto())).rejects.toBeInstanceOf(
+        NotFoundException,
       );
     });
   });

@@ -17,6 +17,9 @@ const ALLOWED_BUCKETS = new Set<string>(['shared-resources']);
 const MAX_TTL_SECONDS = 3600;
 const DEFAULT_TTL_SECONDS = 3600;
 
+/** Upper bound on resources examined for one path (oldest first). */
+const MAX_CLAIMANTS = 50;
+
 /**
  * StorageService — mints short-lived signed download URLs for objects the
  * caller's tenant is entitled to. Every request is (a) bucket-allowlisted and
@@ -65,44 +68,55 @@ export class StorageService {
   }
 
   /**
-   * True when `path` is claimed, FIRST, by a non-deleted shared_resource of
-   * `tenantId` that the CALLER may read. shared_resources has no dedicated
-   * file_paths column — the paths live inside the content JSON (see
+   * True when `path` is claimed by a non-deleted shared_resource of `tenantId`
+   * that the CALLER may read. shared_resources has no dedicated file_paths
+   * column — the paths live inside the content JSON (see
    * LibraryResourcesService.create), so we match against that. The earliest
-   * claimant owns the object: a later resource (another school's user can list
-   * any same-tenant path) that merely re-lists it never makes it signable, so
-   * a sibling school's draft path cannot be laundered through a caller's own
-   * resource. The owner must pass the library read predicate
-   * (assertResourceReadable); assertOwnPrefix remains the cross-tenant gate.
+   * claimant owns the object, and only the owner's OWN resources (same
+   * `created_by`) are considered alongside it: an unreadable oldest draft does
+   * not block the same author's later published resource, but a different
+   * user (any school of the tenant can list any same-tenant path) re-listing
+   * the path never makes it signable, so a sibling school's draft path cannot
+   * be laundered through a caller's own resource. Each candidate must pass the
+   * library read predicate (assertResourceReadable); assertOwnPrefix remains
+   * the cross-tenant gate.
    */
   private async pathReadableByCaller(
     tenantId: string,
     userId: string,
     path: string,
   ): Promise<boolean> {
-    const [owner] = await this.prisma.shared_resources.findMany({
+    const claimants = await this.prisma.shared_resources.findMany({
       where: {
         tenant_id: tenantId,
         deleted_at: null,
         content: { path: ['file_paths'], array_contains: path },
       },
       orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
-      take: 1,
-      select: { id: true },
+      take: MAX_CLAIMANTS,
+      select: { id: true, created_by: true },
     });
+    const [owner] = claimants;
     if (!owner) return false;
-    try {
-      await assertResourceReadable(this.prisma, {
-        resourceId: owner.id,
-        tenantId,
-        userId,
-        now: new Date(),
-      });
-      return true;
-    } catch (error) {
-      if (error instanceof NotFoundException) return false;
-      throw error;
+    const candidates = claimants.filter(
+      (c) =>
+        c.id === owner.id ||
+        (owner.created_by !== null && c.created_by === owner.created_by),
+    );
+    for (const candidate of candidates) {
+      try {
+        await assertResourceReadable(this.prisma, {
+          resourceId: candidate.id,
+          tenantId,
+          userId,
+          now: new Date(),
+        });
+        return true;
+      } catch (error) {
+        if (!(error instanceof NotFoundException)) throw error;
+      }
     }
+    return false;
   }
 
   /**

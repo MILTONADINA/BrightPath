@@ -1,8 +1,10 @@
+import { authenticatedRequestFixture } from '../../test/request-fixture';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AssignmentRemindersController } from './assignment-reminders.controller';
 import { AssignmentRemindersService } from './assignment-reminders.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { UnauthorizedException } from '@nestjs/common';
 
 describe('AssignmentRemindersController', () => {
   let controller: AssignmentRemindersController;
@@ -62,9 +64,10 @@ describe('AssignmentRemindersController', () => {
     );
   });
 
-  it('passes empty user id when the JWT user is absent', async () => {
-    service.listReminders.mockResolvedValue([]);
-    await controller.listReminders('a1', {} as any);
-    expect(service.listReminders).toHaveBeenCalledWith('a1', '', []);
+  it('rejects with 401 and never calls the service when the JWT user is absent', async () => {
+    await expect(async () =>
+      controller.listReminders('a1', authenticatedRequestFixture({})),
+    ).rejects.toThrow(UnauthorizedException);
+    expect(service.listReminders).not.toHaveBeenCalled();
   });
 });

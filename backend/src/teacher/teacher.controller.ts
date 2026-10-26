@@ -4,6 +4,8 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { TeacherService } from './teacher.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -11,6 +13,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { teacherCallerFromRequest } from './teacher-caller';
+import { requireTenantId } from '../common/require-tenant-id';
 
 /**
  * TeacherController — profile, timetable, stats, current term.
@@ -22,6 +25,8 @@ import { teacherCallerFromRequest } from './teacher-caller';
  */
 @ApiTags('Teacher')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('teacher')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TeacherController {
@@ -34,7 +39,7 @@ export class TeacherController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Staff record not found' })
   async getStaffRecord(@Request() req: RoleScopedRequest) {
-    const tenantId = req.tenantId ?? '';
+    const tenantId = requireTenantId(req.tenantId);
     return this.teacherService.getStaffRecord(req.user.sub, tenantId);
   }
 
@@ -47,7 +52,7 @@ export class TeacherController {
     @Request() req: RoleScopedRequest,
     @Query('date') date?: string,
   ) {
-    const tenantId = req.tenantId ?? '';
+    const tenantId = requireTenantId(req.tenantId);
     return this.teacherService.getTimetable(req.user.sub, tenantId, date);
   }
 
@@ -57,7 +62,7 @@ export class TeacherController {
   @ApiResponse({ status: 200, description: 'Teacher statistics summary' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getTeacherStats(@Request() req: RoleScopedRequest) {
-    const tenantId = req.tenantId ?? '';
+    const tenantId = requireTenantId(req.tenantId);
     return this.teacherService.getTeacherStats(
       req.user.sub,
       tenantId,
@@ -71,7 +76,7 @@ export class TeacherController {
   @ApiResponse({ status: 200, description: 'Current term details' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getCurrentTerm(@Request() req: RoleScopedRequest) {
-    const tenantId = req.tenantId ?? '';
+    const tenantId = requireTenantId(req.tenantId);
     const staff = await this.teacherService.getStaffRecord(
       req.user.sub,
       tenantId,

@@ -1,10 +1,12 @@
 // prettier-ignore
 import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 // prettier-ignore
-import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { ClassesService } from './classes.service';
-
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -15,17 +17,20 @@ import {
   CLASSES_READ_ROLES,
   CLASSES_WRITE_ROLES,
 } from './classes-policy.roles';
-
+import { requireActorId } from '../common/require-actor-id';
+import { requireTenantId } from '../common/require-tenant-id';
+const tenantOf = (req: RoleScopedRequest) =>
+  requireTenantId(req.user?.tenant_id);
 const requestScope = (req: RoleScopedRequest) =>
   req.organizationScope ?? { tenantWide: false, organizationIds: [] };
-
 @ApiTags('Classes')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('classes')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ClassesController {
   constructor(private readonly classesService: ClassesService) {}
-
   @Post()
   @Roles(...CLASSES_WRITE_ROLES)
   @ApiOperation({ summary: 'Create a new class' })
@@ -33,7 +38,7 @@ export class ClassesController {
   @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
   create(@Req() req: RoleScopedRequest, @Body() data: CreateClassDto) {
     return this.classesService.create(
-      { ...data, tenant_id: req.user.tenant_id ?? '' },
+      { ...data, tenant_id: requireTenantId(req.user.tenant_id) },
       requestScope(req),
     );
   }
@@ -43,12 +48,15 @@ export class ClassesController {
   @ApiOperation({ summary: 'List all classes with optional filters' })
   @ApiResponse({ status: 200, description: 'Classes returned successfully' })
   async findAll(@Req() req: Request, @Query() query: ListClassesQueryDto) {
-    const result = await this.classesService.findAll(req.user!.sub, {
-      academicYearId: query.academic_year_id,
-      teacherId: query.class_teacher_id,
-      page: query.page ?? 1,
-      limit: query.limit ?? 25,
-    });
+    const result = await this.classesService.findAll(
+      requireActorId(req.user?.sub),
+      {
+        academicYearId: query.academic_year_id,
+        teacherId: query.class_teacher_id,
+        page: query.page ?? 1,
+        limit: query.limit ?? 25,
+      },
+    );
     // F-043: hoist to a single envelope (data = bare array, meta at envelope
     // level) so the global ResponseInterceptor's `success` pass-through avoids
     // {data:{data,meta}} double-nesting — the native Flutter attendance &
@@ -65,11 +73,7 @@ export class ClassesController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.classesService.findOne(
-      id,
-      req.user?.tenant_id ?? '',
-      requestScope(req),
-    );
+    return this.classesService.findOne(id, tenantOf(req), requestScope(req));
   }
 
   @Patch(':id')
@@ -87,7 +91,7 @@ export class ClassesController {
   ) {
     return this.classesService.update(
       id,
-      req.user?.tenant_id ?? '',
+      tenantOf(req),
       data,
       requestScope(req),
     ); // DTO→Prisma type bridge
@@ -108,7 +112,7 @@ export class ClassesController {
   ) {
     return this.classesService.getStudentCount(
       id,
-      req.user?.tenant_id ?? '',
+      tenantOf(req),
       requestScope(req),
     );
   }
@@ -125,7 +129,7 @@ export class ClassesController {
   ) {
     return this.classesService.getTimetable(
       id,
-      req.user?.tenant_id ?? '',
+      tenantOf(req),
       requestScope(req),
     );
   }
@@ -141,10 +145,6 @@ export class ClassesController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.classesService.remove(
-      id,
-      req.user?.tenant_id ?? '',
-      requestScope(req),
-    );
+    return this.classesService.remove(id, tenantOf(req), requestScope(req));
   }
 }

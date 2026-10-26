@@ -27,7 +27,7 @@ export class SentryContextInterceptor implements NestInterceptor {
     const user = req.user;
 
     if (user?.sub) {
-      this.sentryService.setUser(user.sub, user.tenant_id ?? '');
+      this.sentryService.setUser(user.sub, user.tenant_id);
     }
 
     return next.handle();

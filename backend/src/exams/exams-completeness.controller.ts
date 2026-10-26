@@ -1,15 +1,24 @@
 import { Controller, Get, Query, UseGuards, Req } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { ExamsService } from './exams.service';
 import { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CompletenessQueryDto, MissingGradesQueryDto } from './dto/exams.dto';
+import { requireTenantId } from '../common/require-tenant-id';
 import { ApiAssessmentUnavailable } from '../assessments/assessment-delete-responses.decorator';
 
 @ApiTags('Exams')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('exams')
 @UseGuards(SupabaseGuard, RolesGuard)
 @ApiAssessmentUnavailable()
@@ -28,7 +37,7 @@ export class ExamsCompletenessController {
   )
   @ApiOperation({ summary: 'Get available terms for completeness check' })
   getTerms(@Req() req: Request) {
-    return this.examsService.getTerms(req.user?.tenant_id ?? '');
+    return this.examsService.getTerms(requireTenantId(req.user?.tenant_id));
   }
 
   @Get('completeness/classes')
@@ -41,7 +50,7 @@ export class ExamsCompletenessController {
   )
   @ApiOperation({ summary: 'Get available classes for completeness check' })
   getClasses(@Req() req: Request) {
-    return this.examsService.getClasses(req.user?.tenant_id ?? '');
+    return this.examsService.getClasses(requireTenantId(req.user?.tenant_id));
   }
 
   @Get('completeness/subjects')
@@ -54,7 +63,7 @@ export class ExamsCompletenessController {
   )
   @ApiOperation({ summary: 'Get available subjects for completeness check' })
   getSubjects(@Req() req: Request) {
-    return this.examsService.getSubjects(req.user?.tenant_id ?? '');
+    return this.examsService.getSubjects(requireTenantId(req.user?.tenant_id));
   }
 
   @Get('completeness/class-sections')
@@ -67,7 +76,9 @@ export class ExamsCompletenessController {
   )
   @ApiOperation({ summary: 'Get class sections for completeness check' })
   getClassSections(@Req() req: Request) {
-    return this.examsService.getClassSections(req.user?.tenant_id ?? '');
+    return this.examsService.getClassSections(
+      requireTenantId(req.user?.tenant_id),
+    );
   }
 
   @Get('completeness/data')
@@ -84,7 +95,7 @@ export class ExamsCompletenessController {
     @Query() query: CompletenessQueryDto,
   ) {
     return this.examsService.getGradeCompleteness(
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       query.term_id,
     );
   }
@@ -102,7 +113,7 @@ export class ExamsCompletenessController {
   })
   getMissingGrades(@Req() req: Request, @Query() query: MissingGradesQueryDto) {
     return this.examsService.getMissingGrades(
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       query.assessment_id,
       query.subject_id,
       query.class_section_id,

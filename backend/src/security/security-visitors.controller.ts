@@ -14,14 +14,18 @@ import {
   ApiOperation,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { SecurityVisitorsWriteService } from './security-visitors-write.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CheckInVisitorDto } from './dto/security-extras.dto';
+import { requireActorId } from '../common/require-actor-id';
 
-const sub = (req: Request) => (req.user as { sub?: string })?.sub ?? '';
+const sub = (req: Request) =>
+  requireActorId((req.user as { sub?: string })?.sub);
 const GUARDS = [
   UserRole.ADMIN,
   UserRole.PRINCIPAL,
@@ -37,6 +41,8 @@ const GUARDS = [
  */
 @ApiTags('Security')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('security')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class SecurityVisitorsController {

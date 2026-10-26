@@ -53,7 +53,7 @@ export class LogsController {
     @Body() data: LogErrorDto,
   ) {
     const userId = req.user?.sub ?? null;
-    const tenantId = req.user?.tenant_id || '';
+    const tenantId = req.user?.tenant_id;
     const stack = data.stack_trace ?? data.stack ?? null;
     const meta = data.metadata ?? data.context ?? {};
     const metaSeverity =

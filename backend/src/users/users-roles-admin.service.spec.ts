@@ -3,6 +3,7 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { UsersRolesAdminService } from './users-roles-admin.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -194,7 +195,7 @@ describe('UsersRolesAdminService', () => {
     it('fails closed when the actor id is missing', async () => {
       await expect(
         service.assignRole('victim-1', 'teacher', 'tenant-1', undefined),
-      ).rejects.toBeInstanceOf(ForbiddenException);
+      ).rejects.toBeInstanceOf(UnauthorizedException);
       expect(mockPrisma.user_roles.create).not.toHaveBeenCalled();
     });
 
@@ -579,7 +580,7 @@ describe('UsersRolesAdminService', () => {
       // actorUserId omitted -> resolved actor roles are empty -> no grant.
       await expect(
         service.setRoles('victim-1', ['teacher'], 'tenant-1'),
-      ).rejects.toBeInstanceOf(ForbiddenException);
+      ).rejects.toBeInstanceOf(UnauthorizedException);
 
       expect(tx.user_roles.createMany).not.toHaveBeenCalled();
       expect(tx.user_roles.deleteMany).not.toHaveBeenCalled();
@@ -739,7 +740,7 @@ describe('UsersRolesAdminService', () => {
           { full_name: 'Renamed By Nobody' },
           'tenant-1',
         ),
-      ).rejects.toBeInstanceOf(ForbiddenException);
+      ).rejects.toBeInstanceOf(UnauthorizedException);
 
       expect(tx.profiles.updateMany).not.toHaveBeenCalled();
       expect(tx.user_roles.createMany).not.toHaveBeenCalled();

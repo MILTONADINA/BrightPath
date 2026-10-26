@@ -1,3 +1,4 @@
+import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { SecurityMfaMethodsController } from './security-mfa-methods.controller';
 import { SecurityService } from './security.service';
@@ -42,15 +43,23 @@ describe('SecurityMfaMethodsController', () => {
     expect(security.removeMfaMethodById).toHaveBeenCalledWith('u-1', 'mfa-1');
   });
 
-  it('verifyMethod falls back to empty sub when JWT carries none (?? branch)', async () => {
+  it('verifyMethod refuses with a 401 when JWT carries no sub', async () => {
     security.verifyMfaMethodById.mockResolvedValue({ success: true });
-    await controller.verifyMethod({ user: {} } as never, 'mfa-1');
-    expect(security.verifyMfaMethodById).toHaveBeenCalledWith('', 'mfa-1');
+    await expect(
+      Promise.resolve().then(() =>
+        controller.verifyMethod({ user: {} } as never, 'mfa-1'),
+      ),
+    ).rejects.toThrow(UnauthorizedException);
+    expect(security.verifyMfaMethodById).not.toHaveBeenCalled();
   });
 
-  it('removeMethod falls back to empty sub when req.user is undefined (?. branch)', async () => {
+  it('removeMethod refuses with a 401 when req.user is undefined', async () => {
     security.removeMfaMethodById.mockResolvedValue({ success: true });
-    await controller.removeMethod({} as never, 'mfa-1');
-    expect(security.removeMfaMethodById).toHaveBeenCalledWith('', 'mfa-1');
+    await expect(
+      Promise.resolve().then(() =>
+        controller.removeMethod({} as never, 'mfa-1'),
+      ),
+    ).rejects.toThrow(UnauthorizedException);
+    expect(security.removeMfaMethodById).not.toHaveBeenCalled();
   });
 });

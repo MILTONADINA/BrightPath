@@ -12,15 +12,20 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { EnrollmentsService } from './enrollments.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Enrollments')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('enrollments')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class EnrollmentsClassQueriesController {
@@ -39,7 +44,7 @@ export class EnrollmentsClassQueriesController {
     @Param('classSectionId', ParseUUIDPipe) classSectionId: string,
     @Query('status') status?: string,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.enrollmentsService.findByClass(
       tenantId,
       classSectionId,
@@ -60,7 +65,7 @@ export class EnrollmentsClassQueriesController {
     @Param('classSectionId', ParseUUIDPipe) classSectionId: string,
     @Query('status') status?: string,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.enrollmentsService.findByClassDetailed(
       tenantId,
       classSectionId,
@@ -80,7 +85,7 @@ export class EnrollmentsClassQueriesController {
     @Req() req: Request,
     @Param('classSectionId', ParseUUIDPipe) classSectionId: string,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.enrollmentsService.getClassStats(tenantId, classSectionId);
   }
 
@@ -93,7 +98,7 @@ export class EnrollmentsClassQueriesController {
     @Req() req: Request,
     @Param('classSectionId', ParseUUIDPipe) classSectionId: string,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     const count = await this.enrollmentsService.getActiveCount(
       tenantId,
       classSectionId,
@@ -108,7 +113,7 @@ export class EnrollmentsClassQueriesController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Enrollment not found' })
   async findOne(@Req() req: Request, @Param('id', ParseUUIDPipe) id: string) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.enrollmentsService.findOne(tenantId, id);
   }
 }

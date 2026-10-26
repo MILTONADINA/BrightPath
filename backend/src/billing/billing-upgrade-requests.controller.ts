@@ -15,6 +15,8 @@ import {
   ApiOperation,
   ApiParam,
   ApiTags,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { BillingUpgradeRequestsService } from './billing-upgrade-requests.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -24,6 +26,8 @@ import {
   CreateUpgradeRequestDto,
   ReviewUpgradeRequestDto,
 } from './dto/upgrade-request.dto';
+import { requireActorId } from '../common/require-actor-id';
+import { requireTenantId } from '../common/require-tenant-id';
 
 /**
  * Plan-upgrade requests: tenant admins create, owners review. tenant_id and
@@ -31,17 +35,19 @@ import {
  */
 @ApiTags('Billing')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller()
 @UseGuards(SupabaseGuard, RolesGuard)
 export class BillingUpgradeRequestsController {
   constructor(private readonly svc: BillingUpgradeRequestsService) {}
 
   private sub(req: RoleScopedRequest): string {
-    return req.user?.sub ?? '';
+    return requireActorId(req.user?.sub);
   }
 
   private tenant(req: RoleScopedRequest): string {
-    return req.user?.tenant_id ?? '';
+    return requireTenantId(req.user?.tenant_id);
   }
 
   @Post('upgrade-requests')

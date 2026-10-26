@@ -16,6 +16,8 @@ import {
   ApiParam,
   ApiBearerAuth,
   ApiQuery,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { ExamsService } from './exams.service';
 import { ExamsSeatingService } from './exams-seating.service';
@@ -29,9 +31,12 @@ import {
   GenerateSeatingDto,
 } from './dto/exams.dto';
 import { isExamLearnerOnly } from './exams-learner-visibility.helper';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Exams')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('exams')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ExamsController {
@@ -50,7 +55,7 @@ export class ExamsController {
     @Body() dto: CreateExamTimetableEntryDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.examsService.createTimetableEntry(dto, tenantId);
   }
 
@@ -68,7 +73,7 @@ export class ExamsController {
   getTimetable(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     return this.examsService.getTimetable(
       id,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       isExamLearnerOnly(
         (req as Request & { authorizedRoles?: string[] }).authorizedRoles ??
           req.userRoles,
@@ -85,7 +90,10 @@ export class ExamsController {
   generateSeating(@Body() dto: GenerateSeatingDto, @Req() req: Request) {
     // Pass the CALLER's tenant so the entry + students are resolved tenant-scoped
     // (the entry's own tenant_id is never trusted to derive scope). See R4-02.
-    return this.seatingService.generateSeating(dto, req.user?.tenant_id ?? '');
+    return this.seatingService.generateSeating(
+      dto,
+      requireTenantId(req.user?.tenant_id),
+    );
   }
 
   @Get('timetable/:id/seating')
@@ -98,7 +106,10 @@ export class ExamsController {
   @ApiOperation({ summary: 'Get seating arrangement for a timetable entry' })
   @ApiParam({ name: 'id', format: 'uuid' })
   getSeating(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    return this.examsService.getSeating(id, req.user?.tenant_id ?? '');
+    return this.examsService.getSeating(
+      id,
+      requireTenantId(req.user?.tenant_id),
+    );
   }
 
   @Get('student/:studentId/seating')
@@ -128,7 +139,7 @@ export class ExamsController {
     return this.examsService.getStudentSeating(
       studentId,
       examSessionId,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       isExamLearnerOnly(
         (req as Request & { authorizedRoles?: string[] }).authorizedRoles ??
           req.userRoles,

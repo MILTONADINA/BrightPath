@@ -15,7 +15,7 @@ describe('conversation write concurrency (INV-CONC-001)', () => {
         async (work: (tx: Record<string, unknown>) => Promise<unknown>) => {
           let release: (() => void) | undefined;
           const tx = {
-            $queryRaw: jest.fn(async (sql: { values: unknown[] }) => {
+            $executeRaw: jest.fn(async (sql: { values: unknown[] }) => {
               const key = String(sql.values[0]);
               const previous = queues.get(key) ?? Promise.resolve();
               let unlock!: () => void;
@@ -26,7 +26,7 @@ describe('conversation write concurrency (INV-CONC-001)', () => {
               );
               await previous;
               release = unlock;
-              return [{ pg_advisory_xact_lock: null }];
+              return 1;
             }),
             conversations: {
               findFirst: jest.fn(async () => rows[0] ?? null),

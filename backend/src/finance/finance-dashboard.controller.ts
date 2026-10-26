@@ -16,6 +16,8 @@ import {
   ApiOkResponse,
   ApiParam,
   ApiQuery,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { FinanceDashboardService } from './finance-dashboard.service';
 import { InvoicesService } from './invoices.service';
@@ -28,6 +30,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { PaymentPlanPageQueryDto } from './dto/payment-plan-page-query.dto';
 import { PaymentPlanDetailedPageResponseDto } from './dto/payment-plan-detailed-response.dto';
 import { PaymentPlanSummaryResponseDto } from './dto/payment-plan-summary-response.dto';
+import { requireActorId } from '../common/require-actor-id';
 
 const READ_ROLES = [
   UserRole.ADMIN,
@@ -38,6 +41,8 @@ const READ_ROLES = [
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('finance')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinanceDashboardController {
@@ -52,7 +57,7 @@ export class FinanceDashboardController {
   @ApiOperation({ summary: 'Fee collection grouped by grade' })
   collectionByGrade(@Req() req: RoleScopedRequest) {
     return this.invoices.getCollectionByGrade(
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       req.organizationScope,
     );
   }
@@ -61,7 +66,7 @@ export class FinanceDashboardController {
   @ApiOperation({ summary: 'Overdue fees count + outstanding total' })
   overdueFees(@Req() req: RoleScopedRequest) {
     return this.dashboard.getOverdueFees(
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       req.organizationScope,
     );
   }
@@ -75,7 +80,7 @@ export class FinanceDashboardController {
     @Query('studentId') studentId?: string,
   ) {
     return this.payments.findPaymentPlans(
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       studentId,
       req.organizationScope,
     );
@@ -92,7 +97,7 @@ export class FinanceDashboardController {
     @Query() query: PaymentPlanPageQueryDto,
   ) {
     return this.payments.findDetailedPaymentPlans(
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       req.organizationScope,
       query,
     );
@@ -110,7 +115,7 @@ export class FinanceDashboardController {
     @Body() _dto: MarkInstallmentPaidDto,
   ) {
     return this.payments.markInstallmentPaid(
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       planId,
       installmentId,
       req.organizationScope,
@@ -125,6 +130,9 @@ export class FinanceDashboardController {
     @Req() req: RoleScopedRequest,
     @Param('userId', ParseUUIDPipe) userId: string,
   ) {
-    return this.dashboard.getUserOrganization(req.user?.sub ?? '', userId);
+    return this.dashboard.getUserOrganization(
+      requireActorId(req.user?.sub),
+      userId,
+    );
   }
 }

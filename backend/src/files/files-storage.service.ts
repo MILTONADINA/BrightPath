@@ -191,7 +191,7 @@ export class FilesStorageService {
       signedUrl,
       entityType: record.entity_type ?? undefined,
       entityId: record.entity_id ?? undefined,
-      uploadedBy: record.uploaded_by ?? '',
+      uploadedBy: record.uploaded_by,
       createdAt: record.created_at.toISOString(),
       deletedAt: record.deleted_at?.toISOString() ?? null,
     };

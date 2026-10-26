@@ -10,6 +10,7 @@ const T = 'tenant-1';
 describe('FinancePlatformWritesService', () => {
   let service: FinancePlatformWritesService;
   let prisma: any;
+  let audit: { log: jest.Mock };
 
   beforeEach(async () => {
     prisma = {
@@ -52,12 +53,15 @@ describe('FinancePlatformWritesService', () => {
     // concurrent partials otherwise each miss the other's insert and leave a
     // fully-covered invoice 'partial' forever.
     prisma.$queryRaw = jest.fn().mockResolvedValue([]);
+    // Advisory locks return void, so they are effect-only (INV-CONC-037).
+    prisma.$executeRaw = jest.fn().mockResolvedValue(1);
     prisma.$transaction = jest.fn((cb: any) => cb(prisma));
+    audit = { log: jest.fn() };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         FinancePlatformWritesService,
         { provide: PrismaService, useValue: prisma },
-        { provide: AuditService, useValue: { log: jest.fn() } },
+        { provide: AuditService, useValue: audit },
       ],
     }).compile();
     service = module.get(FinancePlatformWritesService);
@@ -89,16 +93,38 @@ describe('FinancePlatformWritesService', () => {
   });
 
   it('deleteSubscriptionPlan deletes + audits, 404s when absent', async () => {
-    expect(await service.deleteSubscriptionPlan('admin-1', 'p-1')).toEqual({
+    expect(
+      await service.deleteSubscriptionPlan('admin-1', 't-1', 'p-1'),
+    ).toEqual({
       success: true,
     });
     expect(prisma.subscription_plans.deleteMany).toHaveBeenCalledWith({
       where: { id: 'p-1' },
     });
+    // audit_logs.tenant_id is NOT NULL: the row is attributed to the acting
+    // admin's tenant, never null or a fabricated '' tenant.
+    expect(audit.log).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tenantId: 't-1',
+        userId: 'admin-1',
+        resourceType: 'SubscriptionPlan',
+        resourceId: 'p-1',
+      }),
+    );
     prisma.subscription_plans.findUnique.mockResolvedValueOnce(null);
     await expect(
-      service.deleteSubscriptionPlan('admin-1', 'p-x'),
+      service.deleteSubscriptionPlan('admin-1', 't-1', 'p-x'),
     ).rejects.toThrow(NotFoundException);
+  });
+
+  it('deletes a global plan without fabricating tenant audit attribution', async () => {
+    await expect(
+      service.deleteSubscriptionPlan('admin-1', undefined, 'p-1'),
+    ).resolves.toEqual({ success: true });
+    expect(prisma.subscription_plans.deleteMany).toHaveBeenCalledWith({
+      where: { id: 'p-1' },
+    });
+    expect(audit.log).not.toHaveBeenCalled();
   });
 
   it('createTenantInvoice builds a subscription invoice for the tenant', async () => {
@@ -156,7 +182,7 @@ describe('FinancePlatformWritesService', () => {
 
   it('replays the same client invoice operation after database arbitration', async () => {
     const requestId = '55555555-5555-4555-8555-555555555555';
-    prisma.$queryRaw.mockResolvedValueOnce([]).mockResolvedValueOnce([
+    prisma.$queryRaw.mockResolvedValueOnce([
       {
         id: 'si-existing',
         amount: '100.00',
@@ -184,12 +210,12 @@ describe('FinancePlatformWritesService', () => {
       ),
     ).resolves.toEqual({ invoiceId: 'si-existing' });
     expect(prisma.subscription_invoices.create).not.toHaveBeenCalled();
-    const lockSql = prisma.$queryRaw.mock.calls[0][0].strings.join(' ');
+    const lockSql = prisma.$executeRaw.mock.calls[0][0].strings.join(' ');
     expect(lockSql).toContain('pg_advisory_xact_lock');
   });
 
   it('rejects an invoice operation id reused for different effect-bearing input', async () => {
-    prisma.$queryRaw.mockResolvedValueOnce([]).mockResolvedValueOnce([
+    prisma.$queryRaw.mockResolvedValueOnce([
       {
         id: 'si-existing',
         amount: '99.00',

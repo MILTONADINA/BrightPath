@@ -16,8 +16,12 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { AcademicYearsService } from './academic/academic-years.service';
+import { requireActorId } from './common/require-actor-id';
+import { requireTenantId } from './common/require-tenant-id';
 import { SupabaseGuard } from './auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from './auth/roles.guard';
 import { Roles, UserRole } from './auth/roles.decorator';
@@ -29,6 +33,8 @@ import { assertTenantWideOrganizationScope } from './common/organization-scope.h
 
 @ApiTags('Academic')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('academic')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AcademicController {
@@ -47,7 +53,7 @@ export class AcademicController {
     assertTenantWideOrganizationScope(req.organizationScope);
     // tenant_id is the caller's JWT tenant — never a body-supplied value.
     return this.yearsService.create({
-      tenant_id: req.user.tenant_id || '',
+      tenant_id: requireTenantId(req.user?.tenant_id),
       name: data.name,
       start_date: data.start_date,
       end_date: data.end_date,
@@ -71,7 +77,7 @@ export class AcademicController {
   @ApiOperation({ summary: 'List all academic years for the current tenant' })
   @ApiResponse({ status: 200, description: 'List of academic years' })
   findAllYears(@Request() req: Express.Request) {
-    return this.yearsService.findAll(req.user!.sub);
+    return this.yearsService.findAll(requireActorId(req.user?.sub));
   }
 
   @Get('years/:id')
@@ -94,7 +100,7 @@ export class AcademicController {
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: Express.Request,
   ) {
-    return this.yearsService.findOne(id, req.user!.tenant_id || '');
+    return this.yearsService.findOne(id, requireTenantId(req.user?.tenant_id));
   }
 
   @Patch('years/:id')
@@ -109,7 +115,11 @@ export class AcademicController {
     @Request() req: RoleScopedRequest,
   ) {
     assertTenantWideOrganizationScope(req.organizationScope);
-    return this.yearsService.update(id, req.user.tenant_id || '', data);
+    return this.yearsService.update(
+      id,
+      requireTenantId(req.user?.tenant_id),
+      data,
+    );
   }
 
   @Delete('years/:id')
@@ -122,6 +132,6 @@ export class AcademicController {
     @Request() req: RoleScopedRequest,
   ) {
     assertTenantWideOrganizationScope(req.organizationScope);
-    return this.yearsService.remove(id, req.user.tenant_id || '');
+    return this.yearsService.remove(id, requireTenantId(req.user?.tenant_id));
   }
 }

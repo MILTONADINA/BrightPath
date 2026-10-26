@@ -531,7 +531,7 @@ async function claimReminderDispatchLocked(
     // Channel is mutable request content, so the outer delivery lock alone is
     // insufficient: email and SMS contenders with one client key would take
     // different locks. Serialize the durable key binding before inspecting it.
-    await prisma.$queryRaw(
+    await prisma.$executeRaw(
       Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended(${requestClaimKey}, 0))`,
     );
   }

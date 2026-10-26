@@ -302,9 +302,7 @@ describe('ParentsController', () => {
           } as any),
       ],
     ])('fails closed for %s', async (_name, action) => {
-      await expect(action()).rejects.toThrow(
-        'Your role does not authorize this parent data',
-      );
+      await expect(action()).rejects.toThrow('Tenant context required');
     });
   });
 

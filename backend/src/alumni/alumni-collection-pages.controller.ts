@@ -1,5 +1,11 @@
 import { Controller, Get, Query, Req, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiTags,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -9,9 +15,12 @@ import {
   AlumniDonationPageQueryDto,
   AlumniEventPageQueryDto,
 } from './dto/alumni-collection-page-query.dto';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Alumni')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('alumni/collection-pages')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AlumniCollectionPagesController {
@@ -25,7 +34,7 @@ export class AlumniCollectionPagesController {
     @Query() query: AlumniDonationPageQueryDto,
   ) {
     const page = await this.pages.donations(
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       req.organizationScope,
       query,
     );
@@ -40,7 +49,7 @@ export class AlumniCollectionPagesController {
     @Query() query: AlumniEventPageQueryDto,
   ) {
     const page = await this.pages.events(
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       req.organizationScope,
       query,
     );

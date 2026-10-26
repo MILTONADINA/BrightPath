@@ -65,10 +65,11 @@ export class ActivitiesCoreService {
   }
   async findAllActivities(
     tenantId: string,
-    filters?: { category?: string; status?: string; search?: string },
+    filters:
+      { category?: string; status?: string; search?: string } | undefined,
     page = 1,
     limit = 25,
-    actorUserId = '',
+    actorUserId: string,
   ) {
     const scope = await resolveActorCapabilityOrganizationScope(
       this.prisma,

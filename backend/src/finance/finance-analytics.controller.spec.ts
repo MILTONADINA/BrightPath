@@ -1,3 +1,5 @@
+import { requestFixture } from '../../test/request-fixture';
+import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { FinanceAnalyticsController } from './finance-analytics.controller';
 import { FinanceAnalyticsService } from './finance-analytics.service';
@@ -112,9 +114,11 @@ describe('FinanceAnalyticsController', () => {
     },
   );
 
-  it('falls back to empty sub when JWT has none', async () => {
-    await controller.mrr({ user: {} } as unknown as RoleScopedRequest);
-    expect(analytics.mrr).toHaveBeenCalledWith('', undefined);
+  it('refuses with 401 when the JWT has no sub', async () => {
+    await expect(async () =>
+      controller.mrr(requestFixture({ user: {} })),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(analytics.mrr).not.toHaveBeenCalled();
   });
 
   it('publishes explicit response DTOs for every analytics contract', () => {

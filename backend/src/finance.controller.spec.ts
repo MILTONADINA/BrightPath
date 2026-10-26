@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { FinanceController } from './finance.controller';
 import { FinanceFeeStructuresController } from './finance/finance-fee-structures.controller';
 import { FinanceInvoicesController } from './finance/finance-invoices.controller';
@@ -746,7 +746,7 @@ describe('FinanceController', () => {
       const dto = { payment_id: 'pay-1' } as any;
       await expect(
         controller.createRefund(mockReqNoTenant, dto),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toThrow(ForbiddenException);
     });
   });
 
@@ -842,7 +842,7 @@ describe('FinanceController', () => {
     it('should throw BadRequestException when tenant_id is empty', async () => {
       await expect(
         controller.processRefund(mockReqNoTenant, 'ref-1'),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toThrow(ForbiddenException);
     });
   });
 
@@ -862,7 +862,7 @@ describe('FinanceController', () => {
     it('should throw BadRequestException when tenant_id is empty', async () => {
       await expect(
         controller.deleteRefund(mockReqNoTenant, 'ref-1'),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toThrow(ForbiddenException);
     });
   });
 
@@ -930,7 +930,7 @@ describe('FinanceController', () => {
     it('should throw BadRequestException when tenant_id is empty', async () => {
       await expect(
         controller.findOneRefund(mockReqNoTenant, 'ref-1'),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toThrow(ForbiddenException);
     });
   });
 
@@ -938,7 +938,7 @@ describe('FinanceController', () => {
     it('should throw BadRequestException when tenant_id is empty', async () => {
       await expect(
         controller.approveRefund(mockReqNoTenant, 'ref-1', {} as any),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toThrow(ForbiddenException);
     });
   });
 
@@ -948,7 +948,7 @@ describe('FinanceController', () => {
         controller.rejectRefund(mockReqNoTenant, 'ref-1', {
           notes: 'x',
         } as any),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toThrow(ForbiddenException);
     });
   });
 
@@ -956,7 +956,7 @@ describe('FinanceController', () => {
     it('should throw BadRequestException when tenant_id is empty', async () => {
       await expect(
         controller.findAllRefunds(mockReqNoTenant, {} as any),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toThrow(ForbiddenException);
     });
   });
 
@@ -1000,7 +1000,7 @@ describe('FinanceController', () => {
     it('should throw when tenant missing', async () => {
       await expect(
         controller.deleteRefund(mockReqNoTenant, 'ref-1'),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toThrow(ForbiddenException);
     });
   });
 
@@ -1065,19 +1065,17 @@ describe('FinanceController', () => {
   });
 
   // =========================================================================
-  // BRANCH COVERAGE — undefined tenant_id (?? '' falsy paths)
+  // BRANCH COVERAGE — undefined tenant_id (refusal paths)
   // =========================================================================
   const noTenantReqObj = { user: { sub: 'u1' } } as any;
 
   describe('branch: getReconciliationHistory with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('is refused with 403', async () => {
       mockReconciliationService.getHistory.mockResolvedValue([]);
-      await controller.getReconciliationHistory(noTenantReqObj);
-      expect(mockReconciliationService.getHistory).toHaveBeenCalledWith(
-        '',
-        50,
-        undefined,
+      expect(() => controller.getReconciliationHistory(noTenantReqObj)).toThrow(
+        ForbiddenException,
       );
+      expect(mockReconciliationService.getHistory).not.toHaveBeenCalled();
     });
   });
 
@@ -1097,53 +1095,51 @@ describe('FinanceController', () => {
   });
 
   describe('branch: reconcilePaymentManual with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('is refused with 403', async () => {
       mockReconciliationService.applyPaymentToInvoice.mockResolvedValue({});
-      await controller.reconcilePaymentManual(noTenantReqObj, {
-        paymentId: 'p1',
-        invoiceId: 'i1',
-        amount: 100,
-      } as any);
+      expect(() =>
+        controller.reconcilePaymentManual(noTenantReqObj, {
+          paymentId: 'p1',
+          invoiceId: 'i1',
+          amount: 100,
+        }),
+      ).toThrow(ForbiddenException);
       expect(
         mockReconciliationService.applyPaymentToInvoice,
-      ).toHaveBeenCalledWith('p1', 'i1', 100, '', undefined);
+      ).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: autoMatchPayments with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('is refused with 403', async () => {
       mockReconciliationService.autoMatchAll.mockResolvedValue({});
-      await controller.autoMatchPayments(noTenantReqObj);
-      expect(mockReconciliationService.autoMatchAll).toHaveBeenCalledWith(
-        '',
-        undefined,
+      expect(() => controller.autoMatchPayments(noTenantReqObj)).toThrow(
+        ForbiddenException,
       );
+      expect(mockReconciliationService.autoMatchAll).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: verifyReceiptUniqueness with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('is refused with 403', async () => {
       mockPaymentService.verifyReceiptUniqueness.mockResolvedValue(true);
-      await controller.verifyReceiptUniqueness(
-        { receipt_number: 'R001' } as any,
-        noTenantReqObj,
-      );
-      expect(mockPaymentService.verifyReceiptUniqueness).toHaveBeenCalledWith(
-        'R001',
-        '',
-      );
+      await expect(
+        controller.verifyReceiptUniqueness(
+          { receipt_number: 'R001' },
+          noTenantReqObj,
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockPaymentService.verifyReceiptUniqueness).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: createPaymentPlan with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('is refused with 403', async () => {
       mockPaymentService.createPaymentPlan.mockResolvedValue({});
-      await controller.createPaymentPlan({} as any, noTenantReqObj);
-      expect(mockPaymentService.createPaymentPlan).toHaveBeenCalledWith(
-        '',
-        {},
-        undefined,
-      );
+      await expect(
+        controller.createPaymentPlan({}, noTenantReqObj),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockPaymentService.createPaymentPlan).not.toHaveBeenCalled();
     });
   });
 
@@ -1151,7 +1147,7 @@ describe('FinanceController', () => {
     it('should throw BadRequestException when empty', async () => {
       await expect(
         controller.createRefund(noTenantReqObj, {} as any),
-      ).rejects.toThrow('Tenant not found');
+      ).rejects.toThrow(ForbiddenException);
     });
   });
 
@@ -1159,7 +1155,7 @@ describe('FinanceController', () => {
     it('should throw BadRequestException when empty', async () => {
       await expect(
         controller.findAllRefunds(noTenantReqObj, {} as any),
-      ).rejects.toThrow('Tenant not found');
+      ).rejects.toThrow(ForbiddenException);
     });
   });
 
@@ -1179,7 +1175,7 @@ describe('FinanceController', () => {
     it('should throw BadRequestException when empty', async () => {
       await expect(
         controller.findOneRefund(noTenantReqObj, 'r1'),
-      ).rejects.toThrow('Tenant not found');
+      ).rejects.toThrow(ForbiddenException);
     });
   });
 
@@ -1187,7 +1183,7 @@ describe('FinanceController', () => {
     it('should throw BadRequestException when empty', async () => {
       await expect(
         controller.approveRefund(noTenantReqObj, 'r1', {} as any),
-      ).rejects.toThrow('Tenant not found');
+      ).rejects.toThrow(ForbiddenException);
     });
   });
 
@@ -1195,7 +1191,7 @@ describe('FinanceController', () => {
     it('should throw BadRequestException when empty', async () => {
       await expect(
         controller.rejectRefund(noTenantReqObj, 'r1', {} as any),
-      ).rejects.toThrow('Tenant not found');
+      ).rejects.toThrow(ForbiddenException);
     });
   });
 
@@ -1203,7 +1199,7 @@ describe('FinanceController', () => {
     it('should throw BadRequestException when empty', async () => {
       await expect(
         controller.processRefund(noTenantReqObj, 'r1'),
-      ).rejects.toThrow('Tenant not found');
+      ).rejects.toThrow(ForbiddenException);
     });
   });
 
@@ -1211,7 +1207,7 @@ describe('FinanceController', () => {
     it('should throw BadRequestException when empty', async () => {
       await expect(
         controller.deleteRefund(noTenantReqObj, 'r1'),
-      ).rejects.toThrow('Tenant not found');
+      ).rejects.toThrow(ForbiddenException);
     });
   });
 
@@ -1269,17 +1265,15 @@ describe('FinanceController', () => {
   });
 
   // =========================================================================
-  // Branch coverage — tenant_id ?? '' across methods
+  // Branch coverage — missing tenant_id is refused across methods
   // =========================================================================
   describe('branch coverage — tenant_id ?? "" fallback', () => {
-    it('getReconciliationHistory with empty tenant_id falls back to empty string', async () => {
+    it('getReconciliationHistory with empty tenant_id is refused with 403', async () => {
       mockReconciliationService.getHistory.mockResolvedValue([]);
-      await controller.getReconciliationHistory(mockReqNoTenant);
-      expect(mockReconciliationService.getHistory).toHaveBeenCalledWith(
-        '',
-        50,
-        organizationScope,
-      );
+      expect(() =>
+        controller.getReconciliationHistory(mockReqNoTenant),
+      ).toThrow(ForbiddenException);
+      expect(mockReconciliationService.getHistory).not.toHaveBeenCalled();
     });
 
     it('getReconciliationHistory with custom limit', async () => {
@@ -1303,48 +1297,45 @@ describe('FinanceController', () => {
       );
     });
 
-    it('reconcilePaymentManual with empty tenant_id', async () => {
+    it('reconcilePaymentManual with empty tenant_id is refused with 403', async () => {
       mockReconciliationService.applyPaymentToInvoice.mockResolvedValue({});
-      await controller.reconcilePaymentManual(mockReqNoTenant, {
-        paymentId: 'p1',
-        invoiceId: 'i1',
-        amount: 100,
-      } as any);
+      expect(() =>
+        controller.reconcilePaymentManual(mockReqNoTenant, {
+          paymentId: 'p1',
+          invoiceId: 'i1',
+          amount: 100,
+        }),
+      ).toThrow(ForbiddenException);
       expect(
         mockReconciliationService.applyPaymentToInvoice,
-      ).toHaveBeenCalledWith('p1', 'i1', 100, '', organizationScope);
+      ).not.toHaveBeenCalled();
     });
 
-    it('autoMatchPayments with empty tenant_id', async () => {
+    it('autoMatchPayments with empty tenant_id is refused with 403', async () => {
       mockReconciliationService.autoMatchAll.mockResolvedValue({});
-      await controller.autoMatchPayments(mockReqNoTenant);
-      expect(mockReconciliationService.autoMatchAll).toHaveBeenCalledWith(
-        '',
-        organizationScope,
+      expect(() => controller.autoMatchPayments(mockReqNoTenant)).toThrow(
+        ForbiddenException,
       );
+      expect(mockReconciliationService.autoMatchAll).not.toHaveBeenCalled();
     });
 
-    it('verifyReceiptUniqueness with empty tenant_id', async () => {
+    it('verifyReceiptUniqueness with empty tenant_id is refused with 403', async () => {
       mockPaymentService.verifyReceiptUniqueness.mockResolvedValue(true);
-      const result = await controller.verifyReceiptUniqueness(
-        { receipt_number: 'REC-001' } as any,
-        mockReqNoTenant,
-      );
-      expect(mockPaymentService.verifyReceiptUniqueness).toHaveBeenCalledWith(
-        'REC-001',
-        '',
-      );
-      expect(result).toEqual({ unique: true });
+      await expect(
+        controller.verifyReceiptUniqueness(
+          { receipt_number: 'REC-001' },
+          mockReqNoTenant,
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockPaymentService.verifyReceiptUniqueness).not.toHaveBeenCalled();
     });
 
-    it('createPaymentPlan with empty tenant_id', async () => {
+    it('createPaymentPlan with empty tenant_id is refused with 403', async () => {
       mockPaymentService.createPaymentPlan.mockResolvedValue({});
-      await controller.createPaymentPlan({} as any, mockReqNoTenant);
-      expect(mockPaymentService.createPaymentPlan).toHaveBeenCalledWith(
-        '',
-        {},
-        organizationScope,
-      );
+      await expect(
+        controller.createPaymentPlan({}, mockReqNoTenant),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockPaymentService.createPaymentPlan).not.toHaveBeenCalled();
     });
   });
 
@@ -1355,7 +1346,7 @@ describe('FinanceController', () => {
     it('createRefund with empty tenant_id should throw', async () => {
       await expect(
         controller.createRefund(mockReqNoTenant, {} as any),
-      ).rejects.toThrow('Tenant not found');
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('createRefund with valid tenant should call service', async () => {
@@ -1381,7 +1372,7 @@ describe('FinanceController', () => {
     it('findAllRefunds with empty tenant_id should throw', async () => {
       await expect(
         controller.findAllRefunds(mockReqNoTenant, {} as any),
-      ).rejects.toThrow('Tenant not found');
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('findAllRefunds with valid tenant should call service', async () => {
@@ -1421,7 +1412,7 @@ describe('FinanceController', () => {
     it('findOneRefund with empty tenant_id should throw', async () => {
       await expect(
         controller.findOneRefund(mockReqNoTenant, 'ref-1'),
-      ).rejects.toThrow('Tenant not found');
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('findOneRefund with valid tenant should call service', async () => {
@@ -1437,7 +1428,7 @@ describe('FinanceController', () => {
     it('approveRefund with empty tenant_id should throw', async () => {
       await expect(
         controller.approveRefund(mockReqNoTenant, 'ref-1', {} as any),
-      ).rejects.toThrow('Tenant not found');
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('approveRefund with valid tenant should call service', async () => {
@@ -1454,7 +1445,7 @@ describe('FinanceController', () => {
     it('rejectRefund with empty tenant_id should throw', async () => {
       await expect(
         controller.rejectRefund(mockReqNoTenant, 'ref-1', {} as any),
-      ).rejects.toThrow('Tenant not found');
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('rejectRefund with valid tenant should call service', async () => {
@@ -1474,7 +1465,7 @@ describe('FinanceController', () => {
     it('processRefund with empty tenant_id should throw', async () => {
       await expect(
         controller.processRefund(mockReqNoTenant, 'ref-1'),
-      ).rejects.toThrow('Tenant not found');
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('processRefund with valid tenant should call service', async () => {
@@ -1491,7 +1482,7 @@ describe('FinanceController', () => {
     it('deleteRefund with empty tenant_id should throw', async () => {
       await expect(
         controller.deleteRefund(mockReqNoTenant, 'ref-1'),
-      ).rejects.toThrow('Tenant not found');
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('deleteRefund with valid tenant should call service', async () => {

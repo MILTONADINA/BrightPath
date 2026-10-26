@@ -8,11 +8,16 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
-  BadRequestException,
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { AlumniService } from './alumni.service';
 import { AlumniStatsService } from './alumni-stats.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -21,9 +26,11 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateContributionDto } from './dto/alumni.dto';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { alumniRouteScopeArgs } from './alumni-route-scope.helper';
-
+import { requireTenantId } from '../common/require-tenant-id';
 @ApiTags('Alumni')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('alumni')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AlumniContributionsController {
@@ -31,17 +38,15 @@ export class AlumniContributionsController {
     private readonly alumniService: AlumniService,
     private readonly statsService: AlumniStatsService,
   ) {}
-
   @Get('statistics')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Alumni statistics (total/recent/byDecade)' })
   getStatistics(@Req() req: RoleScopedRequest) {
     return this.statsService.getStatistics(
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       ...alumniRouteScopeArgs(req),
     );
   }
-
   @Get('donations')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'List alumni donations (contributions)' })
@@ -52,7 +57,7 @@ export class AlumniContributionsController {
   ) {
     const y = year ? parseInt(year, 10) : undefined;
     return this.alumniService.findContributions(
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       {
         alumniId,
         fromDate: y ? new Date(`${y}-01-01T00:00:00Z`) : undefined,
@@ -61,7 +66,6 @@ export class AlumniContributionsController {
       ...alumniRouteScopeArgs(req),
     );
   }
-
   @Get('donations/stats')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Alumni donation statistics by type' })
@@ -71,7 +75,7 @@ export class AlumniContributionsController {
   ) {
     const y = year ? parseInt(year, 10) : undefined;
     return this.statsService.getDonationStats(
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       y && !Number.isNaN(y) ? y : undefined,
       ...alumniRouteScopeArgs(req),
     );
@@ -87,8 +91,7 @@ export class AlumniContributionsController {
     @Param('donationId', ParseUUIDPipe) donationId: string,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.alumniService.markContributionAcknowledged(
       donationId,
       tenantId,
@@ -104,8 +107,7 @@ export class AlumniContributionsController {
     @Body() data: CreateContributionDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.alumniService.addContribution(
       { ...data, alumni_id: alumniId, tenant_id: tenantId },
       ...alumniRouteScopeArgs(req),
@@ -122,7 +124,7 @@ export class AlumniContributionsController {
     @Query('fromDate') fromDate?: string,
     @Query('toDate') toDate?: string,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.alumniService.findContributions(
       tenantId,
       {
@@ -139,7 +141,7 @@ export class AlumniContributionsController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Get alumni statistics' })
   getStats(@Req() req: RoleScopedRequest) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.alumniService.getAlumniStats(
       tenantId,
       ...alumniRouteScopeArgs(req),

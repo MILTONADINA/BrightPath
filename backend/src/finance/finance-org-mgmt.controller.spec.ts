@@ -1,3 +1,5 @@
+import { requestFixture } from '../../test/request-fixture';
+import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { FinanceOrgMgmtController } from './finance-org-mgmt.controller';
@@ -95,11 +97,10 @@ describe('FinanceOrgMgmtController', () => {
     expect(svc.addInstitution).toHaveBeenCalledWith('o-1', { tenantId: 't-2' });
   });
 
-  it('falls back to empty sub when JWT has none', async () => {
-    await controller.getBillingContact(
-      { user: {} } as unknown as RoleScopedRequest,
-      'o-1',
-    );
-    expect(svc.getBillingContact).toHaveBeenCalledWith('', 'o-1', undefined);
+  it('refuses with 401 when the JWT has no sub', async () => {
+    await expect(async () =>
+      controller.getBillingContact(requestFixture({ user: {} }), 'o-1'),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(svc.getBillingContact).not.toHaveBeenCalled();
   });
 });

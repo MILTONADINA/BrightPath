@@ -16,6 +16,7 @@ import {
   AnalyticsAccessContext,
   analyticsOrganizationSql,
 } from './analytics-access-scope.helper';
+import { requireTenantId } from '../common/require-tenant-id';
 
 /**
  * Build the advanced overview from the authenticated caller's trusted scope.
@@ -30,9 +31,8 @@ export async function getScopedAdvancedAnalyticsOverview(
   const legacyScope = context
     ? null
     : await resolveAnalyticsDashboardScope(prisma, userId);
-  const tenantId = context?.tenantId ?? legacyScope?.tenantId ?? '';
+  const tenantId = requireTenantId(context?.tenantId ?? legacyScope?.tenantId);
   const organizationId = legacyScope?.organizationId ?? null;
-  if (!tenantId) return null;
 
   const organizationWhere = context
     ? dashboardRoleScopeOrganizationWhere(context.organizationScope)

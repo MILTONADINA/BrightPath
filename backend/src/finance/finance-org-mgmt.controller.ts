@@ -14,6 +14,8 @@ import {
   ApiOperation,
   ApiBearerAuth,
   ApiParam,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { FinanceOrgMgmtService } from './finance-org-mgmt.service';
@@ -22,16 +24,19 @@ import { AssignInstitutionDto } from './dto/assign-institution.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('finance/organizations')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinanceOrgMgmtController {
   constructor(private readonly orgs: FinanceOrgMgmtService) {}
 
   private sub(req: RoleScopedRequest): string {
-    return req.user?.sub ?? '';
+    return requireActorId(req.user?.sub);
   }
 
   @Get(':orgId/billing-contact')

@@ -1,5 +1,6 @@
+import { UpdateRouteDto } from './dto/transport.dto';
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException } from '@nestjs/common';
+import { ForbiddenException } from '@nestjs/common';
 import { TransportRoutesController } from './transport-routes.controller';
 import { TransportCreationController } from './transport-creation.controller';
 import { TransportService } from './transport.service';
@@ -90,10 +91,10 @@ describe('TransportRoutesController', () => {
       );
     });
 
-    it('should throw BadRequestException when tenant_id is empty', async () => {
+    it('should throw ForbiddenException when tenant_id is empty', async () => {
       const req = { user: { tenant_id: '', sub: 'u1' } } as unknown as Request;
       await expect(creation.createRoute({} as any, req)).rejects.toThrow(
-        BadRequestException,
+        ForbiddenException,
       );
     });
   });
@@ -244,15 +245,13 @@ describe('TransportRoutesController', () => {
     it('createRoute with missing tenant_id should throw', async () => {
       await expect(
         creation.createRoute({} as any, reqNoTenant()),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toThrow(ForbiddenException);
     });
-    it('findAllRoutes with missing tenant_id', () => {
-      controller.findAllRoutes(reqNoTenant());
-      expect(mockTransportService.findAllRoutes).toHaveBeenCalledWith(
-        '',
-        'u1',
-        {},
-      );
+    it('findAllRoutes with missing tenant_id', async () => {
+      await expect(async () =>
+        controller.findAllRoutes(reqNoTenant()),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockTransportService.findAllRoutes).not.toHaveBeenCalled();
     });
     it('findAllRoutes with active=true', () => {
       controller.findAllRoutes(mockReq(), { active: true });
@@ -270,31 +269,23 @@ describe('TransportRoutesController', () => {
         {},
       );
     });
-    it('findRoute with missing tenant_id', () => {
-      controller.findRoute('r1', reqNoTenant());
-      expect(mockTransportService.findRouteById).toHaveBeenCalledWith(
-        'r1',
-        '',
-        false,
-        'u1',
-      );
+    it('findRoute with missing tenant_id', async () => {
+      await expect(async () =>
+        controller.findRoute('r1', reqNoTenant()),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockTransportService.findRouteById).not.toHaveBeenCalled();
     });
-    it('updateRoute with missing tenant_id', () => {
-      controller.updateRoute('r1', {} as any, reqNoTenant());
-      expect(mockTransportService.updateRoute).toHaveBeenCalledWith(
-        'r1',
-        '',
-        {},
-        'u1',
-      );
+    it('updateRoute with missing tenant_id', async () => {
+      await expect(async () =>
+        controller.updateRoute('r1', new UpdateRouteDto(), reqNoTenant()),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockTransportService.updateRoute).not.toHaveBeenCalled();
     });
-    it('deleteRoute with missing tenant_id', () => {
-      controller.deleteRoute('r1', reqNoTenant());
-      expect(mockTransportService.deleteRoute).toHaveBeenCalledWith(
-        'r1',
-        '',
-        'u1',
-      );
+    it('deleteRoute with missing tenant_id', async () => {
+      await expect(async () =>
+        controller.deleteRoute('r1', reqNoTenant()),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockTransportService.deleteRoute).not.toHaveBeenCalled();
     });
   });
 

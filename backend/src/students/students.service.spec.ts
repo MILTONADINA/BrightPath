@@ -1994,6 +1994,13 @@ describe('StudentsService', () => {
       };
       await expect(service.findAll({ userId: 'bad-user' })).rejects.toThrow();
     });
+
+    it('refuses without querying when no actor is supplied', async () => {
+      const findUnique = jest.fn();
+      mockPrismaService.profiles = { findUnique };
+      await expect(service.findAll()).rejects.toThrow('User tenant not found');
+      expect(findUnique).not.toHaveBeenCalled();
+    });
   });
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========

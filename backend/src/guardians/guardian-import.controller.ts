@@ -4,6 +4,8 @@ import {
   ApiOperation,
   ApiResponse,
   ApiTags,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -11,9 +13,13 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { GuardianImportService } from './guardian-import.service';
 import { ImportGuardianLinkDto } from './dto/import-guardian-link.dto';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Guardians')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('guardians')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class GuardianImportController {
@@ -28,8 +34,8 @@ export class GuardianImportController {
   importLink(@Body() dto: ImportGuardianLinkDto, @Req() req: Request) {
     return this.service.importLink(
       dto,
-      req.user?.sub ?? '',
-      req.user?.tenant_id ?? '',
+      requireActorId(req.user?.sub),
+      requireTenantId(req.user?.tenant_id),
       String(
         req.headers?.['idempotency-key'] ??
           req.headers?.['x-idempotency-key'] ??

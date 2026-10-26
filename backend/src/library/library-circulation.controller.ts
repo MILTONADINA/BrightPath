@@ -31,6 +31,7 @@ import {
   LibraryBorrowingStatus,
 } from './library-query.enums';
 import { LibraryReturnResponse } from './library-money.swagger';
+import { actorIdOf, tenantIdOf } from './library-request-identity.helper';
 @ApiTags('Library')
 @ApiBearerAuth('supabase-jwt')
 @Controller('library')
@@ -45,13 +46,11 @@ export class LibraryCirculationController {
   @ApiOperation({ summary: 'Issue a book to a borrower' })
   @ApiResponse({ status: 201, description: 'Book issued' })
   borrowBook(@Body() data: BorrowBookDto, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    const issuedBy = req.user?.sub ?? '';
     return this.libraryService.borrowBook({
       ...data,
       dueDate: data.dueDate,
-      tenantId,
-      issuedBy,
+      tenantId: tenantIdOf(req),
+      issuedBy: actorIdOf(req),
     });
   }
   @Post('return/:borrowingId')
@@ -64,8 +63,8 @@ export class LibraryCirculationController {
   ) {
     return this.libraryService.returnBook(
       borrowingId,
-      req.user?.tenant_id ?? '',
-      req.user?.sub ?? '',
+      tenantIdOf(req),
+      actorIdOf(req),
     );
   }
   @Get('borrowings')
@@ -98,23 +97,23 @@ export class LibraryCirculationController {
     )
     status?: 'borrowed' | 'returned' | 'overdue',
   ) {
-    return this.libraryService.findBorrowings(
-      req.user?.tenant_id ?? '',
-      req.user?.sub ?? '',
-      { borrowerId, bookId, borrowerType, status },
-    );
+    return this.libraryService.findBorrowings(tenantIdOf(req), actorIdOf(req), {
+      borrowerId,
+      bookId,
+      borrowerType,
+      status,
+    });
   }
   @Post('reservations')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN, UserRole.TEACHER, UserRole.STUDENT)
   @ApiOperation({ summary: 'Create a book reservation' })
   @ApiResponse({ status: 201, description: 'Reservation created' })
   createReservation(@Body() data: CreateReservationDto, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
     return this.circulationService.createReservation({
       bookId: data.bookId,
       studentId: data.studentId,
-      tenantId,
-      userId: req.user?.sub ?? '',
+      tenantId: tenantIdOf(req),
+      userId: actorIdOf(req),
     });
   }
   @Delete('reservations/:id')
@@ -127,8 +126,8 @@ export class LibraryCirculationController {
   ) {
     return this.circulationService.cancelReservation(
       id,
-      req.user?.tenant_id ?? '',
-      req.user?.sub ?? '',
+      tenantIdOf(req),
+      actorIdOf(req),
     );
   }
   @Get('reservations')
@@ -142,8 +141,8 @@ export class LibraryCirculationController {
     @Query('studentId') studentId?: string,
   ) {
     return this.libraryService.findReservations(
-      req.user?.tenant_id ?? '',
-      req.user?.sub ?? '',
+      tenantIdOf(req),
+      actorIdOf(req),
       studentId,
     );
   }

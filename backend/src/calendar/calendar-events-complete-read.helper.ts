@@ -9,6 +9,7 @@ import {
   organizationRecordScopeWhere,
   resolveActorCapabilityOrganizationScope,
 } from '../common/organization-scope.helper';
+import { requireTenantId } from '../common/require-tenant-id';
 import { CALENDAR_EVENT_READ_ROLES } from './calendar-event-policy.roles';
 
 const CALENDAR_EVENT_PAGE_SIZE = 200;
@@ -24,16 +25,13 @@ export async function loadCompleteCalendarEventRows(
 ): Promise<CalendarEventRow[]> {
   const tenantId =
     typeof where.tenant_id === 'string' ? where.tenant_id : undefined;
-  if (actorUserId && !tenantId) {
-    throw new Error('Actor-scoped calendar reads require a tenant id');
-  }
   const scopedWhere = actorUserId
     ? {
         ...where,
         ...organizationRecordScopeWhere(
           await resolveActorCapabilityOrganizationScope(
             prisma,
-            tenantId ?? '',
+            requireTenantId(tenantId),
             actorUserId,
             capabilityRoles,
           ),

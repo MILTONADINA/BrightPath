@@ -14,6 +14,8 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request as ExpressRequest } from 'express';
 import { StudentCreateCounselingSessionDto } from './dto/create-counseling-session.dto';
@@ -34,9 +36,11 @@ import {
   RequireEntitlement,
 } from '../entitlements/feature-entitlement.guard';
 import { runBulkStudentImport } from './students-profile-bulk-import.helper';
-
+import { requestActorId, requestTenantId } from './student-ids.helper';
 @ApiTags('Students')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('students')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class StudentsProfileController {
@@ -44,7 +48,6 @@ export class StudentsProfileController {
     private readonly studentsService: StudentsService,
     private readonly auditService: AuditService,
   ) {}
-
   @Get(':id/certificates')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT, UserRole.STUDENT)
   @UseGuards(ParentChildGuard)
@@ -57,9 +60,8 @@ export class StudentsProfileController {
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: AuthenticatedRequest,
   ) {
-    return this.studentsService.getCertificates(id, req.user?.tenant_id ?? '');
+    return this.studentsService.getCertificates(id, requestTenantId(req));
   }
-
   @Get(':id/achievements')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT, UserRole.STUDENT)
   @UseGuards(ParentChildGuard)
@@ -72,9 +74,8 @@ export class StudentsProfileController {
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: AuthenticatedRequest,
   ) {
-    return this.studentsService.getAchievements(id, req.user?.tenant_id ?? '');
+    return this.studentsService.getAchievements(id, requestTenantId(req));
   }
-
   // Two-segment path: a single-segment literal (e.g. 'counseling-sessions')
   // collides with StudentsController's GET :id (ParseUUIDPipe) which is
   // registered first, so the literal was rejected with HTTP 400. Nesting under
@@ -91,7 +92,7 @@ export class StudentsProfileController {
   ) {
     auditCounseling(this.auditService, req, 'READ', 'students-list', studentId);
     return this.studentsService.getCounselingSessions(
-      req.user?.tenant_id ?? '',
+      requestTenantId(req),
       studentId,
       counselorId,
     );
@@ -116,7 +117,7 @@ export class StudentsProfileController {
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: AuthenticatedRequest,
   ) {
-    return this.studentsService.getCoursesCount(id, req.user?.tenant_id ?? '');
+    return this.studentsService.getCoursesCount(id, requestTenantId(req));
   }
 
   @Post('counseling/sessions')
@@ -130,7 +131,7 @@ export class StudentsProfileController {
     auditCounseling(this.auditService, req, 'CREATE', 'create', dto.student_id);
     return this.studentsService.createCounselingSession(
       dto,
-      req.user?.sub ?? '',
+      requestActorId(req),
     );
   }
 

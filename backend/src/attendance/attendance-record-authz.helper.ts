@@ -1,6 +1,7 @@
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { requireActorId } from '../common/require-actor-id';
 import { assertCanMarkClass } from './attendance-class-ownership.helper';
 import { assertNotFutureTenantDay } from './attendance-tenant-day.helper';
 
@@ -32,7 +33,7 @@ export async function assertAttendanceRecordMutable(
   }
   await assertCanMarkClass(
     prisma,
-    userId ?? '',
+    requireActorId(userId),
     record.class_id ?? '',
     tenantId,
     roles,

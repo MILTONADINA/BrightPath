@@ -4,6 +4,7 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { requireActorId } from '../common/require-actor-id';
 import { normalizeRole, APP_ROLES } from '../auth/app-roles';
 import {
   scopeFromRoleRows,
@@ -114,7 +115,7 @@ export class UsersRolesAdminService {
       tenantId: tenant,
       targetUserId: userId,
       requestedRole,
-      actorUserId: actorUserId ?? '',
+      actorUserId: requireActorId(actorUserId),
       organizationId,
     });
   }
@@ -138,7 +139,7 @@ export class UsersRolesAdminService {
       prisma: this.prisma,
       tenantId: tenant,
       userId,
-      actorUserId: actorUserId ?? '',
+      actorUserId: requireActorId(actorUserId),
       desired,
       organizationId,
     });
@@ -161,7 +162,7 @@ export class UsersRolesAdminService {
       prisma: this.prisma,
       tenantId: tenant,
       userId,
-      actorUserId: actorUserId ?? '',
+      actorUserId: requireActorId(actorUserId),
       desired,
       organizationId,
       profile,

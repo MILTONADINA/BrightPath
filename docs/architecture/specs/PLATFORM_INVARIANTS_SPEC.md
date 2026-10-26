@@ -5736,8 +5736,14 @@ privilege, epoch-fencing and event-atomicity cases, through
 `scripts/run-migration-regression-gate.sh`; gate `[62]` pins a 61-mutant floor
 on the BPA-LIBRARY mutation proof (`scripts/library-mutation-proof.mjs --list`),
 fails when the derived catalogue `scripts/library-mutation-catalogue.py` is
-stale, and runs the selftest of
-`scripts/run-r23-library-postgres-proof.sh`.
+stale (it checks catalogue freshness and the floor; it does not execute the
+mutants, whose receipts `backend/src/library/library-mutation-receipts.spec.ts`
+verifies and `node scripts/library-mutation-proof.mjs` regenerates), and runs
+the selftest of `scripts/run-r23-library-postgres-proof.sh`. That runner binds
+its own test-count floors, `PGLITE_FLOOR` and `JEST_FLOOR`, to the real counts
+of the two suites it runs, and the migration regression gate binds
+`MINIMUM_MIGRATION_FILES`, `MINIMUM_PORTABLE_MIGRATION_TESTS` and
+`MINIMUM_MIGRATION_TESTS` to the real counts of the migration test files.
 
 ### INV-VERIFY-003 — A test MUST be able to fail
 
@@ -6059,7 +6065,9 @@ clause is why SPECIFY exists.
 **Enforced by:** the Semgrep mutation suite at gate `[8]`, the controller/DTO
 semantic parser at gate `[46]`, the round's clause-bound mutation manifest, and
 gate `[62]` for BPA-LIBRARY (its mutation catalogue is derived from every school
-predicate and audit write and fails when stale); cross-surface completeness remains a process obligation of the FIX step.
+predicate and audit write and its freshness is checked; gate `[62]` executes
+`scripts/library-mutation-proof.mjs --no-write` and its survivor negative canary
+in `scripts/check-library-mutation-gate.test.mjs`); cross-surface completeness remains a process obligation of the FIX step.
 
 ### INV-VERIFY-014 — A delegated lane whose runner was blocked is unverified
 

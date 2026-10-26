@@ -94752,7 +94752,7 @@
         "type": "object",
         "properties": {
           "statusCode": {
-            "type": "number",
+            "type": "integer",
             "example": 409
           },
           "message": {
@@ -94953,10 +94953,10 @@
             "type": "string"
           },
           "total_copies": {
-            "type": "number"
+            "type": "integer"
           },
           "available_copies": {
-            "type": "number"
+            "type": "integer"
           },
           "shelf_location": {
             "type": "string",
@@ -95137,19 +95137,19 @@
         "type": "object",
         "properties": {
           "totalTitles": {
-            "type": "number"
+            "type": "integer"
           },
           "totalBooks": {
-            "type": "number"
+            "type": "integer"
           },
           "totalBorrowed": {
-            "type": "number"
+            "type": "integer"
           },
           "overdueBorrowings": {
-            "type": "number"
+            "type": "integer"
           },
           "pendingFinesCount": {
-            "type": "number"
+            "type": "integer"
           },
           "pendingFinesAmount": {
             "type": "string",
@@ -95157,22 +95157,22 @@
             "description": "Exact total of pending fines; never a JSON number"
           },
           "availableBooks": {
-            "type": "number"
+            "type": "integer"
           },
           "issuedBooks": {
-            "type": "number"
+            "type": "integer"
           },
           "activeIssues": {
-            "type": "number"
+            "type": "integer"
           },
           "overdueBooks": {
-            "type": "number"
+            "type": "integer"
           },
           "totalTransactions": {
-            "type": "number"
+            "type": "integer"
           },
           "uniqueBorrowers": {
-            "type": "number"
+            "type": "integer"
           },
           "circulationRate": {
             "type": "string",
@@ -95298,7 +95298,7 @@
             "type": "string"
           },
           "version": {
-            "type": "number",
+            "type": "integer",
             "description": "Compare-and-set version of this record"
           },
           "created_at": {
@@ -95464,7 +95464,7 @@
             ]
           },
           "version": {
-            "type": "number",
+            "type": "integer",
             "description": "Custody compare-and-set version"
           },
           "retired_at": {
@@ -95950,14 +95950,14 @@
             "type": "string"
           },
           "concurrency_limit": {
-            "type": "number"
+            "type": "integer"
           },
           "expires_at": {
             "type": "string",
             "format": "date-time"
           },
           "version": {
-            "type": "number"
+            "type": "integer"
           }
         },
         "required": [
@@ -96007,23 +96007,23 @@
         "type": "object",
         "properties": {
           "available": {
-            "type": "number",
+            "type": "integer",
             "description": "Copies currently on the shelf"
           },
           "reserved": {
-            "type": "number"
+            "type": "integer"
           },
           "on_loan": {
-            "type": "number"
+            "type": "integer"
           },
           "lost": {
-            "type": "number"
+            "type": "integer"
           },
           "retired": {
-            "type": "number"
+            "type": "integer"
           },
           "circulating": {
-            "type": "number",
+            "type": "integer",
             "description": "available + reserved + on_loan"
           }
         },
@@ -96081,7 +96081,7 @@
             "type": "string"
           },
           "version": {
-            "type": "number",
+            "type": "integer",
             "description": "Compare-and-set version of this record"
           },
           "created_at": {
@@ -96123,7 +96123,7 @@
         "type": "object",
         "properties": {
           "total": {
-            "type": "number"
+            "type": "integer"
           },
           "limit": {
             "type": "integer",
@@ -96527,7 +96527,7 @@
             "description": "Exact decimal in the stated currency; never a JSON number"
           },
           "amount_minor": {
-            "type": "number",
+            "type": "integer",
             "description": "Exact integer minor units of `currency`"
           },
           "currency": {
@@ -96719,7 +96719,7 @@
         "type": "object",
         "properties": {
           "version": {
-            "type": "number"
+            "type": "integer"
           },
           "kind": {
             "type": "string",
@@ -96775,7 +96775,7 @@
             "nullable": true
           },
           "latest_version": {
-            "type": "number",
+            "type": "integer",
             "description": "Version a reviewer must cite"
           },
           "state": {

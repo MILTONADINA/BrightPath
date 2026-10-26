@@ -44,7 +44,10 @@ export class LibraryTitleResponseDto {
   @ApiProperty()
   language!: string;
 
-  @ApiProperty({ description: 'Compare-and-set version of this record' })
+  @ApiProperty({
+    type: 'integer',
+    description: 'Compare-and-set version of this record',
+  })
   version!: number;
 
   @ApiProperty({ type: String, format: 'date-time' })
@@ -55,22 +58,28 @@ export class LibraryTitleResponseDto {
 }
 
 export class LibraryTitleAvailabilityDto {
-  @ApiProperty({ description: 'Copies currently on the shelf' })
+  @ApiProperty({
+    type: 'integer',
+    description: 'Copies currently on the shelf',
+  })
   available!: number;
 
-  @ApiProperty()
+  @ApiProperty({ type: 'integer' })
   reserved!: number;
 
-  @ApiProperty()
+  @ApiProperty({ type: 'integer' })
   on_loan!: number;
 
-  @ApiProperty()
+  @ApiProperty({ type: 'integer' })
   lost!: number;
 
-  @ApiProperty()
+  @ApiProperty({ type: 'integer' })
   retired!: number;
 
-  @ApiProperty({ description: 'available + reserved + on_loan' })
+  @ApiProperty({
+    type: 'integer',
+    description: 'available + reserved + on_loan',
+  })
   circulating!: number;
 }
 
@@ -83,7 +92,7 @@ export class LibraryTitleListItemDto extends LibraryTitleResponseDto {
 }
 
 export class LibraryCursorMetaDto {
-  @ApiProperty()
+  @ApiProperty({ type: 'integer' })
   total!: number;
 
   @ApiProperty({ type: 'integer', minimum: 1, maximum: 100 })
@@ -135,7 +144,10 @@ export class LibraryCopyResponseDto {
   @ApiProperty({ enum: LIBRARY_CUSTODY_STATES })
   custody_state!: string;
 
-  @ApiProperty({ description: 'Custody compare-and-set version' })
+  @ApiProperty({
+    type: 'integer',
+    description: 'Custody compare-and-set version',
+  })
   version!: number;
 
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
@@ -158,13 +170,13 @@ export class LibraryLicenceResponseDto {
   @ApiProperty()
   entitlement_ref!: string;
 
-  @ApiProperty()
+  @ApiProperty({ type: 'integer' })
   concurrency_limit!: number;
 
   @ApiProperty({ type: String, format: 'date-time' })
   expires_at!: string;
 
-  @ApiProperty()
+  @ApiProperty({ type: 'integer' })
   version!: number;
 }
 
@@ -251,7 +263,7 @@ export class LibraryLoanResponseDto {
 }
 
 export class LibraryLossVersionResponseDto {
-  @ApiProperty()
+  @ApiProperty({ type: 'integer' })
   version!: number;
 
   @ApiProperty({ enum: ['LOST', 'DAMAGED'] })
@@ -283,7 +295,7 @@ export class LibraryLossResponseDto {
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
   loan_id!: string | null;
 
-  @ApiProperty({ description: 'Version a reviewer must cite' })
+  @ApiProperty({ type: 'integer', description: 'Version a reviewer must cite' })
   latest_version!: number;
 
   @ApiProperty({ enum: ['RECORDED', 'REVIEWED', 'CORRECTED'] })
@@ -324,7 +336,10 @@ export class LibraryFineObligationResponseDto {
   })
   amount!: string;
 
-  @ApiProperty({ description: 'Exact integer minor units of `currency`' })
+  @ApiProperty({
+    type: 'integer',
+    description: 'Exact integer minor units of `currency`',
+  })
   amount_minor!: number; // justified: exact integer minor currency units (FR-009), never a float
 
   @ApiProperty({ example: 'KES' })

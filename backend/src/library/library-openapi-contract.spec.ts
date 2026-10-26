@@ -257,4 +257,37 @@ describe('BPA-LIBRARY OpenAPI contract', () => {
       ]);
     }
   });
+
+  it('types every whole-number field of a library schema as integer, never number', () => {
+    // A bare `number` is `num` in the Dart client, which then reads a version
+    // or a count as a double and cannot pass it back into an int field.
+    const schemas: Record<string, any> = spec.components.schemas;
+    const reachable = new Set<string>();
+    const visit = (node: unknown): void => {
+      if (Array.isArray(node)) return node.forEach(visit);
+      if (node === null || typeof node !== 'object') return;
+      for (const [key, value] of Object.entries(node)) {
+        if (key === '$ref' && typeof value === 'string') {
+          const name = value.split('/').pop() as string;
+          if (!reachable.has(name)) {
+            reachable.add(name);
+            visit(schemas[name]);
+          }
+        } else {
+          visit(value);
+        }
+      }
+    };
+    operations.forEach(({ op }) => visit(op));
+    expect(reachable.size).toBeGreaterThan(20);
+    const numbers: string[] = [];
+    for (const name of reachable) {
+      for (const [field, schema] of Object.entries<any>(
+        schemas[name]?.properties ?? {},
+      )) {
+        if (schema.type === 'number') numbers.push(`${name}.${field}`);
+      }
+    }
+    expect(numbers).toEqual([]);
+  });
 });

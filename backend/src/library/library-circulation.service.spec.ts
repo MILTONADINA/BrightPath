@@ -509,6 +509,33 @@ describe('LibraryCirculationService', () => {
       );
     });
 
+    it('rejects a cursor whose row lies outside the caller scope, like an unknown id', async () => {
+      roles(['librarian', SCHOOL_A]);
+      prisma.library_reservations.findMany.mockResolvedValue(
+        [RESERVATION, OTHER_STUDENT, OWN_STAFF].map(claimRow),
+      );
+      prisma.library_reservations.count.mockResolvedValue(9);
+      const page = await service.findReservations(TENANT, CALLER, {
+        limit: 2,
+      });
+      const cursor = page.meta.nextCursor as string;
+
+      prisma.library_reservations.findMany.mockClear();
+      prisma.library_reservations.count.mockImplementation(
+        async ({ where }: { where: { id?: string } }) => (where.id ? 0 : 9),
+      );
+      await expect(
+        service.findReservations(TENANT, CALLER, { limit: 2, cursor }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.library_reservations.count).toHaveBeenCalledWith({
+        where: expect.objectContaining({
+          tenant_id: TENANT,
+          id: OWN_STAFF,
+        }),
+      });
+      expect(prisma.library_reservations.findMany).not.toHaveBeenCalled();
+    });
+
     it('rejects a malformed cursor before any read of claims', async () => {
       roles(['librarian', SCHOOL_A]);
       await expect(

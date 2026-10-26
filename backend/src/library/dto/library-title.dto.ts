@@ -7,6 +7,7 @@ import {
   Matches,
   MaxLength,
   IsNotEmpty,
+  ValidateIf,
   Min,
   Max,
 } from 'class-validator';
@@ -93,14 +94,14 @@ export class ReviseLibraryTitleDto extends LibraryTitleFieldsDto {
   expected_version!: number;
 
   @ApiPropertyOptional({ maxLength: 500 })
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsString()
   @IsNotEmpty()
   @MaxLength(500)
   title?: string;
 
   @ApiPropertyOptional({ maxLength: 50 })
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsString()
   @IsNotEmpty()
   @MaxLength(50)

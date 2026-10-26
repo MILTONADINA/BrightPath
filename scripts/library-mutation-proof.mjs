@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// BPA-LIBRARY (feature 23) mutation proof (BP-GLOBAL-AC-012: every controlling check
+// BPA-LIBRARY (feature 23) mutation proof (INV-VERIFY-002/013; BP-GLOBAL-AC-012: every controlling check
 // must fail a test when it is removed). Every guard MUST be proven able to
-// fail; this is that proof for the library predicates. Not yet run by CI or
-// scripts/ci-local-gates.sh (it re-runs six suites per mutant): the receipts it writes
-// are checked in CI by backend/src/library/library-mutation-receipts.spec.ts.
+// fail; this is that proof for the library predicates. Gate [62] executes it
+// with --no-write; retained receipts are also checked in CI by
+// backend/src/library/library-mutation-receipts.spec.ts.
 //
 // Applies each single-site mutation of backend/test/support/library-mutations.json to
 // its production file, runs the six BPA-LIBRARY anchor suites against it, restores the
@@ -16,6 +16,7 @@
 //   node scripts/library-mutation-proof.mjs --list          print the catalogue
 //   node scripts/library-mutation-proof.mjs --only school:  run ids containing a substring
 //   node scripts/library-mutation-proof.mjs --no-write      do not write the receipts
+//   node scripts/library-mutation-proof.mjs --selftest-survivor  negative canary; must exit 1
 //
 // Exit status is non-zero when any mutant is not caught, or caught for the wrong
 // reason (the suites fail to load), or when the unmutated tree is not green.
@@ -55,9 +56,18 @@ const option = (name) => {
 
 const catalogue = JSON.parse(readFileSync(CATALOGUE, 'utf8'));
 const only = option('--only');
-const selected = catalogue.mutants.filter(
-  (m) => !only || only.split(',').some((part) => m.id.includes(part)),
-);
+const survivorCanary = flag('--selftest-survivor');
+const selected = survivorCanary
+  ? catalogue.mutants
+      .filter((m) => m.id === 'tenant:recordLibraryReturn:inner')
+      .map((m) => ({ ...m, expect: 'KILLED' }))
+  : catalogue.mutants.filter(
+      (m) => !only || only.split(',').some((part) => m.id.includes(part)),
+    );
+if (selected.length === 0) {
+  console.error('FAIL: no library mutants selected.');
+  process.exit(1);
+}
 
 if (flag('--list')) {
   for (const m of selected) console.log(`${m.id}\t${m.file}\t${m.description}`);
@@ -208,7 +218,7 @@ const receipt = {
   results,
 };
 console.log(JSON.stringify(receipt.summary));
-if (!flag('--no-write') && !only) {
+if (!flag('--no-write') && !only && !survivorCanary) {
   writeFileSync(RECEIPTS, `${JSON.stringify(receipt, null, 2)}\n`);
   console.log(`receipts: ${RECEIPTS}`);
 }

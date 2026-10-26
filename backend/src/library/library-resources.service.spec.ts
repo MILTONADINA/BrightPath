@@ -153,6 +153,9 @@ describe('LibraryResourcesService', () => {
         create: jest.fn(),
       },
       organizations: { findFirst: jest.fn() },
+      profiles: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'grantee' }),
+      },
       resource_permissions: {
         findFirst: jest.fn(),
         findMany: jest.fn(),
@@ -520,6 +523,31 @@ describe('LibraryResourcesService', () => {
   });
 
   describe('grantPermission', () => {
+    it('refuses a grantee who is not a user of the caller tenant', async () => {
+      prisma.shared_resources.findFirst.mockResolvedValue({
+        id: 'res1',
+        created_by: 'u1',
+      });
+      prisma.profiles.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.grantPermission(
+          {
+            resource_id: 'res1',
+            access_level: ResourceAccessLevel.VIEW,
+            user_id: 'foreign-user',
+          },
+          'u1',
+          't1',
+        ),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.profiles.findFirst).toHaveBeenCalledWith({
+        where: { id: 'foreign-user', tenant_id: 't1' },
+        select: { id: true },
+      });
+      expect(prisma.resource_permissions.create).not.toHaveBeenCalled();
+    });
+
     it('maps access_level to permission and stamps granted_by', async () => {
       prisma.shared_resources.findFirst.mockResolvedValue({
         id: 'res1',

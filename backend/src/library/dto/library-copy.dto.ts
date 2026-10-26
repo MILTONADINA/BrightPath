@@ -8,6 +8,7 @@ import {
   IsIn,
   MaxLength,
   IsNotEmpty,
+  ValidateIf,
   Min,
   Max,
 } from 'class-validator';
@@ -112,7 +113,7 @@ export class ChangeLibraryLicenceDto extends LibraryIntentDto {
   expected_version!: number;
 
   @ApiPropertyOptional({ maxLength: 200 })
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsString()
   @IsNotEmpty()
   @MaxLength(200)

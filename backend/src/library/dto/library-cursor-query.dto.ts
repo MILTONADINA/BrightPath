@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform } from 'class-transformer';
 import {
   IsString,
   IsOptional,
@@ -9,6 +9,7 @@ import {
   Min,
   Max,
 } from 'class-validator';
+import { strictQueryInt } from '../../common/dto/pagination.dto';
 
 export abstract class LibraryCursorQueryDto {
   @ApiPropertyOptional({
@@ -27,7 +28,7 @@ export abstract class LibraryCursorQueryDto {
     default: 25,
   })
   @IsOptional()
-  @Type(() => Number)
+  @Transform(({ value }) => strictQueryInt(value))
   @IsInt()
   @Min(1)
   @Max(100)

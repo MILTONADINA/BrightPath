@@ -6,11 +6,8 @@ import {
   deriveTitleAvailability,
   planTitleRevision,
 } from '../common/graph-library-policy-helper';
-import {
-  decodeCreatedAtCursor,
-  createdAtCursorArgs,
-  toCursorPage,
-} from '../common/keyset-pagination.helper';
+import { toCursorPage } from '../common/keyset-pagination.helper';
+import { libraryCursorArgs } from './library-cursor-scope.helper';
 import {
   libraryRecordScopeWhere,
   resolveLibraryCapabilityScope,
@@ -225,11 +222,15 @@ export function listLibraryTitles(
           }
         : {}),
     };
+    // The page's own predicate also bounds the cursor row.
+    const cursorArgs = await libraryCursorArgs(query.cursor, (id) =>
+      prisma.library_titles.count({ where: { ...where, id } }),
+    );
     const rows = await prisma.library_titles.findMany({
       where,
       orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
       take: limit + 1,
-      ...createdAtCursorArgs(decodeCreatedAtCursor(query.cursor)),
+      ...cursorArgs,
     });
     const total = await prisma.library_titles.count({ where });
     const page = toCursorPage(rows, limit, total);

@@ -332,6 +332,29 @@ export async function assertResourceManageable(
 }
 
 /**
+ * A grant needs both halves: the caller may manage the resource, and the grantee
+ * is a user of the caller's own tenant. A grantee id from another tenant would
+ * otherwise be stored as a live grant row naming a foreign user.
+ */
+export async function assertResourceGrantable(
+  prisma: PrismaService,
+  params: {
+    resourceId: string;
+    tenantId: string;
+    userId: string;
+    granteeId?: string;
+  },
+): Promise<void> {
+  await resolveManageableResource(prisma, params);
+  if (!params.granteeId) return;
+  const grantee = await prisma.profiles.findFirst({
+    where: { id: params.granteeId, tenant_id: params.tenantId },
+    select: { id: true },
+  });
+  if (!grantee) throw new NotFoundException('Grantee not found');
+}
+
+/**
  * The same authorization as assertResourceManageable, returning the resource's
  * school so a following write can repeat the tenant and school it was authorized
  * against instead of updating by bare id.

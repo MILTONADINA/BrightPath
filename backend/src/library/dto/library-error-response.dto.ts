@@ -15,7 +15,7 @@ export class LibraryValidationErrorDto {
 
 /** The error body every BPA-LIBRARY refusal (4xx) answers with. */
 export class LibraryErrorResponseDto {
-  @ApiProperty({ type: Number, example: 409 })
+  @ApiProperty({ type: 'integer', example: 409 })
   statusCode!: number;
 
   @ApiProperty({

@@ -10,6 +10,7 @@ import {
   IsUrl,
   MaxLength,
   IsNotEmpty,
+  ValidateIf,
   Min,
   Max,
 } from 'class-validator';
@@ -195,7 +196,7 @@ export class CreateBookDto {
 
 export class UpdateBookDto {
   @ApiPropertyOptional({ description: 'Book title', maxLength: 500 })
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsString()
   @IsNotEmpty()
   @MaxLength(500)
@@ -238,7 +239,7 @@ export class UpdateBookDto {
   edition?: string;
 
   @ApiPropertyOptional({ description: 'Book category', maxLength: 50 })
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsString()
   @IsNotEmpty()
   @MaxLength(50)

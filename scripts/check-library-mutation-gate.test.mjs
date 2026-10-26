@@ -17,6 +17,16 @@ test('the floor is pinned at the catalogue size', () => {
   assert.equal(LIBRARY_MUTANT_FLOOR, 61);
 });
 
+test('the mutation proof fails when a required kill actually survives', () => {
+  const run = spawnSync(process.execPath, [
+    'scripts/library-mutation-proof.mjs', '--selftest-survivor', '--no-write',
+  ], { encoding: 'utf8', timeout: 600_000 });
+  assert.equal(run.status, 1, `${run.stdout}\n${run.stderr}`);
+  assert.match(run.stdout, /baseline: \d+\/\d+ tests, 6\/6 suites/);
+  assert.match(run.stdout, /FAIL SURVIVED tenant:recordLibraryReturn:inner/);
+  assert.match(run.stdout, /"unexpected":1/);
+});
+
 test('a current catalogue at the floor passes', () => {
   assert.deepEqual(
     libraryMutationGateFailures({ catalogueStatus: 0, listOutput: listing(61) }),
@@ -96,7 +106,9 @@ test('the clauses the library gate scripts cite are the ones the spec names for 
     'run-r23-library-postgres-container.sh',
   ]) {
     const text = readFileSync(new URL(`./${file}`, import.meta.url), 'utf8');
-    for (const id of new Set(text.match(/INV-[A-Z]+-\d{3}/g) ?? [])) {
+    const cited = new Set(text.match(/INV-[A-Z]+-\d{3}/g) ?? []);
+    assert.ok(cited.size > 0, `${file} cites no INV- clause, so this check would pass vacuously`);
+    for (const id of cited) {
       assert.ok(named(id), `${file} cites ${id}, which the spec does not name for gate [62]`);
     }
   }

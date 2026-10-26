@@ -86,6 +86,7 @@ describe('shared-resource writes repeat the authorized tenant and school', () =>
         }),
         update: jest.fn().mockResolvedValue({ id: 'res-1' }),
       },
+      profiles: { findFirst: jest.fn().mockResolvedValue({ id: 'u2' }) },
       resource_permissions: {
         findFirst: jest.fn().mockResolvedValue({ id: 'perm-1' }),
         update: jest.fn().mockResolvedValue({ id: 'perm-1' }),

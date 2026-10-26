@@ -58,3 +58,18 @@ test('the proof floors equal the real test counts, so no test can be dropped uns
   );
 });
 
+test('the local gate floors of the library node suites equal their real test counts', () => {
+  const gates = readFileSync(new URL('./ci-local-gates.sh', import.meta.url), 'utf8');
+  for (const file of [
+    'scripts/check-library-mutation-gate.test.mjs',
+    'scripts/r23-library-proof-wiring.test.mjs',
+  ]) {
+    const floor = Number(
+      gates.match(new RegExp(`${file.replace(/[.]/g, '\\.')} (\\d+)`))?.[1],
+    );
+    const real = (
+      readFileSync(new URL(`../${file}`, import.meta.url), 'utf8').match(/^test\(/gm) ?? []
+    ).length;
+    assert.equal(floor, real, file);
+  }
+});

@@ -10,6 +10,8 @@ import {
   RecordLibraryLossDto,
   UpdateBookDto,
 } from './library.dto';
+import { ReviseLibraryTitleDto } from './library-title.dto';
+import { ChangeLibraryLicenceDto } from './library-copy.dto';
 
 /**
  * Regression guard for the "Unbounded money DTOs" audit finding (MED): the book
@@ -438,8 +440,42 @@ describe('UpdateBookDto required-when-present strings', () => {
     expect(errors.map((e) => e.property)).toContain(field);
   });
 
+  it.each(['title', 'category'])('rejects a null %s', async (field) => {
+    const dto = plainToInstance(UpdateBookDto, { [field]: null });
+    const errors = await validate(dto);
+    expect(errors.map((e) => e.property)).toContain(field);
+  });
+
   it('still accepts an update that omits both', async () => {
     const dto = plainToInstance(UpdateBookDto, { author: 'A. Author' });
     expect(await validate(dto)).toHaveLength(0);
+  });
+});
+
+describe('revise/change DTOs reject null for non-null columns', () => {
+  const base = {
+    intent_id: '11111111-2222-4333-8444-555555555555',
+    expected_version: 1,
+  };
+
+  it.each(['title', 'category'])(
+    'title revision rejects null %s',
+    async (f) => {
+      const dto = plainToInstance(ReviseLibraryTitleDto, {
+        ...base,
+        [f]: null,
+      });
+      expect((await validate(dto)).map((e) => e.property)).toContain(f);
+    },
+  );
+
+  it('licence change rejects a null entitlement_ref', async () => {
+    const dto = plainToInstance(ChangeLibraryLicenceDto, {
+      ...base,
+      entitlement_ref: null,
+    });
+    expect((await validate(dto)).map((e) => e.property)).toContain(
+      'entitlement_ref',
+    );
   });
 });

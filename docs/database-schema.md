@@ -341,12 +341,23 @@ switched on, so exactly one circulation system is writable per tenant.
 borrowings once, so anything lent or returned through the legacy routes afterwards has
 no matching `library_loans` row. Immediately before switching `library.custody` on for
 a tenant, run `SELECT * FROM public.library_cutover_delta_backfill('<tenant uuid>')`
-as `service_role` (migration `20261022120000_library_review_r37_hardening.sql`). It is
-idempotent: it closes loans whose legacy borrowing was returned, opens loans (and marks
-a free generated copy `ON_LOAN`) for open legacy borrowings that have none, and
-quarantines what it cannot place (`no_available_copy`, `borrower_type_unsupported`,
-`title_unresolved`) in `library_backfill_quarantine`. Re-run it until it returns
-`0, 0, 0`, review the quarantine, then flip the flag.
+as `service_role` (migration `20261023120000_library_review_r38_hardening.sql`, which
+replaces the r37 function). It is idempotent and returns five counters:
+`loans_closed` (loans whose legacy borrowing was returned; the system actor is
+recorded as returner and a `RETURN` transition is written), `loans_opened` (open
+legacy borrowings that had no loan; a free generated copy is marked `ON_LOAN` and a
+`LOAN` transition is written), `copies_created` (the title and generated copies of a
+book added or enlarged through the legacy routes after the first backfill, at most
+10,000 per title per run; each gets a `REGISTER` transition), `unresolved` (the LIVE
+number of open legacy borrowings that still have no loan, for example an unsupported
+`borrower_type`) and `fines_diverged` (legacy fines paid or waived after the backfill
+whose obligation is still `ASSESSED`; the obligation is never changed here, because
+payment is recorded only in the finance ledger and a waiver is an appeal decision, so
+the school must decide). Borrowings quarantined earlier as `no_available_copy` are
+placed once a copy exists and their quarantine row is removed. Re-run until
+`loans_closed`, `loans_opened` and `copies_created` are `0`, review every row of
+`library_backfill_quarantine`, resolve `unresolved` and `fines_diverged`, then flip
+the flag.
 
 **Loss correction and custody.** A loss review changes custody only through the same
 compare-and-set every transition uses. A `LOST` report corrected to `DAMAGED` with no

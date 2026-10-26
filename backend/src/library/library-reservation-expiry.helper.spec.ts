@@ -37,4 +37,30 @@ describe('expireLibraryReservations school predicate', () => {
       }),
     );
   });
+
+  it('keeps sweeping later tenants when one tenant fails, then reports the failure', async () => {
+    const BAD = '20000000-0000-4000-8000-0000000000aa';
+    const findMany = jest.fn(
+      async ({ where }: { where: { tenant_id: string } }) => {
+        if (where.tenant_id === BAD) throw new Error('boom');
+        return [];
+      },
+    );
+    const prisma = double<PrismaService>({
+      library_reservations: {
+        groupBy: jest
+          .fn()
+          .mockResolvedValue([{ tenant_id: BAD }, { tenant_id: TENANT }]),
+        findMany,
+      },
+      $transaction: jest.fn(),
+    });
+    await expect(expireLibraryReservations(prisma, new Date())).rejects.toThrow(
+      'boom',
+    );
+    expect(findMany.mock.calls.map(([args]) => args.where.tenant_id)).toEqual([
+      BAD,
+      TENANT,
+    ]);
+  });
 });

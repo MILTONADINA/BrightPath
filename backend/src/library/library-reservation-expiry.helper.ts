@@ -173,15 +173,29 @@ export function expireLibraryReservations(
       take: LIBRARY_EXPIRY_SWEEP.maxTenantsPerRun,
     });
     let released = 0;
+    const failures: unknown[] = [];
     for (const { tenant_id: tenantId } of tenants) {
       if (Date.now() - started > LIBRARY_EXPIRY_SWEEP.timeBudgetMs) break;
-      released += await expireTenantReservations(
-        prisma,
-        tenantId,
-        now,
-        perTenant,
-      );
+      // One tenant's failure must not starve the tenants after it: finish the
+      // pass, then surface the failure so the scheduler still sees it.
+      try {
+        released += await expireTenantReservations(
+          prisma,
+          tenantId,
+          now,
+          perTenant,
+        );
+      } catch (error) {
+        failures.push(error);
+        logLibraryOutcome(
+          LIBRARY_EXPIRY_SWEEP.operation,
+          'tenant_failed',
+          { tenantId },
+          'sweep',
+        );
+      }
     }
+    if (failures.length > 0) throw failures[0];
     return released;
   });
 }

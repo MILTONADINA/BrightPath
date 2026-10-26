@@ -37,7 +37,8 @@ export interface LibraryBorrowing {
 
 // The borrowing `status` FILTER accepts the backend LibraryBorrowingStatus enum
 // (borrowed | returned | overdue). A row can read 'lost', but filtering by it is a 400.
-export type LibraryBorrowingFilterStatus = Exclude<LibraryBorrowing['status'], 'lost'>;
+export const LIBRARY_BORROWING_FILTER_STATUSES = ['borrowed', 'returned', 'overdue'] as const;
+export type LibraryBorrowingFilterStatus = (typeof LIBRARY_BORROWING_FILTER_STATUSES)[number];
 
 // Matches LibraryFineResponseDto from GET /library/fines. `amount` is the exact
 // decimal string the backend sends (EXACT_MONEY_PATTERN), NOT the Supabase row's
@@ -120,6 +121,10 @@ export async function renewBorrowing(_borrowingId: string, _days = 14): Promise<
 
 export async function fetchBorrowings(params?: { studentId?: string; borrowerId?: string; borrowerType?: 'student' | 'staff'; status?: LibraryBorrowingFilterStatus }): Promise<LibraryBorrowing[]> {
     const borrowerId = params?.borrowerId || params?.studentId;
+    // A JavaScript caller can still pass 'lost' (or any text): refuse it here instead of sending a request the backend answers with a 400.
+    if (params?.status !== undefined && !LIBRARY_BORROWING_FILTER_STATUSES.includes(params.status)) {
+        throw new Error('Unsupported borrowing status filter.');
+    }
     return fetchLibraryRows<LibraryBorrowing>('/library/borrowings', { borrowerId, borrowerType: params?.borrowerType, status: params?.status });
 }
 

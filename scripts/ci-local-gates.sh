@@ -1931,21 +1931,23 @@ hr; echo "[62] BPA-LIBRARY mutation catalogue and real-PostgreSQL proof runner a
 # INV-VERIFY-013: the library mutation catalogue is derived from every school
 # predicate and audit write; a stale catalogue means an unproven check.
 # INV-VERIFY-002: the catalogue and the runner selftest assert a floor.
-# The heavy runs stay out of this gate by design: `library-mutation-proof.mjs`
-# re-runs six suites per mutant (its receipts are checked in the backend jest run
-# by library-mutation-receipts.spec.ts) and `run-r23-library-postgres-proof.sh`
-# needs a disposable PostgreSQL server; only its selftest runs here. The real run
+# The mutation proof re-runs six suites per mutant without rewriting receipts.
+# Its negative canary proves a surviving required kill fails the runner.
+# `run-r23-library-postgres-proof.sh` needs a disposable PostgreSQL server;
+# only its selftest runs here. The real run
 # is wired into the migration regression gate (run-migration-regression-gate.sh,
 # via run-r23-library-postgres-container.sh), so the default battery executes it.
 # The verdict (stale catalogue, floor 61, unreadable listing) is a pure function
 # with its own negative tests, so this gate is proven able to fail.
 node_test_floor 'library mutation gate negative proof' \
-  scripts/check-library-mutation-gate.test.mjs 9
+  scripts/check-library-mutation-gate.test.mjs 11
 [ $? -ne 0 ] && fail=1
 node_test_floor 'library real-PostgreSQL proof is wired into the migration gate' \
-  scripts/r23-library-proof-wiring.test.mjs 3
+  scripts/r23-library-proof-wiring.test.mjs 5
 [ $? -ne 0 ] && fail=1
 node scripts/check-library-mutation-gate.mjs
+[ $? -ne 0 ] && fail=1
+node scripts/library-mutation-proof.mjs --no-write
 [ $? -ne 0 ] && fail=1
 bash scripts/run-r23-library-postgres-proof.sh --selftest
 [ $? -ne 0 ] && fail=1

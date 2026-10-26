@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
 import {
-  assertResourceManageable,
+  assertResourceGrantable,
   assertMayCreateTenantWideResource,
   assertResourceReadable,
   resolveManageableResource,
@@ -124,13 +124,13 @@ export class LibraryResourcesService {
     userId: string,
     tenantId: string,
   ) {
-    // A grant IS read access. Gating this on tenancy alone let any teacher mint
-    // themselves access to a colleague's draft, and let a view-grantee re-grant
-    // at a higher level — the read predicate bypassing itself.
-    await assertResourceManageable(this.prisma, {
+    // A grant IS read access: the caller must manage the resource and the
+    // grantee must belong to the caller's tenant.
+    await assertResourceGrantable(this.prisma, {
       resourceId: dto.resource_id,
       tenantId,
       userId,
+      granteeId: dto.user_id,
     });
 
     const expiresAt = dto.expires_at ? new Date(dto.expires_at) : null;

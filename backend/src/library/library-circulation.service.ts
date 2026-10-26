@@ -4,11 +4,8 @@ import { requireAppliedSchema } from '../common/pending-schema.helper';
 import { Prisma } from '@prisma/client';
 import { libraryPageArgs, toLibraryPage } from './library-page.helper';
 import type { LibraryPageQueryDto } from './dto/library-list-query.dto';
-import {
-  decodeCreatedAtCursor,
-  createdAtCursorArgs,
-  toCursorPage,
-} from '../common/keyset-pagination.helper';
+import { toCursorPage } from '../common/keyset-pagination.helper';
+import { libraryCursorArgs } from './library-cursor-scope.helper';
 import {
   libraryFineOrganizationWhere,
   libraryRecordScopeWhere,
@@ -102,11 +99,15 @@ export class LibraryCirculationService {
           ),
           ...(query.studentId ? { student_id: query.studentId } : {}),
         };
+        // The page's own predicate also bounds the cursor row.
+        const cursorArgs = await libraryCursorArgs(query.cursor, (id) =>
+          this.prisma.library_reservations.count({ where: { ...where, id } }),
+        );
         const rows = await this.prisma.library_reservations.findMany({
           where,
           orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
           take: limit + 1,
-          ...createdAtCursorArgs(decodeCreatedAtCursor(query.cursor)),
+          ...cursorArgs,
         });
         const total = await this.prisma.library_reservations.count({ where });
         const page = toCursorPage(rows, limit, total);

@@ -38,10 +38,10 @@ export class LibraryBookResponseDto {
   @ApiProperty()
   language!: string;
 
-  @ApiProperty()
+  @ApiProperty({ type: 'integer' })
   total_copies!: number;
 
-  @ApiProperty()
+  @ApiProperty({ type: 'integer' })
   available_copies!: number;
 
   @ApiProperty({ type: String, nullable: true })
@@ -202,19 +202,19 @@ export class LibraryFineResponseDto {
 }
 
 export class LibraryStatsResponseDto {
-  @ApiProperty()
+  @ApiProperty({ type: 'integer' })
   totalTitles!: number;
 
-  @ApiProperty()
+  @ApiProperty({ type: 'integer' })
   totalBooks!: number;
 
-  @ApiProperty()
+  @ApiProperty({ type: 'integer' })
   totalBorrowed!: number;
 
-  @ApiProperty()
+  @ApiProperty({ type: 'integer' })
   overdueBorrowings!: number;
 
-  @ApiProperty()
+  @ApiProperty({ type: 'integer' })
   pendingFinesCount!: number;
 
   @ApiProperty({
@@ -224,22 +224,22 @@ export class LibraryStatsResponseDto {
   })
   pendingFinesAmount!: string;
 
-  @ApiProperty()
+  @ApiProperty({ type: 'integer' })
   availableBooks!: number;
 
-  @ApiProperty()
+  @ApiProperty({ type: 'integer' })
   issuedBooks!: number;
 
-  @ApiProperty()
+  @ApiProperty({ type: 'integer' })
   activeIssues!: number;
 
-  @ApiProperty()
+  @ApiProperty({ type: 'integer' })
   overdueBooks!: number;
 
-  @ApiProperty()
+  @ApiProperty({ type: 'integer' })
   totalTransactions!: number;
 
-  @ApiProperty()
+  @ApiProperty({ type: 'integer' })
   uniqueBorrowers!: number;
 
   @ApiProperty({ example: '25.0%' })

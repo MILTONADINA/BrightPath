@@ -13,7 +13,7 @@ import { Transform } from 'class-transformer';
  * Query strings are text: `5abc` must not be read as 5. Only a plain run of
  * digits becomes a number; anything else is left as-is so `@IsInt()` rejects it.
  */
-function strictQueryInt(value: unknown): unknown {
+export function strictQueryInt(value: unknown): unknown {
   return typeof value === 'string' && /^\d+$/.test(value)
     ? Number.parseInt(value, 10)
     : value;

@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   CanActivate,
   ExecutionContext,
   Injectable,
@@ -11,6 +12,9 @@ import { requestSchoolScope } from '../common/guards/school-scoped-resource.guar
 import { requiredOrganizationRecordScopeWhere } from '../common/organization-scope.helper';
 import { requireRequestTenantId } from '../common/guards/request-user-id';
 import { PrismaService } from '../prisma/prisma.service';
+
+/** The DTOs' `ArrayMaxSize(100)`: the most ids one list in a write body may carry. */
+const MAX_LIST_ITEMS = 100;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -49,6 +53,16 @@ export class EnrollmentWriteScopeGuard implements CanActivate {
     const req = context.switchToHttp().getRequest<WriteRequest>();
     const tenantId = requireRequestTenantId(req);
     const body = req.body ?? {};
+    // The DTO pipe runs after guards. Refuse an oversized list here so it
+    // never reaches the `id: { in }` counts below (same 400 the DTO gives).
+    for (const key of ['enrollments', 'studentIds', 'enrollmentIds']) {
+      const list = body[key];
+      if (Array.isArray(list) && list.length > MAX_LIST_ITEMS) {
+        throw new BadRequestException(
+          `${key} must contain no more than ${MAX_LIST_ITEMS} items`,
+        );
+      }
+    }
     const items = Array.isArray(body.enrollments) ? body.enrollments : [];
 
     const enrollmentIds = uuids([req.params?.id, body.enrollmentIds].flat());

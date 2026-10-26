@@ -1,4 +1,8 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { asPrisma, matches, type Row } from '../common/testing/in-memory-where';
 import { EnrollmentWriteScopeGuard } from './enrollment-write-scope.guard';
 
@@ -6,12 +10,15 @@ import { EnrollmentWriteScopeGuard } from './enrollment-write-scope.guard';
  * INV-TENANCY-013 for enrollment writes. The fake evaluates the WHERE the guard
  * sends, so dropping the tenant, school or id predicate lets a foreign row in.
  */
-const table = (rows: Row[]) => ({
-  count: jest.fn(
+const counts: jest.Mock[] = [];
+const table = (rows: Row[]) => {
+  const count = jest.fn(
     async ({ where }: { where: Row }) =>
       rows.filter((row) => matches(row, where)).length,
-  ),
-});
+  );
+  counts.push(count);
+  return { count };
+};
 
 const id = (n: number) => `00000000-0000-4000-8000-0000000000${n}`;
 const A = 'tenant-a';
@@ -161,6 +168,28 @@ describe('EnrollmentWriteScopeGuard', () => {
     await expect(
       run(tenantWide, { body: { studentIds: [STU_B] } }),
     ).rejects.toThrow(NotFoundException);
+  });
+
+  it.each(['enrollments', 'studentIds', 'enrollmentIds'])(
+    '400s an oversized %s list before any count query runs',
+    async (key) => {
+      counts.forEach((count) => count.mockClear());
+      const oversized = Array.from({ length: 101 }, (_, n) =>
+        key === 'enrollments' ? { student_id: STU_S1 } : id(n % 90),
+      );
+      await expect(
+        run(school1, { body: { [key]: oversized } }),
+      ).rejects.toThrow(BadRequestException);
+      counts.forEach((count) => expect(count).not.toHaveBeenCalled());
+    },
+  );
+
+  it('admits a list of exactly 100 ids', async () => {
+    await expect(
+      run(school1, {
+        body: { studentIds: Array.from({ length: 100 }, () => STU_S1) },
+      }),
+    ).resolves.toBe(true);
   });
 
   it('refuses a caller with no tenant before any query', async () => {

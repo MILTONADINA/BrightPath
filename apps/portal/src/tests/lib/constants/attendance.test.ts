@@ -4,6 +4,7 @@ import {
   ATTENDANCE_STATUS_VALUES,
 } from '@/lib/constants/attendance';
 import type { AttendanceStatus } from '@/lib/constants/attendance';
+import { isAttendanceStatus } from '@/lib/constants/attendance';
 
 describe('ATTENDANCE_STATUSES', () => {
   it('contains exactly five statuses', () => {
@@ -31,9 +32,15 @@ describe('ATTENDANCE_STATUSES', () => {
     }
   });
 
-  it('half_day status uses a MUI palette token, not a Tailwind utility string', () => {
+  it('every status colour uses the same Tailwind "text-* bg-*" convention', () => {
+    for (const status of ATTENDANCE_STATUSES) {
+      expect(status.color).toMatch(/^text-[a-z]+-\d+ bg-[a-z]+-\d+$/);
+    }
+  });
+
+  it('half_day status has a yellow color class', () => {
     const half = ATTENDANCE_STATUSES.find((s) => s.value === 'half_day');
-    expect(half?.color).toMatch(/^[a-z]+\.(main|light|dark)$/);
+    expect(half?.color).toContain('yellow');
   });
 
   it('present status has a green color class', () => {
@@ -98,5 +105,15 @@ describe('AttendanceStatus type', () => {
   it('valid status values compile without error', () => {
     const status: AttendanceStatus = 'present';
     expect(['present', 'absent', 'late', 'excused']).toContain(status);
+  });
+});
+
+describe('isAttendanceStatus', () => {
+  it('accepts every declared status and rejects others', () => {
+    for (const v of Object.values(ATTENDANCE_STATUS_VALUES)) {
+      expect(isAttendanceStatus(v)).toBe(true);
+    }
+    expect(isAttendanceStatus('none')).toBe(false);
+    expect(isAttendanceStatus('')).toBe(false);
   });
 });

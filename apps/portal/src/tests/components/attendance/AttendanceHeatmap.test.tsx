@@ -120,7 +120,7 @@ describe('AttendanceHeatmap', () => {
       n.getAttribute('title')?.endsWith(': Half day'),
     );
     expect(cells).toHaveLength(1);
-    const noData = Array.from(container.querySelectorAll('[title$=": none"]'))[0];
+    const noData = Array.from(container.querySelectorAll('[title$=": No data"]'))[0];
     expect(getComputedStyle(cells[0]).backgroundColor).not.toBe('');
     expect(getComputedStyle(cells[0]).backgroundColor).not.toBe(getComputedStyle(noData).backgroundColor);
     expect(getByText('Half day')).toBeTruthy();
@@ -197,9 +197,39 @@ describe('AttendanceHeatmap', () => {
         attendance_entries: [{ id: 'e4', student_id: 'id1', status: 'half_day' }],
       },
     ];
-    const { getAllByRole } = wrap(<AttendanceHeatmap studentId="id1" classId="id1" />);
+    const { getAllByRole, queryAllByRole } = wrap(<AttendanceHeatmap studentId="id1" classId="id1" />);
     expect(getAllByRole('img', { name: /: Half day$/ })).toHaveLength(1);
-    expect(getAllByRole('img', { name: /: none$/ }).length).toBeGreaterThan(0);
+    expect(getAllByRole('img', { name: /: No data$/ }).length).toBeGreaterThan(0);
+    expect(queryAllByRole('img', { name: /: none$/ })).toHaveLength(0);
+  });
+
+  it('paints an excused cell with its own colour and lists Excused in the legend', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-08-22T12:00:00.000Z'));
+    const day = recentWeekday();
+    const other = new Date(day);
+    other.setDate(other.getDate() - 1);
+    while (other.getDay() === 0 || other.getDay() === 6) other.setDate(other.getDate() - 1);
+    const rec = (id: string, d: Date, status: string) => ({
+      id,
+      class_id: 'id1',
+      date: `${localDateLabel(d)!}T00:00:00.000Z`,
+      created_at: d.toISOString(),
+      updated_at: d.toISOString(),
+      attendance_entries: [{ id: `e-${id}`, student_id: 'id1', status }],
+    });
+    wire.records = [rec('x', day, 'excused'), rec('u', other, 'unknown_status')];
+    const { container, getByText } = wrap(<AttendanceHeatmap studentId="id1" classId="id1" />);
+    const colour = (suffix: string) => {
+      const cell = container.querySelector(`[title$=": ${suffix}"]`);
+      expect(cell).not.toBeNull();
+      return getComputedStyle(cell as Element).backgroundColor;
+    };
+    const excused = colour('Excused');
+    expect(excused).not.toBe('');
+    expect(excused).not.toBe(colour('unknown_status')); // default branch (grey.300)
+    expect(excused).not.toBe(colour('No data'));
+    expect(getByText('Excused')).toBeTruthy();
   });
 
   it('Late hover colour differs from the Half day resting colour', () => {

@@ -5,6 +5,7 @@ import {
   isMarkedAttendanceStatus,
   requireCompleteAttendanceEntries,
 } from '@/pages/attendance-marking-guard';
+import { isAttendanceStatus, type AttendanceStatus } from '@/lib/constants/attendance';
 import type { QueuedOperation } from '@/lib/offline/offlineQueue';
 
 export type AttendanceEntry = {
@@ -16,13 +17,13 @@ export type AttendanceEntry = {
 export type AttendanceConflictData = {
   local: Array<{
     student_id: string;
-    status: string;
+    status: AttendanceStatus;
     remarks?: string | null;
     [key: string]: unknown;
   }>;
   server: Array<{
     student_id: string;
-    status: string;
+    status: AttendanceStatus;
     remarks?: string | null;
     [key: string]: unknown;
   }>;
@@ -204,11 +205,11 @@ export function useAttendanceConflicts({
           server:
             existingSessions
               ?.find((s) => s.id === sessionId)
-              ?.attendance_entries?.map((entry) => ({
-                student_id: entry.student_id,
-                status: entry.status,
-                remarks: entry.notes ?? '',
-              })) || [],
+              ?.attendance_entries?.flatMap(({ student_id, status, notes }) =>
+                isAttendanceStatus(status)
+                  ? [{ student_id, status, remarks: notes ?? '' }]
+                  : [],
+              ) || [],
           description:
             'Attendance data was modified on the server. How would you like to resolve this?',
         });

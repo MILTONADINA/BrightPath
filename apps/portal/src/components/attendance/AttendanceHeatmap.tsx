@@ -30,7 +30,9 @@ const CLASS_DAY_PRECEDENCE: AttendanceStatus[] = [
 
 // Human label for the tooltip/aria text; unknown statuses stay verbatim.
 const statusLabel = (status: string) =>
-  ATTENDANCE_STATUSES.find((s) => s.value === status)?.label ?? status;
+  status === "none"
+    ? "No data"
+    : (ATTENDANCE_STATUSES.find((s) => s.value === status)?.label ?? status);
 
 interface AttendanceHeatmapProps {
   studentId?: string;

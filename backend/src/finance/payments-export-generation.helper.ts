@@ -16,7 +16,11 @@ export interface PaymentExportGenerationArgs {
   method?: string;
   createdAt?: Prisma.DateTimeFilter;
   paymentDate?: Prisma.DateTimeFilter;
-  actorScope?: ActorOrganizationScope;
+  /**
+   * Required key: `undefined` means tenant-wide inside `tenantId`, so a caller
+   * must state that explicitly instead of omitting the scope by accident.
+   */
+  actorScope: ActorOrganizationScope | undefined;
 }
 
 const PAYMENT_ALIASES = ['p', 'integrity_base_payment'] as const;

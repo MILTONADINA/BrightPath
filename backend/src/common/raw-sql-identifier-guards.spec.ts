@@ -99,6 +99,7 @@ describe('raw SQL call sites pass a closed allow-list to the guard', () => {
     };
     await paymentExportGeneration(tx as never, {
       tenantId: TENANT,
+      actorScope: undefined,
       paymentDate: { gte: new Date('2026-01-01T00:00:00Z') },
     });
     expect(allowedOf('payment alias')).toEqual(['p', 'integrity_base_payment']);
@@ -118,7 +119,10 @@ describe('raw SQL call sites pass a closed allow-list to the guard', () => {
     refuseFor('payment column');
     const tx = { $queryRaw: jest.fn() };
     await expect(
-      paymentExportGeneration(tx as never, { tenantId: TENANT }),
+      paymentExportGeneration(tx as never, {
+        tenantId: TENANT,
+        actorScope: undefined,
+      }),
     ).rejects.toThrow(REFUSED);
     expect(tx.$queryRaw).not.toHaveBeenCalled();
   });

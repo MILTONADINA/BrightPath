@@ -3,7 +3,7 @@ import test from 'node:test';
 
 import { readFileSync } from 'node:fs';
 
-import { RELEASED_SHA256, compareSpecs, evaluate, overriddenInputs, releasedPinProblems, selftest, validateExceptions } from './check-openapi-breaking.mjs';
+import { RELEASED_SHA256, compareSpecs, evaluate, failureSummary, overriddenInputs, releasedPinProblems, selftest, validateExceptions } from './check-openapi-breaking.mjs';
 
 const schema = (body) => ({
   openapi: '3.0.0',
@@ -236,4 +236,17 @@ test('round 44 (finding 12): header, server, oauth2, structural-keyword, default
   const param = (p) => doc({ ...op(), parameters: [{ name: 'q', in: 'query', ...p }] });
   assert.deepEqual(run(param({ schema: { type: 'string' } }), param({ content: { 'application/json': { schema: { type: 'integer' } } } })), ['changed-type']);
   assert.deepEqual(run(param({ content: { 'application/json': { schema: { type: 'string' } } } }), param({ content: { 'application/json': { schema: { type: 'integer' } } } })), ['changed-type']);
+});
+
+test('the closing FAIL line names the fix that matches the failure', () => {
+  const exceptionsOnly = failureSummary(0, 2);
+  assert.match(exceptionsOnly, /2 problem\(s\) in scripts\/openapi-breaking-exceptions\.json/);
+  assert.doesNotMatch(exceptionsOnly, /breaking API change/);
+  assert.doesNotMatch(exceptionsOnly, /add a reviewed entry/);
+  const breakOnly = failureSummary(3, 0);
+  assert.match(breakOnly, /3 breaking API change\(s\).*add a reviewed entry/);
+  assert.doesNotMatch(breakOnly, /problem\(s\)/);
+  const both = failureSummary(1, 1);
+  assert.match(both, /1 breaking API change/);
+  assert.match(both, /1 problem\(s\)/);
 });

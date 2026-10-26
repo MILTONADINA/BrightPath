@@ -166,6 +166,27 @@ keyedTest("a role-lookup outage is a 503, not a 403 or a probe", async () => {
 });
 
 keyedTest(
+  "an unexpected handler failure is a 500, not a 503, and probes nothing",
+  async () => {
+    withKeys({ resend: "re_platform" });
+    const scenario = startScenario(ADMIN);
+    const savedUrl = Deno.env.get("SUPABASE_URL");
+    // createClient throws on a missing URL: a failure that is NOT a role-lookup
+    // outage, so it must take the generic 500 branch.
+    Deno.env.delete("SUPABASE_URL");
+    try {
+      const response = await loaded.handler(request(bearer(USER_TOKEN)));
+      assertEquals(response.status, 500);
+      assertEquals((await response.json()).error, "Connection test failed");
+      assertEquals(scenario.providerRequests().length, 0);
+    } finally {
+      if (savedUrl !== undefined) Deno.env.set("SUPABASE_URL", savedUrl);
+      scenario.restore();
+    }
+  },
+);
+
+keyedTest(
   "admin with no provider configured -> configured:false, no probe",
   async () => {
     withKeys({});
@@ -595,15 +616,21 @@ keyedTest(
   },
 );
 
-keyedTest("a null role count is a 503 through the handler, not a 403 or a probe", async () => {
-  withKeys({ resend: "re_platform" });
-  const scenario = startScenario({ user: { id: "admin-1" }, roleCount: "null" });
-  try {
-    const response = await loaded.handler(request(bearer(USER_TOKEN)));
-    assertEquals(response.status, 503);
-    assertEquals((await response.json()).error, "Connection test failed");
-    assertEquals(scenario.providerRequests().length, 0);
-  } finally {
-    scenario.restore();
-  }
-});
+keyedTest(
+  "a null role count is a 503 through the handler, not a 403 or a probe",
+  async () => {
+    withKeys({ resend: "re_platform" });
+    const scenario = startScenario({
+      user: { id: "admin-1" },
+      roleCount: "null",
+    });
+    try {
+      const response = await loaded.handler(request(bearer(USER_TOKEN)));
+      assertEquals(response.status, 503);
+      assertEquals((await response.json()).error, "Connection test failed");
+      assertEquals(scenario.providerRequests().length, 0);
+    } finally {
+      scenario.restore();
+    }
+  },
+);

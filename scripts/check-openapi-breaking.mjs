@@ -744,6 +744,28 @@ export function overriddenInputs(env, releasedArg, currentArg) {
   return out;
 }
 
+/**
+ * The closing FAIL line names the fix that matches the failure: an unreviewed
+ * break needs a reviewed entry, while an invalid, stale or expired exceptions
+ * file needs the file repaired (adding another entry would not help).
+ */
+export function failureSummary(blockedCount, problemCount) {
+  const parts = [];
+  if (blockedCount > 0) {
+    parts.push(
+      `${blockedCount} breaking API change(s) against ${RELEASED_PATH}; ` +
+        `add a reviewed entry to ${EXCEPTIONS_PATH} only for an intentional break.`,
+    );
+  }
+  if (problemCount > 0) {
+    parts.push(
+      `${problemCount} problem(s) in ${EXCEPTIONS_PATH} (invalid, stale or expired entries); ` +
+        `fix or remove those entries, they are not API breaks.`,
+    );
+  }
+  return `FAIL: ${parts.join(" ")}`;
+}
+
 function main() {
   const releasedArg = argValue("--released", RELEASED_PATH);
   const overrides = overriddenInputs(process.env, argValue("--released", RELEASED_PATH), argValue("--current", CURRENT_PATH));
@@ -773,10 +795,7 @@ function main() {
   for (const p of problems) console.error(`FAIL: ${p}`);
   for (const f of blocked) console.error(`BREAKING: ${f.key} (${f.detail})`);
   if (problems.length || blocked.length) {
-    console.error(
-      `FAIL: ${blocked.length} breaking API change(s) against ${RELEASED_PATH}; ` +
-        `add a reviewed entry to ${EXCEPTIONS_PATH} only for an intentional break.`,
-    );
+    console.error(failureSummary(blocked.length, problems.length));
     return 1;
   }
   console.log(

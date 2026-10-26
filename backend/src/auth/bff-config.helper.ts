@@ -61,7 +61,7 @@ const BASE64URL = /^[A-Za-z0-9_-]+$/;
 const refName = (kind: 'HANDLE' | 'ENCRYPTION', id: string): string =>
   `BFF_${kind}_KEY_${id.toUpperCase()}`;
 
-/** Enable flag: unset/blank/'false' is off, 'true' is on, anything else refuses boot. */
+/** Enable flag: unset, empty or 'false' is off, 'true' is on, anything else refuses boot. */
 function enableFlag(env: Env, bad: string[]): boolean {
   const raw = env.BFF_WEB_SESSION_ENABLED;
   if (raw === undefined || raw === '' || raw === 'false') return false;
@@ -140,7 +140,7 @@ function keys(env: Env, bad: string[]): BffConfig['keys'] {
 
 /**
  * Fail-closed loader. BFF_WEB_SESSION_ENABLED is both the enable flag and the
- * kill switch: unset, blank or false means the BFF config is off and key/lifetime
+ * kill switch: unset, empty or false means the BFF config is off and key/lifetime
  * variables are not read, so missing keys never block containment. true
  * requires every key and lifetime. A mistyped value refuses boot (INV-SEC-035).
  */

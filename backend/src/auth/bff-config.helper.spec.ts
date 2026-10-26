@@ -206,7 +206,7 @@ describe('BFF activation config (INV-SEC-035, AUTH-WEB-AC-009)', () => {
     expect(() => new BffSessionCrypto(ids[0], versions)).not.toThrow();
   });
 
-  describe('Bearer verification still works with the BFF flag set (and loading config leaves process.env untouched)', () => {
+  describe('Bearer verification fixtures with the BFF flag set; loadBffConfig leaves process.env unchanged', () => {
     const previous = { ...process.env };
     afterEach(() => {
       process.env = { ...previous };
@@ -247,7 +247,7 @@ describe('BFF activation config (INV-SEC-035, AUTH-WEB-AC-009)', () => {
     );
   });
 
-  it('the kill switch is cookie-only: the config surface is a closed set with no Bearer control', () => {
+  it('BffConfig keys and the Joi env field names are exactly the expected sets', () => {
     expect(Object.keys(loadBffConfig(full())).sort()).toEqual([
       'enabled',
       'keys',

@@ -5856,8 +5856,11 @@ that cannot be contained during an incident, is an unreviewed attack surface.
 `backend/src/auth/bff-session-crypto.helper.spec.ts` and
 `backend/src/app-env-validation.spec.ts`, run by the `Run unit tests
 with coverage` step (`npm run test:cov`) of `.github/workflows/backend-deploy.yml`.
-`scripts/ci-local-gates.sh` does not run Jest, so the local mirror does not
-enforce this clause.
+The owner-decision env-name assertions run in
+`scripts/check-bff-config-contract.test.mjs` under local gate `[41]`, where the
+repository documents are available. Canonical backend Jest mounts only the
+backend and retains its schema-name assertions without reading repository docs.
+The local mirror does not run Jest or enforce the remaining runtime behavior.
 
 ### INV-SEC-037 — Destructive development utilities MUST fail closed outside an explicit non-production flag
 

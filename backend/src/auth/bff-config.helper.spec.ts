@@ -453,20 +453,14 @@ describe('BFF activation config (INV-SEC-035, AUTH-WEB-AC-009)', () => {
     expect(() => new BffSessionCrypto('a', versions)).not.toThrow();
   });
 
-  it('env names match the owner-decision record', () => {
-    const record = readFileSync(
-      join(
-        __dirname,
-        '../../../docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07.md',
-      ),
-      'utf8',
-    );
+  it('registers the owner-decided env names in the backend schema', () => {
+    // Cross-repository record assertions run in the repository gate:
+    // scripts/check-bff-config-contract.test.mjs. Canonical Jest mounts only backend.
     for (const name of [
       'BFF_WEB_SESSION_ENABLED',
       'BFF_SESSION_KEYS',
       'BFF_SESSION_ACTIVE_KEY_ID',
     ]) {
-      expect(record).toContain(name);
       expect(Object.keys(bffEnvConfig)).toContain(name);
     }
   });

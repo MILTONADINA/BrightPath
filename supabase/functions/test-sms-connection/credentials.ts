@@ -6,8 +6,10 @@
 //   - Twilio: `account_sid` AND `auth_token` together
 // A `username` without an `api_key`, a lone `account_sid` or `auth_token`, a
 // set that mixes both providers, an `account_sid` that is not a Twilio SID
-// (`AC` + 32 hex digits), or any non-string value is invalid (400). Blank
-// strings count as not supplied.
+// (`AC` + 32 hex digits), or any non-string value is invalid (400). A field
+// that is PRESENT with value `null` is a non-string and is invalid too; only
+// an absent (`undefined`) field is not supplied. Blank strings count as not
+// supplied.
 
 export interface SubmittedSmsCredentials {
   api_key?: string;
@@ -36,7 +38,7 @@ export function selectSmsCredentials(
   const credentials: SubmittedSmsCredentials = {};
   for (const field of FIELDS) {
     const value = body[field];
-    if (value === undefined || value === null) continue;
+    if (value === undefined) continue;
     if (typeof value !== "string") return { kind: "invalid" };
     const trimmed = value.trim();
     if (trimmed !== "") credentials[field] = trimmed;

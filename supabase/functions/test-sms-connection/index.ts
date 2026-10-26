@@ -80,8 +80,9 @@ export async function handleTestSmsConnection(
       return connectionTestRefusal(req, "forbidden");
     }
 
-    // Probe every supported provider (Africa's Talking, Infobip AND Twilio) so
-    // an Infobip-only deployment is not falsely reported as a failure.
+    // Probe every platform-configured provider (Africa's Talking AND Infobip;
+    // no Twilio platform key exists) so an Infobip-only deployment is not
+    // falsely reported as a failure.
     const result = await probeSms({
       africasTalkingKey: Deno.env.get("AFRICASTALKING_API_KEY"),
       africasTalkingUsername: Deno.env.get("AFRICASTALKING_USERNAME"),

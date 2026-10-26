@@ -62,13 +62,24 @@ Deno.test("INV-SEC-044: half-supplied or mistyped credentials are invalid", () =
   }
 });
 
-Deno.test("INV-SEC-044: a null credential counts as not supplied", () => {
-  assertEquals(
-    selectSmsCredentials({ api_key: "k", account_sid: null }),
-    { kind: "submitted", credentials: { api_key: "k" } },
-  );
-  assertEquals(
-    selectSmsCredentials({ api_key: null, auth_token: null }),
-    { kind: "none" },
-  );
+Deno.test("R-EAS-FINAL: a present null credential is invalid, only an absent field is not supplied", () => {
+  for (
+    const body of [
+      { api_key: "k", account_sid: null },
+      { api_key: null, auth_token: null },
+      { api_key: "k", username: null },
+      { api_key: null },
+      { username: null },
+    ]
+  ) {
+    assertEquals(
+      selectSmsCredentials(body),
+      { kind: "invalid" },
+      JSON.stringify(body),
+    );
+  }
+  assertEquals(selectSmsCredentials({ api_key: "k" }), {
+    kind: "submitted",
+    credentials: { api_key: "k" },
+  });
 });

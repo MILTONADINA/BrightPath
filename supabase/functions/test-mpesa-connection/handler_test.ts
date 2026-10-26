@@ -364,31 +364,47 @@ Deno.test("a throwing provider fetch is a generic 200 success:false", async () =
   }
 });
 
-Deno.test("a non-Latin1 caller credential is a generic 200 success:false, not a 500", async () => {
-  let providerCalls = 0;
-  const scenario = startScenario({
-    ...USER,
-    provider: () => {
-      providerCalls++;
-      return SAFARICOM_OK();
-    },
-  });
-  try {
-    const response = await loaded.handler(request(bearer(USER_TOKEN), {
+for (
+  const [label, extra] of [
+    ["non-Latin1 key", {
       consumer_key: "k\u00e9y\u20ac",
       consumer_secret: "s",
-    }));
-    assertEquals(response.status, 200);
-    const text = await response.text();
-    const body = JSON.parse(text);
-    assertEquals(body.success, false);
-    assertEquals(body.configured, true);
-    assertEquals(body.error, "Connection test failed");
-    assertEquals(providerCalls, 0);
-  } finally {
-    scenario.restore();
+    }],
+    ["non-Latin1 secret", { consumer_key: "k", consumer_secret: "s\u20ac" }],
+    ["control-character key", {
+      consumer_key: "k\u0001",
+      consumer_secret: "s",
+    }],
+    ["interior-newline secret", { consumer_key: "k", consumer_secret: "s\nx" }],
+  ] as const
+) {
+  for (
+    const [who, setup] of [["non-admin", USER], [
+      "platform_admin",
+      ADMIN,
+    ]] as const
+  ) {
+    Deno.test(`R-EAS-FINAL: ${who} with a ${label} -> 400, never a 500 or a probe`, async () => {
+      platformCreds(true);
+      const scenario = startScenario({ ...setup, provider: SAFARICOM_OK });
+      try {
+        const response = await loaded.handler(
+          request(bearer(USER_TOKEN), extra),
+        );
+        assertEquals(response.status, 400);
+        assertEquals(await response.json(), {
+          success: false,
+          error: "consumer_key and consumer_secret must be printable ASCII",
+        });
+        assertEquals(scenario.providerRequests().length, 0);
+        assertEquals(rolesLookups(scenario.requests), 0);
+      } finally {
+        scenario.restore();
+        platformCreds(false);
+      }
+    });
   }
-});
+}
 
 Deno.test("no Supabase write is ever issued", async () => {
   const scenario = startScenario({ ...ADMIN, provider: SAFARICOM_OK });
@@ -843,6 +859,11 @@ for (
     ["true secret", { consumer_key: "k", consumer_secret: true }],
     ["zero key", { consumer_key: 0, consumer_secret: "s" }],
     ["object key alone", { consumer_key: { a: 1 } }],
+    ["null key with secret", { consumer_key: null, consumer_secret: "s" }],
+    ["key with null secret", { consumer_key: "k", consumer_secret: null }],
+    ["null key and null secret", { consumer_key: null, consumer_secret: null }],
+    ["null key alone", { consumer_key: null }],
+    ["null secret alone", { consumer_secret: null }],
   ] as const
 ) {
   for (
@@ -972,8 +993,6 @@ for (
     ["key with empty secret", { consumer_key: "k", consumer_secret: "" }],
     ["empty key with secret", { consumer_key: "", consumer_secret: "s" }],
     ["key with blank secret", { consumer_key: "k", consumer_secret: "   " }],
-    ["key with null secret", { consumer_key: "k", consumer_secret: null }],
-    ["null key with secret", { consumer_key: null, consumer_secret: "s" }],
   ] as const
 ) {
   Deno.test(`half-pair (${label}) -> 400 for admin too, never completed from the platform secret`, async () => {
@@ -1028,7 +1047,7 @@ Deno.test("padded credentials are probed trimmed", async () => {
   }
 });
 
-Deno.test("null credentials behave like absent ones: admin falls back to platform creds", async () => {
+Deno.test("R-EAS-FINAL: null credentials are a 400 for a platform admin, never the platform credentials", async () => {
   platformCreds(true);
   const scenario = startScenario({ ...ADMIN, provider: SAFARICOM_OK });
   try {
@@ -1036,12 +1055,13 @@ Deno.test("null credentials behave like absent ones: admin falls back to platfor
       consumer_key: null,
       consumer_secret: null,
     }));
-    assertEquals(response.status, 200);
-    const [probe] = scenario.providerRequests();
+    assertEquals(response.status, 400);
     assertEquals(
-      probe.headers.get("Authorization"),
-      `Basic ${btoa("platform-key:platform-secret")}`,
+      (await response.json()).error,
+      "consumer_key and consumer_secret must be strings",
     );
+    assertEquals(scenario.providerRequests().length, 0);
+    assertEquals(rolesLookups(scenario.requests), 0);
   } finally {
     scenario.restore();
     platformCreds(false);

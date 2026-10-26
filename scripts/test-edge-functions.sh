@@ -112,7 +112,10 @@ read_permission=$(IFS=,; printf '%s' "${allowed_reads[*]}")
 # (INV-SEC-037); MPESA_CONSUMER_KEY/SECRET and SENDGRID_API_KEY are read by
 # test-mpesa-connection and test-email-connection (INV-SEC-038), whose handler
 # tests set them per case to prove missing-credential handling; MPESA_ENVIRONMENT is
-# never read and is granted only so a test can prove it is ignored. The runner
+# never read and is granted only so a test can prove it is ignored;
+# AFRICASTALKING_API_KEY/USERNAME and INFOBIP_API_KEY/INFOBIP_BASE_URL are the
+# test-sms-connection platform keys and WHATSAPP_ACCESS_TOKEN/
+# WHATSAPP_PHONE_NUMBER_ID the test-whatsapp-connection ones (INV-SEC-044). The runner
 # starts with an empty environment, so the tests only ever see values they set.
 env_permission=$(
   printf '%s' \

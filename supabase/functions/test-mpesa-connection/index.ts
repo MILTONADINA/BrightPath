@@ -19,6 +19,8 @@ import {
   verifyUser,
 } from "../_shared/test-connection-auth.ts";
 
+const PRINTABLE_ASCII = /^[\x20-\x7e]+$/;
+
 export async function handleTestMpesaConnection(
   req: Request,
   rateLimit: ConnectionTestRateLimiter = connectionTestRateLimitResponse,
@@ -57,14 +59,15 @@ export async function handleTestMpesaConnection(
     // PLATFORM env credentials is privileged: only a platform role
     // (platform_admin or super_admin) may probe Safaricom with the platform's
     // own M-Pesa creds.
-    // A credential is a string. A present, non-null value of any other type
-    // (object, number, boolean) is a 400: it would otherwise be stringified
-    // into the Safaricom Basic credentials ("[object Object]").
-    const rawKey = body.consumer_key ?? null;
-    const rawSecret = body.consumer_secret ?? null;
+    // A credential is a string. A field that is PRESENT with any other value
+    // (null, object, number, boolean) is a 400: only an absent field is not
+    // supplied, and a non-string would otherwise be stringified into the
+    // Safaricom Basic credentials ("[object Object]").
+    const rawKey = body.consumer_key;
+    const rawSecret = body.consumer_secret;
     if (
-      (rawKey !== null && typeof rawKey !== "string") ||
-      (rawSecret !== null && typeof rawSecret !== "string")
+      (rawKey !== undefined && typeof rawKey !== "string") ||
+      (rawSecret !== undefined && typeof rawSecret !== "string")
     ) {
       return connectionTestJson(req, 400, {
         success: false,
@@ -73,10 +76,10 @@ export async function handleTestMpesaConnection(
     }
     // Blank (empty or whitespace-only) means not supplied; a supplied value is
     // used trimmed, so a padded paste cannot corrupt the Basic credentials.
-    const bodyKey = rawKey === null || rawKey.trim() === ""
+    const bodyKey = rawKey === undefined || rawKey.trim() === ""
       ? null
       : rawKey.trim();
-    const bodySecret = rawSecret === null || rawSecret.trim() === ""
+    const bodySecret = rawSecret === undefined || rawSecret.trim() === ""
       ? null
       : rawSecret.trim();
     const hasBodyCreds = bodyKey !== null && bodySecret !== null;
@@ -86,6 +89,18 @@ export async function handleTestMpesaConnection(
       return connectionTestJson(req, 400, {
         success: false,
         error: "consumer_key and consumer_secret must be supplied together",
+      });
+    }
+    // Printable ASCII only: btoa() throws on a non-Latin1 value, and an
+    // OAuth consumer key/secret never contains one. Refused 400 for every
+    // caller before any role lookup or provider request, never a 500.
+    if (
+      (bodyKey !== null && !PRINTABLE_ASCII.test(bodyKey)) ||
+      (bodySecret !== null && !PRINTABLE_ASCII.test(bodySecret))
+    ) {
+      return connectionTestJson(req, 400, {
+        success: false,
+        error: "consumer_key and consumer_secret must be printable ASCII",
       });
     }
     // Environment is explicit or fail-safe: only the exact strings "production"
@@ -167,8 +182,8 @@ export async function handleTestMpesaConnection(
     let response: Response;
     let data: { expires_in?: unknown } | null = null;
     try {
-      // btoa throws on a non-Latin1 caller credential: that is a failed
-      // probe (200 success:false), not an unexpected 500.
+      // Key and secret are printable ASCII (validated above), so btoa cannot
+      // throw on them.
       const authString = btoa(`${consumerKey}:${consumerSecret}`);
       response = await fetch(
         `${baseUrl}/oauth/v1/generate?grant_type=client_credentials`,

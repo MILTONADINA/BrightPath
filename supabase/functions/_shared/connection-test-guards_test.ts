@@ -1739,6 +1739,11 @@ for (
     ["a username with a lone auth_token", { username: "u", auth_token: "t" }],
     ["a non-string api_key", { api_key: { nested: true } }],
     ["a numeric auth_token", { account_sid: "AC1", auth_token: 5 }],
+    ["a null account_sid beside an api_key", {
+      api_key: "k",
+      account_sid: null,
+    }],
+    ["null api_key and auth_token", { api_key: null, auth_token: null }],
     [
       "an account_sid that is not a Twilio SID",
       { account_sid: "..", auth_token: "t" },

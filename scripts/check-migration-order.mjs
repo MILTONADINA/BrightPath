@@ -34,14 +34,17 @@
  * Usage:
  *   node scripts/check-migration-order.mjs [--base <rev>] [--root <repo>]
  * --root names the repository to check. Every git call then runs as
- * `git -C <repo>` with cwd <repo> and without GIT_DIR, GIT_WORK_TREE or
- * GIT_INDEX_FILE, so the gate can never read or touch another repository
+ * `git -C <repo>` with cwd <repo> and without any GIT_* variable (GIT_DIR,
+ * GIT_COMMON_DIR, GIT_OBJECT_DIRECTORY, GIT_INDEX_FILE, ...; only GIT_CONFIG_GLOBAL and
+ * GIT_CONFIG_NOSYSTEM are kept), so the gate can never read or touch another repository
  * (fixture tests rely on this). <repo> must be a repository top level: a
  * plain directory inside another repository fails closed (exit 2) instead of
  * resolving to the enclosing one. Without --root the gate checks the
  * repository that contains the current directory.
  * Any other argument is rejected (exit 2), as is a repeated --base or --root,
- * or a --base or --root value starting with "-". Control characters in file names are
+ * or a --base value starting with "-" (a --root value is resolved to an absolute path first, so a
+ * leading dash is harmless there). A missing path, a path that git cannot open and a path that is not a
+ * top level each print their own cause. Any unexpected failure also exits 2, never 1. Control characters in file names are
  * escaped in the violation output: C0/C1 controls, DEL, U+2028/2029 and the
  * bidirectional and zero-width format characters (e.g. U+202E).
  * --base defaults to origin/dev, falling back to dev. An unresolvable base or
@@ -49,23 +52,39 @@
  * merge-base listing that has migration files but none with a parseable name.
  */
 import { execFileSync } from 'node:child_process';
-import { realpathSync } from 'node:fs';
+import { opendirSync, realpathSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const DIR = 'supabase/migrations';
 const NAME = /^(\d{14})_[a-z0-9_]+\.sql$/;
 
-// With a root, nothing is inherited from the process: not its cwd, not GIT_DIR/GIT_WORK_TREE/GIT_INDEX_FILE.
+// A listing of tens of thousands of migrations exceeds execFileSync's 1 MB default.
+const MAX_BUFFER = 1024 * 1024 * 1024;
+
+// With a root, nothing is inherited from the process: not its cwd, and no GIT_* variable that locates or
+// reconfigures a repository (GIT_DIR, GIT_COMMON_DIR, GIT_OBJECT_DIRECTORY, GIT_CONFIG_COUNT, ...). Only the
+// two variables that pin which user/system config files are read survive.
+const KEEP_GIT_ENV = new Set(['GIT_CONFIG_GLOBAL', 'GIT_CONFIG_NOSYSTEM']);
+
 function makeGit(root) {
+  // Only the one trailing newline git adds is removed: a path may legitimately end in a space.
+  const chomp = (out) => out.replace(/\n$/, '');
   return (args) => {
-    const opts = { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] };
-    if (root === undefined) return execFileSync('git', args, opts).trim();
-    const env = { ...process.env };
-    for (const k of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE']) delete env[k];
-    return execFileSync('git', ['-C', root, ...args], { ...opts, cwd: root, env }).trim();
+    const opts = { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: MAX_BUFFER };
+    if (root === undefined) return chomp(execFileSync('git', args, opts));
+    const env = {};
+    for (const [k, v] of Object.entries(process.env)) if (!k.startsWith('GIT_') || KEEP_GIT_ENV.has(k)) env[k] = v;
+    return chomp(execFileSync('git', ['-C', root, ...args], { ...opts, cwd: root, env }));
   };
 }
+
+// Control and bidi/format characters in a file name are escaped so a name cannot forge or reorder an output line.
+const printable = (s) =>
+  s.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g, (c) => {
+    const h = c.charCodeAt(0).toString(16);
+    return c.charCodeAt(0) < 0x100 ? `\\x${h.padStart(2, '0')}` : `\\u${h.padStart(4, '0')}`;
+  });
 
 function resolveBase(git, requested) {
   const candidates = requested ? [requested] : ['origin/dev', 'dev'];
@@ -154,7 +173,8 @@ function main(argv) {
       console.error(`check-migration-order: ${flag} needs ${what}`);
       return 2;
     }
-    if (value[flag]?.startsWith('-')) {
+    // A --root is resolved to an absolute path and passed as `git -C <abs>`, so a leading dash is harmless there.
+    if (flag === '--base' && value[flag]?.startsWith('-')) {
       console.error(`check-migration-order: ${flag} value must not start with "-"`);
       return 2;
     }
@@ -164,10 +184,24 @@ function main(argv) {
   const git = makeGit(root);
   if (root !== undefined) {
     // A directory that is not itself a repository top level would resolve to an enclosing repository.
+    const shown = printable(JSON.stringify(root));
     try {
-      if (realpathSync(git(['rev-parse', '--show-toplevel'])) !== realpathSync(root)) throw new Error('nested');
+      opendirSync(root).closeSync();
     } catch {
-      console.error(`check-migration-order: --root ${root} is not a repository top level`);
+      console.error(`check-migration-order: --root ${shown} does not exist or is not a directory`);
+      return 2;
+    }
+    let top;
+    try {
+      top = git(['rev-parse', '--show-toplevel']);
+    } catch (e) {
+      const why = String(e.stderr ?? e.message).trim().split('\n')[0];
+      console.error(`check-migration-order: --root ${shown} is not a usable repository work tree: ${printable(why)}`);
+      return 2;
+    }
+    // .native resolves the on-disk case, so a root spelled in another case still matches on a case-insensitive filesystem.
+    if (realpathSync.native(top) !== realpathSync.native(root)) {
+      console.error(`check-migration-order: --root ${shown} is not a repository top level (top level is ${printable(JSON.stringify(top))})`);
       return 2;
     }
   }
@@ -204,11 +238,22 @@ function main(argv) {
   const current = migrationFiles(entries.map((e) => e.name));
   // README.md is exempt only as a regular file: a symlinked README.md is flagged like any other.
   const nonRegular = entries.filter((e) => e.mode !== '100644' && e.mode !== '100755').map((e) => e.name);
-  const baseNames = [...new Set(mergeBases.flatMap((mb) => migrationFiles(listTree(mb).map((e) => e.name))))];
   if (current.length === 0) {
     console.error('check-migration-order: scanned 0 migrations; refusing to pass');
     return 2;
   }
+  // Each merge base proves its own non-empty listing before it joins the union (INV-VERIFY-002): one healthy
+  // base must not conceal an empty sibling.
+  const baseSet = new Set();
+  for (const mb of mergeBases) {
+    const names = migrationFiles(listTree(mb).map((e) => e.name));
+    if (names.length === 0) {
+      console.error(`check-migration-order: merge-base listing has 0 migrations at ${mb}; refusing to pass`);
+      return 2;
+    }
+    for (const n of names) baseSet.add(n);
+  }
+  const baseNames = [...baseSet];
   if (baseNames.length === 0) {
     console.error('check-migration-order: merge-base listing has 0 migrations; refusing to pass');
     return 2;
@@ -218,12 +263,6 @@ function main(argv) {
     return 2;
   }
   const { violations, newest, added } = checkMigrationOrder({ current, baseNames, nonRegular });
-  // Control and bidi/format characters in a file name are escaped so a name cannot forge or reorder an output line.
-  const printable = (s) =>
-    s.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g, (c) => {
-      const h = c.charCodeAt(0).toString(16);
-      return c.charCodeAt(0) < 0x100 ? `\\x${h.padStart(2, '0')}` : `\\u${h.padStart(4, '0')}`;
-    });
   for (const v of violations) console.error(`VIOLATION ${printable(join(DIR, v))}`);
   if (violations.length > 0) {
     console.error(`check-migration-order: FAIL (${violations.length} violation(s))`);
@@ -243,6 +282,16 @@ function isMain() {
   }
 }
 
+// Any unexpected failure (e.g. git output too large) fails closed with 2; exit 1 is reserved for rule violations.
+function runMain(argv) {
+  try {
+    return main(argv);
+  } catch (e) {
+    console.error(`check-migration-order: internal error, refusing to pass: ${printable(String(e.message ?? e).split('\n')[0])}`);
+    return 2;
+  }
+}
+
 if (isMain()) {
-  process.exit(main(process.argv.slice(2)));
+  process.exit(runMain(process.argv.slice(2)));
 }

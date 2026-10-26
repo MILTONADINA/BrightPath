@@ -90,7 +90,7 @@ jobs:
           run_proof scripts/check-openapi-response-schemas.test.mjs 5
           run_proof scripts/shrink-only-ratchet.test.mjs 13
           run_proof scripts/ratchet-bootstrap-proposals.test.mjs 5
-          run_proof scripts/check-migration-order.test.mjs 52
+          run_proof scripts/check-migration-order.test.mjs 74
           exit "$status"
 
       - name: Detector self-tests (target derivation, Flutter money, spec traceability)

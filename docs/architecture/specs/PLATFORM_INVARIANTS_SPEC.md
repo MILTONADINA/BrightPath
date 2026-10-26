@@ -9447,11 +9447,28 @@ an output line. The check compares versions only, not file content or the suffix
 text. An unresolvable base, no merge base, a missing migrations directory, or an empty
 one MUST fail the check, never pass it. The check MUST accept an explicit `--root <repo>`
 and, when given one, MUST run every git call as `git -C <repo>` with that cwd and without
-`GIT_DIR`, `GIT_WORK_TREE` or `GIT_INDEX_FILE`; it MUST fail closed when `<repo>` is not a
-repository top level. Its fixture tests MUST create every fixture repository under
+any `GIT_*` variable other than `GIT_CONFIG_GLOBAL` and `GIT_CONFIG_NOSYSTEM` (so
+`GIT_COMMON_DIR`, `GIT_OBJECT_DIRECTORY`, `GIT_NAMESPACE` and `GIT_CONFIG_COUNT` cannot
+redirect it either); it MUST fail closed (exit 2) when `<repo>` is not a repository top
+level, comparing on-disk-case real paths so a root spelled in another case still matches
+on a case-insensitive filesystem, and MUST NOT trim the path git reports (a directory name
+may end in a space). A missing path, a path git cannot open and a path that is not a top
+level MUST print distinct causes, with the path quoted. Any unexpected failure of the check
+(for example a listing larger than a default process buffer) MUST exit 2, never 1, which is
+reserved for rule violations. Each merge base MUST have a non-empty migration listing before
+it joins the union, so one populated base cannot conceal an empty sibling. The base
+used is `--base` when given, else `origin/dev` then `dev`: `ci-local-gates.sh` uses the
+default, and `.github/workflows/gate-integrity.yml` passes `--base "origin/$BASE_REF"`
+with `BASE_REF` set to `github.base_ref || 'dev'`, so a pull request to `main` is checked
+against `origin/main`. Its fixture tests MUST create every fixture repository under
 `os.tmpdir()`, pass the fixture directory explicitly (cwd plus `git -C`) to every git and
 spawn call, and end with a guard test asserting that the enclosing repository's HEAD, refs
-and `git status --porcelain` are unchanged by the suite.
+and `git status --porcelain` are unchanged by the suite. That guard MUST also run as an
+`after()` hook so test order cannot defeat it, MUST throw when git cannot report the state
+(two identical error strings are not "unchanged"), and MUST require HEAD to be a 40-hex SHA.
+The suite MUST retain a mutation proof of the guard: in a throwaway enclosing repository,
+the suite passes as written and the guard fails once the git helper loses its explicit
+`-C`/`cwd`.
 
 **Falsified by:** Two migration files sharing a version prefix; a migration added by a
 pull request whose version is older than the base's newest (an equal version is a
@@ -9476,11 +9493,17 @@ of order on environments that already passed it. No gate caught either case.
 migration, deletion of a base file with a malformed or non-ASCII name, malformed names including `.SQL`, `.bak` and `.txt`, unresolvable base,
 missing directory, a merge-base listing that parses to nothing, structurally valid
 far-future and calendar-invalid versions passing, `--base` without a value, unknown, repeated and dash-leading --base rejected, executable (100755), README.txt, newline-in-name and gitlink (160000) entries, untracked or ignored files not counted (both sides read from git objects), default `origin/dev`-then-`dev` fallback,
-merge base older than the base tip, `--root` overriding cwd and ambient `GIT_*`, and the
-final guard test that the enclosing repository is unchanged),
-wired as gate [61] of `scripts/ci-local-gates.sh` (floor 52), as a step of the required
+merge base older than the base tip, `--root` overriding cwd and ambient `GIT_*` including
+`GIT_COMMON_DIR` and `GIT_OBJECT_DIRECTORY`, a shimmed `git` proving every call is
+`-C <root>` with cwd `<root>` and no stray `GIT_*`, relative, trailing-slash, symlinked and
+dash-leading roots in either flag order, a root ending in a space or spelled in another
+case, distinct `--root` failure causes, a listing over 1 MB, an unexpected failure exiting 2,
+an empty criss-cross merge base, the final guard test that the enclosing repository is
+unchanged, and the retained mutation proof `mutation proof: dropping the explicit directory
+from the git helper makes the guard fail`),
+wired as gate [61] of `scripts/ci-local-gates.sh` (floor 74), as a step of the required
 `Enforcement machinery` job in `.github/workflows/gate-integrity.yml`, and as a proof run
-in `.github/workflows/workflow-guard-tests.yml` (`run_proof scripts/check-migration-order.test.mjs 52`).
+in `.github/workflows/workflow-guard-tests.yml` (`run_proof scripts/check-migration-order.test.mjs 74`).
 
 ## Enforcement debt
 

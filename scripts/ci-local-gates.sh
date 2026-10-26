@@ -1950,7 +1950,7 @@ bash scripts/check-migration-replay.sh --selftest
 hr; echo "[61] Migration versions are unique and new migrations sort after the base's newest (INV-DATA-002)."
 # Fixture proofs first (duplicate, older, equal, rename, malformed), then the real tree
 # against the merge base with origin/dev (or dev). An unresolvable base fails closed.
-node_test_floor 'migration order gate fixture proofs' scripts/check-migration-order.test.mjs 52
+node_test_floor 'migration order gate fixture proofs' scripts/check-migration-order.test.mjs 74
 [ $? -ne 0 ] && fail=1
 node scripts/check-migration-order.mjs
 [ $? -ne 0 ] && fail=1

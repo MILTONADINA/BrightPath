@@ -20,6 +20,7 @@ import 'package:brightpath_api/src/model/import_student_row_dto.dart';
 import 'package:brightpath_api/src/model/student_create_counseling_session_dto.dart';
 import 'package:brightpath_api/src/model/students_profile_controller_get_achievements200_response.dart';
 import 'package:brightpath_api/src/model/students_profile_controller_get_certificates200_response.dart';
+import 'package:brightpath_api/src/model/students_profile_controller_get_counseling_sessions200_response.dart';
 import 'package:brightpath_api/src/model/update_child_consent_policy_dto.dart';
 import 'package:brightpath_api/src/model/update_student_dto.dart';
 import 'package:brightpath_api/src/model/update_student_status_dto.dart';
@@ -1583,9 +1584,10 @@ class StudentsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [StudentsProfileControllerGetCounselingSessions200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> studentsProfileControllerGetCounselingSessions({
+  Future<Response<StudentsProfileControllerGetCounselingSessions200Response>>
+  studentsProfileControllerGetCounselingSessions({
     int? limit = 100,
     int? page = 1,
     String? studentId,
@@ -1642,7 +1644,38 @@ class StudentsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    StudentsProfileControllerGetCounselingSessions200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                StudentsProfileControllerGetCounselingSessions200Response,
+              ),
+            ) as StudentsProfileControllerGetCounselingSessions200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<StudentsProfileControllerGetCounselingSessions200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Get number of courses a student is enrolled in

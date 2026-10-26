@@ -9,21 +9,19 @@ import {
   CallerContext,
 } from './students-profile.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
-import {
-  requestSchoolScope,
-  studentReadScopeWhere,
-} from '../common/guards/school-scoped-resource.guards';
+import { studentReadScopeWhere } from '../common/guards/school-scoped-resource.guards';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import type { PageWindow } from '../common/dto/page-window.dto';
 import type { StudentBulkImportEffectIdentity } from './student-bulk-import-effect.helper';
 
 type StudentReadCaller = Pick<
   RoleScopedRequest,
-  'organizationScope' | 'authorizedRoles'
+  'organizationScope' | 'authorizedRoles' | 'authorizedRoleRows'
 >;
 interface FindAllOptions {
   userId: string;
   organizationScope?: ActorOrganizationScope;
+  authorizedRoleRows?: RoleScopedRequest['authorizedRoleRows'];
   search?: string;
   status?: string;
   classId?: string;
@@ -94,7 +92,7 @@ export class StudentsService {
   }
 
   getStats(userId: string, caller: StudentReadCaller) {
-    return this.coreSvc.getStats(userId, requestSchoolScope(caller));
+    return this.coreSvc.getStats(userId, caller);
   }
 
   countStudents(
@@ -102,11 +100,7 @@ export class StudentsService {
     caller: StudentReadCaller,
     enrollmentStatus?: string,
   ) {
-    return this.coreSvc.countStudents(
-      userId,
-      requestSchoolScope(caller),
-      enrollmentStatus,
-    );
+    return this.coreSvc.countStudents(userId, caller, enrollmentStatus);
   }
 
   bulkImport(students: unknown[], tenantId: string, userId: string) {

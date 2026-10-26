@@ -165,6 +165,10 @@ import 'package:brightpath_api/src/model/conversation_response_dto.dart';
 import 'package:brightpath_api/src/model/convert_to_alumni_dto.dart';
 import 'package:brightpath_api/src/model/counseling_cancel_session_dto.dart';
 import 'package:brightpath_api/src/model/counseling_create_session_dto.dart';
+import 'package:brightpath_api/src/model/counseling_session_counselor_dto.dart';
+import 'package:brightpath_api/src/model/counseling_session_counselor_user_dto.dart';
+import 'package:brightpath_api/src/model/counseling_session_response_dto.dart';
+import 'package:brightpath_api/src/model/counseling_session_student_ref_dto.dart';
 import 'package:brightpath_api/src/model/counseling_update_session_dto.dart';
 import 'package:brightpath_api/src/model/course_offering_course_dto.dart';
 import 'package:brightpath_api/src/model/course_offering_lecturer_dto.dart';
@@ -373,6 +377,13 @@ import 'package:brightpath_api/src/model/end_allocation_dto.dart';
 import 'package:brightpath_api/src/model/end_impersonation_dto.dart';
 import 'package:brightpath_api/src/model/enroll_student_course_dto.dart';
 import 'package:brightpath_api/src/model/enroll_student_dto.dart';
+import 'package:brightpath_api/src/model/enrollment_class_section_ref_dto.dart';
+import 'package:brightpath_api/src/model/enrollment_grade_level_ref_dto.dart';
+import 'package:brightpath_api/src/model/enrollment_list_item_response_dto.dart';
+import 'package:brightpath_api/src/model/enrollment_list_meta_dto.dart';
+import 'package:brightpath_api/src/model/enrollment_list_response_dto.dart';
+import 'package:brightpath_api/src/model/enrollment_student_ref_dto.dart';
+import 'package:brightpath_api/src/model/enrollments_controller_find_all200_response.dart';
 import 'package:brightpath_api/src/model/enrollments_transfer_enrollment_dto.dart';
 import 'package:brightpath_api/src/model/entitlements_increment_usage_dto.dart';
 import 'package:brightpath_api/src/model/event_attendee_item_dto.dart';
@@ -760,6 +771,8 @@ import 'package:brightpath_api/src/model/stripe_settings_dto.dart';
 import 'package:brightpath_api/src/model/student_achievement_response_dto.dart';
 import 'package:brightpath_api/src/model/student_certificate_response_dto.dart';
 import 'package:brightpath_api/src/model/student_create_counseling_session_dto.dart';
+import 'package:brightpath_api/src/model/student_enrollment_row_response_dto.dart';
+import 'package:brightpath_api/src/model/student_enrollments_compat_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/student_financial_summary_response_dto.dart';
 import 'package:brightpath_api/src/model/student_financial_summary_totals_response_dto.dart';
 import 'package:brightpath_api/src/model/student_grade_assessment_dto.dart';
@@ -777,6 +790,7 @@ import 'package:brightpath_api/src/model/student_statement_snapshot_response_dto
 import 'package:brightpath_api/src/model/student_statement_summary_response_dto.dart';
 import 'package:brightpath_api/src/model/students_profile_controller_get_achievements200_response.dart';
 import 'package:brightpath_api/src/model/students_profile_controller_get_certificates200_response.dart';
+import 'package:brightpath_api/src/model/students_profile_controller_get_counseling_sessions200_response.dart';
 import 'package:brightpath_api/src/model/submit_assignment_dto.dart';
 import 'package:brightpath_api/src/model/submit_practice_test_result_dto.dart';
 import 'package:brightpath_api/src/model/subscribe_to_plan_dto.dart';
@@ -1138,6 +1152,10 @@ part 'serializers.g.dart';
   ConvertToAlumniDto,
   CounselingCancelSessionDto,
   CounselingCreateSessionDto,
+  CounselingSessionCounselorDto,
+  CounselingSessionCounselorUserDto,
+  CounselingSessionResponseDto,
+  CounselingSessionStudentRefDto,
   CounselingUpdateSessionDto,
   CourseOfferingCourseDto,
   CourseOfferingLecturerDto,
@@ -1346,6 +1364,13 @@ part 'serializers.g.dart';
   EndImpersonationDto,
   EnrollStudentCourseDto,
   EnrollStudentDto,
+  EnrollmentClassSectionRefDto,
+  EnrollmentGradeLevelRefDto,
+  EnrollmentListItemResponseDto,
+  EnrollmentListMetaDto,
+  EnrollmentListResponseDto,
+  EnrollmentStudentRefDto,
+  EnrollmentsControllerFindAll200Response,
   EnrollmentsTransferEnrollmentDto,
   EntitlementsIncrementUsageDto,
   EventAttendeeItemDto,
@@ -1733,6 +1758,8 @@ part 'serializers.g.dart';
   StudentAchievementResponseDto,
   StudentCertificateResponseDto,
   StudentCreateCounselingSessionDto,
+  StudentEnrollmentRowResponseDto,
+  StudentEnrollmentsCompatControllerList200Response,
   StudentFinancialSummaryResponseDto,
   StudentFinancialSummaryTotalsResponseDto,
   StudentGradeAssessmentDto,
@@ -1750,6 +1777,7 @@ part 'serializers.g.dart';
   StudentStatementSummaryResponseDto,
   StudentsProfileControllerGetAchievements200Response,
   StudentsProfileControllerGetCertificates200Response,
+  StudentsProfileControllerGetCounselingSessions200Response,
   SubmitAssignmentDto,
   SubmitPracticeTestResultDto,
   SubscribeToPlanDto,

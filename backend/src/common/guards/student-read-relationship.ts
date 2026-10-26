@@ -12,7 +12,7 @@ import type { ActorRoleRow } from '../organization-scope.helper';
  * relationship, not the school. School-wide roles (admin, principal, deputy...)
  * keep school scope; learner roles are decided by ParentChildGuard.
  */
-const TEACHER_BOUND_ROLES: ReadonlySet<string> = new Set([
+export const TEACHER_BOUND_ROLES: ReadonlySet<string> = new Set([
   APP_ROLES.TEACHER,
   APP_ROLES.CLASS_TEACHER,
 ]);

@@ -8,10 +8,12 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { findActiveYearEnrollment } from './enrollment-active-year-guard';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { studentReadRelation } from '../common/student-relation-scope.helper';
 import {
-  studentReadRelation,
-  studentRelationScope,
-} from '../common/student-relation-scope.helper';
+  studentListScopeWhere,
+  type StudentListReader,
+} from '../common/student-list-scope.helper';
+import { enrollmentTotals } from './enrollment-totals.helper';
 import {
   activeEnrollmentCount,
   classEnrollmentStats,
@@ -84,23 +86,15 @@ export class EnrollmentsQueryService {
   /** INV-TENANCY-013: totals cover only the caller's schools. */
   async getStats(
     tenantId: string,
-    scope: ActorOrganizationScope,
+    reader: StudentListReader,
     academicYearId?: string,
   ) {
-    const where: Prisma.student_enrollmentsWhereInput = {
-      tenant_id: tenantId,
-      deleted_at: null,
-      ...studentRelationScope(tenantId, scope),
-    };
-    if (academicYearId) where.academic_year_id = academicYearId;
-    const whereEnrolled = { ...where, status: { in: ENROLLED_STATUSES } };
-    const whereWithdrawn = { ...where, status: 'withdrawn' };
-    const [total, active, withdrawn] = await Promise.all([
-      this.prisma.student_enrollments.count({ where }),
-      this.prisma.student_enrollments.count({ where: whereEnrolled }),
-      this.prisma.student_enrollments.count({ where: whereWithdrawn }),
-    ]);
-    return { total, active, withdrawn };
+    const readScope = await studentListScopeWhere(
+      this.prisma,
+      tenantId,
+      reader,
+    );
+    return enrollmentTotals(this.prisma, tenantId, readScope, academicYearId);
   }
 
   /**

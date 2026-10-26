@@ -10,6 +10,7 @@ import type {
   EnrollmentFilters,
 } from './enrollment-filters';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import type { StudentListReader } from '../common/student-list-scope.helper';
 
 @Injectable()
 export class EnrollmentsService {
@@ -24,10 +25,10 @@ export class EnrollmentsService {
   // ---- FETCH ENROLLMENTS ----
   findAll(
     tenantId: string,
-    scope: ActorOrganizationScope,
+    reader: StudentListReader,
     filters?: EnrollmentFilters,
   ) {
-    return this.listsSvc.findAll(tenantId, scope, filters);
+    return this.listsSvc.findAll(tenantId, reader, filters);
   }
 
   // INV-TENANCY-013: the second argument of these reads is `readScope`, the
@@ -67,10 +68,10 @@ export class EnrollmentsService {
 
   getStats(
     tenantId: string,
-    scope: ActorOrganizationScope,
+    reader: StudentListReader,
     academicYearId?: string,
   ) {
-    return this.querySvc.getStats(tenantId, scope, academicYearId);
+    return this.querySvc.getStats(tenantId, reader, academicYearId);
   }
 
   /** Read route: the student's school is part of the query. */

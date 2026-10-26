@@ -1890,18 +1890,25 @@ from a query parameter, a filter such as `class_section_id`, or a client claim;
 a filter can only narrow inside the scope. A request with no scope lists and
 counts nothing.
 
-A teacher's authority over one student is a teaching relationship, not the
-school: a by-id read of a student, and every sub-read of that student, requires
-that the teacher is live staff of the student's school and is the class teacher
-of, or holds a timetable assignment in, a section the student is enrolled in
-for the current academic year. This is the guardian module's teaching-relationship
-check (`teacherTeachesStudent`), reused and never re-implemented. It is
-evaluated per role row: only a row whose school covers the student counts, so a
+A teacher's authority over students is a teaching relationship, not the
+school: a by-id read of a student, every sub-read of that student, and every
+list or aggregate of students or of their enrolments (page, total, count,
+stats, export feed) requires that the teacher is live staff of the student's
+school and is the class teacher of, or holds a timetable assignment in, a
+section the student is enrolled in for the current academic year. A by-id read
+decides the relationship with the guardian module's check
+(`teacherTeachesStudent`); a list or aggregate expresses the same relationship
+as a query predicate in the single WHERE that produces the rows and the count
+(`studentListScopeWhere`, `backend/src/common/student-list-scope.helper.ts`),
+never a post-fetch filter and never one query per row, because a school-wide
+list would disclose what the by-id 404 hides. A teacher who teaches no section
+lists and counts nothing. The relationship is evaluated per role row: only a row whose school covers the student counts, so a
 school-1 admin row never donates authority over a school-2 student that only a
 school-2 teacher row covers. School-wide roles (admin, principal, deputy and
 the other non-teacher staff roles the route admits) keep school scope without a
 teaching link; learner roles stay with the guardian or self relationship. A
-teacher outside the relationship gets the same 404 as a missing student.
+teacher outside the relationship gets the same 404 as a missing student on a
+by-id read and an empty result on a list or aggregate.
 
 A guardian link is the authority for a parent reading a child (ADR-006
 relationship grant), even when the guardian is linked to children in different
@@ -1915,7 +1922,8 @@ fetch; `GET /students/stats` or `/count`, `GET /enrollments`,
 `GET /enrollments/stats`, `GET /student-enrollments` or
 `GET /students/counseling/sessions` returning another school's rows or a
 tenant-wide total to a school-1 principal; a teacher reading a same-school
-student they do not teach.
+student they do not teach; a teacher listing or counting same-school students
+they do not teach.
 
 **Why:** the per-role end-to-end suite reproduced all three on a two-school
 tenant. Prisma runs as `service_role` and bypasses RLS, so the query predicate is
@@ -1938,7 +1946,11 @@ relationship (class teacher, timetable, past year, no enrolment, no staff row,
 per-row coverage, enrolments beyond one page);
 `backend/src/common/guards/student-read-relationship.spec.ts` proves the
 per-role-row authority (school-wide, teacher-bound, learner) and the section
-roster counterpart; `backend/src/students/students-school-scope-lists.spec.ts`,
+roster counterpart; `backend/src/common/student-list-teacher-scope.spec.ts` (two schools, a class
+teacher, a timetable-only teacher and a teacher who teaches nobody across
+`GET /students`, `/students/count`, `/students/stats`, `GET /enrollments`,
+`/enrollments/stats` and `/student-enrollments`),
+`backend/src/students/students-school-scope-lists.spec.ts`,
 `backend/src/enrollments/enrollments-school-scope-lists.spec.ts` and
 `backend/src/classes/classes-school-scope-lists.spec.ts` evaluate the list and
 aggregate WHERE against in-memory rows;

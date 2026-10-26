@@ -14,8 +14,10 @@ import 'package:brightpath_api/src/model/batch_withdraw_enrollment_dto.dart';
 import 'package:brightpath_api/src/model/bulk_enroll_dto.dart';
 import 'package:brightpath_api/src/model/bulk_enroll_students_dto.dart';
 import 'package:brightpath_api/src/model/create_enrollment_dto.dart';
+import 'package:brightpath_api/src/model/enrollments_controller_find_all200_response.dart';
 import 'package:brightpath_api/src/model/enrollments_transfer_enrollment_dto.dart';
 import 'package:brightpath_api/src/model/promote_enrollments_dto.dart';
+import 'package:brightpath_api/src/model/student_enrollments_compat_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/update_enrollment_dto.dart';
 import 'package:brightpath_api/src/model/withdraw_enrollment_dto.dart';
 
@@ -771,9 +773,10 @@ class EnrollmentsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [EnrollmentsControllerFindAll200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> enrollmentsControllerFindAll({
+  Future<Response<EnrollmentsControllerFindAll200Response>>
+  enrollmentsControllerFindAll({
     int? limit = 25,
     int? page,
     String? classSectionId,
@@ -837,7 +840,38 @@ class EnrollmentsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    EnrollmentsControllerFindAll200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                EnrollmentsControllerFindAll200Response,
+              ),
+            ) as EnrollmentsControllerFindAll200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<EnrollmentsControllerFindAll200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Get enrollments for a student
@@ -1568,9 +1602,10 @@ class EnrollmentsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [StudentEnrollmentsCompatControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> studentEnrollmentsCompatControllerList({
+  Future<Response<StudentEnrollmentsCompatControllerList200Response>>
+  studentEnrollmentsCompatControllerList({
     int? limit = 100,
     int? page = 1,
     String? classSectionId,
@@ -1627,6 +1662,37 @@ class EnrollmentsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    StudentEnrollmentsCompatControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                StudentEnrollmentsCompatControllerList200Response,
+              ),
+            ) as StudentEnrollmentsCompatControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<StudentEnrollmentsCompatControllerList200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 }

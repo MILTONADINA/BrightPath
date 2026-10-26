@@ -20,7 +20,10 @@ import {
   StudentSchoolScopeGuard,
   studentReadScopeWhere,
 } from '../common/guards/school-scoped-resource.guards';
-import { ApiStudentScopeResponses } from '../common/decorators/api-student-scope-responses.decorator';
+import {
+  ApiConflictState,
+  ApiStudentScopeResponses,
+} from '../common/decorators/api-student-scope-responses.decorator';
 
 /**
  * Student record update / status / delete (split from StudentsController).
@@ -63,6 +66,7 @@ export class StudentsLifecycleController {
     operationId: 'StudentsController_updateStatus',
   })
   @ApiStudentScopeResponses('Student status updated')
+  @ApiConflictState()
   updateStatus(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateStudentStatusDto,

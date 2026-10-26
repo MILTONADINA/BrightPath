@@ -9,10 +9,11 @@ import {
   ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { StudentEnrollmentsCompatQueryDto } from './dto/enrollment-read-queries.dto';
+import { StudentEnrollmentRowResponseDto } from './dto/enrollment-list-response.dto';
 import { StudentEnrollmentsCompatService } from './student-enrollments-compat.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
-import { requestSchoolScope } from '../common/guards/school-scoped-resource.guards';
+import { studentListReader } from '../common/student-list-scope.helper';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ApiBadRequestParams } from '../common/decorators/api-student-scope-responses.decorator';
 
@@ -33,7 +34,12 @@ export class StudentEnrollmentsCompatController {
   @Get()
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
   @ApiOperation({ summary: 'List student enrollments (flat array)' })
-  @ApiResponse({ status: 200, description: 'Enrollment rows' })
+  @ApiResponse({
+    status: 200,
+    description: 'Enrollment rows',
+    type: StudentEnrollmentRowResponseDto,
+    isArray: true,
+  })
   @ApiBadRequestParams()
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
@@ -42,7 +48,7 @@ export class StudentEnrollmentsCompatController {
     @Query() query: StudentEnrollmentsCompatQueryDto,
   ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.service.list(tenantId, requestSchoolScope(req), {
+    return this.service.list(tenantId, studentListReader(req), {
       classSectionId: query.class_section_id,
       status: query.status,
       page: query.page,

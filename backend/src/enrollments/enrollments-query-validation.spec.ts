@@ -80,7 +80,7 @@ describe('GET /enrollments query validation', () => {
 
     expect(enrollmentsService.findAll).toHaveBeenCalledWith(
       'tenant-1',
-      { tenantWide: false, organizationIds: [] },
+      { userId: 'user-1' },
       {
         classSectionId: CLASS_SECTION_ID,
         academicYearId: ACADEMIC_YEAR_ID,

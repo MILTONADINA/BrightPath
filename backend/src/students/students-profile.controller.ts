@@ -24,6 +24,7 @@ import {
   StudentAchievementResponseDto,
   StudentCertificateResponseDto,
 } from './dto/student-records-response.dto';
+import { CounselingSessionResponseDto } from './dto/counseling-session-response.dto';
 import { StudentCreateCounselingSessionDto } from './dto/create-counseling-session.dto';
 import { StudentsService } from './students.service';
 import { CounselingSessionsQueryDto } from './dto/students-read-queries.dto';
@@ -87,7 +88,10 @@ export class StudentsProfileController {
   @Get('counseling/sessions')
   @Roles(...COUNSELING_ROLES)
   @ApiOperation({ summary: 'List counseling sessions with optional filters' })
-  @ApiStudentScopeResponses('Counseling sessions returned')
+  @ApiStudentRecordList(
+    'Counseling sessions returned',
+    CounselingSessionResponseDto,
+  )
   getCounselingSessions(
     @Request() req: RoleScopedRequest,
     @Query() query: CounselingSessionsQueryDto,

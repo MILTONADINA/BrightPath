@@ -3,11 +3,11 @@ import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { enrollmentStatusWhere } from '../students/enrollment-status';
 import type { EnrollmentFilters } from './enrollment-filters';
-import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
-  studentReadRelation,
-  studentRelationScope,
-} from '../common/student-relation-scope.helper';
+  studentListScopeWhere,
+  type StudentListReader,
+} from '../common/student-list-scope.helper';
+import { studentReadRelation } from '../common/student-relation-scope.helper';
 import { type PageWindow, pageWindow } from '../common/dto/page-window.dto';
 import {
   CLASS_SECTION_REF_SELECT,
@@ -35,7 +35,7 @@ export class EnrollmentsListsService {
 
   async findAll(
     tenantId: string,
-    scope: ActorOrganizationScope,
+    reader: StudentListReader,
     filters?: EnrollmentFilters,
   ) {
     const page = Math.max(filters?.page ?? 1, 1);
@@ -45,7 +45,10 @@ export class EnrollmentsListsService {
     const where: Prisma.student_enrollmentsWhereInput = {
       tenant_id: tenantId,
       deleted_at: null,
-      ...studentRelationScope(tenantId, scope),
+      ...studentReadRelation(
+        tenantId,
+        await studentListScopeWhere(this.prisma, tenantId, reader),
+      ),
     };
     if (filters?.classSectionId)
       where.class_section_id = filters.classSectionId;

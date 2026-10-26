@@ -19,6 +19,8 @@ import { ParentChildGuard } from '../common/guards/parent-child.guard';
 
 /** No scope on the request: fails closed to an empty school set. */
 const NO_SCOPE = { tenantWide: false, organizationIds: [] };
+// What the controller hands list/aggregate reads: the principal, no scope.
+const NO_READER = { userId: 'u1' };
 
 describe('EnrollmentsController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
@@ -142,7 +144,7 @@ describe('EnrollmentsController', () => {
   // Helpers
   // =========================================================================
   const mockReq = (overrides?: Partial<{ tenant_id: string }>) =>
-    ({ user: { tenant_id: 'tenant-1', ...overrides } }) as any;
+    ({ user: { sub: 'u1', tenant_id: 'tenant-1', ...overrides } }) as never;
 
   // getSvc retrieves the shared EnrollmentsService mock from whichever sub-controller holds it
   let _baseCtrl: EnrollmentsController;
@@ -165,7 +167,7 @@ describe('EnrollmentsController', () => {
         status: 'enrolled',
       } as any);
 
-      expect(getSvc().findAll).toHaveBeenCalledWith('tenant-1', NO_SCOPE, {
+      expect(getSvc().findAll).toHaveBeenCalledWith('tenant-1', NO_READER, {
         classSectionId: 'cs-1',
         academicYearId: 'ay-1',
         status: 'enrolled',
@@ -181,7 +183,7 @@ describe('EnrollmentsController', () => {
 
       expect(getSvc().findAll).toHaveBeenCalledWith(
         'tenant-1',
-        NO_SCOPE,
+        NO_READER,
         expect.objectContaining({ page: 1, limit: 25 }),
       );
     });
@@ -200,7 +202,7 @@ describe('EnrollmentsController', () => {
 
       expect(getSvc().getStats).toHaveBeenCalledWith(
         'tenant-1',
-        NO_SCOPE,
+        NO_READER,
         'ay-1',
       );
       expect(result.total).toBe(100);
@@ -1081,7 +1083,7 @@ describe('EnrollmentsController', () => {
       await controller.findAll(mockReq(), { page: 0, limit: 0 } as any);
       expect(getSvc().findAll).toHaveBeenCalledWith(
         'tenant-1',
-        NO_SCOPE,
+        NO_READER,
         expect.objectContaining({ page: 0, limit: 0 }),
       );
     });
@@ -1091,7 +1093,7 @@ describe('EnrollmentsController', () => {
       await controller.findAll(mockReq(), { page: null, limit: null } as any);
       expect(getSvc().findAll).toHaveBeenCalledWith(
         'tenant-1',
-        NO_SCOPE,
+        NO_READER,
         expect.objectContaining({ page: 1, limit: 25 }),
       );
     });

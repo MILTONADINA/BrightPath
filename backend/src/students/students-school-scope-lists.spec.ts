@@ -140,7 +140,7 @@ describe('students lists and aggregates are school-scoped (INV-TENANCY-013)', ()
 
     it('the figure comes from the principal, not from the status filter', async () => {
       await expect(
-        coreService.countStudents('u1', none, 'active'),
+        coreService.countStudents('u1', { organizationScope: none }, 'active'),
       ).resolves.toEqual({ count: 0 });
     });
   });

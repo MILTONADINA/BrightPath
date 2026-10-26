@@ -4,7 +4,6 @@ import { StudentEnrollmentsCompatService } from './student-enrollments-compat.se
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Request } from 'express';
 
 describe('StudentEnrollmentsCompatController + Service', () => {
   let controller: StudentEnrollmentsCompatController;
@@ -32,7 +31,9 @@ describe('StudentEnrollmentsCompatController + Service', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  const req = { user: { tenant_id: 'tenant-1' } } as unknown as Request;
+  const req = {
+    user: { sub: 'user-1', tenant_id: 'tenant-1' },
+  } as never;
 
   it('should be defined', () => {
     expect(controller).toBeDefined();

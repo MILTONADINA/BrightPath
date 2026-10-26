@@ -54,7 +54,7 @@ describe('school-scoped read routes publish their error responses', () => {
     [
       StudentsLifecycleController,
       'updateStatus',
-      ['200', '400', '401', '403', '404'],
+      ['200', '400', '401', '403', '404', '409'],
     ],
     [
       StudentsLifecycleController,

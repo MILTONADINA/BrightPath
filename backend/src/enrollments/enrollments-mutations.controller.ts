@@ -24,6 +24,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { EnrollmentWriteScopeGuard } from './enrollment-write-scope.guard';
 import {
   ApiBadRequestUnauthorized,
+  ApiConflictState,
   ApiSchoolScopeNotFound,
 } from '../common/decorators/api-student-scope-responses.decorator';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -50,6 +51,7 @@ export class EnrollmentsMutationsController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiSchoolScopeNotFound('Referenced record')
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
+  @ApiConflictState()
   async create(@Body() body: CreateEnrollmentDto, @Req() req: Request) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.enrollmentsService.create({ ...body, tenant_id: tenantId });
@@ -67,6 +69,7 @@ export class EnrollmentsMutationsController {
   @ApiBadRequestUnauthorized()
   @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
   @ApiResponse({ status: 404, description: 'Enrollment not found' })
+  @ApiConflictState()
   async update(
     @Req() req: Request,
     @Param('id', ParseUUIDPipe) id: string,
@@ -86,6 +89,7 @@ export class EnrollmentsMutationsController {
   @ApiBadRequestUnauthorized()
   @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
   @ApiResponse({ status: 404, description: 'Enrollment not found' })
+  @ApiConflictState()
   async withdraw(
     @Req() req: Request,
     @Param('id', ParseUUIDPipe) id: string,
@@ -102,6 +106,7 @@ export class EnrollmentsMutationsController {
   @ApiBadRequestUnauthorized()
   @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
   @ApiResponse({ status: 404, description: 'Enrollment not found' })
+  @ApiConflictState()
   async transfer(
     @Req() req: Request,
     @Param('id', ParseUUIDPipe) id: string,
@@ -123,6 +128,7 @@ export class EnrollmentsMutationsController {
   @ApiBadRequestUnauthorized()
   @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
   @ApiResponse({ status: 404, description: 'Enrollment not found' })
+  @ApiConflictState()
   async complete(@Req() req: Request, @Param('id', ParseUUIDPipe) id: string) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.enrollmentsService.complete(tenantId, id);

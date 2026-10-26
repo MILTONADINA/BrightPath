@@ -319,6 +319,7 @@ node scripts/scan-capped-result-completeness.mjs --selftest && \
 hr; echo "[6] Backend compiles and emits a complete deployable module graph."
 echo "    ts-jest is transpile-only, and dist/main.js alone does not prove"
 echo "    the modules it imports were emitted."
+echo "     INV-TENANCY-013: the school-scope reads are type-checked and built here."
 # Capture BOTH the output and the exit status. Grepping the pipe for "error TS"
 # meant a tsc that never ran (missing binary, bad config, OOM) produced no
 # matching line and the gate reported PASS — a compile gate that passes when the
@@ -1284,6 +1285,8 @@ else
 fi
 
 hr; echo "[28] Canonical backend verification receipt is fail-closed and current."
+echo "     INV-TENANCY-013: the school-scope, teaching-relationship and list-scope specs run in"
+echo "     the canonical backend jest run this receipt binds (not here)."
 echo "     INV-CONTRACT-033: the exact-GET health-probe throttling exemption is proven by"
 echo "     app-throttler.guard.spec.ts, which runs only in the canonical backend run (not here)."
 # Uses a fake Docker binary and temporary Git repositories. It proves live

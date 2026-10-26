@@ -44,3 +44,10 @@ export const ApiSchoolScopeResponses = (resource: string, ok?: string) =>
 export const ApiStudentScopeNotFound = () => ApiSchoolScopeNotFound('Student');
 export const ApiStudentScopeResponses = (ok?: string) =>
   ApiSchoolScopeResponses('Student', ok);
+
+/** 409 for a write that conflicts with the record's current state (status, capacity, duplicate). */
+export const ApiConflictState = () =>
+  ApiResponse({
+    status: 409,
+    description: 'Conflict - the record is not in a state that allows this',
+  });

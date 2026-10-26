@@ -70,12 +70,18 @@ describe('enrollment controllers derive scope from the request', () => {
 
   it('findAll passes the request school scope', async () => {
     await reads.findAll(req(), {});
-    expect(svc.findAll.mock.calls[0][1]).toEqual(SCOPE);
+    expect(svc.findAll.mock.calls[0][1]).toEqual({
+      userId: 'u1',
+      organizationScope: SCOPE,
+    });
   });
 
   it('getStats passes the request school scope', async () => {
     await reads.getStats(req(), {});
-    expect(svc.getStats.mock.calls[0][1]).toEqual(SCOPE);
+    expect(svc.getStats.mock.calls[0][1]).toEqual({
+      userId: 'u1',
+      organizationScope: SCOPE,
+    });
   });
 
   it('checkExisting passes the request school scope', async () => {
@@ -88,10 +94,7 @@ describe('enrollment controllers derive scope from the request', () => {
       { user: { sub: 'u1', tenant_id: 'tenant-1' } } as never,
       {},
     );
-    expect(svc.findAll.mock.calls[0][1]).toEqual({
-      tenantWide: false,
-      organizationIds: [],
-    });
+    expect(svc.findAll.mock.calls[0][1]).toEqual({ userId: 'u1' });
   });
 
   describe.each([

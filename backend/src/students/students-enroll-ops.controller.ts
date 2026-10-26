@@ -23,6 +23,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import {
   ApiBadRequestUnauthorized,
+  ApiConflictState,
   ApiForbiddenRole,
   ApiUnauthorized,
 } from '../common/decorators/api-student-scope-responses.decorator';
@@ -51,6 +52,7 @@ export class StudentsEnrollOpsController {
   @ApiUnauthorized()
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 404, description: 'Profile not found' })
+  @ApiConflictState()
   importRecord(
     @Body() dto: ImportStudentRecordDto,
     @Request() req: AuthenticatedRequest,

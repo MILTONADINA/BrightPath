@@ -19,6 +19,7 @@ import {
 import { EnrollmentsService } from './enrollments.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
+import { studentListReader } from '../common/student-list-scope.helper';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import {
@@ -31,6 +32,7 @@ import {
   CheckEnrollmentQueryDto,
   EnrollmentStatsQueryDto,
 } from './dto/enrollment-read-queries.dto';
+import { ApiEnrollmentListOk } from './enrollment-list-api.decorator';
 import { PageWindowQueryDto } from '../common/dto/page-window.dto';
 import {
   ApiBadRequestUnauthorized,
@@ -49,7 +51,7 @@ export class EnrollmentsController {
   @Get()
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'List all enrollments with optional filters' })
-  @ApiResponse({ status: 200, description: 'Enrollments returned' })
+  @ApiEnrollmentListOk()
   @ApiBadRequestUnauthorized()
   @ApiForbiddenRole()
   async findAll(
@@ -57,7 +59,7 @@ export class EnrollmentsController {
     @Query() query: ListEnrollmentsQueryDto,
   ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.enrollmentsService.findAll(tenantId, requestSchoolScope(req), {
+    return this.enrollmentsService.findAll(tenantId, studentListReader(req), {
       classSectionId: query.classSectionId,
       academicYearId: query.academicYearId,
       status: query.status,
@@ -79,7 +81,7 @@ export class EnrollmentsController {
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.enrollmentsService.getStats(
       tenantId,
-      requestSchoolScope(req),
+      studentListReader(req),
       query.academicYearId,
     );
   }
@@ -110,8 +112,7 @@ export class EnrollmentsController {
   // or a linked guardian. Mirrors GradesReadController.findByStudent.
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get enrollments for a student' })
-  @ApiResponse({ status: 200, description: 'Student enrollments returned' })
-  @ApiSchoolScopeResponses('Student')
+  @ApiSchoolScopeResponses('Student', 'Student enrollments returned')
   async findByStudent(
     @Req() req: RoleScopedRequest,
     @Param('studentId', ParseUUIDPipe) studentId: string,
@@ -132,8 +133,7 @@ export class EnrollmentsController {
   // PARENT must be a linked guardian (staff pass through).
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get detailed enrollments for a student' })
-  @ApiResponse({ status: 200, description: 'Detailed enrollments returned' })
-  @ApiSchoolScopeResponses('Student')
+  @ApiSchoolScopeResponses('Student', 'Detailed enrollments returned')
   async findByStudentDetailed(
     @Req() req: RoleScopedRequest,
     @Param('studentId', ParseUUIDPipe) studentId: string,

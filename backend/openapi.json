@@ -2602,6 +2602,9 @@
           "404": {
             "description": "Student not found in the caller scope"
           },
+          "409": {
+            "description": "Conflict - the record is not in a state that allows this"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -2820,7 +2823,39 @@
         ],
         "responses": {
           "200": {
-            "description": "Counseling sessions returned"
+            "description": "Counseling sessions returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CounselingSessionResponseDto"
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid path or query parameter"
@@ -3220,6 +3255,9 @@
           },
           "404": {
             "description": "Profile not found"
+          },
+          "409": {
+            "description": "Conflict - the record is not in a state that allows this"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -68932,7 +68970,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Enrollments returned"
+            "description": "Enrollments returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/EnrollmentListResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid path or query parameter"
@@ -68985,6 +69052,9 @@
           },
           "404": {
             "description": "Referenced record not found in the caller scope"
+          },
+          "409": {
+            "description": "Conflict - the record is not in a state that allows this"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -69599,6 +69669,9 @@
           "404": {
             "description": "Enrollment not found"
           },
+          "409": {
+            "description": "Conflict - the record is not in a state that allows this"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -69686,6 +69759,9 @@
           "404": {
             "description": "Referenced record not found in the caller scope"
           },
+          "409": {
+            "description": "Conflict - the record is not in a state that allows this"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -69730,6 +69806,9 @@
           },
           "404": {
             "description": "Referenced record not found in the caller scope"
+          },
+          "409": {
+            "description": "Conflict - the record is not in a state that allows this"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -69776,6 +69855,9 @@
           "404": {
             "description": "Referenced record not found in the caller scope"
           },
+          "409": {
+            "description": "Conflict - the record is not in a state that allows this"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -69821,6 +69903,9 @@
           "404": {
             "description": "Referenced record not found in the caller scope"
           },
+          "409": {
+            "description": "Conflict - the record is not in a state that allows this"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -69865,6 +69950,9 @@
           },
           "404": {
             "description": "Referenced record not found in the caller scope"
+          },
+          "409": {
+            "description": "Conflict - the record is not in a state that allows this"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -69920,6 +70008,9 @@
           "404": {
             "description": "Enrollment not found"
           },
+          "409": {
+            "description": "Conflict - the record is not in a state that allows this"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -69974,6 +70065,9 @@
           "404": {
             "description": "Enrollment not found"
           },
+          "409": {
+            "description": "Conflict - the record is not in a state that allows this"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -70017,6 +70111,9 @@
           },
           "404": {
             "description": "Enrollment not found"
+          },
+          "409": {
+            "description": "Conflict - the record is not in a state that allows this"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -70091,7 +70188,39 @@
         ],
         "responses": {
           "200": {
-            "description": "Enrollment rows"
+            "description": "Enrollment rows",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/StudentEnrollmentRowResponseDto"
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid path or query parameter"
@@ -79566,6 +79695,178 @@
           "created_at",
           "updated_at",
           "students"
+        ]
+      },
+      "CounselingSessionStudentRefDto": {
+        "type": "object",
+        "properties": {
+          "first_name": {
+            "type": "string"
+          },
+          "last_name": {
+            "type": "string"
+          },
+          "admission_number": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "first_name",
+          "last_name",
+          "admission_number"
+        ]
+      },
+      "CounselingSessionCounselorUserDto": {
+        "type": "object",
+        "properties": {
+          "first_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "last_name": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "first_name",
+          "last_name"
+        ]
+      },
+      "CounselingSessionCounselorDto": {
+        "type": "object",
+        "properties": {
+          "deleted_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "users": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CounselingSessionCounselorUserDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "deleted_at",
+          "users"
+        ]
+      },
+      "CounselingSessionResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "counselor_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "session_type": {
+            "type": "string",
+            "nullable": true
+          },
+          "session_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "session_time": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "duration_minutes": {
+            "type": "integer",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "recommendations": {
+            "type": "string",
+            "nullable": true
+          },
+          "follow_up_required": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "follow_up_date": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "parent_notified": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "confidential": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "students": {
+            "$ref": "#/components/schemas/CounselingSessionStudentRefDto"
+          },
+          "staff": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CounselingSessionCounselorDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "student_id",
+          "counselor_id",
+          "session_type",
+          "session_date",
+          "session_time",
+          "duration_minutes",
+          "reason",
+          "notes",
+          "recommendations",
+          "follow_up_required",
+          "follow_up_date",
+          "status",
+          "parent_notified",
+          "confidential",
+          "created_at",
+          "updated_at",
+          "students",
+          "staff"
         ]
       },
       "StudentCreateCounselingSessionDto": {
@@ -104639,6 +104940,207 @@
           "code"
         ]
       },
+      "EnrollmentStudentRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "first_name": {
+            "type": "string"
+          },
+          "last_name": {
+            "type": "string"
+          },
+          "admission_number": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "first_name",
+          "last_name",
+          "admission_number"
+        ]
+      },
+      "EnrollmentGradeLevelRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "EnrollmentClassSectionRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "grade_levels": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EnrollmentGradeLevelRefDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "grade_levels"
+        ]
+      },
+      "EnrollmentListItemResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "academic_year_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "term_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "grade_level_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "class_section_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string"
+          },
+          "enrollment_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completion_date": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "promoted_to": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "transfer_details": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deleted_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "students": {
+            "$ref": "#/components/schemas/EnrollmentStudentRefDto"
+          },
+          "class_sections": {
+            "$ref": "#/components/schemas/EnrollmentClassSectionRefDto"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "student_id",
+          "academic_year_id",
+          "term_id",
+          "grade_level_id",
+          "class_section_id",
+          "status",
+          "enrollment_date",
+          "completion_date",
+          "promoted_to",
+          "transfer_details",
+          "created_at",
+          "updated_at",
+          "deleted_at",
+          "students",
+          "class_sections"
+        ]
+      },
+      "EnrollmentListMetaDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "total",
+          "page",
+          "limit",
+          "hasMore"
+        ]
+      },
+      "EnrollmentListResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EnrollmentListItemResponseDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/EnrollmentListMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
       "BulkEnrollmentItemDto": {
         "type": "object",
         "properties": {
@@ -104876,6 +105378,47 @@
         },
         "required": [
           "newClassSectionId"
+        ]
+      },
+      "StudentEnrollmentRowResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "class_section_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "academic_year_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "grade_level_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string"
+          },
+          "enrollment_date": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "student_id",
+          "class_section_id",
+          "academic_year_id",
+          "grade_level_id",
+          "status",
+          "enrollment_date"
         ]
       },
       "CreateConsentDto": {

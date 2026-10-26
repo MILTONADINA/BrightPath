@@ -61,6 +61,10 @@ enrollments.push({
 const school1 = { tenantWide: false, organizationIds: [S1] };
 const wide = { tenantWide: true, organizationIds: [] };
 const none = { tenantWide: false, organizationIds: [] };
+const as = (organizationScope: typeof wide) => ({
+  userId: 'u1',
+  organizationScope,
+});
 const ids = (rows: Row[]) => rows.map((row) => row.id);
 
 describe('enrolment lists and aggregates are school-scoped (INV-TENANCY-013)', () => {
@@ -100,30 +104,32 @@ describe('enrolment lists and aggregates are school-scoped (INV-TENANCY-013)', (
 
   describe('GET /enrollments', () => {
     it('a school-1 principal lists and counts only school 1', async () => {
-      const page = await lists.findAll(A, school1);
+      const page = await lists.findAll(A, as(school1));
       expect(ids(page.data)).toEqual(['e1', 'e2', 'e3']);
       expect(page.meta.total).toBe(3);
     });
 
     it('a school-1 principal cannot widen the list with a sibling section filter', async () => {
-      const page = await lists.findAll(A, school1, { classSectionId: 'sec-2' });
+      const page = await lists.findAll(A, as(school1), {
+        classSectionId: 'sec-2',
+      });
       expect(page.data).toEqual([]);
       expect(page.meta.total).toBe(0);
     });
 
     it('a tenant-wide principal lists its whole tenant, never another', async () => {
-      const page = await lists.findAll(A, wide);
+      const page = await lists.findAll(A, as(wide));
       expect(ids(page.data)).toEqual(['e1', 'e2', 'e3', 'e4', 'e5']);
     });
 
     it('does not list the enrolment of a soft-deleted student', async () => {
-      const page = await lists.findAll(A, wide);
+      const page = await lists.findAll(A, as(wide));
       expect(ids(page.data)).not.toContain('e-del');
       expect(page.meta.total).toBe(5);
     });
 
     it('a request without scope lists nothing (fail closed)', async () => {
-      const page = await lists.findAll(A, none);
+      const page = await lists.findAll(A, as(none));
       expect(page.data).toEqual([]);
       expect(page.meta.total).toBe(0);
     });
@@ -131,7 +137,7 @@ describe('enrolment lists and aggregates are school-scoped (INV-TENANCY-013)', (
 
   describe('GET /enrollments/stats', () => {
     it('a school-1 principal counts only school 1', async () => {
-      await expect(query.getStats(A, school1)).resolves.toEqual({
+      await expect(query.getStats(A, as(school1))).resolves.toEqual({
         total: 3,
         active: 2,
         withdrawn: 1,
@@ -139,7 +145,7 @@ describe('enrolment lists and aggregates are school-scoped (INV-TENANCY-013)', (
     });
 
     it('a tenant-wide principal counts its whole tenant, never another', async () => {
-      await expect(query.getStats(A, wide, 'year-1')).resolves.toEqual({
+      await expect(query.getStats(A, as(wide), 'year-1')).resolves.toEqual({
         total: 5,
         active: 3,
         withdrawn: 2,
@@ -147,7 +153,7 @@ describe('enrolment lists and aggregates are school-scoped (INV-TENANCY-013)', (
     });
 
     it('a request without scope counts nothing (fail closed)', async () => {
-      await expect(query.getStats(A, none)).resolves.toEqual({
+      await expect(query.getStats(A, as(none))).resolves.toEqual({
         total: 0,
         active: 0,
         withdrawn: 0,
@@ -157,18 +163,22 @@ describe('enrolment lists and aggregates are school-scoped (INV-TENANCY-013)', (
 
   describe('GET /student-enrollments', () => {
     it('a school-1 principal lists only school 1', async () => {
-      expect(ids(await compat.list(A, school1))).toEqual(['e1', 'e2', 'e3']);
+      expect(ids(await compat.list(A, as(school1)))).toEqual([
+        'e1',
+        'e2',
+        'e3',
+      ]);
       expect(
-        await compat.list(A, school1, { classSectionId: 'sec-2' }),
+        await compat.list(A, as(school1), { classSectionId: 'sec-2' }),
       ).toEqual([]);
     });
 
     it('a tenant-wide principal lists its whole tenant, never another', async () => {
-      expect(ids(await compat.list(A, wide))).toHaveLength(5);
+      expect(ids(await compat.list(A, as(wide)))).toHaveLength(5);
     });
 
     it('a request without scope lists nothing (fail closed)', async () => {
-      await expect(compat.list(A, none)).resolves.toEqual([]);
+      await expect(compat.list(A, as(none))).resolves.toEqual([]);
     });
   });
 

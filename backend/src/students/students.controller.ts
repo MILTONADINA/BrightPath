@@ -73,6 +73,7 @@ export class StudentsController {
       page: query.page ?? 1,
       limit: query.limit ?? 25,
       organizationScope: requestSchoolScope(req),
+      authorizedRoleRows: req.authorizedRoleRows,
       identityOnly: requiresWardenStudentIdentity(req.authorizedRoles),
     });
     return { success: true, data: result.data, meta: result.meta };

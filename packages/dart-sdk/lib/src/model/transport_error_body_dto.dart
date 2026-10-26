@@ -13,13 +13,14 @@ part 'transport_error_body_dto.g.dart';
 /// TransportErrorBodyDto
 ///
 /// Properties:
-/// * [code] - Machine-readable discriminator, e.g. TRANSPORT.INTENT.CONFLICT or a TRANSPORT.* refusal code; VALIDATION.FAILED for a 400
+/// * [code] - Machine-readable discriminator, e.g. TRANSPORT.INTENT.CONFLICT or a TRANSPORT.* refusal code. A body that fails DTO validation is VALIDATION.FAILED; a malformed path id (ParseUUIDPipe) is BAD_REQUEST.
 /// * [message] - Human-readable text; carries no detail
-/// * [errors] - Per-field validation errors, present on a 400
+/// * [errors] - Validation messages keyed by source (validation or fields), present on a DTO-validation 400
+/// * [details] - Structured detail a domain refusal attaches (for example the open custody events); absent otherwise
 @BuiltValue()
 abstract class TransportErrorBodyDto
     implements Built<TransportErrorBodyDto, TransportErrorBodyDtoBuilder> {
-  /// Machine-readable discriminator, e.g. TRANSPORT.INTENT.CONFLICT or a TRANSPORT.* refusal code; VALIDATION.FAILED for a 400
+  /// Machine-readable discriminator, e.g. TRANSPORT.INTENT.CONFLICT or a TRANSPORT.* refusal code. A body that fails DTO validation is VALIDATION.FAILED; a malformed path id (ParseUUIDPipe) is BAD_REQUEST.
   @BuiltValueField(wireName: r'code')
   String get code;
 
@@ -27,9 +28,13 @@ abstract class TransportErrorBodyDto
   @BuiltValueField(wireName: r'message')
   String get message;
 
-  /// Per-field validation errors, present on a 400
+  /// Validation messages keyed by source (validation or fields), present on a DTO-validation 400
   @BuiltValueField(wireName: r'errors')
-  BuiltMap<String, JsonObject?>? get errors;
+  BuiltMap<String, BuiltList<String>>? get errors;
+
+  /// Structured detail a domain refusal attaches (for example the open custody events); absent otherwise
+  @BuiltValueField(wireName: r'details')
+  BuiltMap<String, JsonObject?>? get details;
 
   TransportErrorBodyDto._();
 
@@ -75,6 +80,16 @@ class _$TransportErrorBodyDtoSerializer
       yield r'errors';
       yield serializers.serialize(
         object.errors,
+        specifiedType: const FullType(BuiltMap, [
+          FullType(String),
+          FullType(BuiltList, [FullType(String)]),
+        ]),
+      );
+    }
+    if (object.details != null) {
+      yield r'details';
+      yield serializers.serialize(
+        object.details,
         specifiedType: const FullType(BuiltMap, [
           FullType(String),
           FullType.nullable(JsonObject),
@@ -127,10 +142,20 @@ class _$TransportErrorBodyDtoSerializer
             value,
             specifiedType: const FullType(BuiltMap, [
               FullType(String),
+              FullType(BuiltList, [FullType(String)]),
+            ]),
+          ) as BuiltMap<String, BuiltList<String>>;
+          result.errors.replace(valueDes);
+          break;
+        case r'details':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltMap, [
+              FullType(String),
               FullType.nullable(JsonObject),
             ]),
           ) as BuiltMap<String, JsonObject?>;
-          result.errors.replace(valueDes);
+          result.details.replace(valueDes);
           break;
         default:
           unhandled.add(key);

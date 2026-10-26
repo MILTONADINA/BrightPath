@@ -397,7 +397,7 @@ class TransportApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransportAssignmentsControllerListIncidents200Response>>
   transportAssignmentsControllerListIncidents({
-    num? limit = 25,
+    int? limit = 25,
     String? after,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -424,7 +424,7 @@ class TransportApi {
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
       if (after != null)
         r'after': encodeQueryParameter(
@@ -679,8 +679,8 @@ class TransportApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransportControllerFindAllVehicles200Response>>
   transportControllerFindAllVehicles({
-    num? page = 1,
-    num? limit = 100,
+    int? page = 1,
+    int? limit = 100,
     String? status,
     String? search,
     bool? serviceDue,
@@ -706,12 +706,12 @@ class TransportApi {
 
     final _queryParameters = <String, dynamic>{
       if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (limit != null)
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
       if (status != null)
         r'status': encodeQueryParameter(
@@ -1356,8 +1356,8 @@ class TransportApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransportDriversControllerFindAllDrivers200Response>>
   transportDriversControllerFindAllDrivers({
-    num? page = 1,
-    num? limit = 50,
+    int? page = 1,
+    int? limit = 50,
     String? status,
     String? search,
     CancelToken? cancelToken,
@@ -1382,12 +1382,12 @@ class TransportApi {
 
     final _queryParameters = <String, dynamic>{
       if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (limit != null)
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
       if (status != null)
         r'status': encodeQueryParameter(
@@ -1747,8 +1747,8 @@ class TransportApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransportFuelControllerList200Response>>
   transportFuelControllerList({
-    num? limit = 20,
-    num? page = 1,
+    int? limit = 20,
+    int? page = 1,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1774,10 +1774,10 @@ class TransportApi {
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
       if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
     };
 
     final _response = await _dio.request<Object>(
@@ -2112,8 +2112,8 @@ class TransportApi {
   Future<Response<TransportRouteStopsControllerListRouteVersions200Response>>
   transportRouteStopsControllerListRouteVersions({
     required String routeId,
-    num? limit = 25,
-    num? beforeVersion,
+    int? limit = 25,
+    int? beforeVersion,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -2148,13 +2148,13 @@ class TransportApi {
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
       if (beforeVersion != null)
         r'before_version': encodeQueryParameter(
           _serializers,
           beforeVersion,
-          const FullType(num),
+          const FullType(int),
         ),
     };
 
@@ -2623,7 +2623,7 @@ class TransportApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransportRoutesControllerFindAllRoutes200Response>>
   transportRoutesControllerFindAllRoutes({
-    num? limit = 25,
+    int? limit = 25,
     String? after,
     String? vehicleRegistration,
     bool? active,
@@ -2653,7 +2653,7 @@ class TransportApi {
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
       if (after != null)
         r'after': encodeQueryParameter(
@@ -3127,8 +3127,8 @@ class TransportApi {
     String? routeId,
     String? studentId,
     String? active,
-    num? page = 1,
-    num? limit = 25,
+    int? page = 1,
+    int? limit = 25,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -3169,12 +3169,12 @@ class TransportApi {
           const FullType(String),
         ),
       if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (limit != null)
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
     };
 
@@ -3722,8 +3722,8 @@ class TransportApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransportTripsControllerList200Response>>
   transportTripsControllerList({
-    num? limit = 20,
-    num? page = 1,
+    int? limit = 20,
+    int? page = 1,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -3749,10 +3749,10 @@ class TransportApi {
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
       if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
     };
 
     final _response = await _dio.request<Object>(
@@ -4026,8 +4026,8 @@ class TransportApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransportTripsControllerList200Response>>
   transportTripsControllerToday({
-    num? limit = 100,
-    num? page = 1,
+    int? limit = 100,
+    int? page = 1,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -4053,10 +4053,10 @@ class TransportApi {
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
       if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
     };
 
     final _response = await _dio.request<Object>(

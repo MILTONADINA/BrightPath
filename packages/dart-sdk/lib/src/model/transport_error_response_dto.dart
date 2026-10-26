@@ -5,6 +5,7 @@
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/transport_error_meta_dto.dart';
 import 'package:brightpath_api/src/model/transport_error_body_dto.dart';
+import 'package:built_collection/built_collection.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -14,7 +15,7 @@ part 'transport_error_response_dto.g.dart';
 ///
 /// Properties:
 /// * [success]
-/// * [data]
+/// * [data] - Always null on an error response
 /// * [error]
 /// * [meta]
 @BuiltValue()
@@ -24,8 +25,10 @@ abstract class TransportErrorResponseDto
   @BuiltValueField(wireName: r'success')
   bool get success;
 
+  /// Always null on an error response
   @BuiltValueField(wireName: r'data')
-  String? get data;
+  TransportErrorResponseDtoDataEnum? get data;
+  // enum dataEnum {  ,  };
 
   @BuiltValueField(wireName: r'error')
   TransportErrorBodyDto get error;
@@ -73,7 +76,9 @@ class _$TransportErrorResponseDtoSerializer
         ? null
         : serializers.serialize(
             object.data,
-            specifiedType: const FullType.nullable(String),
+            specifiedType: const FullType.nullable(
+              TransportErrorResponseDtoDataEnum,
+            ),
           );
     yield r'error';
     yield serializers.serialize(
@@ -122,8 +127,10 @@ class _$TransportErrorResponseDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+            specifiedType: const FullType.nullable(
+              TransportErrorResponseDtoDataEnum,
+            ),
+          ) as TransportErrorResponseDtoDataEnum?;
           if (valueDes == null) continue;
           result.data = valueDes;
           break;
@@ -168,4 +175,16 @@ class _$TransportErrorResponseDtoSerializer
     );
     return result.build();
   }
+}
+
+class TransportErrorResponseDtoDataEnum extends EnumClass {
+  static Serializer<TransportErrorResponseDtoDataEnum> get serializer =>
+      _$transportErrorResponseDtoDataEnumSerializer;
+
+  const TransportErrorResponseDtoDataEnum._(String name) : super(name);
+
+  static BuiltSet<TransportErrorResponseDtoDataEnum> get values =>
+      _$transportErrorResponseDtoDataEnumValues;
+  static TransportErrorResponseDtoDataEnum valueOf(String name) =>
+      _$transportErrorResponseDtoDataEnumValueOf(name);
 }

@@ -26,7 +26,7 @@ part 'create_vehicle_dto.g.dart';
 /// * [fuelType] - Fuel type
 /// * [condition] - Vehicle condition
 /// * [notes] - Notes
-/// * [intentId] - Client-minted id of this write. Required when evidence is sent: a replay of an intent that was already applied changes nothing, even after newer evidence replaced it.
+/// * [intentId] - Client-minted id of this write. A replay of an intent that was already applied changes nothing, so a retried or stale request can never overwrite newer values or evidence.
 /// * [evidence] - Safety evidence to record with the vehicle. The response reports records_complete / records_incomplete, computed against the school policy; the product never claims a vehicle is safe or fit.
 @BuiltValue()
 abstract class CreateVehicleDto
@@ -41,7 +41,7 @@ abstract class CreateVehicleDto
 
   /// Seating capacity
   @BuiltValueField(wireName: r'capacity')
-  num get capacity;
+  int get capacity;
 
   /// Organization ID
   @BuiltValueField(wireName: r'organization_id')
@@ -57,7 +57,7 @@ abstract class CreateVehicleDto
 
   /// Year of manufacture
   @BuiltValueField(wireName: r'year')
-  num? get year;
+  int? get year;
 
   /// Vehicle status
   @BuiltValueField(wireName: r'status')
@@ -83,9 +83,9 @@ abstract class CreateVehicleDto
   @BuiltValueField(wireName: r'notes')
   String? get notes;
 
-  /// Client-minted id of this write. Required when evidence is sent: a replay of an intent that was already applied changes nothing, even after newer evidence replaced it.
+  /// Client-minted id of this write. A replay of an intent that was already applied changes nothing, so a retried or stale request can never overwrite newer values or evidence.
   @BuiltValueField(wireName: r'intent_id')
-  String? get intentId;
+  String get intentId;
 
   /// Safety evidence to record with the vehicle. The response reports records_complete / records_incomplete, computed against the school policy; the product never claims a vehicle is safe or fit.
   @BuiltValueField(wireName: r'evidence')
@@ -130,7 +130,7 @@ class _$CreateVehicleDtoSerializer
     yield r'capacity';
     yield serializers.serialize(
       object.capacity,
-      specifiedType: const FullType(num),
+      specifiedType: const FullType(int),
     );
     yield r'organization_id';
     yield serializers.serialize(
@@ -155,7 +155,7 @@ class _$CreateVehicleDtoSerializer
       yield r'year';
       yield serializers.serialize(
         object.year,
-        specifiedType: const FullType(num),
+        specifiedType: const FullType(int),
       );
     }
     if (object.status != null) {
@@ -200,13 +200,11 @@ class _$CreateVehicleDtoSerializer
         specifiedType: const FullType(String),
       );
     }
-    if (object.intentId != null) {
-      yield r'intent_id';
-      yield serializers.serialize(
-        object.intentId,
-        specifiedType: const FullType(String),
-      );
-    }
+    yield r'intent_id';
+    yield serializers.serialize(
+      object.intentId,
+      specifiedType: const FullType(String),
+    );
     if (object.evidence != null) {
       yield r'evidence';
       yield serializers.serialize(
@@ -260,8 +258,8 @@ class _$CreateVehicleDtoSerializer
         case r'capacity':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.capacity = valueDes;
           break;
         case r'organization_id':
@@ -288,8 +286,8 @@ class _$CreateVehicleDtoSerializer
         case r'year':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.year = valueDes;
           break;
         case r'status':

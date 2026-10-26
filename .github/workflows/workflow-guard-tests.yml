@@ -131,6 +131,7 @@ jobs:
       - name: Deploy and smoke workflow contracts
         run: python3 scripts/test-deploy-smoke-workflows.py
 
+      # INV-VERIFY-063: native release approval, ref and workflow guards.
       - name: Flutter workflow contracts
         run: bash scripts/test-flutter-workflow-guards.sh
 

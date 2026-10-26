@@ -1502,6 +1502,9 @@ cases = [
     ("trailing garbage", json.dumps(approved) + " x", False),
     ("non-string approver", json.dumps(approved | {"approved_by": 7}), False),
     ("blank approver", json.dumps(approved | {"approved_by": "  "}), False),
+    ("empty approver", json.dumps(approved | {"approved_by": ""}), False),
+    ("empty adr", json.dumps(approved | {"session_custody_adr": ""}), False),
+    ("empty release profile", json.dumps(approved | {"release_profile": ""}), False),
     ("non-string adr", json.dumps(approved | {"session_custody_adr": 9}), False),
     ("adr id not ADR-NNN", json.dumps(approved | {"session_custody_adr": "ADR-X"}), False),
     ("non-string adr status", json.dumps(approved | {"session_custody_adr_status": True}), False),
@@ -1659,6 +1662,39 @@ if (root / "docs/architecture/native-release-profile-approval.json").exists():
     if not approved_now:
         failures.append("native-release-profile-approval.json exists but is not a valid approval")
 
+# Each approval-script guard needs its own mutation proof: the mutant must wrongly accept a case
+# that the real script rejects, so the suite (which expects rejection) fails on it.
+EMPTY_CASES = [
+    approved | {"approved_by": ""},
+    approved | {"session_custody_adr": ""},
+    approved | {"release_profile": ""},
+]
+approval_text = approval_script.read_text()
+
+
+def approval_mutant_is_caught(script_text: str, bodies: list) -> bool:
+    with tempfile.TemporaryDirectory(prefix="brightpath-release-approval-mutant-") as temp:
+        copy = Path(temp) / "check.sh"
+        copy.write_text(script_text)
+        for body in bodies:
+            root_dir = Path(temp) / "root"
+            docs = root_dir / "docs/architecture"
+            docs.mkdir(parents=True, exist_ok=True)
+            (docs / "native-release-profile-approval.json").write_text(json.dumps(body))
+            if run_approval(str(copy), str(root_dir)) == 0:
+                return True
+    return False
+
+
+approval_mutants = [
+    ("non-empty check dropped", "if not isinstance(value, str) or not value.strip():", "if not isinstance(value, str):", EMPTY_CASES),
+]
+for label, old, new, bodies in approval_mutants:
+    if approval_text.count(old) != 1:
+        failures.append(f"approval mutant {label!r}: anchor text not found exactly once")
+    elif not approval_mutant_is_caught(approval_text.replace(old, new), bodies):
+        failures.append(f"check-native-release-approval.sh guard accepts mutant: {label}")
+
 # Ref guard: a publishing run must come from main, or a tag on main history.
 ref_script = root / "scripts/check-native-release-ref.sh"
 
@@ -1705,6 +1741,10 @@ def ref_issues(script_text: str) -> list[str]:
             ("prerelease suffix tag", "refs/tags/v1.0.0-rc1", on_main, False),
             ("tag with trailing text", "refs/tags/v1.0.0x", on_main, False),
             ("tag with leading text", "refs/tags/xv1.0.0", on_main, False),
+            ("tag with leading-zero major", "refs/tags/v01.2.3", on_main, False),
+            ("tag with leading-zero minor", "refs/tags/v1.02.3", on_main, False),
+            ("tag with leading-zero patch", "refs/tags/v1.2.03", on_main, False),
+            ("tag with zero components", "refs/tags/v0.0.0", on_main, True),
         ):
             env = {k: v for k, v in os.environ.items() if not k.startswith("GITHUB_")}
             env |= {"GITHUB_REF": ref, "GITHUB_SHA": sha}
@@ -1739,8 +1779,11 @@ ref_mutants = [
     ("sha format check dropped", "'^[0-9a-f]{40}$'", "'.*'"),
     ("non-main refs accepted", "  *)\n    echo", "  *)\n    exit 0\n    echo"),
     ("semver tag check dropped", "if ! printf '%s' \"$ref\" | grep -Eq", "if false && printf '%s' \"$ref\" | grep -Eq"),
-    ("semver tag pattern loosened to any v-name", "v[0-9]+\\.[0-9]+\\.[0-9]+$'", "v.*$'"),
-    ("semver tag pattern loses end anchor", "[0-9]+$'; then", "[0-9]+'; then"),
+    ("semver tag pattern loosened to any v-name", "v(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$'", "v.*$'"),
+    ("semver tag major allows leading zero", "v(0|[1-9][0-9]*)\\.", "v[0-9]+\\."),
+    ("semver tag minor allows leading zero", "\\.(0|[1-9][0-9]*)\\.", "\\.[0-9]+\\."),
+    ("semver tag patch allows leading zero", "\\.(0|[1-9][0-9]*)$'", "\\.[0-9]+$'"),
+    ("semver tag pattern loses end anchor", "(0|[1-9][0-9]*)$'; then", "(0|[1-9][0-9]*)'; then"),
     ("error exit dropped", "    exit 1\n    ;;\n  *)", "    exit 0\n    ;;\n  *)"),
 ]
 for label, old, new in ref_mutants:

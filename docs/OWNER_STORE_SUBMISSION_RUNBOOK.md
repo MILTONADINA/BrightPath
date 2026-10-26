@@ -50,7 +50,7 @@ requires the approval file:
 `docs/architecture/native-release-profile-approval.json` does not exist yet
 (INV-VERIFY-063), so a `v1.0.0` tag stops before signing. The file may only be
 added through a reviewed PR, after the session-custody ADR is accepted. It is a
-JSON object with exactly these required fields (extra keys are ignored):
+JSON object with at least these required fields (extra keys are ignored):
 
 - `status` — `"approved"`
 - `session_custody_adr` — the approving ADR id, form `ADR-NNN`
@@ -103,10 +103,11 @@ profile + the `aps-environment` push entitlement, then
 (keep the debug-info directory).
 
 There is no CI iOS release workflow. Before publishing an iOS build, run
-`bash scripts/check-native-release-approval.sh` and do not publish if it fails.
-The script requires `NATIVE_RELEASE_PROFILE` to match the `release_profile` in the
-approval file. Only `native-android-production` exists; an iOS profile id needs an
-owner decision, so there is nothing valid to set for iOS yet.
+`bash scripts/check-native-release-approval.sh` only as a necessary check, and do not
+publish if it fails. Passing proves nothing about iOS: the script accepts only
+`NATIVE_RELEASE_PROFILE=native-android-production`, so a pass is an Android approval.
+An iOS profile id needs an owner decision, so no iOS approval can be proved yet and
+iOS publishing stays blocked.
 
 The `ios/` config is ready: bundle id and team set, deployment target iOS 13.
 

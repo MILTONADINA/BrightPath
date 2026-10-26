@@ -16,7 +16,10 @@ import {
   LibraryIntentDto,
   LIBRARY_COPY_CONDITIONS,
 } from './library-intent.dto';
-import { IsRealIsoDatePart } from './library-calendar-day.validator';
+import {
+  IsRealIsoDatePart,
+  MAX_ISO_DATE_TIME_LENGTH,
+} from './library-calendar-day.validator';
 
 export class RegisterLibraryCopyDto extends LibraryIntentDto {
   @ApiPropertyOptional({ format: 'uuid' })
@@ -94,7 +97,7 @@ export class RegisterLibraryLicenceDto extends LibraryIntentDto {
   @Max(100000)
   concurrency_limit!: number;
 
-  @ApiProperty({ format: 'date-time' })
+  @ApiProperty({ format: 'date-time', maxLength: MAX_ISO_DATE_TIME_LENGTH })
   @IsDateString()
   @IsRealIsoDatePart()
   expires_at!: string;
@@ -126,7 +129,10 @@ export class ChangeLibraryLicenceDto extends LibraryIntentDto {
   @Max(100000)
   concurrency_limit?: number;
 
-  @ApiPropertyOptional({ format: 'date-time' })
+  @ApiPropertyOptional({
+    format: 'date-time',
+    maxLength: MAX_ISO_DATE_TIME_LENGTH,
+  })
   @IsOptional()
   @IsDateString()
   @IsRealIsoDatePart()

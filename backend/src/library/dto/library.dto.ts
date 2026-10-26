@@ -17,6 +17,7 @@ import {
 import {
   ISO_DATE_OR_DATE_TIME,
   IsRealIsoDatePart,
+  MAX_ISO_DATE_TIME_LENGTH,
 } from './library-calendar-day.validator';
 import { IsExactMoney } from '../../common/exact-money.decorator';
 
@@ -159,6 +160,7 @@ export class CreateBookDto {
     description: 'Date of purchase: ISO 8601 date or date-time',
     example: '2026-04-15',
     pattern: ISO_DATE_OR_DATE_TIME.source,
+    maxLength: MAX_ISO_DATE_TIME_LENGTH,
   })
   @IsOptional()
   @IsDateString()
@@ -305,6 +307,7 @@ export class UpdateBookDto {
     description: 'Date of purchase: ISO 8601 date or date-time',
     example: '2026-04-15',
     pattern: ISO_DATE_OR_DATE_TIME.source,
+    maxLength: MAX_ISO_DATE_TIME_LENGTH,
   })
   @IsOptional()
   @IsDateString()
@@ -358,6 +361,7 @@ export class BorrowBookDto {
     description: 'Due date for return: ISO 8601 date or date-time',
     example: '2026-04-15',
     pattern: ISO_DATE_OR_DATE_TIME.source,
+    maxLength: MAX_ISO_DATE_TIME_LENGTH,
   })
   @IsDateString()
   @IsRealIsoDatePart()

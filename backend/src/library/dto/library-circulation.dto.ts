@@ -28,6 +28,7 @@ import {
 import {
   IsRealCalendarDay,
   IsRealIsoDatePart,
+  MAX_ISO_DATE_TIME_LENGTH,
 } from './library-calendar-day.validator';
 
 export class CreateReservationDto extends LibraryIntentDto {
@@ -59,6 +60,7 @@ export class CreateReservationDto extends LibraryIntentDto {
   @ApiProperty({
     description: 'When the hold ends (school policy; never defaulted)',
     format: 'date-time',
+    maxLength: MAX_ISO_DATE_TIME_LENGTH,
   })
   @IsDateString()
   @IsRealIsoDatePart()

@@ -95047,7 +95047,8 @@
             "type": "string",
             "description": "Date of purchase: ISO 8601 date or date-time",
             "example": "2026-04-15",
-            "pattern": "^\\d{4}-\\d{2}-\\d{2}([Tt ]\\S+)?$"
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}([Tt ]\\S+)?$",
+            "maxLength": 40
           },
           "purchase_price": {
             "type": "string",
@@ -95270,7 +95271,8 @@
             "type": "string",
             "description": "Date of purchase: ISO 8601 date or date-time",
             "example": "2026-04-15",
-            "pattern": "^\\d{4}-\\d{2}-\\d{2}([Tt ]\\S+)?$"
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}([Tt ]\\S+)?$",
+            "maxLength": 40
           },
           "purchase_price": {
             "type": "string",
@@ -95714,7 +95716,8 @@
             "type": "string",
             "description": "Due date for return: ISO 8601 date or date-time",
             "example": "2026-04-15",
-            "pattern": "^\\d{4}-\\d{2}-\\d{2}([Tt ]\\S+)?$"
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}([Tt ]\\S+)?$",
+            "maxLength": 40
           }
         },
         "required": [
@@ -96242,7 +96245,8 @@
           },
           "expires_at": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "maxLength": 40
           }
         },
         "required": [
@@ -96317,7 +96321,8 @@
           },
           "expires_at": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "maxLength": 40
           }
         },
         "required": [
@@ -96528,7 +96533,8 @@
           "expires_at": {
             "type": "string",
             "description": "When the hold ends (school policy; never defaulted)",
-            "format": "date-time"
+            "format": "date-time",
+            "maxLength": 40
           },
           "expected_version": {
             "type": "integer",
@@ -97329,7 +97335,8 @@
           "expires_at": {
             "type": "string",
             "description": "Expiry timestamp (ISO 8601)",
-            "format": "date-time"
+            "format": "date-time",
+            "maxLength": 40
           }
         },
         "required": [

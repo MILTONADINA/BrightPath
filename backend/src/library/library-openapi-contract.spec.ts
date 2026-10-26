@@ -302,6 +302,32 @@ describe('BPA-LIBRARY OpenAPI contract', () => {
     });
   });
 
+  it('publishes the 40-character bound of every request date-time field and the purchase_price pattern and bound', () => {
+    const props = (name: string) => spec.components.schemas[name].properties;
+    const dateFields: Array<[string, string]> = [
+      ['CreateReservationDto', 'expires_at'],
+      ['RegisterLibraryLicenceDto', 'expires_at'],
+      ['ChangeLibraryLicenceDto', 'expires_at'],
+      ['GrantResourcePermissionDto', 'expires_at'],
+      ['CreateBookDto', 'purchase_date'],
+      ['UpdateBookDto', 'purchase_date'],
+      ['BorrowBookDto', 'dueDate'],
+    ];
+    for (const [dto, field] of dateFields) {
+      expect([dto, field, props(dto)[field].maxLength]).toEqual([
+        dto,
+        field,
+        40,
+      ]);
+    }
+    for (const dto of ['CreateBookDto', 'UpdateBookDto']) {
+      expect(props(dto).purchase_price).toMatchObject({
+        pattern: '^(?:0|[1-9]\\d*)(?:\\.\\d{1,2})?$',
+        maxLength: 11,
+      });
+    }
+  });
+
   it('documents the tenant-wide 403 of the shared-resource create and types book numbers as integers', () => {
     const create = spec.paths['/api/v1/library/resources'].post;
     expect(create.responses['403'].description).toMatch(/organization_id/);

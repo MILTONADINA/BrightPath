@@ -54,6 +54,17 @@ UPDATE public.shared_resources
 SET organization_id = school_id
 WHERE organization_id IS NULL AND school_id IS NOT NULL;
 
+-- The overwritten school_id is recorded before it is lost: the reason carries
+-- the old value ("school_id_was:<uuid>" / "school_id_was:null").
+INSERT INTO public.library_backfill_quarantine (
+  tenant_id, organization_id, source_table, source_id, reason
+)
+SELECT r.tenant_id, NULL, 'shared_resources', r.id,
+       'school_id_was:' || coalesce(r.school_id::text, 'null')
+FROM public.shared_resources r
+WHERE r.school_id IS DISTINCT FROM r.organization_id
+ON CONFLICT (source_table, source_id) DO NOTHING;
+
 UPDATE public.shared_resources
 SET school_id = organization_id
 WHERE school_id IS DISTINCT FROM organization_id;

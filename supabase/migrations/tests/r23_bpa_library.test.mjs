@@ -70,6 +70,10 @@ const r43Migration = await readFile(
   join(here, '..', '20261026140000_library_review_r43_integrity.sql'),
   'utf8',
 );
+const r44Migration = await readFile(
+  join(here, '..', '20261026150000_library_review_r44_integrity.sql'),
+  'utf8',
+);
 
 // The wave-D shared_resources table the R37 migration reconciles.
 const sharedResourcesDdl = `
@@ -1320,8 +1324,8 @@ test('R38 shared_resources: disagreeing school columns are equalised, the check 
       ],
     );
     assert.deepEqual(
-      await rows(db, `SELECT reason FROM public.library_backfill_quarantine WHERE source_table = 'shared_resources'`),
-      [{ reason: 'school_outside_tenant' }],
+      await rows(db, `SELECT reason FROM public.library_backfill_quarantine WHERE source_table = 'shared_resources' ORDER BY reason`),
+      [{ reason: `school_id_was:${ids.schoolB}` }, { reason: 'school_outside_tenant' }],
     );
     // The row that used to disagree can be published: its UPDATE meets a VALID check.
     assert.equal(await code(db, `UPDATE public.shared_resources SET is_published = true WHERE id = '${uuid(31)}'`), null);
@@ -1543,6 +1547,132 @@ test('R43 a loan names an existing reservation and a loss version supersedes an 
     assert.equal(await code(db, version(b, 2, 1, 3, `'${ids.user2}', 'CONFIRM'`)), null);
     // Version 3 of loss a supersedes version 2, which does not exist for a.
     assert.equal(await code(db, version(a, 3, 2, 4, `'${ids.user2}', 'CONFIRM'`)), '23503');
+  } finally {
+    await db.close();
+  }
+});
+
+async function migratedBeforeR43() {
+  const db = await migrated();
+  await db.exec(r37Migration);
+  await db.exec(r38Migration);
+  return db;
+}
+
+test('R44 the r38 school reconciliation records the school_id it overwrites', async () => {
+  const db = await migrated();
+  try {
+    await db.exec(`
+      INSERT INTO public.shared_resources (id, tenant_id, school_id, organization_id, title) VALUES
+        ('${uuid(51)}', '${ids.tenantKes}', '${ids.schoolB}', '${ids.schoolA}', 'overwritten'),
+        ('${uuid(52)}', '${ids.tenantKes}', '${ids.schoolA}', '${ids.schoolA}', 'agrees'),
+        ('${uuid(53)}', '${ids.tenantKes}', '${ids.schoolA}', NULL, 'org only null');`);
+    await db.exec(r37Migration);
+    await db.exec(r38Migration);
+    assert.deepEqual(
+      await rows(db, `SELECT source_id::text, reason FROM public.library_backfill_quarantine WHERE source_table = 'shared_resources'`),
+      [{ source_id: uuid(51), reason: `school_id_was:${ids.schoolB}` }],
+    );
+  } finally {
+    await db.close();
+  }
+});
+
+test('R44 a loan names a reservation of its own tenant and school; a stored out-of-scope loan is quarantined and the key stays NOT VALID', async () => {
+  const db = await migratedBeforeR43();
+  try {
+    const { copy } = await fixture(db);
+    const titleB = (await rows(db, `
+      INSERT INTO public.library_titles (tenant_id, organization_id, title, category)
+      VALUES ('${ids.tenantKes}', '${ids.schoolB}', 'B', 'fiction') RETURNING id::text`))[0].id;
+    const copyB = (await rows(db, `
+      INSERT INTO public.library_copies (tenant_id, organization_id, title_id, copy_identifier)
+      VALUES ('${ids.tenantKes}', '${ids.schoolB}', '${titleB}', 'FX-B') RETURNING id::text`))[0].id;
+    const hold = (school, target, n) => `
+      INSERT INTO public.library_reservations
+        (id, tenant_id, organization_id, target_kind, target_id, intent_id, student_id, status, expiry_date)
+      VALUES ('${uuid(n)}', '${ids.tenantKes}', '${school}', 'COPY', '${target}', '${uuid(n + 1)}', '${ids.student}', 'active', '2026-12-02')`;
+    await db.exec(hold(ids.schoolB, copyB, 800));
+    await db.exec(hold(ids.schoolA, copy, 802));
+    const loan = (reservation, n) => `INSERT INTO public.library_loans
+      (id, tenant_id, organization_id, copy_id, borrower_type, borrower_id, due_on, loaned_by, intent_id, reservation_id)
+      VALUES ('${uuid(n)}', '${ids.tenantKes}', '${ids.schoolA}', '${copy}', 'student', '${ids.student}', '2026-12-01', '${ids.user}', '${uuid(n + 1)}', '${reservation}')`;
+    // Before r44 the single-column key accepts another school's reservation.
+    await db.exec(r43Migration);
+    assert.equal(await code(db, loan(uuid(800), 810)), null);
+    await db.exec(r44Migration);
+    assert.deepEqual(
+      await rows(db, `SELECT source_id::text, reason FROM public.library_backfill_quarantine WHERE source_table = 'library_loans'`),
+      [{ source_id: uuid(810), reason: 'reservation_outside_scope' }],
+    );
+    assert.deepEqual(
+      await rows(db, `SELECT convalidated FROM pg_constraint WHERE conname = 'library_loans_reservation_scope_fkey'`),
+      [{ convalidated: false }],
+    );
+    assert.deepEqual(
+      await rows(db, `SELECT 1 FROM pg_constraint WHERE conname = 'library_loans_reservation_fkey'`),
+      [],
+    );
+    // New writes are checked: another school's reservation is refused, the same school's is accepted.
+    await db.exec(`UPDATE public.library_loans SET returned_at = now(), returned_by = '${ids.user}', return_intent_id = '${uuid(819)}' WHERE id = '${uuid(810)}'`);
+    assert.equal(await code(db, loan(uuid(800), 820)), '23503');
+    assert.equal(await code(db, loan(uuid(802), 830)), null);
+  } finally {
+    await db.close();
+  }
+});
+
+test('R44 the scope key is validated when no stored loan breaks it, and r44 is re-runnable', async () => {
+  const db = await migratedR43();
+  try {
+    await db.exec(r44Migration);
+    await db.exec(r44Migration);
+    assert.deepEqual(
+      await rows(db, `SELECT convalidated FROM pg_constraint WHERE conname = 'library_loans_reservation_scope_fkey'`),
+      [{ convalidated: true }],
+    );
+  } finally {
+    await db.close();
+  }
+});
+
+test('R44 appeal and custody rows that pre-date the r43 triggers are quarantined, not rewritten', async () => {
+  const db = await migratedBeforeR43();
+  try {
+    const { copy } = await fixture(db);
+    await db.exec(`INSERT INTO public.library_borrowings (id, tenant_id, book_id, borrower_type, borrower_id, borrowed_date, due_date, issued_by)
+      VALUES ('${uuid(830)}', '${ids.tenantKes}', '${ids.bookKes}', 'student', '${ids.student}', '2026-05-01', '2026-05-15', '${ids.user}')`);
+    const fineId = (await rows(db, `
+      INSERT INTO public.library_fine_obligations
+        (tenant_id, organization_id, source_kind, source_id, loan_id, legacy_fine_id, borrower_type, borrower_id, amount_minor, currency, policy_version, ledger_ref, assessed_by, intent_id)
+      VALUES ('${ids.tenantKes}', '${ids.schoolA}', 'LOAN', '${uuid(830)}', NULL, '${uuid(832)}', 'student', '${ids.student}', 3000, 'KES', 'p1', 'ref-830', '${ids.user}', '${uuid(831)}')
+      RETURNING id::text`))[0].id;
+    const appeal = (amount, n) => `INSERT INTO public.library_fine_appeals
+      (id, tenant_id, organization_id, fine_id, filed_by, reasoning, disputed_amount_minor, currency, filed_intent_id)
+      VALUES ('${uuid(840 + n)}', '${ids.tenantKes}', '${ids.schoolA}', '${fineId}', '${ids.student}', 'r', ${amount}, 'KES', '${uuid(850 + n)}')`;
+    await db.exec(appeal(1, 0));
+    const move = (n, target, ref) => `INSERT INTO public.library_custody_transitions
+      (id, tenant_id, organization_id, target_kind, target_id, event, from_state, to_state, resulting_version, intent_id, actor_id, reference_kind, reference_id)
+      VALUES ('${uuid(860 + n)}', '${ids.tenantKes}', '${ids.schoolA}', 'COPY', '${target}', 'LOAN', 'AVAILABLE', 'ON_LOAN', ${n}, '${uuid(870 + n)}', '${ids.user}',
+        ${ref ? `'LOAN', '${ref}'` : 'NULL, NULL'})`;
+    await db.exec(move(1, uuid(880), null)); // dangling target
+    await db.exec(move(2, copy, uuid(881))); // dangling reference
+    await db.exec(r43Migration);
+    await db.exec(r44Migration);
+    const quarantined = await rows(db, `
+      SELECT source_table, source_id::text, reason FROM public.library_backfill_quarantine
+      WHERE source_table IN ('library_fine_appeals', 'library_custody_transitions')
+      ORDER BY source_table, reason`);
+    assert.deepEqual(quarantined, [
+      { source_table: 'library_custody_transitions', source_id: uuid(862), reason: 'custody_reference_missing' },
+      { source_table: 'library_custody_transitions', source_id: uuid(861), reason: 'custody_target_missing' },
+      { source_table: 'library_fine_appeals', source_id: uuid(840), reason: 'appeal_amount_differs_from_fine' },
+    ]);
+    // Nothing is rewritten.
+    assert.deepEqual(
+      await rows(db, `SELECT disputed_amount_minor FROM public.library_fine_appeals WHERE id = '${uuid(840)}'`),
+      [{ disputed_amount_minor: 1 }],
+    );
   } finally {
     await db.close();
   }

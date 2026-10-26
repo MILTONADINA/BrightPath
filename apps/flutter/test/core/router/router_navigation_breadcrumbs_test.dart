@@ -1,5 +1,6 @@
 import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/monitoring/sentry_bootstrap.dart';
+import 'package:brightpath/core/monitoring/sentry_service.dart';
 import 'package:brightpath/core/router/app_router.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -52,6 +53,15 @@ void main() {
   });
 
   test('real routerProvider: one root observer, none on the ShellRoute', () {
+    // Active Sentry, so the observer is the real SentryNavigatorObserver
+    // (a plain NavigatorObserver would silently drop every breadcrumb).
+    SentryService.initialisedForTest = true;
+    SentryService.navigatorHub =
+        Hub(SentryOptions(dsn: 'https://k@o.ingest/1'));
+    addTearDown(() {
+      SentryService.initialisedForTest = false;
+      SentryService.navigatorHub = null;
+    });
     final container = ProviderContainer(
       overrides: [authProvider.overrideWith(_FakeAuth.new)],
     );
@@ -59,6 +69,7 @@ void main() {
     final router = container.read(routerProvider);
     expect(router.observers, isNotNull);
     expect(router.observers, hasLength(1));
+    expect(router.observers!.single, isA<SentryNavigatorObserver>());
     final shells = router.configuration.routes.whereType<ShellRoute>();
     expect(shells, isNotEmpty);
     // A second observer on the shell would double every shell breadcrumb.

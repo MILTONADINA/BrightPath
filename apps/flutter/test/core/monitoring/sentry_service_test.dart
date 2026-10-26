@@ -120,18 +120,22 @@ void main() {
       );
     });
 
-    test('navigatorObserver returns a non-null observer', () {
-      final observer = SentryService.navigatorObserver;
-      expect(observer, isNotNull);
+    test('navigatorObserver is a plain no-op observer when uninitialised', () {
+      final a = SentryService.navigatorObserver;
+      expect(a, isNot(isA<SentryNavigatorObserver>()));
+      // A fresh no-op each call; none is shared mutable state.
+      expect(identical(a, SentryService.navigatorObserver), isFalse);
     });
 
-    test('navigatorObserver is consistent across calls', () {
-      // Each call constructs a fresh observer (no-op in test mode); both
-      // must be non-null.
-      final a = SentryService.navigatorObserver;
-      final b = SentryService.navigatorObserver;
-      expect(a, isNotNull);
-      expect(b, isNotNull);
+    test('navigatorObserver is the Sentry observer once initialised', () {
+      SentryService.initialisedForTest = true;
+      SentryService.navigatorHub =
+          Hub(SentryOptions(dsn: 'https://k@o.ingest/1'));
+      addTearDown(() {
+        SentryService.initialisedForTest = false;
+        SentryService.navigatorHub = null;
+      });
+      expect(SentryService.navigatorObserver, isA<SentryNavigatorObserver>());
     });
   });
 

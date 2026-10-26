@@ -202,9 +202,18 @@ void main() {
       expect(queue.pendingCount, 0);
       expect(spy.errors, hasLength(1));
       expect(spy.extras.single?['reason'], 'top_level_unparseable');
+      // Only the exception TYPE leaves the device (INV-SEC-042): the key is
+      // `error_type`, the value a bare type name, never the exception text.
+      expect(spy.extras.single, {
+        'reason': 'top_level_unparseable',
+        'error_type': 'FormatException',
+      });
       // Raw payload preserved for diagnostics.
       final quarantine = await queue.readCorruptQuarantine();
       expect(quarantine, contains('not valid json'));
+      final reason =
+          (jsonDecode(quarantine!) as Map<String, dynamic>)['reason'];
+      expect(reason, 'top-level JSON unparseable: FormatException');
       // The corrupt primary key is deleted (clean next boot).
       expect(
         await storage.read(key: SyncQueuePersistence.storageKey),

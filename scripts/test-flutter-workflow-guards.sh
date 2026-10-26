@@ -1535,6 +1535,7 @@ cases = [
     ("adr prefixed text", json.dumps(approved | {"session_custody_adr": "see ADR-010"}), False),
     ("adr non-ascii digits", json.dumps(approved | {"session_custody_adr": "ADR-０１０"}), False),
     ("status trailing-padded approved", json.dumps(approved | {"status": "approved "}), False),
+    ("deeply nested JSON", "[" * 100000 + "]" * 100000, False),
     ("approved", json.dumps(approved), True),
     ("approver with embedded space", json.dumps(approved | {"approved_by": "Jane Doe"}), True),
     ("approved on the 2026-01-01 floor", json.dumps(approved | {"approval_date": "2026-01-01"}), True),
@@ -1557,6 +1558,10 @@ for label, content, should_pass in cases:
             failures.append(
                 f"check-native-release-approval.sh: case '{label}' returned {result.returncode}"
             )
+        if not should_pass and "Traceback" in result.stdout + result.stderr:
+            failures.append(f"check-native-release-approval.sh: case '{label}' printed a raw traceback")
+        if not should_pass and "::error::" not in result.stdout:
+            failures.append(f"check-native-release-approval.sh: case '{label}' printed no ::error:: line")
 
 
 def run_approval(*args, profile=PROFILE, cwd=None, extra_env=None, timeout=20):
@@ -1686,14 +1691,31 @@ def approval_mutant_is_caught(script_text: str, bodies: list) -> bool:
     return False
 
 
+NONEMPTY = "if not isinstance(value, str) or not value.strip():"
+# The adr and profile fields have a second layer (ADR-NNN format, profile equality) that also
+# rejects an empty value, so their mutants disable both layers: each isolates one field.
 approval_mutants = [
-    ("non-empty check dropped", "if not isinstance(value, str) or not value.strip():", "if not isinstance(value, str):", EMPTY_CASES),
+    ("non-empty check dropped", [(NONEMPTY, "if not isinstance(value, str):")], EMPTY_CASES),
+    ("approved_by non-empty check dropped", [(NONEMPTY, 'if not isinstance(value, str) or (not value.strip() and key != "approved_by"):')], EMPTY_CASES[0:1]),
+    ("adr non-empty and format checks dropped", [
+        (NONEMPTY, 'if not isinstance(value, str) or (not value.strip() and key != "session_custody_adr"):'),
+        ('re.fullmatch(r"ADR-[0-9]{3}", adr)', 're.fullmatch(r"ADR-[0-9]{3}|", adr)'),
+    ], EMPTY_CASES[1:2]),
+    ("release_profile non-empty and equality checks dropped", [
+        (NONEMPTY, 'if not isinstance(value, str) or (not value.strip() and key != "release_profile"):'),
+        ('data.get("release_profile") != expected_profile', 'data.get("release_profile") not in (expected_profile, "")'),
+    ], EMPTY_CASES[2:3]),
 ]
-for label, old, new, bodies in approval_mutants:
-    if approval_text.count(old) != 1:
-        failures.append(f"approval mutant {label!r}: anchor text not found exactly once")
-    elif not approval_mutant_is_caught(approval_text.replace(old, new), bodies):
-        failures.append(f"check-native-release-approval.sh guard accepts mutant: {label}")
+for label, edits, bodies in approval_mutants:
+    mutated = approval_text
+    for old, new in edits:
+        if approval_text.count(old) != 1:
+            failures.append(f"approval mutant {label!r}: anchor text not found exactly once")
+            break
+        mutated = mutated.replace(old, new)
+    else:
+        if not approval_mutant_is_caught(mutated, bodies):
+            failures.append(f"check-native-release-approval.sh guard accepts mutant: {label}")
 
 # Ref guard: a publishing run must come from main, or a tag on main history.
 ref_script = root / "scripts/check-native-release-ref.sh"
@@ -1744,6 +1766,7 @@ def ref_issues(script_text: str) -> list[str]:
             ("tag with leading-zero major", "refs/tags/v01.2.3", on_main, False),
             ("tag with leading-zero minor", "refs/tags/v1.02.3", on_main, False),
             ("tag with leading-zero patch", "refs/tags/v1.2.03", on_main, False),
+            ("tag with trailing newline text", "refs/tags/v1.2.3\nfoo", on_main, False),
             ("tag with zero components", "refs/tags/v0.0.0", on_main, True),
         ):
             env = {k: v for k, v in os.environ.items() if not k.startswith("GITHUB_")}
@@ -1776,14 +1799,14 @@ ref_mutants = [
     ("main prefix accepted", "  refs/heads/main)\n", "  refs/heads/main*)\n"),
     ("tag ancestry check dropped", "if git merge-base --is-ancestor", "if true || git merge-base --is-ancestor"),
     ("tag ancestry checked against HEAD", "refs/remotes/origin/main", "HEAD"),
-    ("sha format check dropped", "'^[0-9a-f]{40}$'", "'.*'"),
+    ("sha format check dropped", "sha_re='^[0-9a-f]{40}$'", "sha_re='.*'"),
     ("non-main refs accepted", "  *)\n    echo", "  *)\n    exit 0\n    echo"),
-    ("semver tag check dropped", "if ! printf '%s' \"$ref\" | grep -Eq", "if false && printf '%s' \"$ref\" | grep -Eq"),
+    ("semver tag check dropped", "if [[ ! \"$ref\" =~ $tag_re ]]; then", "if false && [[ ! \"$ref\" =~ $tag_re ]]; then"),
     ("semver tag pattern loosened to any v-name", "v(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$'", "v.*$'"),
     ("semver tag major allows leading zero", "v(0|[1-9][0-9]*)\\.", "v[0-9]+\\."),
     ("semver tag minor allows leading zero", "\\.(0|[1-9][0-9]*)\\.", "\\.[0-9]+\\."),
     ("semver tag patch allows leading zero", "\\.(0|[1-9][0-9]*)$'", "\\.[0-9]+$'"),
-    ("semver tag pattern loses end anchor", "(0|[1-9][0-9]*)$'; then", "(0|[1-9][0-9]*)'; then"),
+    ("semver tag pattern loses end anchor", "(0|[1-9][0-9]*)$'\n", "(0|[1-9][0-9]*)'\n"),
     ("error exit dropped", "    exit 1\n    ;;\n  *)", "    exit 0\n    ;;\n  *)"),
 ]
 for label, old, new in ref_mutants:

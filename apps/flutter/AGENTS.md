@@ -24,7 +24,8 @@ that decision is approved and proved.
 Publishing a signed release is gated fail-closed (INV-VERIFY-063) on a valid
 `docs/architecture/native-release-profile-approval.json`, validated by
 `scripts/check-native-release-approval.sh`; a missing, empty or partial file
-blocks `.github/workflows/flutter-release.yml` before signing or upload.
+blocks `.github/workflows/flutter-release.yml` before signing or upload. A tag run must
+be `vMAJOR.MINOR.PATCH` without leading zeros, on `origin/main` history.
 Required fields: `status` `"approved"`, `session_custody_adr` (`ADR-NNN`),
 `session_custody_adr_status` `"accepted"`, `approved_by`, `approval_date`
 (`YYYY-MM-DD`, 2026-01-01 to today UTC) and `release_profile` equal to the

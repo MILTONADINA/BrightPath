@@ -9387,7 +9387,7 @@ uploads or publishes a native (Android/iOS) production artifact
 ADR is accepted and proved (`apps/flutter/AGENTS.md`). A publishing workflow MUST
 contain an unconditional guard job that first runs `scripts/check-native-release-ref.sh`
 (the run's `github.ref` MUST be `refs/heads/main`, or a tag matching
-`^refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$` whose commit is an ancestor of `origin/main`, on a
+`^refs/tags/v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$` (no leading zeros) whose commit is an ancestor of `origin/main`, on a
 full-history checkout) and then `scripts/check-native-release-approval.sh`.
 Every job that decodes a keystore, signs, builds a release or uploads an artifact
 MUST `needs:` it. The guard passes only when
@@ -9450,7 +9450,7 @@ workflow file, so the `refs/heads/main` check in the guard only holds for the
 reviewed version on main. Branch protection and the `CODEOWNERS` entries for
 `/.github/workflows/` and the approval file are the control for that path, and the
 ref script is bypassed by a branch whose workflow omits it. A `v*.*.*` tag on a main-ancestor
-commit that predates the guard (for example `b20445815`, whose workflow has no `needs`) runs
+commit that predates the guard (any tag created before the guard merged, whose workflow has no `needs`) runs
 that commit's old, unguarded workflow file; the guard cannot protect those tags, so a
 tag-creation ruleset is the owner control. The file is deliberately
 absent, so the release workflow fails at the guard until the owner adds it.

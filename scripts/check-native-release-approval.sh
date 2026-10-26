@@ -54,7 +54,7 @@ try:
             object_pairs_hook=reject_duplicates,
             parse_constant=reject_constant,
         )
-except (OSError, ValueError) as error:
+except (OSError, ValueError, RecursionError) as error:
     print(f"::error::Native release approval is unreadable: {error}")
     raise SystemExit(1)
 if not isinstance(data, dict):

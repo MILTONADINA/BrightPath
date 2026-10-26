@@ -44,7 +44,7 @@ release workflow's preflight fails the run if any is missing, including `SENTRY_
 ## 3. Produce the signed release artifacts
 
 **Today this fails at the `release-guard` job on purpose.** The guard first
-requires the run to come from `refs/heads/main` or from a tag whose commit is an
+requires the run to come from `refs/heads/main` or from a `vMAJOR.MINOR.PATCH` tag (no leading zeros, so `v1.2.3`, not `v01.2.3`) whose commit is an
 ancestor of `origin/main` (so `gh workflow run` from another branch fails), then
 requires the approval file:
 `docs/architecture/native-release-profile-approval.json` does not exist yet
@@ -102,12 +102,9 @@ profile + the `aps-environment` push entitlement, then
 `flutter build ipa --release --obfuscate --split-debug-info=build/debug-info`
 (keep the debug-info directory).
 
-There is no CI iOS release workflow. Before publishing an iOS build, run
-`bash scripts/check-native-release-approval.sh` only as a necessary check, and do not
-publish if it fails. Passing proves nothing about iOS: the script accepts only
-`NATIVE_RELEASE_PROFILE=native-android-production`, so a pass is an Android approval.
-An iOS profile id needs an owner decision, so no iOS approval can be proved yet and
-iOS publishing stays blocked.
+There is no CI iOS release workflow. iOS publishing stays blocked until an iOS
+release profile id and its own approval gate exist; both need an owner decision.
+The Android approval script does not apply to iOS, so do not use it as an iOS check.
 
 The `ios/` config is ready: bundle id and team set, deployment target iOS 13.
 

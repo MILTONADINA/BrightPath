@@ -11,17 +11,20 @@ set -euo pipefail
 
 ref=${GITHUB_REF:-}
 sha=${GITHUB_SHA:-}
+# bash [[ =~ ]] matches the whole string, so an embedded newline cannot satisfy the anchors.
+tag_re='^refs/tags/v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+sha_re='^[0-9a-f]{40}$'
 
 case "$ref" in
   refs/heads/main)
     exit 0
     ;;
   refs/tags/?*)
-    if ! printf '%s' "$ref" | grep -Eq '^refs/tags/v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'; then
+    if [[ ! "$ref" =~ $tag_re ]]; then
       echo "::error::Tag '${ref}' is not a vMAJOR.MINOR.PATCH release tag."
       exit 1
     fi
-    if ! printf '%s' "$sha" | grep -Eq '^[0-9a-f]{40}$'; then
+    if [[ ! "$sha" =~ $sha_re ]]; then
       echo "::error::GITHUB_SHA is not a full commit id; cannot prove the tag is on main."
       exit 1
     fi

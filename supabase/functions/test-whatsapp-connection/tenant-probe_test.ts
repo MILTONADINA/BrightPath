@@ -26,16 +26,28 @@ Deno.test("INV-SEC-043: R97-43: tenant admins probe the credentials submitted by
     selectWhatsAppProbeCredentials(
       {
         access_token: "tenant-token",
-        phone_number_id: "tenant-phone",
+        phone_number_id: "1234567890",
       },
       { accessToken: "platform-token", phoneNumberId: "platform-phone" },
     ),
     {
       kind: "submitted",
       accessToken: "tenant-token",
-      phoneNumberId: "tenant-phone",
+      phoneNumberId: "1234567890",
     },
   );
+});
+
+Deno.test("INV-SEC-044: a non-numeric phone_number_id is invalid, never submitted", () => {
+  for (const phone of ["..", ".", "1/2", "12a", "1 2", "%2e%2e", ""]) {
+    assertEquals(
+      selectWhatsAppProbeCredentials(
+        { access_token: "t", phone_number_id: phone },
+        { accessToken: "platform-token", phoneNumberId: "999" },
+      ),
+      { kind: "invalid" },
+    );
+  }
 });
 
 Deno.test("INV-SEC-043: R97-43: non-administrators cannot use the tenant credential probe", () => {

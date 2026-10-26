@@ -20,6 +20,8 @@ export type WhatsAppProbeCredentials =
   | { kind: "invalid" }
   | { kind: "unconfigured" };
 
+const PHONE_NUMBER_ID = /^\d+$/;
+
 function record(value: unknown): Record<string, unknown> {
   return value !== null && typeof value === "object"
     ? value as Record<string, unknown>
@@ -49,6 +51,9 @@ export function selectWhatsAppProbeCredentials(
 
   if (hasSubmittedField) {
     if (!submittedToken || !submittedPhone) return { kind: "invalid" };
+    // INV-SEC-044: a Graph phone-number id is all digits. Anything else
+    // (".", "..", "1/x", "?q") could steer the URL path, so refuse it.
+    if (!PHONE_NUMBER_ID.test(submittedPhone)) return { kind: "invalid" };
     return {
       kind: "submitted",
       accessToken: submittedToken,

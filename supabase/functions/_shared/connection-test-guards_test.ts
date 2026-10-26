@@ -1639,18 +1639,47 @@ for (const testCase of [HANDLERS[1], HANDLERS[2], HANDLERS[4]]) {
 
 // ---- INV-SEC-044: the WhatsApp probe percent-encodes phone_number_id ------
 
-Deno.test("INV-SEC-044: test-whatsapp-connection percent-encodes phone_number_id in the Graph URL path", async () => {
+for (
+  const phoneNumberId of [
+    "..",
+    ".",
+    "1/../me?fields=x#y&z",
+    "12 34",
+    "%2e%2e",
+    "12a",
+  ]
+) {
+  Deno.test(`INV-SEC-044: test-whatsapp-connection refuses non-numeric phone_number_id ${
+    JSON.stringify(phoneNumberId)
+  } with 400 and no provider call`, async () => {
+    for (
+      const roles of [[grant("platform_admin")], TENANT_ADMIN_ROLES]
+    ) {
+      const providerCalls: string[] = [];
+      const response = await callHandler(
+        whatsapp,
+        () => Promise.resolve(null),
+        providerCalls,
+        { roles },
+        { access_token: "token", phone_number_id: phoneNumberId },
+      );
+      assertEquals(response.status, 400);
+      assertEquals(providerCalls, []);
+    }
+  });
+}
+
+Deno.test("INV-SEC-044: test-whatsapp-connection probes a numeric phone_number_id at an unmodified Graph path", async () => {
   const providerCalls: string[] = [];
-  await callHandler(
+  const response = await callHandler(
     whatsapp,
     () => Promise.resolve(null),
     providerCalls,
     { roles: [grant("platform_admin")] },
-    { access_token: "token", phone_number_id: "1/../me?fields=x#y&z" },
+    { access_token: "token", phone_number_id: "1234567890" },
   );
-  assertEquals(providerCalls, [
-    "https://graph.facebook.com/v17.0/1%2F..%2Fme%3Ffields%3Dx%23y%26z",
-  ]);
+  assertEquals(response.status, 200);
+  assertEquals(providerCalls, ["https://graph.facebook.com/v17.0/1234567890"]);
 });
 
 // ---- INV-SEC-044: test-sms-connection credential shape --------------------

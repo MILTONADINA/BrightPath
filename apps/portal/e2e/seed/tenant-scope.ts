@@ -92,8 +92,9 @@ export function organizationInTenantSql(orgId: string, tenantId: string): string
 }
 
 /**
- * Bootstrap profile of a seed account. A re-run refreshes name and email too,
- * and the guard before it has already refused a profile of another tenant.
+ * Bootstrap profile of a seed account. A re-run refreshes name and email too.
+ * The conflict branch only rewrites a tenant-less row or one of this tenant, so
+ * it never moves a profile of another tenant even if the guard before it is skipped.
  */
 export function upsertProfileSql(userId: string, tenantId: string, orgId: string | null, fullName: string, email: string): string {
   const org = orgId === null ? 'null' : q(requireUuid('organization id', orgId));
@@ -101,7 +102,8 @@ export function upsertProfileSql(userId: string, tenantId: string, orgId: string
     values (${q(requireUuid('user id', userId))}, ${q(requireUuid('tenant id', tenantId))}, ${org}, ${org}, ${q(fullName)}, ${q(assertE2eEmail(email))}, 'active', true, false)
     on conflict (id) do update set tenant_id = excluded.tenant_id, school_id = excluded.school_id,
       organization_id = excluded.organization_id, full_name = excluded.full_name, email = excluded.email,
-      status = 'active', onboarding_complete = true, must_change_password = false;`;
+      status = 'active', onboarding_complete = true, must_change_password = false
+    where profiles.tenant_id is null or profiles.tenant_id = excluded.tenant_id;`;
 }
 
 /**

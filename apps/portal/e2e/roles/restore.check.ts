@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { readSessionSettingsSql, restoreSessionSettingsSql, withUndo } from './restore.ts';
+import { readSessionSettingsSql, readTamperColumnSql, restoreSessionSettingsSql, restoreTamperColumnSql, withUndo } from './restore.ts';
 
 const TENANT = '7a1c2d3e-4b5f-4a6b-8c7d-9e0f1a2b3c4d';
 
@@ -39,5 +39,28 @@ describe('the undo runs after the call, whatever the answer was', () => {
   it('is what the suite runs every matrix endpoint through', () => {
     const suite = readFileSync(fileURLToPath(new URL('./suite.ts', import.meta.url)), 'utf8');
     assert.match(suite, /withUndo\(ep\.restore\?\.\(\), \(\) => call\(/);
+  });
+});
+
+describe('the cross-scope PATCH marker is put back', () => {
+  const ID = '3f2b8c1e-9a4d-4e57-8b21-0c6d5a7e9f10';
+  it('reads and restores one column of one tenant record, only while it holds the marker', () => {
+    assert.match(readTamperColumnSql('student', ID, TENANT), new RegExp(`from students where id = '${ID}' and tenant_id = '${TENANT}'$`));
+    assert.equal(
+      restoreTamperColumnSql('class', ID, TENANT, 'E2E-TAMPERED', ['false', 'Form 1 A']),
+      `update classes set name = 'Form 1 A' where id = '${ID}' and tenant_id = '${TENANT}' and name = 'E2E-TAMPERED';`,
+    );
+  });
+  it('restores a null column to null and quotes the stored value', () => {
+    assert.match(restoreTamperColumnSql('invoice', ID, TENANT, 'E2E-TAMPERED', ['true', '']), /set notes = null where/);
+    assert.match(restoreTamperColumnSql('student', ID, TENANT, 'E2E-TAMPERED', ['false', "O'Brien"]), /set first_name = 'O''Brien' where/);
+  });
+  it('rejects a non-UUID id or tenant', () => {
+    assert.throws(() => readTamperColumnSql('student', "x'; --", TENANT), /not a UUID/);
+    assert.throws(() => restoreTamperColumnSql('student', ID, '', 'm', undefined), /not a UUID/);
+  });
+  it('is what the suite runs every cross-scope PATCH through, around the read-back', () => {
+    const suite = readFileSync(fileURLToPath(new URL('./suite.ts', import.meta.url)), 'utf8');
+    assert.match(suite, /withUndo\(undo, async \(\) => \{[\s\S]*'PATCH'[\s\S]*const after = await call[\s\S]*\}\);/);
   });
 });

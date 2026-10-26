@@ -120,6 +120,10 @@ describe('re-running the seed refreshes the rows it owns', () => {
     const sql = upsertProfileSql(USER, TENANT, null, 'New Name', EMAIL);
     assert.match(sql, /do update set[\s\S]*full_name = excluded\.full_name, email = excluded\.email/);
   });
+  it('the profile upsert never rewrites a profile of another tenant', () => {
+    const sql = upsertProfileSql(USER, TENANT, null, 'New Name', EMAIL);
+    assert.match(sql, /must_change_password = false\s+where profiles\.tenant_id is null or profiles\.tenant_id = excluded\.tenant_id;$/);
+  });
   it('the mirror upsert updates only a row of the same tenant', () => {
     const sql = upsertMirrorUserSql(USER, TENANT, EMAIL, 'E2EA');
     assert.doesNotMatch(sql, /do nothing/);

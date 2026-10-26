@@ -3,6 +3,7 @@ import type { LocalEnv } from './local-env';
 import { api, dataOf, firstId, gotrue, provisioningKey, q, requireUuid, signIn, sql } from './seed-io';
 import { admissionNumberOf, className, storedAdmissionNumber, invoiceNumberOf, learnerFirstName, siblingClassName, siblingFirstName } from './names';
 import { ensureMember, mkAccount } from './seed-people';
+import { activeEnrollmentSql, firstSectionSql, invoiceInSchoolSql, staffInSchoolSql, studentByAccountSql, studentByAdmissionSql } from './school-scope';
 import {
   activateProfileSql, assertE2eEmail, linkGuardianUserSql, mirrorTenantProblem, mirrorUserTenantSql, organizationInTenantSql, releaseIdentitySql,
   staleMirrorEmailSql, upsertMirrorUserSql,
@@ -58,7 +59,7 @@ export async function ensureStaffAccount(
     throw new Error(`Organization of ${acct.key} does not belong to the tenant; refusing to provision staff into it.`);
   }
   let userId = one(env, `select id from auth.users where email = ${q(acct.email)}`);
-  if (!userId || !one(env, `select id from staff where tenant_id = ${q(tenantId)} and user_id = ${q(userId)}`)) {
+  if (!userId || !one(env, staffInSchoolSql(userId, tenantId, orgId))) {
     // No staff row of THIS tenant yet: clear any bootstrap-only identity from an
     // earlier run so POST /staff can provision the account (each attempt carries its
     // own Idempotency-Key, so a failed earlier attempt needs no audit-row cleanup). The release is tenant-scoped and refuses (before deleting anything)
@@ -125,7 +126,7 @@ async function ensureClass(x: SchoolSeed, name: string, teacher: boolean): Promi
   }
   if (teacher) {
     const teacherUserId = requireUuid('teacher user id', x.teacherUserId);
-    const staffId = one(x.env, `select id from staff where tenant_id = ${q(x.tenantId)} and user_id = ${q(teacherUserId)}`);
+    const staffId = one(x.env, staffInSchoolSql(teacherUserId, x.tenantId, x.orgId));
     if (!staffId) throw new Error('Teacher has no staff row after provisioning.');
     must('class teacher', await api(x.env, x.adminToken, 'PATCH', `/classes/${classId}`, { class_teacher_id: staffId }));
     const code = `MATH-${x.t}${x.s.toUpperCase()}`;
@@ -136,7 +137,7 @@ async function ensureClass(x: SchoolSeed, name: string, teacher: boolean): Promi
     // The teacher's class list is built from class_subjects (see /teacher/classes), which
     // POST /timetables/assign-teacher writes. POST /staff/assignments answered 500 while
     // this seed was written; it is not a pinned bug in bugs.ts, so the seed avoids it.
-    const section = one(x.env, `select id from class_sections where tenant_id = ${q(x.tenantId)} and class_id = ${q(classId)}`);
+    const section = one(x.env, firstSectionSql(classId, x.tenantId));
     if (!section) throw new Error(`No class section for class in school ${x.s}.`);
     if (!one(x.env, `select id from class_subjects where tenant_id = ${q(x.tenantId)} and class_section_id = ${q(section)} and teacher_id = ${q(teacherUserId)}`)) {
       must('teacher assignment', await api(x.env, x.adminToken, 'POST', '/timetables/assign-teacher', {
@@ -155,10 +156,10 @@ async function ensureStudent(x: SchoolSeed, classId: string, gradeLevelId: strin
   const account = n === 1 ? x.studentAccount : undefined;
   let admissionNumber = admissionNumberOf(x.t, x.s, n);
   const byAccount = account
-    ? sql(x.env, `select id, admission_number from students where tenant_id = ${q(x.tenantId)} and profile_id = ${q(requireUuid('student user id', account.userId))}`)[0]
+    ? sql(x.env, studentByAccountSql(account.userId, x.tenantId, x.orgId))[0]
     : undefined;
   if (byAccount) admissionNumber = storedAdmissionNumber(byAccount[1], admissionNumber);
-  let studentId = byAccount ? requireUuid('stored student id', byAccount[0]) : one(x.env, `select id from students where tenant_id = ${q(x.tenantId)} and admission_number = ${q(admissionNumber)}`);
+  let studentId = byAccount ? requireUuid('stored student id', byAccount[0]) : one(x.env, studentByAdmissionSql(admissionNumber, x.tenantId, x.orgId));
   if (!studentId) {
     const body = {
       first_name: n === 1 ? learnerFirstName(x.t, x.s) : siblingFirstName(x.t, x.s), last_name: 'E2E', admission_number: admissionNumber,
@@ -172,8 +173,8 @@ async function ensureStudent(x: SchoolSeed, classId: string, gradeLevelId: strin
     }
   }
   // POST /academic/enrollment returns 500 (see bug list), so placement uses the bulk endpoint.
-  if (!one(x.env, `select id from student_enrollments where tenant_id = ${q(x.tenantId)} and student_id = ${q(studentId)} and deleted_at is null`)) {
-    const section = one(x.env, `select id from class_sections where tenant_id = ${q(x.tenantId)} and class_id = ${q(classId)}`);
+  if (!one(x.env, activeEnrollmentSql(studentId, x.tenantId, x.orgId))) {
+    const section = one(x.env, firstSectionSql(classId, x.tenantId));
     if (!section) throw new Error(`No class section for class in school ${x.s}.`);
     must('enrolment', await api(x.env, x.adminToken, 'POST', '/enrollments/bulk-students', {
       studentIds: [studentId], classSectionId: section, gradeLevelId, academicYearId: x.yearId,
@@ -210,7 +211,7 @@ async function linkParent(x: SchoolSeed, studentId: string, parent: { acct: NewA
 /** One invoice per school, through the real endpoint: the invoice leak checks need a record to look for. */
 async function ensureInvoice(x: SchoolSeed, studentId: string): Promise<{ invoiceId: string; invoiceNumber: string }> {
   const invoiceNumber = invoiceNumberOf(x.t, x.s);
-  let invoiceId = one(x.env, `select id from invoices where tenant_id = ${q(x.tenantId)} and invoice_number = ${q(invoiceNumber)}`);
+  let invoiceId = one(x.env, invoiceInSchoolSql(invoiceNumber, x.tenantId, x.orgId));
   if (!invoiceId) {
     invoiceId = mustId('invoice', await api(x.env, x.adminToken, 'POST', '/finance/invoices', {
       invoice_number: invoiceNumber, student_id: studentId, academic_year_id: x.yearId,

@@ -12,7 +12,7 @@ import {
   trackConsoleErrors, type RouteSpec,
 } from './support';
 import { sql } from '../seed/seed-io';
-import { withUndo } from './restore';
+import { readTamperColumnSql, restoreTamperColumnSql, withUndo } from './restore';
 import { overdueFromRow, ownOverdueSql, parseOverdue } from './overdue';
 
 export type RoleConfig = {
@@ -174,11 +174,19 @@ export function defineRoleSuite(cfg: RoleConfig): void {
             const before = await call(api, owner, 'GET', target.path(foreign.id));
             expect(before.status, 'the seeder must be able to read the target').toBe(200);
             expect(before.text, 'the probe field must not already hold the marker').not.toContain(TAMPER_MARKER);
-            const res = await call(api, tokens[callerTenant], 'PATCH', target.path(foreign.id), ISOLATION_PATCH_BODY[target.kind]);
-            expect(isRefusalStatus(res.status), `${res.status} ${res.text.slice(0, 160)}`).toBe(true);
-            const after = await call(api, owner, 'GET', target.path(foreign.id));
-            expect(after.text, 'a refused write must not change the record').toBe(before.text);
-            expect(after.text).not.toContain(TAMPER_MARKER);
+            // A vulnerable backend would leave the marker behind. The undo runs after the
+            // read-back below (so the assertions still see the damage), pass or fail.
+            const local = getLocal();
+            const tenantId = getData().tenants[foreign.tenant].id;
+            const column = sql(local, readTamperColumnSql(target.kind, foreign.id, tenantId))[0];
+            const undo = () => { sql(local, restoreTamperColumnSql(target.kind, foreign.id, tenantId, TAMPER_MARKER, column)); };
+            await withUndo(undo, async () => {
+              const res = await call(api, tokens[callerTenant], 'PATCH', target.path(foreign.id), ISOLATION_PATCH_BODY[target.kind]);
+              expect(isRefusalStatus(res.status), `${res.status} ${res.text.slice(0, 160)}`).toBe(true);
+              const after = await call(api, owner, 'GET', target.path(foreign.id));
+              expect(after.text, 'a refused write must not change the record').toBe(before.text);
+              expect(after.text).not.toContain(TAMPER_MARKER);
+            });
           });
         }
       }

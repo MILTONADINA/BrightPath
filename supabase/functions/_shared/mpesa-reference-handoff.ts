@@ -256,9 +256,11 @@ export async function repairMpesaReferenceForCallback(options: {
     error: DbError;
   }>;
   /**
-   * Read-only check run before the repair write: rows of the student-fee
-   * `payments` table in the identity's tenant already holding the callback's
-   * reference. Any row means the reference is not free to claim.
+   * Read-only check run before the repair write: stored M-Pesa payments of
+   * ANY tenant, in either payment table, already holding the callback's
+   * reference. Any row means the reference is not free to claim, and the
+   * repair write must not happen (a write followed by a refusal would leave
+   * the reservation changed for a callback that is then rejected).
    */
   readFeePaymentWithReference: (
     identity: MpesaReservationIdentity,

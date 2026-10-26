@@ -225,6 +225,7 @@ function bindingOracle(mod: BindingModule): Promise<string[]> {
   const fee = (over: Row) =>
     createFakeDb({
       payments: [{
+        id: "p-1",
         tenant_id: "tenant-a",
         payment_reference: "ws_CO_1",
         payment_method: "mpesa",
@@ -253,11 +254,13 @@ function bindingOracle(mod: BindingModule): Promise<string[]> {
     const twice = createFakeDb({
       payments: [
         {
+          id: "p-1",
           payment_reference: "ws_CO_1",
           payment_method: "mpesa",
           tenant_id: "t",
         },
         {
+          id: "p-2",
           payment_reference: "ws_CO_1",
           payment_method: "mpesa",
           tenant_id: "t",
@@ -526,7 +529,7 @@ const MUTANTS: readonly (Mutant & {
   {
     id: "BIND-AMBIGUOUS (duplicate rows tolerated)",
     file: "_shared/mpesa-local-binding.ts",
-    from: "if (pendingFees.length + pendingSubs.length !== 1) {",
+    from: "if (fees.length + subs.length > 1) {",
     to: "if (false) {",
     oracle: "binding",
   },

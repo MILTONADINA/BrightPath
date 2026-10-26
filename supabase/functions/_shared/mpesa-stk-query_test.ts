@@ -315,3 +315,55 @@ Deno.test("credentials btoa cannot encode are a config error, never a generic ou
     );
   }
 });
+
+Deno.test("round 23: a fractional, non-finite or unsafe ResultCode is a malformed (retryable) answer, never a permanent mismatch", () => {
+  for (
+    const code of [
+      0.5,
+      -0.5,
+      1e-7,
+      NaN,
+      Infinity,
+      2 ** 53,
+      "0.5",
+      "9007199254740993",
+      "1e3",
+      "",
+      null,
+      {},
+    ]
+  ) {
+    let thrown: unknown = null;
+    try {
+      matchQueryToCallback(
+        { ResultCode: code, CheckoutRequestID: CHECKOUT },
+        FACTS,
+      );
+    } catch (error) {
+      thrown = error;
+    }
+    assert(
+      thrown instanceof MpesaStatusUnavailableError,
+      `ResultCode ${String(code)} must be retryable, got ${String(thrown)}`,
+    );
+  }
+  // Integer spellings still compare normally.
+  assertEquals(
+    matchQueryToCallback(
+      {
+        ResultCode: "0",
+        CheckoutRequestID: CHECKOUT,
+        MerchantRequestID: "m-1",
+      },
+      FACTS,
+    ).kind,
+    "confirmed",
+  );
+  assertEquals(
+    matchQueryToCallback(
+      { ResultCode: 1032, CheckoutRequestID: CHECKOUT },
+      FACTS,
+    ),
+    { kind: "mismatch", reason: "result code differs" },
+  );
+});

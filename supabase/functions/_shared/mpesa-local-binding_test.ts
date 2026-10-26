@@ -6,6 +6,7 @@ import {
 import {
   bindCallbackToLocalPayment,
   MpesaLocalLookupError,
+  RESOLUTION_SCAN_LIMIT,
 } from "./mpesa-local-binding.ts";
 import { createFakeDb, type Row } from "../mpesa-webhook/test-support.ts";
 
@@ -19,11 +20,17 @@ const row = (overrides: Row = {}): Row => ({
   currency: "KES",
   ...overrides,
 });
+const MERCHANT = "merchant-1";
 const facts = (amount: string | null, resultCode = 0) => ({
   checkoutRequestId: CHECKOUT,
+  merchantRequestId: MERCHANT,
   resultCode,
   amount,
 });
+/** The server-authored initiation identity a genuine fee row carries. */
+const initiated = {
+  metadata: { provider_outcome: "accepted", merchant_request_id: MERCHANT },
+};
 
 Deno.test("matching amount binds a fee payment, a subscription payment, or nothing", async () => {
   const fee = createFakeDb({ payments: [row()] });
@@ -31,6 +38,7 @@ Deno.test("matching amount binds a fee payment, a subscription payment, or nothi
     kind: "bound",
     flow: "fee",
     tenantId: "tenant-a",
+    paymentId: "p-1",
     storedAmount: "150.50",
   });
   const sub = createFakeDb({ subscription_payments: [row()] });
@@ -38,6 +46,7 @@ Deno.test("matching amount binds a fee payment, a subscription payment, or nothi
     kind: "bound",
     flow: "subscription",
     tenantId: "tenant-a",
+    paymentId: "p-1",
     storedAmount: "150.50",
   });
   const none = createFakeDb({});
@@ -45,6 +54,7 @@ Deno.test("matching amount binds a fee payment, a subscription payment, or nothi
     kind: "bound",
     flow: "none",
     tenantId: null,
+    paymentId: null,
     storedAmount: null,
   });
 });
@@ -140,66 +150,211 @@ Deno.test("the binding reports the STORED amount in canonical form, not the call
   if (result.kind === "bound") assertEquals(result.storedAmount, "150.50");
 });
 
-Deno.test("a row planted by another tenant cannot make the genuine pending payment ambiguous (round 22)", async () => {
-  const planted = (id: string, tenant: string, table = "payments") =>
-    [table, row({ id, tenant_id: tenant, status: "completed" })] as const;
-  const genuine = row({ id: "p-real", status: "pending" });
+const alias = (reservationId: string, tenantId = "tenant-a") => ({
+  provider: "mpesa-reference-handoff",
+  event_id: CHECKOUT,
+  payload: {
+    reservation_id: reservationId,
+    tenant_id: tenantId,
+    invoice_id: "inv-1",
+    local_reference: "mpesa-reservation:x",
+    checkout_request_id: CHECKOUT,
+  },
+});
 
-  // Three planted completed rows exceed the 2-row probe; the pending row still wins.
-  const sameTable = createFakeDb({
+Deno.test("a row planted by another tenant cannot hijack or block the genuine payment: only the server-authored initiation identity binds (round 23)", async () => {
+  const planted = (id: string, tenant: string, status: string) =>
+    row({ id, tenant_id: tenant, status });
+  const genuine = (status: string) =>
+    row({ id: "p-real", status, ...initiated });
+  const bound = (flow: "fee" | "subscription", id: string) => ({
+    kind: "bound",
+    flow,
+    tenantId: "tenant-a",
+    paymentId: id,
+    storedAmount: "150.50",
+  });
+
+  // Three planted rows exceed the 2-row probe; identity still finds the row.
+  for (const status of ["pending", "completed"]) {
+    const sameTable = createFakeDb({
+      payments: [
+        planted("x-1", "tenant-b", "pending"),
+        planted("x-2", "tenant-c", "completed"),
+        planted("x-3", "tenant-d", "pending"),
+        genuine(status),
+      ],
+    });
+    assertEquals(
+      await bindCallbackToLocalPayment(sameTable.client, facts("150.50")),
+      bound("fee", "p-real"),
+      `genuine ${status} row`,
+    );
+    assertEquals(sameTable.writes().length, 0);
+  }
+
+  // The review's replay: the genuine payment is COMPLETED and a pending row
+  // is planted in another tenant. Status must not pick the planted row.
+  const replay = createFakeDb({
     payments: [
-      planted("x-1", "tenant-b")[1],
-      planted("x-2", "tenant-c")[1],
-      planted("x-3", "tenant-d")[1],
-      genuine,
+      planted("planted-pending", "tenant-b", "pending"),
+      genuine("completed"),
     ],
   });
   assertEquals(
-    await bindCallbackToLocalPayment(sameTable.client, facts("150.50")),
-    { kind: "bound", flow: "fee", tenantId: "tenant-a", storedAmount: "150.50" },
+    await bindCallbackToLocalPayment(replay.client, facts("150.50")),
+    bound("fee", "p-real"),
   );
 
-  // Planted manual subscription row, genuine pending fee row.
+  // Same tenant, another invoice: a completed manual row and the pending one.
+  const sameTenant = createFakeDb({
+    payments: [
+      planted("manual-completed", "tenant-a", "completed"),
+      genuine("pending"),
+    ],
+  });
+  assertEquals(
+    await bindCallbackToLocalPayment(sameTenant.client, facts("150.50")),
+    bound("fee", "p-real"),
+  );
+
+  // Planted manual subscription row, genuine fee row.
   const crossTable = createFakeDb({
-    payments: [genuine],
-    subscription_payments: [planted("x-4", "tenant-b", "subscription_payments")[1]],
+    payments: [genuine("pending")],
+    subscription_payments: [planted("x-4", "tenant-b", "completed")],
   });
   assertEquals(
     await bindCallbackToLocalPayment(crossTable.client, facts("150.50")),
-    { kind: "bound", flow: "fee", tenantId: "tenant-a", storedAmount: "150.50" },
+    bound("fee", "p-real"),
   );
 
-  // Genuine pending subscription row, planted fee row.
+  // Genuine subscription row named by the durable alias, planted fee row.
   const reverse = createFakeDb({
-    payments: [planted("x-5", "tenant-b")[1]],
+    payments: [planted("x-5", "tenant-b", "pending")],
     subscription_payments: [row({ id: "s-real", status: "pending" })],
+    webhook_logs: [alias("s-real")],
   });
   assertEquals(
-    (await bindCallbackToLocalPayment(reverse.client, facts("150.50"))),
-    {
-      kind: "bound",
-      flow: "subscription",
-      tenantId: "tenant-a",
-      storedAmount: "150.50",
-    },
+    await bindCallbackToLocalPayment(reverse.client, facts("150.50")),
+    bound("subscription", "s-real"),
   );
+});
 
-  // Two pending rows, or no pending row at all, stay tenant-less mismatches.
-  const twoPending = createFakeDb({
-    payments: [genuine, row({ id: "p-2", tenant_id: "tenant-b", status: "pending" })],
-  });
-  assertEquals(
-    (await bindCallbackToLocalPayment(twoPending.client, facts("150.50"))).kind,
-    "mismatch",
-  );
-  const noPending = createFakeDb({
+Deno.test("without a provable initiation identity a shared reference is a tenant-less mismatch, whatever the statuses", async () => {
+  const cases: Array<[string, Parameters<typeof createFakeDb>[0], Row]> = [
+    ["two pending fee rows, no identity", {
+      payments: [
+        row({ id: "p-1", status: "pending" }),
+        row({ id: "p-2", tenant_id: "tenant-b", status: "pending" }),
+      ],
+    }, {}],
+    ["one pending row among completed ones, no identity", {
+      payments: [
+        row({ id: "p-1", status: "pending" }),
+        row({ id: "p-2", tenant_id: "tenant-b", status: "completed" }),
+      ],
+    }, {}],
+    ["identity MerchantRequestID differs", {
+      payments: [
+        row({ id: "p-1", ...initiated }),
+        row({ id: "p-2", tenant_id: "tenant-b" }),
+      ],
+    }, { merchantRequestId: "merchant-other" }],
+    ["identity present on two rows", {
+      payments: [
+        row({ id: "p-1", ...initiated }),
+        row({ id: "p-2", tenant_id: "tenant-b", ...initiated }),
+      ],
+    }, {}],
+    ["accepted outcome is required, not merely the id", {
+      payments: [
+        row({ id: "p-1", metadata: { merchant_request_id: MERCHANT } }),
+        row({ id: "p-2", tenant_id: "tenant-b" }),
+      ],
+    }, {}],
+    ["alias names a different reservation", {
+      payments: [row({ id: "x-1", tenant_id: "tenant-b" })],
+      subscription_payments: [row({ id: "s-real" })],
+      webhook_logs: [alias("s-other")],
+    }, {}],
+    ["alias names the right id in another tenant", {
+      payments: [row({ id: "x-1", tenant_id: "tenant-b" })],
+      subscription_payments: [row({ id: "s-real" })],
+      webhook_logs: [alias("s-real", "tenant-z")],
+    }, {}],
+    ["no alias at all for a subscription row", {
+      payments: [row({ id: "x-1", tenant_id: "tenant-b" })],
+      subscription_payments: [row({ id: "s-real" })],
+    }, {}],
+  ];
+  for (const [label, seed, extra] of cases) {
+    const db = createFakeDb(seed);
+    const result = await bindCallbackToLocalPayment(db.client, {
+      ...facts("150.50"),
+      ...extra,
+    });
+    assertEquals(result.kind, "mismatch", label);
+    assertEquals(result.tenantId, null, label);
+    assertEquals(db.writes().length, 0, label);
+  }
+  // A callback with no MerchantRequestID can never match a fee identity.
+  const db = createFakeDb({
     payments: [
-      row({ status: "completed" }),
-      row({ id: "p-2", tenant_id: "tenant-b", status: "completed" }),
+      row({ id: "p-1", ...initiated }),
+      row({ id: "p-2", tenant_id: "tenant-b" }),
     ],
   });
-  const none = await bindCallbackToLocalPayment(noPending.client, facts("150.50"));
-  assertEquals(none.kind, "mismatch");
-  assertEquals(none.tenantId, null);
-  assertEquals(sameTable.writes().length, 0);
+  const { merchantRequestId: _omitted, ...noMerchant } = facts("150.50");
+  assertEquals(
+    (await bindCallbackToLocalPayment(db.client, noMerchant)).kind,
+    "mismatch",
+  );
+});
+
+Deno.test("a reference held by as many rows as the resolution scan is refused, not guessed", async () => {
+  // The genuine row is INSIDE the scan window; the cap alone must refuse it.
+  const planted = Array.from(
+    { length: RESOLUTION_SCAN_LIMIT - 1 },
+    (_, i) => row({ id: `x-${i}`, tenant_id: `tenant-${i}` }),
+  );
+  const db = createFakeDb({
+    payments: [row({ id: "p-real", ...initiated }), ...planted],
+  });
+  assertEquals(
+    (await bindCallbackToLocalPayment(db.client, facts("150.50"))).kind,
+    "mismatch",
+  );
+  // One row fewer is below the cap and the identity binds normally.
+  const below = createFakeDb({
+    payments: [row({ id: "p-real", ...initiated }), ...planted.slice(1)],
+  });
+  assertEquals(
+    (await bindCallbackToLocalPayment(below.client, facts("150.50"))).kind,
+    "bound",
+  );
+});
+
+Deno.test("a failing alias lookup is a retryable error, never a verdict", async () => {
+  const tables = createFakeDb({
+    payments: [row({ id: "x-1", tenant_id: "tenant-b" })],
+    subscription_payments: [row({ id: "s-real" })],
+  });
+  const failingAlias = {
+    from(table: string) {
+      if (table !== "webhook_logs") return tables.client.from(table);
+      const q = {
+        eq: () => q,
+        limit: () => q,
+        then: <T>(resolve: (v: unknown) => T) =>
+          Promise.resolve({ data: null, error: { message: "alias down" } })
+            .then(resolve),
+      };
+      return { select: () => q };
+    },
+  };
+  await assertRejects(
+    () => bindCallbackToLocalPayment(failingAlias, facts("150.50")),
+    MpesaLocalLookupError,
+    "alias down",
+  );
 });

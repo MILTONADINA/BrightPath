@@ -5772,8 +5772,10 @@ provider callback (currently `mpesa-webhook`, Daraja STK Push).
       a tenant, currency exactly `KES` (a NULL, missing or any other stored
       currency is refused: NULL does not pass as "KES by default") and, for a
       success callback, an amount exactly equal to the stored amount. A reference present in BOTH
-      `payments` and `subscription_payments` is ambiguous and is refused
-      (retryable), so the amount is never checked against one row and settled
+      `payments` and `subscription_payments`, or in several rows, is
+      resolved only by the server-authored initiation identity described
+      below, else it is a permanent tenant-less 403 mismatch (never a retry
+      loop), so the amount is never checked against one row and settled
       on another; a replay re-settles with the STORED row's amount, never the
       callback's. A mismatch is rejected (403) with no state change and is
       never quarantined from the webhook (the callback amount is
@@ -5818,11 +5820,42 @@ provider callback (currently `mpesa-webhook`, Daraja STK Push).
    after the provider has confirmed the callback.
    Local binding by reference: `payment_reference` is not unique across tenants
    (`subscription_payments` is unique only per tenant, invoice and reference, and
-   a manual M-Pesa record may carry any reference), so a reference matching more
-   than one stored row is a tenant-less 403 mismatch UNLESS exactly one of the
-   matching rows (across `payments` and `subscription_payments`) is `pending`:
-   an in-flight collection is `pending`, a manual record is written `completed`,
-   so a row planted by another tenant cannot make a genuine callback ambiguous.
+   a manual payment accepts a caller-chosen reference AND a caller-chosen
+   status, so a planted row may be `pending`, `completed` or anything else),
+   so a reference matching more than one stored row is a tenant-less 403
+   mismatch UNLESS exactly one matching row carries the server-authored
+   initiation identity. STATUS NEVER SELECTS THE ROW. The identity is, for a
+   `payments` row, `metadata.provider_outcome = "accepted"` with
+   `metadata.merchant_request_id` equal to the callback's MerchantRequestID
+   (written by the backend initiator when Daraja accepted the push), and, for
+   a `subscription_payments` row, the durable handoff alias in `webhook_logs`
+   that names that exact reservation id and tenant. The binding returns the
+   chosen row's id and every later read and write (idempotency, replay,
+   pending lookup, settlement) is keyed on that id in its own table, so a
+   second row sharing the reference is never read or settled in its place.
+   A reference held by 50 or more rows is refused rather than scanned.
+   Residual, stated honestly: `subscription_payments` has no column the
+   initiator writes for this purpose, so a subscription callback whose
+   reference is shared with another row resolves only while the handoff alias
+   exists; otherwise it is refused and recorded (OWNER: a schema change that
+   stores the provider identity on the subscription row). A single matching
+   row binds on amount, currency and tenant alone, as before.
+   The reference repair never writes ahead of a refusal: before the repair
+   write a read-only guard checks that NO stored M-Pesa payment of any tenant,
+   in either payment table, already holds the callback's reference, and the
+   alias-scoped mapped-reservation read is keyed on the reservation id, so a
+   foreign or duplicate row can neither cause a repair followed by a 403 nor a
+   permanent retry.
+   Provider account scope, stated honestly: the Daraja re-query always uses
+   the PLATFORM credentials, shortcode and `MPESA_ENVIRONMENT`, whereas a fee
+   collection may have been initiated with a tenant's own stored gateway
+   credentials, which are encrypted with a backend-held key the Edge Function
+   does not have. A collection initiated under a different provider account
+   is therefore not confirmable here: the query is refused or unanswered, the
+   answer is a retryable non-credit (503), and nothing is ever credited wrongly. Resolving the initiating account needs a
+   product/architecture decision (OWNER): either per-account Daraja
+   credentials resolved from an authoritative stored identity, or a single
+   platform account.
    `settleSubscriptionPayment` refuses a row with no tenant (retryable, no
    write), as the fee path does. Enforced by `mpesa-local-binding_test.ts` and
    `subscription-settlement_test.ts`.
@@ -5830,19 +5863,27 @@ provider callback (currently `mpesa-webhook`, Daraja STK Push).
    ruling R-M2, 2026-10-22): making it retryable would let a forged callback
    be retried. The webhook answers a permanent 403 and does not settle the callback; the row stays untouched (status `pending`, `receipt_number`
    null), which the contradiction test in
-   `supabase/functions/mpesa-webhook/authenticity_test.ts` asserts. A genuine
-   payment whose callback was refused is then settled by the finance user's
-   reconcile (`POST payments/:id/reconcile`), which takes the receipt the
-   finance user supplies and does NOT read `webhook_logs` (the
-   `unverified:` row is only the operator's pointer to the refused callback), proven for a pending M-Pesa payment with no receipt by
+   `supabase/functions/mpesa-webhook/authenticity_test.ts` asserts.
+   UNMET REQUIREMENT, stated honestly: R-M2 also requires that a genuine
+   payment whose callback was refused settles through an STK-query
+   reconciliation path. That path does NOT exist. What exists is the finance
+   user's manual reconcile (`POST payments/:id/reconcile`), which takes the
+   receipt the finance user supplies, reads `payments` only (never
+   `subscription_payments`) and does not query Daraja; it is proven for a
+   pending M-Pesa fee payment with no receipt by
    `backend/src/finance/payments-write.service.spec.ts` ("R-M2: settles an
-   M-Pesa payment whose webhook callback was refused"). The backend STK
-   status path (`FinancialMpesaStatusService.checkMpesaStatus`) treats a
-   status-only success as an observation and does not credit it; an AUTOMATIC
-   STK-query settlement path does not exist and is an OPEN owner item, not
-   something this clause claims.
+   M-Pesa payment whose webhook callback was refused"), and that proves
+   manual reconciliation, not STK-query settlement. The backend STK status
+   path (`FinancialMpesaStatusService.checkMpesaStatus`) deliberately treats
+   a status-only success as an observation (the query carries no amount) and
+   does not credit it. Closing the gap would reverse that guard by crediting
+   the STORED amount on a status-only Daraja success, a money-crediting
+   decision this branch does not take on its own; it is recorded as an
+   OPEN item for the CTO, not something this clause claims.
    `MpesaReceiptNumber` is reference data and gates nothing: a success with an
-   absent or malformed receipt is settled on amount and CheckoutRequestID
+   absent, null, empty, whitespace-only or otherwise malformed receipt (its
+   item `Value` is exempt from payload validation; the authoritative money
+   items keep the strict rule) is settled on amount and CheckoutRequestID
    after the re-query, and the receipt is stored only when present and only
    after settlement. A `webhook_logs` row with no tenant is keyed
    `unowned:<CheckoutRequestID>` so it never occupies the bare
@@ -5912,8 +5953,14 @@ decision, or any other source-address decision, permitting a state change
 without the re-query; an empty `?s=` shadowing a later secret source; a client
 built on an empty or missing platform config value; a hop count outside 1..8
 (or non-integer) not answering 503; a reference matching more than one stored payment (two tenants, or both
-payment tables) being settled, or answered with a retryable 500 instead of the
-durable tenant-less 403; a raw callback body stored on a tenant-less error row; a replay settled with the callback's amount instead of the
+payment tables) being settled unless exactly one row carries the
+server-authored initiation identity, or answered with a retryable 500 instead
+of the durable tenant-less 403; a shared reference resolved by row status; a
+settlement, replay or pending lookup keyed on the reference instead of the
+bound row id; a reference repair written before a conflicting row's refusal; a
+fractional or unsafe Daraja `ResultCode` treated as a verdict instead of a
+malformed (retryable) answer; an unusable receipt `Value` refusing a confirmed
+payment; the allowlist configuration read before the secret decision; a raw callback body stored on a tenant-less error row; a replay settled with the callback's amount instead of the
 stored row's; an `MPESA_ENVIRONMENT` other than exactly `sandbox` or
 `production` being accepted, or defaulted to the sandbox; a 403 returned when
 its durable record did not land; a log tenant looked up from the callback's
@@ -5947,6 +5994,9 @@ STK Push Query response carries no amount, so binding the callback amount to
 the stored payment is done locally, not by the provider.
 
 **Enforced by:** `supabase/functions/mpesa-webhook/authenticity_test.ts`,
+`supabase/functions/mpesa-webhook/payment-identity_test.ts` (complete-handler
+payment identity, repair ordering and production verifier wiring with only the
+outbound transport intercepted),
 `supabase/functions/_shared/mpesa-stk-query_test.ts`,
 `supabase/functions/_shared/mpesa-local-binding_test.ts`,
 `supabase/functions/_shared/mpesa-reference-handoff_test.ts`,

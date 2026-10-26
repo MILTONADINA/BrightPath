@@ -28,15 +28,19 @@ Deno.test("round 18: the mapped-reservation lookup is scoped by the alias tenant
   );
 });
 
-Deno.test("round 18: the repair write is preceded by a tenant-scoped fee-payment reference check that ends in a 403", () => {
-  const at = source.indexOf("readFeePaymentWithReference: (identity) =>");
-  assert(at > 0, "fee-payment guard wired");
+Deno.test("round 18/23: the repair write is preceded by a GLOBAL reference check over both payment tables that ends in a 403", () => {
+  const at = source.indexOf("readFeePaymentWithReference: async () =>");
+  assert(at > 0, "reference guard wired");
   const block = source.slice(at, source.indexOf("readLocalReservation", at));
-  assert(/\.from\("payments"\)/.test(block), "reads payments");
+  assert(/\.from\(table\)/.test(block), "reads through one helper");
   assert(
-    /\.eq\("tenant_id",\s*identity\.tenantId\)/.test(block),
-    "tenant scope",
+    block.includes('held("payments")') &&
+      block.includes('held("subscription_payments")'),
+    "reads both payment tables",
   );
+  // Round 23: another tenant's row holding the reference must block the
+  // repair write too, so the guard may not be tenant-scoped.
+  assert(!/\.eq\("tenant_id"/.test(block), "not tenant scoped");
   assert(
     source.includes('repair === "reference-conflict"'),
     "conflict answered",

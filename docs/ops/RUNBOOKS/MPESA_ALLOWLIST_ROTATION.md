@@ -64,12 +64,19 @@ validation (the test command at the end) is always allowed.
    (`MPESA_CALLBACK_ALLOWED_CIDRS` or `MPESA_CALLBACK_TRUSTED_HOPS`) and the
    reason. Fix the value; do not deploy code.
 6. Callbacks rejected while the list was wrong are not known to be retried by
-   Safaricom. There is NO automatic STK-query settlement: a rejected callback
-   leaves the payment `pending`. Find each affected pending M-Pesa payment (the
-   `webhook_logs` rows and the Daraja transaction status query show what was
-   paid), then have a finance user settle it with
-   `POST payments/:id/reconcile`, supplying the M-Pesa receipt number. That
-   endpoint does not read `webhook_logs` and does not query Daraja itself.
+   Safaricom. There is NO automatic STK-query settlement (this is the unmet
+   R-M2 requirement recorded in INV-SEC-036): a rejected callback leaves the
+   payment `pending`. Use the `webhook_logs` rows and the Daraja transaction
+   status query to see what was paid, then recover by flow:
+   - Student-fee payments (`payments` table): a finance user settles each with
+     `POST payments/:id/reconcile`, supplying the M-Pesa receipt number. That
+     endpoint reads `payments` (`payment-reconcile-write.helper.ts`), does not
+     read `webhook_logs` and does not query Daraja itself.
+   - Owner-subscription payments (`subscription_payments` table): that
+     endpoint does NOT see these rows, so it cannot recover them. No
+     subscription recovery path exists in this repository. Escalate to the
+     platform owner for a reviewed manual correction; do not edit the table
+     ad hoc. This gap is an open item, not a documented procedure.
 
 ## Daraja status query answers a 4xx
 

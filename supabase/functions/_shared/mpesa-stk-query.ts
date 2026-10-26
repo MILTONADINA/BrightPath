@@ -287,10 +287,16 @@ export function matchQueryToCallback(
     throw new MpesaStatusUnavailableError("M-Pesa status answer malformed");
   }
   const row = answer as Record<string, unknown>;
-  const code = typeof row.ResultCode === "number"
+  // A result code is a finite safe integer, numeric or digit-string. A
+  // fractional, non-finite or unsafe value is a malformed answer (retryable),
+  // never a code that could be compared and turned into a permanent mismatch.
+  const parsedCode = typeof row.ResultCode === "number"
     ? row.ResultCode
     : typeof row.ResultCode === "string" && /^-?\d+$/.test(row.ResultCode)
     ? Number(row.ResultCode)
+    : null;
+  const code = parsedCode !== null && Number.isSafeInteger(parsedCode)
+    ? parsedCode
     : null;
   if (code === null || typeof row.CheckoutRequestID !== "string") {
     throw new MpesaStatusUnavailableError("M-Pesa status answer incomplete");

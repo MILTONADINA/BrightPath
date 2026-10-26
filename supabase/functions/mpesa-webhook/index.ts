@@ -502,27 +502,37 @@ export const handleMpesaWebhook = async (
               .eq("provider", MPESA_HANDOFF_ALIAS_PROVIDER)
               .eq("event_id", CheckoutRequestID)
               .limit(2),
-          // Tenant-scoped by the alias identity: payment_reference is unique
-          // only per tenant, so a reference-only lookup could match another
-          // tenant's row and loop the callback on a permanent retry.
+          // Tenant- AND reservation-scoped by the alias identity:
+          // payment_reference is unique only per tenant, and a manual record
+          // may share it, so a reference-only lookup could match another
+          // row and loop the callback on a permanent retry. A different row
+          // holding the reference is the conflict guard's job below.
           readMappedReservation: (identity) =>
             supabase
               .from("subscription_payments")
               .select("id, tenant_id, invoice_id, payment_reference, status")
+              .eq("id", identity.reservationId)
               .eq("tenant_id", identity.tenantId)
               .eq("payment_reference", CheckoutRequestID)
               .eq("payment_method", "mpesa")
               .limit(2),
           // Read-only guard run before the repair write: the reference must
-          // not already belong to a student-fee payment of the same tenant.
-          readFeePaymentWithReference: (identity) =>
-            supabase
-              .from("payments")
-              .select("id")
-              .eq("tenant_id", identity.tenantId)
-              .eq("payment_reference", CheckoutRequestID)
-              .eq("payment_method", "mpesa")
-              .limit(1),
+          // not already belong to ANY stored M-Pesa payment, of any tenant and
+          // in either table. A foreign row holding it would make the repaired
+          // reservation ambiguous and permanently refused AFTER the write, so
+          // the conflict is decided first and nothing is written.
+          readFeePaymentWithReference: async () => {
+            const held = (table: "payments" | "subscription_payments") =>
+              supabase
+                .from(table)
+                .select("id")
+                .eq("payment_reference", CheckoutRequestID)
+                .eq("payment_method", "mpesa")
+                .limit(1);
+            const fees = await held("payments");
+            if (fees.error || fees.data?.length) return fees;
+            return await held("subscription_payments");
+          },
           readLocalReservation: (identity) =>
             supabase
               .from("subscription_payments")
@@ -551,7 +561,7 @@ export const handleMpesaWebhook = async (
       if (repair === "rejected" || repair === "reference-conflict") {
         const reason = repair === "rejected"
           ? "callback amount or currency differs from the reservation"
-          : "reference already belongs to a student-fee payment";
+          : "reference already belongs to another stored payment";
         console.warn(
           `[M-Pesa Webhook] REJECTED — callback does not match the stored payment (${reason})`,
         );
@@ -638,6 +648,14 @@ export const handleMpesaWebhook = async (
       );
     }
     boundTenantId = binding.tenantId;
+    // The binding gives every owned row an id; refuse (retryably) rather than
+    // ever fall back to a reference-only lookup.
+    const boundPaymentId = binding.paymentId;
+    if (!boundPaymentId) {
+      throw new RetryableMpesaSettlementError(
+        `binding returned no payment id for ${CheckoutRequestID}`,
+      );
+    }
 
     // --- Idempotency check ----------------------------------------------
     // If a payment for this CheckoutRequestID already exists in a
@@ -655,6 +673,8 @@ export const handleMpesaWebhook = async (
         .eq("payment_reference", CheckoutRequestID)
         .eq("payment_method", "mpesa")
         .eq("tenant_id", binding.tenantId)
+        // The exact row the binding chose, never a fresh reference lookup.
+        .eq("id", binding.paymentId)
         .neq("status", "pending")
         .maybeSingle();
     if (existingPaymentError) {
@@ -675,6 +695,7 @@ export const handleMpesaWebhook = async (
         .eq("payment_reference", CheckoutRequestID)
         .eq("payment_method", "mpesa")
         .eq("tenant_id", binding.tenantId)
+        .eq("id", binding.paymentId)
         .neq("status", "pending")
         .maybeSingle();
     if (existingSubError) {
@@ -763,6 +784,7 @@ export const handleMpesaWebhook = async (
       clientIP,
       settlementClient,
       binding.tenantId,
+      { id: boundPaymentId, flow: binding.flow },
     );
 
     return new Response(
@@ -879,6 +901,13 @@ export async function processCallback(
     supabase as MobileMoneySettlementClient,
   /** Tenant of the stored payment the callback was bound to (required). */
   boundTenantId: string,
+  /**
+   * The exact stored row the binding chose. When given, only that row (and
+   * only in its own table) is looked up, so a second row sharing the
+   * reference can never be settled instead.
+   */
+  boundPayment: { id: string; flow: "fee" | "subscription" | "none" } | null =
+    null,
 ) {
   // Every lookup below is tenant-scoped. An absent or empty tenant is a caller
   // defect, never a licence to query by reference alone (INV-SEC-036).
@@ -903,14 +932,28 @@ export async function processCallback(
   const scoped = <Q extends { eq(column: string, value: unknown): Q }>(
     query: Q,
   ): Q => query.eq("tenant_id", boundTenantId);
-  const { data: pendingPayment, error: pendingPaymentError } = await scoped(
-    supabase
-      .from("payments")
-      .select("*")
-      .eq("payment_reference", CheckoutRequestID)
-      .eq("payment_method", "mpesa")
-      .eq("status", "pending"),
-  ).maybeSingle();
+  const onlyBound = <Q extends { eq(column: string, value: unknown): Q }>(
+    query: Q,
+    flow: "fee" | "subscription",
+  ): Q =>
+    boundPayment && boundPayment.flow === flow
+      ? query.eq("id", boundPayment.id)
+      : query;
+  const skipFee = boundPayment !== null && boundPayment.flow === "subscription";
+  const skipSub = boundPayment !== null && boundPayment.flow === "fee";
+  const { data: pendingPayment, error: pendingPaymentError } = skipFee
+    ? { data: null, error: null }
+    : await scoped(
+      onlyBound(
+        supabase
+          .from("payments")
+          .select("*")
+          .eq("payment_reference", CheckoutRequestID)
+          .eq("payment_method", "mpesa")
+          .eq("status", "pending"),
+        "fee",
+      ),
+    ).maybeSingle();
   if (pendingPaymentError) {
     throw new RetryableMpesaSettlementError(
       `payments pending lookup failed for ${CheckoutRequestID}: ${
@@ -1053,16 +1096,21 @@ export async function processCallback(
   }
 
   // --- Owner-subscription flow ---------------------------------------------
-  const { data: pendingSub, error: pendingSubError } = await scoped(
-    supabase
-      .from("subscription_payments")
-      .select(
-        "id, tenant_id, invoice_id, status, amount, currency, payment_reference",
-      )
-      .eq("payment_reference", CheckoutRequestID)
-      .eq("payment_method", "mpesa")
-      .eq("status", "pending"),
-  ).maybeSingle();
+  const { data: pendingSub, error: pendingSubError } = skipSub
+    ? { data: null, error: null }
+    : await scoped(
+      onlyBound(
+        supabase
+          .from("subscription_payments")
+          .select(
+            "id, tenant_id, invoice_id, status, amount, currency, payment_reference",
+          )
+          .eq("payment_reference", CheckoutRequestID)
+          .eq("payment_method", "mpesa")
+          .eq("status", "pending"),
+        "subscription",
+      ),
+    ).maybeSingle();
   if (pendingSubError) {
     throw new RetryableMpesaSettlementError(
       `subscription_payments pending lookup failed for ${CheckoutRequestID}: ${

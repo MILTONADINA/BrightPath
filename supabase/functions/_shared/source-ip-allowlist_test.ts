@@ -299,6 +299,48 @@ Deno.test("handler: path secret gate still precedes the IP gate", async () => {
   assert(unset.status === 503, "no secret => 503");
 });
 
+Deno.test("handler: the secret decision is made BEFORE the allowlist configuration is even read (round 23)", async () => {
+  const MALFORMED = "not-a-cidr, 999.1.1.1/99";
+  // Sanity: this configuration alone is a 503 once the secret is right, so a
+  // 403 below can only come from the secret gate running first.
+  assert(
+    (await call({ [CLIENT_IP_HEADER]: "196.201.214.200" }, {
+      MPESA_WEBHOOK_SECRET: SECRET,
+      MPESA_CALLBACK_ALLOWED_CIDRS: MALFORMED,
+    })).status === 503,
+    "malformed allowlist config answers 503 after a correct secret",
+  );
+  const urls: Array<[string, string]> = [
+    ["wrong secret", "https://x.test/mpesa-webhook?s=wrong-but-long-enough"],
+    ["missing secret", "https://x.test/mpesa-webhook"],
+    ["empty secret", "https://x.test/mpesa-webhook?s="],
+  ];
+  for (const [label, url] of urls) {
+    const read: string[] = [];
+    const vars: Record<string, string> = {
+      MPESA_WEBHOOK_SECRET: SECRET,
+      MPESA_CALLBACK_ALLOWED_CIDRS: MALFORMED,
+      MPESA_CALLBACK_TRUSTED_HOPS: "99",
+    };
+    const res = await handleMpesaWebhook(
+      new Request(url, {
+        method: "POST",
+        headers: { [CLIENT_IP_HEADER]: "196.201.214.200" },
+      }),
+      (name) => {
+        read.push(name);
+        return vars[name];
+      },
+    );
+    assert(res.status === 403, `${label} must be 403, got ${res.status}`);
+    assert(
+      !read.includes("MPESA_CALLBACK_ALLOWED_CIDRS") &&
+        !read.includes("MPESA_CALLBACK_TRUSTED_HOPS"),
+      `${label}: allowlist configuration was read (${read.join(",")})`,
+    );
+  }
+});
+
 Deno.test("mpesa-webhook source: no hard-coded IPs, no fail-open, allowlist labelled non-authentication", async () => {
   const source = await Deno.readTextFile(
     new URL("../mpesa-webhook/index.ts", import.meta.url),
@@ -552,7 +594,10 @@ Deno.test("round 16: the union cap is two /16s, not a million addresses", () => 
   const three = parseAllowlistConfig(
     "196.201.0.0/16, 196.202.0.0/16, 196.203.0.0/16",
   );
-  assert(!three.ok && three.reason.includes("exceed"), "three /16s are refused");
+  assert(
+    !three.ok && three.reason.includes("exceed"),
+    "three /16s are refused",
+  );
   assert(
     !parseAllowlistConfig(
       "196.201.0.0/16,196.202.0.0/16,196.203.0.0/16,196.204.0.0/16,196.205.0.0/16,196.206.0.0/16,196.207.0.0/16,196.208.0.0/16",

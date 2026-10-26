@@ -17,12 +17,18 @@
  *    exactly. A mismatch is rejected, never "quarantined" from here, so a
  *    forged amount cannot push a pending payment out of `pending`.
  *
- * A reference matching more than one stored row is a tenant-less mismatch (no
- * credit, durable record) unless exactly one of them is `pending`: payment_reference
- * is unique per tenant only for `payments`; `subscription_payments` has just
- * (tenant_id, invoice_id, payment_reference), and a manual M-Pesa record in any
- * tenant may carry any reference, so a planted `completed` row must not make a
- * genuine in-flight callback ambiguous (round 22).
+ * A reference matching more than one stored row is resolved ONLY by a
+ * server-authored initiation identity, never by status: payment_reference is
+ * unique per tenant only for `payments`, `subscription_payments` has just
+ * (tenant_id, invoice_id, payment_reference), and a manual fee payment accepts
+ * a caller-chosen reference AND status, so a planted `pending` row proves
+ * nothing. The identity is (a) for a fee row, the provider-accepted
+ * MerchantRequestID the initiator stored in the row's metadata, equal to the
+ * callback's; (b) for a subscription row, the durable handoff alias written at
+ * initiation that names that exact reservation id and tenant. Exactly one row
+ * may carry it, otherwise the reference is a tenant-less mismatch (no credit,
+ * durable record). The row's id is returned so every later read and write
+ * dispatches on that exact row, never on a fresh reference lookup.
  *
  * No row is a valid outcome ("none"): the existing settlement path keeps its
  * own handling (retryable for success, logged for failures).
@@ -31,19 +37,29 @@ import {
   authenticatedAmountVerdict,
   canonicalAuthenticatedProviderAmount,
 } from "./mobile-money-payment-state.ts";
+import { MPESA_HANDOFF_ALIAS_PROVIDER } from "./mpesa-reference-handoff.ts";
 
 export interface BindingFacts {
   readonly checkoutRequestId: string;
+  /** The callback's MerchantRequestID: half of the fee initiation identity. */
+  readonly merchantRequestId?: string;
   readonly resultCode: number;
   /** Canonical callback amount; null when the callback carried none. */
   readonly amount: string | null;
 }
 
 interface PaymentRow {
+  readonly id?: unknown;
   readonly tenant_id?: unknown;
   readonly amount?: unknown;
   readonly currency?: unknown;
   readonly status?: unknown;
+  /** `payments` only: server-written at initiation. */
+  readonly metadata?: unknown;
+  /** webhook_logs alias rows only. */
+  readonly provider?: unknown;
+  readonly event_id?: unknown;
+  readonly payload?: unknown;
 }
 
 interface LookupQuery extends
@@ -64,6 +80,8 @@ export type LocalBinding =
     readonly kind: "bound";
     readonly flow: "fee" | "subscription" | "none";
     readonly tenantId: string | null;
+    /** Id of the exact stored row the callback is bound to (null: no row). */
+    readonly paymentId: string | null;
     /**
      * Canonical amount of the STORED row (null when there is no row). Settle
      * replays with this, never with the callback's own amount.
@@ -86,25 +104,84 @@ export class MpesaLocalLookupError extends Error {
 
 type Table = "payments" | "subscription_payments";
 
+/** Probe size: two rows already prove the reference is shared. */
+const PROBE_LIMIT = 2;
+/**
+ * Resolution scan size. A reference stored by this many rows or more cannot be
+ * resolved safely (the genuine row might lie beyond the scan), so it is a
+ * mismatch rather than a guess.
+ */
+export const RESOLUTION_SCAN_LIMIT = 50;
+
+const COLUMNS: Record<Table, string> = {
+  payments: "id, tenant_id, amount, currency, status, metadata",
+  subscription_payments: "id, tenant_id, amount, currency, status",
+};
+
 async function lookup(
   db: BindingClient,
   table: Table,
   checkoutRequestId: string,
-  pendingOnly: boolean,
+  limit: number,
 ): Promise<PaymentRow[]> {
-  let query = db
+  const { data, error } = await db
     .from(table)
-    .select("tenant_id, amount, currency, status")
+    .select(COLUMNS[table])
     .eq("payment_reference", checkoutRequestId)
-    .eq("payment_method", "mpesa");
-  if (pendingOnly) query = query.eq("status", "pending");
-  const { data, error } = await query.limit(2);
+    .eq("payment_method", "mpesa")
+    .limit(limit);
   if (error) {
     throw new MpesaLocalLookupError(
       `${table} binding lookup failed: ${error.message ?? "unknown"}`,
     );
   }
   return data ?? [];
+}
+
+/**
+ * The reservation the durable handoff alias names for this CheckoutRequestID,
+ * or null when there is no alias (or it is not one exact, well-formed row).
+ */
+async function aliasedReservation(
+  db: BindingClient,
+  checkoutRequestId: string,
+): Promise<{ id: string; tenantId: string } | null> {
+  const { data, error } = await db
+    .from("webhook_logs")
+    .select("provider, event_id, payload")
+    .eq("provider", MPESA_HANDOFF_ALIAS_PROVIDER)
+    .eq("event_id", checkoutRequestId)
+    .limit(PROBE_LIMIT);
+  if (error) {
+    throw new MpesaLocalLookupError(
+      `handoff alias lookup failed: ${error.message ?? "unknown"}`,
+    );
+  }
+  if (data?.length !== 1) return null;
+  const payload = data[0].payload;
+  if (!payload || typeof payload !== "object") return null;
+  const fields = payload as Record<string, unknown>;
+  const id = fields.reservation_id;
+  const tenantId = fields.tenant_id;
+  return fields.checkout_request_id === checkoutRequestId &&
+      typeof id === "string" && id && typeof tenantId === "string" && tenantId
+    ? { id, tenantId }
+    : null;
+}
+
+/** The provider-accepted MerchantRequestID the initiator stored on a fee row. */
+function feeInitiationIdentityMatches(
+  row: PaymentRow,
+  merchantRequestId: string | undefined,
+): boolean {
+  if (!merchantRequestId) return false;
+  const metadata = row.metadata;
+  if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) {
+    return false;
+  }
+  const stored = metadata as Record<string, unknown>;
+  return stored.provider_outcome === "accepted" &&
+    stored.merchant_request_id === merchantRequestId;
 }
 
 function compare(
@@ -138,34 +215,61 @@ export async function bindCallbackToLocalPayment(
   facts: BindingFacts,
 ): Promise<LocalBinding> {
   const ref = facts.checkoutRequestId;
-  const fees = await lookup(db, "payments", ref, false);
-  const subs = await lookup(db, "subscription_payments", ref, false);
+  const fees = await lookup(db, "payments", ref, PROBE_LIMIT);
+  const subs = await lookup(db, "subscription_payments", ref, PROBE_LIMIT);
   let fee: PaymentRow | null = fees[0] ?? null;
   let subscription: PaymentRow | null = subs[0] ?? null;
   if (fees.length + subs.length > 1) {
     // payment_reference is NOT unique across tenants, and a manual payment
-    // record may carry any reference, so another tenant can plant a row with a
-    // genuine in-flight CheckoutRequestID. Only a PENDING row is an in-flight
-    // collection (a manual record is written `completed`), so if exactly one
-    // pending row owns the reference it is the payment this callback pays.
-    // Anything else cannot be resolved by a retry: tenant-less mismatch.
-    const pendingFees = await lookup(db, "payments", ref, true);
-    const pendingSubs = await lookup(db, "subscription_payments", ref, true);
-    if (pendingFees.length + pendingSubs.length !== 1) {
-      return {
-        kind: "mismatch",
-        reason: fees.length > 1 || subs.length > 1
-          ? "reference matches more than one stored payment"
-          : "reference matches both payments and subscription_payments",
-        tenantId: null,
-      };
-    }
-    fee = pendingFees[0] ?? null;
-    subscription = pendingSubs[0] ?? null;
+    // record may carry any reference and any status, so another tenant (or
+    // the same tenant, on another invoice) can plant a row with a genuine
+    // in-flight CheckoutRequestID. Status proves nothing; only the
+    // server-authored initiation identity picks the genuine row.
+    const allFees = await lookup(db, "payments", ref, RESOLUTION_SCAN_LIMIT);
+    const allSubs = await lookup(
+      db,
+      "subscription_payments",
+      ref,
+      RESOLUTION_SCAN_LIMIT,
+    );
+    const ambiguous = (): LocalBinding => ({
+      kind: "mismatch",
+      reason: fees.length > 1 || subs.length > 1
+        ? "reference matches more than one stored payment"
+        : "reference matches both payments and subscription_payments",
+      tenantId: null,
+    });
+    if (
+      allFees.length >= RESOLUTION_SCAN_LIMIT ||
+      allSubs.length >= RESOLUTION_SCAN_LIMIT
+    ) return ambiguous();
+    const alias = allSubs.length ? await aliasedReservation(db, ref) : null;
+    const identified: Array<{ fee: boolean; row: PaymentRow }> = [
+      ...allFees
+        .filter((row) =>
+          feeInitiationIdentityMatches(row, facts.merchantRequestId)
+        )
+        .map((row) => ({ fee: true, row })),
+      ...allSubs
+        .filter((row) =>
+          alias !== null && row.id === alias.id &&
+          row.tenant_id === alias.tenantId
+        )
+        .map((row) => ({ fee: false, row })),
+    ];
+    if (identified.length !== 1) return ambiguous();
+    fee = identified[0].fee ? identified[0].row : null;
+    subscription = identified[0].fee ? null : identified[0].row;
   }
   const row = fee ?? subscription;
   if (!row) {
-    return { kind: "bound", flow: "none", tenantId: null, storedAmount: null };
+    return {
+      kind: "bound",
+      flow: "none",
+      tenantId: null,
+      paymentId: null,
+      storedAmount: null,
+    };
   }
   const tenantId = nonEmptyTenantId(row.tenant_id);
   if (!tenantId) {
@@ -177,10 +281,19 @@ export async function bindCallbackToLocalPayment(
   }
   const problem = compare(row, facts);
   if (problem) return { kind: "mismatch", reason: problem.reason, tenantId };
+  const paymentId = typeof row.id === "string" && row.id ? row.id : null;
+  if (!paymentId) {
+    return {
+      kind: "mismatch",
+      reason: "local payment has no id",
+      tenantId,
+    };
+  }
   return {
     kind: "bound",
     flow: fee ? "fee" : "subscription",
     tenantId,
+    paymentId,
     storedAmount: canonicalAuthenticatedProviderAmount(row.amount),
   };
 }

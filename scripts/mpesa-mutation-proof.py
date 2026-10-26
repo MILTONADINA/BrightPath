@@ -72,7 +72,7 @@ MUTANTS = [
     ("unrecorded-403-not-retryable", H, "if (!recorded) return recordUnavailableResponse();", "", 3),
     ("pre-confirmation-error-acked", H, "if (!confirmedFacts) {", "if (false) {", 1),
     ("receipt-written-before-settlement", S, "const priorMetadata =",
-     'await client.from("payments").update({ receipt_number: receiptNumber }).eq("id", pendingPayment.id);\n    const priorMetadata =', 1),
+     'await client.from("payments").update({ receipt_number: _receiptNumber }).eq("id", pendingPayment.id);\n    const priorMetadata =', 1),
     ("error-log-looks-up-tenant", L, "    const checkoutRequestId = isValidMpesaCallback(rawBody)",
      '    await supabase.from("payments").select("tenant_id").eq("payment_reference", "x");\n    const checkoutRequestId = isValidMpesaCallback(rawBody)', 1),
     ("reference-length-cap-removed", P, "stk.CheckoutRequestID.length <= MAX_REFERENCE_LENGTH &&", "true &&", 1),
@@ -87,7 +87,10 @@ MUTANTS = [
      '{ status: 200, headers: JSON_HEADERS },\n      );\n    }\n    if (verification.kind !== "confirmed") {', 1),
     ("settled-replay-writes-payments", H, "binding.storedAmount,\n        CheckoutRequestID,\n      );\n    }\n\n    if (existingSub && ResultCode === 0) {",
      "binding.storedAmount,\n        CheckoutRequestID,\n      );\n      await supabase.from(\"payments\").update({ receipt_number: \"x\" }).eq(\"id\", existingPayment.id);\n    }\n\n    if (existingSub && ResultCode === 0) {", 1),
-    ("idempotency-tenant-scope-removed", H, '        .eq("tenant_id", binding.tenantId)\n', "", 2),
+    # Round 23: the idempotency lookups are keyed on the bound row id (see
+    # bound-payment-id-lookup-dropped), so removing their tenant predicate alone is
+    # behaviourally equivalent and was dropped; the pending lookups keep a tenant mutant.
+    ("process-callback-tenant-scope-removed", H, '): Q => query.eq("tenant_id", boundTenantId);', "): Q => query;", 1),
     ("unowned-short-circuit-removed", H, "if (binding.tenantId === null) {", "if (false) {", 1),
     ("repair-amount-gate-ignored", R, "!options.acceptLocalReservation(exactLocal)", "false", 1),
     ("alias-empty-field-accepted", R, 'typeof field === "string" && field.length > 0', 'typeof field === "string"', 1),
@@ -102,16 +105,26 @@ MUTANTS = [
     ("startup-report-blames-allowlist-always", A, "    ? TRUSTED_HOPS_ENV\n    : ", '    ? "MPESA_CALLBACK_ALLOWED_CIDRS"\n    : ', 1),
     ("log-quote-not-neutralised", A, '/["\\p{Cc}', '/[\\p{Cc}', 1),
     ("config-reason-raw-entry", A, "invalid CIDR entry: ${safeLogValue(entry)}", "invalid CIDR entry: ${entry}", 1),
-    ("receipt-gates-credit", S, "(!isCreditableCompletion || !providerAmount)", "(!isCreditableCompletion || !receiptNumber || !providerAmount)", 1),
+    ("receipt-gates-credit", S, "(!isCreditableCompletion || !providerAmount)", "(!isCreditableCompletion || !_receiptNumber || !providerAmount)", 1),
     ("receipt-required-in-payload", P, 'new Set(["Amount", "TransactionDate", "PhoneNumber"])', 'new Set(["Amount", "TransactionDate", "PhoneNumber", "MpesaReceiptNumber"])', 1),
     ("unowned-log-takes-bare-event-id", L, "tenantId ? checkoutRequestId : `unowned:${checkoutRequestId}`", "checkoutRequestId", 1),
     ("repair-failure-tenant-dropped", H, "boundTenantId ?? reservationTenantId,", "boundTenantId,", 1),
     ("unverified-log-no-dedup-key", L, ": `unverified:${outcome}:${facts.checkoutRequestId}`,", ": null,", 1),
     ("unverified-key-tenant-dropped", L, "? `unverified:${outcome}:${tenantId}:${facts.checkoutRequestId}`", "? `unverified:${outcome}:${facts.checkoutRequestId}`", 1),
     ("error-log-keeps-tenantless-raw-body", L, "raw: tenantId ? (rawBody ?? null) : null,", "raw: rawBody ?? null,", 1),
-    ("binding-ambiguity-ignored", B, "if (pendingFees.length + pendingSubs.length !== 1) {", "if (false) {", 1),
-    ("binding-pending-narrowing-removed", B, "if (fees.length + subs.length > 1) {", "if (false) {", 1),
-    ("binding-pending-filter-removed", B, 'if (pendingOnly) query = query.eq("status", "pending");', "", 1),
+    # Round 23: ambiguity is resolved by the server-authored initiation identity, never by status.
+    ("binding-ambiguity-ignored", B, "if (fees.length + subs.length > 1) {", "if (false) {", 1),
+    ("binding-fee-identity-by-status", B, "feeInitiationIdentityMatches(row, facts.merchantRequestId)", 'row.status === "pending"', 1),
+    ("binding-fee-identity-outcome-unchecked", B, 'stored.provider_outcome === "accepted" &&\n    ', "", 1),
+    ("binding-alias-tenant-unchecked", B, "row.tenant_id === alias.tenantId", "true", 1),
+    ("binding-scan-limit-ignored", B, "allFees.length >= RESOLUTION_SCAN_LIMIT ||", "false ||", 1),
+    ("bound-payment-id-lookup-dropped", H, '        .eq("id", binding.paymentId)\n', "", 2),
+    ("process-callback-id-scope-dropped", H, 'query.eq("id", boundPayment.id)', "query", 1),
+    ("repair-guard-ignores-subscription-table", H, 'return await held("subscription_payments");', "return fees;", 1),
+    ("secret-gate-reads-allowlist-first", H, "const presentedSecret = [", "readEnv(ALLOWLIST_SETTING);\n  const presentedSecret = [", 1),
+    ("verifier-credentials-not-forwarded", H, "QUERY_ENV_NAMES.map((name) => [name, readEnv(name)]),", "QUERY_ENV_NAMES.map((name) => [name, undefined]),", 1),
+    ("receipt-value-validated-as-authority", P, "const isReceipt = row.Name === RECEIPT_ITEM_NAME;", "const isReceipt = false;", 1),
+    ("result-code-fraction-accepted", Q, "parsedCode !== null && Number.isSafeInteger(parsedCode)", "parsedCode !== null", 1),
     # Round 16
     ("contradicted-callback-made-retryable", H,
      'JSON.stringify({ error: "Callback not confirmed by provider" }),\n        { status: 403,',
@@ -141,6 +154,18 @@ def copy_repo(dest):
     shutil.copytree(os.path.join(ROOT, "supabase/migrations"), os.path.join(dest, "supabase/migrations"))
 
 
+# A mutant that merely fails to run (undefined identifier, syntax or type
+# error, unresolvable import) fails the suites for the wrong reason. Only an
+# assertion/behavioural failure is a kill, so these markers disqualify it.
+CRASH_MARKERS = re.compile(
+    r"ReferenceError|SyntaxError|error: (?:Uncaught|TS\d+)|Module not found|Cannot find (?:module|name)"
+)
+
+
+def crash_reason(lines):
+    return next((l.strip() for l in lines if CRASH_MARKERS.search(l)), None)
+
+
 def run_suites(repo):
     env = {k: v for k, v in os.environ.items() if k in ("PATH", "HOME", "TMPDIR")}
     proc = subprocess.run(
@@ -151,7 +176,7 @@ def run_suites(repo):
     summary = next((l for l in reversed(lines) if "passed" in l and "failed" in l), lines[-1] if lines else "")
     if proc.returncode != 0 and os.environ.get("MPESA_MUTATION_VERBOSE"):
         print("\n".join(lines[-40:]))
-    return proc.returncode, summary
+    return proc.returncode, summary, crash_reason(lines)
 
 
 def failed_count(summary):
@@ -170,7 +195,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="mpesa-mutation-", dir=os.environ.get("TMPDIR")) as scratch:
         base = os.path.join(scratch, "base")
         copy_repo(base)
-        code, summary = run_suites(base)
+        code, summary, _ = run_suites(base)
         print(f"BASELINE (unmutated copy): exit {code} | {summary}")
         if code != 0:
             print("baseline must pass before mutants mean anything")
@@ -187,10 +212,13 @@ def main():
                 continue
             with open(path, "w", encoding="utf-8") as fh:
                 fh.write(source.replace(old, new))
-            code, summary = run_suites(repo)
+            code, summary, crash = run_suites(repo)
             if code == 0:
                 survivors.append(mid)
                 print(f"MUTANT {mid}: SURVIVED (suites still pass: {summary})")
+            elif crash:
+                survivors.append(mid)
+                print(f"MUTANT {mid}: CRASHED, NOT KILLED (invalid mutant: {crash}) | {summary}")
             elif failed_count(summary) == 0:
                 # A crash, syntax error or runner failure is not a kill: the
                 # mutant must be rejected by an assertion, not break the build.

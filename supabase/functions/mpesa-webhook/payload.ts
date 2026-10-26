@@ -5,7 +5,12 @@ import { canonicalAuthenticatedProviderAmount } from "../_shared/mobile-money-pa
 
 export interface MpesaCallbackItem {
   Name: string;
-  Value: string | number;
+  /**
+   * Authoritative money fields carry a non-empty string or finite number. The
+   * MpesaReceiptNumber item is reference data only (INV-SEC-036), so its Value
+   * may be absent or any JSON value; it is never validated as authority.
+   */
+  Value?: unknown;
 }
 
 export interface MpesaCallback {
@@ -35,6 +40,8 @@ function exactKeys(
   return required.every((key) => keys.includes(key)) &&
     keys.every((key) => required.includes(key) || optional.includes(key));
 }
+
+const RECEIPT_ITEM_NAME = "MpesaReceiptNumber";
 
 /** Daraja ids are ~30 characters; anything longer is not a Daraja id. */
 export const MAX_REFERENCE_LENGTH = 128;
@@ -81,11 +88,19 @@ export function isValidMpesaCallback(value: unknown): value is MpesaCallback {
         return false;
       }
       const row = item as Record<string, unknown>;
+      // Reference data only: an unusable receipt (missing, null, empty,
+      // whitespace, numeric, structured) must not stop a provider-confirmed
+      // payment from settling, so its Value is exempt. Every other item keeps
+      // the strict Name/Value rule.
+      const isReceipt = row.Name === RECEIPT_ITEM_NAME;
       if (
-        !exactKeys(row, ["Name", "Value"]) ||
+        !exactKeys(row, isReceipt ? ["Name"] : ["Name", "Value"], [
+          "Value",
+        ]) ||
         typeof row.Name !== "string" || !row.Name.trim() ||
-        !((typeof row.Value === "string" && row.Value.trim()) ||
-          (typeof row.Value === "number" && Number.isFinite(row.Value)))
+        (!isReceipt &&
+          !((typeof row.Value === "string" && row.Value.trim()) ||
+            (typeof row.Value === "number" && Number.isFinite(row.Value))))
       ) {
         return false;
       }
@@ -136,9 +151,15 @@ export function extractMetadata(callback: MpesaCallback) {
   // never makes a success unusable; it is simply not stored.
   const required = new Set(["Amount", "TransactionDate", "PhoneNumber"]);
   const known = new Set([...required, "MpesaReceiptNumber"]);
-  const values = new Map<string, string | number>();
+  const values = new Map<string, unknown>();
   for (const item of metadata.Item) {
-    if (!known.has(item.Name) || values.has(item.Name)) return null;
+    if (!known.has(item.Name)) return null;
+    if (item.Name === RECEIPT_ITEM_NAME) {
+      // Reference data: a repeated receipt item is ignored, never fatal.
+      if (!values.has(item.Name)) values.set(item.Name, item.Value);
+      continue;
+    }
+    if (values.has(item.Name)) return null;
     values.set(item.Name, item.Value);
   }
   for (const name of required) if (!values.has(name)) return null;

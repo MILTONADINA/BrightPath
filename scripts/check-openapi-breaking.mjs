@@ -44,6 +44,8 @@ const MIN_RELEASED_OPERATIONS = 1_600;
 // reviewed change: `shasum -a 256 backend/openapi.released.json`.
 export const RELEASED_SHA256 = "23c66636d2f7326c15e3a86d05c851d907d2d7776e2bd1d87f27e2ecae1cb34d";
 const CLAUSE_ID = /^INV-[A-Z]+-\d{3}$/;
+/** An approver that records the absence of an approval (INV-CONTRACT-032). */
+const PLACEHOLDER_APPROVER = /\b(pending|tbd|todo|tba|placeholder|unknown|unassigned|to be (confirmed|decided|determined)|n\/a|none)\b|\?\?/i;
 
 function resolveRef(doc, node) {
   let current = node;
@@ -676,6 +678,8 @@ export function validateExceptions(doc, { clauses = loadClauseIds(), now = new D
     }
     if (typeof e?.approver !== "string" || e.approver.trim().length < 3) {
       problems.push(`${at}: approver must name the reviewer who approved the break`);
+    } else if (PLACEHOLDER_APPROVER.test(e.approver)) {
+      problems.push(`${at}: approver "${e.approver.trim()}" is a placeholder; name the reviewer who approved the break`);
     }
     const expires = typeof e?.expires === "string" && /^\d{4}-\d{2}-\d{2}$/.test(e.expires) ? Date.parse(`${e.expires}T23:59:59Z`) : NaN;
     if (Number.isNaN(expires)) problems.push(`${at}: expires must be a YYYY-MM-DD date`);
@@ -1101,6 +1105,9 @@ export function selftest() {
   const rejects = (patch, word) => validateExceptions({ exceptions: [{ ...entry, ...patch }] }).some((p) => p.includes(word));
   check("exception citing an undefined clause is rejected", rejects({ clause: "INV-CONTRACT-999" }, "not defined"));
   check("exception without an approver is rejected", rejects({ approver: undefined }, "approver"));
+  check("exception with a placeholder approver is rejected", rejects({ approver: "api-owner (confirmation pending, see round-48 report)" }, "placeholder"));
+  check("exception with a TBD approver is rejected", rejects({ approver: "TBD" }, "placeholder"));
+  check("exception with a named approver is accepted", validateExceptions({ exceptions: [{ ...entry, approver: "A. Reviewer" }] }, { clauses: new Set(["INV-CONTRACT-032"]) }).length === 0);
   check("exception without an expiry is rejected", rejects({ expires: undefined }, "expires"));
   check("expired exception is rejected", rejects({ expires: "2020-01-01" }, "expired"));
   check("exception expiring beyond the cap is rejected", rejects({ expires: "2999-01-01" }, "days away"));

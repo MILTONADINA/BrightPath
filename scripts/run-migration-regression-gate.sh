@@ -3,11 +3,11 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-readonly MINIMUM_MIGRATION_FILES=38
-readonly MINIMUM_PORTABLE_MIGRATION_TESTS=108
+readonly MINIMUM_MIGRATION_FILES=39
+readonly MINIMUM_PORTABLE_MIGRATION_TESTS=114
 readonly MINIMUM_R124_FINANCE_PGLITE_TESTS=46
 readonly MINIMUM_R124_SCHOOL_SCOPE_PGLITE_TESTS=5
-readonly MINIMUM_MIGRATION_TESTS=159
+readonly MINIMUM_MIGRATION_TESTS=165
 readonly R124_FINANCE_PGLITE_FILE="supabase/migrations/tests/r124_finance_relation_coherence.test.mjs"
 readonly R124_SCHOOL_SCOPE_PGLITE_FILE="supabase/migrations/tests/r124_school_authorization_scope.test.mjs"
 readonly R124_FINANCE_POSTGRES_FILE="supabase/migrations/tests/r124_finance_writer_lock_concurrency.test.mjs"
@@ -39,6 +39,7 @@ readonly REQUIRED_MIGRATION_FILES=(
   supabase/migrations/tests/r124_school_authorization_scope.postgres.test.mjs
   supabase/migrations/tests/r124_school_authorization_scope.test.mjs
   supabase/migrations/tests/r124_usage_counter_periods.test.mjs
+  supabase/migrations/tests/r51_conv_participants_insert_bind_conversation.test.mjs
   supabase/migrations/tests/r93_migrations.test.mjs
   supabase/migrations/tests/r99_late_fee_overcredit.test.mjs
   supabase/migrations/tests/w003_contract_override_actor.test.mjs

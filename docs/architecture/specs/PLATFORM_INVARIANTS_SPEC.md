@@ -3817,6 +3817,7 @@ optional parameters, response fields, response codes) are allowed. A snapshot
 refresh is a deliberate release act, never a side effect of a feature change.
 An intentional break MUST be listed in `scripts/openapi-breaking-exceptions.json`
 with the exact finding key, a descriptive reason, a clause id, a named approver
+(a placeholder such as "pending" or "TBD" is not a name and MUST fail)
 and an `expires` date (YYYY-MM-DD) that is not past and at most 180 days away; an
 exception missing any of these, expired, or no longer matching a break is stale
 and MUST fail.
@@ -6068,7 +6069,7 @@ gate `[12]` of `scripts/ci-local-gates.sh`.
    who supplies no credentials of their own and does not hold one MUST NOT
    trigger a provider request. The role lookup is skipped only when
    `test-mpesa-connection` is given a complete caller-supplied credential pair;
-   a role-lookup outage MUST be a `503`, never a `403` or a silent skip (R-SYNC-2).
+   a role-lookup outage MUST be a `503`, never a `403` or a silent skip.
    `test-email-connection` MUST answer `403` to a verified caller who holds no
    platform role, before any provider request.
 2. `test-mpesa-connection` MUST answer `401` before any validation `400`, and

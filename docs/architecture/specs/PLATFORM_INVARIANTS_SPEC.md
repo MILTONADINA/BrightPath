@@ -4726,6 +4726,64 @@ through `scripts/run-migration-regression-gate.sh`,
 `apps/portal/src/tests/lib/api/imports.test.ts`, and
 `apps/portal/src/tests/components/import/bulk-import/useImportWizard.test.tsx`.
 
+### INV-CONC-037 — An effect-only or void SQL statement MUST use `$executeRaw`
+
+**Applies to:** backend
+
+**Normative:** A raw SQL statement whose top-level result set is `void`, or that
+is executed only for its effect, MUST be issued with `$executeRaw` /
+`$executeRawUnsafe`, never `$queryRaw` / `$queryRawUnsafe`. This covers
+`pg_advisory_xact_lock`, `pg_advisory_lock`, `pg_notify`, `pg_sleep` and any
+other void-returning function. Prisma's `$queryRaw` cannot deserialize a `void`
+column ("Failed to deserialize column of type 'void'"), so every such call
+throws at runtime and the surrounding request returns HTTP 500. A lock taken
+inside a CTE whose outer `SELECT` returns real rows is not a void result set and
+MAY use `$queryRaw`. The lock key expression MUST NOT change when a call is
+moved between the two APIs.
+
+**Falsified by:** a `$queryRaw`/`$queryRawUnsafe` whose literal statement is a
+top-level `SELECT` that names `pg_advisory_xact_lock`, `pg_advisory_lock` (or
+their `_shared` forms), `pg_advisory_unlock_all`, `pg_notify` or `pg_sleep`/
+`pg_sleep_for`/`pg_sleep_until` anywhere in its select list or FROM clause
+(bare, parenthesised, after `*`, `ALL` or other projections, schema-qualified
+with any spacing, or double-quoted), after optional leading whitespace, escaped
+whitespace or SQL comments, passed as a template, a string, `Prisma.sql` or
+`Prisma.raw`.
+
+**Why:** Unit tests mock Prisma, so nine call sites (including the shared
+`withNaturalKeyLock`, used by about 26 files) shipped broken: a real-Postgres run
+returned 500 on `POST /academic/enrollment` and `POST /staff/assignments`.
+
+**Enforced by:** Semgrep rule `brightpath-no-queryraw-void-function` in
+`.claude/semgrep/brightpath-invariants.yml`, run by gate `[8]`
+(`scripts/semgrep-invariants-ratchet.sh`) and canaried (positive, negative and
+mutation cases) in `scripts/test_brightpath_semgrep_rules.py`, which gate `[30]`
+(`scripts/ci-local-gates.sh`) and the `Prove BrightPath Semgrep rules can fail`
+step of `.github/workflows/code-quality-gates.yml` run and which cites this
+clause in its header and PASS line. The rule matches
+a literal statement that begins with `SELECT` (after optional whitespace, escaped
+whitespace or SQL comments) and names `pg_advisory_xact_lock`,
+`pg_advisory_lock`, their `_shared` forms, `pg_advisory_unlock_all`,
+`pg_notify` or `pg_sleep`/`pg_sleep_for`/`pg_sleep_until` before its closing
+quote, in any projection or qualification, passed directly to
+`$queryRaw`/`$queryRawUnsafe` (as a template, string, `Prisma.sql` or
+`Prisma.raw`). Gate `[8]` prints `SKIP: semgrep not installed` and does not
+evaluate the rule when Semgrep is absent from the local machine, so a local run
+without Semgrep is not enforcement evidence for this clause; the CI Semgrep
+install and the fail-closed gate `[30]` canary are. A statement that begins with
+`WITH` (the CTE form) is not
+matched; that
+closed list is the mechanically enforced scope of "any other void-returning
+function". The real PostgreSQL proof in
+`backend/src/common/natural-key-lock.postgres.integration.spec.ts` is executed
+by gate `[17]` through `scripts/run-migration-regression-gate.sh`, which runs
+the r124 finance Postgres regression runner (its `# INV-CONC-037` block), and
+covers the shared `withNaturalKeyLock` helper. Admitted residuals: SQL assembled in a
+variable or by concatenation before `$queryRaw(q)`, a `Prisma.raw` argument built
+from a non-literal, a void function called through an alias or a user-defined
+wrapper, and void functions outside the list, are not detected statically; a new void function is added to the rule's list in the
+same change that introduces it.
+
 ---
 
 ## INV-STORAGE — externally stored bytes and mutation outcomes

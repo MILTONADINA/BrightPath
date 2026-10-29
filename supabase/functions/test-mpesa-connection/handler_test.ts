@@ -6,12 +6,13 @@
 // stubbed network:
 //   authz denial   - no header / anon key / bad token -> 401; a non-admin who
 //                    supplies no credentials must never fall back to the
-//                    platform's MPESA_* secrets; role-lookup outage -> 503
+//                    platform's MPESA_* secrets; role-lookup outage -> 503; a tenant member who is not a
+//                    tenant/platform admin may not probe credentials they supply
 //   validation     - a half-supplied credential pair is a 400 for every caller
 //                    (never completed from the platform secret); an
 //                    unparseable body is treated as empty, not a crash
 //   provider errors- Safaricom rejecting is reported without reflecting its
-//                    text; a throwing fetch is a 500
+//                    text; a throwing fetch is a generic 200 success:false
 //   writes         - the function issues no Supabase write, so there is no
 //                    `{ error }` to check; a test pins that
 //
@@ -26,20 +27,28 @@ import {
 import {
   ANON_KEY,
   assertPlatformAdminLookup,
+  bindHandler,
   configureSupabaseEnv,
-  loadEntrypoint,
   request,
   startScenario,
   USER_TOKEN,
 } from "../_shared/testing/connection-test-harness.ts";
 import { json } from "../_shared/testing/supabase-fetch-stub.ts";
+import { handleTestMpesaConnection } from "./index.ts";
 
 configureSupabaseEnv();
-const loaded = await loadEntrypoint(new URL("./index.ts", import.meta.url));
+const loaded = bindHandler(handleTestMpesaConnection);
 
 const CANONICAL = "https://bright-path-ten.vercel.app";
 const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
-const USER = { user: { id: "user-1" }, roleCount: 0 };
+// USER is an ordinary tenant administrator (no platform role); MEMBER is an
+// active tenant member with no admin role at all (INV-SEC-043).
+const USER = {
+  user: { id: "user-1" },
+  roleCount: 0,
+  tenantRoles: ["admin"],
+};
+const MEMBER = { user: { id: "member-1" }, roleCount: 0, tenantRoles: [] };
 const ADMIN = { user: { id: "admin-1" }, roleCount: 1 };
 const SAFARICOM_OK = () => json({ access_token: "t", expires_in: "3599" });
 
@@ -127,17 +136,13 @@ Deno.test("an invalid token -> 401 and no Safaricom request", async () => {
   }
 });
 
-Deno.test("a non-admin without body credentials never gets the platform secrets", async () => {
+Deno.test("INV-SEC-038: a non-admin without body credentials is refused 403 and never gets the platform secrets", async () => {
   platformCreds(true);
   const scenario = startScenario({ ...USER, provider: SAFARICOM_OK });
   try {
     const response = await loaded.handler(request(bearer(USER_TOKEN), {}));
-    assertEquals(response.status, 200);
-    const body = await response.json();
-    assertEquals(body.success, false);
-    assertEquals(body.configured, false);
-    assertEquals(body.message, "M-Pesa credentials not configured");
-    assertEquals(body.environment, "simulation");
+    assertEquals(response.status, 403);
+    assertEquals(await response.json(), { error: "Forbidden" });
     assertEquals(scenario.providerRequests().length, 0);
     assertPlatformAdminLookup(scenario.requests, "user-1");
   } finally {
@@ -189,8 +194,8 @@ for (
 }
 
 Deno.test("an unparseable body is treated as empty, not a crash", async () => {
-  platformCreds(true);
-  const scenario = startScenario({ ...USER, provider: SAFARICOM_OK });
+  platformCreds(false);
+  const scenario = startScenario({ ...ADMIN, provider: SAFARICOM_OK });
   try {
     const response = await loaded.handler(
       request(bearer(USER_TOKEN), "{not json"),
@@ -204,7 +209,7 @@ Deno.test("an unparseable body is treated as empty, not a crash", async () => {
   }
 });
 
-Deno.test("a role-lookup outage is a 503 and never reaches Safaricom", async () => {
+Deno.test("INV-SEC-039: a role-lookup outage is a 503 and never reaches Safaricom", async () => {
   platformCreds(true);
   const scenario = startScenario({
     user: { id: "admin-1" },
@@ -214,7 +219,10 @@ Deno.test("a role-lookup outage is a 503 and never reaches Safaricom", async () 
   try {
     const response = await loaded.handler(request(bearer(USER_TOKEN), {}));
     assertEquals(response.status, 503);
-    assertEquals((await response.json()).error, "Connection test failed");
+    assertEquals(
+      (await response.json()).error,
+      "Authorization check unavailable; please retry",
+    );
     assertEquals(scenario.providerRequests().length, 0);
   } finally {
     scenario.restore();
@@ -333,7 +341,7 @@ Deno.test("Safaricom rejecting is reported without reflecting its text", async (
   }
 });
 
-Deno.test("a throwing provider fetch is a generic 500", async () => {
+Deno.test("a throwing provider fetch is a generic 200 success:false", async () => {
   const scenario = startScenario({
     ...USER,
     provider: () => {
@@ -345,15 +353,58 @@ Deno.test("a throwing provider fetch is a generic 500", async () => {
       consumer_key: "k",
       consumer_secret: "s",
     }));
-    assertEquals(response.status, 500);
+    assertEquals(response.status, 200);
     const text = await response.text();
+    assertEquals(JSON.parse(text).success, false);
     assertEquals(JSON.parse(text).error, "Connection test failed");
-    assertEquals(JSON.parse(text).message, "Connection test failed");
+    assertEquals(JSON.parse(text).message, "M-Pesa connection failed");
     assert(!text.includes("SECRET-DETAIL"));
   } finally {
     scenario.restore();
   }
 });
+
+for (
+  const [label, extra] of [
+    ["non-Latin1 key", {
+      consumer_key: "k\u00e9y\u20ac",
+      consumer_secret: "s",
+    }],
+    ["non-Latin1 secret", { consumer_key: "k", consumer_secret: "s\u20ac" }],
+    ["control-character key", {
+      consumer_key: "k\u0001",
+      consumer_secret: "s",
+    }],
+    ["interior-newline secret", { consumer_key: "k", consumer_secret: "s\nx" }],
+  ] as const
+) {
+  for (
+    const [who, setup] of [["non-admin", USER], [
+      "platform_admin",
+      ADMIN,
+    ]] as const
+  ) {
+    Deno.test(`R-EAS-FINAL: ${who} with a ${label} -> 400, never a 500 or a probe`, async () => {
+      platformCreds(true);
+      const scenario = startScenario({ ...setup, provider: SAFARICOM_OK });
+      try {
+        const response = await loaded.handler(
+          request(bearer(USER_TOKEN), extra),
+        );
+        assertEquals(response.status, 400);
+        assertEquals(await response.json(), {
+          success: false,
+          error: "consumer_key and consumer_secret must be printable ASCII",
+        });
+        assertEquals(scenario.providerRequests().length, 0);
+        assertEquals(rolesLookups(scenario.requests), 0);
+      } finally {
+        scenario.restore();
+        platformCreds(false);
+      }
+    });
+  }
+}
 
 Deno.test("no Supabase write is ever issued", async () => {
   const scenario = startScenario({ ...ADMIN, provider: SAFARICOM_OK });
@@ -427,8 +478,8 @@ for (
   ] as const
 ) {
   Deno.test(`${label} is treated as empty (200 not configured), not a 500`, async () => {
-    platformCreds(true);
-    const scenario = startScenario({ ...USER, provider: SAFARICOM_OK });
+    platformCreds(false);
+    const scenario = startScenario({ ...ADMIN, provider: SAFARICOM_OK });
     try {
       const response = await loaded.handler(request(bearer(USER_TOKEN), raw));
       assertEquals(response.status, 200);
@@ -475,7 +526,8 @@ Deno.test("every response class answers the allowlisted origin", async () => {
     user,
     {},
   );
-  await hit(200, () => startScenario(USER), user, {});
+  await hit(403, () => startScenario(USER), user, {});
+  await hit(200, () => startScenario(ADMIN), user, {});
   await hit(
     200,
     () => startScenario({ ...USER, provider: SAFARICOM_OK }),
@@ -493,7 +545,7 @@ Deno.test("every response class answers the allowlisted origin", async () => {
     creds,
   );
   await hit(
-    500,
+    200,
     () =>
       startScenario({
         ...USER,
@@ -565,9 +617,9 @@ function rolesLookups(requests: Array<{ url: string }>): number {
   return requests.filter((r) => r.url.includes("/rest/v1/user_roles")).length;
 }
 
-Deno.test("a caller supplying their own credentials never triggers the role lookup", async () => {
+Deno.test("INV-SEC-043: a caller supplying their own credentials is authorised before any Safaricom request", async () => {
   platformCreds(true);
-  // A broken user_roles lookup would 503 if it were consulted at all.
+  // A broken platform-role lookup is consulted first and is a 503 outage.
   const scenario = startScenario({
     user: { id: "user-1" },
     roleCount: "error",
@@ -578,12 +630,73 @@ Deno.test("a caller supplying their own credentials never triggers the role look
       consumer_key: "tenant-key",
       consumer_secret: "tenant-secret",
     }));
-    assertEquals(response.status, 200);
-    assertEquals((await response.json()).success, true);
-    assertEquals(rolesLookups(scenario.requests), 0);
+    assertEquals(response.status, 503);
+    assertEquals(scenario.providerRequests().length, 0);
+    assertEquals(rolesLookups(scenario.requests) > 0, true);
   } finally {
     scenario.restore();
     platformCreds(false);
+  }
+});
+
+Deno.test("INV-SEC-043: a tenant member without an admin role cannot probe credentials they supply", async () => {
+  platformCreds(true);
+  for (const roles of [[], ["teacher"], ["student"], ["parent"]]) {
+    const scenario = startScenario({
+      ...MEMBER,
+      tenantRoles: roles,
+      provider: SAFARICOM_OK,
+    });
+    try {
+      const response = await loaded.handler(request(bearer(USER_TOKEN), {
+        consumer_key: "tenant-key",
+        consumer_secret: "tenant-secret",
+      }));
+      assertEquals(response.status, 403, JSON.stringify(roles));
+      assertEquals((await response.json()).error, "Forbidden");
+      assertEquals(scenario.providerRequests().length, 0);
+    } finally {
+      scenario.restore();
+    }
+  }
+  platformCreds(false);
+});
+
+Deno.test("INV-SEC-043: a tenant-role read error is a 503, never a probe or a 403", async () => {
+  const scenario = startScenario({
+    ...MEMBER,
+    tenantRoles: "error",
+    provider: SAFARICOM_OK,
+  });
+  try {
+    const response = await loaded.handler(request(bearer(USER_TOKEN), {
+      consumer_key: "tenant-key",
+      consumer_secret: "tenant-secret",
+    }));
+    assertEquals(response.status, 503);
+    assertEquals(scenario.providerRequests().length, 0);
+  } finally {
+    scenario.restore();
+  }
+});
+
+Deno.test("INV-SEC-043: the tenant-admin read is bound to the caller's tenant-wide grant", async () => {
+  const scenario = startScenario({ ...USER, provider: SAFARICOM_OK });
+  try {
+    const response = await loaded.handler(request(bearer(USER_TOKEN), {
+      consumer_key: "tenant-key",
+      consumer_secret: "tenant-secret",
+    }));
+    assertEquals(response.status, 200);
+    const [read] = scenario.requests.filter((r) =>
+      r.url.includes("/rest/v1/user_roles") && r.method === "GET"
+    );
+    const params = new URL(read.url).searchParams;
+    assertEquals(params.get("user_id"), "eq.user-1");
+    assertEquals(params.get("tenant_id"), "eq.tenant-1");
+    assertEquals(params.get("organization_id"), "is.null");
+  } finally {
+    scenario.restore();
   }
 });
 
@@ -622,7 +735,8 @@ Deno.test("a non-OPTIONS response echoes an allowlisted non-canonical origin", a
   for (
     const [status, setup, headers, body] of [
       [401, {}, {}, {}],
-      [200, USER, bearer(USER_TOKEN), {}],
+      [403, USER, bearer(USER_TOKEN), {}],
+      [200, ADMIN, bearer(USER_TOKEN), {}],
       [400, USER, bearer(USER_TOKEN), { consumer_key: "k" }],
     ] as const
   ) {
@@ -714,7 +828,7 @@ Deno.test("a half-pair body with an invalid environment reports the half-pair 40
   }
 });
 
-Deno.test("a Safaricom 200 with a non-JSON body is a generic 500", async () => {
+Deno.test("a Safaricom 200 with a non-JSON body is a generic 200 success:false", async () => {
   const scenario = startScenario({
     ...USER,
     provider: () => new Response("<html>SECRET-DETAIL</html>", { status: 200 }),
@@ -724,8 +838,9 @@ Deno.test("a Safaricom 200 with a non-JSON body is a generic 500", async () => {
       consumer_key: "k",
       consumer_secret: "s",
     }));
-    assertEquals(response.status, 500);
+    assertEquals(response.status, 200);
     const text = await response.text();
+    assertEquals(JSON.parse(text).success, false);
     assertEquals(JSON.parse(text).error, "Connection test failed");
     assert(!text.includes("SECRET-DETAIL"));
   } finally {
@@ -744,6 +859,11 @@ for (
     ["true secret", { consumer_key: "k", consumer_secret: true }],
     ["zero key", { consumer_key: 0, consumer_secret: "s" }],
     ["object key alone", { consumer_key: { a: 1 } }],
+    ["null key with secret", { consumer_key: null, consumer_secret: "s" }],
+    ["key with null secret", { consumer_key: "k", consumer_secret: null }],
+    ["null key and null secret", { consumer_key: null, consumer_secret: null }],
+    ["null key alone", { consumer_key: null }],
+    ["null secret alone", { consumer_secret: null }],
   ] as const
 ) {
   for (
@@ -775,8 +895,8 @@ for (
 }
 
 Deno.test("empty-string credentials are treated as not supplied", async () => {
-  platformCreds(true);
-  const scenario = startScenario({ ...USER, provider: SAFARICOM_OK });
+  platformCreds(false);
+  const scenario = startScenario({ ...ADMIN, provider: SAFARICOM_OK });
   try {
     const response = await loaded.handler(request(bearer(USER_TOKEN), {
       consumer_key: "",
@@ -802,7 +922,10 @@ for (
   ] as const
 ) {
   for (
-    const [who, setup] of [["non-admin", USER], ["platform_admin", ADMIN]] as const
+    const [who, setup] of [["non-admin", USER], [
+      "platform_admin",
+      ADMIN,
+    ]] as const
   ) {
     Deno.test(`${who} with ${label} and no credentials -> 400, no role lookup`, async () => {
       platformCreds(true);
@@ -844,7 +967,7 @@ Deno.test("MPESA_ENVIRONMENT is ignored: a bare admin request probes the sandbox
   }
 });
 
-Deno.test("a null role count (lookup outage) is a 503 through the handler, not a 403 or a probe", async () => {
+Deno.test("INV-SEC-039: a null role count (lookup outage) is a 503 through the handler, not a 403, a 500 or a probe", async () => {
   platformCreds(true);
   const scenario = startScenario({
     user: { id: "admin-1" },
@@ -854,7 +977,10 @@ Deno.test("a null role count (lookup outage) is a 503 through the handler, not a
   try {
     const response = await loaded.handler(request(bearer(USER_TOKEN), {}));
     assertEquals(response.status, 503);
-    assertEquals((await response.json()).error, "Connection test failed");
+    assertEquals(
+      (await response.json()).error,
+      "Authorization check unavailable; please retry",
+    );
     assertEquals(scenario.providerRequests().length, 0);
   } finally {
     scenario.restore();
@@ -867,8 +993,6 @@ for (
     ["key with empty secret", { consumer_key: "k", consumer_secret: "" }],
     ["empty key with secret", { consumer_key: "", consumer_secret: "s" }],
     ["key with blank secret", { consumer_key: "k", consumer_secret: "   " }],
-    ["key with null secret", { consumer_key: "k", consumer_secret: null }],
-    ["null key with secret", { consumer_key: null, consumer_secret: "s" }],
   ] as const
 ) {
   Deno.test(`half-pair (${label}) -> 400 for admin too, never completed from the platform secret`, async () => {
@@ -890,7 +1014,7 @@ for (
   });
 }
 
-Deno.test("whitespace-only credentials are not supplied; a non-admin gets configured:false", async () => {
+Deno.test("whitespace-only credentials are not supplied; a non-admin gets 403", async () => {
   platformCreds(true);
   const scenario = startScenario({ ...USER, provider: SAFARICOM_OK });
   try {
@@ -898,10 +1022,8 @@ Deno.test("whitespace-only credentials are not supplied; a non-admin gets config
       consumer_key: " ",
       consumer_secret: "\t ",
     }));
-    assertEquals(response.status, 200);
-    const body = await response.json();
-    assertEquals(body.configured, false);
-    assertEquals(body.environment, "simulation");
+    assertEquals(response.status, 403);
+    assertEquals(await response.json(), { error: "Forbidden" });
     assertEquals(scenario.providerRequests().length, 0);
     assertEquals(rolesLookups(scenario.requests), 1);
   } finally {
@@ -925,7 +1047,7 @@ Deno.test("padded credentials are probed trimmed", async () => {
   }
 });
 
-Deno.test("null credentials behave like absent ones: admin falls back to platform creds", async () => {
+Deno.test("R-EAS-FINAL: null credentials are a 400 for a platform admin, never the platform credentials", async () => {
   platformCreds(true);
   const scenario = startScenario({ ...ADMIN, provider: SAFARICOM_OK });
   try {
@@ -933,12 +1055,13 @@ Deno.test("null credentials behave like absent ones: admin falls back to platfor
       consumer_key: null,
       consumer_secret: null,
     }));
-    assertEquals(response.status, 200);
-    const [probe] = scenario.providerRequests();
+    assertEquals(response.status, 400);
     assertEquals(
-      probe.headers.get("Authorization"),
-      `Basic ${btoa("platform-key:platform-secret")}`,
+      (await response.json()).error,
+      "consumer_key and consumer_secret must be strings",
     );
+    assertEquals(scenario.providerRequests().length, 0);
+    assertEquals(rolesLookups(scenario.requests), 0);
   } finally {
     scenario.restore();
     platformCreds(false);

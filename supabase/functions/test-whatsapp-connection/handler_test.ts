@@ -1,5 +1,5 @@
 // Edge handler tests: authz denial, validation, provider errors, write { error } checks (supabase/AGENTS.md).
-// INV-SEC-038 (a profiles / user_roles lookup outage is a 503, never a 403).
+// INV-SEC-038, INV-SEC-039, INV-SEC-043 (a profiles / user_roles lookup outage is a 503, never a 403).
 // Behavioural tests for test-whatsapp-connection: the REAL entrypoint and the
 // REAL _shared/test-connection-auth.ts run against a stubbed network.
 //
@@ -9,8 +9,8 @@
 import { assertEquals } from "https://deno.land/std@0.220.0/assert/mod.ts";
 
 import {
+  bindHandler,
   configureSupabaseEnv,
-  loadEntrypoint,
   request,
   SUPABASE_URL,
   USER_TOKEN,
@@ -20,9 +20,10 @@ import {
   installFetchStub,
   json,
 } from "../_shared/testing/supabase-fetch-stub.ts";
+import { handleTestWhatsappConnection } from "./index.ts";
 
 configureSupabaseEnv();
-const loaded = await loadEntrypoint(new URL("./index.ts", import.meta.url));
+const loaded = bindHandler(handleTestWhatsappConnection);
 
 const headers = { Authorization: `Bearer ${USER_TOKEN}` };
 const SUBMITTED = { access_token: "tenant-token", phone_number_id: "123" };
@@ -51,7 +52,13 @@ function startDb(db: Db) {
     if (r.url.startsWith(`${SUPABASE_URL}/rest/v1/profiles`)) {
       return db.profile === "error"
         ? json({ message: "db down" }, 500)
-        : json(db.profile ?? { tenant_id: null, status: "active" });
+        : json([{
+          archived_at: null,
+          ...(db.profile ?? { tenant_id: null, status: "active" }),
+        }]);
+    }
+    if (r.url.startsWith(`${SUPABASE_URL}/rest/v1/tenants`)) {
+      return json([{ status: "active", is_active: true }]);
     }
     if (r.url.startsWith(SUPABASE_URL)) {
       return json({ message: "unexpected" }, 500);
@@ -79,7 +86,10 @@ Deno.test("a profiles lookup outage is a 503, not a 403", async () => {
   try {
     const response = await loaded.handler(request(headers, SUBMITTED));
     assertEquals(response.status, 503);
-    assertEquals((await response.json()).error, "Connection test failed");
+    assertEquals(
+      (await response.json()).error,
+      "Unable to verify account status",
+    );
     assertEquals(providerCalls(stub.requests).length, 0);
   } finally {
     stub.restore();

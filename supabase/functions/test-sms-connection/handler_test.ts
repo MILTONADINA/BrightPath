@@ -11,16 +11,17 @@ import { assertEquals } from "https://deno.land/std@0.220.0/assert/mod.ts";
 import {
   ANON_KEY,
   assertPlatformAdminLookup,
+  bindHandler,
   configureSupabaseEnv,
-  loadEntrypoint,
   request,
   startScenario,
   USER_TOKEN,
 } from "../_shared/testing/connection-test-harness.ts";
 import { json } from "../_shared/testing/supabase-fetch-stub.ts";
+import { handleTestSmsConnection } from "./index.ts";
 
 configureSupabaseEnv();
-const loaded = await loadEntrypoint(new URL("./index.ts", import.meta.url));
+const loaded = bindHandler(handleTestSmsConnection);
 
 const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
 
@@ -54,8 +55,9 @@ Deno.test("a non-admin without body credentials never probes with platform keys"
   });
   try {
     const response = await loaded.handler(request(bearer(USER_TOKEN)));
-    assertEquals(response.status, 200);
-    assertEquals((await response.json()).configured, false);
+    // Dev's contract (INV-SEC-038/042): the platform-credential fallback is
+    // refused 403 for a non-platform caller, still with no provider request.
+    assertEquals(response.status, 403);
     assertEquals(scenario.providerRequests().length, 0);
     assertPlatformAdminLookup(scenario.requests, "student-1");
   } finally {
@@ -73,7 +75,10 @@ for (const roleCount of ["error", "null"] as const) {
     try {
       const response = await loaded.handler(request(bearer(USER_TOKEN)));
       assertEquals(response.status, 503);
-      assertEquals((await response.json()).error, "Connection test failed");
+      assertEquals(
+        (await response.json()).error,
+        "Authorization check unavailable; please retry",
+      );
       assertEquals(scenario.providerRequests().length, 0);
     } finally {
       scenario.restore();
@@ -81,7 +86,45 @@ for (const roleCount of ["error", "null"] as const) {
   });
 }
 
-Deno.test("body credentials need no platform-role lookup", async () => {
+// INV-SEC-043 supersedes "body credentials need no role lookup": submitted
+// credentials are probed only for a tenant or platform administrator.
+Deno.test("a tenant admin's body credentials are probed without a platform role", async () => {
+  const scenario = startScenario({
+    user: { id: "admin-1" },
+    roleCount: 0,
+    tenantRoles: ["admin"],
+    provider: () => json({}),
+  });
+  try {
+    const response = await loaded.handler(
+      request(bearer(USER_TOKEN), { api_key: "k", username: "u" }),
+    );
+    assertEquals(response.status, 200);
+    assertEquals(scenario.providerRequests().length > 0, true);
+  } finally {
+    scenario.restore();
+  }
+});
+
+Deno.test("a tenant member without an admin role cannot probe body credentials", async () => {
+  const scenario = startScenario({
+    user: { id: "teacher-1" },
+    roleCount: 0,
+    tenantRoles: ["teacher"],
+    provider: () => json({}),
+  });
+  try {
+    const response = await loaded.handler(
+      request(bearer(USER_TOKEN), { api_key: "k", username: "u" }),
+    );
+    assertEquals(response.status, 403);
+    assertEquals(scenario.providerRequests().length, 0);
+  } finally {
+    scenario.restore();
+  }
+});
+
+Deno.test("a role-lookup outage on body credentials is a 503 and no probe", async () => {
   const scenario = startScenario({
     user: { id: "admin-1" },
     roleCount: "error",
@@ -91,12 +134,8 @@ Deno.test("body credentials need no platform-role lookup", async () => {
     const response = await loaded.handler(
       request(bearer(USER_TOKEN), { api_key: "k", username: "u" }),
     );
-    assertEquals(response.status, 200);
-    assertEquals(
-      scenario.requests.filter((r) => r.url.includes("/rest/v1/user_roles"))
-        .length,
-      0,
-    );
+    assertEquals(response.status, 503);
+    assertEquals(scenario.providerRequests().length, 0);
   } finally {
     scenario.restore();
   }

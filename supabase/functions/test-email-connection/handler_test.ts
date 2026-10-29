@@ -24,16 +24,17 @@ import {
 import {
   ANON_KEY,
   assertPlatformAdminLookup,
+  bindHandler,
   configureSupabaseEnv,
-  loadEntrypoint,
   request,
   startScenario,
   USER_TOKEN,
 } from "../_shared/testing/connection-test-harness.ts";
 import { json } from "../_shared/testing/supabase-fetch-stub.ts";
+import { handleTestEmailConnection } from "./index.ts";
 
 configureSupabaseEnv();
-const loaded = await loadEntrypoint(new URL("./index.ts", import.meta.url));
+const loaded = bindHandler(handleTestEmailConnection);
 
 const CANONICAL = "https://bright-path-ten.vercel.app";
 const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
@@ -149,21 +150,27 @@ keyedTest(
   },
 );
 
-keyedTest("a role-lookup outage is a 503, not a 403 or a probe", async () => {
-  withKeys({ resend: "re_platform" });
-  const scenario = startScenario({
-    user: { id: "admin-1" },
-    roleCount: "error",
-  });
-  try {
-    const response = await loaded.handler(request(bearer(USER_TOKEN)));
-    assertEquals(response.status, 503);
-    assertEquals((await response.json()).error, "Connection test failed");
-    assertEquals(scenario.providerRequests().length, 0);
-  } finally {
-    scenario.restore();
-  }
-});
+keyedTest(
+  "INV-SEC-039: a role-lookup outage is a 503, not a 403, a 500 or a probe",
+  async () => {
+    withKeys({ resend: "re_platform" });
+    const scenario = startScenario({
+      user: { id: "admin-1" },
+      roleCount: "error",
+    });
+    try {
+      const response = await loaded.handler(request(bearer(USER_TOKEN)));
+      assertEquals(response.status, 503);
+      assertEquals(
+        (await response.json()).error,
+        "Authorization check unavailable; please retry",
+      );
+      assertEquals(scenario.providerRequests().length, 0);
+    } finally {
+      scenario.restore();
+    }
+  },
+);
 
 keyedTest(
   "admin with no provider configured -> configured:false, no probe",
@@ -595,15 +602,24 @@ keyedTest(
   },
 );
 
-keyedTest("a null role count is a 503 through the handler, not a 403 or a probe", async () => {
-  withKeys({ resend: "re_platform" });
-  const scenario = startScenario({ user: { id: "admin-1" }, roleCount: "null" });
-  try {
-    const response = await loaded.handler(request(bearer(USER_TOKEN)));
-    assertEquals(response.status, 503);
-    assertEquals((await response.json()).error, "Connection test failed");
-    assertEquals(scenario.providerRequests().length, 0);
-  } finally {
-    scenario.restore();
-  }
-});
+keyedTest(
+  "INV-SEC-039: a null role count is a 503 through the handler, not a 403, a 500 or a probe",
+  async () => {
+    withKeys({ resend: "re_platform" });
+    const scenario = startScenario({
+      user: { id: "admin-1" },
+      roleCount: "null",
+    });
+    try {
+      const response = await loaded.handler(request(bearer(USER_TOKEN)));
+      assertEquals(response.status, 503);
+      assertEquals(
+        (await response.json()).error,
+        "Authorization check unavailable; please retry",
+      );
+      assertEquals(scenario.providerRequests().length, 0);
+    } finally {
+      scenario.restore();
+    }
+  },
+);

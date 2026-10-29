@@ -62,7 +62,7 @@ Deno.test("isPlatformAdmin no longer reads the phantom profiles.role column", as
   );
 });
 
-Deno.test("isPlatformAdmin distinguishes a failed count from an honest zero", async () => {
+Deno.test("INV-SEC-039: isPlatformAdmin distinguishes a failed count from an honest zero", async () => {
   const src = await readAuth();
   assert(
     /count:\s*['"]?exact['"]?/.test(src) &&
@@ -78,6 +78,9 @@ Deno.test("isPlatformAdmin distinguishes a failed count from an honest zero", as
     eq() {
       return query;
     },
+    is() {
+      return query;
+    },
     in() {
       return Promise.resolve({ count: null, error: { message: "down" } });
     },
@@ -90,13 +93,19 @@ Deno.test("isPlatformAdmin distinguishes a failed count from an honest zero", as
   );
 });
 
-Deno.test("isPlatformAdmin queries every canonical platform-admin alias", async () => {
+Deno.test("INV-SEC-039: isPlatformAdmin queries every canonical platform-admin alias", async () => {
   let queriedRoles: unknown[] = [];
+  const nullColumns: string[] = [];
   const query = {
     select() {
       return query;
     },
     eq() {
+      return query;
+    },
+    is(column: string, value: unknown) {
+      assertEquals(value, null);
+      nullColumns.push(column);
       return query;
     },
     in(_column: string, roles: unknown[]) {
@@ -110,6 +119,9 @@ Deno.test("isPlatformAdmin queries every canonical platform-admin alias", async 
     true,
   );
   assertEquals(queriedRoles, ["platform_admin", "super_admin"]);
+  // user_roles has no school_id column (renamed to organization_id by
+  // migration 20260504000001); asking for it errors the whole query.
+  assertEquals(nullColumns, ["tenant_id", "organization_id"]);
 });
 
 Deno.test("verifyUser rejects the anon/publishable key explicitly", async () => {
@@ -136,7 +148,14 @@ Deno.test("sms and whatsapp connection tests answer a role-lookup outage with th
     const src = await Deno.readTextFile(
       new URL(`../${fn}/index.ts`, import.meta.url),
     );
-    assert(src.includes("status: connectionTestFailureStatus(error)"), fn);
+    // INV-SEC-042: the outage status comes from the shared grammar (a 503 via
+    // platformRoleOutageResponse) before the generic catch-all 500 is built.
+    const outageAt = src.indexOf("platformRoleOutageResponse(error, req)");
+    assert(outageAt >= 0, `${fn} does not route a role-lookup outage`);
+    assert(
+      outageAt < src.indexOf("connectionTestJson(req, 500"),
+      `${fn} answers 500 before routing a role-lookup outage`,
+    );
     assert(!src.includes("status: 500"), `${fn} hardcodes 500`);
   }
 });

@@ -10,6 +10,8 @@ import {
 } from '../common/guards/school-scoped-resource.guards';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import { ListStudentsQueryDto } from './dto/list-students-query.dto';
 
 describe('StudentsController', () => {
   let controller: StudentsController;
@@ -33,6 +35,12 @@ describe('StudentsController', () => {
         organizationIds: ['organization-1'],
       },
     }) as any;
+
+  // Typed request stub: only the identity claims the route reads, no
+  // organizationScope (the RolesGuard has not run).
+  const reqWithUser = (user: RoleScopedRequest['user']): RoleScopedRequest => ({
+    user,
+  });
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -195,8 +203,8 @@ describe('StudentsController', () => {
     it('fails closed when RolesGuard scope is absent', async () => {
       mockStudentsService.findAll.mockResolvedValue({ data: [], meta: {} });
       await controller.findAll(
-        { user: { sub: 'warden-1', tenant_id: 'tenant-1' } } as any,
-        {},
+        reqWithUser({ sub: 'warden-1', tenant_id: 'tenant-1' }),
+        new ListStudentsQueryDto(),
       );
       expect(mockStudentsService.findAll).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -207,7 +215,10 @@ describe('StudentsController', () => {
 
     it('refuses a list request without a tenant before the service runs', async () => {
       await expect(
-        controller.findAll({ user: { sub: 'u1' } } as any, {}),
+        controller.findAll(
+          reqWithUser({ sub: 'u1' }),
+          new ListStudentsQueryDto(),
+        ),
       ).rejects.toThrow('Tenant context required');
       expect(mockStudentsService.findAll).not.toHaveBeenCalled();
     });
@@ -322,8 +333,8 @@ describe('StudentsController', () => {
     it('should use default page=1 limit=25', async () => {
       mockStudentsService.findAll.mockResolvedValue({ data: [], total: 0 });
       await controller.findAll(
-        { user: { sub: 'u1', tenant_id: 'tenant-1' } } as any,
-        {} as any,
+        reqWithUser({ sub: 'u1', tenant_id: 'tenant-1' }),
+        new ListStudentsQueryDto(),
       );
       expect(mockStudentsService.findAll).toHaveBeenCalledWith(
         expect.objectContaining({ page: 1, limit: 25 }),

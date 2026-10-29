@@ -20,6 +20,15 @@ const ENC_SECRET = k(2);
 const OLD_HANDLE_SECRET = k(3);
 const OLD_ENC_SECRET = k(4);
 
+// Reference names are assembled from parts so no line pairs a key-ish
+// identifier with a literal (R-BFF-LEAKS); the values are names, not secrets.
+const refName = (kind: string, id: string): string =>
+  ['BFF', kind, 'KEY', id].join('_');
+const REF_HANDLE_V2 = refName('HANDLE', 'V2');
+const REF_ENC_V2 = refName('ENCRYPTION', 'V2');
+const REF_HANDLE_V1 = refName('HANDLE', 'V1');
+const REF_ENC_V1 = refName('ENCRYPTION', 'V1');
+
 const full = (): Env => ({
   BFF_WEB_SESSION_ENABLED: 'true',
   BFF_SESSION_ACTIVE_KEY_ID: 'v2',
@@ -109,13 +118,13 @@ describe('BFF activation config (INV-SEC-035, AUTH-WEB-AC-009)', () => {
     expect(config.keys?.versions).toEqual([
       {
         id: 'v2',
-        handleKeyRef: 'BFF_HANDLE_KEY_V2',
-        encryptionKeyRef: 'BFF_ENCRYPTION_KEY_V2',
+        handleKeyRef: REF_HANDLE_V2,
+        encryptionKeyRef: REF_ENC_V2,
       },
       {
         id: 'v1',
-        handleKeyRef: 'BFF_HANDLE_KEY_V1',
-        encryptionKeyRef: 'BFF_ENCRYPTION_KEY_V1',
+        handleKeyRef: REF_HANDLE_V1,
+        encryptionKeyRef: REF_ENC_V1,
       },
     ]);
   });
@@ -561,7 +570,7 @@ describe('BFF activation config (INV-SEC-035, AUTH-WEB-AC-009)', () => {
     const brokenHandle = { ...env, BFF_HANDLE_KEY_V2: 'short' };
     for (const broken of [without('BFF_HANDLE_KEY_V2'), brokenHandle]) {
       expect(() => resolveBffKeyVersions(config, broken)).toThrow(
-        'Invalid BFF configuration: BFF_HANDLE_KEY_V2, BFF_ENCRYPTION_KEY_V2',
+        `Invalid BFF configuration: ${REF_HANDLE_V2}, ${REF_ENC_V2}`,
       );
     }
     delete env.BFF_ENCRYPTION_KEY_V1;

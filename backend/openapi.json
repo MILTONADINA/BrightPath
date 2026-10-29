@@ -15540,6 +15540,9 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Reconcile outcome"
+          },
           "400": {
             "description": "Invalid receipt or payment not reconcilable"
           },

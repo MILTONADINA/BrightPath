@@ -9,6 +9,7 @@ import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 export const ApiReconcilePayment = () =>
   applyDecorators(
     ApiOperation({ summary: 'Reconcile a payment with a receipt' }),
+    ApiResponse({ status: 201, description: 'Reconcile outcome' }),
     ApiResponse({
       status: 400,
       description: 'Invalid receipt or payment not reconcilable',

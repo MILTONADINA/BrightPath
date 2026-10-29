@@ -42,6 +42,7 @@ M = "supabase/functions/_shared/mobile-money-payment-state.ts"
 
 # id, file, text that must occur `count` times, replacement
 MUTANTS = [
+    ("closed-subscription-row-review-removed", H, "[existingPayment, existingSub].find(", "[existingPayment].find(", 1),
     ("requery-skipped", H, 'if (verification.kind !== "confirmed") {', "if (false) {", 1),
     # Round 21: "rejected-repair-tenant-dropped" (`rejectedReservationTenantId ?? reservationTenantId`
     # -> `reservationTenantId`) was removed: both variables are assigned from the same row in

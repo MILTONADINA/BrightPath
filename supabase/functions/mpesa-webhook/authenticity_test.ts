@@ -1036,6 +1036,28 @@ Deno.test("round 24: a confirmed success for a failed or cancelled row is logged
   assertEquals(lost.res.status, 500, "no durable record: retry");
 });
 
+Deno.test("R-24.5: a confirmed success for a failed or cancelled SUBSCRIPTION row is logged for review, ACKed, and never replayed or credited", async () => {
+  for (const status of ["failed", "cancelled"]) {
+    const run = await drive(body(0), confirms("0"), {
+      subscription_payments: [subRow({ status })],
+    });
+    assertEquals(run.res.status, 200, status);
+    assertEquals((await run.res.json()).needs_review, true, status);
+    assertEquals(run.db.tables.subscription_payments[0].status, status);
+    assertEquals(run.db.writesTo("subscription_payments").length, 0, status);
+    assertEquals(run.settlement.requests.length, 0, status);
+    assertEquals(run.db.tables.webhook_logs.length, 1, status);
+  }
+  const lost = await drive(
+    body(0),
+    confirms("0"),
+    { subscription_payments: [subRow({ status: "failed" })] },
+    undefined,
+    { failLogs: true },
+  );
+  assertEquals(lost.res.status, 500, "no durable record: retry");
+});
+
 Deno.test("round 24: the refused-callback row projection pinned here is the one the backend reconcile spec starts from", async () => {
   const spec = await Deno.readTextFile(
     new URL(

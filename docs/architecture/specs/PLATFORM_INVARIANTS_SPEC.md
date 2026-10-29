@@ -5892,8 +5892,10 @@ provider callback (currently `mpesa-webhook`, Daraja STK Push).
    a status-only success as an observation (the query carries no amount) and
    does not credit it. Closing the gap would reverse that guard by crediting
    the STORED amount on a status-only Daraja success, a money-crediting
-   decision this branch does not take on its own; it is recorded as an
-   OPEN item for the CTO, not something this clause claims.
+   decision this branch does not take on its own; it is recorded as a
+   CTO-filed follow-up branch (automatic STK-query settlement and
+   subscription_payments recovery), not something this clause claims;
+   manual `POST payments/:id/reconcile` is the recovery path for fee rows (R-24.2).
    `MpesaReceiptNumber` is reference data and gates nothing: a success with an
    absent, null, empty, whitespace-only or otherwise malformed receipt (its
    item `Value` is exempt from payload validation; the authoritative money
@@ -6020,9 +6022,12 @@ control must fail an oracle), all run by `scripts/test-edge-functions.sh`, which
 `[12]` ("Edge-function (Deno) test suite") in `scripts/ci-local-gates.sh`;
 that step carries a comment naming INV-SEC-036. The backend initiator's
 secret floor and trim are pinned by
-`backend/src/finance/subscription-mpesa-provider.helper.spec.ts`. An on-demand mutation script that runs the REAL
-suites against one defect per scratch copy exists beside the other scripts but
-is not a registered gate, so nothing here relies on it.
+`backend/src/finance/subscription-mpesa-provider.helper.spec.ts`. `scripts/mpesa-mutation-proof.py` runs the REAL
+suites against one defect per scratch copy and fails on a surviving mutant; it
+is run by gate `[12]` in `scripts/ci-local-gates.sh`. R-24.5: a confirmed success
+on a failed or cancelled fee OR subscription row is logged to `webhook_logs`
+and answered 200 "Review required" with no settlement replay, pinned by
+`authenticity_test.ts` (mutant `closed-subscription-row-review-removed`).
 Constant-time comparison cannot be observed from a pure test: `authenticity_test.ts`
 proves behaviourally that the secret decision is exactly the injected
 comparator's answer, and structurally (source text) that the default

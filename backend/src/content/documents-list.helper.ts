@@ -2,7 +2,8 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AppRole } from '../auth/app-roles';
 import { documentVisibilityWhere } from './documents-access';
-import { documentSchoolScopeWhere } from './documents-list-scope.helper';
+import { resolveDocumentListScope } from './documents-list-scope.helper';
+import { scopedDocumentPage } from './documents-list-scoped-query.helper';
 import { DOCUMENT_SELECT, toDocumentDto } from './documents.mapper';
 import type { ListDocumentsQueryDto } from './dto/list-documents-query.dto';
 import type { DocumentListResponseDto } from './dto/document-response.dto';
@@ -17,11 +18,37 @@ export async function listVisibleDocuments(
 ): Promise<DocumentListResponseDto> {
   const page = query.page ?? 1;
   const limit = Math.min(query.limit ?? 25, 100);
+  const scope = await resolveDocumentListScope(prisma, tenantId, userId);
+  if (!scope.tenantWide) {
+    const found = await scopedDocumentPage(prisma, {
+      tenantId,
+      userId,
+      roles,
+      query,
+      scope,
+      page,
+      limit,
+    });
+    const rows = await prisma.documents.findMany({
+      where: { tenant_id: tenantId, id: { in: found.ids } },
+      select: DOCUMENT_SELECT,
+    });
+    // `IN` does not preserve the page order; restore it from the SQL page.
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    const ordered = found.ids.flatMap((id) => byId.get(id) ?? []);
+    return {
+      items: ordered.map(toDocumentDto),
+      pageInfo: {
+        page,
+        limit,
+        total: found.total,
+        hasMore: page * limit < found.total,
+      },
+    };
+  }
   const and: Prisma.documentsWhereInput[] = [];
   const visibility = documentVisibilityWhere(roles, userId);
   if (Object.keys(visibility).length > 0) and.push(visibility);
-  const schoolScope = await documentSchoolScopeWhere(prisma, tenantId, userId);
-  if (Object.keys(schoolScope).length > 0) and.push(schoolScope);
   if (query.search) {
     and.push({
       OR: [

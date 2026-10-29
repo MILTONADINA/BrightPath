@@ -5,6 +5,7 @@ import {
   DOCUMENT_READ_ROLES,
   DOCUMENT_WRITE_ROLES,
 } from './documents-write.roles';
+import { double } from '../../test/support/test-double';
 
 const DOC = {
   uploaded_by: 'u9',
@@ -17,7 +18,7 @@ function client(
   school: string | null | 'missing' = 'org-a',
   extra: Record<string, unknown> = {},
 ) {
-  return {
+  return double<Prisma.TransactionClient>({
     ...extra,
     user_roles: { findMany: jest.fn().mockResolvedValue(rows) },
     students: {
@@ -27,7 +28,7 @@ function client(
           school === 'missing' ? null : { organization_id: school },
         ),
     },
-  } as unknown as Prisma.TransactionClient;
+  });
 }
 
 const run = (

@@ -12,6 +12,8 @@ import type {
 } from './bff-session-crypto.helper';
 
 const MIGRATION = '20261018060100_web_ceremony_challenges.sql';
+// The 5-argument web_ceremony_claim exists only from this migration.
+const CLAIM_MIGRATION = '20261018060200_web_ceremony_claim_attempt_cap.sql';
 const FEATURE = 'Web ceremony storage';
 const unavailable = () =>
   new ServiceUnavailableException('Web ceremony storage is unavailable');
@@ -119,7 +121,7 @@ export class BffCeremonyStore {
     }
     const claimId = randomUUID();
     const rows = await this.guard(() =>
-      requireAppliedSchema(FEATURE, MIGRATION, () =>
+      requireAppliedSchema(FEATURE, CLAIM_MIGRATION, () =>
         this.db.$queryRaw<ChallengeRow[]>(Prisma.sql`
           SELECT * FROM public.web_ceremony_claim(${digest}::text, ${purpose}::text,
             ${this.origin}::text, ${claimId}::uuid, ${this.claimAttempts}::integer)`),

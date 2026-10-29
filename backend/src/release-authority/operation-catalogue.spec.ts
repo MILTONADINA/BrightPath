@@ -8,6 +8,7 @@ import {
   parseOperationCatalogue,
 } from './operation-catalogue';
 import { RETIRED_OPERATION_IDS } from './retired-operation-ids';
+import { double } from '../../test/support/test-double';
 
 /** INV-AUTHZ-031: the runtime reads exactly the generated, total catalogue. */
 describe('operation catalogue (INV-AUTHZ-031)', () => {
@@ -155,7 +156,7 @@ describe('operation catalogue (INV-AUTHZ-031)', () => {
     [
       'counts that are not an object',
       reject((value) => {
-        value.counts = [] as unknown as Record<string, number>;
+        value.counts = double<Record<string, number>>([]);
       }),
     ],
     [
@@ -191,13 +192,13 @@ describe('operation catalogue (INV-AUTHZ-031)', () => {
     [
       'a non-array entries field',
       reject((value) => {
-        value.entries = {} as unknown as Array<Record<string, unknown>>;
+        value.entries = double<Array<Record<string, unknown>>>({});
       }),
     ],
     [
       'a non-array retired field',
       reject((value) => {
-        value.retired = 'none' as unknown as string[];
+        value.retired = double<string[]>('none');
       }),
     ],
   ])('rejects %s', (_label, run) => {

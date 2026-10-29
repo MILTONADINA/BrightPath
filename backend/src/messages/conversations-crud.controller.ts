@@ -17,7 +17,6 @@ import {
   ApiTags,
   ApiOperation,
   ApiBearerAuth,
-  ApiParam,
   ApiQuery,
   ApiResponse,
   ApiUnauthorizedResponse,
@@ -35,6 +34,7 @@ import {
 } from './dto/conversation-crud.dto';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import { ApiUuidParams } from '../common/api-uuid-params.decorator';
 interface AuthenticatedRequest {
   user: { sub: string; tenant_id?: string };
 }
@@ -51,7 +51,7 @@ export class ConversationsCrudController {
 
   @Patch('messages/:messageId')
   @ApiOperation({ summary: 'Edit a message (sender only)' })
-  @ApiParam({ name: 'messageId', format: 'uuid' })
+  @ApiUuidParams(['messageId'], 200)
   editMessage(
     @Param('messageId', ParseUUIDPipe) messageId: string,
     @Body() dto: EditConversationMessageDto,
@@ -67,7 +67,7 @@ export class ConversationsCrudController {
 
   @Delete('messages/:messageId')
   @ApiOperation({ summary: 'Soft-delete a message (sender only)' })
-  @ApiParam({ name: 'messageId', format: 'uuid' })
+  @ApiUuidParams(['messageId'], 200)
   deleteMessage(
     @Param('messageId', ParseUUIDPipe) messageId: string,
     @Request() req: AuthenticatedRequest,
@@ -98,9 +98,9 @@ export class ConversationsCrudController {
 
   @Get(':id/messages')
   @ApiOperation({ summary: 'List messages for a conversation (oldest-first)' })
-  @ApiParam({ name: 'id', format: 'uuid' })
   @ApiQuery({ name: 'limit', required: false, type: Number, minimum: 1 })
   @ApiQuery({ name: 'before', required: false, type: String })
+  @ApiUuidParams(['id'], 200)
   listMessages(
     @Param('id', ParseUUIDPipe) id: string,
     @Query('limit') limit: string | undefined,
@@ -120,7 +120,7 @@ export class ConversationsCrudController {
   @Post(':id/messages')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Send a message to a conversation' })
-  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiUuidParams(['id'], 201)
   sendMessage(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: SendConversationMessageDto,
@@ -136,7 +136,7 @@ export class ConversationsCrudController {
   @Post(':id/read')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Mark a conversation as read up to now' })
-  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiUuidParams(['id'], 200)
   markRead(
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: AuthenticatedRequest,

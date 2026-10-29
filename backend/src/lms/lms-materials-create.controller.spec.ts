@@ -10,6 +10,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { CreateCourseMaterialDto } from './dto/create-course-material.dto';
 import { requestDouble } from '../../test/support/request-double';
+import { double } from '../../test/support/test-double';
 
 describe('LmsMaterialsCreateController', () => {
   let controller: LmsMaterialsCreateController;
@@ -55,7 +56,7 @@ describe('LmsMaterialsCreateController', () => {
 
   it('INV-STORAGE-006: the retired multipart upload route is gone', () => {
     expect(
-      (controller as unknown as Record<string, unknown>).uploadFile,
+      double<Record<string, unknown>>(controller).uploadFile,
     ).toBeUndefined();
   });
 

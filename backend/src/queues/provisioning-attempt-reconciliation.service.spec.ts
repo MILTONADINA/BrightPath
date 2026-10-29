@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { PROVISIONING_ATTEMPT_EVENT } from './provisioning-attempt-reconciliation.helper';
 import { ProvisioningAttemptReconciliationService } from './provisioning-attempt-reconciliation.service';
+import { double } from '../../test/support/test-double';
 
 describe('ProvisioningAttemptReconciliationService', () => {
   const findMany = jest.fn();
@@ -53,7 +54,7 @@ describe('ProvisioningAttemptReconciliationService', () => {
     service = new ProvisioningAttemptReconciliationService(
       prisma as unknown as PrismaService,
       supabase as unknown as SupabaseService,
-      accountSetup as unknown as AccountSetupService,
+      double<AccountSetupService>(accountSetup),
     );
   });
 

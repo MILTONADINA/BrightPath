@@ -7,12 +7,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import {
-  ApiTags,
-  ApiOperation,
-  ApiParam,
-  ApiBearerAuth,
-} from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
@@ -20,6 +15,7 @@ import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { MessagesInboxQueryService } from './messages-inbox-query.service';
 import { MessageSearchQueryDto } from './dto/message-search-query.dto';
 import { requireActorId } from '../common/require-actor-id';
+import { ApiUuidParams } from '../common/api-uuid-params.decorator';
 
 /**
  * Read surfaces the portal's messages inbox needs (unread badge, search,
@@ -52,7 +48,10 @@ export class MessagesInboxQueryController {
 
   @Get(':id/delivery-status')
   @ApiOperation({ summary: 'Per-recipient delivery status for a sent message' })
-  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiUuidParams(['id'], {
+    status: 200,
+    description: 'Per-recipient delivery status',
+  })
   deliveryStatus(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,

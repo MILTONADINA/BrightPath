@@ -6,6 +6,7 @@ import {
 import { DisabledMailAdapter } from './adapters/disabled-mail.adapter';
 import { createTransactionalMailPort } from './transactional-mail.module';
 import { TransactionalMailService } from './transactional-mail.service';
+import { double } from '../../test/support/test-double';
 
 const ORIGIN = 'https://portal.brightpath.example';
 const TOKEN = 'k1.AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-AbCdE';
@@ -98,7 +99,7 @@ describe('INV-SEC-031 the one transactional-mail operation', () => {
       'no-at-sign',
       `${'x'.repeat(250)}@b.example`,
       '',
-      undefined as unknown as string,
+      double<string>(undefined),
     ])
       await expect(
         service.sendPasswordRecovery({ ...input, to }),

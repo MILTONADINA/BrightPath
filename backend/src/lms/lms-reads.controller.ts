@@ -10,7 +10,6 @@ import {
 import {
   ApiTags,
   ApiOperation,
-  ApiParam,
   ApiQuery,
   ApiBearerAuth,
   ApiOkResponse,
@@ -26,6 +25,7 @@ import { MaterialListQueryDto } from './dto/material-page-query.dto';
 import { CourseMaterialResponseDto } from './dto/course-material-response.dto';
 import { toMaterialPage } from './material-page.helper';
 import { requireActorId } from '../common/require-actor-id';
+import { ApiUuidParams } from '../common/api-uuid-params.decorator';
 
 /**
  * LmsReadsController — tenant-scoped list reads: course materials and a
@@ -63,8 +63,11 @@ export class LmsReadsController {
   @Roles(...LMS_MATERIAL_READ_ROLES)
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: "A student's learning progress across materials" })
-  @ApiParam({ name: 'studentId', format: 'uuid' })
   @ApiQuery({ name: 'courseId', required: false })
+  @ApiUuidParams(['studentId'], {
+    status: 200,
+    description: 'Learning progress',
+  })
   studentProgress(
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Req() req: RoleScopedRequest,

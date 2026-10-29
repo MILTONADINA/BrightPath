@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Re-capture restore-rehearsal-governance.patch against a base checkout.
 
-The patch adds clause INV-VERIFY-060 and gate [61] and records ONLY that clause
+The patch adds clause INV-VERIFY-065 and gate [66] and records ONLY that clause
 in the two ratchet baselines. It is rebuilt from the text files beside it, never
 by running `check-spec-traceability.mjs --update`: that command also writes every
 clause the baselines have not seen yet (at e75af030d twelve ids the checker
@@ -29,17 +29,17 @@ import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CLAUSE_FILE = os.path.join(HERE, "INV-VERIFY-060.proposed.md")
+CLAUSE_FILE = os.path.join(HERE, "INV-VERIFY-065.proposed.md")
 PATCH_FILE = os.path.join(HERE, "restore-rehearsal-governance.patch")
 SPEC = "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md"
 GATES = "scripts/ci-local-gates.sh"
 UNENFORCED = "scripts/.spec-unenforced-baseline"
 FALSIFIABLE = "scripts/.spec-falsifiability-baseline"
 FILES = [SPEC, FALSIFIABLE, UNENFORCED, GATES]
-CLAUSE_ID = "INV-VERIFY-060"
+CLAUSE_ID = "INV-VERIFY-065"
 
-GATE_BLOCK = '''hr; echo "[61] A restore rehearsal fails closed, isolates its target and redacts its receipt."
-echo "     INV-VERIFY-060: a bad or truncated artifact never starts a target, the"
+GATE_BLOCK = '''hr; echo "[66] A restore rehearsal fails closed, isolates its target and redacts its receipt."
+echo "     INV-VERIFY-065: a bad or truncated artifact never starts a target, the"
 echo "     target has no network, port or host mount, no caller variable outside the"
 echo "     allowlist reaches a child process, the dump goes only to a local daemon,"
 echo "     a signal removes the container, and no data value survives into a receipt."
@@ -90,8 +90,8 @@ def main():
 
         gates = originals[GATES]
         anchor = 'hr; echo "[35] Every tree-walking gate asserts it scanned something."\n'
-        if gates.count(anchor) != 1 or re.search(r'echo "\[61\]', gates):
-            raise SystemExit("cannot place gate [61]: the anchor is missing or the number is taken")
+        if gates.count(anchor) != 1 or re.search(r'echo "\[66\]', gates):
+            raise SystemExit("cannot place gate [66]: the anchor is missing or the number is taken")
         updated[GATES] = gates.replace(anchor, GATE_BLOCK.format(floor=args.floor) + anchor)
 
         updated[UNENFORCED] = add_to_list(originals[UNENFORCED], "enforced", CLAUSE_ID)

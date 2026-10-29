@@ -11,6 +11,7 @@ import {
   PORTAL_ORIGIN,
   makeCeremonyHarness,
 } from '../../test/support/bff-ceremony-fixtures';
+import { double } from '../../test/support/test-double';
 
 const E = BFF_CEREMONY_ENV;
 const env = {
@@ -64,7 +65,7 @@ describe('INV-SEC-030 ceremony runtime', () => {
         deps(),
       ),
     ).toThrow('Invalid BFF ceremony configuration: BFF_WEB_SESSION_ENABLED');
-    const session = { components: web } as unknown as BffWebSessionRuntime;
+    const session = double<BffWebSessionRuntime>({ components: web });
     expect(() =>
       BffCeremonyRuntime.fromEnvironment(
         { ...env, [E.issueLimit]: '0' },
@@ -75,7 +76,7 @@ describe('INV-SEC-030 ceremony runtime', () => {
   });
 
   it('builds the enabled runtime from the environment over an enabled session runtime', () => {
-    const session = { components: web } as unknown as BffWebSessionRuntime;
+    const session = double<BffWebSessionRuntime>({ components: web });
     const runtime = BffCeremonyRuntime.fromEnvironment(env, session, deps());
     expect(runtime.components).not.toBeNull();
     expect(runtime.components!.config).toMatchObject({

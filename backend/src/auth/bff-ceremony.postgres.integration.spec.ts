@@ -55,6 +55,7 @@ import { BffWebSessionService } from './bff-web-session.service';
 import { RecentReauthGuard } from './recent-reauth.guard';
 import { SupabaseGuard } from './supabase.guard';
 import { SupabaseStrategy } from './supabase.strategy';
+import { double } from '../../test/support/test-double';
 
 // AppModule validates production configuration as soon as it is imported.
 // Replace only the ConfigModule factory before loading it, then compose every
@@ -553,13 +554,13 @@ describePg(
       const prisma = new PrismaClient({
         adapter: new PrismaPg(pool, { schema: 'public' }),
       });
-      const db = prisma as unknown as PrismaService;
+      const db = double<PrismaService>(prisma);
       const strategy = new SupabaseStrategy(db);
       const web = BffWebSessionRuntime.fromConfig(
         loadBffRuntimeConfig(sessionEnv(origin))!,
         db,
         strategy,
-        provider.transport as unknown as typeof fetch,
+        double<typeof fetch>(provider.transport),
       );
       const ceremonies = BffCeremonyRuntime.fromConfig(
         ceremonyConfig,

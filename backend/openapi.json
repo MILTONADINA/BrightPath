@@ -57000,6 +57000,9 @@
           "200": {
             "description": "Assignment reminder deleted"
           },
+          "400": {
+            "description": "Invalid reminderId (must be a UUID)"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -73036,7 +73039,10 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "Assignment updated"
+          },
+          "400": {
+            "description": "Invalid id (must be a UUID)"
           },
           "401": {
             "description": "Unauthorized"
@@ -73075,7 +73081,10 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Own submission"
+          },
+          "400": {
+            "description": "Invalid id (must be a UUID)"
           },
           "401": {
             "description": "Unauthorized"
@@ -73318,7 +73327,10 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Learning progress"
+          },
+          "400": {
+            "description": "Invalid studentId (must be a UUID)"
           },
           "401": {
             "description": "Unauthorized"
@@ -73368,6 +73380,9 @@
         "responses": {
           "201": {
             "description": "Submission saved"
+          },
+          "400": {
+            "description": "Invalid id (must be a UUID)"
           },
           "401": {
             "description": "Unauthorized"
@@ -73459,6 +73474,9 @@
         "responses": {
           "201": {
             "description": "Post created"
+          },
+          "400": {
+            "description": "Invalid forumId (must be a UUID)"
           },
           "401": {
             "description": "Unauthorized"
@@ -74507,8 +74525,8 @@
             "name": "id",
             "required": true,
             "in": "path",
-            "description": "Conversation ID",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
@@ -74546,6 +74564,9 @@
               }
             }
           },
+          "400": {
+            "description": "Invalid id (must be a UUID)"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -74579,8 +74600,8 @@
             "name": "id",
             "required": true,
             "in": "path",
-            "description": "Conversation ID",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
@@ -74614,6 +74635,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Invalid id (must be a UUID)"
           },
           "401": {
             "description": "Unauthorized"
@@ -74775,7 +74799,10 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Thread marked as read"
+          },
+          "400": {
+            "description": "Invalid conversationId (must be a UUID)"
           },
           "401": {
             "description": "Unauthorized"
@@ -74814,7 +74841,10 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Thread closed"
+          },
+          "400": {
+            "description": "Invalid conversationId (must be a UUID)"
           },
           "401": {
             "description": "Unauthorized"
@@ -74863,7 +74893,10 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid messageId (must be a UUID)"
           },
           "401": {
             "description": "Unauthorized"
@@ -74900,7 +74933,10 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid messageId (must be a UUID)"
           },
           "401": {
             "description": "Unauthorized"
@@ -74995,7 +75031,10 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid id (must be a UUID)"
           },
           "401": {
             "description": "Unauthorized"
@@ -75042,7 +75081,10 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid id (must be a UUID)"
           },
           "401": {
             "description": "Unauthorized"
@@ -75081,7 +75123,10 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid id (must be a UUID)"
           },
           "401": {
             "description": "Unauthorized"
@@ -75130,7 +75175,10 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "Participants added"
+          },
+          "400": {
+            "description": "Invalid id (must be a UUID)"
           },
           "401": {
             "description": "Unauthorized"
@@ -75178,7 +75226,10 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Participant removed"
+          },
+          "400": {
+            "description": "Invalid id or userId (must be a UUID)"
           },
           "401": {
             "description": "Unauthorized"
@@ -75286,7 +75337,10 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Per-recipient delivery status"
+          },
+          "400": {
+            "description": "Invalid id (must be a UUID)"
           },
           "401": {
             "description": "Unauthorized"

@@ -37,6 +37,7 @@ import { MfaPolicyGuard } from './mfa-policy.guard';
 import { MustChangePasswordGuard } from './must-change-password.guard';
 import { SupabaseGuard } from './supabase.guard';
 import { SupabaseStrategy } from './supabase.strategy';
+import { double } from '../../test/support/test-double';
 
 const origin = 'https://portal.brightpath.example';
 const provider = 'https://identity.brightpath.example';
@@ -329,7 +330,7 @@ describe('BFF web session endpoints over HTTP', () => {
       );
     });
     store = new MemoryStore(crypto);
-    const db = prisma as unknown as PrismaService;
+    const db = double<PrismaService>(prisma);
     const strategy = new SupabaseStrategy(db);
     const authenticator = new BffSessionAuthenticator(store, strategy);
     const lifecycle = new BffSessionLifecycle(
@@ -339,7 +340,7 @@ describe('BFF web session endpoints over HTTP', () => {
         provider,
         'isolated-publishable-key',
         5000,
-        transport as unknown as typeof fetch,
+        double<typeof fetch>(transport),
       ),
       strategy,
       authenticator,
@@ -371,11 +372,15 @@ describe('BFF web session endpoints over HTTP', () => {
     const reflector = app.get(Reflector);
     app.useGlobalGuards(
       new BffRequestIntakeGuard(policy, authenticator, reflector),
-      new SubscriptionGuard(reflector, db, {
-        isAvailable: () => true,
-        get: async () => null,
-        set: async () => undefined,
-      } as unknown as CacheService),
+      new SubscriptionGuard(
+        reflector,
+        db,
+        double<CacheService>({
+          isAvailable: () => true,
+          get: async () => null,
+          set: async () => undefined,
+        }),
+      ),
       new MustChangePasswordGuard(reflector, db),
       new MfaPolicyGuard(reflector, db),
     );
@@ -395,7 +400,7 @@ describe('BFF web session endpoints over HTTP', () => {
   it('logs in with password, sets only the opaque host cookie and returns the safe projection', async () => {
     const res = await login().expect(200);
     const handle = cookieOf(res);
-    const line = (res.headers['set-cookie'] as unknown as string[])[0];
+    const line = double<string[]>(res.headers['set-cookie'])[0];
     expect(line).toMatch(
       new RegExp(
         `^${BFF_COOKIE}=v1\\.[A-Za-z0-9_-]{43}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=(3600|3599); Expires=`,
@@ -671,7 +676,7 @@ describe('BFF web session endpoints over HTTP', () => {
       .post('/auth/web-session/logout')
       .set(withSession(first))
       .expect(204);
-    expect((logout.headers['set-cookie'] as unknown as string[])[0]).toMatch(
+    expect(double<string[]>(logout.headers['set-cookie'])[0]).toMatch(
       new RegExp(
         `^${BFF_COOKIE}=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0;`,
       ),

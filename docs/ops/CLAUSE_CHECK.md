@@ -9,12 +9,12 @@
 
 ## Result
 
-- **One new clause is proposed, `INV-VERIFY-060`**, for the restore-rehearsal tool.
+- **One new clause is proposed, `INV-VERIFY-065`**, for the restore-rehearsal tool.
   It is mechanically enforced by a gate-wired suite, so it does not touch the
   `UNENFORCED` count. It is delivered as a patch, not applied
   (`pending-bound-edits/restore-rehearsal-governance.patch`; text in
-  `pending-bound-edits/INV-VERIFY-060.proposed.md`). The patch records **only**
-  `INV-VERIFY-060` in the two ratchet baselines. It is re-captured by
+  `pending-bound-edits/INV-VERIFY-065.proposed.md`). The patch records **only**
+  `INV-VERIFY-065` in the two ratchet baselines. It is re-captured by
   `pending-bound-edits/regenerate-governance-patch.py`, never by
   `check-spec-traceability.mjs --update`: at `e75af030d` twelve other clauses
   (`INV-AUTHZ-028`, `INV-CONC-036`, `INV-CONTRACT-027`, `INV-CONTRACT-028`,
@@ -24,7 +24,7 @@
   this round" and passes, and an `--update` would write all twelve into a
   protected file the owner signs. Catching those up is a separate change that
   belongs to whoever owns them, and it will collide with this one only on the
-  `INV-VERIFY-060` lines.
+  `INV-VERIFY-065` lines.
 - **No other clause is proposed.** Each remaining statement is governed by an
   existing clause or requirement, or is an operating procedure with no mechanical
   check available.
@@ -39,7 +39,7 @@
 
 | Statement introduced | Governed by | New clause? | How it is held |
 | --- | --- | --- | --- |
-| A restore rehearsal fails closed before any target exists, isolates its target, never accepts a caller-supplied connection, redacts its receipt, verifies content, and a recoverability claim cites a receipt | `BP-GLOBAL-AC-010` (a requirement; no `INV-` clause covers recovery) | **Yes: `INV-VERIFY-060`** | Gate `[61]` (hermetic suite, floor 57) once the governance patch lands; 80 recorded mutations, all killed (`INV-VERIFY-001`; harness and output in `docs/ops/mutation-proof/`). The claim half is a review obligation, stated in the clause's `Limits` |
+| A restore rehearsal fails closed before any target exists, isolates its target, never accepts a caller-supplied connection, redacts its receipt, verifies content, and a recoverability claim cites a receipt | `BP-GLOBAL-AC-010` (a requirement; no `INV-` clause covers recovery) | **Yes: `INV-VERIFY-065`** | Gate `[66]` (hermetic suite, floor 57) once the governance patch lands; 80 recorded mutations, all killed (`INV-VERIFY-001`; harness and output in `docs/ops/mutation-proof/`). The claim half is a review obligation, stated in the clause's `Limits` |
 | A dump holding secret-bearing or personal data is encrypted before it leaves the database boundary, by a job that cannot decrypt | `BP-GLOBAL-AC-007`, ADR-005 decision 3, `INV-SEC-005` (logs and responses; `UNENFORCED`) | No | The prepared workflow refuses to upload without a public key (a runtime control exercised on Linux). A mechanical check would be a test that reads `backup-database.yml`; it can only exist after the workflow patch lands, so a clause is **deferred**, not skipped: add it with that test in the same transaction if the owner wants one. A Markdown file cannot be a PROCESS control (`check-spec-traceability.mjs`), and a new `UNENFORCED` clause is forbidden |
 | The backup freshness signal is a heartbeat the job sends; an absent ping alerts | `BP-OPS-READINESS-001`, `BP-GLOBAL-AC-011` | No | Owner packet `OPS-BACKUP-002`; the workflow step; alert A11 |
 | Rollback only to a deployment at or above the floor; a rollback may only contain; deletion of earlier deployments | `INV-AUTHZ-028`, ADR-007, LB-10 D10-6, `HOST-AC-005` | No | Receipt fields and the cutover procedure; `OPS-ROLLBACK-001`. No mechanical check is possible for a platform setting |
@@ -52,7 +52,7 @@
 | Tree equality between the staged and the promoted artifact | `INV-VERIFY-050` (protected branch topology), ADR-004, `OWNER-ARTIFACT-001` | No | Receipt check `git rev-parse <commit>^{tree}` in `FIRST_SCHOOL_CUTOVER.md` 7.2 |
 | The environment names a release needs, and the names that must be absent | `BP-GATE-AC-001`, `G-66` (no live payment credentials) | No | Receipt inventory; no mechanical check exists for platform settings |
 
-## Why `INV-VERIFY-060` and not a family of operational clauses
+## Why `INV-VERIFY-065` and not a family of operational clauses
 
 A clause is only worth adding when the repository can fail a build on it. The tool
 is the only new executable this lane adds, and its suite is hermetic (a stub
@@ -65,8 +65,9 @@ check is the **receipt**, and the receipt format is specified in
 
 ## Numbering
 
-`INV-VERIFY-060` and gate `[61]` avoid `INV-VERIFY-059` (claimed by
-`origin/feature/approved-requirement-disposition`) and gate `[59]` (claimed by
-`origin/feature/release-authority`). If either number is taken when the
-maintenance transaction is built, renumber clause and gate together and re-run
+`INV-VERIFY-065` (granted by the reservation registry) and gate `[66]` (above the
+highest gate, `[65]`, on any sibling clone) avoid `INV-VERIFY-059` (claimed by
+`origin/feature/approved-requirement-disposition`), `INV-VERIFY-060` (reserved
+elsewhere) and gate `[61]` (live on this branch). If either number is taken when
+the maintenance transaction is built, renumber clause and gate together and re-run
 `node scripts/check-spec-traceability.mjs --update`.

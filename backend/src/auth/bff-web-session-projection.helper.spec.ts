@@ -1,5 +1,6 @@
 import { UnauthorizedException } from '@nestjs/common';
 import { projectWebSession } from './bff-web-session-projection.helper';
+import { double } from '../../test/support/test-double';
 
 const userId = '20000000-0000-4000-8000-000000000001';
 const tenantId = '30000000-0000-4000-8000-000000000001';
@@ -64,8 +65,8 @@ describe('BFF safe web session projection', () => {
       principal: {
         ...principal,
         tenant_id: null,
-        email: undefined as unknown as string,
-        mustChangePassword: undefined as unknown as boolean,
+        email: double<string>(undefined),
+        mustChangePassword: double<boolean>(undefined),
       },
       binding: { scope: 'identity', tenantId: null },
       emailConfirmedAt: null,

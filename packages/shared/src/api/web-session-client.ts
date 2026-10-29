@@ -77,13 +77,18 @@ function errorMessage(data: unknown): unknown {
   return data.message;
 }
 
+/** True when a same-origin API path (without the base URL) is pre-session. */
+export function isPreSessionApiPath(path: string): boolean {
+  return PRE_SESSION_PATH.test(path);
+}
+
 function isPreSessionRequest(config: InternalAxiosRequestConfig): boolean {
   const path = (config.url ?? '').split(/[?#]/, 1)[0];
   const relative =
     config.baseURL && path.startsWith(config.baseURL)
       ? path.slice(config.baseURL.length)
       : path;
-  return PRE_SESSION_PATH.test(relative);
+  return isPreSessionApiPath(relative);
 }
 
 function isUnsafe(config: InternalAxiosRequestConfig): boolean {

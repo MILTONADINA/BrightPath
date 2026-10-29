@@ -6,6 +6,7 @@ import { hasValidatedBffPrincipal } from './bff-request-intake.guard';
 import { BffSessionCrypto } from './bff-session-crypto.helper';
 import { BffTransition } from './bff-transition.decorator';
 import { BffWebSessionRuntime } from './bff-web-session.runtime';
+import { double } from '../../test/support/test-double';
 
 /** INV-SEC-027: the AppModule binding of the reviewed intake to the runtime. */
 describe('BffGlobalIntakeGuard', () => {
@@ -19,9 +20,9 @@ describe('BffGlobalIntakeGuard', () => {
   ]);
   const policy = new BffHttpPolicy(origin, 3600, crypto);
   const authenticate = jest.fn();
-  const enabled = {
+  const enabled = double<BffWebSessionRuntime>({
     components: { policy, authenticator: { authenticate } },
-  } as unknown as BffWebSessionRuntime;
+  });
 
   class Routes {
     ordinary(): void {}
@@ -51,14 +52,14 @@ describe('BffGlobalIntakeGuard', () => {
     const response = { set: jest.fn() };
     return {
       response,
-      context: {
+      context: double<ExecutionContext>({
         switchToHttp: () => ({
           getRequest: () => req,
           getResponse: () => response,
         }),
         getHandler: () => handler,
         getClass: () => Routes,
-      } as unknown as ExecutionContext,
+      }),
     };
   }
 

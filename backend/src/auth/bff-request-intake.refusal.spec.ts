@@ -5,6 +5,7 @@ import { BffRequestIntakeGuard } from './bff-request-intake.guard';
 import { BffSessionCrypto } from './bff-session-crypto.helper';
 import { BffTransition } from './bff-transition.decorator';
 import { WEB_SESSION_REFUSED_CODE } from './web-session-refused.registry';
+import { double } from '../../test/support/test-double';
 
 /** INV-SEC-030: a cookie principal is refused on credential-planting routes before any read. */
 describe('BffRequestIntakeGuard web-session refusal', () => {
@@ -60,14 +61,16 @@ describe('BffRequestIntakeGuard web-session refusal', () => {
     return {
       request,
       call: () =>
-        guard.canActivate({
-          switchToHttp: () => ({
-            getRequest: () => request,
-            getResponse: () => ({ set: jest.fn() }),
+        guard.canActivate(
+          double<ExecutionContext>({
+            switchToHttp: () => ({
+              getRequest: () => request,
+              getResponse: () => ({ set: jest.fn() }),
+            }),
+            getHandler: () => handler,
+            getClass: () => Routes,
           }),
-          getHandler: () => handler,
-          getClass: () => Routes,
-        } as unknown as ExecutionContext),
+        ),
     };
   }
   beforeEach(() => authenticate.mockReset());

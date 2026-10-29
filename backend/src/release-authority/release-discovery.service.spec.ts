@@ -14,6 +14,7 @@ import {
 } from './release-discovery.service';
 import type { ReleaseEnvelopeService } from './release-envelope.service';
 import type { ReleaseDecision } from './release-envelope.types';
+import { double } from '../../test/support/test-double';
 
 /** INV-AUTHZ-033: discovery projects exactly the admitted, current profile. */
 describe('ReleaseDiscoveryService (INV-AUTHZ-033)', () => {
@@ -37,9 +38,11 @@ describe('ReleaseDiscoveryService (INV-AUTHZ-033)', () => {
     delete process.env.VERCEL_ENV;
     process.env.NODE_ENV = 'test';
     admittedOperations = jest.fn().mockResolvedValue(enabled);
-    service = new ReleaseDiscoveryService({
-      admittedOperations,
-    } as unknown as ReleaseEnvelopeService);
+    service = new ReleaseDiscoveryService(
+      double<ReleaseEnvelopeService>({
+        admittedOperations,
+      }),
+    );
   });
   afterAll(() => {
     process.env = originalEnvironment;

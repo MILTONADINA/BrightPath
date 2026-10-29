@@ -1,90 +1,80 @@
-import { APP_ROLES } from '../auth/app-roles';
-import { ServiceUnavailableException } from '@nestjs/common';
+import { createHash } from 'node:crypto';
 import { Test } from '@nestjs/testing';
+import type { Prisma } from '@prisma/client';
+import { APP_ROLES, type AppRole } from '../auth/app-roles';
 import { DocumentsManagerService } from './documents-manager.service';
 import { FilesStorageService } from '../files/files-storage.service';
 import { PrismaService } from '../prisma/prisma.service';
-
-const SCHOOL_A = 'org-a';
-const SCHOOL_B = 'org-b';
-const T = 't1';
-
-type Where = Record<string, unknown>;
+import { PgliteProcess } from '../../test/support/pglite-process';
 
 /**
- * Minimal Prisma `where` evaluator: enough to run the real predicates. It
- * understands AND/OR, `in`, `contains` (case-insensitive when asked) and
- * nested relation filters, and treats any operator it does not know as a
- * failure so a new predicate cannot be silently ignored.
+ * Two-school proof of the collection read scope (ADR-006, INV-TENANCY-002).
+ * The predicate is SQL, so it runs on a real in-process PostgreSQL (pglite)
+ * seeded with the fixtures below; nothing here evaluates it in JavaScript.
  */
-const UNSUPPORTED = new Set([
-  'not',
-  'notIn',
-  'gt',
-  'gte',
-  'lt',
-  'lte',
-  'equals',
-  'startsWith',
-  'endsWith',
-  'some',
-  'every',
-  'none',
-  'is',
-  'isNot',
-]);
+const u = (name: string) => {
+  const h = createHash('md5').update(name).digest('hex');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`;
+};
+const SCHOOL_A = u('org-a');
+const SCHOOL_B = u('org-b');
+const T = u('t1');
+const T2 = u('t2');
+const CALLER = u('caller');
+const NEVER = u('never-an-id');
 
-function matches(row: Where, where: Where): boolean {
-  return Object.entries(where).every(([key, cond]) => {
-    if (key === 'AND') return (cond as Where[]).every((w) => matches(row, w));
-    if (key === 'OR') return (cond as Where[]).some((w) => matches(row, w));
-    const value = row[key] ?? null;
-    if (cond !== null && typeof cond === 'object') {
-      const c = cond as Where;
-      if ('in' in c) return (c.in as unknown[]).includes(value);
-      if ('contains' in c) {
-        const fold = (v: unknown) =>
-          c.mode === 'insensitive' ? String(v).toLowerCase() : String(v);
-        return value !== null && fold(value).includes(fold(c.contains));
-      }
-      const unsupported = Object.keys(c).filter((k) => UNSUPPORTED.has(k));
-      if (unsupported.length > 0) {
-        throw new Error(`fake evaluator: unsupported operator ${unsupported}`);
-      }
-      if (value === null) return false;
-      return matches(value as Where, c);
-    }
-    return value === cond;
-  });
+interface Doc {
+  id: string;
+  tenant_id: string;
+  title: string;
+  description: string | null;
+  file_name: string;
+  file_url: string;
+  file_size: bigint;
+  file_type: string;
+  category: string;
+  uploaded_by: string;
+  access_level: string | null;
+  related_entity_type: string | null;
+  related_entity_id: string | null;
+  is_archived: boolean;
+  deleted_at: Date | null;
+  created_at: Date;
+  updated_at: Date;
 }
 
-const doc = (id: string, over: Where = {}) => ({
-  id,
+let clock = 0;
+const doc = (name: string, over: Partial<Doc> = {}): Doc => ({
+  id: u(name),
   tenant_id: T,
-  title: id,
+  title: name,
   description: null,
-  file_name: `${id}.pdf`,
-  file_url: `u/${id}`,
+  file_name: `${name}.pdf`,
+  file_url: `u/${name}`,
   file_size: BigInt(1),
   file_type: 'application/pdf',
   category: 'administrative',
-  uploaded_by: 'someone-else',
+  uploaded_by: u('someone-else'),
   access_level: 'staff',
   related_entity_type: null,
   related_entity_id: null,
   is_archived: false,
   deleted_at: null,
-  created_at: new Date('2026-01-01T00:00:00Z'),
+  created_at: new Date(Date.UTC(2026, 0, 1) + clock++ * 1000),
   updated_at: new Date('2026-01-01T00:00:00Z'),
   ...over,
 });
+const filed = (
+  name: string,
+  type: string,
+  entity: string,
+  o: Partial<Doc> = {},
+) =>
+  doc(name, { related_entity_type: type, related_entity_id: u(entity), ...o });
 
-const filed = (id: string, type: string, entityId: string, over: Where = {}) =>
-  doc(id, { related_entity_type: type, related_entity_id: entityId, ...over });
-
-const DOCS = [
+const DOCS: Doc[] = [
   doc('d-none'),
-  filed('d-mine', 'student', 'stu-b', { uploaded_by: 'caller' }),
+  filed('d-mine', 'student', 'stu-b', { uploaded_by: CALLER }),
   filed('d-course', 'course', 'c1'),
   filed('d-course-dangling', 'course', 'c-gone'),
   filed('d-cls-noschool', 'class', 'cls-none'),
@@ -108,101 +98,173 @@ const DOCS = [
   filed('d-stu-foreign-tenant', 'student', 'stu-t2'),
   filed('d-stu-deleted', 'student', 'stu-del'),
   // same school, but the document itself is out of the collection
-  doc('d-other-tenant', { tenant_id: 't2' }),
+  doc('d-other-tenant', { tenant_id: T2 }),
   doc('d-deleted', { deleted_at: new Date('2026-02-01T00:00:00Z') }),
   doc('d-archived', { is_archived: true }),
   doc('d-searchable', { title: 'Annual Handbook', description: 'for staff' }),
-];
-
-const STUDENTS = [
-  { id: 'stu-a', tenant_id: T, deleted_at: null, organization_id: SCHOOL_A },
-  { id: 'stu-b', tenant_id: T, deleted_at: null, organization_id: SCHOOL_B },
-  {
-    id: 'stu-t2',
-    tenant_id: 't2',
-    deleted_at: null,
-    organization_id: SCHOOL_A,
-  },
-  {
-    id: 'stu-del',
-    tenant_id: T,
-    deleted_at: new Date('2026-02-01T00:00:00Z'),
-    organization_id: SCHOOL_A,
-  },
-];
-const CLASSES = [
-  { id: 'cls-a', tenant_id: T, organization_id: SCHOOL_A },
-  { id: 'cls-b', tenant_id: T, organization_id: SCHOOL_B },
-  { id: 'cls-none', tenant_id: T, organization_id: null },
-];
-const dept = (organization_id: string) => ({
-  departments: { organization_id },
-});
-const COURSES = [
-  { id: 'c1', tenant_id: T },
-  { id: 'c-t2', tenant_id: 't2' },
-];
-const SUBJECTS = [
-  { id: 'sub-a', tenant_id: T, ...dept(SCHOOL_A) },
-  { id: 'sub-b', tenant_id: T, ...dept(SCHOOL_B) },
-];
-const ASSIGNMENTS = [
-  asg('asg-a', { class_id: 'cls-a', classes: { organization_id: SCHOOL_A } }),
-  asg('asg-b', { class_id: 'cls-b', classes: { organization_id: SCHOOL_B } }),
-  asg('asg-subj-a', { subjects: dept(SCHOOL_A) }),
-  asg('asg-subj-b', { subjects: dept(SCHOOL_B) }),
-  asg('asg-orphan', {}),
-  asg('asg-mixed', {
-    class_id: 'cls-b',
-    classes: { organization_id: SCHOOL_B },
-    subjects: dept(SCHOOL_A),
+  doc('d-wild', { title: '100% sure_thing' }),
+  doc('d-restricted', { access_level: 'owner_only' }),
+  filed('d-restricted-mine', 'class', 'cls-a', {
+    access_level: 'owner_only',
+    uploaded_by: CALLER,
   }),
 ];
-function asg(id: string, over: Where) {
-  return {
-    id,
-    tenant_id: T,
-    class_id: null,
-    classes: null,
-    subjects: null,
-    ...over,
-  };
+
+const SCHEMA = `
+CREATE TABLE documents (id uuid PRIMARY KEY, tenant_id uuid, category text,
+  title text, description text, file_name text, uploaded_by uuid,
+  access_level text, related_entity_type text, related_entity_id uuid,
+  is_archived boolean, deleted_at timestamptz, created_at timestamptz);
+CREATE TABLE courses (id uuid PRIMARY KEY, tenant_id uuid);
+CREATE TABLE students (id uuid PRIMARY KEY, tenant_id uuid,
+  organization_id uuid, deleted_at timestamptz);
+CREATE TABLE classes (id uuid PRIMARY KEY, tenant_id uuid, organization_id uuid);
+CREATE TABLE departments (id uuid PRIMARY KEY, organization_id uuid);
+CREATE TABLE subjects (id uuid PRIMARY KEY, tenant_id uuid, department_id uuid);
+CREATE TABLE lms_assignments (id uuid PRIMARY KEY, tenant_id uuid,
+  class_id uuid, subject_id uuid);`;
+
+async function seed(db: PgliteProcess, extraStudents = 0) {
+  await db.exec(SCHEMA);
+  const q = (text: string, values: unknown[]) => db.query(text, values);
+  for (const d of DOCS) {
+    await q(
+      'INSERT INTO documents VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)',
+      [
+        d.id,
+        d.tenant_id,
+        d.category,
+        d.title,
+        d.description,
+        d.file_name,
+        d.uploaded_by,
+        d.access_level,
+        d.related_entity_type,
+        d.related_entity_id,
+        d.is_archived,
+        d.deleted_at,
+        d.created_at,
+      ],
+    );
+  }
+  await q('INSERT INTO courses VALUES ($1,$2),($3,$4)', [
+    u('c1'),
+    T,
+    u('c-t2'),
+    T2,
+  ]);
+  await q(
+    'INSERT INTO students VALUES ($1,$2,$3,NULL),($4,$2,$5,NULL),($6,$7,$3,NULL),($8,$2,$3,now())',
+    [
+      u('stu-a'),
+      T,
+      SCHOOL_A,
+      u('stu-b'),
+      SCHOOL_B,
+      u('stu-t2'),
+      T2,
+      u('stu-del'),
+    ],
+  );
+  await q('INSERT INTO classes VALUES ($1,$2,$3),($4,$2,$5),($6,$2,NULL)', [
+    u('cls-a'),
+    T,
+    SCHOOL_A,
+    u('cls-b'),
+    SCHOOL_B,
+    u('cls-none'),
+  ]);
+  await q('INSERT INTO departments VALUES ($1,$2),($3,$4)', [
+    u('dept-a'),
+    SCHOOL_A,
+    u('dept-b'),
+    SCHOOL_B,
+  ]);
+  await q('INSERT INTO subjects VALUES ($1,$2,$3),($4,$2,$5)', [
+    u('sub-a'),
+    T,
+    u('dept-a'),
+    u('sub-b'),
+    u('dept-b'),
+  ]);
+  await q(
+    `INSERT INTO lms_assignments VALUES ($1,$2,$3,NULL),($4,$2,$5,NULL),
+      ($6,$2,NULL,$7),($8,$2,NULL,$9),($10,$2,NULL,NULL),($11,$2,$5,$7)`,
+    [
+      u('asg-a'),
+      T,
+      u('cls-a'),
+      u('asg-b'),
+      u('cls-b'),
+      u('asg-subj-a'),
+      u('sub-a'),
+      u('asg-subj-b'),
+      u('sub-b'),
+      u('asg-orphan'),
+      u('asg-mixed'),
+    ],
+  );
+  if (extraStudents > 0) {
+    await q(
+      `INSERT INTO students SELECT gen_random_uuid(), $1::uuid, $2::uuid, NULL
+       FROM generate_series(1, $3::int)`,
+      [T, SCHOOL_A, extraStudents],
+    );
+  }
 }
 
-function fakePrisma(roleRows: Where[]) {
-  const finder = (records: Where[]) =>
-    jest.fn(({ where, take }: { where: Where; take?: number }) =>
-      Promise.resolve(
-        records
-          .filter((r) => matches(r, where))
-          .slice(0, take)
-          .map((r) => ({ id: r.id })),
-      ),
+type RoleRow = { role: string; organization_id: string | null };
+
+function fakePrisma(db: PgliteProcess, roleRows: RoleRow[]) {
+  const live = (tenant: string) =>
+    DOCS.filter(
+      (d) => d.tenant_id === tenant && d.deleted_at === null && !d.is_archived,
     );
   return {
-    profiles: { findUnique: jest.fn() },
+    profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
     user_roles: { findMany: jest.fn().mockResolvedValue(roleRows) },
-    students: { findMany: finder(STUDENTS) },
-    classes: { findMany: finder(CLASSES) },
-    subjects: { findMany: finder(SUBJECTS) },
-    courses: { findMany: finder(COURSES) },
-    lms_assignments: { findMany: finder(ASSIGNMENTS) },
+    // The real statement, executed on PostgreSQL with its bound values.
+    $queryRaw: jest.fn(async (statement: Prisma.Sql) => {
+      const res = await db.query(statement.text, statement.values);
+      return res.rows;
+    }),
     documents: {
+      // Rows come back in an order the caller did not ask for, so the helper
+      // must restore the SQL page order itself.
       findMany: jest.fn(
-        ({ where, skip, take }: { where: Where; skip: number; take: number }) =>
-          Promise.resolve(
-            DOCS.filter((d) => matches(d, where)).slice(skip, skip + take),
-          ),
+        ({
+          where,
+          skip,
+          take,
+        }: {
+          where: { tenant_id: string; id?: { in: string[] } };
+          skip?: number;
+          take?: number;
+        }) => {
+          const ids = where.id?.in;
+          const rows = live(where.tenant_id).filter(
+            (d) => !ids || ids.includes(d.id),
+          );
+          const from = skip ?? 0;
+          return Promise.resolve(
+            take === undefined ? rows : rows.slice(from, from + take),
+          );
+        },
       ),
-      count: jest.fn(({ where }: { where: Where }) =>
-        Promise.resolve(DOCS.filter((d) => matches(d, where)).length),
+      count: jest.fn(({ where }: { where: { tenant_id: string } }) =>
+        Promise.resolve(live(where.tenant_id).length),
       ),
     },
   };
 }
 
-async function list(roleRows: Where[], query = {}) {
-  const prisma = fakePrisma(roleRows);
+async function list(
+  db: PgliteProcess,
+  roleRows: RoleRow[],
+  query = {},
+  roles: AppRole[] = [APP_ROLES.ADMIN],
+) {
+  const prisma = fakePrisma(db, roleRows);
   const module = await Test.createTestingModule({
     providers: [
       DocumentsManagerService,
@@ -210,14 +272,31 @@ async function list(roleRows: Where[], query = {}) {
       { provide: FilesStorageService, useValue: {} },
     ],
   }).compile();
-  prisma.profiles.findUnique.mockResolvedValue({ tenant_id: T });
   const result = await module
     .get(DocumentsManagerService)
-    .list('caller', [APP_ROLES.ADMIN], query);
+    .list(CALLER, roles, query);
   return { prisma, result, ids: result.items.map((i) => i.id) };
 }
 
+const names = (ids: string[]) => {
+  const byId = new Map(
+    DOCS.map((d) => [d.id, d.file_name.replace('.pdf', '')]),
+  );
+  return ids.map((id) => byId.get(id) ?? id);
+};
+const REG_A: RoleRow[] = [{ role: 'registrar', organization_id: SCHOOL_A }];
+const REG_B: RoleRow[] = [{ role: 'registrar', organization_id: SCHOOL_B }];
+
 describe('listVisibleDocuments school scope (ADR-006, INV-TENANCY-002)', () => {
+  let db: PgliteProcess;
+  beforeAll(async () => {
+    db = new PgliteProcess();
+    await seed(db);
+  }, 60_000);
+  afterAll(async () => {
+    await db.close();
+  });
+
   const SCHOOL_A_VISIBLE = [
     'd-asg-a',
     'd-asg-subj-a',
@@ -225,16 +304,17 @@ describe('listVisibleDocuments school scope (ADR-006, INV-TENANCY-002)', () => {
     'd-course',
     'd-mine',
     'd-none',
+    'd-restricted',
+    'd-restricted-mine',
     'd-searchable',
     'd-stu-a',
     'd-sub-a',
+    'd-wild',
   ];
 
   it('a school-A role never lists school-B documents, and the total agrees', async () => {
-    const { ids, result } = await list([
-      { role: 'registrar', organization_id: SCHOOL_A },
-    ]);
-    expect([...ids].sort()).toEqual(SCHOOL_A_VISIBLE);
+    const { ids, result } = await list(db, REG_A);
+    expect(names(ids).sort()).toEqual(SCHOOL_A_VISIBLE);
     expect(result.pageInfo.total).toBe(ids.length);
   });
 
@@ -252,139 +332,144 @@ describe('listVisibleDocuments school scope (ADR-006, INV-TENANCY-002)', () => {
     'd-stu-deleted',
     'd-course-dangling',
     'd-cls-noschool',
-  ])('a school-A role cannot list %s', async (id) => {
-    const { ids } = await list([
-      { role: 'registrar', organization_id: SCHOOL_A },
-    ]);
-    expect(ids).not.toContain(id);
-  });
-
-  it('resolves an assignment through its class, or through its subject department when it has no class', async () => {
-    const { prisma } = await list([
-      { role: 'registrar', organization_id: SCHOOL_A },
-    ]);
-    const { where } = prisma.lms_assignments.findMany.mock.calls[0][0];
-    expect(where.tenant_id).toBe(T);
-    await expect(
-      prisma.lms_assignments.findMany.mock.results[0].value,
-    ).resolves.toEqual([{ id: 'asg-a' }, { id: 'asg-subj-a' }]);
-  });
-
-  it('bounds every related-record lookup to the tenant (and live students)', async () => {
-    const { prisma } = await list([
-      { role: 'registrar', organization_id: SCHOOL_A },
-    ]);
-    for (const model of [
-      'students',
-      'classes',
-      'subjects',
-      'lms_assignments',
-      'courses',
-    ] as const) {
-      expect(prisma[model].findMany.mock.calls[0][0].where.tenant_id).toBe(T);
-    }
-    expect(
-      prisma.students.findMany.mock.calls[0][0].where.deleted_at,
-    ).toBeNull();
+  ])('a school-A role cannot list %s', async (name) => {
+    const { ids } = await list(db, REG_A);
+    expect(names(ids)).not.toContain(name);
   });
 
   it('a caller with roles in both schools sees both, and nothing else', async () => {
-    const { ids } = await list([
-      { role: 'registrar', organization_id: SCHOOL_A },
-      { role: 'registrar', organization_id: SCHOOL_B },
-    ]);
-    expect(ids).toEqual(expect.arrayContaining(['d-stu-a', 'd-stu-b']));
-    expect(ids).toEqual(expect.arrayContaining(['d-asg-mixed', 'd-asg-b']));
-    expect(ids).not.toContain('d-asg-orphan');
-    expect(ids).not.toContain('d-cls-noschool');
-  });
-
-  it('fails closed with a 503 when an in-scope id set exceeds the cap', async () => {
-    const many = Array.from({ length: 1_001 }, (_, i) => ({
-      id: `s${i}`,
-      tenant_id: T,
-      deleted_at: null,
-      organization_id: SCHOOL_A,
-    }));
-    STUDENTS.push(...many);
-    try {
-      await expect(
-        list([{ role: 'registrar', organization_id: SCHOOL_A }]),
-      ).rejects.toBeInstanceOf(ServiceUnavailableException);
-    } finally {
-      STUDENTS.splice(STUDENTS.length - many.length, many.length);
-    }
-  });
-
-  it('the fake evaluator rejects an operator it does not model', () => {
-    expect(() => matches({ a: 1 }, { a: { not: 2 } })).toThrow(/unsupported/);
+    const { ids } = await list(db, [...REG_A, ...REG_B]);
+    const seen = names(ids);
+    expect(seen).toEqual(expect.arrayContaining(['d-stu-a', 'd-stu-b']));
+    expect(seen).toEqual(expect.arrayContaining(['d-asg-mixed', 'd-asg-b']));
+    expect(seen).not.toContain('d-asg-orphan');
+    expect(seen).not.toContain('d-cls-noschool');
   });
 
   it('paginates the scoped set: totals count only visible rows', async () => {
-    const { result } = await list(
-      [{ role: 'registrar', organization_id: SCHOOL_A }],
-      { limit: 3, page: 1 },
-    );
-    expect(result.items).toHaveLength(3);
-    expect(result.pageInfo).toMatchObject({
+    const first = await list(db, REG_A, { limit: 3, page: 1 });
+    expect(first.result.items).toHaveLength(3);
+    expect(first.result.pageInfo).toMatchObject({
       total: SCHOOL_A_VISIBLE.length,
       hasMore: true,
     });
+    const last = await list(db, REG_A, { limit: 4, page: 3 });
+    expect(last.result.items).toHaveLength(SCHOOL_A_VISIBLE.length - 8);
+    expect(last.result.pageInfo.hasMore).toBe(false);
+    const page1 = await list(db, REG_A, { limit: 4, page: 1 });
+    const page2 = await list(db, REG_A, { limit: 4, page: 2 });
+    expect(new Set([...page1.ids, ...page2.ids, ...last.ids]).size).toBe(
+      SCHOOL_A_VISIBLE.length,
+    );
+  });
+
+  it('returns each page in newest-first order', async () => {
+    const { ids } = await list(db, REG_A);
+    const order = ids.map((id) => DOCS.findIndex((d) => d.id === id));
+    expect(order).toEqual([...order].sort((a, b) => b - a));
   });
 
   it('a tenant-wide caller still sees every live document in the tenant', async () => {
-    const { result, prisma, ids } = await list([
+    const { result, prisma, ids } = await list(db, [
       { role: 'admin', organization_id: null },
     ]);
     const outOfCollection = ['d-other-tenant', 'd-deleted', 'd-archived'];
     expect(result.pageInfo.total).toBe(DOCS.length - outOfCollection.length);
-    for (const id of outOfCollection) expect(ids).not.toContain(id);
-    expect(ids).toContain('d-stu-b');
-    expect(prisma.students.findMany).not.toHaveBeenCalled();
+    for (const name of outOfCollection) {
+      expect(names(ids)).not.toContain(name);
+    }
+    expect(names(ids)).toEqual(
+      expect.arrayContaining(['d-stu-b', 'd-restricted']),
+    );
+    expect(prisma.$queryRaw).not.toHaveBeenCalled();
   });
 
   it('never lists another tenant, deleted or archived documents to a school-scoped caller', async () => {
-    const { ids } = await list([
-      { role: 'registrar', organization_id: SCHOOL_A },
-    ]);
-    for (const id of ['d-other-tenant', 'd-deleted', 'd-archived']) {
-      expect(ids).not.toContain(id);
+    const { ids } = await list(db, REG_A);
+    for (const name of ['d-other-tenant', 'd-deleted', 'd-archived']) {
+      expect(names(ids)).not.toContain(name);
     }
   });
 
   it('a school-B role sees school-B documents only', async () => {
-    const { ids } = await list([
-      { role: 'registrar', organization_id: SCHOOL_B },
-    ]);
-    expect(ids).toContain('d-stu-b');
-    expect(ids).toContain('d-asg-subj-b');
-    expect(ids).not.toContain('d-stu-a');
-    expect(ids).not.toContain('d-cls-a');
-    expect(ids).not.toContain('d-asg-subj-a');
+    const seen = names((await list(db, REG_B)).ids);
+    expect(seen).toContain('d-stu-b');
+    expect(seen).toContain('d-asg-subj-b');
+    expect(seen).not.toContain('d-stu-a');
+    expect(seen).not.toContain('d-cls-a');
+    expect(seen).not.toContain('d-asg-subj-a');
   });
 
-  it('a row that does not authorize document reads donates no school', async () => {
-    const { ids } = await list([
-      { role: 'student', organization_id: SCHOOL_A },
-    ]);
-    expect(ids).not.toContain('d-stu-a');
-    expect(ids).toContain('d-none');
+  it('a row that does not authorize document reads donates no school, and no catalogue', async () => {
+    const seen = names(
+      (await list(db, [{ role: 'student', organization_id: SCHOOL_A }])).ids,
+    );
+    expect(seen).not.toContain('d-stu-a');
+    expect(seen).not.toContain('d-course');
+    expect(seen).toContain('d-none');
+    expect(seen).toContain('d-mine');
   });
 
   it('applies the scope to the by-entity filter', async () => {
-    const { ids } = await list(
-      [{ role: 'registrar', organization_id: SCHOOL_A }],
-      { relatedEntityType: 'student', relatedEntityId: 'stu-b' },
-    );
-    expect(ids).toEqual(['d-mine']);
+    const { ids } = await list(db, REG_A, {
+      relatedEntityType: 'student',
+      relatedEntityId: u('stu-b'),
+    });
+    expect(names(ids)).toEqual(['d-mine']);
+  });
+
+  it('applies the scope to the document-type filter and the count', async () => {
+    const hit = await list(db, REG_A, { documentType: 'administrative' });
+    expect(hit.result.pageInfo.total).toBe(SCHOOL_A_VISIBLE.length);
+    const miss = await list(db, REG_A, { documentType: 'medical' });
+    expect(miss.result.pageInfo.total).toBe(0);
   });
 
   it('applies the scope to search: a school-B match is not returned, a school-A match is', async () => {
-    const roles = [{ role: 'registrar', organization_id: SCHOOL_A }];
-    const hit = await list(roles, { search: 'HANDBOOK' });
-    expect(hit.ids).toEqual(['d-searchable']);
-    const miss = await list(roles, { search: 'd-stu-b' });
+    const hit = await list(db, REG_A, { search: 'HANDBOOK' });
+    expect(names(hit.ids)).toEqual(['d-searchable']);
+    const miss = await list(db, REG_A, { search: 'd-stu-b' });
     expect(miss.ids).toEqual([]);
     expect(miss.result.pageInfo.total).toBe(0);
   });
+
+  it('treats search wildcards literally', async () => {
+    expect(names((await list(db, REG_A, { search: '100%' })).ids)).toEqual([
+      'd-wild',
+    ]);
+    expect((await list(db, REG_A, { search: '%' })).ids).toHaveLength(1);
+    expect((await list(db, REG_A, { search: '_' })).ids).toHaveLength(1);
+  });
+
+  it('hides a restricted document from a non-confidential reader, except their own', async () => {
+    const teacher = await list(db, REG_A, {}, [APP_ROLES.TEACHER]);
+    expect(names(teacher.ids)).toContain('d-restricted-mine');
+    expect(names(teacher.ids)).not.toContain('d-restricted');
+    const admin = await list(db, [
+      { role: 'admin', organization_id: SCHOOL_A },
+    ]);
+    expect(names(admin.ids)).toContain('d-restricted');
+  });
+
+  it('answers with no document for an unknown related id', async () => {
+    const { ids } = await list(db, REG_A, {
+      relatedEntityType: 'student',
+      relatedEntityId: NEVER,
+    });
+    expect(ids).toEqual([]);
+  });
+});
+
+describe('listVisibleDocuments has no scope-size cap', () => {
+  it('still lists when a school holds more than 1,000 students', async () => {
+    const big = new PgliteProcess();
+    try {
+      await seed(big, 1_500);
+      const { ids, result } = await list(big, REG_A);
+      expect(names(ids).sort()).toContain('d-stu-a');
+      expect(result.pageInfo.total).toBe(ids.length);
+    } finally {
+      await big.close();
+    }
+  }, 60_000);
 });

@@ -10,6 +10,7 @@ import {
 } from '../../test/support/bff-ceremony-fixtures';
 import { AccountSetupService } from './account-setup.service';
 import type { BffCeremonyRuntime } from './bff-ceremony.runtime';
+import { double } from '../../test/support/test-double';
 
 describe('INV-SEC-030/031 account setup delivery', () => {
   let h: CeremonyHarness;
@@ -21,7 +22,7 @@ describe('INV-SEC-030/031 account setup delivery', () => {
     recipientName: 'New Teacher',
   };
   const runtime = (components: unknown) =>
-    ({ components }) as unknown as BffCeremonyRuntime;
+    double<BffCeremonyRuntime>({ components });
 
   beforeEach(() => {
     h = makeCeremonyHarness();

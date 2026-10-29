@@ -19,6 +19,7 @@ import {
   FILE_SCAN_STALE_MS,
   FileIngestState,
 } from './file-ingest-state';
+import { double } from '../../test/support/test-double';
 
 // PENDING-MIGRATION-COVERAGE: file_records.ingest_state @ 20261018060000_file_ingest_lifecycle.sql
 // PENDING-MIGRATION-COVERAGE: file_records.object_etag @ 20261018060000_file_ingest_lifecycle.sql
@@ -88,7 +89,7 @@ function deps(
     prisma: { file_records: { updateMany, findFirst } } as never,
     client: { storage: { from: () => ({ list, createSignedUrl, remove }) } },
     bucket: 'uploads',
-    logger: logger as unknown as Logger,
+    logger: double<Logger>(logger),
     fetchImpl,
     now: () => NOW,
   };

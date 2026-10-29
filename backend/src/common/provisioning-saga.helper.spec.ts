@@ -7,6 +7,7 @@ import {
   completeBackendProvisioningSaga,
   inviteProvisionedIdentity,
 } from './provisioning-saga.helper';
+import { double } from '../../test/support/test-double';
 
 describe('backend account provisioning saga', () => {
   const create = jest.fn();
@@ -110,7 +111,7 @@ describe('backend account provisioning saga', () => {
     'never confirms delivery while the setup link is %s',
     async (outcome) => {
       const begun = await beginBackendProvisioningSaga(
-        prisma as unknown as PrismaService,
+        double<PrismaService>(prisma),
         plan,
       );
       if (begun.status !== 'owned') throw new Error('not owned');
@@ -121,14 +122,14 @@ describe('backend account provisioning saga', () => {
       setup.issueAndSend.mockResolvedValue(outcome);
 
       const identity = await inviteProvisionedIdentity(
-        prisma as unknown as PrismaService,
+        double<PrismaService>(prisma),
         supabase as never,
         begun.saga,
         {},
         setup,
       );
       const completion = await completeBackendProvisioningSaga(
-        prisma as unknown as PrismaService,
+        double<PrismaService>(prisma),
         begun.saga,
         identity.delivery,
       );

@@ -9,12 +9,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import {
-  ApiTags,
-  ApiOperation,
-  ApiParam,
-  ApiBearerAuth,
-} from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { LmsAssignmentsService } from './lms-assignments.service';
 import { CreateLmsAssignmentDto } from './dto/create-lms-assignment.dto';
 import { UpdateLmsAssignmentDto } from './dto/update-lms-assignment.dto';
@@ -23,6 +18,7 @@ import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { LMS_ASSIGNMENT_AUTHOR_ROLES } from './lms-access-roles';
 import { requireActorId } from '../common/require-actor-id';
+import { ApiUuidParams } from '../common/api-uuid-params.decorator';
 
 /**
  * LmsAssignmentsController — create/update LMS assignments and the caller's
@@ -49,7 +45,7 @@ export class LmsAssignmentsController {
   @Patch('assignments/:id')
   @Roles(...LMS_ASSIGNMENT_AUTHOR_ROLES)
   @ApiOperation({ summary: 'Update an LMS assignment' })
-  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiUuidParams(['id'], { status: 200, description: 'Assignment updated' })
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateLmsAssignmentDto,
@@ -66,7 +62,7 @@ export class LmsAssignmentsController {
   @Get('assignments/:id/my-submission')
   @Roles(UserRole.STUDENT)
   @ApiOperation({ summary: "The caller's own submission for an assignment" })
-  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiUuidParams(['id'], { status: 200, description: 'Own submission' })
   mySubmission(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,

@@ -2,6 +2,7 @@ import { ForbiddenException } from '@nestjs/common';
 import type { PrismaService } from '../prisma/prisma.service';
 import { ErrorCode } from '../common/errors/error-codes';
 import { assertCallerMayDeleteFile } from './file-delete-authz.helper';
+import { double } from '../../test/support/test-double';
 
 const TENANT = 't1';
 const CALLER = 'caller';
@@ -26,10 +27,10 @@ function prismaWith(opts: {
           : { organization_id: opts.studentSchool },
       ),
   };
-  return {
+  return double<PrismaService>({
     user_roles: { findMany },
     students,
-  } as unknown as PrismaService;
+  });
 }
 
 const file = (

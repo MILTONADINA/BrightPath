@@ -11,6 +11,7 @@ import {
   WebSessionCeremonyUnavailableError,
 } from '@/lib/auth/web-session/supabase-guard';
 import { CANARIES, PROVIDER_ACCESS_CANARY, scriptReadableState } from './web-session-fake-backend';
+import { double } from '../../../helpers/test-double';
 
 /**
  * Independent of the implementation's own set (a method dropped from the guard
@@ -130,7 +131,7 @@ describe('browser Supabase client in web-session mode (INV-SEC-028)', () => {
     });
 
   it('classifies every public method and namespace of the installed GoTrueClient', () => {
-    const real = realClient().auth as unknown as Record<string, unknown>;
+    const real = double<Record<string, unknown>>(realClient().auth);
     const methods = publicMethods(real);
     const unclassified = methods.filter(
       (name) => !(MUST_REFUSE as readonly string[]).includes(name) && !(name in ALLOWED),
@@ -153,9 +154,9 @@ describe('browser Supabase client in web-session mode (INV-SEC-028)', () => {
   });
 
   it('refuses every independently named session-acquiring call locally, without network I/O', async () => {
-    const real = realClient().auth as unknown as Record<string, Record<string, unknown>>;
+    const real = double<Record<string, Record<string, unknown>>>(realClient().auth);
     const client = guardBrowserAuth(realClient());
-    const auth = client.auth as unknown as AnyAuth;
+    const auth = double<AnyAuth>(client.auth);
     for (const method of MUST_REFUSE) {
       await expectRefusal(
         () => (auth[method] as (...args: unknown[]) => unknown)({ email: 'a@b.example', password: 'x' }),
@@ -182,7 +183,7 @@ describe('browser Supabase client in web-session mode (INV-SEC-028)', () => {
     expect((await auth.getSession()).data.session).toBeNull();
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(() => {
-      (client as unknown as { auth: unknown }).auth = {};
+      (double<{ auth: unknown }>(client)).auth = {};
     }).toThrow(TypeError);
     expect(scriptReadableState()).toBe(JSON.stringify(['']));
   });
@@ -198,7 +199,7 @@ describe('browser Supabase client in web-session mode (INV-SEC-028)', () => {
     const { supabase } = await vi.importActual<typeof import('@/lib/auth/supabase-client')>(
       '@/lib/auth/supabase-client',
     );
-    const auth = supabase.auth as unknown as AnyAuth;
+    const auth = double<AnyAuth>(supabase.auth);
     expect(auth.persistSession).toBe(false);
     expect(auth.autoRefreshToken).toBe(false);
     expect(auth.detectSessionInUrl).toBe(false);
@@ -217,7 +218,7 @@ describe('browser Supabase client in web-session mode (INV-SEC-028)', () => {
     const { supabase } = await vi.importActual<typeof import('@/lib/auth/supabase-client')>(
       '@/lib/auth/supabase-client',
     );
-    const auth = supabase.auth as unknown as AnyAuth;
+    const auth = double<AnyAuth>(supabase.auth);
     expect(auth.persistSession).toBe(true);
     expect(auth.autoRefreshToken).toBe(true);
     expect(Object.getOwnPropertyDescriptor(supabase, 'auth')?.writable).toBe(true);

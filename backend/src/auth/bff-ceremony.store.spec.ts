@@ -232,4 +232,19 @@ describe('INV-SEC-030 ceremony challenge custody adapter', () => {
     expect(error).toBeInstanceOf(ServiceUnavailableException);
     expect(JSON.stringify((error as Error).message)).not.toContain('canary');
   });
+
+  it('names the claim-attempt-cap migration when only the 4-argument claim exists', async () => {
+    db.$queryRaw.mockRejectedValueOnce({
+      code: 'P2010',
+      meta: { code: '42883' },
+      message:
+        'function public.web_ceremony_claim(text, text, text, uuid, integer) does not exist',
+    });
+    const token = crypto.createCeremonyToken('recovery').token;
+    const error = await store.claim('recovery', token).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(PendingMigrationException);
+    expect(JSON.stringify((error as Error).message)).toContain(
+      '20261018060200_web_ceremony_claim_attempt_cap.sql',
+    );
+  });
 });

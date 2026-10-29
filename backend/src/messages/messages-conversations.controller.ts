@@ -16,7 +16,6 @@ import {
   ApiOperation,
   ApiBearerAuth,
   ApiResponse,
-  ApiParam,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
 } from '@nestjs/swagger';
@@ -32,6 +31,7 @@ import {
 import { ConversationListQueryDto } from './dto/conversation-list-query.dto';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import { ApiUuidParams } from '../common/api-uuid-params.decorator';
 
 interface AuthenticatedRequest {
   user: {
@@ -89,7 +89,6 @@ export class MessagesConversationsController {
     description:
       'Returns conversation metadata, participants, last message, and unread count.',
   })
-  @ApiParam({ name: 'id', description: 'Conversation ID', type: String })
   @ApiResponse({
     status: 200,
     description: 'Conversation details',
@@ -97,6 +96,7 @@ export class MessagesConversationsController {
   })
   @ApiResponse({ status: 403, description: 'Not a participant' })
   @ApiResponse({ status: 404, description: 'Conversation not found' })
+  @ApiUuidParams(['id'])
   async getConversation(
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: AuthenticatedRequest,
@@ -117,7 +117,6 @@ export class MessagesConversationsController {
       'Updates the read cursor for the authenticated user in a conversation. ' +
       'All messages up to and including the specified message are marked as read.',
   })
-  @ApiParam({ name: 'id', description: 'Conversation ID', type: String })
   @ApiResponse({
     status: 200,
     description: 'Read receipt updated',
@@ -131,6 +130,7 @@ export class MessagesConversationsController {
   })
   @ApiResponse({ status: 403, description: 'Not a participant' })
   @ApiResponse({ status: 404, description: 'Message not found' })
+  @ApiUuidParams(['id'])
   async markAsRead(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateReadReceiptDto,

@@ -60,9 +60,7 @@ export function documentVisibilityWhere(
   roles: readonly AppRole[] | undefined,
   userId: string,
 ): Prisma.documentsWhereInput {
-  if ((roles ?? []).some((role) => CONFIDENTIAL_READ_ROLES.has(role))) {
-    return {};
-  }
+  if (canReadRestrictedDocuments(roles)) return {};
   return {
     OR: [
       { access_level: null },
@@ -70,6 +68,18 @@ export function documentVisibilityWhere(
       { uploaded_by: userId },
     ],
   };
+}
+
+/** True when a role may read RESTRICTED documents (no per-row visibility filter). */
+export function canReadRestrictedDocuments(
+  roles: readonly AppRole[] | undefined,
+): boolean {
+  return (roles ?? []).some((role) => CONFIDENTIAL_READ_ROLES.has(role));
+}
+
+/** The access levels any staff reader may see (the SQL form of the predicate above). */
+export function nonRestrictedAccessLevels(): string[] {
+  return [...NON_RESTRICTED_ACCESS_LEVELS];
 }
 
 /**

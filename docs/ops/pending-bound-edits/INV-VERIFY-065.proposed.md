@@ -1,4 +1,4 @@
-### INV-VERIFY-060 — A restore rehearsal MUST fail closed, isolate its target and redact its receipt
+### INV-VERIFY-065 — A restore rehearsal MUST fail closed, isolate its target and redact its receipt
 
 **Applies to:** `scripts/ops/restore-rehearsal.mjs` and the receipts it writes;
 backup and restore evidence for `BP-GLOBAL-AC-010` and `BP-OPS-READINESS-001`
@@ -58,7 +58,7 @@ machine or echo a row into a log it creates the exposure it exists to guard
 against.
 
 **Enforced by:** the hermetic suite in `scripts/ops/restore-rehearsal.test.mjs`
-(gate `[61]`): fail-closed integrity, isolation arguments, environment
+(gate `[66]`): fail-closed integrity, isolation arguments, environment
 allowlist, endpoint refusal, interruption and cleanup, redaction, content
 verification, receipt contract and the documentation drift checks, each
 mutation-proven (the record of 80 single-edit mutations, all killed, with its

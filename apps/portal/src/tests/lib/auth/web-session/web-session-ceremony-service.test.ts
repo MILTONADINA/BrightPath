@@ -17,6 +17,7 @@ import { createCeremonyService, type CeremonySessionStore } from '@/lib/auth/web
 import { CeremonyFailureError } from '@/lib/auth/web-session/ceremony-copy';
 import { changeWebSessionPassword, reauthenticateWebSession } from '@/lib/auth/web-session/password-change';
 import { csrfFor } from './web-session-fake-backend';
+import { double } from '../../../helpers/test-double';
 
 const SESSION: WebSession = {
   principal: {
@@ -58,7 +59,7 @@ function harness(options: { csrf?: Array<string | null>; refreshed?: boolean; re
     previewInvitation: vi.fn(),
     acceptInvitation: vi.fn(),
   };
-  return { api, store, service: createCeremonyService(api as unknown as CeremonyApi, store) };
+  return { api, store, service: createCeremonyService(double<CeremonyApi>(api), store) };
 }
 
 describe('step-up and password change orchestration', () => {

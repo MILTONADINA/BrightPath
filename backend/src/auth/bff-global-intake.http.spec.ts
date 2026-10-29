@@ -33,6 +33,7 @@ import { MustChangePasswordGuard } from './must-change-password.guard';
 import { Public } from './public.decorator';
 import { SupabaseGuard } from './supabase.guard';
 import { SupabaseStrategy } from './supabase.strategy';
+import { double } from '../../test/support/test-double';
 
 // AppModule validates production configuration as soon as it is imported.
 // Replace only the ConfigModule factory before loading it; nothing below
@@ -54,14 +55,14 @@ const effect = jest.fn();
 class GuardOrderController {
   @Post('effect')
   mutate(@Req() req: Request) {
-    effect((req.user as unknown as { sub: string }).sub);
+    effect(double<{ sub: string }>(req.user).sub);
     return { ok: true };
   }
 
   @Get('metered')
   @Throttle({ long: { ttl: 60000, limit: 2 } })
   metered(@Req() req: Request) {
-    return { userId: (req.user as unknown as { sub: string }).sub };
+    return { userId: double<{ sub: string }>(req.user).sub };
   }
 
   @Public()
@@ -201,7 +202,7 @@ describe('AppModule global guards with portal cookie intake over HTTP', () => {
   const http = () => request(baseUrl);
 
   async function compose(runtime: BffWebSessionRuntime) {
-    const strategy = new SupabaseStrategy(prisma as unknown as PrismaService);
+    const strategy = new SupabaseStrategy(double<PrismaService>(prisma));
     const moduleRef = await Test.createTestingModule({
       imports: [
         PassportModule,
@@ -232,7 +233,7 @@ describe('AppModule global guards with portal cookie intake over HTTP', () => {
     return strategy;
   }
   async function enabled() {
-    const strategy = new SupabaseStrategy(prisma as unknown as PrismaService);
+    const strategy = new SupabaseStrategy(double<PrismaService>(prisma));
     const authenticator = new BffSessionAuthenticator(
       {
         load: (handle: string) => {
@@ -244,9 +245,11 @@ describe('AppModule global guards with portal cookie intake over HTTP', () => {
       },
       strategy,
     );
-    await compose({
-      components: { policy, authenticator },
-    } as unknown as BffWebSessionRuntime);
+    await compose(
+      double<BffWebSessionRuntime>({
+        components: { policy, authenticator },
+      }),
+    );
   }
 
   beforeEach(() => {

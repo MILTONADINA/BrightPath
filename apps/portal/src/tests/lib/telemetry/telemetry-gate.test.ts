@@ -23,6 +23,7 @@ import {
   TELEMETRY_PROVIDERS,
   type TelemetryDecision,
 } from '@/lib/telemetry/telemetry-decision';
+import { double } from '../../helpers/test-double';
 
 const ENABLED: TelemetryBuildFlags = { sentry: 'true', posthog: 'true' };
 const DISABLED: TelemetryBuildFlags = { sentry: undefined, posthog: undefined };
@@ -108,11 +109,11 @@ describe('isTelemetryPermitted', () => {
   it.each(['logrocket', 'datadog', 'bugsnag', 'Sentry', 'POSTHOG', '', 'constructor', '__proto__'])(
     'never permits the unknown provider %j',
     (provider) => {
-      const flags = { sentry: 'true', posthog: 'true', [provider]: 'true' } as unknown as TelemetryBuildFlags;
-      const decision = {
+      const flags = double<TelemetryBuildFlags>({ sentry: 'true', posthog: 'true', [provider]: 'true' });
+      const decision = double<TelemetryDecision>({
         status: 'DECIDED',
         permitted: ['sentry', 'posthog', provider],
-      } as unknown as TelemetryDecision;
+      });
       expect(isTelemetryPermitted(provider, flags, decision)).toBe(false);
       expect(decisionPermits(provider, decision)).toBe(false);
     },

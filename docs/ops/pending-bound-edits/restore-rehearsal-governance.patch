@@ -1,12 +1,12 @@
 diff --git a/docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md b/docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md
-index aabbe98c2..0f1d8d8f2 100644
+index fd0b4f707..a1880329b 100644
 --- a/docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md
 +++ b/docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md
-@@ -8575,6 +8575,83 @@ two-axis review instructions tested in `scripts/masterpiece/test_loop_learning.p
- truth of the reachability evidence requires semantic review under
- `docs/architecture/MASTERPIECE_WORKFLOW.md`.
+@@ -9424,6 +9424,83 @@ not compared Prisma attributes is in ADR-008), wired as
+ gate [60] of `scripts/ci-local-gates.sh`. Rationale and the hosted-deploy procedure are
+ in ADR-008 (migration replay parity), which is documentation, not an enforcing control.
  
-+### INV-VERIFY-060 — A restore rehearsal MUST fail closed, isolate its target and redact its receipt
++### INV-VERIFY-065 — A restore rehearsal MUST fail closed, isolate its target and redact its receipt
 +
 +**Applies to:** `scripts/ops/restore-rehearsal.mjs` and the receipts it writes;
 +backup and restore evidence for `BP-GLOBAL-AC-010` and `BP-OPS-READINESS-001`
@@ -66,7 +66,7 @@ index aabbe98c2..0f1d8d8f2 100644
 +against.
 +
 +**Enforced by:** the hermetic suite in `scripts/ops/restore-rehearsal.test.mjs`
-+(gate `[61]`): fail-closed integrity, isolation arguments, environment
++(gate `[66]`): fail-closed integrity, isolation arguments, environment
 +allowlist, endpoint refusal, interruption and cleanup, redaction, content
 +verification, receipt contract and the documentation drift checks, each
 +mutation-proven (the record of 80 single-edit mutations, all killed, with its
@@ -87,43 +87,43 @@ index aabbe98c2..0f1d8d8f2 100644
  
  Clauses marked `UNENFORCED` are found by detection agents each round rather than
 diff --git a/scripts/.spec-falsifiability-baseline b/scripts/.spec-falsifiability-baseline
-index e8ad65b3b..ed8acb416 100644
+index 23c6126c5..b11c0f7b9 100644
 --- a/scripts/.spec-falsifiability-baseline
 +++ b/scripts/.spec-falsifiability-baseline
-@@ -226,7 +226,8 @@
-     "INV-VERIFY-052",
+@@ -227,7 +227,8 @@
      "INV-VERIFY-053",
      "INV-VERIFY-054",
--    "INV-VERIFY-055"
-+    "INV-VERIFY-055",
-+    "INV-VERIFY-060"
+     "INV-VERIFY-055",
+-    "INV-VERIFY-062"
++    "INV-VERIFY-062",
++    "INV-VERIFY-065"
    ],
    "unfalsified": []
  }
 diff --git a/scripts/.spec-unenforced-baseline b/scripts/.spec-unenforced-baseline
-index d70f5f249..914827a22 100644
+index fd30d6f0b..fd75a5d55 100644
 --- a/scripts/.spec-unenforced-baseline
 +++ b/scripts/.spec-unenforced-baseline
-@@ -194,7 +194,8 @@
-     "INV-VERIFY-052",
+@@ -195,7 +195,8 @@
      "INV-VERIFY-053",
      "INV-VERIFY-054",
--    "INV-VERIFY-055"
-+    "INV-VERIFY-055",
-+    "INV-VERIFY-060"
+     "INV-VERIFY-055",
+-    "INV-VERIFY-062"
++    "INV-VERIFY-062",
++    "INV-VERIFY-065"
    ],
    "process": [
      "INV-TRUTH-026",
 diff --git a/scripts/ci-local-gates.sh b/scripts/ci-local-gates.sh
-index ae766b442..dd9d6242f 100644
+index fc8613159..7d04db044 100644
 --- a/scripts/ci-local-gates.sh
 +++ b/scripts/ci-local-gates.sh
-@@ -1673,6 +1673,14 @@ node scripts/check-ratchet-maintenance-policy.mjs --selftest \
-   && node scripts/check-ratchet-maintenance-policy.mjs
+@@ -1928,6 +1928,14 @@ node scripts/portal-floating-promises-ratchet.mjs --selftest \
+   && node scripts/portal-floating-promises-ratchet.mjs
  [ $? -ne 0 ] && fail=1
  
-+hr; echo "[61] A restore rehearsal fails closed, isolates its target and redacts its receipt."
-+echo "     INV-VERIFY-060: a bad or truncated artifact never starts a target, the"
++hr; echo "[66] A restore rehearsal fails closed, isolates its target and redacts its receipt."
++echo "     INV-VERIFY-065: a bad or truncated artifact never starts a target, the"
 +echo "     target has no network, port or host mount, no caller variable outside the"
 +echo "     allowlist reaches a child process, the dump goes only to a local daemon,"
 +echo "     a signal removes the container, and no data value survives into a receipt."

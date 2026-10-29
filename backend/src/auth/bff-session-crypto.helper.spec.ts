@@ -5,6 +5,7 @@ import {
   type BffKeyVersion,
   type BffProviderCredentials,
 } from './bff-session-crypto.helper';
+import { double } from '../../test/support/test-double';
 
 const key = (id = 'k1'): BffKeyVersion => ({
   id,
@@ -293,7 +294,7 @@ describe('INV-SEC-030 ceremony token and mailbox digests', () => {
       `k1.${'A'.repeat(43)}.extra`,
       `k9.${'A'.repeat(43)}`,
       `k1.${'A'.repeat(70)}`,
-      undefined as unknown as string,
+      double<string>(undefined),
     ])
       expect(() => crypto.digestCeremonyToken('recovery', bad)).toThrow(
         refusedMessage,
@@ -341,7 +342,7 @@ describe('INV-SEC-030 ceremony token and mailbox digests', () => {
     ])
       expect(
         crypto.mailboxMatches(
-          garbage as unknown as string,
+          double<string>(garbage),
           'teacher@school.example',
         ),
       ).toBe(false);

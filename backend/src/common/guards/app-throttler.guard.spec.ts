@@ -6,6 +6,7 @@ import { BFF_COOKIE, BffHttpPolicy } from '../../auth/bff-http-policy.helper';
 import { BffRequestIntakeGuard } from '../../auth/bff-request-intake.guard';
 import { BffSessionCrypto } from '../../auth/bff-session-crypto.helper';
 import { AppThrottlerGuard } from './app-throttler.guard';
+import { double } from '../../../test/support/test-double';
 
 /**
  * Finding [4]: AppThrottlerGuard.getTracker must key on the authenticated user
@@ -119,14 +120,14 @@ describe('AppThrottlerGuard.getTracker (finding [4])', () => {
       const intake = new BffRequestIntakeGuard(policy, {
         authenticate: jest.fn().mockResolvedValue(principal),
       } as never);
-      const context = {
+      const context = double<ExecutionContext>({
         switchToHttp: () => ({
           getRequest: () => req,
           getResponse: () => ({ set: jest.fn() }),
         }),
         getHandler: () => undefined,
         getClass: () => undefined,
-      } as unknown as ExecutionContext;
+      });
       await expect(intake.canActivate(context)).resolves.toBe(true);
     }
 

@@ -15,6 +15,7 @@ import {
 import {
   assertSameOriginApiBase,
   createWebSessionApiClient,
+  isPreSessionApiPath,
   type WebSessionApiClientOptions,
 } from '@brightpath/shared/api';
 
@@ -217,6 +218,31 @@ describe('web-session cookie transport (INV-SEC-028)', () => {
       const { client, options } = harness([{ status: 401 }, { status: 200, data: {} }]);
       await client.post(path, {}).catch(() => undefined);
       expect(options.refreshSession, path).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it('matches the pre-session path list to openapi.json exactly, in both directions', () => {
+    const spec = JSON.parse(
+      readFileSync(resolve(process.cwd(), '../../backend/openapi.json'), 'utf8'),
+    ) as { paths: Record<string, Record<string, Record<string, unknown>>> };
+    const declared = new Set<string>();
+    const all = new Set<string>();
+    for (const [path, item] of Object.entries(spec.paths)) {
+      if (!path.startsWith('/api/v1/auth/web-session/')) continue;
+      const relative = path.replace('/api/v1', '');
+      all.add(relative);
+      if (Object.values(item).some((op) => op['x-bff-auth-refusal-statuses'])) {
+        declared.add(relative);
+      }
+    }
+    expect(declared.size).toBeGreaterThan(0);
+    // Too broad: a session-bound route the matcher treats as pre-session.
+    // Too narrow: a declared pre-session route the matcher misses.
+    expect([...all].filter(isPreSessionApiPath).sort()).toEqual([...declared].sort());
+    // The matcher must not widen past the exact documented paths.
+    for (const path of declared) {
+      expect(isPreSessionApiPath(`${path}/extra`), path).toBe(false);
+      expect(isPreSessionApiPath(`${path}x`), path).toBe(false);
     }
   });
 

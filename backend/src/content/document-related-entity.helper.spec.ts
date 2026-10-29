@@ -1,6 +1,7 @@
 import { ForbiddenException } from '@nestjs/common';
 import type { PrismaService } from '../prisma/prisma.service';
 import { assertDocumentRelatedEntity } from './document-related-entity.helper';
+import { double } from '../../test/support/test-double';
 
 const TENANT = 't1';
 const ACTOR = 'u1';
@@ -18,8 +19,7 @@ function prismaWith(
     lms_assignments: { findFirst: jest.fn() },
   };
 }
-const asPrisma = (p: ReturnType<typeof prismaWith>) =>
-  p as unknown as PrismaService;
+const asPrisma = (p: ReturnType<typeof prismaWith>) => double<PrismaService>(p);
 
 describe('assertDocumentRelatedEntity — unresolved school', () => {
   it('refuses a school-scoped caller when the record has no resolvable school', async () => {

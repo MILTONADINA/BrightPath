@@ -10,6 +10,7 @@ import {
 import type { BffCeremonyRuntime } from '../auth/bff-ceremony.runtime';
 import { BFF_COOKIE } from '../auth/bff-http-policy.helper';
 import { InvitationCeremonyService } from './invitation-ceremony.service';
+import { double } from '../../test/support/test-double';
 
 const TOKEN = 'a1b2c3d4'.repeat(8);
 const NEW_USER = '60000000-0000-4000-8000-000000000001';
@@ -61,7 +62,7 @@ describe('INV-SEC-030 invitation ceremony', () => {
     response.set.mockReset();
     h.provider.passwords.set('new.admin@school.example', OLD_PASSWORD);
     service = new InvitationCeremonyService(
-      { components: h.components } as unknown as BffCeremonyRuntime,
+      double<BffCeremonyRuntime>({ components: h.components }),
       { user_invitations_v2: { findFirst } } as never,
       { acceptInvitation } as never,
     );
@@ -122,7 +123,7 @@ describe('INV-SEC-030 invitation ceremony', () => {
       ).rejects.toMatchObject({ status: 403 });
       expect(findFirst).not.toHaveBeenCalled();
       const off = new InvitationCeremonyService(
-        { components: null } as unknown as BffCeremonyRuntime,
+        double<BffCeremonyRuntime>({ components: null }),
         { user_invitations_v2: { findFirst } } as never,
         { acceptInvitation } as never,
       );

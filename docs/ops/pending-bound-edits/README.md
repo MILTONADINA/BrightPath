@@ -21,7 +21,7 @@ protected), the replacement **`backup-database.yml`**, and the new
 
 | Patch or file | Protected path(s) it changes | Purpose | Prerequisite |
 | --- | --- | --- | --- |
-| `restore-rehearsal-governance.patch` | `docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md`, `scripts/ci-local-gates.sh`, `scripts/.spec-unenforced-baseline`, `scripts/.spec-falsifiability-baseline` | Adds clause `INV-VERIFY-060` and gate `[61]` (the hermetic suite of the tool, floor 57). Only `INV-VERIFY-060` is added to the two baselines. Text of the clause: `INV-VERIFY-060.proposed.md` | `scripts/ops/` lands in the same transaction; `docs/ops/BACKUP_AND_RESTORE.md` is already on the target branch (the suite's documentation drift tests read it) |
+| `restore-rehearsal-governance.patch` | `docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md`, `scripts/ci-local-gates.sh`, `scripts/.spec-unenforced-baseline`, `scripts/.spec-falsifiability-baseline` | Adds clause `INV-VERIFY-065` and gate `[66]` (the hermetic suite of the tool, floor 57). Only `INV-VERIFY-065` is added to the two baselines. Text of the clause: `INV-VERIFY-065.proposed.md` | `scripts/ops/` lands in the same transaction; `docs/ops/BACKUP_AND_RESTORE.md` is already on the target branch (the suite's documentation drift tests read it) |
 | `backup-database.workflow.patch` (full file: `backup-database.yml.proposed`) | `.github/workflows/backup-database.yml` | Connection preflight, dump-instant marker, pg_dump completion-line check, gpg public-key encryption, 14-day retention, heartbeat, pinned runner | Owner answers `OPS-BACKUP-001/002`; the `BACKUP_GPG_PUBLIC_KEY` variable exists before the first run, otherwise the job fails by design |
 | `staging-smoke.workflow.patch` (full file: `staging-smoke.yml.proposed`) | `.github/workflows/staging-smoke.yml` (a **new** file) | Manual smoke of the staging pair: the owner-origin guard, shell and manifest, the same-origin `/api` hop returning JSON, readiness and version, the contained-or-activated guard state, the registered 503 on a non-enabled route, and the BFF cookie contract. Inert until run by hand, and cannot pass until staging and its `staging` GitHub environment exist | `OPS-STAGING-001`, the staging projects, three environment **secrets** and two environment **variables** (`STAGING_PORTAL_ORIGIN`, `STAGING_BACKEND_ORIGIN`: the only origins the secrets may be sent to) |
 
@@ -29,15 +29,15 @@ Other files here, and who reads them:
 
 | File | What it is | Read by |
 | --- | --- | --- |
-| `INV-VERIFY-060.proposed.md` | The clause text; the clause hunk of the governance patch is built from it | `regenerate-governance-patch.py`; the suite compares its environment allowlist with the code (it reads the spec once the clause landed, this file only until then) |
+| `INV-VERIFY-065.proposed.md` | The clause text; the clause hunk of the governance patch is built from it | `regenerate-governance-patch.py`; the suite compares its environment allowlist with the code (it reads the spec once the clause landed, this file only until then) |
 | `backup-database.yml.proposed` | The full replacement workflow | the suite checks that its verify step reads the same completion line, in the same window, as the tool (it reads the live workflow once the patch landed); `scripts/ops/staging-smoke-guard.test.mjs` checks that no run block names a repository script |
 | `staging-smoke.yml.proposed` | The full new workflow | `scripts/ops/staging-smoke-guard.test.mjs` runs its first step; `staging-smoke-loopback-proof.py` runs the other three |
 | `regenerate-governance-patch.py` | Re-captures the governance patch against a base checkout (see "Regenerating") | the owner or an agent building the transaction |
 | `staging-smoke-loopback-proof.py` | 2 passing and 10 failing scenarios of the three request steps against loopback servers | anyone, locally |
 
-The two suites read `INV-VERIFY-060.proposed.md` and `backup-database.yml.proposed`
+The two suites read `INV-VERIFY-065.proposed.md` and `backup-database.yml.proposed`
 only while the spec lacks the clause and the live workflow lacks the check, so
-removing this directory after the transaction landed cannot break gate `[61]`;
+removing this directory after the transaction landed cannot break gate `[66]`;
 until then both files must be on the branch the suite runs from (they are, in
 step 1 of the route below).
 
@@ -59,7 +59,7 @@ The existing `deploy-staging.yml` is **left as it is** on purpose: `INV-VERIFY-0
   inside a run block, which made the traceability gate fail for the combination
   (it treats every `scripts/` path in a run block as an executed script);
   `scripts/ops/staging-smoke-guard.test.mjs` now pins that.
-- **Gate `[61]`:** the gate script's own `node_test_floor` passes the suite, 57 of
+- **Gate `[66]`:** the gate script's own `node_test_floor` passes the suite, 57 of
   57 at floor 57; the end-to-end suite (opt-in) passes against a real container,
   7 of 7.
 - **Staging smoke patch:** `scripts/ops/staging-smoke-guard.test.mjs` has 11 tests
@@ -88,23 +88,22 @@ The existing `deploy-staging.yml` is **left as it is** on purpose: `INV-VERIFY-0
 
 ## Gate number and clause number
 
-**Status on `feature/launch-landing-20261018`:** gate `[61]` is already taken
-there (`scripts/ci-local-gates.sh`, "Every executable entry point has exactly one
-fresh catalogue entry"), and the hermetic suite of the restore-rehearsal tool is
-already registered at gate `[30]` under `INV-VERIFY-062`, floor 57. The patch
-below therefore cannot be applied as written against this branch: its gate block
-must be renumbered (or dropped, since `[30]` already executes the suite) and
-`INV-VERIFY-060` is still undefined in the spec. Both go through the signed
-maintenance transaction, so this note records the collision and does not
-resolve it.
+**Status on `feature/launch-landing-20261018`:** the first draft used gate
+`[61]` and `INV-VERIFY-060`. `[61]` is live on this branch
+(`scripts/ci-local-gates.sh`, "Every executable entry point has exactly one
+fresh catalogue entry") and `INV-VERIFY-060` is reserved elsewhere, so the
+proposal now uses `INV-VERIFY-065` (granted by the reservation registry,
+`reserve-inv.py VERIFY restore-rehearsal-clause`) and gate `[66]` (the highest
+gate number on any sibling clone is `[65]`). The hermetic suite of the
+restore-rehearsal tool is already registered at gate `[30]` under
+`INV-VERIFY-062`, floor 57, so the new gate block may be dropped instead. The
+clause is still undefined in the spec; the signed maintenance transaction lands
+it, so this note records the numbers and does not resolve them.
 
-`[61]` and `INV-VERIFY-060` are the next free values at the base commit that
-avoid the numbers already claimed by sibling branches (`[59]`, and
-`INV-VERIFY-059` on `origin/feature/approved-requirement-disposition`). If either
-is taken when the transaction is built, renumber both clause file and gate block
-(`regenerate-governance-patch.py` refuses to run when the clause id already
-exists in the base spec), then re-capture the patch; the checker accepts gaps in
-the numbering.
+If `[66]` or `INV-VERIFY-065` is taken when the transaction is built, renumber
+both clause file and gate block (`regenerate-governance-patch.py` refuses to run
+when the clause id already exists in the base spec), then re-capture the patch;
+the checker accepts gaps in the numbering.
 
 ## Regenerating
 
@@ -127,7 +126,7 @@ the baselines (the checker announces them as "new clauses this round" and
 passes); `--update` would also write those twelve into two protected files the
 owner signs, an undisclosed catch-up of other people's clauses that would collide
 with any sibling transaction doing the same. The script adds only
-`INV-VERIFY-060`. To check the result, apply the patches to the base worktree,
+`INV-VERIFY-065`. To check the result, apply the patches to the base worktree,
 copy in `scripts/ops/`, `docs/ops/BACKUP_AND_RESTORE.md` and the three
 `.proposed` files, and run the checker **without** `--update`.
 

@@ -38,6 +38,7 @@ import {
   createMaterialWithFile,
   removeMaterialEvidence,
 } from '../lms/material-evidence.helper';
+import { double } from '../../test/support/test-double';
 
 // PENDING-MIGRATION-COVERAGE: file_upload_intents @ 20260817011000_file_upload_path_claims.sql
 // PENDING-MIGRATION-COVERAGE: file_records.ingest_state @ 20261018060000_file_ingest_lifecycle.sql
@@ -257,7 +258,7 @@ describePg(
       requestedBy = UPLOADER,
     ) {
       await issueIntent(path, requestedBy, category);
-      return registerConfirmedFile(prisma as unknown as PrismaService, {
+      return registerConfirmedFile(double<PrismaService>(prisma), {
         tenantId: TENANT,
         path,
         requestedBy,
@@ -299,7 +300,7 @@ describePg(
         };
       });
       return {
-        prisma: prisma as unknown as PrismaService,
+        prisma: double<PrismaService>(prisma),
         client: {
           storage: {
             from: () => ({
@@ -475,7 +476,7 @@ describePg(
       expect(first.object_etag).toBe('"etag-1"');
       // Replay: the intent is consumed, the row exists — the same typed row.
       const replay = await preflightFileConfirmation(
-        prisma as unknown as PrismaService,
+        double<PrismaService>(prisma),
         {
           tenantId: TENANT,
           path,
@@ -501,7 +502,7 @@ describePg(
       const path = nextPath();
       await confirm(path);
       await expect(
-        preflightFileConfirmation(prisma as unknown as PrismaService, {
+        preflightFileConfirmation(double<PrismaService>(prisma), {
           tenantId: TENANT,
           path,
           requestedBy: OTHER_USER,
@@ -509,7 +510,7 @@ describePg(
         }),
       ).rejects.toThrow(/another uploader/);
       await expect(
-        preflightFileConfirmation(prisma as unknown as PrismaService, {
+        preflightFileConfirmation(double<PrismaService>(prisma), {
           tenantId: OTHER_TENANT,
           path,
           requestedBy: UPLOADER,
@@ -523,7 +524,7 @@ describePg(
       const now = new Date();
       const results = await Promise.all(
         Array.from({ length: 4 }, () =>
-          claimFileForScan(prisma as unknown as PrismaService, row, now),
+          claimFileForScan(double<PrismaService>(prisma), row, now),
         ),
       );
       expect(results.filter(Boolean)).toHaveLength(1);
@@ -531,24 +532,20 @@ describePg(
       expect(claimed.ingest_state).toBe('scan_pending');
       expect(claimed.scan_attempts).toBe(1);
       await expect(
-        claimFileForScan(prisma as unknown as PrismaService, row, new Date()),
+        claimFileForScan(double<PrismaService>(prisma), row, new Date()),
       ).resolves.toBe(false);
     });
 
     it('reclaims only an abandoned SCAN_PENDING claim', async () => {
       const row = await confirm(nextPath());
-      await claimFileForScan(
-        prisma as unknown as PrismaService,
-        row,
-        new Date(),
-      );
+      await claimFileForScan(double<PrismaService>(prisma), row, new Date());
       const stale = new Date(Date.now() - FILE_SCAN_STALE_MS - 60_000);
       await pool.query(
         'UPDATE public.file_records SET scan_started_at = $2 WHERE id = $1',
         [row.id, stale],
       );
       await expect(
-        claimFileForScan(prisma as unknown as PrismaService, row, new Date()),
+        claimFileForScan(double<PrismaService>(prisma), row, new Date()),
       ).resolves.toBe(true);
       expect((await state(row.id)).scan_attempts).toBe(2);
     });
@@ -631,11 +628,7 @@ describePg(
 
     it('cannot settle a claim it no longer holds', async () => {
       const row = await confirm(nextPath());
-      await claimFileForScan(
-        prisma as unknown as PrismaService,
-        row,
-        new Date(),
-      );
+      await claimFileForScan(double<PrismaService>(prisma), row, new Date());
       // Another attempt released the row (e.g. a stale reclaim that timed out).
       await pool.query(
         `UPDATE public.file_records SET ingest_state = 'quarantined' WHERE id = $1`,
@@ -656,7 +649,7 @@ describePg(
 
       await expect(
         durableMessageAttachments(
-          prisma as unknown as PrismaService,
+          double<PrismaService>(prisma),
           { attachmentFileId: usable.id },
           'client-1',
           TENANT,
@@ -670,7 +663,7 @@ describePg(
       for (const blocked of [quarantined.id, rejected.id]) {
         await expect(
           durableMessageAttachments(
-            prisma as unknown as PrismaService,
+            double<PrismaService>(prisma),
             { attachmentFileId: blocked },
             'client-1',
             TENANT,
@@ -681,7 +674,7 @@ describePg(
       // Not the sender, not the tenant: the usable file is still not attachable.
       await expect(
         durableMessageAttachments(
-          prisma as unknown as PrismaService,
+          double<PrismaService>(prisma),
           { attachmentFileId: usable.id },
           'client-1',
           TENANT,
@@ -701,7 +694,7 @@ describePg(
       await runFileScan(deps({ bytes: SVG }), fresh as ScanRecord);
       const remove = jest.fn().mockResolvedValue({ error: null });
       const result = await purgeExpiredFileObjects({
-        prisma: prisma as unknown as PrismaService,
+        prisma: double<PrismaService>(prisma),
         client: { storage: { from: () => ({ remove }) } },
         logger,
         bucket: 'uploads',

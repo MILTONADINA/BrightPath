@@ -14,7 +14,6 @@ import {
   ApiOperation,
   ApiBearerAuth,
   ApiResponse,
-  ApiParam,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -24,6 +23,7 @@ import {
   ParentTeacherConversation,
 } from './conversations-parent-teacher.service';
 import { requireActorId } from '../common/require-actor-id';
+import { ApiUuidParams } from '../common/api-uuid-params.decorator';
 
 interface AuthenticatedRequest {
   user: { sub: string; tenant_id?: string };
@@ -71,7 +71,10 @@ export class ConversationsParentTeacherController {
   @Post('parent-teacher/:conversationId/read')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Mark a parent-teacher thread as read' })
-  @ApiParam({ name: 'conversationId', format: 'uuid' })
+  @ApiUuidParams(['conversationId'], {
+    status: 200,
+    description: 'Thread marked as read',
+  })
   async markRead(
     @Param('conversationId', ParseUUIDPipe) conversationId: string,
     @Request() req: AuthenticatedRequest,
@@ -82,7 +85,10 @@ export class ConversationsParentTeacherController {
   @Post('parent-teacher/:conversationId/close')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Close a parent-teacher thread' })
-  @ApiParam({ name: 'conversationId', format: 'uuid' })
+  @ApiUuidParams(['conversationId'], {
+    status: 200,
+    description: 'Thread closed',
+  })
   async closeConversation(
     @Param('conversationId', ParseUUIDPipe) conversationId: string,
     @Request() req: AuthenticatedRequest,

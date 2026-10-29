@@ -11,6 +11,7 @@ import { ReleaseDiscoveryQueryDto } from './dto/release-discovery.dto';
 import { ReleaseDiscoveryController } from './release-discovery.controller';
 import type { ReleaseDiscoveryService } from './release-discovery.service';
 import type { ReleaseDecision } from './release-envelope.types';
+import { double } from '../../test/support/test-double';
 
 /** INV-AUTHZ-033: the discovery route, its guards and its validated query. */
 describe('ReleaseDiscoveryController (INV-AUTHZ-033)', () => {
@@ -33,9 +34,11 @@ describe('ReleaseDiscoveryController (INV-AUTHZ-033)', () => {
   it('passes only the validated query and the guard admission to the service', async () => {
     const response = { success: true } as never;
     const discover = jest.fn().mockResolvedValue(response);
-    const controller = new ReleaseDiscoveryController({
-      discover,
-    } as unknown as ReleaseDiscoveryService);
+    const controller = new ReleaseDiscoveryController(
+      double<ReleaseDiscoveryService>({
+        discover,
+      }),
+    );
     const admission: ReleaseDecision = {
       admitted: false,
       reason: 'ACTIVATION_LOCKED',

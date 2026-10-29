@@ -12,7 +12,6 @@ import {
 import {
   ApiTags,
   ApiOperation,
-  ApiParam,
   ApiResponse,
   ApiBearerAuth,
 } from '@nestjs/swagger';
@@ -25,6 +24,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { LMS_FORUM_AUTHOR_ROLES } from './lms-access-roles';
 import { requireActorId } from '../common/require-actor-id';
+import { ApiUuidParams } from '../common/api-uuid-params.decorator';
 
 /** Anyone who may participate in a forum (staff + students). */
 const POST_ROLES = [...LMS_FORUM_AUTHOR_ROLES, UserRole.STUDENT] as const;
@@ -61,8 +61,8 @@ export class LmsForumsController {
   @HttpCode(HttpStatus.CREATED)
   @Roles(...POST_ROLES)
   @ApiOperation({ summary: 'Create a post in a discussion forum' })
-  @ApiParam({ name: 'forumId', format: 'uuid' })
   @ApiResponse({ status: 201, description: 'Post created' })
+  @ApiUuidParams(['forumId'])
   createPost(
     @Param('forumId', ParseUUIDPipe) forumId: string,
     @Body() dto: CreateForumPostDto,

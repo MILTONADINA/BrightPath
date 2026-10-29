@@ -28,6 +28,7 @@ import { LmsMaterialsWriteController } from '../lms/lms-materials-write.controll
 import { LmsReadsController } from '../lms/lms-reads.controller';
 import { FilesController } from '../files/files.controller';
 import { UPSERT_ROLE_MAP } from '../sync/sync-upsert-authz';
+import { double } from '../../test/support/test-double';
 
 const BACKEND_SRC = path.resolve(__dirname, '..');
 
@@ -327,7 +328,7 @@ function uploadConsumingRoutes(): Map<string, AppRole[]> {
     const exports = require(file) as Record<string, unknown>;
     for (const value of Object.values(exports)) {
       if (typeof value !== 'function' || !value.prototype) continue;
-      const controller = value as unknown as { prototype: object };
+      const controller = double<{ prototype: object }>(value);
       const controllerPaths = nestPaths(
         Reflect.getMetadata(PATH_METADATA, value),
       );

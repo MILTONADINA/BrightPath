@@ -706,17 +706,17 @@ describe('child process environment', () => {
     assert.deepEqual(allowlistNames(doc.slice(start, end)), [...ENV_ALLOWLIST].sort());
   });
 
-  test('the INV-VERIFY-060 clause names the same variables (in the spec once it landed, in the proposal until then)', () => {
+  test('the INV-VERIFY-065 clause names the same variables (in the spec once it landed, in the proposal until then)', () => {
     // Every source that carries the clause is checked, so the assertions are the same
     // before and after the clause lands. The proposal may be tidied away once the
     // spec carries the clause; at least one source must still exist.
-    const sources = ['docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md', 'docs/ops/pending-bound-edits/INV-VERIFY-060.proposed.md']
+    const sources = ['docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md', 'docs/ops/pending-bound-edits/INV-VERIFY-065.proposed.md']
       .filter((path) => existsSync(join(REPO, path)))
       .map((path) => readFileSync(join(REPO, path), 'utf8'))
-      .filter((text) => text.includes('### INV-VERIFY-060'));
-    assert.ok(sources.length > 0, 'no source carries the INV-VERIFY-060 clause');
+      .filter((text) => text.includes('### INV-VERIFY-065'));
+    assert.ok(sources.length > 0, 'no source carries the INV-VERIFY-065 clause');
     for (const text of sources) {
-      const clause = text.slice(text.indexOf('### INV-VERIFY-060'));
+      const clause = text.slice(text.indexOf('### INV-VERIFY-065'));
       const start = clause.indexOf('**Normative:**');
       const end = clause.indexOf('**Falsified by:**');
       assert.ok(start !== -1 && end > start, 'the clause lacks its Normative field');

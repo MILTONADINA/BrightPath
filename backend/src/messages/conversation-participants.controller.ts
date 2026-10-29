@@ -14,7 +14,6 @@ import {
   ApiTags,
   ApiOperation,
   ApiBearerAuth,
-  ApiParam,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
 } from '@nestjs/swagger';
@@ -25,6 +24,7 @@ import { ConversationParticipantsService } from './conversation-participants.ser
 import { AddParticipantsDto } from './dto/conversation-crud.dto';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import { ApiUuidParams } from '../common/api-uuid-params.decorator';
 
 interface AuthenticatedRequest {
   user: { sub: string; tenant_id?: string };
@@ -43,7 +43,7 @@ export class ConversationParticipantsController {
   @Post(':id/participants')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Add participants to a conversation' })
-  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiUuidParams(['id'], { status: 200, description: 'Participants added' })
   addParticipants(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: AddParticipantsDto,
@@ -59,8 +59,10 @@ export class ConversationParticipantsController {
 
   @Delete(':id/participants/:userId')
   @ApiOperation({ summary: 'Remove a participant from a conversation' })
-  @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiParam({ name: 'userId', format: 'uuid' })
+  @ApiUuidParams(['id', 'userId'], {
+    status: 200,
+    description: 'Participant removed',
+  })
   removeParticipant(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('userId', ParseUUIDPipe) userId: string,

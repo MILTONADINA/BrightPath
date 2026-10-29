@@ -17,6 +17,7 @@ import {
   freshMessageAttachmentUrl,
 } from './messages-attachment.helper';
 import { filterParticipantsToTenant } from './participant-tenant-filter';
+import { double } from '../../test/support/test-double';
 
 describe('message relationship-policy edge contracts', () => {
   it('does not deduplicate a group-sized participant set', async () => {
@@ -115,7 +116,7 @@ describe('message attachment and query edges', () => {
     ]) {
       await expect(
         durableMessageAttachments(
-          prisma as unknown as PrismaService,
+          double<PrismaService>(prisma),
           { attachmentUrl },
           'client-message-1',
           'tenant-1',
@@ -134,7 +135,7 @@ describe('message attachment and query edges', () => {
         path: 'tenant-1/chat_attachment/2026/a.jpg',
       })
       .mockResolvedValueOnce(null);
-    const prisma = { file_records: { findFirst } } as unknown as PrismaService;
+    const prisma = double<PrismaService>({ file_records: { findFirst } });
     await expect(
       durableMessageAttachments(
         prisma,
@@ -177,7 +178,7 @@ describe('message attachment and query edges', () => {
     );
     await expect(
       durableMessageAttachments(
-        { file_records: { findFirst } } as unknown as PrismaService,
+        double<PrismaService>({ file_records: { findFirst } }),
         { attachmentFileId: 'file-q' },
         'client-message-1',
         'tenant-1',
@@ -191,9 +192,9 @@ describe('message attachment and query edges', () => {
     const p2022 = Object.assign(new Error('column does not exist'), {
       code: 'P2022',
     });
-    const prisma = {
+    const prisma = double<PrismaService>({
       file_records: { findFirst: jest.fn().mockRejectedValue(p2022) },
-    } as unknown as PrismaService;
+    });
     await expect(
       durableMessageAttachments(
         prisma,

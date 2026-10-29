@@ -28,7 +28,7 @@ class RealTimeMessagesApi {
   /// Returns conversation metadata, participants, last message, and unread count.
   ///
   /// Parameters:
-  /// * [id] - Conversation ID
+  /// * [id]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -211,7 +211,7 @@ class RealTimeMessagesApi {
   /// Updates the read cursor for the authenticated user in a conversation. All messages up to and including the specified message are marked as read.
   ///
   /// Parameters:
-  /// * [id] - Conversation ID
+  /// * [id]
   /// * [updateReadReceiptDto]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request

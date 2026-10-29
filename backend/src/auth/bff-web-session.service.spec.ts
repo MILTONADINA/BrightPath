@@ -7,6 +7,7 @@ import { BffSessionCrypto } from './bff-session-crypto.helper';
 import { BFF_COOKIE, BffHttpPolicy } from './bff-http-policy.helper';
 import { BffWebSessionRuntime } from './bff-web-session.runtime';
 import { BffWebSessionService } from './bff-web-session.service';
+import { double } from '../../test/support/test-double';
 
 const origin = 'https://portal.brightpath.example';
 const now = Date.parse('2026-09-29T12:00:00Z');
@@ -73,9 +74,9 @@ describe('BFF web session service transitions', () => {
   };
   const store = { revoke: jest.fn() };
   const authenticator = { authenticateWithMaterial: jest.fn() };
-  const runtime = {
+  const runtime = double<BffWebSessionRuntime>({
     components: { policy, store, lifecycle, authenticator },
-  } as unknown as BffWebSessionRuntime;
+  });
   const service = new BffWebSessionService(runtime, () => now);
   const handle = crypto.createHandle().handle;
   const loginHeaders = { ...browser, 'Content-Type': 'application/json' };

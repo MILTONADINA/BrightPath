@@ -1,3 +1,4 @@
+import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { TeacherLmsDashboardController } from './teacher-lms-dashboard.controller';
 import { TeacherLmsDashboardService } from './teacher-lms-dashboard.service';
@@ -65,5 +66,21 @@ describe('TeacherLmsDashboardController', () => {
       skip: 50,
       take: 25,
     });
+  });
+
+  it('fails closed without an authenticated actor, calling no service', () => {
+    const anonymous = { user: {} } as AuthenticatedRequest;
+    expect(() => controller.dashboard(anonymous)).toThrow(
+      UnauthorizedException,
+    );
+    expect(() => controller.recentAssignments({}, anonymous)).toThrow(
+      UnauthorizedException,
+    );
+    expect(() => controller.materialsWithCourses(anonymous, {})).toThrow(
+      UnauthorizedException,
+    );
+    expect(mockService.dashboardStats).not.toHaveBeenCalled();
+    expect(mockService.recentAssignments).not.toHaveBeenCalled();
+    expect(mockService.materialsWithCourses).not.toHaveBeenCalled();
   });
 });

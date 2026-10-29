@@ -15,6 +15,7 @@ import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { requireActorId } from '../common/require-actor-id';
 
 const READ_ROLES = [
   UserRole.TEACHER,
@@ -36,7 +37,7 @@ export class TeacherLmsDashboardController {
   @Roles(...READ_ROLES)
   @ApiOperation({ summary: 'LMS dashboard summary counters for the teacher' })
   dashboard(@Req() req: AuthenticatedRequest) {
-    return this.service.dashboardStats(req.user.sub);
+    return this.service.dashboardStats(requireActorId(req.user?.sub));
   }
 
   @Get('lms/assignments/recent')
@@ -46,7 +47,10 @@ export class TeacherLmsDashboardController {
     @Query() query: TeacherLimitQueryDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.service.recentAssignments(req.user.sub, query.limit);
+    return this.service.recentAssignments(
+      requireActorId(req.user?.sub),
+      query.limit,
+    );
   }
 
   @Get('materials/with-courses')
@@ -62,7 +66,7 @@ export class TeacherLmsDashboardController {
     @Query() query: MaterialPageQueryDto,
   ) {
     return this.service.materialsWithCourses(
-      req.user.sub,
+      requireActorId(req.user?.sub),
       toMaterialPage(query),
     );
   }

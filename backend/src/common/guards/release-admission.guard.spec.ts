@@ -12,6 +12,7 @@ import { RELEASE_AUTHORITY_PROBE_KEY } from '../decorators/release-authority-pro
 import { ReleaseEnvelopeService } from '../../release-authority/release-envelope.service';
 import { PRODUCTION_RELEASE_AUTHORITY_SOURCES } from '../../release-authority/release-authority-sources';
 import { ERROR_REGISTRY } from '../../release-authority/registry/error-registry';
+import { double } from '../../../test/support/test-double';
 
 /** INV-AUTHZ-028 / INV-AUTHZ-031 / INV-AUTHZ-032. */
 describe('ReleaseAdmissionGuard (INV-AUTHZ-028, INV-AUTHZ-031, INV-AUTHZ-032)', () => {
@@ -35,11 +36,11 @@ describe('ReleaseAdmissionGuard (INV-AUTHZ-028, INV-AUTHZ-031, INV-AUTHZ-032)', 
     handlerFunction: () => void,
     controller: new () => object = HealthController,
   ) =>
-    ({
+    double<ExecutionContext>({
       getHandler: jest.fn(() => handlerFunction),
       getClass: jest.fn(() => controller),
       switchToHttp: () => ({ getRequest: () => request }),
-    }) as unknown as ExecutionContext;
+    });
   const context = contextFor(catalogued);
 
   beforeEach(() => {
@@ -49,10 +50,7 @@ describe('ReleaseAdmissionGuard (INV-AUTHZ-028, INV-AUTHZ-031, INV-AUTHZ-032)', 
     delete request.releaseAdmission;
     reflector = { getAllAndOverride: jest.fn().mockReturnValue(undefined) };
     envelope = new ReleaseEnvelopeService(PRODUCTION_RELEASE_AUTHORITY_SOURCES);
-    guard = new ReleaseAdmissionGuard(
-      reflector as unknown as Reflector,
-      envelope,
-    );
+    guard = new ReleaseAdmissionGuard(double<Reflector>(reflector), envelope);
   });
 
   afterAll(() => {

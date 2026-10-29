@@ -6,12 +6,13 @@ import {
   EXACTLY_ONE_IDENTIFIER_SCHEMAS,
   EXACTLY_ONE_OF_EXTENSION,
 } from './openapi-exactly-one-identifier';
+import { double } from '../test/support/test-double';
 
 describe('applyExactlyOneIdentifier', () => {
   it('publishes each exclusive identifier pair as x-exactly-one-of', () => {
-    const document = {
+    const document = double<OpenAPIObject>({
       components: { schemas: { ConfirmUploadDto: { type: 'object' } } },
-    } as unknown as OpenAPIObject;
+    });
     applyExactlyOneIdentifier(document);
     expect(document.components?.schemas?.ConfirmUploadDto).toMatchObject({
       [EXACTLY_ONE_OF_EXTENSION]: ['reservationId', 'path'],
@@ -19,9 +20,9 @@ describe('applyExactlyOneIdentifier', () => {
   });
 
   it('never emits a oneOf, which the pinned Dart generator cannot compile', () => {
-    const document = {
+    const document = double<OpenAPIObject>({
       components: { schemas: { ConfirmUploadDto: { type: 'object' } } },
-    } as unknown as OpenAPIObject;
+    });
     applyExactlyOneIdentifier(document);
     expect(document.components?.schemas?.ConfirmUploadDto).not.toHaveProperty(
       'oneOf',

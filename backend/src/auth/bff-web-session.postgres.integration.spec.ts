@@ -32,6 +32,7 @@ import { BffWebSessionRuntime } from './bff-web-session.runtime';
 import { BffWebSessionService } from './bff-web-session.service';
 import { SupabaseGuard } from './supabase.guard';
 import { SupabaseStrategy } from './supabase.strategy';
+import { double } from '../../test/support/test-double';
 
 // AppModule validates production configuration as soon as it is imported.
 // Replace only the ConfigModule factory before loading it: each instance below
@@ -251,20 +252,20 @@ class ProviderDouble {
 class FixtureController {
   @Get('principal')
   principal(@Req() req: Request) {
-    const user = req.user as unknown as { sub: string; tenant_id: string };
+    const user = double<{ sub: string; tenant_id: string }>(req.user);
     return { userId: user.sub, tenantId: user.tenant_id };
   }
 
   @Post('effect')
   effect(@Req() req: Request) {
-    effects.push((req.user as unknown as { sub: string }).sub);
+    effects.push(double<{ sub: string }>(req.user).sub);
     return { ok: true };
   }
 
   @Get('metered')
   @Throttle({ long: { ttl: 60000, limit: 2 } })
   metered(@Req() req: Request) {
-    return { userId: (req.user as unknown as { sub: string }).sub };
+    return { userId: double<{ sub: string }>(req.user).sub };
   }
 }
 
@@ -471,13 +472,13 @@ describePg('ADR-005 web session endpoints over HTTP on real PostgreSQL', () => {
     const prisma = new PrismaClient({
       adapter: new PrismaPg(pool, { schema: 'public' }),
     });
-    const db = prisma as unknown as PrismaService;
+    const db = double<PrismaService>(prisma);
     const strategy = new SupabaseStrategy(db);
     const runtime = BffWebSessionRuntime.fromConfig(
       config!,
       db,
       strategy,
-      provider.transport as unknown as typeof fetch,
+      double<typeof fetch>(provider.transport),
     );
     // Never cache: a subscription change must be visible at the next request.
     const cache = {

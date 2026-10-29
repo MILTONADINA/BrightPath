@@ -30,6 +30,7 @@ import { BffRequestIntakeGuard } from './bff-request-intake.guard';
 import { BffWebSessionRuntime } from './bff-web-session.runtime';
 import { BffWebSessionService } from './bff-web-session.service';
 import { SupabaseGuard } from './supabase.guard';
+import { double } from '../../test/support/test-double';
 
 class NativeBearerStrategy extends PassportStrategy(BearerStrategy, 'jwt') {
   validate(token: string) {
@@ -396,8 +397,8 @@ describe('identity ceremony routes over HTTP', () => {
       expect(res.status).toBe(200);
       expect(res.body.passwordChanged).toBe(true);
       expect(res.body.session.principal.userId).toBe(USER_ID);
-      const cookie = (res.headers['set-cookie'] as unknown as string[]).find(
-        (c) => c.startsWith(`${BFF_COOKIE}=`),
+      const cookie = double<string[]>(res.headers['set-cookie']).find((c) =>
+        c.startsWith(`${BFF_COOKIE}=`),
       )!;
       const fresh = cookie.split(';')[0].slice(BFF_COOKIE.length + 1);
       expect(fresh).not.toBe(handle);
@@ -423,7 +424,7 @@ describe('identity ceremony routes over HTTP', () => {
       );
       expect(res.status).toBe(200);
       expect(res.body).toEqual({ passwordChanged: true, session: null });
-      const cookie = (res.headers['set-cookie'] as unknown as string[])[0];
+      const cookie = double<string[]>(res.headers['set-cookie'])[0];
       expect(cookie).toMatch(new RegExp(`^${BFF_COOKIE}=; .*Max-Age=0`));
     });
 

@@ -27,6 +27,7 @@ vi.mock('@/components/ui/label', () => ({
 }));
 
 import { StudentAssignmentSubmission } from '@/pages/student/StudentAssignmentSubmission';
+import { double } from '../../helpers/test-double';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -176,14 +177,14 @@ describe('StudentAssignmentSubmission', () => {
       const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
       const { getByText, getByLabelText } = wrap(
         <StudentAssignmentSubmission
-          {...(submitted([
+          {...(double<Props>(submitted([
             {
               id: 'sf-1',
               name: 'essay.pdf',
               url: 'https://signed.example/essay?token=t',
               ingestState: 'usable',
             },
-          ]) as unknown as Props)}
+          ])))}
         />,
       );
       expect(getByText('essay.pdf')).toBeTruthy();
@@ -200,9 +201,9 @@ describe('StudentAssignmentSubmission', () => {
       const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
       const { getByLabelText } = wrap(
         <StudentAssignmentSubmission
-          {...(submitted([
+          {...(double<Props>(submitted([
             { id: 'sf-2', name: 'pending.pdf', url: null, ingestState: 'quarantined' },
-          ]) as unknown as Props)}
+          ])))}
         />,
       );
       const button = getByLabelText('Download pending.pdf') as HTMLButtonElement;

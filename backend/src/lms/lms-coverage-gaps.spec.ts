@@ -13,6 +13,7 @@ import { LmsMaterialsWriteController } from './lms-materials-write.controller';
 import { loadCompleteStudentProgress } from './lms-progress-complete-read.helper';
 import { assertLmsRefsInTenant, authorizeLmsRefs } from './lms-refs-guard';
 import { assertLmsSubmitAllowed } from './lms-submit-policy.helper';
+import { double } from '../../test/support/test-double';
 
 const ADMIN_ROWS = [{ role: 'admin', organization_id: null }];
 
@@ -416,7 +417,7 @@ describe('LMS old coverage gap contracts', () => {
       prismaMock.$transaction = jest.fn((fn: (tx: unknown) => unknown) =>
         fn(prismaMock),
       );
-      const prisma = prismaMock as unknown as PrismaService;
+      const prisma = double<PrismaService>(prismaMock);
       const request = {
         user: { sub: 'admin-a', tenant_id: 'tenant-a' },
         authorizedRoleRows: ADMIN_ROWS,

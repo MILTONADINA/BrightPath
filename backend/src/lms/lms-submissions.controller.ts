@@ -12,7 +12,6 @@ import {
 import {
   ApiTags,
   ApiOperation,
-  ApiParam,
   ApiResponse,
   ApiBearerAuth,
 } from '@nestjs/swagger';
@@ -23,6 +22,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { requireActorId } from '../common/require-actor-id';
+import { ApiUuidParams } from '../common/api-uuid-params.decorator';
 
 /**
  * LmsSubmissionsController — the student "submit my work" endpoint for an LMS
@@ -39,9 +39,9 @@ export class LmsSubmissionsController {
   @HttpCode(HttpStatus.CREATED)
   @Roles(UserRole.STUDENT)
   @ApiOperation({ summary: "Submit the caller's own work for an assignment" })
-  @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 201, description: 'Submission saved' })
   @ApiResponse({ status: 404, description: 'Assignment or student not found' })
+  @ApiUuidParams(['id'])
   submit(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: SubmitAssignmentDto,

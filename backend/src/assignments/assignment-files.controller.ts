@@ -23,6 +23,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { requireActorId } from '../common/require-actor-id';
+import { ApiUuidParams } from '../common/api-uuid-params.decorator';
 
 /**
  * AssignmentFilesController — delete attachments / reminders on assignments.
@@ -86,9 +87,9 @@ export class AssignmentFilesController {
   @HttpCode(HttpStatus.OK)
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.HOD, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Delete a configured assignment reminder' })
-  @ApiParam({ name: 'reminderId', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Assignment reminder deleted' })
   @ApiResponse({ status: 404, description: 'Assignment reminder not found' })
+  @ApiUuidParams(['reminderId'])
   removeReminder(
     @Param('reminderId', ParseUUIDPipe) reminderId: string,
     @Req() req: AuthenticatedRequest,

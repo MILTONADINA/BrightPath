@@ -1,8 +1,8 @@
 // Shared scaffolding for the provider connection-test entrypoint tests
-// (test-email-connection, test-mpesa-connection): loads the REAL entrypoint and
-// drives it against a stubbed network.
+// (test-email-connection, test-mpesa-connection): drives the REAL exported
+// handler against a stubbed network.
 import { assertEquals } from "https://deno.land/std@0.220.0/assert/mod.ts";
-import { loadEdgeHandler } from "./load-edge-handler.ts";
+import type { ConnectionTestRateLimiter } from "../connection-test-rate-limit.ts";
 import {
   countResponse,
   type FetchResponder,
@@ -22,13 +22,22 @@ export function configureSupabaseEnv(): void {
   Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", SERVICE_KEY);
 }
 
-export function loadEntrypoint(index: URL) {
-  return loadEdgeHandler(index, {
-    "../_shared/release-contained-serve.ts": new URL(
-      "./serve-capture.ts",
-      import.meta.url,
-    ).href,
-  });
+/**
+ * Bind a connection-test handler (the entrypoints export them and only call
+ * `serve()` under `import.meta.main`) with a rate limiter that admits every
+ * call, so a test observes the handler's own decision path. The limiter itself
+ * is proven in connection-test-guards_test.ts (INV-SEC-041).
+ */
+export function bindHandler(
+  handle: (
+    req: Request,
+    rateLimit?: ConnectionTestRateLimiter,
+  ) => Promise<Response>,
+) {
+  return {
+    handler: (req: Request): Promise<Response> =>
+      handle(req, () => Promise.resolve(null)),
+  };
 }
 
 export interface Scenario {
@@ -39,6 +48,15 @@ export interface Scenario {
    * with no content-range (supabase-js reports count === null).
    */
   roleCount?: number | "error" | "null";
+  /**
+   * Rows the tenant-wide user_roles read (non-HEAD select of `role`) returns
+   * for the caller's own tenant; "error" answers a PostgREST failure.
+   */
+  tenantRoles?: string[] | "error";
+  /** The caller's profiles row; default is an active profile in tenant-1. */
+  profile?: Record<string, unknown> | null;
+  /** The caller's tenants row; default is an active tenant. */
+  tenant?: Record<string, unknown> | null;
   /** Answers every non-Supabase host. */
   provider?: FetchResponder;
 }
@@ -53,7 +71,8 @@ export function assertPlatformAdminLookup(
   userId: string,
 ): void {
   const lookups = requests.filter((r) =>
-    r.url.startsWith(`${SUPABASE_URL}/rest/v1/user_roles`)
+    r.url.startsWith(`${SUPABASE_URL}/rest/v1/user_roles`) &&
+    r.method === "HEAD"
   );
   assertEquals(lookups.length, 1, "exactly one user_roles lookup");
   const params = new URL(lookups[0].url).searchParams;
@@ -71,6 +90,26 @@ export function startScenario(scenario: Scenario) {
       return scenario.user
         ? json({ id: scenario.user.id, aud: "authenticated" })
         : json({ message: "invalid JWT" }, 401);
+    }
+    if (request.url.startsWith(`${SUPABASE_URL}/rest/v1/profiles`)) {
+      const profile = scenario.profile === undefined
+        ? { tenant_id: "tenant-1", status: "active", archived_at: null }
+        : scenario.profile;
+      return json(profile ? [profile] : []);
+    }
+    if (request.url.startsWith(`${SUPABASE_URL}/rest/v1/tenants`)) {
+      const tenant = scenario.tenant === undefined
+        ? { status: "active", is_active: true }
+        : scenario.tenant;
+      return json(tenant ? [tenant] : []);
+    }
+    if (
+      request.url.startsWith(`${SUPABASE_URL}/rest/v1/user_roles`) &&
+      request.method !== "HEAD"
+    ) {
+      return scenario.tenantRoles === "error"
+        ? json({ message: "db down" }, 500)
+        : json((scenario.tenantRoles ?? []).map((role) => ({ role })));
     }
     if (request.url.startsWith(`${SUPABASE_URL}/rest/v1/user_roles`)) {
       if (scenario.roleCount === "null") {

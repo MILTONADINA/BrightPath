@@ -7,9 +7,9 @@
       "sha256": "35d49fcefff07ce7baad2f8d6529c1039f8eb5e4de185d3cce3cf940c6b66d97"
     },
     "manifest": {
-      "manifest_id": "b82fbe16b4a8c370061cd72f6f30f3643e800da1ab66e1dbfa9ef336f1d56773",
+      "manifest_id": "6be6c48a05f6d5620f8e05098cb6feacbe7d19de216f23d66cccb69dbb876833",
       "path": "docs/architecture/BLUEPRINT_RECONCILIATION.json",
-      "sha256": "ae02d585813aa8241460e4c05ea25d53e6ecaf158b3ca69dafd839ec566703d6"
+      "sha256": "60e97bcfbafbabaa415aa7d705e3b60d016a3cfe1b7d7276a60f455a2d93339f"
     },
     "product_spec": {
       "path": "docs/product/PRODUCT_SPEC.md",

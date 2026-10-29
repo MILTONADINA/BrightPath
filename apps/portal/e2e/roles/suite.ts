@@ -46,7 +46,7 @@ const TENANTS: TenantKey[] = ['A', 'B'];
  */
 export const pinBug = (key: string, observed: Observed, marker?: string): void => {
   const bug = BUGS[key];
-  // BUG-01..BUG-06 (bugs.ts): the id and title travel in the test.fail() description, which shows in the report.
+  // BUG-01..BUG-07 (bugs.ts): the id and title travel in the test.fail() description, which shows in the report.
   if (bug) test.fail(bug.symptom(observed, marker), `${bug.id}: ${bug.title}`);
 };
 

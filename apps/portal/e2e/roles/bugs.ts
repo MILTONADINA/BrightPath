@@ -8,6 +8,7 @@
  * passes (the follow-up flips the pin off, see CTO ruling R1).
  *
  * BUG-01/02/03 are fixed by PR #338 and BUG-05/06 by PR #340 (both open);
+ * BUG-07 (invoice by foreign id answers 200 {data:null}) is not yet fixed anywhere;
  * BUG-04 was fixed by PR #336, already merged into this branch, so it has no pin here.
  * Pure data: no I/O at import time, so policy.check.ts can exercise it.
  */
@@ -65,6 +66,12 @@ const SCHOOL_BASIC: KnownBug = {
   title: 'GET /organization/schools/:id/basic returns a sibling school to any school-scoped role',
   symptom: leaksMarker,
 };
+// BUG-07: pinned with test.fail() (CTO rulings R1, R8); identical on dev, no fixing PR yet.
+const INVOICE_NULL: KnownBug = {
+  id: 'BUG-07',
+  title: 'GET /finance/invoices/:id answers 200 {data:null} for a foreign id instead of 403/404',
+  symptom: (o) => o.status === 200 && dataField(o.text) === null,
+};
 // BUG-05: pinned with test.fail() (CTO ruling R1) until the fixing PR merges.
 const ATTENDANCE: KnownBug = {
   id: 'BUG-05',
@@ -99,6 +106,11 @@ export const BUGS: Record<string, KnownBug> = {
 for (const role of ['admin', 'principal', 'teacher']) {
   for (const label of ['tenant A school 2', 'tenant B school 1', 'tenant B school 2']) {
     BUGS[`${role}:iso:class:${label}`] = CLASS_NULL;
+  }
+}
+for (const role of ['admin', 'finance']) {
+  for (const label of ['tenant A school 2', 'tenant B school 1', 'tenant B school 2']) {
+    BUGS[`${role}:iso:invoice:${label}`] = INVOICE_NULL;
   }
 }
 // The owner is tenant-wide: reading its own tenant's school 2 is legitimate

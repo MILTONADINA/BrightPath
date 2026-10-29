@@ -112,7 +112,19 @@ describe('a known-bug pin applies only to the documented symptom', () => {
   });
   it('BUG-04 is fixed (#336): the enrollment create has no pin, so a returning 500 stays red', () => {
     assert.equal(BUGS['admin:api:enrollment-create'], undefined);
-    assert.deepEqual([...new Set(Object.values(BUGS).map((b) => b.id))].sort(), ['BUG-01', 'BUG-02', 'BUG-03', 'BUG-05', 'BUG-06']);
+    assert.deepEqual([...new Set(Object.values(BUGS).map((b) => b.id))].sort(), ['BUG-01', 'BUG-02', 'BUG-03', 'BUG-05', 'BUG-06', 'BUG-07']);
+  });
+  it('BUG-07: foreign invoice pinned for admin and finance, only for 200 {data:null}', () => {
+    for (const role of ['admin', 'finance']) {
+      for (const label of ['tenant A school 2', 'tenant B school 1', 'tenant B school 2']) {
+        const bug = BUGS[`${role}:iso:invoice:${label}`];
+        assert.equal(bug?.id, 'BUG-07', `${role} ${label}`);
+        assert.equal(bug.symptom({ status: 200, text: ok(null) }), true);
+        assert.equal(bug.symptom({ status: 200, text: ok({ id: 'x' }) }), false);
+        assert.equal(bug.symptom({ status: 500, text: '' }), false);
+      }
+    }
+    assert.equal(BUGS['owner:iso:invoice:tenant B school 1'], undefined);
   });
   it('BUG-05/06: pinned only for the crash and the 403 on communication/settings', () => {
     const crash = BUGS['student:ui:/student/attendance'];
@@ -215,7 +227,7 @@ describe('every known bug is named in a comment (CTO ruling R1)', () => {
   it('has a BUG-0n comment directly above each definition', () => {
     const source = readFileSync(new URL('./bugs.ts', import.meta.url), 'utf8');
     const ids = [...source.matchAll(/^\s+id: '(BUG-\d+)',$/gm)].map((m) => m[1]);
-    assert.equal(ids.length, 5);
+    assert.equal(ids.length, 6);
     for (const id of ids) assert.match(source, new RegExp(`// ${id}: [^\\n]*\\nconst \\w+: KnownBug = \\{\\n  id: '${id}'`), id);
   });
 });

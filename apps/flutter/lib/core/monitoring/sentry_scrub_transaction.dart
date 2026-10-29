@@ -4,7 +4,7 @@ import 'sentry_scrub.dart';
 import 'sentry_scrub_trace.dart';
 import 'sentry_user.dart';
 
-/// Transaction-level pre-send scrub (INV-SEC-042).
+/// Transaction-level pre-send scrub (INV-SEC-045).
 ///
 /// The SDK builds a transaction's `spans`, `extra` (the tracer's own data),
 /// `request` and `serverName` from the live tracer, and `copyWith` can only

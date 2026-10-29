@@ -6146,7 +6146,7 @@ the request path and query.
 `supabase/functions/_shared/connection-test-guards_test.ts`.
 
 
-### INV-SEC-042 — Client telemetry MUST NOT carry visual or personal data
+### INV-SEC-045 — Client telemetry MUST NOT carry visual or personal data
 
 **Applies to:** the Flutter Sentry channel (`apps/flutter/lib`), which renders
 student, guardian and staff data. It is the only client-side telemetry channel

@@ -7,7 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
-/// INV-SEC-042: free-text label fields, stack-trace allow-list, native
+/// INV-SEC-045: free-text label fields, stack-trace allow-list, native
 /// channels, transactions and log output.
 const _uid = '7c1e2d4f-8a3b-4c5d-9e6f-1a2b3c4d5e6f';
 const _tenant = '0b9f6a3e-5c1d-4e7a-9f20-3d8a1c6b7e42';
@@ -455,6 +455,25 @@ void main() {
       );
       expect(await failing.send(envelope), isNull);
       expect(inner.sent, hasLength(1));
+    });
+
+    test('a failed envelope scrub logs the error type, never the text',
+        () async {
+      final saved = debugPrint;
+      final lines = <String>[];
+      debugPrint = (String? m, {int? wrapWidth}) => lines.add(m ?? '');
+      addTearDown(() => debugPrint = saved);
+      final t = ScrubbingTransport(
+        _Capture(),
+        scrub: (_) => throw StateError('boom'),
+      );
+      final envelope = SentryEnvelope.fromEvent(
+        SentryEvent(),
+        SdkVersion(name: 'sentry.dart', version: '1'),
+      );
+      expect(await t.send(envelope), isNull);
+      expect(lines.join('\n'), contains('StateError'));
+      expect(lines.join('\n'), isNot(contains('boom')));
     });
 
     test('filterSentryTransaction: dropAll, scrub, and fail closed', () async {

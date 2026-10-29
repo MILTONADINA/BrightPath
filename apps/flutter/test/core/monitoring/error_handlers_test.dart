@@ -5,7 +5,7 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:brightpath/core/monitoring/error_handlers.dart';
 import 'package:brightpath/core/monitoring/sentry_bootstrap.dart';
 
-/// INV-SEC-042: the global error handlers never write exception text to the
+/// INV-SEC-045: the global error handlers never write exception text to the
 /// device log in release builds, and the real release-mode defaults of
 /// startSentry hold. The last group is run in BOTH modes by CI (the release
 /// run passes `--dart-define=dart.vm.product=true`); the wiring group pins it.

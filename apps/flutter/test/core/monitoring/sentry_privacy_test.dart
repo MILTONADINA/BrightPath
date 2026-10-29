@@ -9,7 +9,7 @@ import 'package:brightpath/core/monitoring/sentry_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
-/// INV-SEC-042: telemetry privacy.
+/// INV-SEC-045: telemetry privacy.
 String _lib(String name) =>
     File('lib/core/monitoring/$name').readAsStringSync();
 

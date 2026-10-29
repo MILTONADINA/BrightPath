@@ -8,7 +8,7 @@ export 'sentry_scrub.dart';
 export 'sentry_scrub_transaction.dart';
 export 'sentry_user.dart';
 
-/// Telemetry privacy for Sentry (INV-SEC-042). The app renders student and
+/// Telemetry privacy for Sentry (INV-SEC-045). The app renders student and
 /// child data, so nothing visual or personal may leave the device. The
 /// pre-send scrub itself lives in `sentry_scrub.dart` (events, transactions)
 /// and `sentry_user.dart` (user).
@@ -38,7 +38,7 @@ void applySentryPrivacyOptions(
   // Native sessions, iOS app-hang and watchdog-termination events are sent by
   // the native SDK without passing beforeSend or the scrubbing transport; the
   // SDK defaults are all true. Threads, failed-request capture, replay and
-  // profiling are likewise pinned off (INV-SEC-042).
+  // profiling are likewise pinned off (INV-SEC-045).
   options.enableAutoSessionTracking = false;
   options.enableAppHangTracking = false;
   options.enableWatchdogTerminationTracking = false;
@@ -64,7 +64,7 @@ void _pin(String member, void Function() assign) {
   } on NoSuchMethodError {
     // Member removed by the SDK: nothing left to switch off, but say so.
     debugPrint('[SentryService] $member missing from the SDK; '
-        'privacy options need review (INV-SEC-042)');
+        'privacy options need review (INV-SEC-045)');
   }
 }
 

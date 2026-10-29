@@ -202,7 +202,7 @@ void main() {
       expect(queue.pendingCount, 0);
       expect(spy.errors, hasLength(1));
       expect(spy.extras.single?['reason'], 'top_level_unparseable');
-      // Only the exception TYPE leaves the device (INV-SEC-042): the key is
+      // Only the exception TYPE leaves the device (INV-SEC-045): the key is
       // `error_type`, the value a bare type name, never the exception text.
       expect(spy.extras.single, {
         'reason': 'top_level_unparseable',

@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import 'sentry_scrub_fields.dart';
 
-/// Global error handlers (INV-SEC-042). Exception text can carry student or
+/// Global error handlers (INV-SEC-045). Exception text can carry student or
 /// child data and the device log is not private, so release builds log the
 /// exception type only, for both framework and platform errors. Debug and
 /// profile builds keep the full output for developers.

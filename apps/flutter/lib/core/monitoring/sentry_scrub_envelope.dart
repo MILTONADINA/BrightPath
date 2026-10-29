@@ -1,9 +1,10 @@
+import 'package:flutter/foundation.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
 import 'sentry_scrub.dart';
 import 'sentry_scrub_trace.dart';
 
-/// Envelope-header scrubbing (INV-SEC-042). The SDK writes the trace header
+/// Envelope-header scrubbing (INV-SEC-045). The SDK writes the trace header
 /// (`trace.transaction`, `release`, `environment`) from the live tracer and
 /// options after `beforeSend*` ran, so it carries the raw transaction name.
 /// Only the transport sees the finished envelope, so it is reduced there.
@@ -66,7 +67,11 @@ class ScrubbingTransport implements Transport {
     final SentryEnvelope scrubbed;
     try {
       scrubbed = scrub(envelope);
-    } catch (_) {
+    } catch (e) {
+      // Type only, never the text: an SDK change that breaks the scrub must
+      // be visible, not a silent blind spot.
+      debugPrint('[SentryService] envelope scrub failed, envelope dropped: '
+          '${sentryLogLabel(e)}');
       return null;
     }
     if (scrubbed.items.isEmpty) return null;

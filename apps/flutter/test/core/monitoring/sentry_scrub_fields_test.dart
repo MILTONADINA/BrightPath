@@ -3,7 +3,7 @@ import 'package:brightpath/core/monitoring/sentry_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
-/// INV-SEC-042: fields the event scrub used to copy through unchanged, the
+/// INV-SEC-045: fields the event scrub used to copy through unchanged, the
 /// map-form device/app contexts, and a throwing `toString()` on capture.
 class _BadToString {
   @override

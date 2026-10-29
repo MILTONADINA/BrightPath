@@ -131,7 +131,7 @@ jobs:
       - name: Test release-mode telemetry defaults
         # kReleaseMode is a compile-time define, so the release defaults of
         # startSentry (missing DSN is a loud state, uploads are not dropped)
-        # only execute under dart.vm.product=true (INV-SEC-042).
+        # only execute under dart.vm.product=true (INV-SEC-045).
         run: flutter test --no-pub --dart-define=dart.vm.product=true test/core/monitoring/error_handlers_test.dart
 
       - name: Enforce coverage floor (no-regression guard)

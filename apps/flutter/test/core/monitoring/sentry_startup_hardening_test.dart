@@ -4,7 +4,7 @@ import 'package:brightpath/core/monitoring/sentry_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
-/// Round-13 hardening of the Sentry channel (INV-SEC-042): native SDK paths,
+/// Round-13 hardening of the Sentry channel (INV-SEC-045): native SDK paths,
 /// malformed DSN, start-up ordering, pinned risky options, fail-closed hint.
 SentryFlutterOptions _configured() {
   final options = SentryFlutterOptions();

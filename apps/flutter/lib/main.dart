@@ -21,7 +21,7 @@ Future<void> main() async {
   await SentryService.init(
     appRunner: () {
       // Installed before critical init so an early framework error is logged
-      // by type only, never as full exception text (INV-SEC-042).
+      // by type only, never as full exception text (INV-SEC-045).
       installGlobalErrorHandlers(
         capture: (error, stack) =>
             SentryService.captureException(error, stackTrace: stack),

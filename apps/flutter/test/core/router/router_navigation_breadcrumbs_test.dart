@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
-/// INV-SEC-042: the app's navigation breadcrumbs. The root GoRouter observer
+/// INV-SEC-045: the app's navigation breadcrumbs. The root GoRouter observer
 /// must see screens inside the ShellRoute (/home, /attendance, ...): checked
 /// on a router of the same shape against go_router's real behaviour, and the
 /// real routerProvider is pinned to that shape.

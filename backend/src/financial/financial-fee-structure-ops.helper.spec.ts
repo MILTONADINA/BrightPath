@@ -18,6 +18,7 @@ describe('legacy fee create serialized replay', () => {
   function prismaWith(existing: Record<string, unknown>) {
     const prisma = {
       $queryRaw: jest.fn().mockResolvedValue([]),
+      $executeRaw: jest.fn().mockResolvedValue(1),
       academic_years: {
         findFirst: jest.fn().mockResolvedValue({ id: 'year-1' }),
       },
@@ -70,9 +71,9 @@ describe('legacy fee update catalogue serialization', () => {
   it('holds the tenant catalogue lock across FK validation and the write', async () => {
     const events: string[] = [];
     const tx = {
-      $queryRaw: jest.fn().mockImplementation(async () => {
+      $executeRaw: jest.fn().mockImplementation(async () => {
         events.push('catalog-lock');
-        return [];
+        return 1;
       }),
       fee_structures: {
         findFirst: jest.fn().mockImplementation(async () => {

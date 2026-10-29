@@ -91,6 +91,7 @@ describe('TvetService', () => {
     // (w006 is unapplied), so an assessment committed in between would otherwise
     // be hard-wiped with its student results.
     $queryRaw: jest.fn().mockResolvedValue([{ id: 'unit-1' }]),
+    $executeRaw: jest.fn().mockResolvedValue(1),
     $transaction: jest.fn((arg: unknown) =>
       typeof arg === 'function'
         ? (arg as (tx: unknown) => unknown)(mockPrismaService)

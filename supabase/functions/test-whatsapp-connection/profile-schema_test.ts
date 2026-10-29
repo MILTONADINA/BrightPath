@@ -29,7 +29,14 @@ import {
   assertEquals,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
 
-const source = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
+// The profile read is made once, by verifyUser in the shared gate (INV-SEC-040):
+// the handler no longer re-reads it with a filter of its own.
+const handlerSource = await Deno.readTextFile(
+  new URL("./index.ts", import.meta.url),
+);
+const source = await Deno.readTextFile(
+  new URL("../_shared/test-connection-auth.ts", import.meta.url),
+);
 const code = source
   .split("\n")
   .filter((line) => !line.trim().startsWith("//"))
@@ -64,12 +71,16 @@ async function appliedProfileColumns(): Promise<Set<string>> {
   return columns;
 }
 
-/** The `.from("profiles")` query block in the handler. */
+/** The `.from("profiles")` query block in the shared verifyUser gate. */
 function profilesQuery(): string {
   const index = code.indexOf('.from("profiles")');
-  assert(index > 0, "the handler must read profiles");
+  assert(index > 0, "the shared gate must read profiles");
   return code.slice(index, index + 400);
 }
+
+Deno.test("INV-SEC-040: the WhatsApp handler does not re-read profiles with a filter of its own", () => {
+  assert(!handlerSource.includes('.from("profiles")'));
+});
 
 Deno.test("INV-CONTRACT-008: every profiles filter names an APPLIED column", async () => {
   const applied = await appliedProfileColumns();
@@ -102,11 +113,16 @@ Deno.test("INV-CONTRACT-008: every profiles filter names an APPLIED column", asy
   }
 });
 
-Deno.test("the soft-delete filter is the real column, and status still gates", () => {
+Deno.test("INV-SEC-040: the soft-delete column is the real one (archived_at), and status still gates", () => {
   const query = profilesQuery();
   assert(
-    /\.is\(\s*["']archived_at["']\s*,\s*null\s*\)/.test(query),
-    'archived profiles must be excluded via .is("archived_at", null)',
+    /\.select\(\s*["'][^"']*\barchived_at\b/.test(query),
+    "archived_at must be selected so an archived profile can be refused",
+  );
+  assert(
+    /if\s*\(\s*profile\.archived_at\s*!==\s*null\s*&&\s*profile\.archived_at\s*!==\s*undefined\s*\)\s*\{\s*return\s*\{\s*\.\.\.REFUSALS\.accountInactive\s*\}/
+      .test(code),
+    "INV-SEC-040: an archived profile (archived_at set) must be refused with the accountInactive refusal",
   );
   assert(
     /\.select\(\s*["'][^"']*\bstatus\b/.test(query),

@@ -1,29 +1,26 @@
-export interface WhatsAppRoleRow {
-  role?: string | null;
-}
+// INV-SEC-043 / INV-SEC-039: submitted credentials are probed only for a
+// tenant-wide administrator or a platform administrator; a half-supplied pair is
+// invalid and is never completed from the platform credential (INV-SEC-044).
+import {
+  hasTenantAdminRole,
+  type TenantRoleRow,
+} from "../_shared/connection-test-tenant-admin.ts";
 
-const TENANT_WHATSAPP_ADMIN_ROLES = new Set([
-  "admin",
-  "school_admin",
-  "principal",
-]);
+export type WhatsAppRoleRow = TenantRoleRow;
 
 export function canProbeTenantWhatsApp(
   roles: WhatsAppRoleRow[] | null | undefined,
 ): boolean {
-  return (roles ?? []).some((row) =>
-    typeof row.role === "string" &&
-    TENANT_WHATSAPP_ADMIN_ROLES.has(row.role.trim().toLowerCase())
-  );
+  return hasTenantAdminRole(roles);
 }
 
 export type WhatsAppProbeCredentials =
-  | {
-    kind: "submitted" | "platform";
-    accessToken: string;
-    phoneNumberId: string;
-  }
-  | { kind: "invalid" | "unconfigured" };
+  | { kind: "submitted"; accessToken: string; phoneNumberId: string }
+  | { kind: "platform"; accessToken: string; phoneNumberId: string }
+  | { kind: "invalid" }
+  | { kind: "unconfigured" };
+
+const PHONE_NUMBER_ID = /^\d+$/;
 
 function record(value: unknown): Record<string, unknown> {
   return value !== null && typeof value === "object"
@@ -54,6 +51,9 @@ export function selectWhatsAppProbeCredentials(
 
   if (hasSubmittedField) {
     if (!submittedToken || !submittedPhone) return { kind: "invalid" };
+    // INV-SEC-044: a Graph phone-number id is all digits. Anything else
+    // (".", "..", "1/x", "?q") could steer the URL path, so refuse it.
+    if (!PHONE_NUMBER_ID.test(submittedPhone)) return { kind: "invalid" };
     return {
       kind: "submitted",
       accessToken: submittedToken,

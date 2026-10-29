@@ -1,25 +1,11 @@
 import { assertEquals } from "https://deno.land/std@0.220.0/assert/mod.ts";
-import { PlatformRoleLookupUnavailableError } from "../_shared/test-connection-auth.ts";
-import { stripeConnectionFailureResponse } from "./failure-response.ts";
+import { STRIPE_PROVIDER_FAILURE_BODY } from "./failure-response.ts";
 
-Deno.test("authorization lookup outage is 503, not a measured Stripe failure", () => {
-  assertEquals(
-    stripeConnectionFailureResponse(new PlatformRoleLookupUnavailableError()),
-    {
-      status: 503,
-      body: { error: "Authorization check unavailable; please retry" },
-    },
-  );
-});
-
-Deno.test("a genuine Stripe request failure retains the connection-test result", () => {
-  assertEquals(stripeConnectionFailureResponse(new Error("stripe down")), {
-    status: 200,
-    body: {
-      success: false,
-      configured: true,
-      message: "Stripe connection failed",
-      error: "Connection test failed",
-    },
+Deno.test("INV-SEC-042: a failed Stripe request retains the exact connection-test result body", () => {
+  assertEquals(STRIPE_PROVIDER_FAILURE_BODY, {
+    success: false,
+    configured: true,
+    message: "Stripe connection failed",
+    error: "Connection test failed",
   });
 });

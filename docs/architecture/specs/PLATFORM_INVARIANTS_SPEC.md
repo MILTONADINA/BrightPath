@@ -4663,6 +4663,64 @@ through `scripts/run-migration-regression-gate.sh`,
 `apps/portal/src/tests/lib/api/imports.test.ts`, and
 `apps/portal/src/tests/components/import/bulk-import/useImportWizard.test.tsx`.
 
+### INV-CONC-037 — An effect-only or void SQL statement MUST use `$executeRaw`
+
+**Applies to:** backend
+
+**Normative:** A raw SQL statement whose top-level result set is `void`, or that
+is executed only for its effect, MUST be issued with `$executeRaw` /
+`$executeRawUnsafe`, never `$queryRaw` / `$queryRawUnsafe`. This covers
+`pg_advisory_xact_lock`, `pg_advisory_lock`, `pg_notify`, `pg_sleep` and any
+other void-returning function. Prisma's `$queryRaw` cannot deserialize a `void`
+column ("Failed to deserialize column of type 'void'"), so every such call
+throws at runtime and the surrounding request returns HTTP 500. A lock taken
+inside a CTE whose outer `SELECT` returns real rows is not a void result set and
+MAY use `$queryRaw`. The lock key expression MUST NOT change when a call is
+moved between the two APIs.
+
+**Falsified by:** a `$queryRaw`/`$queryRawUnsafe` whose literal statement is a
+top-level `SELECT` that names `pg_advisory_xact_lock`, `pg_advisory_lock` (or
+their `_shared` forms), `pg_advisory_unlock_all`, `pg_notify` or `pg_sleep`/
+`pg_sleep_for`/`pg_sleep_until` anywhere in its select list or FROM clause
+(bare, parenthesised, after `*`, `ALL` or other projections, schema-qualified
+with any spacing, or double-quoted), after optional leading whitespace, escaped
+whitespace or SQL comments, passed as a template, a string, `Prisma.sql` or
+`Prisma.raw`.
+
+**Why:** Unit tests mock Prisma, so nine call sites (including the shared
+`withNaturalKeyLock`, used by about 26 files) shipped broken: a real-Postgres run
+returned 500 on `POST /academic/enrollment` and `POST /staff/assignments`.
+
+**Enforced by:** Semgrep rule `brightpath-no-queryraw-void-function` in
+`.claude/semgrep/brightpath-invariants.yml`, run by gate `[8]`
+(`scripts/semgrep-invariants-ratchet.sh`) and canaried (positive, negative and
+mutation cases) in `scripts/test_brightpath_semgrep_rules.py`, which gate `[30]`
+(`scripts/ci-local-gates.sh`) and the `Prove BrightPath Semgrep rules can fail`
+step of `.github/workflows/code-quality-gates.yml` run and which cites this
+clause in its header and PASS line. The rule matches
+a literal statement that begins with `SELECT` (after optional whitespace, escaped
+whitespace or SQL comments) and names `pg_advisory_xact_lock`,
+`pg_advisory_lock`, their `_shared` forms, `pg_advisory_unlock_all`,
+`pg_notify` or `pg_sleep`/`pg_sleep_for`/`pg_sleep_until` before its closing
+quote, in any projection or qualification, passed directly to
+`$queryRaw`/`$queryRawUnsafe` (as a template, string, `Prisma.sql` or
+`Prisma.raw`). Gate `[8]` prints `SKIP: semgrep not installed` and does not
+evaluate the rule when Semgrep is absent from the local machine, so a local run
+without Semgrep is not enforcement evidence for this clause; the CI Semgrep
+install and the fail-closed gate `[30]` canary are. A statement that begins with
+`WITH` (the CTE form) is not
+matched; that
+closed list is the mechanically enforced scope of "any other void-returning
+function". The real PostgreSQL proof in
+`backend/src/common/natural-key-lock.postgres.integration.spec.ts` is executed
+by gate `[17]` through `scripts/run-migration-regression-gate.sh`, which runs
+the r124 finance Postgres regression runner (its `# INV-CONC-037` block), and
+covers the shared `withNaturalKeyLock` helper. Admitted residuals: SQL assembled in a
+variable or by concatenation before `$queryRaw(q)`, a `Prisma.raw` argument built
+from a non-literal, a void function called through an alias or a user-defined
+wrapper, and void functions outside the list, are not detected statically; a new void function is added to the rule's list in the
+same change that introduces it.
+
 ---
 
 ## INV-STORAGE — externally stored bytes and mutation outcomes
@@ -5706,6 +5764,405 @@ without explicit binding risks algorithm confusion or attacker-driven fetches.
 `backend/src/auth/supabase-verification-config.helper.spec.ts`, and
 `backend/src/auth/supabase.strategy.spec.ts`.
 
+
+### INV-SEC-037 — Destructive development utilities MUST fail closed outside an explicit non-production flag
+
+**Applies to:** every Edge Function (and any other service-role entrypoint)
+whose purpose is bulk deletion or reset of tenant data for development or test
+convenience, currently `cleanup-test-users`.
+
+**Normative:** Such an entrypoint MUST refuse every request with `403` before
+resolving the caller, building a database client, parsing the body or touching
+any row, unless the deployment carries the exact flag
+`ENVIRONMENT=development`. A credential-free CORS preflight (`OPTIONS`) has no
+effect and MUST be answered first through the shared `handleCors`, so a browser
+sees a normal CORS response rather than an opaque failure; it MUST NOT resolve
+the caller, build a client or touch any row. An unset, empty, differently-cased,
+whitespace-padded or unreadable flag MUST refuse; the absence of a flag MUST NOT
+enable the function. Its responses MUST take `Access-Control-Allow-Origin` from
+the shared exact-match origin allowlist (`_shared/cors.ts`), echoing an
+allowlisted request origin and falling back to the canonical origin otherwise,
+and MUST NOT answer `*`. The flag MUST NOT replace authorization: the
+tenant-wide admin role check and tenant-scoped predicates remain required, the
+role check MUST precede body validation (a non-admin gets `403`, never a `400`
+that describes the body contract), and every delete's `{ error }` MUST be
+inspected before success is reported.
+
+`olderThanDays` MUST default to 7 only when absent or `null`; it MUST accept
+only a finite number, or a string that after trimming surrounding whitespace is
+plain decimal digits optionally followed by a fraction (so `" 30 "` and `"1.5"`
+are honoured), in the closed range 0 to 36500. `""`, `false`, `[]` (which
+`Number()` turns into 0, an immediate cutoff), `"0x10"`, `"1e3"` and any value
+above 36500 (which would make `toISOString()` throw into a `500`) are refused
+with `400`. A request body that is not a JSON object is treated as empty and
+refused with `400`, never `500`.
+
+**Falsified by:** an `olderThanDays` of `" 30 "` or `"1.5"` refused, or of
+`"0x10"`/`"1e3"` accepted; the function deleting, resolving a caller or building a client
+with `ENVIRONMENT` unset, empty, `production` or a case/whitespace variant of
+`development`; a refusal or preflight carrying `Access-Control-Allow-Origin: *`,
+a look-alike origin, or the canonical origin in place of an allowlisted request
+origin; the flag being treated as a substitute for the role check; a body
+validation `400` reaching a non-admin; a delete failure producing a success
+response; `olderThanDays` of `""`, `false`, `[]`, `"0x10"`, `"1e3"` or above
+36500 not being refused with `400`; or a non-object JSON body producing `500`.
+
+**Why:** a development-only service-role deletion path with a wildcard CORS
+policy, or a guard that enables on absence, would let any origin drive bulk
+deletion in production. A retention window that silently coerces to zero, or
+an out-of-range value that surfaces as a server error, turns a typo into total
+data loss or an uninterpretable failure.
+
+**Enforced by:** `supabase/functions/cleanup-test-users/handler_test.ts`
+(behavioural: runs the shipped handler under the flag values unset, empty,
+`production`, `staging`, `Development`, `DEVELOPMENT` and whitespace-padded
+`development`, and under each origin, role, `olderThanDays`, body-shape,
+response-class CORS and delete-error case; the unreadable-flag case is
+exercised only against `isCleanupEnvironmentEnabled` in `environment-guard.ts`,
+because a handler test cannot make the runner's granted `ENVIRONMENT` read
+throw). `supabase/functions/cleanup-test-users/authorization-scope_test.ts`
+adds a source-text structural backstop only; it is not behavioural proof. The
+runner `scripts/test-edge-functions.sh` grants the tests the `ENVIRONMENT`
+variable among the names pinned by INV-VERIFY-057.
+
+
+### INV-SEC-038 — Provider connection-test and invitation-SMS entrypoints MUST authorize, validate and bound their effects
+
+**Applies to:** the Edge Functions `test-email-connection`,
+`test-mpesa-connection` and `send-invitation-sms`; the 503 outage rule of item 1
+also covers `test-stripe-connection`, `test-sms-connection` and
+`test-whatsapp-connection` (INV-SEC-039 to INV-SEC-044 carry their remaining
+connection-test obligations).
+
+**Normative:**
+1. `test-email-connection` and `test-mpesa-connection` MUST verify a real user
+   (the anon key and a header-only check are rejected with `401`) before any
+   provider request. The platform's own provider credentials MUST be used only
+   for a verified caller holding a role in `PLATFORM_ADMIN_ROLE_VALUES`
+   (`platform_admin` or `super_admin`, `_shared/invitation-roles.ts`), judged
+   per `user_roles` row as INV-SEC-039 defines (R-EAS-2); a caller who supplies
+   no credentials of their own and does not hold one MUST NOT trigger a
+   provider request. Every connection-test handler (stripe, mpesa, sms, email
+   and whatsapp) MUST, before any provider request, require a verified caller
+   holding a tenant administrator role for that tenant or a platform role, even
+   when the caller supplies their own credentials (R-EAS-1, least privilege;
+   INV-SEC-043): a caller who is neither MUST receive `403` and no provider
+   request, and a tenant or platform administrator's own complete credential
+   pair MUST be probed. `test-stripe-connection` and `test-email-connection`
+   accept no caller credentials: they gate on a platform role only, so a
+   tenant administrator who is not a platform administrator is refused `403`
+   even when the body carries a credential pair. A role-lookup outage MUST be a
+   `503`, never a `403` or a silent skip (R-SYNC-2; INV-SEC-039), in all five
+   connection-test functions. `test-email-connection` MUST answer `403` to a
+   verified caller who holds no platform role, before any provider request.
+2. `test-mpesa-connection` MUST answer `401` before any validation `400`, and
+   `400` when exactly one of `consumer_key`/`consumer_secret` is supplied, for
+   every caller, and MUST NOT complete the pair from the platform secret. A body
+   that is not a JSON object is treated as empty. `environment`, when present,
+   MUST be exactly `"production"` or `"sandbox"` and `is_sandbox`, when present,
+   MUST be a boolean; anything else is a `400` for every caller before any role
+   lookup or provider request. Production is probed only for
+   `environment: "production"` or an explicit `is_sandbox: false`;
+   `environment` takes precedence over `is_sandbox`; a request naming neither
+   probes the sandbox host. The probe MUST be a `GET` of
+   `/oauth/v1/generate?grant_type=client_credentials`. `consumer_key` and
+   `consumer_secret`, when present, MUST be strings (anything else, including
+   `null`, is a `400` before any role lookup or provider request; only an absent
+   field is not supplied); an empty or whitespace-only string is treated as not
+   supplied, and a supplied string is used trimmed. A supplied key or secret MUST
+   be printable ASCII (`0x20` to `0x7e`) after trimming, else `400` before any
+   role lookup or provider request, for every caller (R-EAS-FINAL; `btoa` cannot
+   encode anything else). A caller with
+   no credentials of their own who holds no platform role receives `403`
+   (`Forbidden`), as from `test-sms-connection` and `test-whatsapp-connection`,
+   with no provider request; a platform administrator with no credentials and
+   no platform secret configured receives `200` with `configured: false` and
+   `environment: "simulation"`. `MPESA_ENVIRONMENT` is not read and MUST NOT influence the host.
+3. Provider failure text MUST NOT be reflected to the caller.
+4. `send-invitation-sms` MUST admit only the internal service-role caller. It
+   MUST answer `400` when `X-Idempotency-Key` is missing/blank, when the body
+   is not `{ data: {...} }` (unparseable JSON, `null`, a non-object `data`), when
+   `phone`, `message` or `tenant_id` is missing or not a non-blank string, or
+   when `invitation_id` is present (not absent/`null`) yet not a non-blank
+   string. `invitation_id` is optional: without it the SMS is sent untracked and
+   the response MUST report `data.tracked: false`. For tracked and untracked
+   sends alike, the function MUST answer `500` (never `200`) when the downstream
+   send is unsuccessful: an invoke `{ error }` yields the generic
+   `Failed to send SMS invitation`; `data: null`, `success` not exactly boolean `true` (a truthy `"false"` or `1` included), or
+   `simulation: true` with `success: false` yields the message
+   `SMS invitation not sent`. When `invitation_id` is supplied the function MUST
+   resolve the `user_invitations` tracking row (by id and `tenant_id`) before the
+   billable send, MUST use `phone`, `tenant_id` and `invitation_id` trimmed (the
+   same form validated), MUST inspect the `{ error }` and matched row of the tracking
+   update before reporting success, and MUST record `sms_simulated` alongside
+   `sms_sent` so a simulated send is distinguishable from a delivered one.
+   The caller gate (`_shared/send-auth.ts`) may answer `401`, `403` or `503`
+   to a wrong or unconfigured caller before any read, invoke or write.
+5. Every response of these functions MUST take `Access-Control-Allow-Origin`
+   from the shared exact-match allowlist (echoing an allowlisted request
+   origin, otherwise the canonical origin) and MUST NOT answer `*`.
+
+**Falsified by:** a non-admin or unauthenticated caller causing a provider
+request with platform credentials; a tenant or platform administrator's own
+complete credential pair being refused; a caller holding neither role causing
+a provider request with credentials they supplied, or a tenant administrator
+who is not a platform administrator causing a stripe or email provider request
+(INV-SEC-043); a platform-credential probe skipping the role lookup;
+`test-mpesa-connection` answering `200` instead of `403` to a caller with no
+credentials and no platform role; a half-supplied
+M-Pesa pair reaching Safaricom; a bare request, an unknown `environment` or a
+string `is_sandbox` reaching the production host; provider text in a response;
+an SMS sent for a malformed body or a falsy/non-string `invitation_id`, an
+untracked send not reporting `tracked: false`, an unsuccessful send or failed
+tracking write reported as success, or a simulated send recorded as
+indistinguishable from a delivered one; a validation `400` (or any
+body-dependent response) answered before the `401`; an M-Pesa probe that is
+not the `GET` token request; `is_sandbox` overriding an explicit `environment`; a role-lookup
+outage answered `403`, `200` or skipped instead of `503`; `send-invitation-sms`
+proceeding without an `X-Idempotency-Key`, or admitting the anon key or a tenant
+user JWT; a non-string `consumer_key`/`consumer_secret` reaching Safaricom; a
+whitespace-only credential counted as supplied; `MPESA_ENVIRONMENT` selecting
+the host; a truthy non-boolean `success` (`"false"`, `1`) recorded as `sms_sent`
+or answered `200`; a padded `tenant_id`/`invitation_id` used untrimmed in a
+query; a null role count answered other than `503`;
+`test-email-connection` answering a non-platform caller other than `403`; a
+wildcard, look-alike or non-echoed allowlisted CORS origin.
+
+**Why:** these entrypoints spend platform credentials and billable SMS credit.
+A default that reaches production, a truthy-string flag, or a silently
+untracked send each let a caller trigger an effect they cannot observe or
+reason about.
+
+**Enforced by:** `supabase/functions/test-email-connection/handler_test.ts`,
+`supabase/functions/test-mpesa-connection/handler_test.ts`,
+`supabase/functions/send-invitation-sms/handler_test.ts` (behavioural, run
+through `scripts/test-edge-functions.sh`) and, for the 503 outage rule across
+all five connection-test functions,
+`supabase/functions/_shared/connection-test-guards_test.ts` and
+`supabase/functions/_shared/connection-test-results_test.ts`.
+
+### INV-SEC-039 — A platform role MUST be a tenant-less, organization-less grant
+
+**Applies to:** edge
+
+**Normative:** An Edge function that admits a caller as `platform_admin` or
+`super_admin` (the provider connection-test functions' platform-credential
+paths) MUST count only `user_roles` rows whose `tenant_id` AND `organization_id`
+(the former `school_id`, renamed by migration 20260504000001) are both NULL. A
+tenant- or school-scoped row carrying a platform-looking label is ordinary
+tenant authority and MUST NOT confer platform authority. A failed or null
+lookup is an outage, never an admission, and every connection-test handler
+(stripe, mpesa, sms, email, whatsapp) MUST answer it 503. The tenant-level
+WhatsApp probe (`test-whatsapp-connection`, submitted credentials) MUST count
+only `user_roles` rows with the caller's `tenant_id` AND a NULL
+`organization_id`: a school-scoped `admin`/`school_admin`/`principal` row never
+authorises it. A resolved read error on its role lookup MUST answer 503; only a
+verdict answers 403. A caller holding both a tenant-less platform row and
+scoped rows is a platform administrator: the tenant-less row is sufficient and
+scoped rows neither add to nor subtract from it.
+
+**Falsified by:** `isPlatformAdmin` returning true for a user whose only
+`platform_admin`/`super_admin` row has a non-null `tenant_id` or
+`organization_id`, a query filtering `user_roles` on the nonexistent `school_id` column,
+the tenant WhatsApp probe admitting a caller whose only admin row is
+school-scoped, a platform-role outage answered with anything but 503, or a
+tenant-less platform row ignored because the caller also holds scoped rows.
+
+**Why:** A tenant administrator can create roles inside their own tenant; if the
+label alone admitted platform authority, any tenant admin could mint it and use
+the platform's Stripe, M-Pesa, SMS, email and WhatsApp credentials. RBAC.md
+requires platform operations to carry an explicit closed scope class and says a
+tenant-scoped grant is never broad authority.
+
+**Enforced by:** `supabase/functions/_shared/connection-test-guards_test.ts` (its stub rejects filters
+on columns `user_roles` lacks; the 503 outage is pinned for all five handlers),
+`supabase/functions/_shared/test-connection-auth_test.ts`,
+`supabase/functions/test-email-connection/handler_test.ts`,
+`supabase/functions/test-mpesa-connection/handler_test.ts` and
+`supabase/functions/test-whatsapp-connection/tenant-probe_test.ts`.
+
+### INV-SEC-040 — Connection-test callers MUST hold an active account in an active tenant
+
+**Applies to:** edge
+
+**Normative:** `verifyUser` in `_shared/test-connection-auth.ts` MUST, after the
+token verifies, reject a caller whose profile is missing, has `archived_at` set,
+has a non-null, non-string status, or has a status that is locked, suspended, archived or
+disabled after trim and case-folding, and a caller whose tenant is missing or inactive
+(`is_active = false` or a decommissioned, suspended, cancelled or terminated
+status), with 401. A `tenant_id` that is neither `null` nor a non-blank string
+is malformed account data and MUST be refused with 401, never read as "no
+tenant". A resolved read error, and a token-resolution outage (a thrown auth
+call, a network failure or a 5xx from the auth server, per `authFailureStatus`
+in `_shared/edge-principal.ts`), MUST answer 503; only a confirmed rejection
+answers 401. A profile with no tenant (`null`) is admitted only when it holds
+the tenant-less platform grant of INV-SEC-039, otherwise 403. `verifyUser`
+returns the `tenantId` it read, and no handler re-reads the profile.
+
+**Falsified by:** a suspended user or a user of a suspended tenant obtaining a
+`{ userId, tenantId }` from `verifyUser` before their JWT expires, an
+empty-string `tenant_id` admitted as a tenant-less platform caller, an auth
+server outage answered 401, or a handler that re-reads `profiles` with a
+filter of its own.
+
+**Why:** edge-principal (INV-SEC-012) closed this for other Edge functions; the
+five connection-test functions authenticated the token alone and so kept
+probing providers after the account or tenant had been disabled.
+
+**Enforced by:** `supabase/functions/_shared/connection-test-guards_test.ts` and
+`supabase/functions/test-whatsapp-connection/profile-schema_test.ts` (every
+`profiles` column the gate names is an applied column; the handler reads none).
+
+### INV-SEC-041 — Connection-test endpoints MUST be rate-limited per caller
+
+**Applies to:** edge
+
+**Normative:** Each provider connection-test function (stripe, mpesa, sms,
+email, whatsapp) MUST spend a durable per-caller, per-function rate-limit ticket
+(`_shared/connection-test-rate-limit.ts`) after authentication and before any
+provider probe. The limit is 10 requests per caller per function per 15
+minutes (900 000 ms window). A caller whose quota is exhausted, or whose
+counter slot is contended (`busy`), MUST receive 429 with `Retry-After: 900`
+and the body `{"error":"Too many requests"}`; a counter outage MUST receive 503
+with `{"error":"Rate limit unavailable"}`, never an admission.
+Raising the limit or the window requires editing this clause.
+
+**Falsified by:** a connection-test function that reaches its provider `fetch`
+without a rate-limit decision, or one that proceeds when the counter fails.
+
+**Why:** these endpoints make outbound calls with platform or caller-supplied
+provider credentials; without a limit any authenticated user can use them to
+brute-force credentials or exhaust provider quotas.
+
+**Enforced by:** `supabase/functions/_shared/connection-test-guards_test.ts`
+(pins `CONNECTION_TEST_LIMIT` = 10 and `CONNECTION_TEST_WINDOW_MS` = 900 000).
+The accepted limit of 10 per 15 minutes per user per function is a settings-page
+rate (CTO ruling); it is not a security boundary against a distributed attacker.
+
+### INV-SEC-042 — Connection-test refusals MUST come from one closed table and one response constructor
+
+**Applies to:** edge
+
+**Normative:** Every refusal that `verifyUser` or a connection-test handler
+authorization gate returns (missing authorization, invalid token, authentication service
+unavailable, inactive account, inactive organisation, account or tenant status outage, no tenant,
+forbidden, authorization-check unavailable) MUST be a member of `CONNECTION_TEST_REFUSALS` in
+`_shared/connection-test-responses.ts`, each with one fixed status and error
+text. Every non-preflight JSON response of the five handlers and of the shared
+rate-limit and role-outage guards MUST be built by `connectionTestJson`, so
+status, body, `Content-Type` and CORS headers have one construction site. A
+handler MUST NOT construct a `Response` other than the `OPTIONS` preflight, and
+`verifyUser` MUST NOT hold refusal text or a refusal status of its own. A
+failure thrown outside the provider request (`verifyUser`, the rate limiter or a
+role lookup) is never a connection-test result: it MUST be the `503`
+authorization-unavailable refusal for a role-lookup outage and otherwise a
+generic `500` with exactly `{"success":false,"error":"Connection test failed"}`
+(no `message` field), in `test-stripe-connection` and `test-mpesa-connection`
+as in the other three handlers; a caller-supplied M-Pesa key or secret that is not printable
+ASCII is refused `400` before any role lookup (INV-SEC-038), never this `500`
+and never a probe; only a failure of the
+Stripe request itself answers `200` with `configured: true`.
+
+**Falsified by:** a handler that hardcodes a refusal status or text, a
+`verifyUser` branch that returns a string not in the table, a handler catch
+path that drops `Content-Type` or the CORS headers, or two refusals whose text
+or status were swapped without a spec failing.
+
+**Why:** rounds 9 to 11 each found another refusal body that no spec pinned;
+a closed table pinned literally per branch and per handler removes the class.
+
+**Enforced by:** `supabase/functions/_shared/connection-test-guards_test.ts`
+(per-branch and per-handler exact status, body and headers; source-grammar
+checks that no handler or guard builds a response of its own) and
+`supabase/functions/_shared/connection-test-results_test.ts` (the exact 200
+result bodies of all five handlers) and
+`supabase/functions/test-stripe-connection/failure-response_test.ts` (the exact
+failed-Stripe-request body).
+
+### INV-SEC-043 — Caller-supplied provider credentials MUST be probed only for a tenant or platform administrator
+
+**Applies to:** all five connection-test Edge Functions. `test-mpesa-connection`,
+`test-sms-connection` and `test-whatsapp-connection` accept caller-supplied
+credentials and apply the tenant-or-platform rule below. `test-stripe-connection`
+and `test-email-connection` accept none and gate on a platform role only
+(INV-SEC-038 item 1): they ignore any credential in the body, and a tenant
+administrator who is not a platform administrator receives `403` from them.
+
+**Normative:** When a request supplies provider credentials of its own, the
+handler MUST, after authentication and the rate-limit ticket and before any
+provider request, admit only (a) a caller holding a tenant-less platform grant
+(INV-SEC-039) or (b) a caller whose own tenant (the `tenantId` returned by
+`verifyUser`) carries a tenant-wide `user_roles` row (`organization_id` NULL) with
+role `admin`, `school_admin` or `principal`. Every other active tenant member
+MUST receive 403 `Forbidden`. A school-scoped row never qualifies. A resolved
+read error MUST answer 503 with the authorization-unavailable body. The role
+set lives once, in `_shared/connection-test-tenant-admin.ts`.
+
+**Falsified by:** a teacher, student, parent or other non-admin tenant member
+causing an outbound provider request with credentials they supplied, a
+school-scoped admin row admitted, or a tenant-role read error answered 403 or
+200.
+
+**Why:** an endpoint that validates arbitrary provider credentials for any
+active tenant member is a credential-validation oracle that runs from the
+platform's network identity and consumes the per-user quota of a settings page
+the member has no authority over.
+
+**Enforced by:** `supabase/functions/_shared/connection-test-guards_test.ts`,
+`supabase/functions/test-mpesa-connection/handler_test.ts` and
+`supabase/functions/test-whatsapp-connection/tenant-probe_test.ts`. The
+two-role cases (a non-admin with own credentials receives `403` and no provider
+request; a tenant administrator with own credentials is probed) cover mpesa, sms
+and whatsapp, and the tenant-administrator-with-body-credentials `403` cases
+cover stripe and email, all in
+`supabase/functions/_shared/connection-test-guards_test.ts`.
+
+### INV-SEC-044 — In `test-sms-connection` a SUBMITTED credential set MUST name exactly one provider (the platform path, with no submitted credentials, probes each configured provider); connection tests MUST NOT let a credential steer a provider URL
+
+**Applies to:** the Edge Function `test-sms-connection`; its URL-encoding
+obligation also covers `test-whatsapp-connection`.
+
+**Normative:** The body MAY supply Africa's Talking credentials (`api_key`,
+optionally `username`) or Twilio credentials (`account_sid` AND `auth_token`
+together), never both providers in one request. A `username` without an
+`api_key`, exactly one of `account_sid` and `auth_token`, a body carrying both
+an `api_key` and an `account_sid`, an `account_sid` that is not a Twilio SID
+(`AC` followed by 32 lowercase hexadecimal digits), or any non-string
+credential MUST be answered 400 before any role lookup or provider request, for
+every caller. A credential field that is present with the value JSON `null`
+(or any non-string) is invalid (400), as in `INV-SEC-038` for M-Pesa, so
+`{"api_key":"k","account_sid":null}` is a 400; only an absent field is not
+supplied, and a blank string counts as not supplied. The
+"exactly one set" rule governs caller-submitted credentials only: when the
+body supplies none and the caller holds the platform grant, the handler MAY
+probe every platform-configured provider (Africa's Talking and Infobip, the
+only providers with platform environment keys) in one request. Submitted credentials MUST
+NOT be combined with a platform value, and the platform credentials MUST be
+used only when the body supplies none and the caller holds the tenant-less
+platform grant. The probe MUST percent-encode the `username` and `account_sid`
+it places in a provider URL. `test-whatsapp-connection` MUST refuse with 400,
+before any role lookup or provider request, a `phone_number_id` that is not
+all ASCII digits (`^\d+$`), and MUST NOT rely on percent-encoding alone
+because `encodeURIComponent("..")` returns `..`.
+
+**Falsified by:** a half-supplied pair completed from a platform key or
+username, a lone `account_sid` or `auth_token` accepted, a `username` without
+an `api_key` accepted, a non-string credential accepted, a body with both an
+`api_key` and an `account_sid` probed, a present `null` credential skipped or
+probed as not supplied instead of answered 400, an `account_sid` that is not
+`AC` plus 32 lowercase hex digits (for example `..`) accepted, a 400 answered
+only after a role lookup or provider request, a `username` or `account_sid`
+containing `&`, `#`, `/` or `?` altering the provider request, or a WhatsApp
+`phone_number_id` such as `..`, `1/x`, `12a` or `%2e%2e` accepted (loosening
+the digits-only rule).
+
+**Why:** a mixed credential set tests nothing the operator typed and spends the
+platform key on a caller's behalf; an unencoded identifier lets a caller steer
+the request path and query.
+
+**Enforced by:** `supabase/functions/test-sms-connection/credentials_test.ts`,
+`supabase/functions/test-sms-connection/probe_test.ts` and
+`supabase/functions/_shared/connection-test-guards_test.ts`.
 
 ## INV-VERIFY — the integrity of the checks themselves
 
@@ -9054,7 +9511,16 @@ given ambient application secrets or unrestricted host filesystem, network,
 write, subprocess, FFI or system access merely to make a suite pass. Every
 canonical Edge Function test path MUST use `scripts/test-edge-functions.sh`.
 That runner MUST pin the exact Deno version, verify the frozen root `deno.lock`,
-start with an empty environment, expose only the named test variables and
+start with an empty environment, expose only the named test variables
+(exactly `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,
+`RESEND_API_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_SECRET_KEY`, `CRON_SECRET`,
+`BACKEND_URL`, `ENCRYPTION_KEY`, `SENDGRID_API_KEY`, `WHATSAPP_ACCESS_TOKEN`,
+`WHATSAPP_PHONE_NUMBER_ID`, `SUPABASE_PUBLISHABLE_KEY`, `MPESA_CONSUMER_KEY`,
+`MPESA_CONSUMER_SECRET`, `MPESA_ENVIRONMENT`, `AFRICASTALKING_API_KEY`,
+`AFRICASTALKING_USERNAME`, `INFOBIP_API_KEY`, `INFOBIP_BASE_URL`, `TMPDIR`
+and `ENVIRONMENT`, pinned by
+`scripts/test-edge-functions.test.mjs`; adding a name requires amending this
+clause) and
 read-only repository roots proven necessary, deny permission prompts, accept
 only real paths beneath `supabase/functions`, and grant no runtime network,
 subprocess, FFI or system permission. Test writes MAY target only the runner's
@@ -9065,6 +9531,19 @@ not a moving major/minor range. Remote module resolution is
 admitted only through lockfile integrity. A recorded type-resolution defect may
 justify `--no-check` temporarily; it cannot justify `--no-lock`, `--allow-all`
 or access unrelated to the test.
+
+The seven names `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`,
+`SUPABASE_PUBLISHABLE_KEY`, `AFRICASTALKING_API_KEY`, `AFRICASTALKING_USERNAME`,
+`INFOBIP_API_KEY` and `INFOBIP_BASE_URL` are admitted only because the code
+named here reads each of them with `Deno.env.get`: `test-whatsapp-connection`
+reads the two `WHATSAPP_*` names, `test-sms-connection` reads the two
+`AFRICASTALKING_*` and the two `INFOBIP_*` names, and `verifyUser`
+(`_shared/test-connection-auth.ts`) reads `SUPABASE_PUBLISHABLE_KEY`
+(INV-SEC-039 to INV-SEC-044). A read of an ungranted name throws
+a permission error rather than returning undefined. The grant is of the name
+alone: the runner's environment starts empty, no real value reaches a test, and
+the specs set and delete stub values in-process. A name no tested code path
+reads MUST NOT be added.
 
 An exact single-test proof may use the same runner's fixed
 `--junit-exact <literal-test-name> <test-file>` interface. The runner MUST escape

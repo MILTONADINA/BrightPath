@@ -17,6 +17,7 @@ describe('FinanceIdempotencyService', () => {
       updateMany: jest.Mock;
     };
     $queryRaw: jest.Mock;
+    $executeRaw: jest.Mock;
     $transaction: jest.Mock;
   };
 
@@ -30,6 +31,7 @@ describe('FinanceIdempotencyService', () => {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       $queryRaw: jest.fn(),
+      $executeRaw: jest.fn().mockResolvedValue(1),
       $transaction: jest.fn(),
     };
     prisma.$transaction.mockImplementation(
@@ -51,7 +53,7 @@ describe('FinanceIdempotencyService', () => {
     expect(prisma.idempotency_keys.findUnique.mock.calls[0][0].where).toEqual({
       key: 'finance:tenant-1:k1',
     });
-    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
     expect(prisma.idempotency_keys.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({

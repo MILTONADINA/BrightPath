@@ -136,7 +136,7 @@ r124_school_pglite_todo=${r124_school_pglite_todo:-0}
 migration_tests=$((portable_tests + r124_pglite_tests + r124_school_pglite_tests))
 migration_passes=$((portable_passes + r124_pglite_passes + r124_school_pglite_passes))
 
-# INV-CONC-001/036, INV-TENANCY-009 and INV-VERIFY-001/008/014: real PostgreSQL
+# INV-CONC-001/036/037, INV-TENANCY-009 and INV-VERIFY-001/008/014: real PostgreSQL
 # proofs are mandatory. The runner provisions and destroys PostgreSQL 17
 # itself; no caller-supplied URL and no environment-dependent skip are
 # accepted. Finance, school-scope, bulk-import and transport-custody cases use

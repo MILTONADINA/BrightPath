@@ -3726,6 +3726,15 @@ also fails, before this clause may be
 recorded as conforming. No static gate detects a silently removed rule; that
 residual is visible here rather than implied closed.
 
+**Scope of the proof (recorded, not implied):** the Normative rule is
+backend-wide, but its rule half is proven only for `GET /app/version-check`.
+Elsewhere gate `[54]` proves binding alone, and it classes a keyed scalar such
+as `@Query('limit') limit = 50` (`backend/src/platform/platform-system.controller.ts`
+`getLiveActivityFeed`) as `COERCED_SCALAR`, which satisfies binding without any
+required/enum/format rule. Those scalars (gate `[54]` reports the count as
+`COERCED_SCALAR=`) are open conformance debt under this clause, not conforming
+sites.
+
 ### INV-CONTRACT-033 — Health probes MUST bypass throttling only on exact GET paths
 
 **Applies to:** backend HTTP health probes and request throttling

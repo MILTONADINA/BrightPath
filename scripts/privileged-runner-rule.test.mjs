@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import { HOSTED_EXEMPTIONS, RUNNER_EXPRESSION, localRunnerRoutingProblems, privilegedRunnerProblems } from './privileged-runner-rule.mjs';
@@ -120,4 +121,44 @@ test('routing: the not-pull_request test needs a balanced ${{ }} and single quot
   assert.equal(routed("${{ github.event_name != 'pull_request'"), 1);
   assert.equal(routed('github.event_name != "pull_request"'), 1);
   assert.equal(routed("  ${{   github.event_name != 'pull_request'   }}  "), 0);
+});
+
+test('routing: a macos-latest callee job is admitted, any other hosted callee job is not', () => {
+  assert.deepEqual(localRunnerRoutingProblems(withCallee(calleeOf('macos-latest'))), []);
+  assert.equal(localRunnerRoutingProblems(withCallee(calleeOf('ubuntu-latest'))).length, 1);
+});
+
+test('routing: a self-calling reusable workflow stops at the depth guard instead of overflowing', () => {
+  const self = '.github/workflows/self.yml';
+  const loop = new Map([[self, { on: { pull_request: null }, jobs: { again: { uses: `./${self}` } } }]]);
+  assert.match(localRunnerRoutingProblems(loop)[0], /calls reusable workflows nested deeper than 8/);
+  const privilegedLoop = new Map([[self, { on: { push: null }, jobs: { again: { environment: 'x', uses: `./${self}` } } }]]);
+  assert.match(privilegedRunnerProblems(self, privilegedLoop.get(self), privilegedLoop).join('\n'),
+    /nested deeper than 8/);
+});
+
+test('routing: a null job in a callee is skipped, its siblings are still checked', () => {
+  const callee = { on: { workflow_call: null }, jobs: { hole: null, work: { 'runs-on': 'ubuntu-latest' } } };
+  const errors = localRunnerRoutingProblems(withCallee(callee));
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /callee\.yml#work is called by pull_request job/);
+});
+
+test('routing: only pull_request is a pull_request job; a pull_request_target job is privileged, not routed', () => {
+  assert.deepEqual(localRunnerRoutingProblems(wf({ a: { 'runs-on': 'ubuntu-latest' } }, { pull_request_target: null })), []);
+  const [path, id] = [...HOSTED_EXEMPTIONS.keys()][0].split('#');
+  const targeted = new Map([[path, { on: { pull_request_target: null }, jobs: { [id]: { 'runs-on': 'ubuntu-latest' } } }]]);
+  assert.match(localRunnerRoutingProblems(targeted)[0], /is privileged; remove the stale exemption/);
+});
+
+test('routing: callee jobs are not routed as jobs of their own workflow', () => {
+  const alone = new Map([[CALLEE, calleeOf('ubuntu-latest')]]);
+  assert.deepEqual(localRunnerRoutingProblems(alone), []);
+});
+
+test('e2e-backend stays secret-free: no secrets context in the workflow, and it is a listed hosted exemption', () => {
+  const path = '.github/workflows/e2e-tests.yml';
+  const source = readFileSync(path, 'utf8');
+  assert.doesNotMatch(source.replace(/^\s*#.*$/gm, ''), /\bsecrets\b/i);
+  assert.ok(HOSTED_EXEMPTIONS.has(`${path}#e2e-backend`));
 });

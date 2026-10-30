@@ -27,10 +27,14 @@ concurrency:
 jobs:
   e2e-backend:
     name: Backend E2E Tests
-    # Secret-free: the database is the postgres service container and every
-    # provider value below is a generated test literal, so no repository secret
-    # reaches this job and it can run on the local runner (INV-VERIFY-050).
-    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
+    # Secret-free (no repository secret reaches this job: the database is the
+    # postgres service container and every provider value is a test literal), but
+    # stays GitHub-hosted. `services:` containers and the seed step were never
+    # proven on a bp-local runner (colima bp-ci), and the seed step fails on the
+    # prisma/migrations-only schema (subjects.department_id), so a local run
+    # would only move that failure. CTO ruling R-CILA-1; see
+    # docs/ops/LOCAL_ACTIONS_RUNNER.md.
+    runs-on: ubuntu-latest
 
     services:
       postgres:
@@ -40,9 +44,7 @@ jobs:
           POSTGRES_PASSWORD: brightpath_test_pw
           POSTGRES_DB: brightpath_test
         ports:
-          # Container port only: the runner picks a free host port, so two jobs
-          # sharing one runner VM (host networking) never collide on 5432.
-          - 5432
+          - 5432:5432
         options: >-
           --health-cmd="pg_isready -U brightpath_test"
           --health-interval=10s
@@ -50,6 +52,7 @@ jobs:
           --health-retries=5
 
     env:
+      DATABASE_URL: postgresql://brightpath_test:brightpath_test_pw@localhost:5432/brightpath_test?schema=public
       SUPABASE_URL: https://placeholder.supabase.co
       SUPABASE_ANON_KEY: placeholder-anon-key
       SUPABASE_SERVICE_ROLE_KEY: placeholder-service-role-key
@@ -60,16 +63,6 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-
-      - name: Point DATABASE_URL at the service container
-        env:
-          POSTGRES_PORT: ${{ job.services.postgres.ports['5432'] }}
-        run: |
-          if [ -z "$POSTGRES_PORT" ]; then
-            echo "::error::the postgres service container published no host port"
-            exit 1
-          fi
-          echo "DATABASE_URL=postgresql://brightpath_test:brightpath_test_pw@localhost:${POSTGRES_PORT}/brightpath_test?schema=public" >> "$GITHUB_ENV"
 
       - name: Setup Node.js 20
         uses: actions/setup-node@v7

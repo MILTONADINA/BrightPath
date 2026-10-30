@@ -129,7 +129,7 @@ function walk(path, workflow, inherited, workflows, depth, errors, placements = 
     const carried = carriedById.get(id);
     const reasons = [...carried];
     if (PRIVILEGED_WORKFLOWS.test(base)) reasons.push(`${NAME_REASON} ${base}`);
-    if (placements && depth === 0 && ('runs-on' in job || typeof job.uses === 'string')) {
+    if (placements && ('runs-on' in job || typeof job.uses === 'string')) {
       placements.push({ id, job, privileged: reasons.length > 0, triggers });
     }
     if ('runs-on' in job) {
@@ -173,6 +173,9 @@ export const RUNNER_EXPRESSION = '${{ fromJSON(vars.BP_LINUX_RUNNER || \'"ubuntu
 export const HOSTED_EXEMPTIONS = new Map([
   ['.github/workflows/ci-comprehensive.yml#test',
     'each vitest shard peaks at ~7-9 GB, too close to the 10 GB local runner cap'],
+  ['.github/workflows/e2e-tests.yml#e2e-backend',
+    'secret-free (postgres service container, literal test values) but services: containers and the ' +
+    'seed step are unproven on a bp-local runner; kept hosted by CTO ruling R-CILA-1'],
   ['.github/workflows/flutter-ci.yml#analyze-and-test',
     'runs flutter build apk/appbundle; Android SDK build-tools (aapt2) have no linux-arm64 build'],
   ['.github/workflows/performance.yml#lighthouse',

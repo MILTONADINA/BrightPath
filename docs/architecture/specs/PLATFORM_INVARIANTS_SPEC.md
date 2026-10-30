@@ -8331,7 +8331,7 @@ moved every scan to pushes on `main` and slowed Dependabot to a monthly,
 two-PR cadence so scheduled and per-PR scan runs stop consuming the limited
 Actions budget while production-bound code is still scanned.
 
-**Enforced by:** `scripts/workflow-concurrency-policy.test.mjs` (runner concurrency, workflow-guard-tests); `scripts/workflow-node-pin.test.mjs` (exact setup-node versions, workflow-guard-tests); `scripts/stdin-read-encoding.test.mjs` (Buffer-only stdin reads, workflow-guard-tests); `scripts/privileged-runner-rule.test.mjs` (runner placement and local-runner routing, gate `[58]` of `scripts/ci-local-gates.sh`); `scripts/check-governance-bootstrap-source.mjs` with `scripts/check-governance-bootstrap-source.test.mjs` (applies the rule to every workflow); `.github/workflows/branch-protection-check.yml` and the
+**Enforced by:** `scripts/workflow-concurrency-policy.test.mjs` (runner concurrency, workflow-guard-tests); `scripts/workflow-node-pin.test.mjs` (exact setup-node versions, workflow-guard-tests); `scripts/stdin-read-encoding.test.mjs` (Buffer-only stdin reads, workflow-guard-tests); `scripts/privileged-runner-rule.mjs` with `scripts/privileged-runner-rule.test.mjs` (runner placement and local-runner routing: run by `run_proof` in workflow-guard-tests and by the runner-placement `node_test_floor` sub-step, which has no header of its own, under gate `[58]` "Flutter transport trust fails closed in every build." of `scripts/ci-local-gates.sh`); `scripts/check-governance-bootstrap-source.mjs` with `scripts/check-governance-bootstrap-source.test.mjs` (applies the rule to every workflow); `.github/workflows/branch-protection-check.yml` and the
 executable missing-ref, bypass, source-binding, approval, API-failure,
 exact-schema, effective-ruleset inventory, repository/fork/workflow policy,
 ancestry/reconciliation, real-YAML reachability, display-name uniqueness, and
@@ -8356,10 +8356,12 @@ behavior through `scripts/test-branch-graph-recurrence.py`, invoked by
 `scripts/ci-local-gates.sh` at gate `[30]`. The runner-placement rule in
 `scripts/privileged-runner-rule.mjs` is applied by
 `scripts/check-governance-bootstrap-source.mjs` and proven by
-`scripts/check-governance-bootstrap-source.test.mjs` and, for its zero-job
-floor, `scripts/privileged-runner-rule.test.mjs` (run by `node_test_floor` in
-`scripts/ci-local-gates.sh` at gate `[58]`, which also proves the
-local-runner routing rule, its exemption list, and that a `pull_request` job
+`scripts/check-governance-bootstrap-source.test.mjs` and by
+`scripts/privileged-runner-rule.test.mjs` (run by `run_proof` in
+`.github/workflows/workflow-guard-tests.yml` and by `node_test_floor` in the
+sub-step under gate `[58]` of `scripts/ci-local-gates.sh`), which proves the
+zero-job floor, the callee `macos-latest` admission and nesting-depth guard,
+the local-runner routing rule, its exemption list, and that a `pull_request` job
 calling a reusable workflow has the callee's jobs routed); the runner supervisor
 invariants in `scripts/ops/local-actions-runner.sh`, including the
 `MIN_VM_RMDIR_ENTRIES=1` floor that makes `vm_rmdir` refuse a job directory the

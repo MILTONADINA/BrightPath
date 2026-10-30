@@ -134,11 +134,20 @@ Jobs pinned to `ubuntu-latest` regardless (each has a comment in the workflow):
   `deploy-production`,
   `deploy-staging`, `backup-database`, `branch-protection-check`,
   `pr-spec-contract` and `schema-validation` `advisor-gate` (references
-  `secrets.`). `e2e-tests` `e2e-backend` is NOT here: it was made secret-free
-  (service-container Postgres, literal test values, no `psql`) and is routed.
-- `android-build` (a `pull_request` job) stays hosted because it is privileged:
-  it reads `secrets.SUPABASE_URL` and other repository secrets, so
-  `privilegedRunnerProblems` forbids the shared runner. That is the only reason.
+  `secrets.`). `e2e-tests` `e2e-backend` is NOT here: it is secret-free
+  (service-container Postgres, literal test values, no `psql`); see below.
+- `e2e-tests` `e2e-backend` (a `pull_request` job) stays hosted although it is
+  secret-free (CTO ruling R-CILA-1): `services:` containers and the dynamic
+  service port were never proven on a bp-local runner (colima bp-ci; `act`
+  cannot populate `job.services` ports), and its seed step fails on the
+  `prisma/migrations`-only schema (`subjects.department_id` comes from
+  `supabase/migrations/20260817021000_w008_hod_authority_and_scoping.sql`,
+  which the job never applies). That failure is pre-existing and open. Routing
+  it needs a real runner proof first. A test pins it secret-free.
+- `android-build` (a `pull_request` job) stays hosted for two reasons: it is
+  privileged (it reads `secrets.SUPABASE_URL` and other repository secrets, so
+  `privilegedRunnerProblems` forbids the shared runner), and Android SDK
+  build-tools (aapt2) have no linux-arm64 build.
 - Android builds (`flutter-ci` analyze-and-test, `flutter-release`): Android SDK
   build-tools have no linux-arm64 build.
 - Lighthouse CI (`performance` `lighthouse`, a `pull_request` job): needs
@@ -152,8 +161,8 @@ Every other non-privileged `pull_request` job MUST use the routed expression.
 `localRunnerRoutingProblems` in `scripts/privileged-runner-rule.mjs` enforces
 this (INV-VERIFY-050). Its `HOSTED_EXEMPTIONS` holds only the non-privileged
 `pull_request` jobs above that cannot run on the local runner:
-`ci-comprehensive#test`, `flutter-ci#analyze-and-test` and
-`performance#lighthouse`. The privileged jobs, `android-build`, `flutter-release`,
+`ci-comprehensive#test`, `e2e-tests#e2e-backend`,
+`flutter-ci#analyze-and-test` and `performance#lighthouse`. The privileged jobs, `android-build`, `flutter-release`,
 CodeQL and `macos-latest` are not in it: they are excused by other rules
 (privileged, not on `pull_request`, or macOS).
 

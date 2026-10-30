@@ -268,3 +268,12 @@ test('a runner-variable job consuming outputs of a privileged job is refused', (
   // needs.<id>.result carries no secret and stays allowed
   assert.deepEqual(sourceProblems({ ...current, ...withWorkflow('relay', twoJobs('echo ${{ needs.prep.result }}')) }), []);
 });
+
+test('sourceProblems surfaces a routing error and passes the complete flag through', () => {
+  const routed = (extra) => sourceProblems({ ...current, ...extra });
+  const unrouted = withWorkflow('plain', jobYaml('', 'ubuntu-latest', 'on: pull_request'));
+  assert.match(routed(unrouted).join('\n'), /plain\.yml#build is non-privileged and runs on pull_request/);
+  assert.doesNotMatch(routed(withWorkflow('plain', jobYaml('', ON_VARIABLE, 'on: pull_request'))).join('\n'), /runs on pull_request/);
+  assert.doesNotMatch(routed(unrouted).join('\n'), /workflow file does not exist/);
+  assert.match(routed({ ...unrouted, completeWorkflows: true }).join('\n'), /workflow file does not exist/);
+});

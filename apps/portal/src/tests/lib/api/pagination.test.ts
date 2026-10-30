@@ -3,6 +3,7 @@ import {
   fetchAllPages,
   fetchAllNumberedRows,
   fetchAllRows,
+  fetchAllWindowedRows,
   RowMaterializationLimitError,
 } from "@/lib/api/pagination";
 
@@ -193,5 +194,51 @@ describe("fetchAllRows", () => {
         resource: "Statement page materialization",
       }),
     ).rejects.toThrow("Statement page materialization has more than 2 matching rows");
+  });
+});
+
+describe("fetchAllWindowedRows", () => {
+  const rows = (n: number, tag = "r") => Array.from({ length: n }, (_, i) => `${tag}${i}`);
+
+  it("stops after a page shorter than the window", async () => {
+    const fetchPage = vi.fn().mockResolvedValue({ data: rows(3) });
+    await expect(fetchAllWindowedRows(fetchPage)).resolves.toHaveLength(3);
+    expect(fetchPage).toHaveBeenCalledTimes(1);
+    expect(fetchPage).toHaveBeenCalledWith(1, 100);
+  });
+
+  it("requests page + 1 after a full page and concatenates in order", async () => {
+    const fetchPage = vi
+      .fn()
+      .mockResolvedValueOnce({ data: rows(100, "a") })
+      .mockResolvedValueOnce({ data: rows(100, "b") })
+      .mockResolvedValueOnce({ data: rows(1, "c") });
+    const result = await fetchAllWindowedRows(fetchPage);
+    expect(result).toHaveLength(201);
+    expect(result[100]).toBe("b0");
+    expect(fetchPage.mock.calls.map((call) => call[0])).toEqual([1, 2, 3]);
+  });
+
+  it("an exactly-full last page costs one extra empty read, never a truncation", async () => {
+    const fetchPage = vi
+      .fn()
+      .mockResolvedValueOnce({ data: rows(100) })
+      .mockResolvedValueOnce({ data: [] });
+    await expect(fetchAllWindowedRows(fetchPage)).resolves.toHaveLength(100);
+    expect(fetchPage).toHaveBeenCalledTimes(2);
+  });
+
+  it("rejects a response without a row array", async () => {
+    const fetchPage = vi.fn().mockResolvedValue({ data: null });
+    await expect(
+      fetchAllWindowedRows(fetchPage, { resource: "Class roster" }),
+    ).rejects.toThrow("Class roster pagination omitted its row array");
+  });
+
+  it("stops at the materialization ceiling instead of paging forever", async () => {
+    const fetchPage = vi.fn().mockResolvedValue({ data: rows(100) });
+    await expect(
+      fetchAllWindowedRows(fetchPage, { maxRows: 150, resource: "Roster" }),
+    ).rejects.toThrow("Roster has more than 150 matching rows");
   });
 });

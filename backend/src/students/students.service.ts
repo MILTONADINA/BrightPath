@@ -9,11 +9,20 @@ import {
   CallerContext,
 } from './students-profile.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { studentReadScopeWhere } from '../common/guards/school-scoped-resource.guards';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import type { PageWindow } from '../common/dto/page-window.dto';
 import type { StudentBulkImportEffectIdentity } from './student-bulk-import-effect.helper';
 
+type StudentReadCaller = Pick<
+  RoleScopedRequest,
+  'organizationScope' | 'authorizedRoles' | 'authorizedRoleRows'
+> & { tenantId: string };
 interface FindAllOptions {
   userId: string;
+  tenantId: string;
   organizationScope?: ActorOrganizationScope;
+  authorizedRoleRows?: RoleScopedRequest['authorizedRoleRows'];
   search?: string;
   status?: string;
   classId?: string;
@@ -62,8 +71,13 @@ export class StudentsService {
     return this.coreSvc.findAll(options);
   }
 
-  findOne(id: string, userId: string) {
-    return this.coreSvc.findOne(id, userId);
+  findOne(id: string, userId: string, caller: StudentReadCaller) {
+    return this.coreSvc.findOne(
+      id,
+      userId,
+      studentReadScopeWhere(caller),
+      caller.tenantId,
+    );
   }
 
   update(
@@ -75,20 +89,24 @@ export class StudentsService {
     return this.coreSvc.update(id, data, userId, organizationScope);
   }
 
-  updateStatus(id: string, status: string, userId: string) {
-    return this.coreSvc.updateStatus(id, status, userId);
+  updateStatus(...a: Parameters<StudentsCoreService['updateStatus']>) {
+    return this.coreSvc.updateStatus(...a);
   }
 
-  remove(id: string, userId: string) {
-    return this.coreSvc.remove(id, userId);
+  remove(...a: Parameters<StudentsCoreService['remove']>) {
+    return this.coreSvc.remove(...a);
   }
 
-  getStats(userId: string) {
-    return this.coreSvc.getStats(userId);
+  getStats(userId: string, caller: StudentReadCaller) {
+    return this.coreSvc.getStats(userId, caller);
   }
 
-  countStudents(userId: string, enrollmentStatus?: string) {
-    return this.coreSvc.countStudents(userId, enrollmentStatus);
+  countStudents(
+    userId: string,
+    caller: StudentReadCaller,
+    enrollmentStatus?: string,
+  ) {
+    return this.coreSvc.countStudents(userId, caller, enrollmentStatus);
   }
 
   bulkImport(students: unknown[], tenantId: string, userId: string) {
@@ -105,21 +123,26 @@ export class StudentsService {
 
   getCounselingSessions(
     tenantId: string,
+    scope: ActorOrganizationScope,
     studentId?: string,
     counselorId?: string,
+    window?: PageWindow,
   ) {
     return this.profileSvc.getCounselingSessions(
       tenantId,
+      scope,
       studentId,
       counselorId,
+      window,
     );
   }
 
   createCounselingSession(
     data: Omit<Prisma.counseling_sessionsUncheckedCreateInput, 'tenant_id'>,
     userId: string,
+    scope: ActorOrganizationScope,
   ) {
-    return this.profileSvc.createCounselingSession(data, userId);
+    return this.profileSvc.createCounselingSession(data, userId, scope);
   }
 
   getCoursesCount(studentId: string, tenantId: string) {

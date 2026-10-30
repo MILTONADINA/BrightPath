@@ -5,21 +5,33 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { STUDENT_DETAIL_SELECT } from './student-detail-select';
 import { softDeleteStudentCascade } from './student-soft-delete.helper';
 import { transitionStudentStatus } from './student-status-transition.helper';
-import { tenantLocalMonthInstantBounds } from '../common/tenant-timezone.util';
 import {
   listStudentsPage,
   StudentsListFilters,
 } from './students-list-page.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  listReaderOf,
+  studentListScopeWhere,
+  type StudentListCaller,
+} from '../common/student-list-scope.helper';
+import {
+  requireProfileTenantId,
+  studentCount,
+  studentStats,
+} from './students-aggregates.helper';
+import type { Prisma } from '@prisma/client';
 import type { UpdateStudentDto } from './dto/update-student.dto';
 import {
   NO_STUDENT_ORGANIZATION_SCOPE,
   updateActiveStudentAtomically,
 } from './student-atomic-update.helper';
 
-interface FindAllOptions extends StudentsListFilters {
+/** A caller of the student reads: the list caller plus the tenant its request authenticated in (required). */
+export type StudentsReadCaller = StudentListCaller & { tenantId: string };
+
+interface FindAllOptions extends StudentsListFilters, StudentsReadCaller {
   userId: string;
-  organizationScope?: ActorOrganizationScope;
 }
 
 @Injectable()
@@ -32,41 +44,34 @@ export class StudentsCoreService {
         ErrorCode.TENANT_NOT_FOUND,
         'User tenant not found',
       );
-    const {
-      userId,
-      organizationScope = NO_STUDENT_ORGANIZATION_SCOPE,
-      ...filters
-    } = options;
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    if (!user?.tenant_id)
-      throw new DomainException(
-        ErrorCode.TENANT_NOT_FOUND,
-        'User tenant not found',
-      );
-    return listStudentsPage(
+    const { userId, organizationScope, authorizedRoleRows, ...filters } =
+      options;
+    const tenantId = await this.listTenantId(userId, options);
+    const readScope = await studentListScopeWhere(
       this.prisma,
-      user.tenant_id,
-      filters,
-      organizationScope,
+      tenantId,
+      listReaderOf(userId, {
+        organizationScope,
+        authorizedRoleRows,
+      }),
     );
+    return listStudentsPage(this.prisma, tenantId, filters, readScope);
   }
 
-  async findOne(id: string, userId: string) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    if (!user?.tenant_id)
-      throw new DomainException(
-        ErrorCode.TENANT_NOT_FOUND,
-        'User tenant not found',
-      );
-
+  /**
+   * INV-TENANCY-013: `readScope` is the caller's school predicate (see
+   * `studentReadScopeWhere`) and is part of the single query below, so a
+   * sibling-school or foreign-tenant id matches nothing and is a 404.
+   */
+  async findOne(
+    id: string,
+    userId: string,
+    readScope: Prisma.studentsWhereInput,
+    requestTenantId: string,
+  ) {
+    const tenantId = await this.matchedTenantId(userId, requestTenantId);
     const student = await this.prisma.students.findFirst({
-      where: { id, tenant_id: user.tenant_id, deleted_at: null },
+      where: { id, tenant_id: tenantId, deleted_at: null, ...readScope },
       // Explicit scalar allowlist: medical data belongs behind
       // /medical-records, so legacy students.notes can never escape here.
       select: STUDENT_DETAIL_SELECT,
@@ -96,76 +101,79 @@ export class StudentsCoreService {
     );
   }
 
-  async updateStatus(id: string, status: string, userId: string) {
-    const student = await this.findOne(id, userId);
+  // Writes: the row is read with the route's school predicate (INV-TENANCY-013,
+  // `studentReadScopeWhere`) in addition to StudentSchoolScopeGuard on the route.
+  async updateStatus(
+    id: string,
+    status: string,
+    userId: string,
+    readScope: Prisma.studentsWhereInput,
+    requestTenantId: string,
+  ) {
+    const student = await this.findOne(id, userId, readScope, requestTenantId);
     return transitionStudentStatus(this.prisma, student, status);
   }
 
-  async remove(id: string, userId: string) {
-    const student = await this.findOne(id, userId);
+  async remove(
+    id: string,
+    userId: string,
+    readScope: Prisma.studentsWhereInput,
+    requestTenantId: string,
+  ) {
+    const student = await this.findOne(id, userId, readScope, requestTenantId);
     // Cascade the soft-delete to enrollments so the student leaves rosters /
     // attendance / active counts (they filter enrollment deleted_at).
     return softDeleteStudentCascade(this.prisma, id, student.tenant_id);
   }
 
-  async getStats(userId: string) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    if (!user?.tenant_id)
-      throw new DomainException(
-        ErrorCode.TENANT_NOT_FOUND,
-        'User tenant not found',
-      );
-    const { periodStart } = await tenantLocalMonthInstantBounds(
-      this.prisma,
-      user.tenant_id,
-    );
-
-    const base = { tenant_id: user.tenant_id, deleted_at: null };
-    const [total, active, suspended, newThisMonth] = await Promise.all([
-      this.prisma.students.count({ where: base }),
-      this.prisma.students.count({
-        where: { ...base, current_status: 'active' },
-      }),
-      this.prisma.students.count({
-        where: { ...base, current_status: 'suspended' },
-      }),
-      this.prisma.students.count({
-        where: {
-          ...base,
-          created_at: { gte: periodStart },
-        },
-      }),
-    ]);
-
-    return {
-      total,
-      active,
-      suspended,
-      newThisMonth,
-      inactive: total - active - suspended,
-    };
+  /**
+   * The tenant a list runs in: the profile's, which must be the tenant the
+   * request authenticated in (the one its role rows were resolved in).
+   */
+  private listTenantId(userId: string, caller: StudentsReadCaller) {
+    return this.matchedTenantId(userId, caller.tenantId);
   }
 
-  async countStudents(userId: string, enrollmentStatus?: string) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    if (!user?.tenant_id)
+  /** Every read/write path compares the profile tenant with the request's. */
+  private async matchedTenantId(userId: string, requestTenantId: string) {
+    const tenantId = await requireProfileTenantId(this.prisma, userId);
+    if (requestTenantId !== tenantId)
       throw new DomainException(
         ErrorCode.TENANT_NOT_FOUND,
         'User tenant not found',
       );
-    const count = await this.prisma.students.count({
-      where: {
-        tenant_id: user.tenant_id,
-        deleted_at: null,
-        ...(enrollmentStatus ? { current_status: enrollmentStatus } : {}),
-      },
-    });
-    return { count };
+    return tenantId;
+  }
+
+  /** INV-TENANCY-013: counts cover only the caller's schools and learners. */
+  async getStats(userId: string, caller: StudentsReadCaller) {
+    const tenantId = await this.listTenantId(userId, caller);
+    return studentStats(
+      this.prisma,
+      tenantId,
+      await studentListScopeWhere(
+        this.prisma,
+        tenantId,
+        listReaderOf(userId, caller),
+      ),
+    );
+  }
+
+  async countStudents(
+    userId: string,
+    caller: StudentsReadCaller,
+    enrollmentStatus?: string,
+  ) {
+    const tenantId = await this.listTenantId(userId, caller);
+    return studentCount(
+      this.prisma,
+      tenantId,
+      await studentListScopeWhere(
+        this.prisma,
+        tenantId,
+        listReaderOf(userId, caller),
+      ),
+      enrollmentStatus,
+    );
   }
 }

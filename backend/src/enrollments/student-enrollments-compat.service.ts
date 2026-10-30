@@ -1,6 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  studentListScopeWhere,
+  type StudentListReader,
+} from '../common/student-list-scope.helper';
+import { type PageWindow, pageWindow } from '../common/dto/page-window.dto';
+import { enrollmentStatusWhere } from '../students/enrollment-status';
+import { studentReadRelation } from '../common/student-relation-scope.helper';
 
 /**
  * StudentEnrollmentsCompatService — backs the portal's legacy flat-array
@@ -13,20 +20,29 @@ export class StudentEnrollmentsCompatService {
 
   async list(
     tenantId: string,
-    filters?: { classSectionId?: string; status?: string },
+    reader: StudentListReader,
+    filters?: PageWindow & { classSectionId?: string; status?: string },
   ) {
     const where: Prisma.student_enrollmentsWhereInput = {
       tenant_id: tenantId,
       deleted_at: null,
+      ...studentReadRelation(
+        tenantId,
+        await studentListScopeWhere(this.prisma, tenantId, reader),
+      ),
     };
     if (filters?.classSectionId)
       where.class_section_id = filters.classSectionId;
-    if (filters?.status) where.status = filters.status;
+    if (filters?.status) where.status = enrollmentStatusWhere(filters.status);
 
+    const pageSlice = pageWindow(filters?.page, filters?.limit);
     return this.prisma.student_enrollments.findMany({
       where,
-      take: 1000,
-      orderBy: { created_at: 'desc' },
+      // Page window (default 100, max 100): a class larger than one page is
+      // read with page=2.. instead of being silently cut off.
+      skip: pageSlice.skip,
+      take: pageSlice.take,
+      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
       select: {
         id: true,
         student_id: true,

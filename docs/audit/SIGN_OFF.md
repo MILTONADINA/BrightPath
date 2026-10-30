@@ -27,7 +27,7 @@ Independent Phase-C re-verification (clean context) **CONFIRMED every CRITICAL +
 - **F-002 / F-072** OTP self-scoped to `req.user.sub` (live: cross-id → 404).
 - **F-013** role fetch uses `backendApi.defaults.baseURL` (0 relative `/api/v1` in source + built bundle).
 - **F-014** analytics tenant-scoped (live: `active=19`, was cross-tenant 21). **F-015** get-network-usage JWT-verified + platform_admin-gated, fabrication removed.
-- **F-011** payment fns fail-closed (0 simulation). **F-031/F-064** atomic credit RPC / stripe tenant_id. (F-012, the M-Pesa webhook, is NOT listed here: its control is branch work, undeployed, and stays open until deployed and verified; open item R-M2 (CTO ruling 2026-10-22) (no automatic reconciliation for a callback refused with the permanent 403) is recorded in FINDINGS_REGISTER.)
+- **F-011** payment fns fail-closed (0 simulation). **F-031/F-064** atomic credit RPC / stripe tenant_id. (F-012, the M-Pesa webhook, is NOT listed here: its control is branch work, undeployed, and stays open until deployed and verified; R-M2 (CTO ruling 2026-10-22; CTO-filed follow-up branch, name to be supplied by the CTO) (no automatic reconciliation for a callback refused with the permanent 403) is recorded in FINDINGS_REGISTER.)
 - **F-003/F-004/F-005** assessment-delete guard / CSV guardian link / atomic+idempotent signup. **F-009/F-010** student-details endpoint + 24 dead-nav fixes. **F-006/F-007/F-008** flutter force-update/offline-retry/logout-flush.
 - **F-017** 12 duplicate routes deduped (live: `?limit=99999` → 400). **F-035-auth** auth/** error-returns → exceptions.
 

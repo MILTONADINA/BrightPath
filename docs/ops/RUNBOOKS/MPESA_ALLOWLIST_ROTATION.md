@@ -49,21 +49,39 @@ validation (the test command at the end) is always allowed.
 1. Get the new ranges from the Safaricom Daraja portal, the only source the
    original code cited (no other channel is verified here); record the exact
    portal page and date in the change ticket.
-2. Set the UNION of old and new ranges as the Edge secret
+2. Validate the PROPOSED union offline before installing it, with the same
+   parser and guards the webhook runs
+   (`supabase/functions/_shared/source-ip-allowlist.ts`), under the locked Deno
+   invocation (frozen `deno.lock`, empty environment, no permission flags, no
+   network, no env):
+
+   ```
+   bash scripts/validate-mpesa-allowlist.sh '<proposed value>' [<trusted hops>]
+   printf '%s' '<proposed value>' | bash scripts/validate-mpesa-allowlist.sh -
+   ```
+
+   It prints `ACCEPT` followed by the parsed ranges (exit 0), or
+   `REJECT: <exact reason>` (exit 1); wrong usage exits 2. Install only a value
+   that prints `ACCEPT`. The wrapper's ACCEPT and REJECT exit codes are checked
+   by gate `[12]` in `scripts/ci-local-gates.sh`, and the validator's tests are
+   `supabase/functions/_shared/validate-mpesa-allowlist_test.ts`.
+   `source-ip-allowlist_test.ts` checks the fixed test configuration only, not
+   an operator's value.
+3. Set the UNION of old and new ranges as the Edge secret
    `MPESA_CALLBACK_ALLOWED_CIDRS` through the owner-authorised, release-admitted
    secret procedure (see "Release authority first"). Do not run ad-hoc CLI or
    dashboard secret commands outside that procedure.
-3. No code deploy is needed: the function re-reads the environment on every
+4. No code deploy is needed: the function re-reads the environment on every
    request, so the new value applies once the platform has propagated the
    secret change. (Only the startup log line is emitted at boot.) Watch logs for
    `Accepted request from IP` with a new-range address and no
    `REJECTED — unauthorized source IP` for Safaricom traffic.
-4. Once Safaricom confirms the old ranges are retired, remove them the same way.
-5. 503 `MPESA_ALLOWLIST_NOT_CONFIGURED`: the startup log line
+5. Once Safaricom confirms the old ranges are retired, remove them the same way.
+6. 503 `MPESA_ALLOWLIST_NOT_CONFIGURED`: the startup log line
    `<SETTING> invalid at startup: <reason>` names the setting
    (`MPESA_CALLBACK_ALLOWED_CIDRS` or `MPESA_CALLBACK_TRUSTED_HOPS`) and the
    reason. Fix the value; do not deploy code.
-6. Callbacks rejected while the list was wrong are not known to be retried by
+7. Callbacks rejected while the list was wrong are not known to be retried by
    Safaricom. There is NO automatic STK-query settlement (this is the unmet
    R-M2 requirement recorded in INV-SEC-036): a rejected callback leaves the
    payment `pending`. Use the `webhook_logs` rows and the Daraja transaction
@@ -76,7 +94,7 @@ validation (the test command at the end) is always allowed.
      endpoint does NOT see these rows, so it cannot recover them. No
      subscription recovery path exists in this repository. Escalate to the
      platform owner for a reviewed manual correction; do not edit the table
-     ad hoc. This gap is an open item, not a documented procedure.
+     ad hoc. This gap is tracked as a CTO-filed follow-up branch (name to be supplied by the CTO), not a documented procedure.
 
 ## Daraja status query answers a 4xx
 
@@ -90,24 +108,6 @@ would permanently drop real payments over our own misconfiguration. A forged
 callback is still never credited, because no confirmation ever arrives. When the
 log shows `M-Pesa status query rejected (HTTP 4xx)`, check `MPESA_SHORTCODE`,
 `MPESA_PASSKEY` and `MPESA_ENVIRONMENT`; do not deploy code.
-
-Test the PROPOSED value offline first (before step 2), with the same parser
-and guards the webhook runs (`supabase/functions/_shared/source-ip-allowlist.ts`),
-under the locked Deno invocation (frozen `deno.lock`, empty environment, no
-permission flags, no network, no env):
-
-```
-bash scripts/validate-mpesa-allowlist.sh '<proposed value>' [<trusted hops>]
-printf '%s' '<proposed value>' | bash scripts/validate-mpesa-allowlist.sh -
-```
-
-It prints `ACCEPT` followed by the parsed ranges (exit 0), or `REJECT: <exact
-reason>` (exit 1); wrong usage exits 2. Install only a value that prints
-`ACCEPT`. The validator's own tests (`validate-mpesa-allowlist_test.ts`) run
-with the rest of the Edge suite:
-`bash scripts/test-edge-functions.sh supabase/functions/_shared/validate-mpesa-allowlist_test.ts`.
-`source-ip-allowlist_test.ts` checks the fixed test configuration only, not an
-operator's value.
 
 ## Header evidence capture
 

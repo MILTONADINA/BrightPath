@@ -578,6 +578,18 @@ if command -v deno >/dev/null 2>&1; then
     echo "PASS ($DENO_PASSES passed, floor $DENO_FLOOR)"
   fi
 
+  # INV-SEC-036 offline allowlist validator wrapper: one ACCEPT (exit 0) and one
+  # REJECT (exit 1) through the real locked-Deno wrapper, not just its _test.ts.
+  if bash scripts/validate-mpesa-allowlist.sh '196.201.214.200' >/dev/null 2>&1 \
+      && ! bash scripts/validate-mpesa-allowlist.sh '10.0.0.0/8' >/dev/null 2>&1; then
+    bash scripts/validate-mpesa-allowlist.sh '10.0.0.0/8' >/dev/null 2>&1
+    [ $? -eq 1 ] && echo "PASS: validate-mpesa-allowlist.sh ACCEPT exit 0 / REJECT exit 1" \
+      || { echo "FAIL: validate-mpesa-allowlist.sh REJECT did not exit 1"; fail=1; }
+  else
+    echo "FAIL: validate-mpesa-allowlist.sh wrapper ACCEPT/REJECT cases"
+    fail=1
+  fi
+
   # INV-SEC-036 mutation proof: every M-Pesa control mutant must be killed by
   # an assertion failure (a crash or a surviving mutant fails the gate).
   if command -v python3 >/dev/null 2>&1; then

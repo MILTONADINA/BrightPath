@@ -6609,7 +6609,8 @@ outbound transport intercepted),
 `supabase/functions/_shared/source-ip-allowlist_test.ts`,
 `supabase/functions/_shared/validate-mpesa-allowlist_test.ts` (the offline
 validator for a proposed allowlist value, which calls the webhook's own parser and
-guards; mutant `validator-startup-guard-skipped`) and the mutation proof
+guards; mutant `validator-startup-guard-skipped`), the wrapper `scripts/validate-mpesa-allowlist.sh`
+(one ACCEPT exit 0 and one REJECT exit 1 case run in gate `[12]`) and the mutation proof
 `supabase/functions/_shared/mpesa-mutation-proof_test.ts` (each mutant of a
 control must fail an oracle), all run by `scripts/test-edge-functions.sh`, which is registered as gate
 `[12]` ("Edge-function (Deno) test suite") in `scripts/ci-local-gates.sh`;

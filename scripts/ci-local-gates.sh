@@ -1998,7 +1998,7 @@ node --test --test-reporter=tap scripts/prisma-schema-drift.test.mjs scripts/pri
 bash scripts/check-migration-replay.sh --selftest
 [ $? -ne 0 ] && fail=1
 
-hr; echo "[62] Runner placement and local-runner routing hold for every workflow."
+hr; echo "[65] Runner placement and local-runner routing hold for every workflow."
 echo "     INV-VERIFY-050: the runner-placement rule fails a workflow that"
 echo "     walks zero jobs (floor 1), so an emptied workflow proves nothing."
 echo "     INV-VERIFY-050: every non-privileged pull_request job routes through"

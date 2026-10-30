@@ -15,9 +15,10 @@ vi.mock('@/lib/production-logger', () => ({
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
+const backendGet = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/backend-api', () => ({
   backendApi: {
-    get: vi.fn().mockResolvedValue({ data: [] }),
+    get: (...args: unknown[]) => backendGet(...args),
   },
 }));
 
@@ -42,6 +43,7 @@ vi.mock('@/components/fees/InvoiceExportFilters', () => ({
       >
         Set calendar dates
       </button>
+      <button onClick={() => props.setSelectedClass('class-1')}>Select class</button>
       {props.validationError && <span data-testid="validation-error">{props.validationError}</span>}
     </div>
   ),
@@ -91,6 +93,7 @@ const wrap = (ui: React.ReactElement) =>
 describe('InvoiceExportDialog', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    backendGet.mockResolvedValue({ data: [] });
     fetchInvoiceRows.mockResolvedValue([]);
   });
 
@@ -164,6 +167,37 @@ describe('InvoiceExportDialog', () => {
     );
     expect(exportInvoices).toHaveBeenCalledWith([
       expect.objectContaining({ id: 'invoice-1', invoice_items: [] }),
+    ]);
+  });
+
+  // GET /student-enrollments is page-windowed (max 100). Reading page 1 only
+  // made the class filter silently too small for a class over 100 students.
+  it('reads EVERY page of the class enrollments before filtering invoices', async () => {
+    const page1 = Array.from({ length: 100 }, (_, i) => ({ student_id: `student-${i}` }));
+    const page2 = [{ student_id: 'student-late' }];
+    backendGet.mockImplementation(async (url: string, config?: { params?: { page?: number } }) => {
+      if (url !== '/student-enrollments') return { data: [] };
+      return { data: config?.params?.page === 2 ? page2 : page1 };
+    });
+    fetchInvoiceRows.mockResolvedValue([
+      { id: 'invoice-early', student_id: 'student-0', total_amount: '1.00' },
+      { id: 'invoice-late', student_id: 'student-late', total_amount: '2.00' },
+      { id: 'invoice-other', student_id: 'student-other', total_amount: '3.00' },
+    ]);
+    wrap(<InvoiceExportDialog {...defaultProps} />);
+    fireEvent.click(screen.getByText('Select class'));
+    fireEvent.click(screen.getByText('Export'));
+
+    await waitFor(() => expect(exportInvoices).toHaveBeenCalled());
+    expect(backendGet).toHaveBeenCalledWith('/student-enrollments', {
+      params: { class_section_id: 'class-1', page: 1, limit: 100 },
+    });
+    expect(backendGet).toHaveBeenCalledWith('/student-enrollments', {
+      params: { class_section_id: 'class-1', page: 2, limit: 100 },
+    });
+    expect(exportInvoices).toHaveBeenCalledWith([
+      expect.objectContaining({ id: 'invoice-early' }),
+      expect.objectContaining({ id: 'invoice-late' }),
     ]);
   });
 

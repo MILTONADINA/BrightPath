@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'app_bootstrap.dart';
@@ -6,6 +5,7 @@ import 'app_root.dart';
 import 'startup_recovery.dart';
 import 'core/database/app_database.dart';
 import 'core/database/database_provider.dart';
+import 'core/monitoring/error_handlers.dart';
 import 'core/monitoring/sentry_service.dart';
 import 'core/offline/sync_queue.dart';
 import 'core/offline/sync_queue_lock.dart';
@@ -19,37 +19,22 @@ Future<void> main() async {
   // automatically. When no SENTRY_DSN is configured (local dev), SentryService
   // skips Sentry and calls appRunner directly.
   await SentryService.init(
-    appRunner: () => startWithCriticalRecovery(
-      initialize: initCritical,
-      onReady: _startApplication,
-    ),
+    appRunner: () {
+      // Installed before critical init so an early framework error is logged
+      // by type only, never as full exception text (INV-SEC-045).
+      installGlobalErrorHandlers(
+        capture: (error, stack) =>
+            SentryService.captureException(error, stackTrace: stack),
+      );
+      return startWithCriticalRecovery(
+        initialize: initCritical,
+        onReady: _startApplication,
+      );
+    },
   );
 }
 
 Future<void> _startApplication() async {
-  // ── Global error handlers ───────────────────────────────────────────────
-  // Catch Flutter framework errors (widget build, layout, rendering) and
-  // unhandled async errors from the platform dispatcher.
-  // Sentry installs its own handlers inside SentryFlutter.init, but we layer
-  // ours on top so that local logging and Sentry reporting both fire.
-  FlutterError.onError = (FlutterErrorDetails details) {
-    FlutterError.presentError(details);
-    if (kReleaseMode) {
-      debugPrint('Flutter error: ${details.exception}');
-    }
-    // Forward to Sentry (no-op when Sentry is not initialised)
-    SentryService.captureException(
-      details.exception,
-      stackTrace: details.stack,
-    );
-  };
-  PlatformDispatcher.instance.onError = (Object error, StackTrace stack) {
-    debugPrint('Unhandled error: $error\n$stack');
-    // Forward to Sentry (no-op when Sentry is not initialised)
-    SentryService.captureException(error, stackTrace: stack);
-    return true;
-  };
-
   // ── Open offline database before first frame ────────────────────────────
   final db = await AppDatabase.open();
 

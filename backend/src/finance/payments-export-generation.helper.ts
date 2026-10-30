@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { assertSafeIdentifier } from '../common/safe-sql-identifier.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -15,11 +16,24 @@ export interface PaymentExportGenerationArgs {
   method?: string;
   createdAt?: Prisma.DateTimeFilter;
   paymentDate?: Prisma.DateTimeFilter;
-  actorScope?: ActorOrganizationScope;
+  /**
+   * Required key: `undefined` means tenant-wide inside `tenantId`, so a caller
+   * must state that explicitly instead of omitting the scope by accident.
+   */
+  actorScope: ActorOrganizationScope | undefined;
 }
+
+const PAYMENT_ALIASES = ['p', 'integrity_base_payment'] as const;
+const PAYMENT_DATE_COLUMNS = ['payment_date', 'created_at'] as const;
 
 const listSql = (value: string) =>
   Prisma.join(value.split(',').map((token) => Prisma.sql`${token}`));
+
+/** `alias.column` as raw SQL; both parts pass the shared identifier guard. */
+const qualifiedColumnSql = (alias: string, column: string) =>
+  Prisma.raw(
+    `${assertSafeIdentifier(alias, 'payment alias', { allowed: PAYMENT_ALIASES })}.${assertSafeIdentifier(column, 'payment column', { allowed: PAYMENT_DATE_COLUMNS })}`,
+  );
 
 function paymentValueFilterSql(args: PaymentExportGenerationArgs) {
   const date = args.paymentDate ?? args.createdAt;
@@ -27,15 +41,14 @@ function paymentValueFilterSql(args: PaymentExportGenerationArgs) {
   const lt = date?.lt as Date | undefined;
   const lte = date?.lte as Date | undefined;
   const column = args.paymentDate ? 'payment_date' : 'created_at';
-  const qualified = (alias: string) => `${alias}.${column}`;
   return Prisma.sql`
     ${args.studentId ? Prisma.sql`AND p.student_id = ${args.studentId}::uuid` : Prisma.empty}
     ${args.invoiceId ? Prisma.sql`AND p.invoice_id = ${args.invoiceId}::uuid` : Prisma.empty}
     ${args.status ? Prisma.sql`AND p.status IN (${listSql(args.status)})` : Prisma.empty}
     ${args.method ? Prisma.sql`AND p.payment_method IN (${listSql(args.method)})` : Prisma.empty}
-    ${gte ? Prisma.sql`AND ${Prisma.raw(qualified('p'))} >= ${gte}` : Prisma.empty}
-    ${lt ? Prisma.sql`AND ${Prisma.raw(qualified('p'))} < ${lt}` : Prisma.empty}
-    ${lte ? Prisma.sql`AND ${Prisma.raw(qualified('p'))} <= ${lte}` : Prisma.empty}
+    ${gte ? Prisma.sql`AND ${qualifiedColumnSql('p', column)} >= ${gte}` : Prisma.empty}
+    ${lt ? Prisma.sql`AND ${qualifiedColumnSql('p', column)} < ${lt}` : Prisma.empty}
+    ${lte ? Prisma.sql`AND ${qualifiedColumnSql('p', column)} <= ${lte}` : Prisma.empty}
   `;
 }
 
@@ -45,15 +58,14 @@ function paymentRelationFilterSql(args: PaymentExportGenerationArgs) {
   const lt = date?.lt as Date | undefined;
   const lte = date?.lte as Date | undefined;
   const column = args.paymentDate ? 'payment_date' : 'created_at';
-  const qualified = (alias: string) => `${alias}.${column}`;
   return Prisma.sql`
     ${args.studentId ? Prisma.sql`AND integrity_base_payment.student_id = ${args.studentId}::uuid` : Prisma.empty}
     ${args.invoiceId ? Prisma.sql`AND integrity_base_payment.invoice_id = ${args.invoiceId}::uuid` : Prisma.empty}
     ${args.status ? Prisma.sql`AND integrity_base_payment.status IN (${listSql(args.status)})` : Prisma.empty}
     ${args.method ? Prisma.sql`AND integrity_base_payment.payment_method IN (${listSql(args.method)})` : Prisma.empty}
-    ${gte ? Prisma.sql`AND ${Prisma.raw(qualified('integrity_base_payment'))} >= ${gte}` : Prisma.empty}
-    ${lt ? Prisma.sql`AND ${Prisma.raw(qualified('integrity_base_payment'))} < ${lt}` : Prisma.empty}
-    ${lte ? Prisma.sql`AND ${Prisma.raw(qualified('integrity_base_payment'))} <= ${lte}` : Prisma.empty}
+    ${gte ? Prisma.sql`AND ${qualifiedColumnSql('integrity_base_payment', column)} >= ${gte}` : Prisma.empty}
+    ${lt ? Prisma.sql`AND ${qualifiedColumnSql('integrity_base_payment', column)} < ${lt}` : Prisma.empty}
+    ${lte ? Prisma.sql`AND ${qualifiedColumnSql('integrity_base_payment', column)} <= ${lte}` : Prisma.empty}
   `;
 }
 
@@ -95,7 +107,7 @@ export async function paymentExportGeneration(
         export_invoice.organization_id, export_invoice.issued_date::text,
         export_invoice.currency, export_invoice.deleted_at::text
       )::text,
-      E'\n' ORDER BY ${Prisma.raw(args.paymentDate ? 'p.payment_date' : 'p.created_at')} DESC, p.id DESC
+      E'\n' ORDER BY ${qualifiedColumnSql('p', args.paymentDate ? 'payment_date' : 'created_at')} DESC, p.id DESC
     ), '')) AS generation,
     ${paymentRelationPoisonExistsSql(
       args.tenantId,

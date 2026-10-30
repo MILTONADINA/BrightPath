@@ -6,6 +6,7 @@ vi.mock('sonner', () => ({
 }));
 
 import { useAttendanceConflicts } from '@/hooks/useAttendanceConflicts';
+import type { AttendanceDraft } from '@/pages/attendance-marking-guard';
 
 // Pure React hook — no QueryClientProvider needed
 
@@ -313,6 +314,43 @@ describe('useAttendanceConflicts', () => {
       stu2: { status: 'absent', remarks: '' },
       stu3: { status: 'late', remarks: 'server-only note' },
     });
+  });
+
+  it('keeps a server row with an unknown status in the conflict data', async () => {
+    const bulkUpsertAttendance = vi
+      .fn()
+      .mockRejectedValue(new Error('attendance conflict'));
+    const draft: AttendanceDraft = {
+      stu1: { status: 'present', remarks: '' },
+      stu2: { status: 'absent', remarks: 'sick' },
+    };
+    const opts = buildOptions({
+      sessionId: 'sess-existing',
+      bulkUpsertAttendance,
+      existingSessions: [
+        {
+          id: 'sess-existing',
+          class_id: 'cls1',
+          date: '2026-04-09',
+          updated_at: '2026-04-09T08:15:00.000Z',
+          attendance_entries: [
+            { student_id: 'stu1', status: 'archived', notes: 'odd' },
+            { student_id: 'stu2', status: 'half_day', notes: null },
+          ],
+        },
+      ],
+    });
+    const { result } = renderHook(() =>
+      useAttendanceConflicts({ ...opts, attendance: draft }),
+    );
+    await act(async () => {
+      await result.current.handleSave();
+    });
+    expect(result.current.conflictDialogOpen).toBe(true);
+    expect(result.current.conflictData?.server).toEqual([
+      { student_id: 'stu1', status: 'archived', remarks: 'odd' },
+      { student_id: 'stu2', status: 'half_day', remarks: '' },
+    ]);
   });
 
   it('setSessionId updates sessionId', () => {

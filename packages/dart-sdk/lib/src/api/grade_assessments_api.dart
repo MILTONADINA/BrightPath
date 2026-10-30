@@ -143,8 +143,8 @@ class GradeAssessmentsApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> assessmentsListControllerList({
-    num? limit = 25,
-    num? page,
+    int? limit = 25,
+    int? page,
     String? search,
     String? classId,
     String? termId,
@@ -173,10 +173,10 @@ class GradeAssessmentsApi {
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
       if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (search != null)
         r'search': encodeQueryParameter(
           _serializers,

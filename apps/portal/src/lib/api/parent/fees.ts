@@ -5,6 +5,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { fetchAllStudentAttendanceRows } from '../student-portal/attendance-pages';
 import { fetchAllStudentInvoiceRows } from '../financial/student-invoice-pages';
 import { fetchAllRows } from '../pagination';
 import { toExactMoneyString } from '@/lib/exact-money';
@@ -169,11 +170,7 @@ export async function fetchChildAttendanceForMonth(
   monthStart: string,
   monthEnd: string
 ): Promise<AttendanceRecordForMonth[]> {
-  const { data } = await backendApi.get<AttendanceRecordForMonth[]>(
-    `/attendance/student/${studentId}/records`,
-    { params: { fromDate: monthStart, toDate: monthEnd } }
-  );
-  return data;
+  return fetchAllStudentAttendanceRows<AttendanceRecordForMonth>(studentId, monthStart, monthEnd);
 }
 
 // ============================================================================

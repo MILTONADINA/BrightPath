@@ -48,6 +48,7 @@ describe('OrganizationService', () => {
     },
     user_roles: {
       findFirst: jest.fn(),
+      findMany: jest.fn(),
       create: jest.fn(),
     },
     country_presets: {
@@ -408,6 +409,136 @@ describe('OrganizationService', () => {
   });
 
   describe('getSchoolBasic', () => {
+    const actor = 'user-1';
+    beforeEach(() => {
+      // Tenant-wide role row (organization_id NULL): no school predicate.
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'admin', organization_id: null },
+      ]);
+    });
+
+    // INV-TENANCY-013: a school-scoped actor reads only its own school, and the
+    // predicate is part of the organizations query (not applied after it).
+    it('binds the read to the schools of the actor role rows', async () => {
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'parent', organization_id: 'school-1' },
+      ]);
+      mockPrismaService.organizations.findFirst.mockResolvedValue(null);
+
+      const result = await service.getSchoolBasic(
+        'tenant-1',
+        'school-2',
+        actor,
+      );
+
+      expect(result).toBeNull();
+      expect(mockPrismaService.organizations.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            id: 'school-2',
+            tenant_id: 'tenant-1',
+            AND: [{ id: { in: ['school-1'] } }],
+          },
+        }),
+      );
+    });
+
+    it('does not let a school-less learner or parent row become tenant-wide', async () => {
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'student', organization_id: null },
+        { role: 'parent', organization_id: null },
+        { role: 'parent', organization_id: 'school-1' },
+      ]);
+      mockPrismaService.organizations.findFirst.mockResolvedValue(null);
+
+      await service.getSchoolBasic('tenant-1', 'school-2', actor);
+
+      expect(mockPrismaService.organizations.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            id: 'school-2',
+            tenant_id: 'tenant-1',
+            AND: [{ id: { in: ['school-1'] } }],
+          },
+        }),
+      );
+    });
+
+    it.each(['driver', 'cook', 'nurse', 'librarian', 'not-a-role'])(
+      'does not let a school-less %s row become tenant-wide',
+      async (role) => {
+        mockPrismaService.user_roles.findMany.mockResolvedValue([
+          { role, organization_id: null },
+          { role: 'teacher', organization_id: 'school-1' },
+        ]);
+        mockPrismaService.organizations.findFirst.mockResolvedValue(null);
+
+        await service.getSchoolBasic('tenant-1', 'school-2', actor);
+
+        expect(mockPrismaService.organizations.findFirst).toHaveBeenCalledWith(
+          expect.objectContaining({
+            where: {
+              id: 'school-2',
+              tenant_id: 'tenant-1',
+              AND: [{ id: { in: ['school-1'] } }],
+            },
+          }),
+        );
+      },
+    );
+
+    it('keeps a school-less governance row tenant-wide', async () => {
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'principal', organization_id: null },
+      ]);
+      mockPrismaService.organizations.findFirst.mockResolvedValue(null);
+
+      await service.getSchoolBasic('tenant-1', 'school-2', actor);
+
+      expect(mockPrismaService.organizations.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'school-2', tenant_id: 'tenant-1' },
+        }),
+      );
+    });
+
+    it('returns a school-scoped actor its own school', async () => {
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'teacher', organization_id: 'school-1' },
+      ]);
+      mockPrismaService.organizations.findFirst.mockImplementation(
+        async ({ where }: { where: any }) =>
+          where.id === 'school-1' &&
+          where.AND[0].id.in.includes('school-1') &&
+          where.tenant_id === 'tenant-1'
+            ? { id: 'school-1', name: 'One', settings: null }
+            : null,
+      );
+
+      await expect(
+        service.getSchoolBasic('tenant-1', 'school-1', actor),
+      ).resolves.toMatchObject({ id: 'school-1' });
+      await expect(
+        service.getSchoolBasic('tenant-1', 'school-2', actor),
+      ).resolves.toBeNull();
+    });
+
+    it('matches nothing for an actor without role rows in the tenant', async () => {
+      mockPrismaService.user_roles.findMany.mockResolvedValue([]);
+      mockPrismaService.organizations.findFirst.mockResolvedValue(null);
+
+      await service.getSchoolBasic('tenant-b', 'school-1', actor);
+
+      expect(mockPrismaService.organizations.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: 'tenant-b',
+            AND: [{ id: { in: [] } }],
+          }),
+        }),
+      );
+    });
+
     it('should return mapped basic info scoped to the caller tenant', async () => {
       mockPrismaService.organizations.findFirst.mockResolvedValue({
         id: 'school-1',
@@ -418,7 +549,11 @@ describe('OrganizationService', () => {
         settings: { logo_url: 'https://cdn/logo.png', motto: 'Learn' },
       });
 
-      const result = await service.getSchoolBasic('tenant-1', 'school-1');
+      const result = await service.getSchoolBasic(
+        'tenant-1',
+        'school-1',
+        actor,
+      );
 
       expect(mockPrismaService.organizations.findFirst).toHaveBeenCalledWith({
         where: { id: 'school-1', tenant_id: 'tenant-1' },
@@ -454,7 +589,11 @@ describe('OrganizationService', () => {
     it('should return null when the school is not in the caller tenant', async () => {
       mockPrismaService.organizations.findFirst.mockResolvedValue(null);
 
-      const result = await service.getSchoolBasic('tenant-1', 'other-school');
+      const result = await service.getSchoolBasic(
+        'tenant-1',
+        'other-school',
+        actor,
+      );
 
       expect(result).toBeNull();
     });
@@ -469,7 +608,11 @@ describe('OrganizationService', () => {
         settings: null,
       });
 
-      const result = await service.getSchoolBasic('tenant-1', 'school-2');
+      const result = await service.getSchoolBasic(
+        'tenant-1',
+        'school-2',
+        actor,
+      );
 
       expect(result).toEqual({
         id: 'school-2',

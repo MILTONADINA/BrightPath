@@ -1,4 +1,5 @@
 import { backendApi } from '../backendApi';
+import { fetchAllStudentAttendanceRows } from '../student-portal/attendance-pages';
 import { fetchAllStudentGradeRows, fetchStudentGradePage } from '../grades/student-grade-pages';
 import { fetchAllRows } from '../pagination';
 import type { StudentFeeSummary } from './dashboard.types';
@@ -192,10 +193,7 @@ export async function fetchStudentAttendance(
   fromDate?: string,
   toDate?: string
 ): Promise<AttendanceRecord[]> {
-  const { data } = await backendApi.get<AttendanceRecord[]>(`/attendance/student/${studentId}/records`, {
-    params: { fromDate, toDate },
-  });
-  return data;
+  return fetchAllStudentAttendanceRows<AttendanceRecord>(studentId, fromDate, toDate);
 }
 
 /**

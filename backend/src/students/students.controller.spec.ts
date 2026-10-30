@@ -1,13 +1,21 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { StudentsController } from './students.controller';
+import { StudentsLifecycleController } from './students-lifecycle.controller';
 import { StudentsService } from './students.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import {
+  StudentSchoolScopeGuard,
+  studentReadScopeWhere,
+} from '../common/guards/school-scoped-resource.guards';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import { ListStudentsQueryDto } from './dto/list-students-query.dto';
 
 describe('StudentsController', () => {
   let controller: StudentsController;
+  let lifecycle: StudentsLifecycleController;
 
   const mockStudentsService = {
     create: jest.fn(),
@@ -28,9 +36,15 @@ describe('StudentsController', () => {
       },
     }) as any;
 
+  // Typed request stub: only the identity claims the route reads, no
+  // organizationScope (the RolesGuard has not run).
+  const reqWithUser = (user: RoleScopedRequest['user']): RoleScopedRequest => ({
+    user,
+  });
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [StudentsController],
+      controllers: [StudentsController, StudentsLifecycleController],
       providers: [{ provide: StudentsService, useValue: mockStudentsService }],
     })
       .overrideGuard(SupabaseGuard)
@@ -39,9 +53,12 @@ describe('StudentsController', () => {
       .useValue({ canActivate: () => true })
       .overrideGuard(ParentChildGuard)
       .useValue({ canActivate: jest.fn().mockReturnValue(true) })
+      .overrideGuard(StudentSchoolScopeGuard)
+      .useValue({ canActivate: () => true })
       .compile();
 
     controller = module.get<StudentsController>(StudentsController);
+    lifecycle = module.get(StudentsLifecycleController);
   });
 
   afterEach(() => {
@@ -83,6 +100,7 @@ describe('StudentsController', () => {
       });
       expect(mockStudentsService.findAll).toHaveBeenCalledWith({
         userId: 'user-1',
+        tenantId: 'tenant-1',
         search: 'John',
         status: 'active',
         classId: 'c1',
@@ -112,6 +130,7 @@ describe('StudentsController', () => {
       await controller.findAll(mockReqSub(), {});
       expect(mockStudentsService.findAll).toHaveBeenCalledWith({
         userId: 'user-1',
+        tenantId: 'tenant-1',
         search: undefined,
         status: undefined,
         classId: undefined,
@@ -183,12 +202,25 @@ describe('StudentsController', () => {
 
     it('fails closed when RolesGuard scope is absent', async () => {
       mockStudentsService.findAll.mockResolvedValue({ data: [], meta: {} });
-      await controller.findAll({ user: { sub: 'warden-1' } } as any, {});
+      await controller.findAll(
+        reqWithUser({ sub: 'warden-1', tenant_id: 'tenant-1' }),
+        new ListStudentsQueryDto(),
+      );
       expect(mockStudentsService.findAll).toHaveBeenCalledWith(
         expect.objectContaining({
           organizationScope: { tenantWide: false, organizationIds: [] },
         }),
       );
+    });
+
+    it('refuses a list request without a tenant before the service runs', async () => {
+      await expect(
+        controller.findAll(
+          reqWithUser({ sub: 'u1' }),
+          new ListStudentsQueryDto(),
+        ),
+      ).rejects.toThrow('Tenant context required');
+      expect(mockStudentsService.findAll).not.toHaveBeenCalled();
     });
   });
 
@@ -196,8 +228,14 @@ describe('StudentsController', () => {
   describe('getStats', () => {
     it('should call service with user sub', () => {
       mockStudentsService.getStats.mockResolvedValue({ total: 100 });
-      controller.getStats(mockReqSub());
-      expect(mockStudentsService.getStats).toHaveBeenCalledWith('user-1');
+      const req = mockReqSub();
+      controller.getStats(req);
+      expect(mockStudentsService.getStats).toHaveBeenCalledWith('user-1', {
+        userId: 'user-1',
+        tenantId: 'tenant-1',
+        organizationScope: req.organizationScope,
+        authorizedRoleRows: undefined,
+      });
     });
   });
 
@@ -205,8 +243,22 @@ describe('StudentsController', () => {
   describe('findOne', () => {
     it('should call service with id and user sub', () => {
       mockStudentsService.findOne.mockResolvedValue({ id: 's1' });
-      controller.findOne('s1', mockReqSub());
-      expect(mockStudentsService.findOne).toHaveBeenCalledWith('s1', 'user-1');
+      const req = mockReqSub();
+      controller.findOne('s1', req);
+      expect(mockStudentsService.findOne).toHaveBeenCalledWith('s1', 'user-1', {
+        organizationScope: req.organizationScope,
+        authorizedRoles: undefined,
+        authorizedRoleRows: undefined,
+        tenantId: 'tenant-1',
+      });
+    });
+
+    it('refuses a request without a tenant before the service runs', () => {
+      const req = { ...mockReqSub(), user: { sub: 'user-1' } };
+      expect(() => controller.findOne('s1', req)).toThrow(
+        'Tenant context required',
+      );
+      expect(mockStudentsService.findOne).not.toHaveBeenCalled();
     });
   });
 
@@ -214,7 +266,7 @@ describe('StudentsController', () => {
   describe('update', () => {
     it('should call service with id, data, and user sub', () => {
       const data = { first_name: 'Jane' } as any;
-      controller.update('s1', data, mockReqSub());
+      lifecycle.update('s1', data, mockReqSub());
       expect(mockStudentsService.update).toHaveBeenCalledWith(
         's1',
         data,
@@ -228,11 +280,13 @@ describe('StudentsController', () => {
   describe('updateStatus', () => {
     it('should call service with id, status value, and user sub', () => {
       const dto = { status: 'graduated' } as any;
-      controller.updateStatus('s1', dto, mockReqSub());
+      lifecycle.updateStatus('s1', dto, mockReqSub());
       expect(mockStudentsService.updateStatus).toHaveBeenCalledWith(
         's1',
         'graduated',
         'user-1',
+        studentReadScopeWhere(mockReqSub()),
+        'tenant-1',
       );
     });
   });
@@ -240,8 +294,13 @@ describe('StudentsController', () => {
   // ========== REMOVE ==========
   describe('remove', () => {
     it('should call service with id and user sub', () => {
-      controller.remove('s1', mockReqSub());
-      expect(mockStudentsService.remove).toHaveBeenCalledWith('s1', 'user-1');
+      lifecycle.remove('s1', mockReqSub());
+      expect(mockStudentsService.remove).toHaveBeenCalledWith(
+        's1',
+        'user-1',
+        studentReadScopeWhere(mockReqSub()),
+        'tenant-1',
+      );
     });
   });
 
@@ -263,7 +322,7 @@ describe('StudentsController', () => {
 
     it('should propagate errors from remove', async () => {
       mockStudentsService.remove.mockRejectedValue(new Error('Forbidden'));
-      await expect(controller.remove('s1', mockReqSub())).rejects.toThrow(
+      await expect(lifecycle.remove('s1', mockReqSub())).rejects.toThrow(
         'Forbidden',
       );
     });
@@ -273,7 +332,10 @@ describe('StudentsController', () => {
   describe('branch: findAll pagination defaults', () => {
     it('should use default page=1 limit=25', async () => {
       mockStudentsService.findAll.mockResolvedValue({ data: [], total: 0 });
-      await controller.findAll({ user: { sub: 'u1' } } as any, {} as any);
+      await controller.findAll(
+        reqWithUser({ sub: 'u1', tenant_id: 'tenant-1' }),
+        new ListStudentsQueryDto(),
+      );
       expect(mockStudentsService.findAll).toHaveBeenCalledWith(
         expect.objectContaining({ page: 1, limit: 25 }),
       );
@@ -303,7 +365,7 @@ describe('StudentsController', () => {
   it('remove — falsy tenant/sub', async () => {
     try {
       await Promise.resolve(
-        controller.remove('00000000-0000-0000-0000-000000000001', {
+        lifecycle.remove('00000000-0000-0000-0000-000000000001', {
           user: { sub: '', tenant_id: '', id: '', tenantId: '' },
         } as any),
       );

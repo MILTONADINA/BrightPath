@@ -34,7 +34,7 @@ describe('guardian capability-paired organization boundary', () => {
         update: jest.fn(),
       },
       staff: { findFirst: jest.fn() },
-      student_enrollments: { findFirst: jest.fn() },
+      student_enrollments: { findMany: jest.fn() },
       timetable_entries: { findFirst: jest.fn() },
       student_guardians: {
         findFirst: jest.fn(),
@@ -49,14 +49,31 @@ describe('guardian capability-paired organization boundary', () => {
     };
   });
 
-  it('does not let ADMIN@A borrow TEACHER@B without a real B teaching relationship', async () => {
-    prisma.students.findFirst.mockResolvedValue({ organization_id: SCHOOL_B });
+  /**
+   * The teaching relationship is ONE `students.findFirst` (the same predicate
+   * the lists use, `taughtByStaff`) after the student's school is read. The
+   * row-level semantics (any section, current year only, closed-year
+   * timetable) are proved against evaluated rows in
+   * school-scoped-resource.guards.spec.ts and student-list-teacher-scope.spec.ts.
+   */
+  const teacher = (organization: string, taught: boolean) => {
+    prisma.students.findFirst
+      .mockResolvedValueOnce({ organization_id: organization })
+      .mockResolvedValueOnce(taught ? { id: 'student' } : null);
     prisma.staff.findFirst.mockResolvedValue({ id: 'teacher-1' });
-    prisma.student_enrollments.findFirst.mockResolvedValue({
-      class_section_id: 'class-b',
-      class_sections: { class_teacher_id: 'someone-else' },
-    });
-    prisma.timetable_entries.findFirst.mockResolvedValue(null);
+  };
+  const teachingWhere = () => prisma.students.findFirst.mock.calls[1][0].where;
+  const read = (rows: { role: string; organization_id: string }[]) =>
+    assertGuardianStudentReadAccess(
+      prisma,
+      TENANT,
+      'teacher-user',
+      rows,
+      'student-b',
+    );
+
+  it('does not let ADMIN@A borrow TEACHER@B without a real B teaching relationship', async () => {
+    teacher(SCHOOL_B, false);
 
     await expect(
       assertGuardianStudentReadAccess(
@@ -71,61 +88,98 @@ describe('guardian capability-paired organization boundary', () => {
       ),
     ).rejects.toBeInstanceOf(NotFoundException);
     expect(prisma.guardians.findFirst).not.toHaveBeenCalled();
+    expect(teachingWhere()).toMatchObject({
+      id: 'student-b',
+      tenant_id: TENANT,
+      organization_id: SCHOOL_B,
+    });
   });
 
-  it('admits a subject teacher only through an active timetable relationship', async () => {
-    prisma.students.findFirst.mockResolvedValue({ organization_id: SCHOOL_B });
-    prisma.staff.findFirst.mockResolvedValue({ id: 'teacher-1' });
-    prisma.student_enrollments.findFirst.mockResolvedValue({
-      class_section_id: 'class-b',
-      class_sections: { class_teacher_id: 'someone-else' },
-    });
-    prisma.timetable_entries.findFirst.mockResolvedValue({ id: 'slot-1' });
+  it('admits a subject teacher through the active current-year timetable predicate', async () => {
+    teacher(SCHOOL_B, true);
 
     await expect(
-      assertGuardianStudentReadAccess(
-        prisma,
-        TENANT,
-        'teacher-user',
-        [{ role: UserRole.TEACHER, organization_id: SCHOOL_B }],
-        'student-b',
-      ),
+      read([{ role: UserRole.TEACHER, organization_id: SCHOOL_B }]),
     ).resolves.toBeUndefined();
-    expect(prisma.timetable_entries.findFirst).toHaveBeenCalledWith({
-      where: expect.objectContaining({
-        tenant_id: TENANT,
-        class_section_id: 'class-b',
-        teacher_id: 'teacher-1',
-        timetables: {
-          is: {
-            tenant_id: TENANT,
-            organization_id: SCHOOL_B,
-            is_active: true,
-          },
+    const current = { is: { tenant_id: TENANT, is_current: true } };
+    expect(teachingWhere().student_enrollments.some).toMatchObject({
+      tenant_id: TENANT,
+      deleted_at: null,
+      academic_years: current,
+      class_sections: {
+        is: {
+          tenant_id: TENANT,
+          OR: [
+            { class_teacher_id: 'teacher-1' },
+            {
+              timetable_entries: {
+                some: {
+                  tenant_id: TENANT,
+                  teacher_id: 'teacher-1',
+                  timetables: {
+                    is: {
+                      tenant_id: TENANT,
+                      organization_id: SCHOOL_B,
+                      is_active: true,
+                      academic_years: current,
+                    },
+                  },
+                },
+              },
+            },
+          ],
         },
-      }),
-      select: { id: true },
+      },
     });
   });
 
   it('preserves CLASS_TEACHER implication for the teacher route', async () => {
-    prisma.students.findFirst.mockResolvedValue({ organization_id: SCHOOL_A });
-    prisma.staff.findFirst.mockResolvedValue({ id: 'teacher-1' });
-    prisma.student_enrollments.findFirst.mockResolvedValue({
-      class_section_id: 'class-a',
-      class_sections: { class_teacher_id: 'teacher-1' },
-    });
+    teacher(SCHOOL_A, true);
 
     await expect(
-      assertGuardianStudentReadAccess(
-        prisma,
-        TENANT,
-        'teacher-user',
-        [{ role: UserRole.CLASS_TEACHER, organization_id: SCHOOL_A }],
-        'student-a',
-      ),
+      read([{ role: UserRole.CLASS_TEACHER, organization_id: SCHOOL_A }]),
     ).resolves.toBeUndefined();
+    expect(teachingWhere().organization_id).toBe(SCHOOL_A);
+  });
+
+  it('matches ANY current-year section of the student, not only the newest (a `some` over enrolments)', async () => {
+    teacher(SCHOOL_A, true);
+
+    await expect(
+      read([{ role: UserRole.TEACHER, organization_id: SCHOOL_A }]),
+    ).resolves.toBeUndefined();
+    expect(Object.keys(teachingWhere().student_enrollments)).toEqual(['some']);
+  });
+
+  it('denies a teacher the predicate does not match', async () => {
+    teacher(SCHOOL_A, false);
+
+    await expect(
+      read([{ role: UserRole.TEACHER, organization_id: SCHOOL_A }]),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('decides the relationship in one query: no enrolment page loop, no per-section query', async () => {
+    teacher(SCHOOL_A, false);
+
+    await expect(
+      read([{ role: UserRole.TEACHER, organization_id: SCHOOL_A }]),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.students.findFirst).toHaveBeenCalledTimes(2);
+    expect(prisma.student_enrollments.findMany).not.toHaveBeenCalled();
     expect(prisma.timetable_entries.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('denies a teacher with no staff row in the student school without any teaching query', async () => {
+    prisma.students.findFirst.mockResolvedValueOnce({
+      organization_id: SCHOOL_A,
+    });
+    prisma.staff.findFirst.mockResolvedValue(null);
+
+    await expect(
+      read([{ role: UserRole.TEACHER, organization_id: SCHOOL_A }]),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.students.findFirst).toHaveBeenCalledTimes(1);
   });
 
   it('requires an exact parent-to-target-student guardian link', async () => {

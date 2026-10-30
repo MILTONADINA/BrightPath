@@ -4,6 +4,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
+import 'sentry_bootstrap.dart';
+import 'sentry_privacy.dart';
+
 /// Centralised Sentry integration for BrightPath: wraps [SentryFlutter.init]
 /// with project config plus convenience capture methods. If no DSN is
 /// configured (common in local dev), all Sentry calls degrade gracefully to
@@ -29,59 +32,51 @@ class SentryService {
   /// PlatformDispatcher handlers). Empty DSN → [appRunner] runs directly.
   static Future<void> init({
     required FutureOr<void> Function() appRunner,
+    @visibleForTesting String? dsn,
+    @visibleForTesting SentryInitializer? initializer,
+    @visibleForTesting bool? isReleaseBuild,
+    @visibleForTesting void Function(String message)? log,
   }) async {
-    if (_dsn.isEmpty) {
-      debugPrint('[SentryService] No SENTRY_DSN configured — crash reporting '
-          'disabled. Set --dart-define=SENTRY_DSN=... to enable.');
-      await appRunner();
-      return;
-    }
-
-    await SentryFlutter.init(
-      (SentryFlutterOptions options) {
-        options.dsn = _dsn;
-        options.environment = _environment;
-
-        // Sample 20 % of transactions in production, 100 % in dev/staging.
-        options.tracesSampleRate = _environment == 'production' ? 0.2 : 1.0;
-
-        // Attach device/OS info and screenshots in crash context.
-        options.attachScreenshot = true;
-        // ignore: experimental_member_use
-        options.attachViewHierarchy = true;
-
-        options.enableAutoPerformanceTracing = true;
-        options.enableUserInteractionTracing = true;
-
-        // Strip PII (no IPs); verbose SDK logging only outside production.
-        options.sendDefaultPii = false;
-        options.debug = _environment != 'production';
-        options.beforeSend = _beforeSend;
-      },
+    final state = await startSentry(
+      dsn: dsn ?? _dsn,
+      environment: _environment,
       appRunner: appRunner,
+      initializer: initializer ?? SentryFlutter.init,
+      isReleaseBuild: isReleaseBuild ?? kReleaseMode,
+      log: log ?? debugPrint,
+      onActive: () => _initialised = true,
     );
-
-    _initialised = true;
-    debugPrint('[SentryService] Initialised (env=$_environment)');
+    lastInitState = state;
+    if (state == SentryInitState.enabled) {
+      _initialised = true;
+      debugPrint('[SentryService] Initialised (env=$_environment)');
+    }
   }
 
-  /// Pre-send filter: return `null` to drop the event, else send it.
-  static SentryEvent? _beforeSend(SentryEvent event, Hint hint) {
-    // Never send events in debug/profile builds — they pollute dashboards.
-    if (kDebugMode || kProfileMode) return null;
+  /// Last resolved init state (null before [init]); exposed for tests.
+  @visibleForTesting
+  static SentryInitState? lastInitState;
 
-    // Drop network-connectivity errors that are not actionable.
-    final throwable = event.throwable;
-    if (throwable != null) {
-      final message = throwable.toString().toLowerCase();
-      if (message.contains('socketexception') ||
-          message.contains('connection refused') ||
-          message.contains('network is unreachable')) {
-        return null;
-      }
+  /// Scope access, replaceable in tests so [setUser] can be observed without
+  /// a live Sentry client.
+  @visibleForTesting
+  static FutureOr<void> Function(ScopeCallback) configureScope =
+      Sentry.configureScope;
+
+  /// Forces the initialised flag in tests.
+  @visibleForTesting
+  static set initialisedForTest(bool value) => _initialised = value;
+
+  /// Logs a capture without ever throwing. Only the exception's type is
+  /// logged, never its text (the device log is not private).
+  static void _logCapture(Object? exception) {
+    try {
+      debugPrint(
+        '[SentryService] captureException: ${sentryLogLabel(exception)}',
+      );
+    } catch (_) {
+      debugPrint('[SentryService] captureException: <unprintable>');
     }
-
-    return event;
   }
 
   /// Captures an exception together with optional structured [extras]. Safe
@@ -92,7 +87,7 @@ class SentryService {
     Map<String, dynamic>? extras,
     String? screenName,
   }) async {
-    debugPrint('[SentryService] captureException: $exception');
+    _logCapture(exception);
 
     if (!_initialised) return;
 
@@ -110,19 +105,20 @@ class SentryService {
     );
   }
 
-  /// Records a non-fatal message (info / warning level).
-  static Future<void> captureMessage(
-    String message, {
+  /// Records a non-fatal event at [level]. It takes no message text: the
+  /// message is never sent (INV-SEC-045), so the API cannot be handed one.
+  /// Only [extras] on the closed key set of `sentryExtraRules` reach Sentry.
+  static Future<void> captureMessage({
     SentryLevel level = SentryLevel.info,
     Map<String, dynamic>? extras,
   }) async {
     if (!_initialised) {
-      debugPrint('[SentryService] captureMessage ($level): $message');
+      debugPrint('[SentryService] captureMessage (${level.name})');
       return;
     }
 
     await Sentry.captureMessage(
-      message,
+      'app_message',
       level: level,
       withScope: (Scope scope) {
         if (extras != null && extras.isNotEmpty) {
@@ -132,69 +128,53 @@ class SentryService {
     );
   }
 
-  /// Adds a manual breadcrumb for tracing user flows.
+  /// Adds a navigation/lifecycle breadcrumb: [category] and [level] only.
+  /// Breadcrumb message and data are never sent (INV-SEC-045), so the API
+  /// does not accept them.
   static void addBreadcrumb({
-    required String message,
     String? category,
-    Map<String, dynamic>? data,
     SentryLevel level = SentryLevel.info,
   }) {
     if (!_initialised) return;
 
     Sentry.addBreadcrumb(
       Breadcrumb(
-        message: message,
         category: category,
-        data: data ?? {},
         level: level,
         timestamp: DateTime.now().toUtc(),
       ),
     );
   }
 
-  /// Builds [SentryUser.data]: tenant id + comma-joined roles (FLT-9 —
-  /// lets crash triage segment by role: teacher vs nurse vs security).
+  /// Builds [SentryUser.data]: tenant id + comma-joined roles (FLT-9).
   @visibleForTesting
   static Map<String, dynamic>? buildUserData({
     String? tenantId,
     List<String>? roles,
-  }) {
-    final data = <String, dynamic>{
-      if (tenantId != null) 'tenant_id': tenantId,
-      if (roles != null && roles.isNotEmpty) 'roles': roles.join(','),
-    };
-    return data.isEmpty ? null : data;
-  }
+  }) =>
+      buildSentryUserData(tenantId: tenantId, roles: roles);
 
   /// Sets the authenticated user context so that Sentry events are
-  /// correlated to a user. Call with `null` on sign-out.
+  /// correlated to a user: opaque [id] plus tenant id and roles only
+  /// (INV-SEC-045). Call with no id on sign-out.
   static void setUser({
     String? id,
-    String? email,
     String? tenantId,
     List<String>? roles,
   }) {
     if (!_initialised) return;
-
-    Sentry.configureScope((Scope scope) {
-      if (id == null) {
-        scope.setUser(null);
-        return;
-      }
-      scope.setUser(
-        SentryUser(
-          id: id,
-          email: email,
-          data: buildUserData(tenantId: tenantId, roles: roles),
-        ),
-      );
-    });
+    final user = buildSentryUser(id: id, tenantId: tenantId, roles: roles);
+    configureScope((Scope scope) => scope.setUser(user));
   }
 
-  /// Returns a [NavigatorObserver] recording navigation breadcrumbs and
-  /// spans. Safe before [init] — uninitialised returns a no-op observer.
-  static NavigatorObserver get navigatorObserver =>
-      _initialised || _dsn.isNotEmpty
-          ? SentryNavigatorObserver()
-          : NavigatorObserver();
+  /// Returns a [NavigatorObserver] recording navigation breadcrumbs only
+  /// (auto-transactions are off); mounted on the app router. Safe before [init] — uninitialised returns a no-op observer.
+  static NavigatorObserver get navigatorObserver => navigatorObserverFor(
+        active: _initialised || _dsn.isNotEmpty,
+        hub: navigatorHub,
+      );
+
+  /// Hub the observer binds to, replaceable in tests (null = global hub).
+  @visibleForTesting
+  static Hub? navigatorHub;
 }

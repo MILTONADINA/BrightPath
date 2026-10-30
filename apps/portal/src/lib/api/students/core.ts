@@ -7,6 +7,7 @@
 
 import { backendApi } from '../backendApi';
 import { assertScopeApplied, normalizeOrganizationScope } from './org-scope';
+import { fetchAllWindowedRows } from '../pagination';
 import { fetchStudents } from './list';
 export { OrganizationScopeUnsupportedError } from './org-scope';
 export { fetchStudents };
@@ -223,10 +224,11 @@ export async function fetchStudentAchievements(studentId?: string) {
  * Fetch counseling sessions for a student or counselor
  */
 export async function fetchCounselingSessions(studentId?: string, counselorId?: string) {
-  const { data } = await backendApi.get('/students/counseling/sessions', {
-    params: { studentId, counselorId },
-  });
-  return data;
+  return fetchAllWindowedRows<unknown>((page, limit) =>
+    backendApi.get<unknown[]>('/students/counseling/sessions', {
+      params: { studentId, counselorId, page, limit },
+    }),
+  );
 }
 
 /**

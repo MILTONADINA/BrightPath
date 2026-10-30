@@ -91,7 +91,7 @@ export class OrganizationSchoolWriteService {
       });
     }
 
-    return this.metrics.getSchoolBasic(tenantId, schoolId);
+    return this.metrics.getSchoolBasic(tenantId, schoolId, actorScope);
   }
 
   /**
@@ -137,6 +137,6 @@ export class OrganizationSchoolWriteService {
       });
     }
 
-    return this.metrics.getSchoolBasic(tenantId, schoolId);
+    return this.metrics.getSchoolBasic(tenantId, schoolId, actorScope);
   }
 }

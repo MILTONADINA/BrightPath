@@ -45,6 +45,10 @@ export class OrganizationSchoolController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER, UserRole.ORG_ADMIN)
   @ApiOperation({ summary: 'Update a school in the caller tenant' })
   @ApiResponse({ status: 200, description: 'School updated successfully' })
+  @ApiResponse({
+    status: 400,
+    description: 'Malformed school id, invalid body or missing tenant context',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   @ApiResponse({
@@ -78,6 +82,10 @@ export class OrganizationSchoolController {
     summary: 'Suspend or reactivate a school in the caller tenant',
   })
   @ApiResponse({ status: 200, description: 'School updated successfully' })
+  @ApiResponse({
+    status: 400,
+    description: 'Malformed school id, invalid body or missing tenant context',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   @ApiResponse({

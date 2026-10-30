@@ -15,6 +15,20 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 
+/** Tenant-wide principal: the school predicate is empty (INV-TENANCY-013). */
+const ALL_SCHOOLS = { tenantWide: true, organizationIds: [] };
+const ALL_READER = {
+  userId: 'u1',
+  organizationScope: ALL_SCHOOLS,
+  authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+};
+
+/** INV-TENANCY-013: the route's `studentReadScopeWhere(req)` for a school-1 reader. */
+const READ_SCOPE = { organization_id: { in: ['school-1'] } };
+const READ_RELATION = {
+  is: { tenant_id: 'tenant-1', deleted_at: null, ...READ_SCOPE },
+};
+
 describe('EnrollmentsService', () => {
   let service: EnrollmentsService;
 
@@ -149,7 +163,7 @@ describe('EnrollmentsService', () => {
       );
       mockPrismaService.student_enrollments.count.mockResolvedValue(1);
 
-      const result = await service.findAll('tenant-1');
+      const result = await service.findAll('tenant-1', ALL_READER);
 
       expect(result.data).toHaveLength(1);
       expect(result.meta.total).toBe(1);
@@ -157,7 +171,11 @@ describe('EnrollmentsService', () => {
         mockPrismaService.student_enrollments.findMany,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { tenant_id: 'tenant-1', deleted_at: null },
+          where: {
+            tenant_id: 'tenant-1',
+            deleted_at: null,
+            students: { is: { tenant_id: 'tenant-1', deleted_at: null } },
+          },
         }),
       );
     });
@@ -165,7 +183,9 @@ describe('EnrollmentsService', () => {
     it('should apply class section filter when provided', async () => {
       mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
 
-      await service.findAll('tenant-1', { classSectionId: 'class-1' });
+      await service.findAll('tenant-1', ALL_READER, {
+        classSectionId: 'class-1',
+      });
 
       expect(
         mockPrismaService.student_enrollments.findMany,
@@ -175,6 +195,7 @@ describe('EnrollmentsService', () => {
             tenant_id: 'tenant-1',
             class_section_id: 'class-1',
             deleted_at: null,
+            students: { is: { tenant_id: 'tenant-1', deleted_at: null } },
           },
         }),
       );
@@ -183,7 +204,7 @@ describe('EnrollmentsService', () => {
     it('should apply status filter when provided', async () => {
       mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
 
-      await service.findAll('tenant-1', { status: 'withdrawn' });
+      await service.findAll('tenant-1', ALL_READER, { status: 'withdrawn' });
 
       expect(
         mockPrismaService.student_enrollments.findMany,
@@ -193,6 +214,7 @@ describe('EnrollmentsService', () => {
             tenant_id: 'tenant-1',
             status: 'withdrawn',
             deleted_at: null,
+            students: { is: { tenant_id: 'tenant-1', deleted_at: null } },
           },
         }),
       );
@@ -201,7 +223,9 @@ describe('EnrollmentsService', () => {
     it('should apply academicYearId filter when provided', async () => {
       mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
 
-      await service.findAll('tenant-1', { academicYearId: 'ay-7' });
+      await service.findAll('tenant-1', ALL_READER, {
+        academicYearId: 'ay-7',
+      });
 
       expect(
         mockPrismaService.student_enrollments.findMany,
@@ -211,6 +235,7 @@ describe('EnrollmentsService', () => {
             tenant_id: 'tenant-1',
             academic_year_id: 'ay-7',
             deleted_at: null,
+            students: { is: { tenant_id: 'tenant-1', deleted_at: null } },
           },
         }),
       );
@@ -220,7 +245,9 @@ describe('EnrollmentsService', () => {
       mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
       mockPrismaService.student_enrollments.count.mockResolvedValue(0);
 
-      const result = await service.findAll('tenant-1', { limit: 100000 });
+      const result = await service.findAll('tenant-1', ALL_READER, {
+        limit: 100000,
+      });
 
       expect(
         mockPrismaService.student_enrollments.findMany,
@@ -232,7 +259,7 @@ describe('EnrollmentsService', () => {
       mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
       mockPrismaService.student_enrollments.count.mockResolvedValue(0);
 
-      await service.findAll('tenant-1', { limit: 0 });
+      await service.findAll('tenant-1', ALL_READER, { limit: 0 });
 
       expect(
         mockPrismaService.student_enrollments.findMany,
@@ -243,7 +270,7 @@ describe('EnrollmentsService', () => {
       mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
       mockPrismaService.student_enrollments.count.mockResolvedValue(0);
 
-      await service.findAll('tenant-1', { page: 3, limit: 10 });
+      await service.findAll('tenant-1', ALL_READER, { page: 3, limit: 10 });
 
       expect(
         mockPrismaService.student_enrollments.findMany,
@@ -254,7 +281,7 @@ describe('EnrollmentsService', () => {
       mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
       mockPrismaService.student_enrollments.count.mockResolvedValue(0);
 
-      await service.findAll('tenant-1', { page: 0, limit: 10 });
+      await service.findAll('tenant-1', ALL_READER, { page: 0, limit: 10 });
 
       expect(
         mockPrismaService.student_enrollments.findMany,
@@ -274,14 +301,19 @@ describe('EnrollmentsService', () => {
         mockEnrollment,
       );
 
-      const result = await service.findOne('tenant-1', 'enroll-1');
+      const result = await service.findOne('tenant-1', READ_SCOPE, 'enroll-1');
 
       expect(result).toEqual(mockEnrollment);
       expect(
         mockPrismaService.student_enrollments.findFirst,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'enroll-1', tenant_id: 'tenant-1', deleted_at: null },
+          where: {
+            id: 'enroll-1',
+            tenant_id: 'tenant-1',
+            deleted_at: null,
+            students: READ_RELATION,
+          },
         }),
       );
     });
@@ -289,9 +321,9 @@ describe('EnrollmentsService', () => {
     it('should throw NotFoundException when enrollment not found', async () => {
       mockPrismaService.student_enrollments.findFirst.mockResolvedValue(null);
 
-      await expect(service.findOne('tenant-1', 'nonexistent')).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.findOne('tenant-1', READ_SCOPE, 'nonexistent'),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 
@@ -742,7 +774,11 @@ describe('EnrollmentsService', () => {
       expect(
         mockPrismaService.student_enrollments.updateMany,
       ).toHaveBeenCalledWith({
-        where: { id: 'enroll-1', tenant_id: 'tenant-1', deleted_at: null },
+        where: {
+          id: 'enroll-1',
+          tenant_id: 'tenant-1',
+          deleted_at: null,
+        },
         data: { deleted_at: expect.any(Date) },
       });
       // Regression (BDB-4): rows must never be hard-deleted.
@@ -822,7 +858,7 @@ describe('EnrollmentsService', () => {
         .mockResolvedValueOnce(80) // active
         .mockResolvedValueOnce(10); // withdrawn
 
-      const result = await service.getStats('tenant-1');
+      const result = await service.getStats('tenant-1', ALL_READER);
 
       expect(result).toEqual({ total: 100, active: 80, withdrawn: 10 });
     });
@@ -830,7 +866,7 @@ describe('EnrollmentsService', () => {
     it('should filter stats by academic year when provided', async () => {
       mockPrismaService.student_enrollments.count.mockResolvedValue(0);
 
-      await service.getStats('tenant-1', 'year-1');
+      await service.getStats('tenant-1', ALL_READER, 'year-1');
 
       expect(mockPrismaService.student_enrollments.count).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -2382,7 +2418,7 @@ describe('EnrollmentsService', () => {
       mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
       mockPrismaService.student_enrollments.count.mockResolvedValue(0);
 
-      const result = await service.findAll('tenant-1');
+      const result = await service.findAll('tenant-1', ALL_READER);
 
       expect(result.meta.page).toBe(1);
       expect(result.meta.limit).toBe(25);
@@ -2395,7 +2431,10 @@ describe('EnrollmentsService', () => {
       mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
       mockPrismaService.student_enrollments.count.mockResolvedValue(50);
 
-      const result = await service.findAll('tenant-1', { page: 3, limit: 10 });
+      const result = await service.findAll('tenant-1', ALL_READER, {
+        page: 3,
+        limit: 10,
+      });
 
       expect(result.meta.page).toBe(3);
       expect(result.meta.limit).toBe(10);
@@ -2409,7 +2448,10 @@ describe('EnrollmentsService', () => {
       mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
       mockPrismaService.student_enrollments.count.mockResolvedValue(5);
 
-      const result = await service.findAll('tenant-1', { page: 1, limit: 25 });
+      const result = await service.findAll('tenant-1', ALL_READER, {
+        page: 1,
+        limit: 25,
+      });
 
       expect(result.meta.hasMore).toBe(false);
     });
@@ -2419,9 +2461,9 @@ describe('EnrollmentsService', () => {
     it('should throw NotFoundException with descriptive message', async () => {
       mockPrismaService.student_enrollments.findFirst.mockResolvedValue(null);
 
-      await expect(service.findOne('tenant-1', 'bad-id')).rejects.toThrow(
-        'Enrollment not found',
-      );
+      await expect(
+        service.findOne('tenant-1', READ_SCOPE, 'bad-id'),
+      ).rejects.toThrow('Enrollment not found');
     });
   });
 
@@ -2441,7 +2483,11 @@ describe('EnrollmentsService', () => {
         { id: 'e-1' },
       ]);
 
-      const result = await service.findByStudent('tenant-1', 'student-1');
+      const result = await service.findByStudent(
+        'tenant-1',
+        READ_SCOPE,
+        'student-1',
+      );
 
       expect(result).toHaveLength(1);
       expect(
@@ -2452,6 +2498,7 @@ describe('EnrollmentsService', () => {
             student_id: 'student-1',
             tenant_id: 'tenant-1',
             deleted_at: null,
+            students: READ_RELATION,
           },
         }),
       );
@@ -2462,7 +2509,7 @@ describe('EnrollmentsService', () => {
     it('should return enrollments for a class section', async () => {
       mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
 
-      await service.findByClass('tenant-1', 'cs-1');
+      await service.findByClass('tenant-1', READ_SCOPE, 'cs-1');
 
       expect(
         mockPrismaService.student_enrollments.findMany,
@@ -2475,6 +2522,7 @@ describe('EnrollmentsService', () => {
             status: { in: ['active', 'enrolled'] },
             tenant_id: 'tenant-1',
             deleted_at: null,
+            students: READ_RELATION,
           },
         }),
       );
@@ -2492,7 +2540,11 @@ describe('EnrollmentsService', () => {
         capacity: 40,
       });
 
-      const result = await service.getClassStats('tenant-1', 'cs-1');
+      const result = await service.getClassStats(
+        'tenant-1',
+        READ_SCOPE,
+        'cs-1',
+      );
 
       expect(result).toEqual({
         total: 30,
@@ -2508,7 +2560,11 @@ describe('EnrollmentsService', () => {
     it('should return count of enrolled students', async () => {
       mockPrismaService.student_enrollments.count.mockResolvedValue(20);
 
-      const result = await service.getActiveCount('tenant-1', 'cs-1');
+      const result = await service.getActiveCount(
+        'tenant-1',
+        READ_SCOPE,
+        'cs-1',
+      );
 
       expect(result).toBe(20);
     });
@@ -2572,6 +2628,7 @@ describe('EnrollmentsService', () => {
 
       const result = await service.checkExisting(
         'tenant-1',
+        { tenantWide: true, organizationIds: [] },
         's-1',
         'cs-1',
         'ay-1',
@@ -2585,6 +2642,7 @@ describe('EnrollmentsService', () => {
 
       const result = await service.checkExisting(
         'tenant-1',
+        { tenantWide: true, organizationIds: [] },
         's-1',
         'cs-1',
         'ay-1',
@@ -3027,7 +3085,11 @@ describe('EnrollmentsService', () => {
         { id: 'e-1', student_id: 'stu-1' },
       ]);
 
-      const result = await service.findByStudentDetailed('tenant-1', 'stu-1');
+      const result = await service.findByStudentDetailed(
+        'tenant-1',
+        READ_SCOPE,
+        'stu-1',
+      );
       expect(
         mockPrismaService.student_enrollments.findMany,
       ).toHaveBeenCalledWith(
@@ -3048,7 +3110,11 @@ describe('EnrollmentsService', () => {
         { id: 'e-1', class_section_id: 'cs-1' },
       ]);
 
-      const result = await service.findByClassDetailed('tenant-1', 'cs-1');
+      const result = await service.findByClassDetailed(
+        'tenant-1',
+        READ_SCOPE,
+        'cs-1',
+      );
       expect(
         mockPrismaService.student_enrollments.findMany,
       ).toHaveBeenCalledWith(
@@ -3084,7 +3150,7 @@ describe('EnrollmentsService', () => {
 
     it('findByClass default roster matches BOTH enrolled statuses (active + enrolled)', async () => {
       mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
-      await listsSvc.findByClass('tenant-1', 'cs-1');
+      await listsSvc.findByClass('tenant-1', READ_SCOPE, 'cs-1');
       expect(
         mockPrismaService.student_enrollments.findMany,
       ).toHaveBeenCalledWith(
@@ -3098,7 +3164,7 @@ describe('EnrollmentsService', () => {
 
     it('findByClass maps the legacy "active" alias to BOTH enrolled statuses', async () => {
       mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
-      await listsSvc.findByClass('tenant-1', 'cs-1', 'active');
+      await listsSvc.findByClass('tenant-1', READ_SCOPE, 'cs-1', 'active');
       expect(
         mockPrismaService.student_enrollments.findMany,
       ).toHaveBeenCalledWith(
@@ -3112,7 +3178,7 @@ describe('EnrollmentsService', () => {
 
     it('findByClass keeps an explicit non-enrolled status as an exact filter', async () => {
       mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
-      await listsSvc.findByClass('tenant-1', 'cs-1', 'withdrawn');
+      await listsSvc.findByClass('tenant-1', READ_SCOPE, 'cs-1', 'withdrawn');
       expect(
         mockPrismaService.student_enrollments.findMany,
       ).toHaveBeenCalledWith(
@@ -3124,7 +3190,7 @@ describe('EnrollmentsService', () => {
 
     it('findByClassDetailed default roster matches BOTH enrolled statuses', async () => {
       mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
-      await listsSvc.findByClassDetailed('tenant-1', 'cs-1');
+      await listsSvc.findByClassDetailed('tenant-1', READ_SCOPE, 'cs-1');
       expect(
         mockPrismaService.student_enrollments.findMany,
       ).toHaveBeenCalledWith(
@@ -3138,7 +3204,12 @@ describe('EnrollmentsService', () => {
 
     it('findByClassDetailed keeps an explicit non-enrolled status as an exact filter', async () => {
       mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
-      await listsSvc.findByClassDetailed('tenant-1', 'cs-1', 'transferred');
+      await listsSvc.findByClassDetailed(
+        'tenant-1',
+        READ_SCOPE,
+        'cs-1',
+        'transferred',
+      );
       expect(
         mockPrismaService.student_enrollments.findMany,
       ).toHaveBeenCalledWith(

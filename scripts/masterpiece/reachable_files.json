@@ -2357,6 +2357,7 @@
 "apps/portal/src/pages/useStudentsSearch.ts",
 "apps/portal/src/pages/vendor/PrincipalTransferRequests.tsx",
 "apps/portal/src/pages/vendor/VendorDashboard.tsx",
+"apps/portal/src/retire-legacy-sw.ts",
 "apps/portal/src/routes/admin.routes.tsx",
 "apps/portal/src/routes/counselor.routes.tsx",
 "apps/portal/src/routes/exam.routes.tsx",

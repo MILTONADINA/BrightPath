@@ -51,3 +51,16 @@ paths = [
   '''^docs/product/PRODUCT_TASK_BOUNDARIES\.json$''',
   '''^docs/product/PRODUCT_DEVELOPMENT_TASKS\.json$''',
 ]
+
+# ADR-005 BFF session key REFERENCES. backend/src/auth/bff-config.helper.ts names
+# its key material by environment-variable reference (handleKeyRef /
+# encryptionKeyRef = "BFF_HANDLE_KEY_V<n>" / "BFF_ENCRYPTION_KEY_V<n>"); the specs
+# and error messages carry those NAMES, never key values, and the generic
+# heuristic fires on `KeyRef: '<name>'`. Suppressed only when the captured secret
+# is exactly such a name; every specific detector still runs.
+[[rules.allowlists]]
+description = "generic-api-key on BFF key-reference environment variable NAMES"
+regexTarget = "secret"
+regexes = [
+  '''^BFF_(HANDLE|ENCRYPTION)_KEY_V[0-9]+$''',
+]

@@ -1714,7 +1714,8 @@ node_test_floor 'duplicate gate label mutation proof' \
 # number after the label is the minimum total test count and must equal the
 # registered planned count (49 projection + 1571 runtime): that test fails until
 # it is raised with new tests, and lowering it is a deliberate edit.
-node --test scripts/check-masterpiece-lifecycle.test.mjs && \
+node_test_floor 'BFF owner-decision env contract' scripts/check-bff-config-contract.test.mjs 1 && \
+  node --test scripts/check-masterpiece-lifecycle.test.mjs && \
   node scripts/check-spec-traceability.mjs --selftest && node scripts/check-spec-traceability.mjs && \
   node scripts/check-masterpiece-lifecycle.mjs && \
   node scripts/check-release-authority-readiness.mjs --selftest && \

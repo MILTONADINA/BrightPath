@@ -6220,6 +6220,122 @@ negative canaries and mutation proofs in
 `scripts/test_brightpath_semgrep_rules.py` (gate `[30]`).
 
 
+### INV-SEC-035 — Optional server capability activation MUST default off, fail closed and be operator-containable
+
+**Applies to:** every backend capability that adds an authentication path or
+secret-bearing store behind configuration, starting with the ADR-005 BFF cookie
+session (`AUTH-WEB-AC-009`).
+
+**Normative:** Activation MUST require an explicit enable flag that defaults
+off; while off, no behaviour changes, no BFF guard or route is registered, and the
+validated environment gains no default value. Unset, the empty string and
+`false` all mean off; any other enable value (`yes`, `1`, `TRUE`, a single
+space) MUST refuse boot. Whitespace is never trimmed, so a whitespace-only
+value is neither empty nor `false`. With the flag `true`, every key-version reference, the active key version and every
+lifetime (for BFF: idle and absolute timeout) MUST be explicit with no default,
+and startup MUST refuse any missing or malformed one, naming variables only.
+The actual lifetimes are an owner decision recorded in
+`docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07.md` (starting values
+idle 3600 s, absolute 43200 s, provisional, calibrated on staging) and stay
+owner-supplied environment values with no code default; ADR-005 Decision item 4 requires idle/absolute
+expiry but carries no lifetime values. This clause fixes validation limits only
+and they never refuse a value the record permits, except the 60 s idle sanity
+floor (the record's rail has none): idle at least 60 seconds, absolute at most 90 days (7776000 s)
+and idle not above absolute (the record's rail is idle <= absolute <= 90 days;
+its login, refresh and provider-timeout rails are not configured here), plain decimal seconds without leading
+zeros, at most 8 key versions, ids of 1-32 `[A-Za-z0-9]` characters unique
+case-insensitively with no empty list entry, an active key version that equals
+a listed id exactly (case-sensitive, although uniqueness is not), and keys of 32 bytes in canonical
+base64url, with every handle and encryption key across all versions distinct.
+`BFF_WEB_SESSION_ENABLED` is itself the operator kill switch, as the draft
+feature specs (`**Status:** Draft`, line 6 of each) define it: setting it to `false` (or
+leaving it unset) turns the BFF config off (no cookie guard or route exists in this slice) without touching existing
+authentication (Bearer validation), and with it off the backend MUST boot without key or lifetime
+variables, even when they are empty or malformed. There is no second switch; the enable flag alone decides. Empty-string values of every
+BFF variable MUST pass the startup schema while the path is off. Secrets
+MUST be referenced by variable name; the loader decodes them at boot only to
+validate shape and distinctness, later slices read values by name at use, and
+they MUST never appear in log lines, error messages or the serialised config
+object. Joi's `ValidationError` echoes the whole input in `_original` and
+`details[].context.value`, so it is never thrown: the app's ConfigModule
+`validate` hook (`backend/src/app-env-validation.ts`) throws only plain
+`Error`s (or `BffConfigError`) whose text names variables. Only two limits
+are shared with the credential custody helper, the key size (`BFF_KEY_BYTES`)
+and the version count (`BFF_MAX_KEY_VERSIONS`), both imported so they cannot
+drift. The key-id pattern is NOT shared: the loader accepts `[A-Za-z0-9]{1,32}`
+and the custody helper accepts the wider `[a-zA-Z0-9_-]{1,32}`, so every id the
+loader accepts is also accepted by custody but not the reverse, and a change to
+either pattern is a separate edit. The custody helper's constructor itself MUST
+refuse any key material reused across slots or versions, so the guarantee does
+not depend on the loader having run. The variables named by the owner-decision
+record are `BFF_WEB_SESSION_ENABLED` (enable flag),
+`BFF_SESSION_KEYS` and `BFF_SESSION_ACTIVE_KEY_ID`. Decided (CTO
+ruling R-B, 2026-10-20 03:05, on the PR #328 review; also recorded in
+`OWNER_DECISIONS_2026-10-07.md` under the session-key custody decision): `BFF_SESSION_KEYS` is a comma-separated list of non-secret key
+IDS, and the key material lives in per-id Sensitive variables
+`BFF_HANDLE_KEY_<ID>`/`BFF_ENCRYPTION_KEY_<ID>` read by name only, where `<ID>` is the
+listed id UPPER-CASED (id `v1` reads `BFF_HANDLE_KEY_V1`). The
+custody rules of OPS-KEYS-001-CUSTODY apply to those material variables:
+generate locally on the owner's machine, paste once into Vercel as Sensitive,
+never write to a file, note or backup, record only the key id, creation time
+and a 12-hex fingerprint prefix, and rotate every 90 days by overlap (add,
+switch active, keep the old key at least the absolute lifetime and until no
+rollback target predates the addition, then remove). The lifetime variables
+`BFF_IDLE_TIMEOUT_SECONDS`/`BFF_ABSOLUTE_TIMEOUT_SECONDS` and the per-id
+material variables `BFF_HANDLE_KEY_<ID>`/`BFF_ENCRYPTION_KEY_<ID>` (`<ID>` upper-cased) are unnamed
+in the owner-decision record and are this slice's choice (the latter per R-B). The key list and active id implement
+ADR-005 Decision item 3 (key custody: versioned keys, rotation by overlap, new
+sessions use the active version only). `features/feature-42-web-native-credentials.md`
+(lines 293, 325) and `features/feature-05-auth-ceremonies.md` (line 376) define
+`BFF_WEB_SESSION_ENABLED` as the kill switch. This clause matches them only on the name and
+on Bearer validation being untouched. It does not yet satisfy feature-42 line 325, which also
+requires that disabling revokes BFF rows and cookies: in this slice, disabling only turns
+the BFF config off, because this slice creates no sessions and so has nothing to revoke. The
+revocation of BFF rows and cookies on disable is required by feature-42 line 325 and lands
+with the session-store slice, not with this activation config. Validated lifetimes are in seconds
+(`BffLifetimeSeconds`); the lifecycle helper's millisecond policy is a different
+type, and a later slice MUST convert explicitly and supply its login and
+refresh attempt windows (not configured here).
+
+This clause is partial groundwork for `AUTH-WEB-AC-009` only: no guard consults
+the kill switch yet, and AC-009's metrics, audit and revocation, and
+`AUTH-WEB-AC-002`/`AUTH-WEB-AC-003`, are untouched and belong to later slices.
+The numeric limits above are validation bounds only; the lifetimes are the
+owner's decision and stay owner-supplied with no default; the Bearer-untouched property is a design constraint of this module
+(it imports no strategy or guard, pinned by its spec) and is proven end to end
+only when a guard slice lands.
+
+**Falsified by:** activation with the flag unset; a defaulted lifetime or a
+default written into the environment; startup succeeding with a missing or
+malformed key or lifetime while `BFF_WEB_SESSION_ENABLED=true`; startup refusing with
+the flag false or unset for want of keys or lifetimes; any second kill-switch
+variable existing or changing the outcome; an empty BFF variable aborting boot while off; a mistyped enable
+value being accepted; an active key version matching case-insensitively;
+idle below 60 s, absolute above 90 days (7776000 s) or idle above absolute being accepted,
+or an absolute of exactly 7776000 s being refused;
+a lifetime with a leading zero, a non-digit or more than 10 digits being accepted;
+more than 8 key versions, an id outside 1-32 `[A-Za-z0-9]`, a duplicate id
+(any case) or an empty list entry being accepted; a key that is not 32 bytes
+(31 or 33) or not canonical base64url being accepted, or a valid key containing
+`-` or `_` being refused; turning the BFF config off affecting Bearer authentication; a material variable name built from the id without upper-casing it; a key value in an error, log
+or serialised config, or a Joi `ValidationError` (carrying the whole environment) thrown from startup validation; a key reused across slots or versions being accepted by the loader or by the
+custody constructor; an active key id absent from `BFF_SESSION_KEYS` being accepted,
+or the first listed key being treated as active in place of `BFF_SESSION_ACTIVE_KEY_ID`;
+the app's ConfigModule not using `validateAppEnv` as its `validate` hook.
+
+**Why:** A dormant secret-bearing auth path that can switch on by omission, or
+that cannot be contained during an incident, is an unreviewed attack surface.
+
+**Enforced by:** `backend/src/auth/bff-config.helper.spec.ts` and
+`backend/src/auth/bff-session-crypto.helper.spec.ts` and
+`backend/src/app-env-validation.spec.ts`, run by the `Run unit tests
+with coverage` step (`npm run test:cov`) of `.github/workflows/backend-deploy.yml`.
+The owner-decision env-name assertions run in
+`scripts/check-bff-config-contract.test.mjs` under local gate `[41]`, where the
+repository documents are available. Canonical backend Jest mounts only the
+backend and retains its schema-name assertions without reading repository docs.
+The local mirror does not run Jest or enforce the remaining runtime behavior.
+
 ### INV-SEC-037 — Destructive development utilities MUST fail closed outside an explicit non-production flag
 
 **Applies to:** every Edge Function (and any other service-role entrypoint)

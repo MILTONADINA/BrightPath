@@ -15,7 +15,7 @@ any handler code runs until the release authority admits the function. Nothing
 below is observable, and no setting below may be applied, until that admission
 exists (`docs/dev/ENVIRONMENT.md`: in the no-profile state, do not set callback
 URLs or Edge provider secrets as a substitute for release authority). Local
-validation (the test command at the end) is always allowed.
+validation (the validator command in step 2 of "Rotating") is always allowed.
 
 ## Settings
 

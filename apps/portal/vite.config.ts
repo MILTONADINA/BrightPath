@@ -178,7 +178,8 @@ export default defineConfig(({ mode }) => {
         ],
         runtimeCaching: [
           {
-            urlPattern: /\/assets\/.*\.(?:css|js|png|svg|ico|woff2?)$/,
+            // Anchored at the site root: only <origin>/assets/... can match, never /api/.../assets/... (INV-SEC-047)
+            urlPattern: /^https?:\/\/[^/]+\/assets\/[^?#]*\.(?:css|js|png|svg|ico|woff2?)$/,
             handler: 'CacheFirst',
             options: {
               cacheName: 'brightpath-static-assets',

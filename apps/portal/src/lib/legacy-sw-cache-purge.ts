@@ -27,6 +27,17 @@ type RegistrationLike = {
   unregister: () => Promise<boolean>;
 };
 
+/** Same-origin `/service-worker.js`, ignoring any query string or hash. */
+function isLegacyScript(scriptURL: string): boolean {
+  const base = typeof location === 'undefined' ? 'http://localhost/' : location.href;
+  try {
+    const url = new URL(scriptURL, base);
+    return url.origin === new URL(base).origin && url.pathname === LEGACY_SW_SCRIPT_PATH;
+  } catch {
+    return false;
+  }
+}
+
 export async function unregisterLegacyServiceWorkers(
   container: { getRegistrations: () => Promise<readonly RegistrationLike[]> } | undefined =
     typeof navigator === 'undefined' || !('serviceWorker' in navigator)
@@ -40,7 +51,7 @@ export async function unregisterLegacyServiceWorkers(
       registrations
         .filter((r) =>
           [r.active, r.waiting, r.installing].some(
-            (w) => !!w && new URL(w.scriptURL, 'http://localhost').pathname === LEGACY_SW_SCRIPT_PATH,
+            (w) => !!w && isLegacyScript(w.scriptURL),
           ),
         )
         .map((r) => r.unregister().catch(() => false)),

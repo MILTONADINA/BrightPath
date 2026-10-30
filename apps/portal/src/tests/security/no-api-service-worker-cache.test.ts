@@ -1,5 +1,6 @@
 /**
  * INV-SEC-047: no portal service worker may cache an /api/ response.
+ * Repo-level checks; the scanner's own regression probes are in sw-guard-helpers.test.ts.
  */
 import { describe, it, expect, vi } from 'vitest';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -9,13 +10,8 @@ import {
   purgeLegacyServiceWorkerCaches,
   unregisterLegacyServiceWorkers,
 } from '@/lib/legacy-sw-cache-purge';
-import {
-  callsAtStartup,
-  extractRuntimeCaching,
-  findCacheApiTextUse,
-  findCacheApiUse,
-  matchedApiProbes,
-} from './sw-guard-scan';
+import { callsAtStartup, findCacheApiTextUse, findCacheApiUse } from './sw-guard-scan';
+import { extractPwaConfig, matchedApiProbes } from './sw-guard-config';
 
 const portalRoot = path.resolve(__dirname, '../../..');
 const publicDir = path.join(portalRoot, 'public');
@@ -24,8 +20,8 @@ const viteSource = readFileSync(path.join(portalRoot, 'vite.config.ts'), 'utf8')
 
 const BINARY_EXT = /\.(?:png|jpe?g|gif|webp|ico|woff2?|ttf|otf|eot|pdf|mp[34]|webm|zip|gz|wasm)$/i;
 const SCRIPT_EXT = /\.(?:[cm]?js|jsx|ts|tsx)$/i;
-/** Only sw-cleanup.js (which merely deletes caches) may look like a worker. */
-const WORKER_NAME = /(?:^|[\\/])(?:sw|service-?worker|workbox)[^\\/]*\.[cm]?js$/i;
+/** Positive allowlist: the only executable scripts that may ship from public/. */
+const ALLOWED_SCRIPTS = ['load-fonts.js', 'sw-cleanup.js'];
 
 function listFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -36,17 +32,21 @@ function listFiles(dir: string): string[] {
 
 describe('INV-SEC-047 portal service workers never cache /api/', () => {
   const files = listFiles(publicDir);
+  const rel = (f: string) => path.relative(publicDir, f);
   const textFiles = files.filter((f) => !BINARY_EXT.test(f));
 
   it('the legacy public/service-worker.js does not exist', () => {
     expect(existsSync(path.join(publicDir, 'service-worker.js'))).toBe(false);
   });
 
-  it('no worker-named script ships under public/ (only the sw-cleanup.js deleter)', () => {
-    const workers = files
-      .map((f) => path.relative(publicDir, f))
-      .filter((f) => WORKER_NAME.test(f) && f !== 'sw-cleanup.js');
-    expect(workers).toEqual([]);
+  it('only allowlisted scripts ship under public/ (whatever their name)', () => {
+    const scripts = files.map(rel).filter((f) => SCRIPT_EXT.test(f) || /\.(?:map|wasm)$/i.test(f));
+    expect(scripts.sort()).toEqual(ALLOWED_SCRIPTS);
+  });
+
+  it('nothing under public/ has an api path segment (it would be copied into dist)', () => {
+    const segs = files.flatMap((f) => rel(f).split(path.sep).slice(0, -1));
+    expect(segs.filter((s) => /^api$/i.test(s))).toEqual([]);
   });
 
   it('scans at least one text file under public/', () => {
@@ -55,7 +55,7 @@ describe('INV-SEC-047 portal service workers never cache /api/', () => {
 
   it('no text file under public/ references an /api/ path', () => {
     const offenders = textFiles
-      .filter((f) => /\/api\b/.test(readFileSync(f, 'utf8')))
+      .filter((f) => /\/api\b/i.test(readFileSync(f, 'utf8')))
       .map((f) => path.relative(portalRoot, f));
     expect(offenders).toEqual([]);
   });
@@ -70,116 +70,88 @@ describe('INV-SEC-047 portal service workers never cache /api/', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('no runtimeCaching urlPattern in vite.config.ts can match an /api/ URL', () => {
-    const { patterns, problems } = extractRuntimeCaching(viteSource);
-    expect(problems).toEqual([]);
-    expect(patterns.length).toBeGreaterThan(0);
-    for (const re of patterns) {
-      expect(matchedApiProbes(re), `${re} matches /api/ URLs`).toEqual([]);
+  const cfg = extractPwaConfig(viteSource);
+
+  it('the VitePWA config is built only from the allowlisted grammar', () => {
+    expect(cfg.problems).toEqual([]);
+    expect(cfg.patterns.length).toBeGreaterThan(0);
+  });
+
+  it('no runtimeCaching urlPattern can match a private-route URL', () => {
+    for (const re of cfg.patterns) {
+      expect(matchedApiProbes(re), `${re} matches private-route URLs`).toEqual([]);
     }
   });
 
+  it('the production asset rule still matches real root assets', () => {
+    expect(cfg.patterns.some((re) => re.test('https://x.test/assets/js/index-abc.js'))).toBe(true);
+    expect(cfg.patterns.some((re) => re.test('https://x.test/assets/css/index-abc.css'))).toBe(true);
+  });
+
+  it('no precache glob names an api path', () => {
+    expect(cfg.globs.filter((g) => /api/i.test(g))).toEqual([]);
+  });
+
   it('navigateFallbackDenylist keeps /api, /rest and /functions', () => {
-    const m = /navigateFallbackDenylist:\s*\[([^\]]*)\]/.exec(viteSource);
-    expect(m).not.toBeNull();
-    expect(m?.[1]).toContain('/^\\/api/');
-    expect(m?.[1]).toContain('/^\\/rest/');
-    expect(m?.[1]).toContain('/^\\/functions/');
+    expect(cfg.denylist).toEqual(expect.arrayContaining(['/^\\/api/', '/^\\/rest/', '/^\\/functions/']));
   });
 
-  it('purges exactly the historic legacy cache names', async () => {
-    expect([...LEGACY_SW_CACHE_NAMES]).toEqual(['brightpath-v1', 'brightpath-runtime']);
-    const del = vi.fn().mockResolvedValue(true);
-    await purgeLegacyServiceWorkerCaches({ delete: del });
-    expect(del.mock.calls.map((c) => c[0])).toEqual(['brightpath-v1', 'brightpath-runtime']);
+  it('purge targets only the historic legacy names, never the PWA worker caches', async () => {
+    const live = ['brightpath-v1', 'brightpath-runtime', ...cfg.cacheNames, 'workbox-precache-v2-https://x.test/'];
+    const store = new Set(live);
+    await purgeLegacyServiceWorkerCaches({ delete: async (n) => store.delete(n) });
+    expect([...store].sort()).toEqual([...cfg.cacheNames, 'workbox-precache-v2-https://x.test/'].sort());
+    expect(cfg.cacheNames.length).toBeGreaterThan(0);
+    expect([...LEGACY_SW_CACHE_NAMES].filter((n) => cfg.cacheNames.includes(n) || n.startsWith('workbox'))).toEqual([]);
   });
 
-  it('unregisters a legacy /service-worker.js registration but leaves /sw.js alone', async () => {
-    const legacy = { active: { scriptURL: 'https://x.test/service-worker.js' }, unregister: vi.fn().mockResolvedValue(true) };
-    const waiting = { waiting: { scriptURL: '/service-worker.js' }, unregister: vi.fn().mockResolvedValue(true) };
-    const current = { active: { scriptURL: 'https://x.test/sw.js' }, unregister: vi.fn().mockResolvedValue(true) };
-    await unregisterLegacyServiceWorkers({ getRegistrations: async () => [legacy, waiting, current] });
-    expect(legacy.unregister).toHaveBeenCalledTimes(1);
-    expect(waiting.unregister).toHaveBeenCalledTimes(1);
-    expect(current.unregister).not.toHaveBeenCalled();
+  it('purge survives a rejecting delete and missing Cache Storage', async () => {
+    const del = vi.fn().mockRejectedValue(new Error('boom'));
+    await expect(purgeLegacyServiceWorkerCaches({ delete: del })).resolves.toBeUndefined();
+    expect(del).toHaveBeenCalledTimes(LEGACY_SW_CACHE_NAMES.length);
+    await expect(purgeLegacyServiceWorkerCaches(undefined)).resolves.toBeUndefined();
+  });
+
+  describe('unregisterLegacyServiceWorkers', () => {
+    const reg = (w: Record<string, { scriptURL: string }>) => ({ ...w, unregister: vi.fn().mockResolvedValue(true) });
+    const run = (rs: ReturnType<typeof reg>[]) => unregisterLegacyServiceWorkers({ getRegistrations: async () => rs });
+    it('unregisters active, waiting and installing legacy workers, with or without a query', async () => {
+      const o = location.origin;
+      const rs = [
+        reg({ active: { scriptURL: `${o}/service-worker.js` } }),
+        reg({ waiting: { scriptURL: '/service-worker.js' } }),
+        reg({ installing: { scriptURL: `${o}/service-worker.js` } }),
+        reg({ active: { scriptURL: `${o}/service-worker.js?v=2#h` } }),
+      ];
+      await run(rs);
+      rs.forEach((r) => expect(r.unregister).toHaveBeenCalledTimes(1));
+    });
+
+    it('leaves /sw.js, other paths and other origins alone', async () => {
+      const o = location.origin;
+      const rs = [
+        reg({ active: { scriptURL: `${o}/sw.js` } }),
+        reg({ active: { scriptURL: `${o}/sub/service-worker.js` } }),
+        reg({ active: { scriptURL: `${o}/service-worker.js.map` } }),
+        reg({ active: { scriptURL: 'https://other.test/service-worker.js' } }),
+        reg({}),
+      ];
+      await run(rs);
+      rs.forEach((r) => expect(r.unregister).not.toHaveBeenCalled());
+    });
+
+    it('never throws when getRegistrations or unregister rejects, or there is no container', async () => {
+      await expect(unregisterLegacyServiceWorkers({ getRegistrations: () => Promise.reject(new Error('x')) })).resolves.toBeUndefined();
+      const bad = { active: { scriptURL: '/service-worker.js' }, unregister: vi.fn().mockRejectedValue(new Error('y')) };
+      await expect(run([bad])).resolves.toBeUndefined();
+      expect(bad.unregister).toHaveBeenCalledTimes(1);
+      await expect(unregisterLegacyServiceWorkers(undefined)).resolves.toBeUndefined();
+    });
   });
 
   it('main.tsx calls both legacy retirements unconditionally at start-up', () => {
     const mod = './lib/legacy-sw-cache-purge';
     expect(callsAtStartup(mainSource, 'purgeLegacyServiceWorkerCaches', mod)).toBe(true);
     expect(callsAtStartup(mainSource, 'unregisterLegacyServiceWorkers', mod)).toBe(true);
-  });
-});
-
-describe('INV-SEC-047 guard helpers catch the known evasions', () => {
-  it('Cache API: regex literal containing // does not hide caches.open', () => {
-    expect(findCacheApiUse('const u=/https?:\\/\\//; caches.open("x");').length).toBeGreaterThan(0);
-  });
-
-  it.each([
-    ['alias put', 'const c = x; c.put(r);'],
-    ['bracket open', "caches['open']('x')"],
-    ['destructured', 'const {open} = caches;'],
-    ['optional chain', 'caches?.open("x")'],
-    ['self member', 'self.caches.match(r)'],
-    ['bracket on self', "self['caches'].open('x')"],
-    ['alias of caches', 'const k = caches; k.open("x")'],
-    ['workbox route', 'registerRoute(a, b)'],
-    ['importScripts', "importScripts('workbox.js')"],
-  ])('Cache API: flags %s', (_n, src) => {
-    expect(findCacheApiUse(src).length).toBeGreaterThan(0);
-  });
-
-  it('Cache API: the allowed cleanup shape and comments pass', () => {
-    const ok = `// caches.open(x)\n/* cache.put */ if (window.caches) { caches.keys().then(k => k.forEach(n => caches.delete(n))); }`;
-    expect(findCacheApiUse(ok)).toEqual([]);
-  });
-
-  it('runtimeCaching: a multi-line nested array does not truncate the scan', () => {
-    const src = `x({ runtimeCaching: [
-      { urlPattern: /\\/a\\//, plugins: [
-        { a: 1 },
-      ] },
-      { urlPattern: /\\/api\\//, handler: 'NetworkFirst' },
-    ] })`;
-    const { patterns } = extractRuntimeCaching(src);
-    expect(patterns.length).toBe(2);
-    expect(patterns.some((re) => matchedApiProbes(re).length > 0)).toBe(true);
-  });
-
-  it.each([
-    ['file extension', '/\\.(?:json|csv|pdf)$/'],
-    ['auth path', '/\\/api\\/v1\\/auth\\/me/'],
-    ['bare api', '/\\/api/'],
-  ])('runtimeCaching: probes match %s patterns', (_n, lit) => {
-    const { patterns } = extractRuntimeCaching(`x({ runtimeCaching: [{ urlPattern: ${lit} }] })`);
-    expect(matchedApiProbes(patterns[0]).length).toBeGreaterThan(0);
-  });
-
-  it('runtimeCaching: quoted keys, class with slash, 2nd block and non-literals are handled', () => {
-    const src = `a({ "runtimeCaching": [{ "urlPattern": /[/]api/ }] }); b({ runtimeCaching: [{ urlPattern: /\\/ok/ }, { urlPattern: new RegExp('x') }, rule] })`;
-    const { patterns, problems } = extractRuntimeCaching(src);
-    expect(patterns.length).toBe(2);
-    expect(matchedApiProbes(patterns[0]).length).toBeGreaterThan(0);
-    expect(problems.length).toBe(2);
-  });
-
-  it('runtimeCaching: a missing block is a problem', () => {
-    expect(extractRuntimeCaching('x({})').problems.length).toBeGreaterThan(0);
-  });
-
-  it('start-up call: dead code, aliases and nested calls do not count', () => {
-    const imp = `import { f } from './m';\n`;
-    expect(callsAtStartup(`${imp}void f();`, 'f', './m')).toBe(true);
-    expect(callsAtStartup(`${imp}if (false) {\n  void f();\n}`, 'f', './m')).toBe(false);
-    expect(callsAtStartup(`import { f as g } from './m';\nvoid f();`, 'f', './m')).toBe(false);
-    expect(callsAtStartup(`${imp}function h() { f(); }`, 'f', './m')).toBe(false);
-    expect(callsAtStartup(`${imp}// f();`, 'f', './m')).toBe(false);
-    expect(callsAtStartup(`void f();`, 'f', './m')).toBe(false);
-  });
-
-  it('text files: html with an inline caches call is flagged', () => {
-    expect(findCacheApiTextUse('<script>caches.open("x")</script>')).toBe(true);
-    expect(findCacheApiTextUse('<p>offline</p>')).toBe(false);
   });
 });

@@ -7,10 +7,29 @@
  * the page. Unregistering does not stop a worker that controls an open page, so
  * the same pair runs again on every later load (main.tsx calls it at each
  * start-up) and clears anything it re-created. Both steps are best-effort and
- * never throw: main.tsx must not fail on a retirement problem.
+ * never throw and never wait forever: every browser call is raced against
+ * LEGACY_SW_STEP_TIMEOUT_MS, so a hung `getRegistrations()` or `unregister()`
+ * cannot stop the cache purge from running.
  */
 export const LEGACY_SW_CACHE_NAMES = ['brightpath-v1', 'brightpath-runtime'] as const;
 export const LEGACY_SW_SCRIPT_PATH = '/service-worker.js';
+export const LEGACY_SW_STEP_TIMEOUT_MS = 3000;
+
+/** Resolves with the step's value, or `undefined` if it rejects, throws or is still pending after the timeout. */
+function bounded<T>(step: () => T | PromiseLike<T>): Promise<T | undefined> {
+  return new Promise<T | undefined>((resolve) => {
+    const timer = setTimeout(() => resolve(undefined), LEGACY_SW_STEP_TIMEOUT_MS);
+    const settle = (value: T | undefined) => {
+      clearTimeout(timer);
+      resolve(value);
+    };
+    try {
+      Promise.resolve(step()).then(settle, () => settle(undefined));
+    } catch {
+      settle(undefined);
+    }
+  });
+}
 
 type CacheStorageLike = Pick<CacheStorage, 'delete'>;
 type WorkerLike = { scriptURL: string } | null | undefined;
@@ -50,12 +69,8 @@ export async function purgeLegacyServiceWorkerCaches(
     if (!store) return;
     await Promise.all(
       LEGACY_SW_CACHE_NAMES.map(async (name) => {
-        try {
-          // A synchronous throw or a non-promise result must not escape either.
-          await store.delete(name);
-        } catch {
-          // best-effort
-        }
+        // A synchronous throw, a rejection or a hang must not escape either.
+        await bounded(() => store.delete(name));
       }),
     );
   } catch {
@@ -81,19 +96,14 @@ export async function unregisterLegacyServiceWorkers(
   try {
     const target = container === undefined ? defaultContainer() : container;
     if (!target) return;
-    const registrations = await target.getRegistrations();
+    const registrations = await bounded(() => target.getRegistrations());
+    if (!registrations) return;
     await Promise.all(
       registrations
         .filter((r) =>
           [r.active, r.waiting, r.installing].some((w) => !!w && isLegacyScript(w.scriptURL)),
         )
-        .map(async (r) => {
-          try {
-            await r.unregister();
-          } catch {
-            // best-effort
-          }
-        }),
+        .map((r) => bounded(() => r.unregister())),
     );
   } catch {
     // Retirement is best-effort; start-up must never fail on it.

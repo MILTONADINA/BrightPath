@@ -2,25 +2,29 @@
  * INV-SEC-047: no portal service worker may cache an /api/ response.
  * Repo-level checks; the scanner's own regression probes are in sw-guard-helpers.test.ts.
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import {
   LEGACY_SW_CACHE_NAMES,
+  LEGACY_SW_STEP_TIMEOUT_MS,
   purgeLegacyServiceWorkerCaches,
   retireLegacyServiceWorker,
   unregisterLegacyServiceWorkers,
 } from '@/lib/legacy-sw-cache-purge';
-import { callsAtStartup, findCacheApiTextUse, findCacheApiUse, findCachesGlobalUse } from './sw-guard-scan';
-import { PINNED_GLOBS, compileRegexText, extractPwaConfig, matchedApiProbes } from './sw-guard-config';
+import { callsAtStartup, findCacheApiTextUse, findCacheApiUse, firstImportIsSideEffect, loadsOnlyModuleEntry } from './sw-guard-scan';
+import { LEGACY_PURGE_SCAN, findAppHtmlUse, findAppSourceCacheUse, isScannedAppFile } from './sw-guard-src';
+import { FOREIGN_ASSET_URLS, PINNED_GLOBS, compileRegexText, extractPwaConfig, matchedApiProbes } from './sw-guard-config';
 
 const portalRoot = path.resolve(__dirname, '../../..');
 const publicDir = path.join(portalRoot, 'public');
 const mainSource = readFileSync(path.join(portalRoot, 'src/main.tsx'), 'utf8');
+const retireEntrySource = readFileSync(path.join(portalRoot, 'src/retire-legacy-sw.ts'), 'utf8');
+const indexHtml = readFileSync(path.join(portalRoot, 'index.html'), 'utf8');
 const viteSource = readFileSync(path.join(portalRoot, 'vite.config.ts'), 'utf8');
 
 const BINARY_EXT = /\.(?:png|jpe?g|gif|webp|ico|woff2?|ttf|otf|eot|pdf|mp[34]|webm|zip|gz|wasm)$/i;
-const SCRIPT_EXT = /\.(?:[cm]?js|jsx|ts|tsx)$/i;
+const SCRIPT_EXT = /\.(?:[cm]?[jt]s|[jt]sx)$/i;
 /** Positive allowlist: the only executable scripts that may ship from public/. */
 const ALLOWED_SCRIPTS = ['load-fonts.js', 'sw-cleanup.js'];
 
@@ -71,40 +75,36 @@ describe('INV-SEC-047 portal service workers never cache /api/', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('no application source opens Cache Storage or imports workbox (only the legacy purge may read caches)', () => {
-    const srcDir = path.join(portalRoot, 'src');
-    const sources = listFiles(srcDir).filter(
-      (f) => /\.(?:ts|tsx)$/.test(f) && !/\.(?:test|spec)\.tsx?$/.test(f) && !f.includes(`${path.sep}tests${path.sep}`),
-    );
-    expect(sources.length).toBeGreaterThan(100);
-    const allowed = path.join(srcDir, 'lib', 'legacy-sw-cache-purge.ts');
-    const offenders = sources
-      .filter((f) => {
-        if (f === allowed) return false;
-        const text = readFileSync(f, 'utf8');
-        // Cheap text prefilter; only files that mention the names are parsed.
-        return /caches|workbox/i.test(text) && findCachesGlobalUse(text).length > 0;
-      })
-      .map((f) => path.relative(portalRoot, f));
+  it('every application source file (any name or extension, tests excluded only under src/tests/) passes the positive global-object grammar', () => {
+    const rels = listFiles(portalRoot).map((f) => path.relative(portalRoot, f)).filter(isScannedAppFile);
+    expect(rels.filter((r) => r.startsWith('src/')).length).toBeGreaterThan(100);
+    expect(rels).toContain('index.html');
+    expect(rels).toContain('src/lib/legacy-sw-cache-purge.ts');
+    const purge = path.join('src', 'lib', 'legacy-sw-cache-purge.ts');
+    const offenders = rels.flatMap((r) => {
+      const text = readFileSync(path.join(portalRoot, r), 'utf8');
+      const hits = r.endsWith('.html') ? findAppHtmlUse(text) : findAppSourceCacheUse(text, r, r === purge ? LEGACY_PURGE_SCAN : {});
+      return hits.map((h) => `${r}: ${h}`);
+    });
     expect(offenders).toEqual([]);
-  });
+  }, 180_000);
 
   const cfg = extractPwaConfig(viteSource);
 
   it('the VitePWA config is built only from the allowlisted grammar', () => {
     expect(cfg.problems).toEqual([]);
-    expect(cfg.patterns.length).toBeGreaterThan(0);
+    expect(cfg.matchers.length).toBeGreaterThan(0);
   });
 
   it('no runtimeCaching urlPattern can match a private-route URL', () => {
-    for (const re of cfg.patterns) {
-      expect(matchedApiProbes(re), `${re} matches private-route URLs`).toEqual([]);
-    }
+    for (const m of cfg.matchers) expect(matchedApiProbes(m), 'matches private-route URLs').toEqual([]);
   });
 
-  it('the production asset rule still matches real root assets', () => {
-    expect(cfg.patterns.some((re) => re.test('https://x.test/assets/js/index-abc.js'))).toBe(true);
-    expect(cfg.patterns.some((re) => re.test('https://x.test/assets/css/index-abc.css'))).toBe(true);
+  it('the production asset rule matches real same-origin root assets and no foreign-origin URL', () => {
+    expect(cfg.matchers.length).toBe(1);
+    expect(cfg.matchers.some((m) => m('https://x.test/assets/js/index-abc.js'))).toBe(true);
+    expect(cfg.matchers.some((m) => m('https://x.test/assets/css/index-abc.css'))).toBe(true);
+    for (const u of FOREIGN_ASSET_URLS) expect(cfg.matchers.some((m) => m(u)), u).toBe(false);
   });
 
   it('no precache glob names an api path and the glob list is the pinned one', () => {
@@ -113,7 +113,7 @@ describe('INV-SEC-047 portal service workers never cache /api/', () => {
   });
 
   it('navigateFallback is pinned to /index.html', () => {
-    expect(/navigateFallback:\s*'\/index\.html'/.test(viteSource)).toBe(true);
+    expect(cfg.navigateFallback).toBe('/index.html');
   });
 
   it('the compiled navigateFallbackDenylist really denies /api/x, /rest/x and /functions/x', () => {
@@ -245,7 +245,40 @@ describe('INV-SEC-047 portal service workers never cache /api/', () => {
     expect(del).toHaveBeenCalledTimes(LEGACY_SW_CACHE_NAMES.length);
   });
 
-  it('main.tsx calls the legacy retirement as a bare start-up statement, before anything that can throw', () => {
-    expect(callsAtStartup(mainSource, 'retireLegacyServiceWorker', './lib/legacy-sw-cache-purge')).toBe(true);
+  it('the retirement runs first: main.tsx imports it before every other module and index.html loads main.tsx', () => {
+    expect(firstImportIsSideEffect(mainSource, './retire-legacy-sw')).toBe(true);
+    expect(callsAtStartup(retireEntrySource, 'retireLegacyServiceWorker', './lib/legacy-sw-cache-purge')).toBe(true);
+    expect(loadsOnlyModuleEntry(indexHtml, '/src/main.tsx')).toBe(true);
+  });
+
+  describe('a hung browser call cannot stop the purge (round 5)', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+    const never = () => new Promise<never>(() => {});
+
+    it.each([
+      ['getRegistrations hangs', { getRegistrations: never }],
+      ['unregister hangs', { getRegistrations: async () => [{ active: { scriptURL: '/service-worker.js' }, unregister: never }] }],
+    ])('%s: retire still deletes both legacy caches after the timeout', async (_n, container) => {
+      vi.useFakeTimers();
+      const del = vi.fn().mockResolvedValue(true);
+      const done = vi.fn();
+      void retireLegacyServiceWorker(container as never, { delete: del }).then(done);
+      await vi.advanceTimersByTimeAsync(LEGACY_SW_STEP_TIMEOUT_MS - 1);
+      expect(del).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(2);
+      expect(del.mock.calls.map((c) => c[0]).sort()).toEqual([...LEGACY_SW_CACHE_NAMES].sort());
+      await vi.advanceTimersByTimeAsync(LEGACY_SW_STEP_TIMEOUT_MS);
+      expect(done).toHaveBeenCalledTimes(1);
+    });
+
+    it('a delete that never settles does not keep retire pending past the timeout', async () => {
+      vi.useFakeTimers();
+      const done = vi.fn();
+      void retireLegacyServiceWorker(null, { delete: never as never }).then(done);
+      await vi.advanceTimersByTimeAsync(LEGACY_SW_STEP_TIMEOUT_MS + 1);
+      expect(done).toHaveBeenCalledTimes(1);
+    });
   });
 });

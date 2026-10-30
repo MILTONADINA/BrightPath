@@ -1,3 +1,6 @@
+// INV-SEC-047: must stay the FIRST import. It retires the removed legacy
+// service-worker.js before any other module (App, CSS, ...) is evaluated.
+import "./retire-legacy-sw";
 import React from "react";
 import { createRoot } from "react-dom/client";
 
@@ -15,11 +18,6 @@ import "./index.css";
 import App from "./App.tsx";
 import { setupGlobalErrorHandlers } from "./lib/error-handler/filters";
 import { activateWaitingServiceWorker } from "./lib/serviceWorker";
-import { retireLegacyServiceWorker } from "./lib/legacy-sw-cache-purge";
-
-// Retire the removed legacy service-worker.js: unregister, then purge its caches (INV-SEC-047).
-// Kept as the first statement after the imports so nothing can throw or hang before it.
-void retireLegacyServiceWorker();
 
 // Setup global error handlers to suppress browser extension errors
 // Must be called before any other code runs

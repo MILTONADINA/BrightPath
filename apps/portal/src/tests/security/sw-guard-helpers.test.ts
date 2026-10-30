@@ -5,19 +5,22 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { callsAtStartup, findCacheApiTextUse, findCacheApiUse, findCachesGlobalUse } from './sw-guard-scan';
-import { API_PROBES, compileRegexText, extractPwaConfig, matchedApiProbes } from './sw-guard-config';
+import { callsAtStartup, findCacheApiTextUse, findCacheApiUse, firstImportIsSideEffect, loadsOnlyModuleEntry } from './sw-guard-scan';
+import { findAppHtmlUse, findAppSourceCacheUse, isScannedAppFile } from './sw-guard-src';
+import { API_PROBES, FOREIGN_ASSET_URLS, compileMatcher, compileRegexText, extractPwaConfig, matchedApiProbes } from './sw-guard-config';
 
 const viteSource = readFileSync(path.resolve(__dirname, '../../../vite.config.ts'), 'utf8');
 const pwa = (workbox: string, extra = '') => `VitePWA({ registerType: "prompt", workbox: { ${workbox} }${extra} })`;
+/** The reviewed urlPattern, read from the AST (not a regex over source text). */
+const REAL_MATCHER = extractPwaConfig(viteSource).matcherSources[0];
+if (!REAL_MATCHER) throw new Error('pinned urlPattern matcher not found in vite.config.ts');
 /** The real config with only the runtimeCaching urlPattern replaced (everything else stays valid). */
-const REAL_PATTERN = extractPwaConfigPatternText();
-function extractPwaConfigPatternText(): string {
-  const m = /urlPattern:\s*(\/.*\/[a-z]*),/.exec(viteSource);
-  if (!m) throw new Error('urlPattern literal not found in vite.config.ts');
-  return m[1];
+const withMatcher = (text: string) => viteSource.replace(REAL_MATCHER, () => text);
+/** The real matcher source with one exact snippet replaced. */
+function mutateMatcher(from: string, to: string): string {
+  if (!REAL_MATCHER.includes(from)) throw new Error(`snippet not in matcher: ${from}`);
+  return REAL_MATCHER.replace(from, () => to);
 }
-const withPattern = (lit: string) => viteSource.replace(REAL_PATTERN, () => lit);
 /** The real config with one exact snippet replaced; fails loudly if the snippet moved. */
 function mutate(from: string, to: string): string {
   if (!viteSource.includes(from)) throw new Error(`snippet not in vite.config.ts: ${from}`);
@@ -76,22 +79,113 @@ describe('Cache API script scan fails closed', () => {
     expect(findCacheApiTextUse('<svg><script xlink:href="/w.js"/></svg>')).toBe(true);
     expect(findCacheApiTextUse('x.add("/api/x")')).toBe(true);
     expect(findCacheApiTextUse('<p>offline, cached reports</p>')).toBe(false);
+    expect(findCacheApiTextUse('<button onclick="location.reload()">retry</button>')).toBe(false);
+    for (const x of [
+      '<img src=x onerror="navigator.serviceWorker.register(\'/w.js\')">',
+      '<img/onerror=\'self[k]()\'/src=x>',
+      '<a href="javascript:window[k]()">x</a>',
+      '<a href=" java\tscript:caches.open(1)">x</a>',
+      '<a href="&#106;avascript:1">x</a>',
+      '<img src=x onerror="&#99;aches.open(1)">',
+      '<iframe srcdoc="<p>x</p>"></iframe>',
+      '<body onload="a>b; caches.open(1)">',
+    ]) expect(findCacheApiTextUse(x), x).toBe(true);
   });
 });
 
-describe('application-source cache scan fails closed', () => {
-  it.each([
+describe('application-source cache scan is a positive global-object grammar', () => {
+  const FLAGGED: [string, string][] = [
     ['bare caches', 'caches.open("x")'],
     ['self.caches', 'self.caches.open("x")'],
     ['window bracket', "window['caches'].open('x')"],
     ['alias', 'const c = caches;'],
+    ['concatenated key (round 5)', "window['ca'+'ches'].open('x')"],
+    ['template key (round 5)', 'window[`ca${\'ches\'}`].open(\'x\')'],
+    ['computed key variable (round 5)', "const k = 'ca' + 'ches'; window[k].open('x')"],
+    ['alias of window then computed key', "const w = window; w[k]"],
+    ['alias of globalThis', 'const g = globalThis; g.caches'],
+    ['self passed as argument', "Reflect.get(self, k)"],
+    ['spread window', 'const o = { ...window };'],
+    ['destructure from window', 'const { caches: c } = window;'],
+    ['computed destructure from self', "const { ['ca'+'ches']: c } = self;"],
+    ['window.self launders the receiver', "window.self[k]"],
+    ['window.parent launders the receiver', "window.parent.caches"],
+    ['document.defaultView', "document.defaultView.caches"],
+    ['iframe contentWindow', "frame.contentWindow.caches"],
+    ['constructor reaches Function', "(() => {}).constructor('return caches')()"],
+    ['eval', "eval('caches.open(1)')"],
+    ['new Function', "new Function('return caches')()"],
+    ['string timer', "setTimeout('caches.open(1)', 0)"],
+    ['cast then bracket', "(window as object)[k]"],
     ['workbox import', "import { precacheAndRoute } from 'workbox-precaching';"],
-  ])('flags %s', (_n, src) => {
-    expect(findCachesGlobalUse(src).length).toBeGreaterThan(0);
+    ['dynamic import of workbox (round 5)', "import('workbox-window')"],
+    ['export star from workbox (round 5)', "export * from 'workbox-core';"],
+    ['require of workbox (round 5)', "require('workbox-core')"],
+    ['dynamic import of a computed name', "import(name)"],
+    ['dynamic import of a folded workbox name', "const n = 'work' + 'box-core'; import(n)"],
+    ['require of a computed name', "require(name)"],
+    ['import of the test tree', "import { x } from '@/tests/helpers/x';"],
+    ['relative import of the test tree', "import('../tests/setup/a')"],
+    ['import.meta.glob of the test tree', "import.meta.glob('../tests/**/*.ts')"],
+    ['import.meta.glob of a computed pattern', "import.meta.glob(p)"],
+  ];
+  it.each(FLAGGED)('flags %s', (_n, src) => {
+    expect(findAppSourceCacheUse(src).length).toBeGreaterThan(0);
   });
 
-  it('leaves an i18n-style `caches:` object key and plain prose alone', () => {
-    expect(findCachesGlobalUse("const o = { caches: ['localStorage'] }; // caches")).toEqual([]);
+  it.each([
+    ['i18n-style key and prose', "const o = { caches: ['localStorage'] }; // caches"],
+    ['typed window access', "const x = (window as { Sentry?: unknown }).Sentry; const y = window.localStorage; window.addEventListener('x', f);"],
+    ['typeof and in checks', "if (typeof window !== 'undefined' && 'caches' in window) {}"],
+    ['declare global', 'declare global { interface Window { a?: boolean } }'],
+    ['type query', 'type T = typeof globalThis.KeyboardEvent;'],
+    ['local variable shadows a global name', 'function f(top: number) { return top === 1; }'],
+    ['instanceof Function', 'const f = v instanceof Function ? v() : v;'],
+    ['dynamic import of a folded constant', "const moduleName = `@${'sentry'}/react`; import(moduleName)"],
+    ['literal dynamic import', "import('./lib/x')"],
+    ['timer with a function', 'setTimeout(() => 1, 0); setInterval(fn, 1);'],
+  ])('allows %s', (_n, src) => {
+    expect(findAppSourceCacheUse(src)).toEqual([]);
+  });
+
+  it('the legacy purge exemption is one function and reads only delete()', () => {
+    const o = { allowCachesIn: 'f', bannedMembers: ['open', 'put', 'keys'] };
+    expect(findAppSourceCacheUse('function f() { return typeof caches === "undefined" ? 1 : caches; }', 'x.ts', o)).toEqual([]);
+    expect(findAppSourceCacheUse('function g() { return caches; }', 'x.ts', o).length).toBeGreaterThan(0);
+    expect(findAppSourceCacheUse('function f() { return caches.open("x"); }', 'x.ts', o).length).toBeGreaterThan(0);
+    expect(findAppSourceCacheUse('function f(s) { return s["put"](1); }', 'x.ts', o).length).toBeGreaterThan(0);
+  });
+
+  it('every file is scanned whatever its name, except under src/tests/ (round 5)', () => {
+    for (const p of ['src/lib/x.test.ts', 'src/foo.spec.tsx', 'src/components/y.test.tsx', 'src/x.mjs', 'src/x.cjs', 'src/x.mts', 'src/x.cts', 'src/x.jsx', 'src/x.js', 'src/x.html', 'index.html', 'src/__tests__/a.ts']) {
+      expect(isScannedAppFile(p), p).toBe(true);
+    }
+    for (const p of ['src/tests/a.test.ts', 'src/tests/helpers/b.ts', 'src/readme.md', 'public/x.js', 'vite.config.ts']) expect(isScannedAppFile(p), p).toBe(false);
+    expect(isScannedAppFile('src\\lib\\x.test.ts')).toBe(true);
+  });
+
+  it('HTML entries: handlers, javascript: URLs, srcdoc, unlisted scripts and unsafe inline scripts are flagged', () => {
+    expect(findAppHtmlUse('<script type="module" src="/src/main.tsx"></script><script src="/load-fonts.js" defer></script><p>x</p>')).toEqual([]);
+    for (const h of [
+      '<img src=x onerror="window[k]()">',
+      '<a href="javascript:caches.open(1)">x</a>',
+      '<iframe srcdoc="<script>1</script>"></iframe>',
+      '<script src="/other.js"></script>',
+      '<script>window["ca"+"ches"].open(1)</script>',
+      '<script>var w = window; w.x</script>',
+      '<body onload="var w = window">',
+    ]) expect(findAppHtmlUse(h).length, h).toBeGreaterThan(0);
+  });
+
+  it('entry guards: first-import and the only module script', () => {
+    expect(firstImportIsSideEffect('// c\nimport "./r";\nimport a from "a";', './r')).toBe(true);
+    expect(firstImportIsSideEffect('import a from "a";\nimport "./r";', './r')).toBe(false);
+    expect(firstImportIsSideEffect('import { r } from "./r";', './r')).toBe(false);
+    expect(firstImportIsSideEffect('import "./other";', './r')).toBe(false);
+    expect(loadsOnlyModuleEntry('<script type="module" async src="/src/main.tsx"></script>', '/src/main.tsx')).toBe(true);
+    expect(loadsOnlyModuleEntry('<script type="module" src="/src/other.tsx"></script>', '/src/main.tsx')).toBe(false);
+    expect(loadsOnlyModuleEntry('<script type="module" src="/src/main.tsx"></script><script type="module" src="/src/x.tsx"></script>', '/src/main.tsx')).toBe(false);
+    expect(loadsOnlyModuleEntry('<script src="/src/main.tsx"></script>', '/src/main.tsx')).toBe(false);
   });
 });
 
@@ -99,7 +193,7 @@ describe('VitePWA config scan fails closed', () => {
   it('the production config is clean and its rule matches no private-route probe', () => {
     const c = extractPwaConfig(viteSource);
     expect(c.problems).toEqual([]);
-    c.patterns.forEach((re) => expect(matchedApiProbes(re)).toEqual([]));
+    c.matchers.forEach((m) => expect(matchedApiProbes(m)).toEqual([]));
   });
 
   it.each([
@@ -122,15 +216,20 @@ describe('VitePWA config scan fails closed', () => {
     expect(problems.length).toBeGreaterThan(0);
   });
 
-  it.each([
-    ['alternation leak', '/^https?:\\/\\/[^/]+\\/assets\\/|\\/api\\//'],
-    ['alternation of assets', '/^https?:\\/\\/[^/]+\\/assets\\/|\\/assets\\/[^/]+$/'],
-    ['alternation of extension', '/^https?:\\/\\/[^/]+\\/assets\\/|\\.xml$/'],
-    ['alternation of rest', '/^https?:\\/\\/[^/]+\\/assets\\/|^https:\\/\\/x\\.test\\/rest/'],
-  ])('probes still catch an anchored-but-leaky pattern: %s', (_n, lit) => {
-    const { patterns, problems } = extractPwaConfig(withPattern(lit));
-    expect(problems).toEqual([]);
-    expect(matchedApiProbes(patterns[0]).length).toBeGreaterThan(0);
+  const LEAKS: [string, string][] = [
+    ['alternation leak', mutateMatcher('woff2?)$/', 'woff2?)$|\\/api\\//')],
+    ['alternation of graphql (round 5)', mutateMatcher('woff2?)$/', 'woff2?)$|\\/graphql/')],
+    ['alternation of signed paths (round 5)', mutateMatcher('woff2?)$/', 'woff2?)$|\\/sign\\//')],
+    ['alternation of /me (round 5)', mutateMatcher('woff2?)$/', 'woff2?)$|\\/me$/')],
+    ['alternation of extension', mutateMatcher('woff2?)$/', 'woff2?)$|\\.xml$/')],
+    ['alternation of rest', mutateMatcher('woff2?)$/', 'woff2?)$|^\\/rest/')],
+    ['unanchored path', mutateMatcher('/^\\/assets', '/\\/assets')],
+    ['dropped origin check (round 5)', mutateMatcher('sameOrigin && ', '')],
+    ['origin check replaced by true', mutateMatcher('sameOrigin && ', 'true && ')],
+    ['broad catch-all', '({ sameOrigin, url }) => sameOrigin'],
+  ];
+  it.each(LEAKS)('the pinned matcher rejects the %s', (_n, text) => {
+    expect(extractPwaConfig(withMatcher(text)).problems.length).toBeGreaterThan(0);
   });
 
   it('the probes themselves match what they claim (nothing vacuous)', () => {
@@ -140,16 +239,19 @@ describe('VitePWA config scan fails closed', () => {
     ]));
   });
 
-  it('a foreign-origin /assets/ URL matches the asset rule by design; no private route does', () => {
-    const { patterns } = extractPwaConfig(viteSource);
-    expect(patterns.some((re) => re.test('https://api.x.test/assets/x.js'))).toBe(true);
-    expect(patterns.some((re) => re.test('https://api.x.test/api/assets/x.js'))).toBe(false);
-    expect(patterns.some((re) => re.test('https://api.x.test/rest/v1/assets/x.js'))).toBe(false);
+  it('and the probes themselves catch the leaky matchers (so the pin is not the only defence)', () => {
+    const leaks = LEAKS.filter(([n]) => ['alternation leak', 'alternation of extension', 'alternation of rest', 'broad catch-all'].includes(n));
+    for (const [n, text] of leaks) expect(matchedApiProbes(compileMatcher(text)).length, n).toBeGreaterThan(0);
+    for (const [n, text] of LEAKS.filter(([k]) => k.startsWith('dropped') || k.startsWith('origin'))) {
+      expect(FOREIGN_ASSET_URLS.some((u) => compileMatcher(text)(u)), n).toBe(true);
+    }
   });
 
-  it('a safe root-anchored assets rule passes', () => {
-    const { patterns } = extractPwaConfig(rc('/^https?:\\/\\/[^/]+\\/assets\\/[^?#]*\\.js$/'));
-    expect(matchedApiProbes(patterns[0])).toEqual([]);
+  it('the real matcher rejects every foreign-origin asset URL and accepts same-origin ones', () => {
+    const m = compileMatcher(REAL_MATCHER);
+    for (const u of FOREIGN_ASSET_URLS) expect(m(u), u).toBe(false);
+    for (const u of ['/assets/js/a-1.js', 'https://x.test/assets/css/a.css', 'https://x.test/assets/img/a.png']) expect(m(u), u).toBe(true);
+    for (const u of ['/api/x', '/assets/x.json', '/assets/', '/assetsx/a.js', '/x/assets/a.js', '/assets/a.js.map']) expect(m(u), u).toBe(false);
   });
 
   it.each([
@@ -190,8 +292,7 @@ describe('VitePWA config scan fails closed', () => {
     ['registerType autoUpdate', mutate('registerType: "prompt"', 'registerType: "autoUpdate"')],
     ['manifest api value', mutate('start_url: "/"', 'start_url: "/api/me"')],
     ['manifest spread', mutate('display: "standalone",', '...x,')],
-    ['plugin emitFile', mutate('const addSecurityHeaders', "const w = { emitFile() {} };\nconst addSecurityHeaders")],
-    ['plugin writeBundle', mutate('const addSecurityHeaders', "const w = { writeBundle() {} };\nconst addSecurityHeaders")],
+    ['workbox import', mutate("import path from \"path\";", "import path from \"path\";\nimport * as wb from \"workbox-build\";")],
   ])('rejects the %s', (_n, src) => {
     expect(extractPwaConfig(src).problems.length).toBeGreaterThan(0);
   });
@@ -210,11 +311,56 @@ describe('VitePWA config scan fails closed', () => {
 
   it('a multi-line nested array does not truncate the scan', () => {
     const c = extractPwaConfig(pwa(`runtimeCaching: [
-      { urlPattern: /^\\/a\\//, handler: 'x', options: { expiration: { a: 1 }, cacheableResponse: { statuses: [0, 200] } } },
-      { urlPattern: /\\/api\\//, handler: 'NetworkFirst' },
+      { urlPattern: ${REAL_MATCHER}, handler: 'x', options: { expiration: { a: 1 }, cacheableResponse: { statuses: [0, 200] } } },
+      { urlPattern: ({ sameOrigin }) => sameOrigin, handler: 'NetworkFirst' },
     ], navigateFallbackDenylist: []`));
-    expect(c.patterns.length).toBe(2);
-    expect(c.patterns.some((re) => matchedApiProbes(re).length > 0)).toBe(true);
+    expect(c.matchers.length).toBe(1);
+    expect(c.problems.some((p) => p.includes('pinned same-origin asset matcher'))).toBe(true);
+  });
+});
+
+describe('vite.config.ts whole-file grammar fails closed (round 5)', () => {
+  const IMPORT_FS = 'import { readFileSync } from "node:fs";';
+  const HOOK_ANCHOR = "name: 'security-headers',";
+  const TOP_ANCHOR = '  return {\n    server: {';
+  it('the production config has no grammar problem', () => {
+    expect(extractPwaConfig(viteSource).problems).toEqual([]);
+  });
+
+  it.each([
+    ['publicDir pointing elsewhere', mutate(TOP_ANCHOR, "  return {\n    publicDir: '../other',\n    server: {")],
+    ['build.copyPublicDir', mutate('sourcemap: false,', 'sourcemap: false, copyPublicDir: true,')],
+    ['build.outDir', mutate('sourcemap: false,', "sourcemap: false, outDir: '../x',")],
+    ['rollup input', mutate('preserveEntrySignatures: "strict",', 'preserveEntrySignatures: "strict", input: { sw: "x.ts" },')],
+    ['rollup plugins', mutate('preserveEntrySignatures: "strict",', 'preserveEntrySignatures: "strict", plugins: [p],')],
+    ['top-level define', mutate(TOP_ANCHOR, '  return {\n    define: { a: 1 },\n    server: {')],
+    ['vite-plugin-static-copy', mutate(IMPORT_FS, `${IMPORT_FS}\nimport { viteStaticCopy } from "vite-plugin-static-copy";`)],
+    ['any other plugin import', mutate(IMPORT_FS, `${IMPORT_FS}\nimport other from "some-plugin";`)],
+    ['side-effect import', mutate(IMPORT_FS, `${IMPORT_FS}\nimport "x";`)],
+    ['fs renameSync', mutate(IMPORT_FS, 'import { readFileSync, renameSync } from "node:fs";')],
+    ['fs cp', mutate(IMPORT_FS, 'import { readFileSync, cp } from "node:fs";')],
+    ['fs symlinkSync', mutate(IMPORT_FS, 'import { readFileSync, symlinkSync } from "node:fs";')],
+    ['fs-extra outputFileSync', mutate(IMPORT_FS, `${IMPORT_FS}\nimport { outputFileSync } from "fs-extra";`)],
+    ['whole fs module', mutate(IMPORT_FS, 'import fs from "fs";')],
+    ['namespace fs', mutate(IMPORT_FS, 'import * as fs from "node:fs";')],
+    ['fs.promises by require', mutate('const addSecurityHeaders', "const w = require('fs');\nconst addSecurityHeaders")],
+    ['global access', mutate('const addSecurityHeaders', "const w = globalThis;\nconst addSecurityHeaders")],
+    ['process binding', mutate('const addSecurityHeaders', "const w = process.binding('fs');\nconst addSecurityHeaders")],
+    ['eval', mutate('const addSecurityHeaders', "const w = eval('1');\nconst addSecurityHeaders")],
+    ['Function constructor', mutate('const addSecurityHeaders', "const w = new Function('return 1');\nconst addSecurityHeaders")],
+    ['dynamic import', mutate('const addSecurityHeaders', "const w = import('fs');\nconst addSecurityHeaders")],
+    ['this with computed emit name', mutate('configureServer(server) {', 'configureServer(server) { this["emit" + "File"](); ')],
+    ['computed access on a local', mutate('configureServer(server) {', 'configureServer(server) { const k = "x"; server[k](); ')],
+    ['inline plugin writeBundle', mutate(HOOK_ANCHOR, `${HOOK_ANCHOR}\n      writeBundle() {},`)],
+    ['inline plugin generateBundle', mutate(HOOK_ANCHOR, `${HOOK_ANCHOR}\n      generateBundle() {},`)],
+    ['inline plugin buildEnd', mutate(HOOK_ANCHOR, `${HOOK_ANCHOR}\n      buildEnd() {},`)],
+    ['inline plugin by arrow property', mutate(HOOK_ANCHOR, `${HOOK_ANCHOR}\n      closeBundle: () => {},`)],
+    ['plugin identifier', mutate('    // Security headers for local dev', '    someOtherPlugin,\n    // Security headers for local dev')],
+    ['plugin spread', mutate('    // Security headers for local dev', '    ...more,\n    // Security headers for local dev')],
+    ['unknown plugin call', mutate('    // Security headers for local dev', '    copyPlugin(),\n    // Security headers for local dev')],
+    ['plugins not an array literal', mutate('plugins: [', 'plugins: [].concat([')],
+  ])('rejects %s', (_n, src) => {
+    expect(extractPwaConfig(src).problems.length).toBeGreaterThan(0);
   });
 });
 
@@ -250,6 +396,7 @@ describe('start-up call detection fails closed', () => {
     ['destructured rebinding', `${imp}const { f } = o;\nvoid f();`, false],
     ['reassignment', `${imp}f = () => 0;\nvoid f();`, false],
     ['namespace import', `import * as f from './m';\nvoid f();`, false],
+    ['top-level await after import (round 5: the entry module has no other work)', `${imp}await 1;\nvoid f();`, false],
   ])('%s', (_n, src, expected) => {
     expect(callsAtStartup(src, 'f', './m')).toBe(expected);
   });

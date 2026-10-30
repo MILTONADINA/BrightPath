@@ -6,7 +6,9 @@
  * a non-literal pattern...) fails closed until a reviewer extends the allowlist.
  */
 import ts from 'typescript';
+import vm from 'node:vm';
 import { parse, sameShape, walk } from './sw-guard-scan';
+import { checkViteConfigGrammar } from './sw-guard-vite';
 
 const PWA_KEYS = ['injectRegister', 'registerType', 'devOptions', 'workbox', 'manifest'];
 const WORKBOX_KEYS = [
@@ -16,8 +18,35 @@ const WORKBOX_KEYS = [
 const RULE_KEYS = ['urlPattern', 'handler', 'options'];
 const OPTION_KEYS = ['cacheName', 'cacheableResponse', 'expiration'];
 
-/** Positive allowlist: a runtime cache rule may only start by matching <origin>/assets/. */
-export const ROOT_ASSETS_ANCHOR = '/^https?:\\/\\/[^/]+\\/assets\\/';
+/**
+ * Positive allowlist: the only runtime cache rule is this exact matcher. It is a
+ * function (not a regex) so the origin is pinned: workbox passes `sameOrigin`
+ * (`url.origin === location.origin`), and the path must start at `/assets/` and
+ * end in a static-asset extension. The full text is compared structurally, so a
+ * regex alternation or a dropped origin check cannot be appended unnoticed.
+ */
+export const PINNED_ASSET_MATCHER =
+  '({ sameOrigin, url }) => sameOrigin && /^\\/assets\\/[^?#]*\\.(?:css|js|png|svg|ico|woff2?)$/.test(url.pathname)';
+
+export type UrlMatcher = (url: string) => boolean;
+
+/** Evaluates a matcher's source the way workbox calls it: `({ url, sameOrigin })` for a request from `origin`. */
+export function compileMatcher(text: string, origin = 'https://x.test'): UrlMatcher {
+  const fn = vm.runInNewContext(`(${text})`, Object.create(null), { timeout: 200 }) as (o: { url: URL; sameOrigin: boolean }) => unknown;
+  return (u) => {
+    const url = new URL(u, origin);
+    return !!fn({ url, sameOrigin: url.origin === origin });
+  };
+}
+
+/** Foreign-origin asset URLs the matcher must reject (round 5: a CacheFirst rule must not store them). */
+export const FOREIGN_ASSET_URLS = [
+  'https://cdn.example/assets/x.js',
+  'https://x.test.evil.example/assets/js/a.js',
+  'http://x.test/assets/css/a.css',
+  'https://x.test:8443/assets/a.png',
+  'https://api.x.test/assets/x.js',
+];
 
 /** Pinned values: every key that can name a URL is compared to the exact reviewed value. */
 export const PINNED_GLOBS = [
@@ -38,11 +67,11 @@ const PINNED_SCALARS: Record<string, string> = {
   devOptions: '{ enabled: false }',
   maximumFileSizeToCacheInBytes: '5 * 1024 * 1024',
 };
-/** Calls a plugin could use to add output files the public/ scan never sees. */
-const EMIT_NAMES = ['emitFile', 'writeBundle', 'generateBundle', 'closeBundle', 'writeFile', 'writeFileSync', 'copyFile', 'copyFileSync', 'cpSync', 'appendFileSync', 'createWriteStream'];
 
 export interface PwaConfig {
-  patterns: RegExp[];
+  matchers: UrlMatcher[];
+  matcherSources: string[];
+  navigateFallback?: string;
   denylist: string[];
   globs: string[];
   cacheNames: string[];
@@ -106,13 +135,14 @@ export function compileRegexText(text: string): RegExp {
 
 export function extractPwaConfig(source: string): PwaConfig {
   const sf = parse(source, 'vite.config.ts');
-  const r: PwaConfig = { patterns: [], denylist: [], globs: [], cacheNames: [], problems: [] };
+  const r: PwaConfig = { matchers: [], matcherSources: [], denylist: [], globs: [], cacheNames: [], problems: [] };
   const calls: ts.CallExpression[] = [];
   walk(sf, (n) => {
     if (ts.isCallExpression(n) && ts.isIdentifier(n.expression) && n.expression.text === 'VitePWA') calls.push(n);
     if (ts.isImportDeclaration(n) && ts.isStringLiteral(n.moduleSpecifier) && /workbox/i.test(n.moduleSpecifier.text)) r.problems.push('workbox module import is not scanned');
-    if (ts.isIdentifier(n) && (n.text === 'registerRoute' || n.text === 'importScripts' || EMIT_NAMES.includes(n.text))) r.problems.push(`${n.text} is not scanned`);
+    if (ts.isIdentifier(n) && (n.text === 'registerRoute' || n.text === 'importScripts')) r.problems.push(`${n.text} is not scanned`);
   });
+  r.problems.push(...checkViteConfigGrammar(sf));
   checkSelectorIsFilterOnly(sf, r.problems);
   if (calls.length !== 1) {
     r.problems.push(`expected exactly one VitePWA call, found ${calls.length}`);
@@ -138,6 +168,7 @@ export function extractPwaConfig(source: string): PwaConfig {
     if (!sameShape(t, PINNED_MANIFEST_TRANSFORM)) r.problems.push('manifestTransforms entry is not the pinned selectCriticalOfflineManifest arrow');
   }
   const nf = wb.get('navigateFallback');
+  if (nf && ts.isStringLiteralLike(nf)) r.navigateFallback = nf.text;
   if (!nf || !ts.isStringLiteralLike(nf) || nf.text !== PINNED_NAVIGATE_FALLBACK) r.problems.push(`navigateFallback is not the pinned '${PINNED_NAVIGATE_FALLBACK}'`);
   if (JSON.stringify(r.globs) !== JSON.stringify(PINNED_GLOBS)) r.problems.push('globPatterns differ from the pinned list');
   for (const [k, src] of Object.entries(PINNED_SCALARS)) {
@@ -168,10 +199,10 @@ export function extractPwaConfig(source: string): PwaConfig {
       }
       const rule = strictObject(el, RULE_KEYS, 'runtimeCaching rule', r.problems);
       const up = rule.get('urlPattern');
-      if (!up || !ts.isRegularExpressionLiteral(up)) r.problems.push(`urlPattern is not a regex literal: ${(up ?? el).getText()}`);
+      if (!up || !sameShape(up, PINNED_ASSET_MATCHER)) r.problems.push(`urlPattern is not the pinned same-origin asset matcher: ${(up ?? el).getText().slice(0, 80)}`);
       else {
-        if (!up.text.startsWith(ROOT_ASSETS_ANCHOR)) r.problems.push(`urlPattern is not anchored at ${ROOT_ASSETS_ANCHOR}: ${up.text}`);
-        r.patterns.push(compileRegexText(up.text));
+        r.matcherSources.push(up.getText());
+        r.matchers.push(compileMatcher(up.getText()));
       }
       const h = rule.get('handler');
       if (!h || !ts.isStringLiteralLike(h)) r.problems.push('handler is not a string literal');
@@ -203,6 +234,6 @@ export const API_PROBES: string[] = ORIGINS.flatMap((o) =>
   ),
 );
 
-export function matchedApiProbes(re: RegExp): string[] {
-  return API_PROBES.filter((u) => re.test(u));
+export function matchedApiProbes(m: UrlMatcher): string[] {
+  return API_PROBES.filter((u) => m(u));
 }

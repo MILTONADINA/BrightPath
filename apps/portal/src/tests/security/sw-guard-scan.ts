@@ -88,32 +88,47 @@ export function findCacheApiUse(source: string): string[] {
   return [...new Set(hits)];
 }
 
-/**
- * Application source (src/**): any reference to the global Cache Storage (`caches`,
- * `self.caches`, `window['caches']`) or a workbox import. A page that can open a
- * cache can store an /api/ response just like a worker can.
- */
-export function findCachesGlobalUse(source: string): string[] {
-  const sf = parse(source, 'x.tsx');
-  const hits: string[] = [];
-  walk(sf, (n) => {
-    if (ts.isIdentifier(n) && n.text === 'caches') {
-      const p = n.parent;
-      const isKey = (ts.isPropertyAssignment(p) || ts.isPropertySignature(p)) && p.name === n;
-      if (!isKey) hits.push(`caches reference: ${p.getText(sf).slice(0, 40)}`);
-    }
-    if (ts.isElementAccessExpression(n) && ts.isStringLiteralLike(n.argumentExpression) && n.argumentExpression.text === 'caches') hits.push('caches bracket access');
-    if (ts.isImportDeclaration(n) && ts.isStringLiteral(n.moduleSpecifier) && /workbox/i.test(n.moduleSpecifier.text)) hits.push(`workbox import: ${n.moduleSpecifier.text}`);
-  });
-  return hits;
-}
-
 const TEXT_TOKENS =
   /\bcaches\b|\bCacheStorage\b|registerRoute|importScripts|\beval\b|\bFunction\b|\.\s*(?:addAll|add|put)\s*\(|\[\s*(?:"[^"]*"|'[^']*'|`[^`]*`)\s*\+|["'`]\s*\+\s*["'`]/;
 
-/** Non-JS text (html, md, json...): flag the tokens outright, and parse inline scripts. */
+const HTML_TAG = /<[a-z](?:"[^"]*"|'[^']*'|[^>"'])*>/gi;
+const HTML_ATTR = /[\s/]([a-z][a-z0-9:_-]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>"']+))/gi;
+const URL_ATTRS = ['href', 'src', 'action', 'formaction', 'data', 'poster', 'xlink:href'];
+/** An entity could spell a code token or `javascript:` in a way no scan reads: fail closed. */
+const OPAQUE_ENTITY = /&(?:#|colon;|tab;|newline;)/i;
+
+/**
+ * The code an HTML text carries outside `<script>` bodies: event-handler
+ * attributes and `javascript:` URLs (each returned as a script body to parse).
+ * `opaque` is true for `srcdoc` (a nested document) and for entity-encoded
+ * handler or URL values, which this scan cannot read, so they are violations.
+ */
+export function htmlAttributeCode(text: string): { bodies: string[]; opaque: boolean } {
+  const bodies: string[] = [];
+  let opaque = false;
+  for (const tag of text.match(HTML_TAG) ?? []) {
+    for (const m of tag.matchAll(HTML_ATTR)) {
+      const name = m[1].toLowerCase();
+      const value = m[2] ?? m[3] ?? m[4] ?? '';
+      if (name === 'srcdoc') opaque = true;
+      else if (/^on[a-z]+$/.test(name)) {
+        if (OPAQUE_ENTITY.test(value)) opaque = true;
+        bodies.push(value);
+      } else if (URL_ATTRS.includes(name)) {
+        const url = [...value].filter((ch) => ch.charCodeAt(0) > 32).join('');
+        if (OPAQUE_ENTITY.test(url)) opaque = true;
+        else if (/^javascript:/i.test(url)) bodies.push(url.slice('javascript:'.length));
+      }
+    }
+  }
+  return { bodies, opaque };
+}
+
+/** Non-JS text (html, md, json...): flag the tokens outright, and parse inline scripts and attribute code. */
 export function findCacheApiTextUse(text: string): boolean {
   if (TEXT_TOKENS.test(text)) return true;
+  const attrs = htmlAttributeCode(text);
+  if (attrs.opaque || attrs.bodies.some((b) => findCacheApiUse(b).length > 0)) return true;
   if (/<script\b[^>]*\b(?:src|href|xlink:href)\s*=/i.test(text)) return true;
   return [...text.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].some((m) => findCacheApiUse(m[1]).length > 0);
 }
@@ -193,4 +208,16 @@ function statementsRunCall(sf: ts.SourceFile, fn: string): boolean {
     if (!isInertStatement(s)) return false;
   }
   return false;
+}
+
+/** True when the file's FIRST statement is a bare side-effect `import "<moduleSpec>";` (evaluated before every other import). */
+export function firstImportIsSideEffect(source: string, moduleSpec: string): boolean {
+  const first = parse(source, 'main.tsx').statements[0];
+  return !!first && ts.isImportDeclaration(first) && !first.importClause && ts.isStringLiteral(first.moduleSpecifier) && first.moduleSpecifier.text === moduleSpec;
+}
+
+/** True when index.html loads `entry` as a module script and as the only module script. */
+export function loadsOnlyModuleEntry(html: string, entry: string): boolean {
+  const modules = [...html.matchAll(/<script\b([^>]*)>/gi)].filter((m) => /\btype\s*=\s*["']module["']/i.test(m[1]));
+  return modules.length === 1 && new RegExp(`\\bsrc\\s*=\\s*["']${entry.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}["']`, 'i').test(modules[0][1]);
 }

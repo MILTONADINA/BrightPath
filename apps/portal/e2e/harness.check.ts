@@ -177,7 +177,7 @@ describe('the portal dev server only knows the local stack', () => {
   };
   it('pins every backend base URL the portal reads to the local backend', () => {
     const env = portalServerEnv(local);
-    assert.equal(env.VITE_API_URL, local.backendUrl);
+    assert.equal(env.VITE_API_URL, `${local.backendUrl}/api/v1`);
     assert.equal(env.VITE_API_BASE_URL, local.backendUrl);
     assert.equal(env.VITE_SUPABASE_URL, local.apiUrl);
   });

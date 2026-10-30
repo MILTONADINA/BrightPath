@@ -2,7 +2,10 @@ import { expect, request as pwRequest, test, type APIRequestContext } from '@pla
 import { firstId, gotrue, q, sql } from '../seed/seed-io';
 import { releaseIdentitySql } from '../seed/tenant-scope';
 import { acct, call, getData, getLocal, tokenFor } from './support';
-import { WRITE_INVOICE_PREFIX, createdId, deletePlacementsSql, deleteWriteInvoiceSql, expect2xx, placementCountSql, unique, withCleanup } from './writes';
+import {
+  WRITE_INVOICE_PREFIX, createdId, deletePlacementsSql, deleteWriteInvoiceSql, expect2xx, guardianLinkCountSql, inactiveClassCountSql,
+  offboardedStaffCountSql, placementCountSql, softDeletedStudentCountSql, unique, withCleanup,
+} from './writes';
 
 /**
  * Success paths of the write endpoints. matrix.ts sends empty bodies, so it
@@ -68,12 +71,29 @@ test.describe('write paths succeed with a valid body; the cleanup undoes what th
   const removeOk = async (token: string, route: string, what: string): Promise<void> => {
     expect2xx(await call(api, token, 'DELETE', route), what);
   };
+  const countOf = (statement: string): string | undefined => sql(getLocal(), statement)[0]?.[0];
+  /** DELETE answered 2xx AND the row is in the state the test title promises, read back from the database. */
+  const removeStudent = async (token: string, id: string): Promise<void> => {
+    await removeOk(token, `/students/${id}`, 'delete student');
+    expect(countOf(softDeletedStudentCountSql(id, tenant().id)), 'the deleted student is soft-deleted (row kept, deleted_at set)').toBe('1');
+  };
+  const removeClass = async (token: string, id: string): Promise<void> => {
+    await removeOk(token, `/classes/${id}`, 'delete class');
+    expect(countOf(inactiveClassCountSql(id, tenant().id)), 'the deleted class is deactivated (row kept, is_active false)').toBe('1');
+  };
+  const expectLinks = (studentId: string, guardianId: string, want: '0' | '1', what: string): void => {
+    expect(countOf(guardianLinkCountSql(studentId, guardianId, tenant().id)), what).toBe(want);
+  };
+  const removeLink = async (token: string, studentId: string, guardianId: string): Promise<void> => {
+    await removeOk(token, `/guardians/link/${studentId}/${guardianId}`, 'unlink guardian');
+    expectLinks(studentId, guardianId, '0', 'the unlinked guardian link is gone');
+  };
 
   test('[allowed] admin POST /students creates a student that can be read, and DELETE /students/:id soft-deletes it', async () => {
     await withCleanup(async (defer) => {
       const admission = `E2E-W-${unique()}`;
       const id = createdId(await call(api, admin, 'POST', '/students', studentBody(admission)), 'create student');
-      defer('delete student', () => removeOk(admin, `/students/${id}`, 'delete student'));
+      defer('delete student', () => removeStudent(admin, id));
       const read = await call(api, admin, 'GET', `/students/${id}`);
       expect(read.status, read.text.slice(0, 200)).toBe(200);
       expect(read.text).toContain(admission);
@@ -84,7 +104,7 @@ test.describe('write paths succeed with a valid body; the cleanup undoes what th
     await withCleanup(async (defer) => {
       const name = `W${unique()}`;
       const id = createdId(await call(api, admin, 'POST', '/classes', classBody(name)), 'create class');
-      defer('delete class', () => removeOk(admin, `/classes/${id}`, 'delete class'));
+      defer('delete class', () => removeClass(admin, id));
       const read = await call(api, admin, 'GET', `/classes/${id}`);
       expect(read.status, read.text.slice(0, 200)).toBe(200);
       expect(read.text).toContain(name);
@@ -100,7 +120,10 @@ test.describe('write paths succeed with a valid body; the cleanup undoes what th
         const userId = firstId('auth user id', sql(local, `select id from auth.users where email = ${q(email)}`));
         if (!userId) return;
         const staffId = firstId('staff id', sql(local, `select id from staff where tenant_id = ${q(tenant().id)} and user_id = ${q(userId)}`));
-        if (staffId) await removeOk(admin, `/staff/${staffId}`, 'delete staff');
+        if (staffId) {
+          await removeOk(admin, `/staff/${staffId}`, 'delete staff');
+          expect(countOf(offboardedStaffCountSql(staffId, tenant().id)), 'the deleted staff member is soft-deleted and terminated (row kept)').toBe('1');
+        }
         sql(local, releaseIdentitySql(userId, tenant().id, s1().orgId));
         const removed = await gotrue(local, `/auth/v1/admin/users/${userId}`, { method: 'DELETE' });
         // The user was just read from auth.users: anything but 200 is a failed deletion, not "already gone".
@@ -118,12 +141,13 @@ test.describe('write paths succeed with a valid body; the cleanup undoes what th
   test('[allowed] admin POST /guardians/link links a new guardian to a new student, and the cleanup unlinks and deletes both', async () => {
     await withCleanup(async (defer) => {
       const studentId = createdId(await call(api, admin, 'POST', '/students', studentBody(`E2E-W-${unique()}`)), 'create student');
-      defer('delete student', () => removeOk(admin, `/students/${studentId}`, 'delete student'));
+      defer('delete student', () => removeStudent(admin, studentId));
       const guardianId = createdId(await call(api, seeder, 'POST', '/guardians', guardianBody()), 'create guardian');
       defer('delete guardian', () => removeOk(seeder, `/guardians/${guardianId}`, 'delete guardian'));
       const link = await call(api, admin, 'POST', '/guardians/link', { student_id: studentId, guardian_id: guardianId, relationship: 'mother' });
       expect2xx(link, 'link guardian');
-      defer('unlink guardian', () => removeOk(admin, `/guardians/link/${studentId}/${guardianId}`, 'unlink guardian'));
+      defer('unlink guardian', () => removeLink(admin, studentId, guardianId));
+      expectLinks(studentId, guardianId, '1', 'the link row written by POST /guardians/link');
     });
   });
 
@@ -147,7 +171,7 @@ test.describe('write paths succeed with a valid body; the cleanup undoes what th
     await withCleanup(async (defer) => {
       const admission = `E2E-W-${unique()}`;
       const id = createdId(await call(api, teacher, 'POST', '/students', studentBody(admission)), 'teacher create student');
-      defer('delete student', () => removeOk(admin, `/students/${id}`, 'delete student'));
+      defer('delete student', () => removeStudent(admin, id));
       const read = await call(api, admin, 'GET', `/students/${id}`);
       expect(read.status, read.text.slice(0, 200)).toBe(200);
       expect(read.text).toContain(admission);
@@ -158,7 +182,7 @@ test.describe('write paths succeed with a valid body; the cleanup undoes what th
     await withCleanup(async (defer) => {
       const name = `P${unique()}`;
       const id = createdId(await call(api, principal, 'POST', '/classes', classBody(name)), 'principal create class');
-      defer('delete class', () => removeOk(principal, `/classes/${id}`, 'delete class'));
+      defer('delete class', () => removeClass(principal, id));
       const read = await call(api, principal, 'GET', `/classes/${id}`);
       expect(read.status, read.text.slice(0, 200)).toBe(200);
       expect(read.text).toContain(name);
@@ -168,12 +192,13 @@ test.describe('write paths succeed with a valid body; the cleanup undoes what th
   test('[allowed] principal POST /guardians/link links a guardian to a student, and the cleanup unlinks and deletes both', async () => {
     await withCleanup(async (defer) => {
       const studentId = createdId(await call(api, admin, 'POST', '/students', studentBody(`E2E-W-${unique()}`)), 'create student');
-      defer('delete student', () => removeOk(admin, `/students/${studentId}`, 'delete student'));
+      defer('delete student', () => removeStudent(admin, studentId));
       const guardianId = createdId(await call(api, seeder, 'POST', '/guardians', guardianBody()), 'create guardian');
       defer('delete guardian', () => removeOk(seeder, `/guardians/${guardianId}`, 'delete guardian'));
       const link = await call(api, principal, 'POST', '/guardians/link', { student_id: studentId, guardian_id: guardianId, relationship: 'father' });
       expect2xx(link, 'principal link guardian');
-      defer('unlink guardian', () => removeOk(admin, `/guardians/link/${studentId}/${guardianId}`, 'unlink guardian'));
+      defer('unlink guardian', () => removeLink(admin, studentId, guardianId));
+      expectLinks(studentId, guardianId, '1', 'the link row written by POST /guardians/link');
     });
   });
 
@@ -194,7 +219,7 @@ test.describe('write paths succeed with a valid body; the cleanup undoes what th
   test('[allowed] admin POST /academic/enrollment places a student that has no placement (201), and the cleanup deletes the placement row', async () => {
     await withCleanup(async (defer) => {
       const studentId = createdId(await call(api, admin, 'POST', '/students', studentBody(`E2E-W-${unique()}`)), 'create student');
-      defer('delete student', () => removeOk(admin, `/students/${studentId}`, 'delete student'));
+      defer('delete student', () => removeStudent(admin, studentId));
       // Registered before the call and run before the student delete: a placement written by a failed attempt is removed too.
       defer('remove the placement', async () => {
         expect(sql(getLocal(), deletePlacementsSql(studentId, tenant().id)).length, 'placement rows removed').toBeLessThanOrEqual(1);

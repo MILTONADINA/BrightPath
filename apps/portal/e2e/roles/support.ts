@@ -9,7 +9,6 @@ import {
   type TestRole,
 } from '../seed/accounts';
 import { assertLocalHost, resolveLocalEnv, type LocalEnv } from '../seed/local-env';
-import { unexplainedErrors, type Observed, type Tolerance } from './bugs';
 
 /**
  * Shared helpers for the per-role journeys. Sessions: this tree still uses
@@ -71,88 +70,6 @@ export async function call(
     data: body,
   });
   return { status: res.status(), text: await res.text() };
-}
-
-/**
- * Console noise that is not the app under test. Deliberately narrow: only
- * browser/dev-tooling lines and four React development-build warning classes
- * (they do not exist in production bundles). Every other `Warning:` line is
- * kept, and every failed resource is recorded with its URL by the response
- * listener below.
- */
-const IGNORED_CONSOLE = [
-  /favicon/i,
-  /\[vite\]/i,
-  /Download the React DevTools/i,
-  /^Warning: validateDOMNesting/,
-  /^Warning: Each child in a list should have a unique "key"/,
-  /^Warning: React does not recognize the/,
-  /^Warning: forwardRef render functions accept exactly two parameters/,
-];
-
-export function trackConsoleErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on('console', (msg) => {
-    if (msg.type() !== 'error') return;
-    const text = msg.text();
-    // Chromium's generic line carries no URL; the response listener records it.
-    if (/^Failed to load resource/.test(text)) return;
-    if (!IGNORED_CONSOLE.some((re) => re.test(text))) errors.push(`${text.slice(0, 300)}`);
-  });
-  page.on('response', (res) => {
-    const url = new URL(res.url());
-    // Same-origin failures only: API calls (via the /api proxy) and missing assets alike.
-    if (url.origin !== new URL(getLocal().portalUrl).origin) return;
-    if (res.status() >= 400 && !/favicon/i.test(url.pathname)) {
-      errors.push(`HTTP ${res.status()} ${res.request().method()} ${url.pathname}`);
-    }
-  });
-  page.on('pageerror', (err) => errors.push(`pageerror: ${err.message.slice(0, 300)}`));
-  return errors;
-}
-
-export type RouteSpec = { path: string; text?: RegExp };
-
-/**
- * Load an allowed route and report what was seen. Waits for real content
- * (lazy chunks are slow on the dev server) but makes no pass/fail judgement,
- * so a pinned known bug can be recognised from the observation first.
- */
-export async function observeRoute(page: Page, errors: string[], route: RouteSpec): Promise<Observed> {
-  errors.length = 0;
-  await page.goto(route.path, { waitUntil: 'domcontentloaded' });
-  // Best effort: pages that poll or hold a socket never go idle. Rendered content is asserted below.
-  await page.waitForLoadState('networkidle', { timeout: 20_000 }).catch(() => undefined);
-  await expect
-    .poll(
-      async () =>
-        (await page.locator('body').innerText())
-          .replace(/BrightPath|Loading[.…]*|Skip to main content/gi, '')
-          .trim().length,
-      { timeout: 40_000, message: `${route.path} rendered no content` },
-    )
-    .toBeGreaterThan(40);
-  return { text: await page.locator('body').innerText(), errors: [...errors] };
-}
-
-/**
- * An allowed route renders: stays on the URL, no error boundary, a heading,
- * expected text, no console errors. A `tolerance` (a pinned known bug that is
- * present right now) excuses exactly what the bug causes and nothing else:
- * the other assertions still run and can fail the test for real.
- */
-export async function assertRouteRenders(
-  page: Page, observed: Observed, route: RouteSpec, tolerance?: Tolerance,
-): Promise<void> {
-  expect(new URL(page.url()).pathname, `${route.path} must not redirect away`).toBe(route.path);
-  if (!tolerance?.crashPage) await expect(page.getByText('Something went wrong')).toHaveCount(0);
-  await expect(page.locator('main, [role="main"], #root').first()).toBeVisible();
-  if (!tolerance?.crashPage) {
-    // A page with no heading is a blank shell or an error state, never "renders data".
-    await expect(page.getByRole('heading').first(), `${route.path} has no heading`).toBeVisible();
-    if (route.text) await expect(page.locator('body')).toContainText(route.text);
-  }
-  expect(unexplainedErrors(observed.errors ?? [], tolerance), `console errors on ${route.path}`).toEqual([]);
 }
 
 const AUTH_KEY = /^sb-|supabase|auth-token/i;

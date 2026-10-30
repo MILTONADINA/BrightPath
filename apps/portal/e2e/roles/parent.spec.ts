@@ -1,10 +1,11 @@
 import { expect, test } from '@playwright/test';
 import { defineRoleSuite, type RoleConfig } from './suite';
 import { getLocal } from './support';
+import { invoiceNumberOf } from '../seed/names';
 
 const cfg: RoleConfig = {
   role: 'parent',
-  allowed: [{ path: '/parent/home', text: /E2E Student A/ }, { path: '/parent/child-grades', text: /E2E Student A/ }, { path: '/parent/child-attendance', text: /My Child.s Attendance/ }, { path: '/parent/child-fees', text: /Outstanding Balance/ }, { path: '/parent/messages', text: /Messages/ }, { path: '/parent/profile', text: /My Profile/ }],
+  allowed: [{ path: '/parent/home', text: /E2E Student A/ }, { path: '/parent/child-grades', text: /E2E Student A/ }, { path: '/parent/child-attendance', text: /My Child.s Attendance/ }, { path: '/parent/child-fees', text: /Outstanding Balance/, data: new RegExp(invoiceNumberOf('A', 's1')) }, { path: '/parent/messages', text: /Messages/ }, { path: '/parent/profile', text: /My Profile/ }],
   uiRefused: ['/admin/dashboard', '/finance/dashboard', '/teacher/home'],
 };
 

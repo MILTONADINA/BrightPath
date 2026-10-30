@@ -78,3 +78,24 @@ export const WRITE_INVOICE_PREFIX = 'E2E-INV-W';
 export function deleteWriteInvoiceSql(invoiceId: string, tenantId: string): string {
   return `delete from invoices where id = ${q(requireUuid('invoice id', invoiceId))} and tenant_id = ${q(requireUuid('tenant id', tenantId))} and invoice_number like ${q(`${WRITE_INVOICE_PREFIX}%`)} returning id`;
 }
+
+/**
+ * Read-backs of what the DELETE endpoints leave behind. Each returns `select count(*)`, so the answer is '1' when
+ * the described state holds and '0' when it does not; tenant and id are both in the predicate.
+ */
+const scoped = (table: string, id: string, tenantId: string, extra: string): string =>
+  `select count(*) from ${table} where id = ${q(requireUuid(`${table} id`, id))} and tenant_id = ${q(requireUuid('tenant id', tenantId))} and ${extra}`;
+
+/** DELETE /students/:id soft-deletes: the row stays, stamped deleted_at. */
+export const softDeletedStudentCountSql = (studentId: string, tenantId: string): string => scoped('students', studentId, tenantId, 'deleted_at is not null');
+
+/** DELETE /classes/:id deactivates: the row stays with is_active = false. */
+export const inactiveClassCountSql = (classId: string, tenantId: string): string => scoped('classes', classId, tenantId, 'is_active = false');
+
+/** DELETE /staff/:id offboards: the row stays, stamped deleted_at and terminated. */
+export const offboardedStaffCountSql = (staffId: string, tenantId: string): string =>
+  scoped('staff', staffId, tenantId, "deleted_at is not null and employment_status = 'terminated'");
+
+/** Number of guardian links between one student and one guardian of one tenant (1 after POST /guardians/link, 0 after the unlink). */
+export const guardianLinkCountSql = (studentId: string, guardianId: string, tenantId: string): string =>
+  `select count(*) from student_guardians where student_id = ${q(requireUuid('student id', studentId))} and guardian_id = ${q(requireUuid('guardian id', guardianId))} and tenant_id = ${q(requireUuid('tenant id', tenantId))}`;

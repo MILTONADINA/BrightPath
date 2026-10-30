@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { WRITE_INVOICE_PREFIX, createdId, deletePlacementsSql, deleteWriteInvoiceSql, expect2xx, placementCountSql, unique, withCleanup } from './writes.ts';
+import {
+  WRITE_INVOICE_PREFIX, createdId, deletePlacementsSql, deleteWriteInvoiceSql, expect2xx, guardianLinkCountSql, inactiveClassCountSql,
+  offboardedStaffCountSql, placementCountSql, softDeletedStudentCountSql, unique, withCleanup,
+} from './writes.ts';
 import { readFileSync } from 'node:fs';
 
 const UUID = '3f2b8c1e-9a4d-4e57-8b21-0c6d5a7e9f10';
@@ -103,5 +106,41 @@ describe('the enrollment write test proves a placement was written', () => {
     assert.doesNotMatch(spec, /write paths succeed with a valid body and are cleaned up/);
     assert.doesNotMatch(spec, /DELETE \/classes\/:id removes it/);
     assert.doesNotMatch(spec, /DELETE \/staff\/:id plus the Auth user clean it up/);
+  });
+});
+
+describe('DELETE and link tests read the resulting state back instead of trusting a 2xx', () => {
+  const TENANT = '7a1c2d3e-4b5f-4a6b-8c7d-9e0f1a2b3c4d';
+  const OTHER = '5b6c7d8e-9f0a-4b1c-8d2e-3f4a5b6c7d8e';
+  const spec = readFileSync(new URL('./writes.spec.ts', import.meta.url), 'utf8');
+  it('counts the soft-delete, deactivation and offboarding stamps of one record of one tenant', () => {
+    assert.equal(softDeletedStudentCountSql(UUID, TENANT), `select count(*) from students where id = '${UUID}' and tenant_id = '${TENANT}' and deleted_at is not null`);
+    assert.equal(inactiveClassCountSql(UUID, TENANT), `select count(*) from classes where id = '${UUID}' and tenant_id = '${TENANT}' and is_active = false`);
+    assert.equal(
+      offboardedStaffCountSql(UUID, TENANT),
+      `select count(*) from staff where id = '${UUID}' and tenant_id = '${TENANT}' and deleted_at is not null and employment_status = 'terminated'`,
+    );
+    for (const build of [softDeletedStudentCountSql, inactiveClassCountSql, offboardedStaffCountSql]) {
+      assert.throws(() => build("x'", TENANT), /not a UUID/);
+      assert.throws(() => build(UUID, ''), /not a UUID/);
+    }
+  });
+  it('counts the links between one student and one guardian of one tenant', () => {
+    assert.equal(
+      guardianLinkCountSql(UUID, OTHER, TENANT),
+      `select count(*) from student_guardians where student_id = '${UUID}' and guardian_id = '${OTHER}' and tenant_id = '${TENANT}'`,
+    );
+    assert.throws(() => guardianLinkCountSql(UUID, "x'", TENANT), /not a UUID/);
+  });
+  it('deletes students, classes and staff only through helpers that read the state back', () => {
+    assert.doesNotMatch(spec, /removeOk\((admin|principal), `\/(students|classes)\//, 'a student or class DELETE bypasses its read-back');
+    assert.match(spec, /softDeletedStudentCountSql\(id, tenant\(\)\.id\)\), '[^']+'\)\.toBe\('1'\)/);
+    assert.match(spec, /inactiveClassCountSql\(id, tenant\(\)\.id\)\), '[^']+'\)\.toBe\('1'\)/);
+    assert.match(spec, /await removeOk\(admin, `\/staff\/\$\{staffId\}`, 'delete staff'\);\s*expect\(countOf\(offboardedStaffCountSql\(staffId, tenant\(\)\.id\)\)/);
+  });
+  it('proves the link exists after the link call and is gone after the unlink, in both link tests', () => {
+    assert.equal(spec.match(/expectLinks\(studentId, guardianId, '1',/g)?.length, 2);
+    assert.match(spec, /await removeOk\(token, `\/guardians\/link\/\$\{studentId\}\/\$\{guardianId\}`, 'unlink guardian'\);\s*expectLinks\(studentId, guardianId, '0',/);
+    assert.equal(spec.match(/defer\('unlink guardian', \(\) => removeLink\(admin, studentId, guardianId\)\)/g)?.length, 2);
   });
 });

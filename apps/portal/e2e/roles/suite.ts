@@ -7,10 +7,8 @@ import {
 import {
   ISOLATION_PATCH_BODY, ISOLATION_READ_ROLES, ISOLATION_WRITE_ROLES, TAMPER_MARKER, endpointExpectation, isRefusalStatus, isolationExpectation, permittedMeaning, recordText,
 } from './policy';
-import {
-  acct, assertRouteRenders, call, getData, getLocal, loginViaPortal, logoutAndAssertCleared, observeRoute, tokenFor,
-  trackConsoleErrors, type RouteSpec,
-} from './support';
+import { acct, call, getData, getLocal, loginViaPortal, logoutAndAssertCleared, tokenFor } from './support';
+import { assertRouteRenders, observeRoute, trackConsoleErrors, type RouteSpec, type RouteTracker } from './route-observe';
 import { sql } from '../seed/seed-io';
 import { readTamperColumnSql, restoreTamperColumnSql, withUndo } from './restore';
 import { overdueFromRow, ownOverdueSql, parseOverdue } from './overdue';
@@ -70,14 +68,14 @@ export function defineRoleSuite(cfg: RoleConfig): void {
     let api: APIRequestContext;
     let tokens: Record<TenantKey, string>;
     let page: Page;
-    let errors: string[];
+    let tracker: RouteTracker;
 
     test.beforeAll(async ({ browser }) => {
       test.setTimeout(180_000);
       api = await pwRequest.newContext();
       tokens = { A: await tokenFor(api, acct('A', role)), B: await tokenFor(api, acct('B', role)) };
       page = await browser.newPage();
-      errors = trackConsoleErrors(page);
+      tracker = trackConsoleErrors(page);
       await loginViaPortal(page, acct('A', role));
     });
     test.afterAll(async () => {
@@ -87,7 +85,7 @@ export function defineRoleSuite(cfg: RoleConfig): void {
 
     for (const route of cfg.allowed) {
       test(`[allowed] ${route.path} renders data without errors`, async () => {
-        const observed = await observeRoute(page, errors, route);
+        const observed = await observeRoute(page, tracker, route);
         const key = `${role}:ui:${route.path}`;
         // 1. Everything the pinned bug does NOT explain is asserted BEFORE the pin is
         //    applied, so an unrelated failure on the route stays a real failure.

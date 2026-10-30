@@ -15,7 +15,8 @@ export function portalServerEnv(local: LocalEnv): Record<string, string> {
     VITE_SUPABASE_URL: local.apiUrl,
     VITE_SUPABASE_PUBLISHABLE_KEY: local.publishableKey,
     VITE_SUPABASE_PROJECT_ID: 'local',
-    VITE_API_URL: local.backendUrl,
+    // The portal's health hook appends /health to this, and production values already carry the /api/v1 prefix.
+    VITE_API_URL: `${local.backendUrl}/api/v1`,
     VITE_API_BASE_URL: local.backendUrl,
     VITE_ENV: 'test',
   };

@@ -6,7 +6,8 @@
  *
  *   - GET /api/v1/app/version-check returns the expected response shape
  *   - platform-specific version info is returned when platform= is provided
- *   - unknown platforms fall back gracefully
+ *   - `platform` is required and must be one of the advertised enum values;
+ *     anything else (including an omitted platform) is rejected with 400
  *   - isForceUpdate flag is computed correctly from server-side semver comparison
  *   - The endpoint is PUBLIC — no authentication token is required
  *
@@ -22,7 +23,14 @@ import { INestApplication } from '@nestjs/common';
 import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
 import request = require('supertest');
+import { configureApp } from '../app-setup';
 import { AppVersionController } from './app-version.controller';
+import {
+  VersionCheckErrorDetailDto,
+  VersionCheckErrorMetaDto,
+  VersionCheckErrorResponseDto,
+} from './app-version-response.dto';
+import { APP_VERSION_PLATFORMS } from './app-version-check-query.dto';
 import { ResponseInterceptor } from '../common/interceptors/response.interceptor';
 import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
 
@@ -83,7 +91,9 @@ describe('App version check contract integration (GET /api/v1/app/version-check)
     }).compile();
 
     app = module.createNestApplication();
-    app.setGlobalPrefix('api/v1');
+    // The exact production pipeline (ValidationPipe flags AND its
+    // exceptionFactory, global prefix) — not a re-read or a copy of it.
+    configureApp(app, { skipCors: true });
     await app.init();
   });
 
@@ -100,6 +110,10 @@ describe('App version check contract integration (GET /api/v1/app/version-check)
     // do so explicitly via mockConfig.get.mockImplementation() at the
     // top of their block.
     mockConfig.get.mockClear();
+    // Restore the default env after tests that override specific keys.
+    mockConfig.get.mockImplementation((key: string) =>
+      buildConfigServiceMock().get(key),
+    );
   });
 
   // ── 1. Endpoint is public (no auth required) ─────────────────────────
@@ -234,6 +248,38 @@ describe('App version check contract integration (GET /api/v1/app/version-check)
     });
   });
 
+  describe('every advertised platform is accepted over HTTP in any letter case', () => {
+    const variants = (p: string): string[] => [
+      p,
+      p.toUpperCase(),
+      p.charAt(0).toUpperCase() + p.slice(1),
+    ];
+
+    // Literal list on purpose: iterating the production constant would drop
+    // a platform's HTTP test together with the platform itself.
+    const DOCUMENTED = ['android', 'ios', 'windows', 'macos', 'unknown'];
+
+    it('the documented platform list equals APP_VERSION_PLATFORMS', () => {
+      expect([...APP_VERSION_PLATFORMS]).toEqual(DOCUMENTED);
+    });
+
+    it.each(DOCUMENTED)(
+      'platform=%s: lowercase, UPPER and Capitalised return the same 200 body',
+      async (platform) => {
+        const bodies = [];
+        for (const variant of variants(platform)) {
+          const res = await request(app.getHttpServer())
+            .get('/api/v1/app/version-check')
+            .query({ platform: variant, currentVersion: '2.3.0' })
+            .expect(200);
+          bodies.push(res.body.data);
+        }
+        expect(bodies[1]).toEqual(bodies[0]);
+        expect(bodies[2]).toEqual(bodies[0]);
+      },
+    );
+  });
+
   // ── 4. isForceUpdate semver comparison ────────────────────────────────
 
   describe('isForceUpdate computed from semver comparison', () => {
@@ -295,10 +341,10 @@ describe('App version check contract integration (GET /api/v1/app/version-check)
     });
   });
 
-  // ── 5. Unknown / invalid platform fallback ────────────────────────────
+  // ── 5. Unknown platform value / invalid platform rejection ────────────────────────────
 
-  describe('unknown or invalid platform fallback', () => {
-    it('unknown platform returns 200 with a generic fallback response', async () => {
+  describe('advertised `unknown` platform value and invalid platform rejection', () => {
+    it('the advertised `unknown` platform value returns 200 with the generic response', async () => {
       const res = await request(app.getHttpServer())
         .get('/api/v1/app/version-check')
         .query({ platform: 'unknown', currentVersion: '1.0.0' })
@@ -307,31 +353,247 @@ describe('App version check contract integration (GET /api/v1/app/version-check)
       // Should still return the standard shape — not crash
       expect(res.body.success).toBe(true);
       expect(res.body.data).toHaveProperty('currentVersion');
-      expect(res.body.data).toHaveProperty('updateUrl');
-    });
-
-    it('unrecognised platform string is normalised to "unknown" (no 400/500)', async () => {
-      const res = await request(app.getHttpServer())
-        .get('/api/v1/app/version-check')
-        .query({ platform: 'fridge', currentVersion: '1.0.0' })
-        .expect(200);
-
-      expect(res.body.success).toBe(true);
       expect(res.body.data.updateUrl).toContain(
         'marketing-plum-sigma.vercel.app/download',
       );
     });
 
-    it('missing currentVersion query param is treated as 0.0.0 and may trigger force update', async () => {
-      // With currentVersion missing (treated as 0.0.0), minimum 2.0.0 → force update
+    it.each(['fridge', 'blackberry', '', 'x'.repeat(33)])(
+      'platform outside the advertised enum %p is rejected with 400',
+      async (platform) => {
+        await request(app.getHttpServer())
+          .get('/api/v1/app/version-check')
+          .query({ platform, currentVersion: '1.0.0' })
+          .expect(400);
+      },
+    );
+
+    it('omitted platform is rejected with 400, not silently mapped to the unknown fallback minimum', async () => {
+      await request(app.getHttpServer())
+        .get('/api/v1/app/version-check')
+        .query({ currentVersion: '1.0.0' })
+        .expect(400);
+    });
+
+    it('repeated platform (array form) is rejected with 400, not a 500 from toLowerCase', async () => {
+      await request(app.getHttpServer())
+        .get(
+          '/api/v1/app/version-check?platform=android&platform=ios&currentVersion=1.0.0',
+        )
+        .expect(400);
+    });
+
+    it('bracketed platform[]=android is rejected with 400, not coerced to a string', async () => {
+      await request(app.getHttpServer())
+        .get(
+          '/api/v1/app/version-check?platform[]=android&currentVersion=1.0.0',
+        )
+        .expect(400);
+    });
+
+    it('platform repeated with the same value is rejected with 400', async () => {
+      await request(app.getHttpServer())
+        .get(
+          '/api/v1/app/version-check?platform=android&platform=android&currentVersion=1.0.0',
+        )
+        .expect(400);
+    });
+
+    it.each([' android', 'android ', 'android\n', ' ios', '\tios'])(
+      'platform with surrounding whitespace %p is not trimmed and is rejected with 400',
+      async (platform) => {
+        await request(app.getHttpServer())
+          .get('/api/v1/app/version-check')
+          .query({ platform, currentVersion: '1.0.0' })
+          .expect(400);
+      },
+    );
+
+    it('repeated currentVersion (array form) is rejected with 400', async () => {
+      await request(app.getHttpServer())
+        .get(
+          '/api/v1/app/version-check?platform=android&currentVersion=1.0.0&currentVersion=2.0.0',
+        )
+        .expect(400);
+    });
+
+    it('a malformed currentVersion returns the strict MAJOR.MINOR.PATCH message', async () => {
       const res = await request(app.getHttpServer())
         .get('/api/v1/app/version-check')
-        .query({ platform: 'android' })
-        // No currentVersion
-        .expect(200);
+        .query({ platform: 'android', currentVersion: '1.2' })
+        .expect(400);
+      expect(JSON.stringify(res.body)).toContain(
+        'currentVersion must use strict MAJOR.MINOR.PATCH format',
+      );
+    });
 
-      // 0.0.0 < 2.0.0 (android minimum) → isForceUpdate must be true
-      expect(res.body.data.isForceUpdate).toBe(true);
+    it('a valid-format currentVersion longer than 32 characters is rejected with 400', async () => {
+      const longVersion = `1.2.${'9'.repeat(30)}`;
+      expect(longVersion.length).toBeGreaterThan(32);
+      await request(app.getHttpServer())
+        .get('/api/v1/app/version-check')
+        .query({ platform: 'android', currentVersion: longVersion })
+        .expect(400);
+    });
+
+    it('a currentVersion of exactly 33 characters is rejected with 400', async () => {
+      const edge = `1.2.${'9'.repeat(29)}`;
+      expect(edge).toHaveLength(33);
+      await request(app.getHttpServer())
+        .get('/api/v1/app/version-check')
+        .query({ platform: 'android', currentVersion: edge })
+        .expect(400);
+    });
+
+    it('a currentVersion of exactly 32 characters is accepted', async () => {
+      const edge = `1.2.${'9'.repeat(28)}`;
+      expect(edge).toHaveLength(32);
+      await request(app.getHttpServer())
+        .get('/api/v1/app/version-check')
+        .query({ platform: 'android', currentVersion: edge })
+        .expect(200);
+    });
+
+    it('an unknown query parameter is rejected with 400 (forbidNonWhitelisted)', async () => {
+      await request(app.getHttpServer())
+        .get('/api/v1/app/version-check')
+        .query({ platform: 'android', currentVersion: '1.0.0', extra: 'x' })
+        .expect(400);
+    });
+
+    it('a 400 carries the typed failure envelope documented in OpenAPI', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/app/version-check')
+        .query({ platform: 'fridge', currentVersion: '1.0.0' })
+        .expect(400);
+
+      expect(res.body.success).toBe(false);
+      expect(res.body.data).toBeNull();
+      expect(res.body.error.code).toBe('VALIDATION.FAILED');
+      expect(res.body.error.message).toBe('Validation failed');
+      expect(res.body.error.errors.fields).toEqual([
+        expect.objectContaining({ field: 'platform' }),
+      ]);
+      expect(res.body.meta).toEqual({
+        timestamp: expect.any(String),
+        path: '/api/v1/app/version-check',
+        method: 'GET',
+      });
+
+      // Every top-level and error member of the real body is documented.
+      const documented = (target: object): string[] =>
+        (
+          (Reflect.getMetadata(
+            'swagger/apiModelPropertiesArray',
+            target,
+          ) as string[]) ?? []
+        ).map((key) => key.replace(/^:/, ''));
+      expect(documented(VersionCheckErrorResponseDto.prototype).sort()).toEqual(
+        Object.keys(res.body).sort(),
+      );
+      expect(Object.keys(res.body.error).sort()).toEqual(
+        documented(VersionCheckErrorDetailDto.prototype).sort(),
+      );
+      expect(Object.keys(res.body.meta).sort()).toEqual(
+        documented(VersionCheckErrorMetaDto.prototype).sort(),
+      );
+    });
+
+    it('missing currentVersion query param is rejected with 400, not coerced to 0.0.0', async () => {
+      await request(app.getHttpServer())
+        .get('/api/v1/app/version-check')
+        .query({ platform: 'android' })
+        .expect(400);
+    });
+
+    it.each([
+      '1.2',
+      '1.2.3-beta',
+      'v1',
+      'abc',
+      '',
+      '01.2.3',
+      '1.2.3.4',
+      'v1.2.3',
+      ' 1.2.3',
+      'x1.2.3',
+      '1.2.3abc',
+      '1.2.3\n',
+      '1.02.3',
+      '1.2.03',
+    ])(
+      'malformed currentVersion %p is rejected with 400, not 500',
+      async (currentVersion) => {
+        await request(app.getHttpServer())
+          .get('/api/v1/app/version-check')
+          .query({ platform: 'android', currentVersion })
+          .expect(400);
+      },
+    );
+  });
+
+  describe('multi-digit components and separators of currentVersion', () => {
+    it.each(['1.10.0', '10.0.0', '1.0.10', '10.10.10'])(
+      'valid multi-digit currentVersion %p is accepted',
+      async (currentVersion) => {
+        await request(app.getHttpServer())
+          .get('/api/v1/app/version-check')
+          .query({ platform: 'android', currentVersion })
+          .expect(200);
+      },
+    );
+
+    it.each(['1x2.3', '1.2x3', '1x2x3', '1,2,3', '1-2-3', '1 2 3'])(
+      'currentVersion with a non-dot separator %p is rejected with 400',
+      async (currentVersion) => {
+        await request(app.getHttpServer())
+          .get('/api/v1/app/version-check')
+          .query({ platform: 'android', currentVersion })
+          .expect(400);
+      },
+    );
+
+    it('compares minor numerically, not lexically (1.10.0 is above a 1.9.0 minimum)', async () => {
+      mockConfig.get.mockImplementation((key: string) =>
+        key === 'APP_VERSION_ANDROID_MINIMUM'
+          ? '1.9.0'
+          : key === 'APP_VERSION_ANDROID_CURRENT'
+            ? '2.0.0'
+            : undefined,
+      );
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/app/version-check')
+        .query({ platform: 'android', currentVersion: '1.10.0' })
+        .expect(200);
+      expect(res.body.data.isForceUpdate).toBe(false);
+    });
+  });
+
+  describe('server misconfiguration surfaces as a documented 500', () => {
+    it('a MINIMUM above CURRENT returns 500 with the failure envelope, not 200', async () => {
+      mockConfig.get.mockImplementation((key: string) =>
+        key === 'APP_VERSION_ANDROID_MINIMUM'
+          ? '3.0.0'
+          : key === 'APP_VERSION_ANDROID_CURRENT'
+            ? '2.0.0'
+            : undefined,
+      );
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/app/version-check')
+        .query({ platform: 'android', currentVersion: '1.0.0' })
+        .expect(500);
+      expect(res.body.success).toBe(false);
+      expect(res.body.error.code).toBe('INTERNAL_SERVER_ERROR');
+    });
+
+    it('the 500, 429 and 503 responses are documented with the failure envelope', () => {
+      const responses = Reflect.getMetadata(
+        'swagger/apiResponse',
+        AppVersionController.prototype.versionCheck,
+      ) as Record<string, { type?: unknown }>;
+      for (const status of ['400', '429', '500', '503']) {
+        expect(responses[status]?.type).toBe(VersionCheckErrorResponseDto);
+      }
     });
   });
 
@@ -352,7 +614,8 @@ describe('App version check contract integration (GET /api/v1/app/version-check)
       }).compile();
 
       const testApp = moduleRef.createNestApplication();
-      testApp.setGlobalPrefix('api/v1');
+      // Production pipeline (ValidationPipe + prefix), so a broken DTO fails here.
+      configureApp(testApp, { skipCors: true });
       await testApp.init();
 
       const res = await request(testApp.getHttpServer())
@@ -365,6 +628,11 @@ describe('App version check contract integration (GET /api/v1/app/version-check)
       expect(res.body.data.updateUrl).toBe(
         'https://play.google.com/store/apps/details?id=school.brightpath.brightpath',
       );
+
+      await request(testApp.getHttpServer())
+        .get('/api/v1/app/version-check')
+        .query({ platform: 'android', currentVersion: 'not-a-version' })
+        .expect(400);
 
       await testApp.close();
     });

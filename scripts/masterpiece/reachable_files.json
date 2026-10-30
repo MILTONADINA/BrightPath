@@ -2647,6 +2647,8 @@
 "backend/src/analytics/student-lifecycle-stats.helper.ts",
 "backend/src/analytics/usage-metrics.service.ts",
 "backend/src/app-setup.ts",
+"backend/src/app-version/app-version-check-query.dto.ts",
+"backend/src/app-version/app-version-response.dto.ts",
 "backend/src/app-version/app-version.controller.ts",
 "backend/src/app-version/app-version.helpers.ts",
 "backend/src/app-version/app-version.module.ts",

@@ -9693,14 +9693,21 @@ in ADR-008 (migration replay parity), which is documentation, not an enforcing c
 configuration in `apps/portal/vite.config.ts`, and the portal start-up code that
 retires legacy workers.
 
-**Normative:** No file under `apps/portal/public` may call `cache.put`,
-`cache.add`, `cache.addAll` or `caches.match` on, or list as a cacheable pattern,
-an `/api/` path, and no `runtimeCaching` entry may have a `urlPattern` that
-matches `/api/...`. `/api`, `/rest` and `/functions` MUST remain in
-`navigateFallbackDenylist`. The legacy hand-written `public/service-worker.js`
-(network-first caching of every `/api/` GET, including private data and signed
-URLs) MUST NOT exist, and the portal MUST delete its legacy Cache Storage
-entries (`brightpath-v1`, `brightpath-runtime`) on start-up.
+**Normative:** No file under `apps/portal/public` may reference an `/api/` path or
+use the Cache API at all, whatever the URL: the only permitted Cache Storage use
+is `caches.keys()` / `caches.delete()` in a cleanup script (any other reference
+to `caches`, including aliases, bracket access and destructuring, plus
+`cache.put`, `addAll`, workbox `registerRoute` and `importScripts`, is banned).
+No worker-named script (`sw*.js`, `service-worker*.js`, `workbox*.js`) other than
+`sw-cleanup.js` may exist under `public`. Every `runtimeCaching` entry in
+`apps/portal/vite.config.ts` MUST have a regex-literal `urlPattern` that matches
+no `/api/...` URL (probed across origins and file suffixes). `/api`, `/rest` and
+`/functions` MUST remain in `navigateFallbackDenylist`. The legacy hand-written
+`public/service-worker.js` (network-first caching of every `/api/` GET, including
+private data and signed URLs) MUST NOT exist, and on every start-up the portal
+MUST delete its legacy Cache Storage entries (`brightpath-v1`,
+`brightpath-runtime`) and unregister any registration of `/service-worker.js`,
+via unconditional top-level calls in `main.tsx`.
 
 **Falsified by:** restoring any file under `apps/portal/public` that caches an
 `/api/` response, adding a `runtimeCaching` rule whose pattern matches

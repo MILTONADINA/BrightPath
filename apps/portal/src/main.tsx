@@ -15,7 +15,7 @@ import "./index.css";
 import App from "./App.tsx";
 import { setupGlobalErrorHandlers } from "./lib/error-handler/filters";
 import { activateWaitingServiceWorker } from "./lib/serviceWorker";
-import { purgeLegacyServiceWorkerCaches } from "./lib/legacy-sw-cache-purge";
+import { purgeLegacyServiceWorkerCaches, unregisterLegacyServiceWorkers } from "./lib/legacy-sw-cache-purge";
 
 // Setup global error handlers to suppress browser extension errors
 // Must be called before any other code runs
@@ -84,6 +84,7 @@ if (import.meta.env.PROD || import.meta.env.VITE_ENABLE_WEB_VITALS === "true") {
 
 // Retire data cached by the removed legacy service-worker.js (INV-SEC-047)
 void purgeLegacyServiceWorkerCaches();
+void unregisterLegacyServiceWorkers();
 
 // Centralized Service Worker handling
 if ("serviceWorker" in navigator) {

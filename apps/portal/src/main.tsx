@@ -1,3 +1,6 @@
+// INV-SEC-047: must stay the FIRST import. It retires the removed legacy
+// service-worker.js before any other module (App, CSS, ...) is evaluated.
+import "./retire-legacy-sw";
 import React from "react";
 import { createRoot } from "react-dom/client";
 

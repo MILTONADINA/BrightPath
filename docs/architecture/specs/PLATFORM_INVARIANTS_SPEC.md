@@ -8108,7 +8108,15 @@ workflow call that is privileged by any rule other than the workflow name makes
 every job of the callee, transitively, privileged, and a remote callee is
 rejected; the source check
 rejects every other value, including `BP_LINUX_RUNNER` and matrix or expression
-values. Full semantic allowlisting of every required job is still needed before final governance
+values. Conversely, every non-privileged job that runs on `pull_request` MUST
+declare `runs-on` as exactly the `BP_LINUX_RUNNER` expression above, so free
+local runners serve it; only a job listed with its reason in
+`HOSTED_EXEMPTIONS` in `scripts/privileged-runner-rule.mjs` (a job the
+linux-arm64 runner container cannot run), a job guarded by
+`github.event_name != 'pull_request'`, or a `macos-latest` job MAY stay
+hosted, and a stale or now-privileged exemption MUST be rejected
+(`localRunnerRoutingProblems`, applied by
+`scripts/check-governance-bootstrap-source.mjs`). Full semantic allowlisting of every required job is still needed before final governance
 admission.
 
 The local runner supervisor `scripts/ops/local-actions-runner.sh` that serves
@@ -8347,7 +8355,8 @@ behavior through `scripts/test-branch-graph-recurrence.py`, invoked by
 `scripts/check-governance-bootstrap-source.mjs` and proven by
 `scripts/check-governance-bootstrap-source.test.mjs` and, for its zero-job
 floor, `scripts/privileged-runner-rule.test.mjs` (run by `node_test_floor` in
-`scripts/ci-local-gates.sh` at gate `[58]`); the runner supervisor
+`scripts/ci-local-gates.sh` at gate `[58]`, which also proves the
+local-runner routing rule and its exemption list); the runner supervisor
 invariants in `scripts/ops/local-actions-runner.sh`, including the
 `MIN_VM_RMDIR_ENTRIES=1` floor that makes `vm_rmdir` refuse a job directory the
 VM cannot see, are proven by

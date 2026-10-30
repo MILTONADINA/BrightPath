@@ -71,7 +71,7 @@ function readsOutputsOf(text, id) {
   return new RegExp(`\\bneeds\\s*${ref}\\s*(?:\\.\\s*outputs\\b|\\[\\s*\\\\?['"]outputs\\\\?['"])`).test(text);
 }
 
-function walk(path, workflow, inherited, workflows, depth, errors) {
+function walk(path, workflow, inherited, workflows, depth, errors, placements = null) {
   const base = path.split('/').pop().replace(/\.ya?ml$/, '');
   const events = workflow?.on ?? workflow?.true;
   const triggers = Array.isArray(events) ? events
@@ -130,6 +130,7 @@ function walk(path, workflow, inherited, workflows, depth, errors) {
     const reasons = [...carried];
     if (PRIVILEGED_WORKFLOWS.test(base)) reasons.push(`${NAME_REASON} ${base}`);
     if ('runs-on' in job) {
+      if (placements && depth === 0) placements.push({ id, job, privileged: reasons.length > 0, triggers });
       if (reasons.length && !HOSTED.includes(job['runs-on'])) {
         errors.push(`${path} job ${id} ${reasons[0]} but its runs-on is not GitHub-hosted ` +
           'ubuntu-latest; privileged jobs never run on the shared self-hosted runner');
@@ -157,5 +158,53 @@ function walk(path, workflow, inherited, workflows, depth, errors) {
 export function privilegedRunnerProblems(path, workflow, workflows = new Map()) {
   const errors = [];
   walk(path, workflow, null, workflows, 0, errors);
+  return errors;
+}
+
+// Routing rule (INV-VERIFY-050): every NON-privileged job that runs on
+// `pull_request` MUST use exactly the BP_LINUX_RUNNER expression, so the free
+// local runners serve it and the hosted fallback applies only when the variable
+// is unset. Privileged jobs stay hosted (rule above). A job that cannot run on
+// the linux-arm64 container is listed here with its reason; the entry is closed
+// (a stale or now-privileged entry fails) and may only shrink.
+export const RUNNER_EXPRESSION = '${{ fromJSON(vars.BP_LINUX_RUNNER || \'"ubuntu-latest"\') }}';
+export const HOSTED_EXEMPTIONS = new Map([
+  ['.github/workflows/ci-comprehensive.yml#test',
+    'each vitest shard peaks at ~7-9 GB, too close to the 10 GB local runner cap'],
+  ['.github/workflows/flutter-ci.yml#analyze-and-test',
+    'runs flutter build apk/appbundle; Android SDK build-tools (aapt2) have no linux-arm64 build'],
+  ['.github/workflows/performance.yml#lighthouse',
+    'Lighthouse CI needs Google Chrome, which has no linux-arm64 build'],
+]);
+const NOT_ON_PR = /github\.event_name\s*!=\s*'pull_request'/;
+
+export function localRunnerRoutingProblems(workflows) {
+  const errors = [];
+  const seen = new Set();
+  for (const [path, workflow] of workflows) {
+    const placements = [];
+    walk(path, workflow, null, workflows, 0, [], placements);
+    for (const { id, job, privileged, triggers } of placements) {
+      const key = `${path}#${id}`;
+      const onPullRequest = triggers.includes('pull_request') &&
+        !(typeof job.if === 'string' && NOT_ON_PR.test(job.if));
+      const exempt = HOSTED_EXEMPTIONS.has(key);
+      if (exempt) seen.add(key);
+      if (exempt && (privileged || !onPullRequest || job['runs-on'] !== 'ubuntu-latest')) {
+        errors.push(`${key} is listed in HOSTED_EXEMPTIONS but is ${privileged ? 'privileged' :
+          !onPullRequest ? 'not a pull_request job' : 'not hosted ubuntu-latest'}; remove the stale exemption`);
+      }
+      if (privileged || !onPullRequest || exempt || job['runs-on'] === 'macos-latest') continue;
+      if (job['runs-on'] !== RUNNER_EXPRESSION) {
+        errors.push(`${key} is non-privileged and runs on pull_request but its runs-on is not ` +
+          `${RUNNER_EXPRESSION}; route it through vars.BP_LINUX_RUNNER`);
+      }
+    }
+  }
+  for (const key of HOSTED_EXEMPTIONS.keys()) {
+    if (workflows.has(key.split('#')[0]) && !seen.has(key)) {
+      errors.push(`${key} is listed in HOSTED_EXEMPTIONS but no such job exists; remove the stale exemption`);
+    }
+  }
   return errors;
 }

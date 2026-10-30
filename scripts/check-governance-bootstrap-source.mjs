@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { privilegedRunnerProblems } from './privileged-runner-rule.mjs';
+import { localRunnerRoutingProblems, privilegedRunnerProblems } from './privileged-runner-rule.mjs';
 import { clauseFieldValues, clauseStructureProblems, parseClauses } from './spec-clause-grammar.mjs';
 
 const GATE_PATH = '.github/workflows/gate-integrity.yml';
@@ -84,6 +84,7 @@ export function sourceProblems({ gate, quality, verifier, prWorkflow, root, spec
   for (const [path, document] of parsedWorkflows) {
     errors.push(...privilegedRunnerProblems(path, document, parsedWorkflows));
   }
+  errors.push(...localRunnerRoutingProblems(parsedWorkflows));
 
   // Psych uses YAML 1.1 and reads unquoted `on` as boolean true; JSON then
   // serializes that mapping key as "true". GitHub Actions reads it as `on`.

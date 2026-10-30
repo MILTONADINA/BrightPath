@@ -1662,8 +1662,12 @@ node_test_floor 'Flutter transport-trust mutation proof' \
 [ $? -ne 0 ] && fail=1
 echo "     INV-VERIFY-050: the runner-placement rule fails a workflow that"
 echo "     walks zero jobs (floor 1), so an emptied workflow proves nothing."
-node_test_floor 'privileged runner-placement rule zero-job floor' \
-  scripts/privileged-runner-rule.test.mjs 2
+echo "     INV-VERIFY-050: every non-privileged pull_request job routes through"
+echo "     vars.BP_LINUX_RUNNER; hosted exemptions are a closed, reasoned list."
+node_test_floor 'privileged runner-placement rule zero-job floor and local-runner routing' \
+  scripts/privileged-runner-rule.test.mjs 7
+[ $? -ne 0 ] && fail=1
+node scripts/check-governance-bootstrap-source.mjs
 [ $? -ne 0 ] && fail=1
 node scripts/check-flutter-transport-trust.mjs --selftest \
   && node scripts/check-flutter-transport-trust.mjs

@@ -133,14 +133,20 @@ Jobs pinned to `ubuntu-latest` regardless (each has a comment in the workflow):
   workflow, any job reading `needs.<id>.outputs` of a job whose `outputs:` expose a secret,
   `deploy-production`,
   `deploy-staging`, `backup-database`, `branch-protection-check`,
-  `pr-spec-contract`, `e2e-tests` `e2e-backend` and `schema-validation`
-  `advisor-gate` (both reference `secrets.`).
+  `pr-spec-contract` and `schema-validation` `advisor-gate` (references
+  `secrets.`). `e2e-tests` `e2e-backend` is NOT here: it was made secret-free
+  (service-container Postgres, literal test values, no `psql`) and is routed.
 - Android builds (`android-build`, `flutter-ci` analyze-and-test,
   `flutter-release`): Android SDK build-tools have no linux-arm64 build.
-- Lighthouse CI (needs Google Chrome) and CodeQL (no linux-arm64 bundle).
+- Lighthouse CI (needs Google Chrome) and CodeQL (no linux-arm64 bundle;
+  main-push and dispatch only).
 - The portal vitest `test` matrix in `ci-comprehensive`: each shard peaks at
   about 7-9 GB, too close to the default 10 GB per-container cap (`BP_RUNNER_MEMORY`).
 - `macos-latest` iOS build is untouched.
+
+Every other non-privileged `pull_request` job MUST use the routed expression.
+`localRunnerRoutingProblems` in `scripts/privileged-runner-rule.mjs` enforces
+this (INV-VERIFY-050); the hosted exceptions above are its `HOSTED_EXEMPTIONS`.
 
 These consume hosted minutes and will not run while minutes are exhausted.
 Required status contexts are unchanged: job names were not edited.

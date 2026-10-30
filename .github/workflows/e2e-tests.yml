@@ -27,8 +27,10 @@ concurrency:
 jobs:
   e2e-backend:
     name: Backend E2E Tests
-    # Stays GitHub-hosted: secret-bearing/privileged job; never runs on the shared self-hosted runner.
-    runs-on: ubuntu-latest
+    # Secret-free: the database is the postgres service container and every
+    # provider value below is a generated test literal, so no repository secret
+    # reaches this job and it can run on the local runner (INV-VERIFY-050).
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
 
     services:
       postgres:
@@ -47,11 +49,11 @@ jobs:
 
     env:
       DATABASE_URL: postgresql://brightpath_test:brightpath_test_pw@localhost:5432/brightpath_test?schema=public
-      SUPABASE_URL: ${{ secrets.SUPABASE_URL || 'https://placeholder.supabase.co' }}
-      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY || 'placeholder-anon-key' }}
-      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY || 'placeholder-service-role-key' }}
-      SUPABASE_JWT_SECRET: ${{ secrets.SUPABASE_JWT_SECRET || 'super-secret-jwt-token-for-e2e-testing-only-min-32-chars' }}
-      ENCRYPTION_KEY: ${{ secrets.ENCRYPTION_KEY || 'e2e-test-encryption-key-32chars!' }}
+      SUPABASE_URL: https://placeholder.supabase.co
+      SUPABASE_ANON_KEY: placeholder-anon-key
+      SUPABASE_SERVICE_ROLE_KEY: placeholder-service-role-key
+      SUPABASE_JWT_SECRET: super-secret-jwt-token-for-e2e-testing-only-min-32-chars
+      ENCRYPTION_KEY: 'e2e-test-encryption-key-32chars!'
       FRONTEND_URL: http://localhost:8080
 
     steps:
@@ -73,11 +75,20 @@ jobs:
         working-directory: backend
         run: npx prisma generate
 
+      # psql is not in the runner image; the backend already depends on `pg`.
       - name: Create database schemas
         working-directory: backend
         run: |
-          PGPASSWORD=brightpath_test_pw psql -h localhost -U brightpath_test -d brightpath_test -c "CREATE SCHEMA IF NOT EXISTS auth;"
-          PGPASSWORD=brightpath_test_pw psql -h localhost -U brightpath_test -d brightpath_test -c "CREATE SCHEMA IF NOT EXISTS public;"
+          node -e "
+            const { Client } = require('pg');
+            (async () => {
+              const client = new Client({ connectionString: process.env.DATABASE_URL });
+              await client.connect();
+              await client.query('CREATE SCHEMA IF NOT EXISTS auth');
+              await client.query('CREATE SCHEMA IF NOT EXISTS public');
+              await client.end();
+            })().catch((error) => { console.error(error); process.exit(1); });
+          "
 
       - name: Run Prisma migrations
         working-directory: backend

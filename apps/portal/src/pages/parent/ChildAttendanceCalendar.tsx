@@ -3,33 +3,15 @@
  * Extracted from ChildAttendance.tsx for file size compliance
  */
 
-import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
-import CancelIcon from "@mui/icons-material/Cancel";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import ErrorIcon from "@mui/icons-material/Error";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { AttendanceRecord, AttendanceStatus } from "@/lib/api/student-portal";
+import type { AttendanceRecord } from "@/lib/api/student-portal";
 import { format, isWeekend } from "date-fns";
 import Box from "@mui/material/Box";
+import { attendanceStatusLabel, getStatusIcon } from "@/pages/student/AttendanceCalendar.helpers";
 import { dbDateLabel, localDateLabel } from "@/lib/db-calendar-date";
-
-function getStatusIcon(status: AttendanceStatus) {
-  switch (status) {
-    case "present":
-      return <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />;
-    case "absent":
-      return <CancelIcon sx={{ height: 16, width: 16, color: 'error.main' }} />;
-    case "late":
-      return <AccessTimeIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />;
-    case "excused":
-      return <ErrorIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />;
-    default:
-      return null;
-  }
-}
 
 interface ChildAttendanceCalendarProps {
   selectedMonth: Date;
@@ -96,7 +78,7 @@ export function ChildAttendanceCalendar({
                     </Box>
                     {attendance && (
                       <Box sx={{ mt: 'auto' }}>
-                        <Badge variant="outline">{attendance.status}</Badge>
+                        <Badge variant="outline">{attendanceStatusLabel(attendance.status)}</Badge>
                       </Box>
                     )}
                   </div>
@@ -108,20 +90,24 @@ export function ChildAttendanceCalendar({
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mt: 2, pt: 2, borderTop: 1, borderColor: 'divider' }}>
               <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Legend:</Box>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                <Box sx={{ width: '12px', height: '12px', borderRadius: '9999px', bgcolor: 'green.500' }} />
+                <Box sx={{ width: '12px', height: '12px', borderRadius: '9999px', bgcolor: 'success.main' }} />
                 <Box component="span" sx={{ fontSize: '0.875rem' }}>Present</Box>
               </Box>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                <Box sx={{ width: '12px', height: '12px', borderRadius: '9999px', bgcolor: 'red.500' }} />
+                <Box sx={{ width: '12px', height: '12px', borderRadius: '9999px', bgcolor: 'error.main' }} />
                 <Box component="span" sx={{ fontSize: '0.875rem' }}>Absent</Box>
               </Box>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                <Box sx={{ width: '12px', height: '12px', borderRadius: '9999px', bgcolor: 'yellow.500' }} />
+                <Box sx={{ width: '12px', height: '12px', borderRadius: '9999px', bgcolor: 'warning.main' }} />
                 <Box component="span" sx={{ fontSize: '0.875rem' }}>Late</Box>
               </Box>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                <Box sx={{ width: '12px', height: '12px', borderRadius: '9999px', bgcolor: 'blue.500' }} />
+                <Box sx={{ width: '12px', height: '12px', borderRadius: '9999px', bgcolor: 'info.main' }} />
                 <Box component="span" sx={{ fontSize: '0.875rem' }}>Excused</Box>
+              </Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                <Box sx={{ width: '12px', height: '12px', borderRadius: '9999px', bgcolor: 'warning.dark' }} />
+                <Box component="span" sx={{ fontSize: '0.875rem' }}>Half day</Box>
               </Box>
             </Box>
           </>

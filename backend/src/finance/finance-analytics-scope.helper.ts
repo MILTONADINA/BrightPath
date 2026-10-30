@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { assertSafeIdentifier } from '../common/safe-sql-identifier.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { DEFAULT_CURRENCY } from './currency-default';
 import { resolveTenantCurrency } from '../financial/financial-currency.helper';
@@ -36,6 +37,15 @@ export async function analyticsScope(
   return { tenantId, currency: await resolveTenantCurrency(prisma, tenantId) };
 }
 
+/** Closed set of table aliases the currency filter is applied to. */
+const CURRENCY_ALIASES = [
+  'i',
+  'p',
+  'invoices',
+  'integrity_base_invoice',
+  'integrity_base_payment',
+] as const;
+
 /**
  * The SQL twin of `sameCurrencyWhere`, for the raw aggregates.
  *
@@ -45,13 +55,13 @@ export async function analyticsScope(
  * out of a Kenyan school's revenue chart.
  */
 export function sameCurrencySql(alias: string, currency: string): Prisma.Sql {
-  // `alias` is interpolated raw, so it is checked rather than trusted — a
-  // future caller passing anything but a table alias must fail loudly here
-  // instead of concatenating into the statement.
-  if (!/^[a-z_][a-z0-9_]*$/i.test(alias)) {
-    throw new Error(`unsafe SQL alias: ${alias}`);
-  }
-  const column = Prisma.raw(`${alias}.currency`);
+  // `alias` is interpolated raw, so the one shared guard checks it (INV-SEC-033)
+  // instead of trusting the caller.
+  const column = Prisma.raw(
+    `${assertSafeIdentifier(alias, 'currency alias', {
+      allowed: CURRENCY_ALIASES,
+    })}.currency`,
+  );
   const code = normalizeCurrencyCode(currency);
   return code === DEFAULT_CURRENCY
     ? Prisma.sql`AND (upper(btrim(${column})) = ${DEFAULT_CURRENCY} OR ${column} IS NULL)`

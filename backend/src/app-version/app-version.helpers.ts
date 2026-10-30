@@ -1,19 +1,22 @@
 import { ConfigService } from '@nestjs/config';
 
-export type AppPlatform = 'android' | 'ios' | 'windows' | 'macos' | 'unknown';
+/** Single source for the platform enum: the DTO, OpenAPI and helpers share it. */
+export const APP_VERSION_PLATFORMS = [
+  'android',
+  'ios',
+  'windows',
+  'macos',
+  'unknown',
+] as const;
 
-const STRICT_VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+export type AppPlatform = (typeof APP_VERSION_PLATFORMS)[number];
+
+export const STRICT_VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const MOBILE_PLATFORMS: AppPlatform[] = ['android', 'ios'];
 
 /**
  * Helpers extracted from AppVersionController to keep controller under 150 lines.
  */
-
-export function normalizePlatform(raw: string): AppPlatform {
-  const allowed: AppPlatform[] = ['android', 'ios', 'windows', 'macos'];
-  const lower = (raw ?? '').toLowerCase() as AppPlatform;
-  return allowed.includes(lower) ? lower : 'unknown';
-}
 
 export function getVersionConfig(
   config: ConfigService,
@@ -89,8 +92,11 @@ export function defaultStoreUrl(platform: AppPlatform): string {
  */
 export function compareSemver(a: string, b: string): number {
   const parse = (v: string): [bigint, bigint, bigint] => {
-    assertStrictVersion(v, 'version');
-    return v.split('.').map((part) => BigInt(part)) as [bigint, bigint, bigint];
+    const match = STRICT_VERSION.exec(v);
+    if (!match) {
+      throw new Error('version must use strict MAJOR.MINOR.PATCH format');
+    }
+    return [BigInt(match[1]), BigInt(match[2]), BigInt(match[3])];
   };
 
   const [aMaj, aMin, aPat] = parse(a);

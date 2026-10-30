@@ -666,6 +666,79 @@ rules:
       exclude: ["**/*.test.*", "**/*.spec.*", "**/tests/**"]
     pattern: addDays(new Date(), ...)
 
+  # INV-SEC-033: raw SQL reaches PostgreSQL only through parameterised forms.
+  # Bound values travel as parameters (`Prisma.sql` tagged templates and the
+  # `$queryRaw`/`$executeRaw` tags); the SQL TEXT itself must be a literal.
+  # The only sanctioned dynamic text is an identifier that passed
+  # `assertSafeIdentifier` (backend/src/common/safe-sql-identifier.helper.ts).
+  - id: brightpath-no-dynamic-unsafe-raw-sql
+    languages: [ts]
+    severity: ERROR
+    message: >
+      INV-SEC-033: `$queryRawUnsafe` / `$executeRawUnsafe` take their SQL as a
+      string, so any non-literal SQL text is an injection sink. Use the tagged
+      `$queryRaw` / `$executeRaw` or a `Prisma.sql` tagged template and pass
+      values as `${...}` parameters.
+    paths:
+      include: ["backend/src"]
+      exclude: ["*.spec.ts", "*.test.ts", "**/tests/**"]
+    pattern-either:
+      - patterns:
+          - pattern-either:
+              - pattern: $DB.$queryRawUnsafe($SQL, ...)
+              - pattern: $DB.$executeRawUnsafe($SQL, ...)
+          - pattern-not: $DB.$queryRawUnsafe("...", ...)
+          - pattern-not: $DB.$executeRawUnsafe("...", ...)
+          - pattern-not: $DB.$queryRawUnsafe(`...`, ...)
+          - pattern-not: $DB.$executeRawUnsafe(`...`, ...)
+      - pattern: $DB.$queryRawUnsafe(`...${$X}...`, ...)
+      - pattern: $DB.$executeRawUnsafe(`...${$X}...`, ...)
+
+  - id: brightpath-no-unguarded-prisma-raw
+    languages: [ts]
+    severity: ERROR
+    message: >
+      INV-SEC-033: `Prisma.raw` splices its argument into the statement as
+      trusted SQL. The argument must be a string literal, or an identifier that
+      went through `assertSafeIdentifier(...)` (a template whose every
+      interpolation is such a call also passes). Variables, concatenation and
+      other interpolation are injection sinks.
+    paths:
+      include: ["backend/src"]
+      exclude: ["*.spec.ts", "*.test.ts", "**/tests/**"]
+    pattern-either:
+      - patterns:
+          - pattern: Prisma.raw($ARG)
+          - pattern-not: Prisma.raw("...")
+          - pattern-not: Prisma.raw(`...`)
+          - pattern-not: Prisma.raw(assertSafeIdentifier(...))
+      # A template with interpolation is only safe when EVERY interpolation is
+      # guarded, so test each `${...}` rather than "any one guarded".
+      - patterns:
+          - pattern: Prisma.raw(`...${$X}...`)
+          - metavariable-regex:
+              metavariable: $X
+              regex: '^(?!assertSafeIdentifier\()'
+
+  - id: brightpath-no-built-prisma-sql-text
+    languages: [ts]
+    severity: ERROR
+    message: >
+      INV-SEC-033: `Prisma.sql(...)` called as a function (rather than used as
+      a tag) accepts a pre-built string array, and `$queryRaw(\`...${x}\`)` /
+      `$executeRaw(a + b)` build SQL text by interpolation or concatenation
+      before Prisma can parameterise it. Use the tagged form.
+    paths:
+      include: ["backend/src"]
+      exclude: ["*.spec.ts", "*.test.ts", "**/tests/**"]
+    pattern-either:
+      - patterns:
+          - pattern: Prisma.sql($ARG, ...)
+          - pattern-not: Prisma.sql`...`
+      - pattern: $DB.$queryRaw(`...${$X}...`)
+      - pattern: $DB.$executeRaw(`...${$X}...`)
+      - pattern: $DB.$queryRaw($A + $B)
+      - pattern: $DB.$executeRaw($A + $B)
   - id: brightpath-no-queryraw-void-function
     languages: [ts]
     severity: ERROR

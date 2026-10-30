@@ -666,6 +666,39 @@ function clientFor(
 }
 
 describe('countLiveCascadeChildren', () => {
+  it('a malformed registry entry is not admitted by the allow-list built from the registry', async () => {
+    const poisoned = {
+      ...LIVE_CASCADE_CHILDREN.terms[0],
+      table: 'terms; DROP TABLE terms',
+    };
+    LIVE_CASCADE_CHILDREN.terms.push(poisoned);
+    const client = clientFor('terms');
+    try {
+      await expect(
+        countLiveCascadeChildren(client, 'terms', 'id', PARENT_ID, TENANT_ID),
+      ).rejects.toThrow();
+      expect(client.calls).toHaveLength(0);
+    } finally {
+      LIVE_CASCADE_CHILDREN.terms.pop();
+    }
+  });
+
+  it('rejects a malformed registry entry as an unsafe allow-list entry, never dropping it', async () => {
+    LIVE_CASCADE_CHILDREN.terms.push({
+      ...LIVE_CASCADE_CHILDREN.terms[0],
+      table: 'Mixed_Case',
+    });
+    const client = clientFor('terms');
+    try {
+      await expect(
+        countLiveCascadeChildren(client, 'terms', 'id', PARENT_ID, TENANT_ID),
+      ).rejects.toThrow(/unsafe table allow-list entry/);
+      expect(client.calls).toHaveLength(0);
+    } finally {
+      LIVE_CASCADE_CHILDREN.terms.pop();
+    }
+  });
+
   it('counts every covered child in one query, naming each live table', async () => {
     const client = clientFor('terms');
     const result = await countLiveCascadeChildren(
@@ -733,12 +766,12 @@ describe('countLiveCascadeChildren', () => {
     }
   });
 
-  it('counts a child WITHOUT a tenant_id column by the parent foreign key alone', async () => {
+  it('counts a child WITHOUT a tenant_id column through a parent of the caller tenant', async () => {
     // No LIVE table lacks tenant_id any more (20260321000002 closed the last
     // three), so this branch is exercised through a synthetic parent rather
     // than by claiming a real table has no tenant_id — which is exactly the
     // false assertion that let the stale annotations survive.
-    const PARENT = '__synthetic_tenantless_parent__';
+    const PARENT = 'synthetic_tenantless_parent';
     const children = LIVE_CASCADE_CHILDREN as unknown as Record<
       string,
       LiveCascadeChild[]
@@ -769,8 +802,21 @@ describe('countLiveCascadeChildren', () => {
         .split('UNION ALL')
         .find((seg) => seg.includes('public.legacy_tenantless_child'))!;
       expect(segment).toBeDefined();
-      expect(segment).not.toContain('tenant_id');
+      // The child has no tenant_id column, so the only tenant_id this segment
+      // may mention is the parent-scope subquery asserted below: remove that
+      // one clause and no tenant_id may remain anywhere else.
+      const outsideParentScope = segment.replace(
+        /parent_id IN \(SELECT id FROM public\.\w+ WHERE tenant_id = [^)]*\)/,
+        '',
+      );
+      expect(outsideParentScope).not.toContain('tenant_id');
+      expect(outsideParentScope).not.toContain('FILTER (WHERE');
       expect(segment).toContain('NULL::bigint');
+      // ... but the query itself scopes it to a parent row of the caller's
+      // tenant, without relying on the caller having locked the parent first.
+      expect(segment).toContain(
+        `parent_id IN (SELECT id FROM public.${PARENT} WHERE tenant_id =`,
+      );
       const row = result.perTable.find(
         (c) => c.table === 'legacy_tenantless_child',
       )!;

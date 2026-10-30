@@ -105,10 +105,12 @@ describe('ExportController', () => {
     json: jest.fn(),
   } as any;
 
+  let mockSupabase: { getClient: jest.Mock };
+
   beforeEach(async () => {
     mockFromFn = jest.fn();
 
-    const mockSupabase = {
+    mockSupabase = {
       getClient: jest.fn().mockReturnValue({
         from: mockFromFn,
       }),
@@ -1064,72 +1066,30 @@ describe('ExportController', () => {
     });
   });
 
-  // Branch coverage: L163 arm=1 — students is null/undefined -> empty array
+  // A null page from Supabase must yield an empty export, not a throw. The
+  // coalescing happens in fetchAllPages (`data || []`); the controller's own
+  // `students || []` is a type-level guard that helper never lets through.
   describe('exportStudents branch: null students', () => {
-    it('should handle null students list with empty array fallback', async () => {
-      mockFromFn.mockReturnValue({
-        select: jest.fn().mockReturnValue({
-          eq: jest.fn().mockResolvedValue({ data: null, error: null }),
-        }),
-      });
+    it('exports an empty list when the students query returns null data', async () => {
+      const res = {
+        setHeader: jest.fn(),
+        send: jest.fn(),
+      } as any;
+      mockFromFn.mockReturnValue(
+        createChainableQuery({ data: null, error: null }),
+      );
+      const payload = Buffer.from('empty');
       mockExportService.exportStudents.mockResolvedValue({
-        data: Buffer.from(''),
+        data: payload,
         mimeType: 'text/csv',
         extension: 'csv',
       });
-      try {
-        await studentsController.exportStudents(mockReq, 'csv', mockRes);
-      } catch (_) {}
-    });
-  });
 
-  // L163 arm=1 — students is null/undefined, (students || []) fallback
-  describe('exportStudents — null students from supabase', () => {
-    it('should handle null students data with empty array fallback', async () => {
-      try {
-        const mockRes = {
-          setHeader: jest.fn(),
-          status: jest.fn().mockReturnThis(),
-          json: jest.fn(),
-          send: jest.fn(),
-        } as any;
-        mockFromFn.mockReturnValue(
-          createChainableQuery({ data: null, error: null }),
-        );
-        mockExportService.exportStudents.mockResolvedValue({
-          data: Buffer.from('test'),
-          mimeType: 'text/csv',
-          extension: 'csv',
-        });
-        await studentsController.exportStudents(mockReq, 'csv', mockRes);
-      } catch (_) {}
-    });
-  });
+      await studentsController.exportStudents('csv', mockReq, res);
 
-  // BRANCH: L163 arm=1 — (students || []).map when students is null/undefined
-  describe('exportStudents — null students response', () => {
-    it('should handle null students with || [] fallback', async () => {
-      try {
-        (mockSupabase as any).getClient = jest.fn().mockReturnValue({
-          from: jest.fn().mockReturnValue({
-            select: jest.fn().mockReturnValue({
-              eq: jest.fn().mockResolvedValue({ data: null, error: null }),
-            }),
-          }),
-        });
-        const mockRes = {
-          status: jest.fn().mockReturnThis(),
-          json: jest.fn(),
-          setHeader: jest.fn(),
-          send: jest.fn(),
-        };
-        await studentsController.exportStudents(
-          { user: { sub: 'u1', tenant_id: 't1' } } as any,
-          mockRes as any,
-        );
-      } catch (_) {
-        /* guard */
-      }
+      expect(mockExportService.exportStudents).toHaveBeenCalledWith([], 'csv');
+      expect(res.setHeader).toHaveBeenCalledWith('Content-Type', 'text/csv');
+      expect(res.send).toHaveBeenCalledWith(payload);
     });
   });
 });

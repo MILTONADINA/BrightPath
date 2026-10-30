@@ -1,5 +1,35 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { assertSafeIdentifier } from './safe-sql-identifier.helper';
+
+/**
+ * The closed set of parent tables this helper may lock: exactly the tables its
+ * callers pass today. A new caller adds its table here in the same change, so a
+ * caller-supplied name such as `profiles` is refused even though it is a
+ * well-formed identifier.
+ */
+export const LOCKED_PARENT_TABLES = [
+  'academic_departments',
+  'alumni',
+  'asset_categories',
+  'competency_units',
+  'departments',
+  'extra_curricular_activities',
+  'faculties',
+  'industry_partners',
+  'lab_equipment',
+  'lms_assignments',
+  'route_stops',
+  'student_clubs',
+  'student_course_enrollments',
+  'subjects',
+  'trade_departments',
+  'transport_drivers',
+  'transport_routes',
+  'transport_vehicles',
+] as const;
+
+const LOCKED_PARENT_OPTIONS = { allowed: LOCKED_PARENT_TABLES } as const;
 
 /**
  * Delete a tenant-owned parent row while HOLDING it locked across the
@@ -19,8 +49,9 @@ import { PrismaService } from '../prisma/prisma.service';
  * forces the inserting transaction to either finish before the guard reads or
  * wait until after the delete — which is the only thing that closes the window.
  *
- * `table` is interpolated as an identifier, so it must be a compile-time
- * literal from this codebase and never request data.
+ * `table` is interpolated as an identifier. It must be a member of
+ * LOCKED_PARENT_TABLES (exact match), and `assertSafeIdentifier` refuses anything
+ * else BEFORE any query is issued, so a future caller cannot inject SQL here.
  */
 export async function deleteParentWithLockedGuard<T>(
   prisma: PrismaService,
@@ -39,10 +70,14 @@ export async function deleteParentWithLockedGuard<T>(
    */
   timeoutMs?: number,
 ): Promise<T> {
+  // Fail before a transaction is even opened.
+  assertSafeIdentifier(table, 'locked parent table', LOCKED_PARENT_OPTIONS);
   return prisma.$transaction(
     async (tx) => {
       const locked = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
-      SELECT id FROM ${Prisma.raw(`public.${table}`)}
+      SELECT id FROM ${Prisma.raw(
+        `public.${assertSafeIdentifier(table, 'locked parent table', LOCKED_PARENT_OPTIONS)}`,
+      )}
       WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid
       FOR UPDATE
     `);

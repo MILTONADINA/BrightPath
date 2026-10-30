@@ -10,12 +10,14 @@ import ErrorIcon from "@mui/icons-material/Error";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import Box from "@mui/material/Box";
+import { AttendanceHalfDayStatCard } from "@/pages/student/AttendanceHalfDayStatCard";
 
 interface AttendanceStats {
   present: number;
   absent: number;
   late: number;
   excused: number;
+  halfDay: number;
   rate: number;
 }
 
@@ -25,7 +27,7 @@ interface ChildAttendanceStatsCardsProps {
 
 export function ChildAttendanceStatsCards({ stats }: ChildAttendanceStatsCardsProps) {
   return (
-    <Box sx={{ gridTemplateColumns: { md: 'repeat(5, 1fr)' }, display: 'grid', gap: 2 }}>
+    <Box sx={{ gridTemplateColumns: { md: 'repeat(6, 1fr)' }, display: 'grid', gap: 2 }}>
       <Card>
         <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
           <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Attendance Rate</CardTitle>
@@ -69,12 +71,14 @@ export function ChildAttendanceStatsCards({ stats }: ChildAttendanceStatsCardsPr
       <Card>
         <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
           <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Excused</CardTitle>
-          <ErrorIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
+          <ErrorIcon sx={{ height: 16, width: 16, color: 'info.main' }} />
         </CardHeader>
         <CardContent>
-          <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>{stats.excused}</Box>
+          <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'info.main' }}>{stats.excused}</Box>
         </CardContent>
       </Card>
+
+      <AttendanceHalfDayStatCard count={stats.halfDay} fontSize="1.5rem" />
     </Box>
   );
 }

@@ -1,5 +1,6 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { assertSafeIdentifier } from '../common/safe-sql-identifier.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { deleteParentWithLockedGuard } from '../common/locked-parent-delete.helper';
 
@@ -108,7 +109,11 @@ async function countSubjectDependents(
 ): Promise<number> {
   const perTable = SUBJECT_DELETE_GUARD_TABLES.map(
     (table) => Prisma.sql`
-      SELECT count(*) AS n FROM ${Prisma.raw(`public.${table}`)}
+      SELECT count(*) AS n FROM ${Prisma.raw(
+        `public.${assertSafeIdentifier(table, 'subject dependent table', {
+          allowed: SUBJECT_DELETE_GUARD_TABLES,
+        })}`,
+      )}
       WHERE subject_id = ${subjectId}::uuid AND tenant_id = ${tenantId}::uuid`,
   );
   const rows = await tx.$queryRaw<Array<{ total: bigint | number | null }>>(

@@ -11,7 +11,13 @@ describe('ContentDocumentsService', () => {
   beforeEach(async () => {
     prisma = {
       profiles: { findUnique: jest.fn() },
-      user_roles: { findMany: jest.fn().mockResolvedValue([]) },
+      // Default caller is tenant-wide: R-LL5 limits writing a document the
+      // caller did not upload (and that has no school) to tenant-wide actors.
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+      },
       students: { findFirst: jest.fn() },
       documents: { findFirst: jest.fn(), updateMany: jest.fn() },
       // INV-STORAGE-006: the bound canonical record is retired with the row.
@@ -31,6 +37,23 @@ describe('ContentDocumentsService', () => {
   });
 
   afterEach(() => jest.clearAllMocks());
+
+  it('R-LL5: a school-scoped HOD cannot delete an unlabelled document another user uploaded', async () => {
+    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+    prisma.documents.findFirst.mockResolvedValue({
+      id: 'd1',
+      access_level: 'staff',
+      uploaded_by: 'u9',
+      updated_at: new Date('2026-08-17T01:00:00Z'),
+    });
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'hod', organization_id: 'org-a' },
+    ]);
+    await expect(service.remove('d1', 'u1')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(prisma.documents.updateMany).not.toHaveBeenCalled();
+  });
 
   it('soft-deletes a tenant-owned document', async () => {
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });

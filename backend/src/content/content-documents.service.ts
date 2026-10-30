@@ -71,6 +71,7 @@ export class ContentDocumentsService {
         userId,
         doc,
         DOCUMENT_DELETE_ROLES,
+        'write',
       );
 
       const changed = await tx.documents.updateMany({

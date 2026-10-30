@@ -53,8 +53,8 @@ export function documentSchoolScopeSql(
   const tenant = sql`${tenantId}::uuid`;
   const parts: Prisma.Sql[] = [
     sql`d.uploaded_by = ${userId}::uuid`,
-    sql`d.related_entity_type IS NULL`,
-    sql`d.related_entity_id IS NULL`,
+    // Both null: a half-labelled legacy row is unresolved, not tenant-level.
+    sql`(d.related_entity_type IS NULL AND d.related_entity_id IS NULL)`,
   ];
   if (scope.authorized) {
     parts.push(

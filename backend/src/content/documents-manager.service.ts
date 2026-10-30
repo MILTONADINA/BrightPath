@@ -65,6 +65,7 @@ export class DocumentsManagerService {
       userId,
       row,
       DOCUMENT_READ_ROLES,
+      'read',
     );
     return row;
   }

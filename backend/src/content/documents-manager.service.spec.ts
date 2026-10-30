@@ -39,7 +39,13 @@ describe('DocumentsManagerService', () => {
   beforeEach(async () => {
     prisma = {
       profiles: { findUnique: jest.fn() },
-      user_roles: { findMany: jest.fn().mockResolvedValue([]) },
+      // Default caller is tenant-wide: R-LL5 limits writing a document the
+      // caller did not upload (and that has no school) to tenant-wide actors.
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+      },
       students: { findFirst: jest.fn() },
       documents: {
         findFirst: jest.fn(),
@@ -506,6 +512,17 @@ describe('DocumentsManagerService', () => {
 
     it('404s when the doc is not owned', async () => {
       prisma.documents.findFirst.mockResolvedValueOnce(null);
+      await expect(
+        service.update('u1', 'd1', { title: 'x' }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.documents.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('R-LL5: a school-scoped HOD cannot edit an unlabelled document another user uploaded', async () => {
+      prisma.documents.findFirst.mockResolvedValueOnce(WRITE_GUARD);
+      prisma.user_roles.findMany.mockResolvedValue([
+        { role: 'hod', organization_id: 'org-a' },
+      ]);
       await expect(
         service.update('u1', 'd1', { title: 'x' }),
       ).rejects.toBeInstanceOf(NotFoundException);

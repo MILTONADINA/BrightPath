@@ -36,7 +36,8 @@ const run = (
   doc = DOC,
   caps: readonly string[] = DOCUMENT_READ_ROLES,
   actor = 'u1',
-) => assertDocumentSchoolScope(prisma, 't1', actor, doc, caps);
+  access: 'read' | 'write' = 'read',
+) => assertDocumentSchoolScope(prisma, 't1', actor, doc, caps, access);
 
 describe('assertDocumentSchoolScope', () => {
   it('passes a role row filed under the owning school', async () => {
@@ -65,7 +66,7 @@ describe('assertDocumentSchoolScope', () => {
     ];
     await expect(run(client(rows))).resolves.toBeUndefined();
     await expect(
-      run(client(rows), DOC, DOCUMENT_WRITE_ROLES),
+      run(client(rows), DOC, DOCUMENT_WRITE_ROLES, 'u1', 'write'),
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 
@@ -85,7 +86,7 @@ describe('assertDocumentSchoolScope', () => {
     );
   });
 
-  it('keeps the uploader and unlabelled documents reachable', async () => {
+  it('keeps the uploader and unlabelled documents readable', async () => {
     const other = client([{ role: 'registrar', organization_id: 'org-b' }]);
     await expect(run(other, DOC, DOCUMENT_READ_ROLES, 'u9')).resolves.toBe(
       undefined,
@@ -93,6 +94,63 @@ describe('assertDocumentSchoolScope', () => {
     await expect(
       run(other, { uploaded_by: 'u9', related_entity_type: null }),
     ).resolves.toBeUndefined();
+  });
+
+  describe('write access (CTO R-LL5 item 3)', () => {
+    const W = DOCUMENT_WRITE_ROLES;
+    const write = (
+      prisma: Prisma.TransactionClient,
+      doc: Parameters<typeof run>[1],
+      actor = 'u1',
+    ) => run(prisma, doc, W, actor, 'write');
+    const none = { uploaded_by: 'u9' };
+    const hod = (org: string | null) => [{ role: 'hod', organization_id: org }];
+
+    it('refuses a school-scoped writer on an unlabelled document they did not upload', async () => {
+      await expect(write(client(hod('org-a')), none)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      await expect(
+        write(client(hod('org-b')), {
+          uploaded_by: 'u9',
+          related_entity_type: null,
+          related_entity_id: null,
+        }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('still lets the uploader write their own unlabelled document', async () => {
+      await expect(
+        write(client(hod('org-b')), none, 'u9'),
+      ).resolves.toBeUndefined();
+    });
+
+    it('lets a tenant-wide actor write an unlabelled document', async () => {
+      await expect(write(client(hod(null)), none)).resolves.toBeUndefined();
+    });
+
+    it('refuses a school-scoped writer on a course (catalogue) document', async () => {
+      const course = { ...DOC, related_entity_type: 'course' };
+      const prisma = client(hod('org-a'), 'org-a', {
+        courses: { findFirst: jest.fn().mockResolvedValue({ id: 'stu-a' }) },
+      });
+      await expect(write(prisma, course)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      // ...while the same document stays readable to that caller.
+      await expect(
+        run(prisma, course, DOCUMENT_READ_ROLES),
+      ).resolves.toBeUndefined();
+    });
+
+    it('treats a half-labelled row as unresolved on read and write', async () => {
+      const half = { uploaded_by: 'u9', related_entity_type: 'student' };
+      const reg = client([{ role: 'registrar', organization_id: 'org-a' }]);
+      await expect(run(reg, half)).rejects.toBeInstanceOf(NotFoundException);
+      await expect(write(reg, half)).rejects.toBeInstanceOf(NotFoundException);
+      const noType = { uploaded_by: 'u9', related_entity_id: 'stu-a' };
+      await expect(run(reg, noType)).rejects.toBeInstanceOf(NotFoundException);
+    });
   });
 
   describe('every related-record type resolves its own school', () => {

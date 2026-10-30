@@ -40,6 +40,7 @@ export function updateDocumentMetadata(
       userId,
       existing,
       DOCUMENT_WRITE_ROLES,
+      'write',
     );
 
     const data: Record<string, unknown> = { updated_at: new Date() };

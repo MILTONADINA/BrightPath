@@ -94,6 +94,8 @@ const DOCS: Doc[] = [
   filed('d-asg-mixed', 'assignment', 'asg-mixed'),
   filed('d-unresolved', 'subject', 'sub-none'),
   filed('d-bad-label', 'invoice', 'x'),
+  // half-labelled legacy row: unresolved, not "no related record"
+  doc('d-half-label', { related_entity_type: 'student' }),
   // related records that exist, but not as a live record of this tenant
   filed('d-stu-foreign-tenant', 'student', 'stu-t2'),
   filed('d-stu-deleted', 'student', 'stu-del'),
@@ -328,6 +330,7 @@ describe('listVisibleDocuments school scope (ADR-006, INV-TENANCY-002)', () => {
     'd-asg-mixed',
     'd-unresolved',
     'd-bad-label',
+    'd-half-label',
     'd-stu-foreign-tenant',
     'd-stu-deleted',
     'd-course-dangling',

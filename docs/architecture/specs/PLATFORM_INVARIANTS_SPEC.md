@@ -10472,6 +10472,127 @@ not compared Prisma attributes is in ADR-008), wired as
 gate [60] of `scripts/ci-local-gates.sh`. Rationale and the hosted-deploy procedure are
 in ADR-008 (migration replay parity), which is documentation, not an enforcing control.
 
+### INV-SEC-047 — The portal MUST NOT ship or configure any service-worker cache that stores an `/api/` response
+
+**Applies to:** `apps/portal/public/**`, the `VitePWA` configuration in
+`apps/portal/vite.config.ts`, the portal application source `apps/portal/src/**`,
+and the portal start-up code that retires legacy workers.
+
+**Normative:** All of the following are positive allowlists that fail closed;
+anything outside them is a violation until a reviewer extends the allowlist and
+this clause.
+
+1. `apps/portal/public`: the only executable scripts (`.js`, `.mjs`, `.cjs`,
+   `.jsx`, `.ts`, `.tsx`, `.mts`, `.cts`, `.map`, `.wasm`), whatever their name,
+   are `load-fonts.js` and `sw-cleanup.js`. No text file there contains an `/api`
+   path (`/\/api\b/i`) and no directory there is named `api`. Every script file
+   (the extensions above) is AST-parsed; every other text file gets a token
+   scan, its inline `<script>` bodies are AST-parsed, and its event-handler
+   attributes and `javascript:` URLs are parsed as script bodies. `srcdoc` and
+   entity-encoded handler or URL values are violations. The only Cache Storage
+   use permitted is `caches.keys()` / `caches.delete()` in a cleanup script,
+   optionally behind an `if (caches)` / `caches && ...` existence guard. Any
+   other reference to `caches`, `put`, `add`, `addAll`, workbox `registerRoute`,
+   `importScripts`, `eval`, `Function`, `Reflect`, `Proxy`, `Worker`, `register`,
+   `require`, `import.meta`, a dynamic `import()`, a computed property access, a
+   template substitution, a static `import` / `export ... from` module
+   specifier, or a `<script>` with `src`, `href` or `xlink:href` is banned, so a
+   cleanup script cannot reach unscanned code.
+2. `apps/portal/vite.config.ts` is checked as a whole against a positive
+   grammar, not a list of forbidden names. Imports are limited to the pinned
+   modules and names (`vite`, `@vitejs/plugin-react-swc`, `vite-plugin-pwa`,
+   `path`, `readFileSync` from `node:fs`, `lovable-tagger`). Every identifier
+   not declared in the file must be on a short global allowlist (`process` only
+   as `process.cwd()`), so `require`, `eval`, `Function` and `globalThis` cannot
+   be spelled. `this`, `import.meta`, dynamic `import()` and computed property
+   access are banned. The config object, `build`, `rollupOptions` and
+   `rollupOptions.output` accept only allowlisted keys (so `publicDir`,
+   `build.outDir`, `copyPublicDir` and `rollupOptions.input`/`plugins` fail).
+   `plugins` holds only `react()`, `componentTagger()`, `VitePWA({...})` and
+   the one inline dev-server plugin whose hooks are `configureServer` and
+   `configurePreviewServer`. There is exactly one `VitePWA({...})` call built
+   only from allowlisted keys with literal values. These are pinned to their
+   reviewed values: `injectRegister`, `registerType`, `devOptions`,
+   `maximumFileSizeToCacheInBytes`, `globPatterns`, `navigateFallback`
+   (`'/index.html'`) and the single `manifestTransforms` arrow, whose
+   `selectCriticalOfflineManifest` may only filter its input (so it cannot add
+   an entry). The `manifest` object has no spread, computed key, call or
+   private-route value.
+3. The only `runtimeCaching` entry has a `urlPattern` that is structurally
+   identical to the pinned `PINNED_ASSET_MATCHER`, a function
+   `({ sameOrigin, url }) => sameOrigin && /^\/assets\/[^?#]*\.(?:css|js|png|svg|ico|woff2?)$/.test(url.pathname)`.
+   The whole text is pinned, so no alternation can be appended to the pattern.
+   Workbox passes `sameOrigin` (`url.origin === location.origin`), so a
+   cross-origin `/assets/...` URL never matches. The guard evaluates the real
+   matcher: no private-route URL (`/api`, `/rest`, `/functions`, `/auth`,
+   `/storage`, `/realtime`, probed across origins, case, depth, suffix and
+   query) and no foreign-origin asset URL may match. The compiled
+   `navigateFallbackDenylist` MUST deny `/api/x`, `/rest/x` and `/functions/x`.
+4. Every file under `apps/portal/src` and the root `index.html` is parsed,
+   whatever its name or extension (`.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs`,
+   `.mts`, `.cts`, `.html`). Only the vitest tree `src/tests/` is excluded, and
+   production code may not import it (static, dynamic, `require`, `export from`
+   or `import.meta.glob`). A file named `*.test.*` or `*.spec.*` outside
+   `src/tests/` is scanned. The grammar is over the global object, not over the
+   spelling of `caches`: `window`, `self`, `globalThis`, `global`, `top`,
+   `parent` and `frames` may only be a receiver of `.name` or `['literal']`
+   (where the member does not return a global object or evaluator: `caches`,
+   `eval`, `Function`, `constructor`, `__proto__`, `defaultView`,
+   `contentWindow`, `opener` and the global names themselves), `typeof G` or
+   `'k' in G`. An alias, argument, spread, destructuring source or computed key
+   is a violation. `caches`, `eval`, `Function` (other than `instanceof
+   Function`), string timers, workbox modules and a dynamic specifier that does
+   not fold to a constant string are violations. The one exemption is the
+   `defaultCacheStorage` function of `lib/legacy-sw-cache-purge.ts`, which may
+   read `caches`; that file may not call `open`, `put`, `add`, `addAll`,
+   `match`, `matchAll` or `keys`. In `index.html`, inline scripts, event
+   handlers and `javascript:` URLs follow the same grammar and `<script src>` is
+   limited to `/load-fonts.js` and `/src/main.tsx`. Residual: a value that
+   already holds the global object under another property (for example
+   `event.view`) is not a syntactic global; this guard is defence in depth, not
+   a sandbox.
+5. The legacy hand-written `public/service-worker.js` (network-first caching of
+   every `/api/` GET, including private data and signed URLs) MUST NOT exist.
+   `index.html` loads `/src/main.tsx` as its only module script, and the first
+   import of `main.tsx` is the bare side-effect `import "./retire-legacy-sw"`.
+   Imports evaluate in order, so that module runs before `App`, the CSS and the
+   rest of the import graph; it contains only imports and a bare
+   `void retireLegacyServiceWorker();` statement. The retirement MUST unregister
+   any registration of `/service-worker.js` first and only then delete the legacy
+   Cache Storage entries (`brightpath-v1`, `brightpath-runtime`). It never
+   rejects and never waits forever: `getRegistrations()`, each `unregister()`
+   and each `delete()` is raced against `LEGACY_SW_STEP_TIMEOUT_MS`, so a hung
+   browser call cannot stop the purge. The same pair runs again on every later
+   load because a still-controlling legacy worker can re-create its cache until
+   the tab closes.
+
+**Falsified by:** restoring any file under `apps/portal/public` that caches an
+`/api/` response, adding a `runtimeCaching` rule whose pattern matches
+`/api/x`, adding a precache entry (glob, `navigateFallback`, manifest transform
+or manifest value) that names an `/api` URL, removing `/^\/api/` from
+`navigateFallbackDenylist`, widening or dropping the origin check of the asset
+matcher, adding a plugin, import or config key that can put a file in `dist/`,
+reaching `caches` from `src/` through any alias or computed key, purging before
+unregistering, letting a hung `getRegistrations()`/`unregister()` block the
+purge, moving the retirement import below another import, or removing the
+legacy retirement call, while the portal test run stays green.
+
+**Why:** an `/api/` response is authenticated, tenant-scoped data. A worker that
+caches it keeps private records and signed URLs on a shared device after sign-out
+(CLAUDE.md rule 6; ADR-005; LB-18). The file is not registered by `main.tsx`
+(which registers `/sw.js`) but was still served at `/service-worker.js`, so
+browsers that already registered it kept the worker and its caches until the
+page retires them.
+
+**Enforced by:** gate `[21]` of `scripts/ci-local-gates.sh` (the portal Vitest
+shards run) through
+`apps/portal/src/tests/security/no-api-service-worker-cache.test.ts` (repository
+checks) and `apps/portal/src/tests/security/sw-guard-helpers.test.ts` (the
+scanner's own regression probes, which must stay red-on-regression). The
+scanners are `sw-guard-scan.ts` (public/), `sw-guard-src.ts` (src/ and
+index.html), `sw-guard-vite.ts` (whole-file vite grammar) and
+`sw-guard-config.ts` (VitePWA config and the matcher probes).
+
 ## Enforcement debt
 
 Clauses marked `UNENFORCED` are found by detection agents each round rather than

@@ -178,7 +178,9 @@ export default defineConfig(({ mode }) => {
         ],
         runtimeCaching: [
           {
-            urlPattern: /\/assets\/.*\.(?:css|js|png|svg|ico|woff2?)$/,
+            // Same-origin root assets only (INV-SEC-047). workbox passes
+            // `sameOrigin`, so a foreign /assets/ URL is never stored CacheFirst.
+            urlPattern: ({ sameOrigin, url }) => sameOrigin && /^\/assets\/[^?#]*\.(?:css|js|png|svg|ico|woff2?)$/.test(url.pathname),
             handler: 'CacheFirst',
             options: {
               cacheName: 'brightpath-static-assets',

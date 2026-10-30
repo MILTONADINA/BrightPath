@@ -1,0 +1,244 @@
+{
+  "version": 1,
+  "classes": [
+    "GLOBAL_REFERENCE",
+    "IDENTITY_CONTROL_PLANE",
+    "PLATFORM_CONTROL_PLANE",
+    "USER_SCOPED",
+    "TENANT_CHILD_VIA_PARENT"
+  ],
+  "entries": [
+    {
+      "table": "analytics_monthly_metrics",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Platform-wide monthly rollup (total_tenants, total_revenue_cents) across all tenants; read only by platform operators."
+    },
+    {
+      "table": "backup_codes",
+      "class": "IDENTITY_CONTROL_PLANE",
+      "reason": "Authentication recovery-code hashes keyed by user_id."
+    },
+    {
+      "table": "bff_login_attempts",
+      "class": "IDENTITY_CONTROL_PLANE",
+      "reason": "Web-session BFF login ceremony ledger keyed by user_id (ADR-005); service-role only."
+    },
+    {
+      "table": "bff_session_events",
+      "class": "IDENTITY_CONTROL_PLANE",
+      "reason": "Web-session BFF audit events keyed by user_id and session_id (ADR-005); service-role only."
+    },
+    {
+      "table": "bff_session_handle_history",
+      "class": "IDENTITY_CONTROL_PLANE",
+      "reason": "Web-session BFF handle hash history keyed by session_id (ADR-005); service-role only."
+    },
+    {
+      "table": "bff_session_principals",
+      "class": "IDENTITY_CONTROL_PLANE",
+      "reason": "Web-session BFF per-user epoch counter keyed by user_id (ADR-005); service-role only."
+    },
+    {
+      "table": "country_presets",
+      "class": "GLOBAL_REFERENCE",
+      "reason": "Read-only country onboarding preset catalogue shared by all tenants."
+    },
+    {
+      "table": "currency_rates",
+      "class": "GLOBAL_REFERENCE",
+      "reason": "Shared reference exchange rates, not tenant-owned."
+    },
+    {
+      "table": "department_presets",
+      "class": "GLOBAL_REFERENCE",
+      "reason": "Shared department preset catalogue used during onboarding."
+    },
+    {
+      "table": "email_otps",
+      "class": "IDENTITY_CONTROL_PLANE",
+      "reason": "Pre-authentication one-time codes keyed by email; no tenant is resolved yet."
+    },
+    {
+      "table": "email_verification_codes",
+      "class": "IDENTITY_CONTROL_PLANE",
+      "reason": "Email verification ceremony state keyed by user_id and email."
+    },
+    {
+      "table": "feature_flags",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Platform feature-flag registry (key, conditions) managed by platform administrators."
+    },
+    {
+      "table": "org_users",
+      "class": "TENANT_CHILD_VIA_PARENT",
+      "parent": "organizations",
+      "reason": "Membership join (user_id, organization_id) scoped through organizations.tenant_id."
+    },
+    {
+      "table": "organization_billing_contacts",
+      "class": "TENANT_CHILD_VIA_PARENT",
+      "parent": "organizations",
+      "reason": "Billing contacts scoped through organization_id to organizations.tenant_id."
+    },
+    {
+      "table": "otp_codes",
+      "class": "IDENTITY_CONTROL_PLANE",
+      "reason": "Authentication one-time codes keyed by user_id and purpose; credential ceremony state."
+    },
+    {
+      "table": "permissions",
+      "class": "GLOBAL_REFERENCE",
+      "reason": "Shared permission vocabulary catalogue; grants are tenant-scoped elsewhere."
+    },
+    {
+      "table": "plan_addon_catalog",
+      "class": "GLOBAL_REFERENCE",
+      "reason": "Billing add-on catalogue shared by all tenants."
+    },
+    {
+      "table": "plan_catalog",
+      "class": "GLOBAL_REFERENCE",
+      "reason": "Billing plan catalogue shared by all tenants."
+    },
+    {
+      "table": "plan_definitions",
+      "class": "GLOBAL_REFERENCE",
+      "reason": "Billing plan definitions shared by all tenants."
+    },
+    {
+      "table": "plan_entitlements",
+      "class": "GLOBAL_REFERENCE",
+      "reason": "Per-plan-tier entitlement catalogue keyed by plan_tier, shared by all tenants."
+    },
+    {
+      "table": "plan_feature_catalog",
+      "class": "GLOBAL_REFERENCE",
+      "reason": "Billing feature catalogue shared by all tenants."
+    },
+    {
+      "table": "plan_features",
+      "class": "GLOBAL_REFERENCE",
+      "reason": "Per-plan feature catalogue keyed by plan_id, shared by all tenants."
+    },
+    {
+      "table": "plan_parameter_catalog",
+      "class": "GLOBAL_REFERENCE",
+      "reason": "Billing parameter catalogue shared by all tenants."
+    },
+    {
+      "table": "plan_pricing_rules",
+      "class": "GLOBAL_REFERENCE",
+      "reason": "Platform pricing rules shared by all tenants."
+    },
+    {
+      "table": "plan_templates",
+      "class": "GLOBAL_REFERENCE",
+      "reason": "Plan template catalogue shared by all tenants."
+    },
+    {
+      "table": "platform_payment_settings",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Platform-level payment provider settings owned by platform administrators."
+    },
+    {
+      "table": "platform_settings",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Singleton platform configuration owned by platform administrators."
+    },
+    {
+      "table": "policy_templates",
+      "class": "GLOBAL_REFERENCE",
+      "reason": "Platform-authored policy template catalogue shared by all tenants."
+    },
+    {
+      "table": "pricing_tiers",
+      "class": "GLOBAL_REFERENCE",
+      "reason": "Pricing tier catalogue shared by all tenants."
+    },
+    {
+      "table": "rate_limit",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Service-role abuse-throttle counters keyed by opaque identifier and window; no tenant data."
+    },
+    {
+      "table": "role_permissions",
+      "class": "GLOBAL_REFERENCE",
+      "reason": "Shared role-to-permission mapping catalogue; not tenant data."
+    },
+    {
+      "table": "signup_intents",
+      "class": "IDENTITY_CONTROL_PLANE",
+      "reason": "Pre-tenant signup funnel keyed by email and token before any tenant exists; provisioning surface."
+    },
+    {
+      "table": "subscription_addons",
+      "class": "GLOBAL_REFERENCE",
+      "reason": "Subscription add-on catalogue (name, code, price) shared by all tenants."
+    },
+    {
+      "table": "subscription_plans",
+      "class": "GLOBAL_REFERENCE",
+      "reason": "Subscription plan catalogue (tier, price, limits) shared by all tenants."
+    },
+    {
+      "table": "supported_locales",
+      "class": "GLOBAL_REFERENCE",
+      "reason": "Shared locale catalogue (code, name, rtl) for every tenant."
+    },
+    {
+      "table": "system_health_metrics",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Platform operational metrics sampled for the whole deployment; not per-tenant data."
+    },
+    {
+      "table": "system_notifications",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Platform-authored broadcast notices targeted by audience, created by platform admins; not tenant-owned."
+    },
+    {
+      "table": "tenants",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "The tenant root: its own id is the tenant scope, so it carries no tenant_id column."
+    },
+    {
+      "table": "trusted_devices",
+      "class": "USER_SCOPED",
+      "reason": "Per-user trusted device records keyed by user_id; owned by the user, not a tenant."
+    },
+    {
+      "table": "user_2fa",
+      "class": "USER_SCOPED",
+      "reason": "Per-user two-factor enrolment keyed by user_id."
+    },
+    {
+      "table": "user_accessibility_preferences",
+      "class": "USER_SCOPED",
+      "reason": "Per-user accessibility preferences keyed by user_id."
+    },
+    {
+      "table": "user_locale_preferences",
+      "class": "USER_SCOPED",
+      "reason": "Per-user locale preferences keyed by user_id."
+    },
+    {
+      "table": "user_mfa",
+      "class": "USER_SCOPED",
+      "reason": "Per-user MFA enrolment keyed by user_id."
+    },
+    {
+      "table": "user_mfa_settings",
+      "class": "USER_SCOPED",
+      "reason": "Per-user MFA preferences keyed by user_id."
+    },
+    {
+      "table": "verification_codes",
+      "class": "IDENTITY_CONTROL_PLANE",
+      "reason": "Pre-authentication verification codes keyed by identifier; no tenant is resolved yet."
+    },
+    {
+      "table": "webauthn_challenges",
+      "class": "IDENTITY_CONTROL_PLANE",
+      "reason": "Passkey ceremony challenges keyed by user_id with short expiry."
+    }
+  ]
+}

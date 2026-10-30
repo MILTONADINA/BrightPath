@@ -401,6 +401,8 @@ echo "     nothing reports 0 findings, which reads as compliance."
 echo "    These rules are named in CLAUDE.md and as check S4 in VERIFICATION.md"
 echo "    but nothing ran them: the CI semgrep job passes only registry rulesets"
 echo "    and ends in '|| true'. Skips cleanly if semgrep is not installed."
+echo "    INV-SEC-033: the raw-SQL sink rules are ratcheted here against the main"
+echo "    zero baseline; every dynamic Prisma.raw identifier is runtime-guarded."
 echo "     INV-TENANCY-012: brightpath-no-empty-identity-coercion flags a missing"
 echo "     tenant/actor coerced to '' instead of requireTenantId/requireActorId."
 sh scripts/semgrep-invariants-ratchet.sh --selftest && bash scripts/semgrep-invariants-ratchet.sh
@@ -1681,6 +1683,11 @@ echo "     are separately ratcheted as PROCESS rather than mechanical proof."
 echo "     INV-VERIFY-056: blueprint bytes, classifications, candidates,"
 echo "     dispositions, and semantic-review provenance are exact; mutable work may"
 echo "     remain explicitly incomplete, but incomplete work cannot freeze an anchor."
+echo "     INV-VERIFY-061: every gate banner label is unique, so a clause citing"
+echo "     gate [N] names exactly one gate; the traceability check refuses a repeat."
+node_test_floor 'duplicate gate label mutation proof' \
+  scripts/check-spec-traceability-duplicate-gates.test.mjs 2
+[ $? -ne 0 ] && fail=1
 # GE-TOOL-PARITY-004 (INV-VERIFY-052): the graph recipe below is invoked with
 # exactly the modules registered in graph_check_worker.CHECKS, each once. Its own
 # guard refuses any other inventory, and test_graph_integration.CiGraphContractTests
@@ -1885,6 +1892,10 @@ node scripts/scan-query-contract-drift.mjs --selftest && node scripts/scan-query
 hr; echo "[54] Every client-input binding is runtime validated."
 echo "     INV-SEC-008: emitted Nest metatypes, validating pipes, the global"
 echo "     ValidationPipe, and OpenAPI request bodies must agree end to end."
+echo "     INV-CONTRACT-038: a client scalar is validated by a DTO at the boundary;"
+echo "     the gate sees the binding only, not the DTO rules: the controller and"
+echo "     helpers specs run under npm test; the integration spec runs only in"
+echo "     .github/workflows/backend-deploy.yml, not in this script."
 node scripts/check-endpoint-dto-binding.mjs --selftest && node scripts/check-endpoint-dto-binding.mjs
 [ $? -ne 0 ] && fail=1
 
@@ -1926,6 +1937,31 @@ echo "     failure. no-floating-promises/no-misused-promises debt is a"
 echo "     shrink-only fingerprint multiset; a fixed site cannot pay for a new one."
 node scripts/portal-floating-promises-ratchet.mjs --selftest \
   && node scripts/portal-floating-promises-ratchet.mjs
+[ $? -ne 0 ] && fail=1
+hr; echo "[62] Every public table created by a migration enables RLS and a policy."
+echo "     INV-TENANCY-010: replaying supabase/migrations in order, each public"
+echo "     table needs ENABLE ROW LEVEL SECURITY, a CREATE POLICY, and a tenant_id"
+echo "     column or a reasoned entry in the closed control-plane catalogue."
+node scripts/check-migration-rls.mjs --selftest && node scripts/check-migration-rls.mjs
+[ $? -ne 0 ] && fail=1
+node_test_floor 'migration RLS lint mutation proof' scripts/check-migration-rls.test.mjs 68
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[63] The published API stays backward compatible with the released snapshot."
+echo "     INV-CONTRACT-032: removed operations/2xx fields, new required inputs,"
+echo "     narrowed enums and changed types are refused unless reviewed."
+node scripts/check-openapi-breaking.mjs --selftest \
+  && node scripts/check-openapi-breaking.mjs
+[ $? -ne 0 ] && fail=1
+node_test_floor 'OpenAPI breaking-change mutation proof' scripts/check-openapi-breaking.test.mjs 17
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[64] No merge-conflict markers in tracked or working-tree text files."
+echo "     INV-VERIFY-059: a start/separator/end marker triple fails the build."
+node scripts/check-conflict-markers.mjs --selftest \
+  && node scripts/check-conflict-markers.mjs
+[ $? -ne 0 ] && fail=1
+node_test_floor 'conflict-marker gate mutation proof' scripts/check-conflict-markers.test.mjs 10
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[35] Every tree-walking gate asserts it scanned something."

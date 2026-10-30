@@ -204,10 +204,10 @@ export function useAttendanceConflicts({
           server:
             existingSessions
               ?.find((s) => s.id === sessionId)
-              ?.attendance_entries?.map((entry) => ({
-                student_id: entry.student_id,
-                status: entry.status,
-                remarks: entry.notes ?? '',
+              ?.attendance_entries?.map(({ student_id, status, notes }) => ({
+                student_id,
+                status,
+                remarks: notes ?? '',
               })) || [],
           description:
             'Attendance data was modified on the server. How would you like to resolve this?',

@@ -57,9 +57,14 @@ export function listUniversityExamRegistrations(
   const filters: Prisma.Sql[] = [
     Prisma.sql`r.tenant_id = ${tenantId}::uuid`,
     Prisma.sql`s.tenant_id = ${tenantId}::uuid`,
-    Prisma.sql`s.organization_id IN (${Prisma.join(
-      organizationScope.organizationIds.map((id) => Prisma.sql`${id}::uuid`),
-    )})`,
+    // A scoped actor with no schools matches nothing; Prisma.join([]) throws.
+    organizationScope.organizationIds.length === 0
+      ? Prisma.sql`FALSE`
+      : Prisma.sql`s.organization_id IN (${Prisma.join(
+          organizationScope.organizationIds.map(
+            (id) => Prisma.sql`${id}::uuid`,
+          ),
+        )})`,
   ];
   if (query.examPeriodId)
     filters.push(Prisma.sql`r.exam_period_id = ${query.examPeriodId}::uuid`);

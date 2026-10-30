@@ -1,5 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { assertSafeIdentifier } from '../common/safe-sql-identifier.helper';
 
 /**
  * Race guard for backup restore.
@@ -61,7 +62,11 @@ export async function lockRestoreParents(
     );
   }
   for (const parent of [...parents].sort()) {
-    const qualified = LOCKABLE_PARENTS[parent];
+    // Own-key lookup: a request key such as `constructor` must hit the
+    // BadRequestException below, never the prototype chain.
+    const qualified = Object.hasOwn(LOCKABLE_PARENTS, parent)
+      ? LOCKABLE_PARENTS[parent]
+      : undefined;
     if (!qualified) {
       throw new BadRequestException(
         `Restore aborted: "${parent}" is not a lockable restore target. ` +
@@ -69,7 +74,12 @@ export async function lockRestoreParents(
       );
     }
     await tx.$queryRaw(Prisma.sql`
-      SELECT id FROM ${Prisma.raw(qualified)}
+      SELECT id FROM ${Prisma.raw(
+        assertSafeIdentifier(qualified, 'restore lock table', {
+          qualified: true,
+          allowed: Object.values(LOCKABLE_PARENTS),
+        }),
+      )}
       WHERE tenant_id = ${tenantId}::uuid
       FOR UPDATE
     `);

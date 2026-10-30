@@ -35,7 +35,7 @@ readonly MIGRATIONS_DIR="supabase/migrations"
 # is queued and replayed in timestamp order.
 readonly APPLIED_LEDGER_END="20260726140338"
 readonly PGLITE_TEST="supabase/migrations/tests/r23_bpa_library.test.mjs"
-readonly PGLITE_FLOOR=31
+readonly PGLITE_FLOOR=39
 readonly JEST_SPEC="src/library/library-operations.postgres.integration.spec.ts"
 readonly JEST_FLOOR=23
 # Queued migrations whose preflight needs hosted-Supabase state (or a hosted-only

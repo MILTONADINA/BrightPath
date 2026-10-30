@@ -101,7 +101,7 @@ const scope = (exceptIntentId: string) => ({
   exceptIntentId,
 });
 
-function pendingPost(id: string, intentId: string, amount: number): Row {
+function pendingPost(id: string, intentId: string, minorUnits: number): Row {
   return {
     id,
     action: 'library.ledger.pending',
@@ -113,7 +113,7 @@ function pendingPost(id: string, intentId: string, amount: number): Row {
       source_id: 'src-1',
       source_kind: 'LOAN',
       binding_digest: 'same-digest',
-      amount_minor: amount,
+      amount_minor: minorUnits,
     },
   };
 }

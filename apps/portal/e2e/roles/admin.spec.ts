@@ -1,13 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { defineRoleSuite, type RoleConfig } from './suite';
-import { classNamePattern, learnerFirstName, teacherName } from '../seed/names';
+import { classCellPattern, learnerFirstName, teacherName } from '../seed/names';
 import { getData, getLocal } from './support';
 
 const cfg: RoleConfig = {
   role: 'admin',
   allowed: [
     { path: '/admin/dashboard', text: /Admin Dashboard/ },
-    { path: '/admin/classes', text: classNamePattern('s1') },
+    { path: '/admin/classes', text: classCellPattern('s1') },
     { path: '/admin/users-roles', text: new RegExp(teacherName('A')) },
     { path: '/students', text: new RegExp(learnerFirstName('A', 's1')) },
     { path: '/staff', text: new RegExp(teacherName('A')) },

@@ -16,6 +16,7 @@ import {
   isRefusalStatus,
   isolationExpectation,
   permittedMeaning,
+  recordText,
   relativeLabel,
   type Endpoint,
 } from './policy.ts';
@@ -133,6 +134,7 @@ describe('a known-bug pin applies only to the documented symptom', () => {
     assert.equal(crash.symptom({ text: 'fine', errors: ['pageerror: x.filter is not a function'] }), false, 'another .filter crash is not BUG-05');
     assert.equal(crash.symptom({ text: 'fine', errors: ['pageerror: attendanceRecords.filter is not a function'] }), true);
     assert.equal(crash.symptom({ text: 'fine', errors: ['HTTP 500 GET /api/v1/x'] }), false);
+    assert.equal(crash.symptom({ text: 'Something went wrong Error: attendanceRecords.filter is not a function', errors: [] }), true, 'the console line may land after the snapshot');
     const settings = BUGS['admin:ui:/admin/school-settings'];
     assert.equal(settings.symptom({ text: '', errors: ['HTTP 403 GET /api/v1/communication/settings'] }), true);
     assert.equal(settings.symptom({ text: '', errors: ['HTTP 500 GET /api/v1/communication/settings'] }), false);
@@ -229,5 +231,20 @@ describe('every known bug is named in a comment (CTO ruling R1)', () => {
     const ids = [...source.matchAll(/^\s+id: '(BUG-\d+)',$/gm)].map((m) => m[1]);
     assert.equal(ids.length, 6);
     for (const id of ids) assert.match(source, new RegExp(`// ${id}: [^\\n]*\\nconst \\w+: KnownBug = \\{\\n  id: '${id}'`), id);
+  });
+});
+
+describe('recordText compares a record without the per-call envelope meta', () => {
+  const body = (timestamp: string, title: string) => JSON.stringify({ success: true, data: { id: 'x', title }, meta: { timestamp } });
+  it('two reads of an untouched record are equal although their timestamps differ', () => {
+    assert.equal(recordText(body('t1', 'A')), recordText(body('t2', 'A')));
+  });
+  it('a changed field still differs', () => {
+    assert.notEqual(recordText(body('t1', 'A')), recordText(body('t1', TAMPER_MARKER)));
+  });
+  it('a body that is not an object envelope is compared as is', () => {
+    assert.equal(recordText('<html>'), '<html>');
+    assert.equal(recordText('[1]'), '[1]');
+    assert.equal(recordText('null'), 'null');
   });
 });

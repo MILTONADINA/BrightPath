@@ -90,6 +90,21 @@ export function foreignScopes(callerTenant: TenantKey): Scope[] {
 }
 
 /** Refusal statuses an isolation check accepts. */
+/**
+ * A response body without the envelope's `meta` (its timestamp differs on every
+ * call): two reads of an untouched record are equal in everything else.
+ * Not JSON, or no envelope: the text itself.
+ */
+export function recordText(text: string): string {
+  try {
+    const parsed = JSON.parse(text) as unknown;
+    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return text;
+    return JSON.stringify(Object.fromEntries(Object.entries(parsed).filter(([key]) => key !== 'meta')));
+  } catch {
+    return text;
+  }
+}
+
 export const isRefusalStatus = (status: number): boolean => status === 403 || status === 404;
 
 /**

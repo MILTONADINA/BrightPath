@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { className, classNamePattern, displayNameOf, storedAdmissionNumber, teacherName } from './names.ts';
+import { className, classCellPattern, classNamePattern, displayNameOf, storedAdmissionNumber, teacherName } from './names.ts';
 
 describe('shared seed names', () => {
   it('matches the class name as a whole token only', () => {
@@ -9,6 +9,11 @@ describe('shared seed names', () => {
     assert.ok(re.test('1A\n'));
     for (const text of ['11A', '1AB', 'Form 21A', 'x1Ay']) assert.ok(!re.test(text), text);
     assert.equal(className('s2'), '1B');
+  });
+  it('finds the class in a table row whose cells have no separator, still as a whole token', () => {
+    const re = classCellPattern('s1');
+    assert.ok(re.test('Class NameGrade LevelRoomCapacityStudents1AForm 1-4021CForm 1-400'));
+    for (const text of ['11A', '1A2', '1Ab', 'Form 21A', 'Students1BForm 1-40']) assert.ok(!re.test(text), text);
   });
   it('names the teacher from one place', () => {
     assert.equal(teacherName('A'), 'E2E Teacher A');

@@ -53,3 +53,11 @@ export const siblingClassName = (s: SchoolKey): string => (s === 's1' ? '1C' : '
 
 /** Whole-token match: `1A` must not also match `11A` or `1AB`. */
 export const classNamePattern = (s: SchoolKey): RegExp => new RegExp(`(?<![A-Za-z0-9])${className(s)}(?![A-Za-z0-9])`);
+
+/**
+ * The same token read from a table: innerText joins adjacent cells with no
+ * separator ("Students1AForm 1-40"), so a header word may sit before it and the next
+ * cell's capital right after it. A digit before it, or a lowercase letter or digit after
+ * it, still means another name (11A, 1A2, 1Ab); the seeded names are 1A to 1D.
+ */
+export const classCellPattern = (s: SchoolKey): RegExp => new RegExp(`(?<![0-9])${className(s)}(?![a-z0-9])`);

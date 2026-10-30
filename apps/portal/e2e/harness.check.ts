@@ -6,6 +6,7 @@ import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { runRoles, type RunDeps } from './run-roles.ts';
 import type { LocalEnv } from './seed/local-env.ts';
+import { portalServerEnv } from './seed/web-env.ts';
 
 /**
  * The wiring around the role suite: the main Playwright config must leave it
@@ -161,5 +162,59 @@ describe('every Playwright and probe request refuses redirects and re-asserts th
     assert.match(code('e2e/seed-roles.ts'), /api\/v1\/health`, \{ redirect: 'error', signal: AbortSignal\.timeout\(5_000\) \}/);
     assert.match(code('e2e/run-roles.ts'), /api\/v1\/health`, \{ redirect: 'error', signal: AbortSignal\.timeout\(5_000\) \}/);
     assert.match(code('e2e/run-roles.ts'), /assertLocalHost\('Backend', backendUrl\)/);
+  });
+});
+
+describe('the portal dev server only knows the local stack', () => {
+  const local: LocalEnv = {
+    apiUrl: 'http://127.0.0.1:54321',
+    dbUrl: 'postgresql://127.0.0.1:54322/postgres',
+    backendUrl: 'http://127.0.0.1:3000',
+    portalUrl: 'http://localhost:8080',
+    anonKey: 'a',
+    serviceKey: 's',
+    publishableKey: 'p',
+  };
+  it('pins every backend base URL the portal reads to the local backend', () => {
+    const env = portalServerEnv(local);
+    assert.equal(env.VITE_API_URL, local.backendUrl);
+    assert.equal(env.VITE_API_BASE_URL, local.backendUrl);
+    assert.equal(env.VITE_SUPABASE_URL, local.apiUrl);
+  });
+  it('refuses a hosted backend or Auth URL', () => {
+    assert.throws(() => portalServerEnv({ ...local, backendUrl: 'https://api.example.com' }), /Backend host/);
+    assert.throws(() => portalServerEnv({ ...local, apiUrl: 'https://x.supabase.co' }), /Auth API host/);
+  });
+  it('playwright.roles.config.ts hands exactly that environment to the dev server', () => {
+    assert.match(code('playwright.roles.config.ts'), /env:\s*portalServerEnv\(local\)/);
+  });
+});
+
+describe('the logout proof keeps both of its checks, in order', () => {
+  const support = code('e2e/roles/support.ts');
+  const body = support.slice(support.indexOf('export async function logoutAndAssertCleared'));
+  it('asks the Auth server to refuse the signed-out token', () => {
+    assert.match(body, /get\(`\$\{local\.apiUrl\}\/auth\/v1\/user`/);
+    assert.match(body, /expect\(\[401, 403\][^)]*\)\.toContain\(revoked\.status\(\)\)/);
+  });
+  it('checks leftover auth state after logout and again after Back, after the revocation', () => {
+    const at = [...body.matchAll(/expect\(await leftoverAuthState\(page, context\)/g)].map((m) => m.index ?? -1);
+    assert.equal(at.length, 2);
+    assert.ok(body.indexOf('revoked.status()') < at[0], 'revocation is asserted before the state check');
+    assert.ok(body.indexOf('page.goBack()') < at[1], 'the second state check is after Back');
+  });
+  it('leftoverAuthState reads localStorage, sessionStorage and cookies', () => {
+    const fn = support.slice(support.indexOf('export async function leftoverAuthState'), support.indexOf('const SESSION_STORAGE_KEY'));
+    for (const part of ['localStorage', 'sessionStorage', 'context.cookies()']) assert.ok(fn.includes(part), part);
+  });
+  it('finds the logout control by role, never by bare text an audit row can also carry', () => {
+    assert.match(body, /const control = page\.getByRole\('button', \{ name: \/\^\(logout\|sign out\)\$\/i \}\)/);
+    assert.doesNotMatch(body, /getByText\(\/\^\(logout/);
+  });
+  it('keeps a protected history entry behind the one logout replaces, so Back cannot land on about:blank', () => {
+    assert.ok(body.indexOf('window.history.pushState(') >= 0 && body.indexOf('window.history.pushState(') < body.indexOf('control.click()'));
+  });
+  it('the suite signs out through it', () => {
+    assert.match(code('e2e/roles/suite.ts'), /await logoutAndAssertCleared\(page,/);
   });
 });

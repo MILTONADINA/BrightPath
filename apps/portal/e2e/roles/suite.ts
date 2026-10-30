@@ -5,7 +5,7 @@ import {
   ENDPOINTS, ISOLATION_TARGETS, ISOLATION_WRITES, LIST_LEAK_ENDPOINTS, foreignResources, leakMarkers, ownMarkers,
 } from './matrix';
 import {
-  ISOLATION_PATCH_BODY, ISOLATION_READ_ROLES, ISOLATION_WRITE_ROLES, TAMPER_MARKER, endpointExpectation, isRefusalStatus, isolationExpectation, permittedMeaning,
+  ISOLATION_PATCH_BODY, ISOLATION_READ_ROLES, ISOLATION_WRITE_ROLES, TAMPER_MARKER, endpointExpectation, isRefusalStatus, isolationExpectation, permittedMeaning, recordText,
 } from './policy';
 import {
   acct, assertRouteRenders, call, getData, getLocal, loginViaPortal, logoutAndAssertCleared, observeRoute, tokenFor,
@@ -73,6 +73,7 @@ export function defineRoleSuite(cfg: RoleConfig): void {
     let errors: string[];
 
     test.beforeAll(async ({ browser }) => {
+      test.setTimeout(180_000);
       api = await pwRequest.newContext();
       tokens = { A: await tokenFor(api, acct('A', role)), B: await tokenFor(api, acct('B', role)) };
       page = await browser.newPage();
@@ -185,7 +186,7 @@ export function defineRoleSuite(cfg: RoleConfig): void {
               const res = await call(api, tokens[callerTenant], 'PATCH', target.path(foreign.id), ISOLATION_PATCH_BODY[target.kind]);
               expect(isRefusalStatus(res.status), `${res.status} ${res.text.slice(0, 160)}`).toBe(true);
               const after = await call(api, owner, 'GET', target.path(foreign.id));
-              expect(after.text, 'a refused write must not change the record').toBe(before.text);
+              expect(recordText(after.text), 'a refused write must not change the record').toBe(recordText(before.text));
               expect(after.text).not.toContain(TAMPER_MARKER);
             });
           });

@@ -72,13 +72,15 @@ const INVOICE_NULL: KnownBug = {
   title: 'GET /finance/invoices/:id answers 200 {data:null} for a foreign id instead of 403/404',
   symptom: (o) => o.status === 200 && dataField(o.text) === null,
 };
+const ATTENDANCE_TYPEERROR = /attendanceRecords\.filter is not a function/;
 // BUG-05: pinned with test.fail() (CTO ruling R1) until the fixing PR merges.
 const ATTENDANCE: KnownBug = {
   id: 'BUG-05',
   title: 'attendance page crashes: attendanceRecords.filter is not a function (error boundary)',
   // Only the documented TypeError pins the test: the generic error boundary text
   // alone would also excuse any other crash on the page.
-  symptom: (o) => (o.errors ?? []).some((e) => /attendanceRecords\.filter is not a function/.test(e)),
+  // The console line can land after the snapshot was taken; the boundary prints the same message on the page.
+  symptom: (o) => (o.errors ?? []).some((e) => ATTENDANCE_TYPEERROR.test(e)) || ATTENDANCE_TYPEERROR.test(o.text),
   // The crash renders the error boundary, which logs the thrown error (see
   // components/shared/ErrorBoundary.tsx) and React's component-stack line.
   tolerance: {

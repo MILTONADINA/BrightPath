@@ -44,7 +44,8 @@ export async function tokenFor(request: APIRequestContext, account: Account): Pr
 export async function loginViaPortal(page: Page, account: Account): Promise<void> {
   await page.goto('/auth', { waitUntil: 'domcontentloaded' });
   const email = page.locator('#email-login, input[name="email"]').first();
-  await email.waitFor({ timeout: 20_000 });
+  // The first role pays for the dev server's cold dependency optimisation.
+  await email.waitFor({ timeout: 90_000 });
   await email.fill(account.email);
   await page.locator('#password, input[type="password"]').first().fill(account.password);
   await page.getByRole('button', { name: /^sign in$/i }).click();
@@ -74,7 +75,7 @@ export async function call(
 
 /**
  * Console noise that is not the app under test. Deliberately narrow: only
- * browser/dev-tooling lines and three React development-build warning classes
+ * browser/dev-tooling lines and four React development-build warning classes
  * (they do not exist in production bundles). Every other `Warning:` line is
  * kept, and every failed resource is recorded with its URL by the response
  * listener below.
@@ -86,6 +87,7 @@ const IGNORED_CONSOLE = [
   /^Warning: validateDOMNesting/,
   /^Warning: Each child in a list should have a unique "key"/,
   /^Warning: React does not recognize the/,
+  /^Warning: forwardRef render functions accept exactly two parameters/,
 ];
 
 export function trackConsoleErrors(page: Page): string[] {
@@ -119,7 +121,8 @@ export type RouteSpec = { path: string; text?: RegExp };
 export async function observeRoute(page: Page, errors: string[], route: RouteSpec): Promise<Observed> {
   errors.length = 0;
   await page.goto(route.path, { waitUntil: 'domcontentloaded' });
-  await page.waitForLoadState('networkidle', { timeout: 20_000 });
+  // Best effort: pages that poll or hold a socket never go idle. Rendered content is asserted below.
+  await page.waitForLoadState('networkidle', { timeout: 20_000 }).catch(() => undefined);
   await expect
     .poll(
       async () =>
@@ -196,14 +199,19 @@ async function storedAccessToken(page: Page): Promise<string | undefined> {
 export async function logoutAndAssertCleared(page: Page, protectedPath: string, protectedText?: RegExp): Promise<void> {
   const context = page.context();
   await page.goto(protectedPath, { waitUntil: 'domcontentloaded' });
-  // Sidebar item "Logout" (all roles) or header menu "Sign Out".
-  const control = page.getByText(/^(logout|sign out)$/i).first();
+  // Sidebar item "Logout" (all roles) or header menu "Sign Out". By ROLE, not by text:
+  // a dashboard may list an audit row whose text is just "logout" (admin does).
+  const control = page.getByRole('button', { name: /^(logout|sign out)$/i }).or(page.getByRole('menuitem', { name: /^(logout|sign out)$/i })).first();
   // Initials avatar: two or three CAPITALS, matched case-sensitively (no `i` flag).
   const menu = page
     .getByRole('button', { name: /account|profile|user|menu/i })
     .or(page.getByRole('button', { name: /^[A-Z]{2,3}$/ }))
     .first();
-  await expect(control.or(menu), 'no logout control or account menu').toBeVisible({ timeout: 30_000 });
+  await expect(control.or(menu).first(), 'no logout control or account menu').toBeVisible({ timeout: 30_000 });
+  // Back needs an entry to return to. A redirect or a repeated goto() REPLACES the entry, so the
+  // history can be [about:blank, protectedPath]; logout then replaces that too and Back lands on
+  // about:blank, proving nothing. Keep one protected entry behind the one logout replaces.
+  await page.evaluate(() => { window.history.pushState(window.history.state, '', window.location.href); });
   const accessToken = await storedAccessToken(page);
   expect(accessToken, 'no stored session to revoke').toBeTruthy();
   if (!(await control.isVisible())) await menu.click();

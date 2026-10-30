@@ -1,5 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 import { resolveLocalEnv, type LocalEnv } from './e2e/seed/local-env';
+import { portalServerEnv } from './e2e/seed/web-env';
 
 /**
  * Per-role end-to-end suite. LOCAL ONLY: the portal dev server is pointed at
@@ -46,12 +47,7 @@ export default defineConfig({
     timeout: 90_000,
     // Never attach to an unknown server: it could be wired to a hosted project.
     reuseExistingServer: false,
-    env: {
-      VITE_SUPABASE_URL: local.apiUrl,
-      VITE_SUPABASE_PUBLISHABLE_KEY: local.publishableKey,
-      VITE_SUPABASE_PROJECT_ID: 'local',
-      VITE_ENV: 'test',
-    },
+    env: portalServerEnv(local),
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
 });

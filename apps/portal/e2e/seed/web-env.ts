@@ -1,0 +1,22 @@
+import { assertLocalHost, type LocalEnv } from './local-env';
+
+/**
+ * Environment of the portal dev server started by playwright.roles.config.ts.
+ *
+ * The browser sends the generated credentials and tokens to every base URL it
+ * is configured with, so each one is pinned here to the local stack. An
+ * ambient VITE_API_URL / VITE_API_BASE_URL (e.g. from a shell profile) must not
+ * leak through to a hosted backend.
+ */
+export function portalServerEnv(local: LocalEnv): Record<string, string> {
+  assertLocalHost('Backend', local.backendUrl);
+  assertLocalHost('Auth API', local.apiUrl);
+  return {
+    VITE_SUPABASE_URL: local.apiUrl,
+    VITE_SUPABASE_PUBLISHABLE_KEY: local.publishableKey,
+    VITE_SUPABASE_PROJECT_ID: 'local',
+    VITE_API_URL: local.backendUrl,
+    VITE_API_BASE_URL: local.backendUrl,
+    VITE_ENV: 'test',
+  };
+}

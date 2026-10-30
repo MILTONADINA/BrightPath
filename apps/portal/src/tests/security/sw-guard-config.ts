@@ -6,7 +6,7 @@
  * a non-literal pattern...) fails closed until a reviewer extends the allowlist.
  */
 import ts from 'typescript';
-import { parse, walk } from './sw-guard-scan';
+import { parse, sameShape, walk } from './sw-guard-scan';
 
 const PWA_KEYS = ['injectRegister', 'registerType', 'devOptions', 'workbox', 'manifest'];
 const WORKBOX_KEYS = [
@@ -18,6 +18,28 @@ const OPTION_KEYS = ['cacheName', 'cacheableResponse', 'expiration'];
 
 /** Positive allowlist: a runtime cache rule may only start by matching <origin>/assets/. */
 export const ROOT_ASSETS_ANCHOR = '/^https?:\\/\\/[^/]+\\/assets\\/';
+
+/** Pinned values: every key that can name a URL is compared to the exact reviewed value. */
+export const PINNED_GLOBS = [
+  '**/*.{html,png,svg,ico,woff,woff2}',
+  'load-fonts.js',
+  'assets/css/index-*.css',
+  'assets/js/*.js',
+];
+export const PINNED_NAVIGATE_FALLBACK = '/index.html';
+/** The one reviewed manifest transform; it may only call the filter-only selector. */
+export const PINNED_MANIFEST_TRANSFORM = `async (entries) => ({
+  manifest: selectCriticalOfflineManifest(entries, path.resolve(__dirname, 'dist')),
+  warnings: [],
+})`;
+const PINNED_SCALARS: Record<string, string> = {
+  injectRegister: 'false',
+  registerType: '"prompt"',
+  devOptions: '{ enabled: false }',
+  maximumFileSizeToCacheInBytes: '5 * 1024 * 1024',
+};
+/** Calls a plugin could use to add output files the public/ scan never sees. */
+const EMIT_NAMES = ['emitFile', 'writeBundle', 'generateBundle', 'closeBundle', 'writeFile', 'writeFileSync', 'copyFile', 'copyFileSync', 'cpSync', 'appendFileSync', 'createWriteStream'];
 
 export interface PwaConfig {
   patterns: RegExp[];
@@ -48,8 +70,36 @@ function literalArray(e: ts.Expression, ctx: string, problems: string[]): ts.Exp
   return [...e.elements];
 }
 
-function toRegExp(el: ts.RegularExpressionLiteral): RegExp {
-  const text = el.text;
+/**
+ * The pinned transform only calls selectCriticalOfflineManifest, so that function
+ * must be incapable of adding a URL: `entries` may only be mapped or filtered and
+ * the function must return `entries.filter(...)`, a subset of its input.
+ */
+function checkSelectorIsFilterOnly(sf: ts.SourceFile, problems: string[]): void {
+  const decls: ts.FunctionDeclaration[] = [];
+  walk(sf, (n) => {
+    if (ts.isFunctionDeclaration(n) && n.name?.text === 'selectCriticalOfflineManifest') decls.push(n);
+  });
+  if (decls.length !== 1 || !decls[0].body) {
+    problems.push('expected exactly one selectCriticalOfflineManifest declaration');
+    return;
+  }
+  const body = decls[0].body;
+  walk(body, (n) => {
+    if (!ts.isIdentifier(n) || n.text !== 'entries') return;
+    const p = n.parent;
+    const ok = ts.isPropertyAccessExpression(p) && p.expression === n && ['map', 'filter'].includes(p.name.text);
+    if (!ok) problems.push(`selectCriticalOfflineManifest uses entries beyond map/filter: ${p.getText().slice(0, 40)}`);
+  });
+  const last = body.statements[body.statements.length - 1];
+  const ret = last && ts.isReturnStatement(last) ? last.expression : undefined;
+  const isFilter = !!ret && ts.isCallExpression(ret) && ts.isPropertyAccessExpression(ret.expression) &&
+    ts.isIdentifier(ret.expression.expression) && ret.expression.expression.text === 'entries' && ret.expression.name.text === 'filter';
+  if (!isFilter) problems.push('selectCriticalOfflineManifest does not return entries.filter(...)');
+}
+
+/** Compiles a regex literal's source text (`/^\\/api/i`) the way the config would. */
+export function compileRegexText(text: string): RegExp {
   const end = text.lastIndexOf('/');
   return new RegExp(text.slice(1, end), text.slice(end + 1).replace(/[gy]/g, ''));
 }
@@ -61,8 +111,9 @@ export function extractPwaConfig(source: string): PwaConfig {
   walk(sf, (n) => {
     if (ts.isCallExpression(n) && ts.isIdentifier(n.expression) && n.expression.text === 'VitePWA') calls.push(n);
     if (ts.isImportDeclaration(n) && ts.isStringLiteral(n.moduleSpecifier) && /workbox/i.test(n.moduleSpecifier.text)) r.problems.push('workbox module import is not scanned');
-    if (ts.isIdentifier(n) && (n.text === 'registerRoute' || n.text === 'importScripts')) r.problems.push(`${n.text} is not scanned`);
+    if (ts.isIdentifier(n) && (n.text === 'registerRoute' || n.text === 'importScripts' || EMIT_NAMES.includes(n.text))) r.problems.push(`${n.text} is not scanned`);
   });
+  checkSelectorIsFilterOnly(sf, r.problems);
   if (calls.length !== 1) {
     r.problems.push(`expected exactly one VitePWA call, found ${calls.length}`);
     return r;
@@ -84,10 +135,21 @@ export function extractPwaConfig(source: string): PwaConfig {
     else r.problems.push('globPatterns entry is not a string literal');
   }
   for (const t of literalArray(wb.get('manifestTransforms') ?? ts.factory.createArrayLiteralExpression(), 'manifestTransforms', r.problems)) {
-    if (!/selectCriticalOfflineManifest\(\s*entries/.test(t.getText())) r.problems.push('manifestTransforms entry is not selectCriticalOfflineManifest');
+    if (!sameShape(t, PINNED_MANIFEST_TRANSFORM)) r.problems.push('manifestTransforms entry is not the pinned selectCriticalOfflineManifest arrow');
   }
   const nf = wb.get('navigateFallback');
-  if (nf && !ts.isStringLiteralLike(nf)) r.problems.push('navigateFallback is not a string literal');
+  if (!nf || !ts.isStringLiteralLike(nf) || nf.text !== PINNED_NAVIGATE_FALLBACK) r.problems.push(`navigateFallback is not the pinned '${PINNED_NAVIGATE_FALLBACK}'`);
+  if (JSON.stringify(r.globs) !== JSON.stringify(PINNED_GLOBS)) r.problems.push('globPatterns differ from the pinned list');
+  for (const [k, src] of Object.entries(PINNED_SCALARS)) {
+    const node = k === 'maximumFileSizeToCacheInBytes' ? wb.get(k) : pwa.get(k);
+    if (!node || !sameShape(node, src)) r.problems.push(`${k} is not the pinned value ${src}`);
+  }
+  const manifest = pwa.get('manifest');
+  if (!manifest || !ts.isObjectLiteralExpression(manifest)) r.problems.push('manifest is missing or not an object literal');
+  else walk(manifest, (n) => {
+    if (ts.isSpreadAssignment(n) || ts.isShorthandPropertyAssignment(n) || ts.isComputedPropertyName(n) || ts.isCallExpression(n) || ts.isTemplateExpression(n)) r.problems.push(`manifest: construct not allowed: ${n.getText().slice(0, 40)}`);
+    if (ts.isStringLiteralLike(n) && /(?:^|[/\s])(?:api|rest|functions)(?:[/\s?]|$)/i.test(n.text)) r.problems.push(`manifest: private route in value: ${n.text}`);
+  });
   const deny = wb.get('navigateFallbackDenylist');
   if (!deny) r.problems.push('navigateFallbackDenylist is missing');
   else {
@@ -109,7 +171,7 @@ export function extractPwaConfig(source: string): PwaConfig {
       if (!up || !ts.isRegularExpressionLiteral(up)) r.problems.push(`urlPattern is not a regex literal: ${(up ?? el).getText()}`);
       else {
         if (!up.text.startsWith(ROOT_ASSETS_ANCHOR)) r.problems.push(`urlPattern is not anchored at ${ROOT_ASSETS_ANCHOR}: ${up.text}`);
-        r.patterns.push(toRegExp(up));
+        r.patterns.push(compileRegexText(up.text));
       }
       const h = rule.get('handler');
       if (!h || !ts.isStringLiteralLike(h)) r.problems.push('handler is not a string literal');

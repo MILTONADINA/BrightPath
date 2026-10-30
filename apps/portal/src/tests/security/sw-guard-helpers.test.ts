@@ -5,11 +5,24 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { callsAtStartup, findCacheApiTextUse, findCacheApiUse } from './sw-guard-scan';
-import { API_PROBES, extractPwaConfig, matchedApiProbes } from './sw-guard-config';
+import { callsAtStartup, findCacheApiTextUse, findCacheApiUse, findCachesGlobalUse } from './sw-guard-scan';
+import { API_PROBES, compileRegexText, extractPwaConfig, matchedApiProbes } from './sw-guard-config';
 
 const viteSource = readFileSync(path.resolve(__dirname, '../../../vite.config.ts'), 'utf8');
 const pwa = (workbox: string, extra = '') => `VitePWA({ registerType: "prompt", workbox: { ${workbox} }${extra} })`;
+/** The real config with only the runtimeCaching urlPattern replaced (everything else stays valid). */
+const REAL_PATTERN = extractPwaConfigPatternText();
+function extractPwaConfigPatternText(): string {
+  const m = /urlPattern:\s*(\/.*\/[a-z]*),/.exec(viteSource);
+  if (!m) throw new Error('urlPattern literal not found in vite.config.ts');
+  return m[1];
+}
+const withPattern = (lit: string) => viteSource.replace(REAL_PATTERN, () => lit);
+/** The real config with one exact snippet replaced; fails loudly if the snippet moved. */
+function mutate(from: string, to: string): string {
+  if (!viteSource.includes(from)) throw new Error(`snippet not in vite.config.ts: ${from}`);
+  return viteSource.replace(from, () => to);
+}
 const rc = (lit: string) => pwa(`runtimeCaching: [{ urlPattern: ${lit}, handler: 'CacheFirst' }], navigateFallbackDenylist: [/^\\/api/]`);
 
 describe('Cache API script scan fails closed', () => {
@@ -37,6 +50,13 @@ describe('Cache API script scan fails closed', () => {
     ['workbox route', 'registerRoute(a, b)'],
     ['importScripts', "importScripts('workbox.js')"],
     ['spawn worker', "new Worker('/w.js')"],
+    ['static side-effect import (round 4)', "import '/w.js';"],
+    ['static named import (round 4)', "import { a } from '/w.js';"],
+    ['export star from (round 4)', "export * from '/w.js';"],
+    ['export named from (round 4)', "export { a } from '/w.js';"],
+    ['import equals require (round 4)', "import a = require('/w.js');"],
+    ['require call (round 4)', "require('/w.js')"],
+    ['import.meta (round 4)', 'const u = import.meta.url;'],
     ['register', "navigator.serviceWorker.register('/w.js')"],
   ])('flags %s', (_n, src) => {
     expect(findCacheApiUse(src).length).toBeGreaterThan(0);
@@ -52,8 +72,26 @@ describe('Cache API script scan fails closed', () => {
     expect(findCacheApiTextUse('<script>self["ca"+"ches"].open(1)</script>')).toBe(true);
     expect(findCacheApiTextUse('<script>var s=self; s[k]()</script>')).toBe(true);
     expect(findCacheApiTextUse('<script src="/w.js"></script>')).toBe(true);
+    expect(findCacheApiTextUse('<svg><script href="/w.js"></script></svg>')).toBe(true);
+    expect(findCacheApiTextUse('<svg><script xlink:href="/w.js"/></svg>')).toBe(true);
     expect(findCacheApiTextUse('x.add("/api/x")')).toBe(true);
     expect(findCacheApiTextUse('<p>offline, cached reports</p>')).toBe(false);
+  });
+});
+
+describe('application-source cache scan fails closed', () => {
+  it.each([
+    ['bare caches', 'caches.open("x")'],
+    ['self.caches', 'self.caches.open("x")'],
+    ['window bracket', "window['caches'].open('x')"],
+    ['alias', 'const c = caches;'],
+    ['workbox import', "import { precacheAndRoute } from 'workbox-precaching';"],
+  ])('flags %s', (_n, src) => {
+    expect(findCachesGlobalUse(src).length).toBeGreaterThan(0);
+  });
+
+  it('leaves an i18n-style `caches:` object key and plain prose alone', () => {
+    expect(findCachesGlobalUse("const o = { caches: ['localStorage'] }; // caches")).toEqual([]);
   });
 });
 
@@ -90,7 +128,7 @@ describe('VitePWA config scan fails closed', () => {
     ['alternation of extension', '/^https?:\\/\\/[^/]+\\/assets\\/|\\.xml$/'],
     ['alternation of rest', '/^https?:\\/\\/[^/]+\\/assets\\/|^https:\\/\\/x\\.test\\/rest/'],
   ])('probes still catch an anchored-but-leaky pattern: %s', (_n, lit) => {
-    const { patterns, problems } = extractPwaConfig(rc(lit));
+    const { patterns, problems } = extractPwaConfig(withPattern(lit));
     expect(problems).toEqual([]);
     expect(matchedApiProbes(patterns[0]).length).toBeGreaterThan(0);
   });
@@ -100,6 +138,13 @@ describe('VitePWA config scan fails closed', () => {
       '/api', 'https://x.test/api/v1/assets/a.png', '/api/assets/x.js', '/API/v2/x.xml?token=x',
       'https://api.x.test/rest/x/assets/x.js', '/storage/students',
     ]));
+  });
+
+  it('a foreign-origin /assets/ URL matches the asset rule by design; no private route does', () => {
+    const { patterns } = extractPwaConfig(viteSource);
+    expect(patterns.some((re) => re.test('https://api.x.test/assets/x.js'))).toBe(true);
+    expect(patterns.some((re) => re.test('https://api.x.test/api/assets/x.js'))).toBe(false);
+    expect(patterns.some((re) => re.test('https://api.x.test/rest/v1/assets/x.js'))).toBe(false);
   });
 
   it('a safe root-anchored assets rule passes', () => {
@@ -132,6 +177,32 @@ describe('VitePWA config scan fails closed', () => {
     expect(extractPwaConfig(src).problems.length).toBeGreaterThan(0);
   });
 
+  it.each([
+    ['manifest transform appends /api/me (round 4)', mutate("manifest: selectCriticalOfflineManifest(entries, path.resolve(__dirname, 'dist')),", "manifest: [...selectCriticalOfflineManifest(entries, path.resolve(__dirname, 'dist')), { url: '/api/me', revision: null }],")],
+    ['manifest transform is a different function', mutate("manifest: selectCriticalOfflineManifest(entries, path.resolve(__dirname, 'dist')),", 'manifest: entries,')],
+    ['second manifest transform', mutate('manifestTransforms: [', "manifestTransforms: [async (entries) => ({ manifest: [{ url: '/api/me' }], warnings: [] }),")],
+    ['navigateFallback /api/me (round 4)', mutate("navigateFallback: '/index.html'", "navigateFallback: '/api/me'")],
+    ['globPatterns **/* (round 4)', mutate("'assets/js/*.js',", "'assets/js/*.js', '**/*',")],
+    ['glob swapped', mutate("'load-fonts.js',", "'**/*.json',")],
+    ['selector pushes onto entries', mutate('const queue: string[] = [];', "const queue: string[] = []; entries.push({ url: '/api/me' } as T);")],
+    ['selector returns a new array', mutate('return entries.filter((entry) => {', "return [{ url: '/api/me' } as T].concat(entries).filter((entry) => {")],
+    ['devOptions enabled', mutate('devOptions: { enabled: false }', 'devOptions: { enabled: true }')],
+    ['registerType autoUpdate', mutate('registerType: "prompt"', 'registerType: "autoUpdate"')],
+    ['manifest api value', mutate('start_url: "/"', 'start_url: "/api/me"')],
+    ['manifest spread', mutate('display: "standalone",', '...x,')],
+    ['plugin emitFile', mutate('const addSecurityHeaders', "const w = { emitFile() {} };\nconst addSecurityHeaders")],
+    ['plugin writeBundle', mutate('const addSecurityHeaders', "const w = { writeBundle() {} };\nconst addSecurityHeaders")],
+  ])('rejects the %s', (_n, src) => {
+    expect(extractPwaConfig(src).problems.length).toBeGreaterThan(0);
+  });
+
+  it('the denylist regexes, once compiled, really deny /api/x, /rest/x and /functions/x', () => {
+    const res = extractPwaConfig(viteSource).denylist.map(compileRegexText);
+    for (const u of ['/api/x', '/rest/x', '/functions/x']) expect(res.some((re) => re.test(u)), u).toBe(true);
+    const gutted = extractPwaConfig(mutate('/^\\/api/, ', '/^\\/apix/, ')).denylist.map(compileRegexText);
+    expect(gutted.some((re) => re.test('/api/x'))).toBe(false);
+  });
+
   it('the denylist is read from the AST, even when an entry contains ]', () => {
     const c = extractPwaConfig(pwa("runtimeCaching: [], navigateFallbackDenylist: [/^\\/[a]/, /^\\/api/, /^\\/rest/]"));
     expect(c.denylist).toEqual(['/^\\/[a]/', '/^\\/api/', '/^\\/rest/']);
@@ -151,7 +222,18 @@ describe('start-up call detection fails closed', () => {
   const imp = `import { f } from './m';\n`;
   it.each([
     ['plain void call', `${imp}void f();`, true],
-    ['awaited call', `${imp}await f();`, true],
+    ['awaited call (blocks start-up)', `${imp}await f();`, false],
+    ['call with arguments', `${imp}void f(1);`, false],
+    ['after top-level await (round 4)', `${imp}await new Promise(() => {});\nvoid f();`, false],
+    ['after while(1) (round 4)', `${imp}while (1) {}\nvoid f();`, false],
+    ['after do-while (round 4)', `${imp}do {} while (true);\nvoid f();`, false],
+    ['after labeled for (round 4)', `${imp}a: for (;;) {}\nvoid f();`, false],
+    ['after null deref throw (round 4)', `${imp}null.x;\nvoid f();`, false],
+    ['after another call', `${imp}g();\nvoid f();`, false],
+    ['after an if', `${imp}if (x) { }\nvoid f();`, false],
+    ['after try block', `${imp}try { g(); } catch {}\nvoid f();`, false],
+    ['after window flag and type decls', `${imp}declare global { interface Window { a?: boolean } }\ninterface I {}\nwindow.a = true;\nvoid f();`, true],
+    ['after window assignment of a call', `${imp}window.a = g();\nvoid f();`, false],
     ['dead branch', `${imp}if (false) {\n  void f();\n}`, false],
     ['aliased import', `import { f as g } from './m';\nvoid f();`, false],
     ['nested call', `${imp}function h() { f(); }`, false],

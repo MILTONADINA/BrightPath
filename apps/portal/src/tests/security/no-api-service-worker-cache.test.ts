@@ -8,10 +8,11 @@ import path from 'node:path';
 import {
   LEGACY_SW_CACHE_NAMES,
   purgeLegacyServiceWorkerCaches,
+  retireLegacyServiceWorker,
   unregisterLegacyServiceWorkers,
 } from '@/lib/legacy-sw-cache-purge';
-import { callsAtStartup, findCacheApiTextUse, findCacheApiUse } from './sw-guard-scan';
-import { extractPwaConfig, matchedApiProbes } from './sw-guard-config';
+import { callsAtStartup, findCacheApiTextUse, findCacheApiUse, findCachesGlobalUse } from './sw-guard-scan';
+import { PINNED_GLOBS, compileRegexText, extractPwaConfig, matchedApiProbes } from './sw-guard-config';
 
 const portalRoot = path.resolve(__dirname, '../../..');
 const publicDir = path.join(portalRoot, 'public');
@@ -70,6 +71,24 @@ describe('INV-SEC-047 portal service workers never cache /api/', () => {
     expect(offenders).toEqual([]);
   });
 
+  it('no application source opens Cache Storage or imports workbox (only the legacy purge may read caches)', () => {
+    const srcDir = path.join(portalRoot, 'src');
+    const sources = listFiles(srcDir).filter(
+      (f) => /\.(?:ts|tsx)$/.test(f) && !/\.(?:test|spec)\.tsx?$/.test(f) && !f.includes(`${path.sep}tests${path.sep}`),
+    );
+    expect(sources.length).toBeGreaterThan(100);
+    const allowed = path.join(srcDir, 'lib', 'legacy-sw-cache-purge.ts');
+    const offenders = sources
+      .filter((f) => {
+        if (f === allowed) return false;
+        const text = readFileSync(f, 'utf8');
+        // Cheap text prefilter; only files that mention the names are parsed.
+        return /caches|workbox/i.test(text) && findCachesGlobalUse(text).length > 0;
+      })
+      .map((f) => path.relative(portalRoot, f));
+    expect(offenders).toEqual([]);
+  });
+
   const cfg = extractPwaConfig(viteSource);
 
   it('the VitePWA config is built only from the allowlisted grammar', () => {
@@ -88,12 +107,18 @@ describe('INV-SEC-047 portal service workers never cache /api/', () => {
     expect(cfg.patterns.some((re) => re.test('https://x.test/assets/css/index-abc.css'))).toBe(true);
   });
 
-  it('no precache glob names an api path', () => {
+  it('no precache glob names an api path and the glob list is the pinned one', () => {
     expect(cfg.globs.filter((g) => /api/i.test(g))).toEqual([]);
+    expect(cfg.globs).toEqual(PINNED_GLOBS);
   });
 
-  it('navigateFallbackDenylist keeps /api, /rest and /functions', () => {
-    expect(cfg.denylist).toEqual(expect.arrayContaining(['/^\\/api/', '/^\\/rest/', '/^\\/functions/']));
+  it('navigateFallback is pinned to /index.html', () => {
+    expect(/navigateFallback:\s*'\/index\.html'/.test(viteSource)).toBe(true);
+  });
+
+  it('the compiled navigateFallbackDenylist really denies /api/x, /rest/x and /functions/x', () => {
+    const res = cfg.denylist.map(compileRegexText);
+    for (const u of ['/api/x', '/rest/x', '/functions/x']) expect(res.some((re) => re.test(u)), u).toBe(true);
   });
 
   it('purge targets only the historic legacy names, never the PWA worker caches', async () => {
@@ -145,13 +170,82 @@ describe('INV-SEC-047 portal service workers never cache /api/', () => {
       const bad = { active: { scriptURL: '/service-worker.js' }, unregister: vi.fn().mockRejectedValue(new Error('y')) };
       await expect(run([bad])).resolves.toBeUndefined();
       expect(bad.unregister).toHaveBeenCalledTimes(1);
-      await expect(unregisterLegacyServiceWorkers(undefined)).resolves.toBeUndefined();
+      await expect(unregisterLegacyServiceWorkers(null)).resolves.toBeUndefined();
     });
   });
 
-  it('main.tsx calls both legacy retirements unconditionally at start-up', () => {
-    const mod = './lib/legacy-sw-cache-purge';
-    expect(callsAtStartup(mainSource, 'purgeLegacyServiceWorkerCaches', mod)).toBe(true);
-    expect(callsAtStartup(mainSource, 'unregisterLegacyServiceWorkers', mod)).toBe(true);
+  describe('purge robustness (round 4)', () => {
+    it('survives a synchronous throw and a non-promise result from delete', async () => {
+      const thrower = vi.fn(() => { throw new Error('sync'); });
+      await expect(purgeLegacyServiceWorkerCaches({ delete: thrower as never })).resolves.toBeUndefined();
+      expect(thrower).toHaveBeenCalledTimes(LEGACY_SW_CACHE_NAMES.length);
+      const plain = vi.fn(() => true);
+      await expect(purgeLegacyServiceWorkerCaches({ delete: plain as never })).resolves.toBeUndefined();
+      expect(plain).toHaveBeenCalledTimes(LEGACY_SW_CACHE_NAMES.length);
+    });
+
+    it('survives a SecurityError when reading caches or navigator.serviceWorker', async () => {
+      const deny = () => {
+        throw new DOMException('denied', 'SecurityError');
+      };
+      const targets: [object, string][] = [[globalThis, 'caches'], [navigator, 'serviceWorker']];
+      const saved = targets.map(([o, k]) => Object.getOwnPropertyDescriptor(o, k));
+      targets.forEach(([o, k]) => Object.defineProperty(o, k, { configurable: true, get: deny }));
+      try {
+        await expect(purgeLegacyServiceWorkerCaches()).resolves.toBeUndefined();
+        await expect(unregisterLegacyServiceWorkers()).resolves.toBeUndefined();
+        await expect(retireLegacyServiceWorker()).resolves.toBeUndefined();
+      } finally {
+        targets.forEach(([o, k], i) => {
+          const d = saved[i];
+          if (d) Object.defineProperty(o, k, d);
+          else Reflect.deleteProperty(o, k);
+        });
+      }
+    });
+
+    it('unregister throwing synchronously does not escape', async () => {
+      const bad = { active: { scriptURL: '/service-worker.js' }, unregister: vi.fn(() => { throw new Error('sync'); }) };
+      await expect(unregisterLegacyServiceWorkers({ getRegistrations: async () => [bad as never] })).resolves.toBeUndefined();
+      expect(bad.unregister).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('retire unregisters BEFORE it purges, and purges again on every later call (round 4)', async () => {
+    const order: string[] = [];
+    let live = new Set<string>();
+    const worker = {
+      active: { scriptURL: '/service-worker.js' },
+      unregister: vi.fn(async () => {
+        await Promise.resolve();
+        order.push('unregister');
+        return true;
+      }),
+    };
+    const caches = {
+      delete: vi.fn(async (n: string) => {
+        order.push(`delete:${n}`);
+        return live.delete(n);
+      }),
+    };
+    await retireLegacyServiceWorker({ getRegistrations: async () => [worker] }, caches);
+    expect(order[0]).toBe('unregister');
+    expect(order.slice(1)).toEqual(LEGACY_SW_CACHE_NAMES.map((n) => `delete:${n}`));
+    // The still-controlling legacy worker re-creates its cache; the next load clears it.
+    live = new Set(['brightpath-runtime']);
+    await retireLegacyServiceWorker({ getRegistrations: async () => [] }, caches);
+    expect(live.size).toBe(0);
+  });
+
+  it('retire never rejects when unregister fails, and still purges', async () => {
+    const del = vi.fn().mockResolvedValue(true);
+    await expect(
+      retireLegacyServiceWorker({ getRegistrations: () => Promise.reject(new Error('x')) }, { delete: del }),
+    ).resolves.toBeUndefined();
+    expect(del).toHaveBeenCalledTimes(LEGACY_SW_CACHE_NAMES.length);
+  });
+
+  it('main.tsx calls the legacy retirement as a bare start-up statement, before anything that can throw', () => {
+    expect(callsAtStartup(mainSource, 'retireLegacyServiceWorker', './lib/legacy-sw-cache-purge')).toBe(true);
   });
 });

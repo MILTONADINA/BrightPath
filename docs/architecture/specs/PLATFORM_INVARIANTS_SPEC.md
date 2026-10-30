@@ -9689,38 +9689,75 @@ in ADR-008 (migration replay parity), which is documentation, not an enforcing c
 
 ### INV-SEC-047 — The portal MUST NOT ship or configure any service-worker cache that stores an `/api/` response
 
-**Applies to:** `apps/portal/public/**`, the `VitePWA` `workbox.runtimeCaching`
-configuration in `apps/portal/vite.config.ts`, and the portal start-up code that
-retires legacy workers.
+**Applies to:** `apps/portal/public/**`, the `VitePWA` configuration in
+`apps/portal/vite.config.ts`, the portal application source `apps/portal/src/**`,
+and the portal start-up code that retires legacy workers.
 
-**Normative:** No file under `apps/portal/public` may reference an `/api/` path or
-use the Cache API at all, whatever the URL: the only permitted Cache Storage use
-is `caches.keys()` / `caches.delete()` in a cleanup script (any other reference
-to `caches`, including aliases, bracket access and destructuring, plus
-`cache.put`, `addAll`, workbox `registerRoute` and `importScripts`, is banned).
-No worker-named script (`sw*.js`, `service-worker*.js`, `workbox*.js`) other than
-`sw-cleanup.js` may exist under `public`. Every `runtimeCaching` entry in
-`apps/portal/vite.config.ts` MUST have a regex-literal `urlPattern` that matches
-no `/api/...` URL (probed across origins and file suffixes). `/api`, `/rest` and
-`/functions` MUST remain in `navigateFallbackDenylist`. The legacy hand-written
-`public/service-worker.js` (network-first caching of every `/api/` GET, including
-private data and signed URLs) MUST NOT exist, and on every start-up the portal
-MUST delete its legacy Cache Storage entries (`brightpath-v1`,
-`brightpath-runtime`) and unregister any registration of `/service-worker.js`,
-via unconditional top-level calls in `main.tsx`.
+**Normative:** All of the following are positive allowlists that fail closed;
+anything outside them is a violation until a reviewer extends the allowlist and
+this clause.
+
+1. `apps/portal/public`: the only executable scripts (`.js`, `.mjs`, `.cjs`,
+   `.jsx`, `.ts`, `.tsx`, `.map`, `.wasm`), whatever their name, are
+   `load-fonts.js` and `sw-cleanup.js`. No text file there contains an `/api`
+   path (`/\/api\b/i`) and no directory there is named `api`. Every text file
+   and script is parsed: the only Cache Storage use permitted is `caches.keys()` /
+   `caches.delete()` in a cleanup script, optionally behind an `if (caches)` /
+   `caches && ...` existence guard. Any other reference to `caches`, `put`,
+   `add`, `addAll`, workbox `registerRoute`, `importScripts`, `eval`, `Function`,
+   `Reflect`, `Proxy`, `Worker`, `register`, `require`, `import.meta`, a dynamic
+   `import()`, a computed property access, a template substitution, a static
+   `import` / `export ... from` module specifier, or a `<script>` with `src`,
+   `href` or `xlink:href` is banned, so a cleanup script cannot reach unscanned
+   code.
+2. `apps/portal/vite.config.ts` has exactly one `VitePWA({...})` call built only
+   from allowlisted keys with literal values. These are pinned to their reviewed
+   values: `injectRegister`, `registerType`, `devOptions`,
+   `maximumFileSizeToCacheInBytes`, `globPatterns`, `navigateFallback`
+   (`'/index.html'`) and the single `manifestTransforms` arrow, whose
+   `selectCriticalOfflineManifest` may only filter its input (so it cannot add
+   an entry). The `manifest` object has no spread, computed key, call or
+   private-route value. The file has no `emitFile`, `writeBundle`,
+   `generateBundle`, file-writing call, workbox import or `importScripts`.
+3. Every `runtimeCaching` entry has a regex-literal `urlPattern` that begins
+   with `ROOT_ASSETS_ANCHOR` (`^https?://<host>/assets/`). The origin is not
+   pinned: a regex cannot name the deployed origin, so a cross-origin
+   `/assets/...` URL matches by design, while no private-route URL (`/api`,
+   `/rest`, `/functions`, `/auth`, `/storage`, `/realtime`, probed across
+   origins, case, depth, suffix and query) may match. The compiled
+   `navigateFallbackDenylist` MUST deny `/api/x`, `/rest/x` and `/functions/x`.
+4. No file under `apps/portal/src` (other than the legacy purge module and
+   tests) references the global `caches` or imports workbox.
+5. The legacy hand-written `public/service-worker.js` (network-first caching of
+   every `/api/` GET, including private data and signed URLs) MUST NOT exist.
+   On every start-up `main.tsx` MUST make a bare `void retireLegacyServiceWorker();`
+   statement preceded only by imports, type declarations and
+   `window.X = <boolean>` flags, so no await, loop, throw or condition can
+   precede it. It MUST unregister any registration of `/service-worker.js`
+   first and only then delete the legacy Cache Storage entries
+   (`brightpath-v1`, `brightpath-runtime`), never rejecting; the same pair runs
+   again on every later load because a still-controlling legacy worker can
+   re-create its cache until the tab closes.
 
 **Falsified by:** restoring any file under `apps/portal/public` that caches an
 `/api/` response, adding a `runtimeCaching` rule whose pattern matches
-`/api/x`, removing `/^\/api/` from `navigateFallbackDenylist`, or removing the
-legacy cache purge, while the portal test run stays green.
+`/api/x`, adding a precache entry (glob, `navigateFallback`, manifest transform
+or manifest value) that names an `/api` URL, removing `/^\/api/` from
+`navigateFallbackDenylist`, purging before unregistering, or removing the
+legacy retirement call, while the portal test run stays green.
 
 **Why:** an `/api/` response is authenticated, tenant-scoped data. A worker that
 caches it keeps private records and signed URLs on a shared device after sign-out
-(CLAUDE.md rule 6; ADR-005; LB-18). The file was dead code for registration
-(`main.tsx` registers `/sw.js`) but was still served at `/service-worker.js`.
+(CLAUDE.md rule 6; ADR-005; LB-18). The file is not registered by `main.tsx`
+(which registers `/sw.js`) but was still served at `/service-worker.js`, so
+browsers that already registered it kept the worker and its caches until the
+page retires them.
 
-**Enforced by:** `apps/portal/src/tests/security/no-api-service-worker-cache.test.ts`
-(portal Vitest suite).
+**Enforced by:** gate `[21]` of `scripts/ci-local-gates.sh` (the portal Vitest
+shards run) through
+`apps/portal/src/tests/security/no-api-service-worker-cache.test.ts` (repository
+checks) and `apps/portal/src/tests/security/sw-guard-helpers.test.ts` (the
+scanner's own regression probes, which must stay red-on-regression).
 
 ## Enforcement debt
 

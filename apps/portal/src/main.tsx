@@ -15,7 +15,11 @@ import "./index.css";
 import App from "./App.tsx";
 import { setupGlobalErrorHandlers } from "./lib/error-handler/filters";
 import { activateWaitingServiceWorker } from "./lib/serviceWorker";
-import { purgeLegacyServiceWorkerCaches, unregisterLegacyServiceWorkers } from "./lib/legacy-sw-cache-purge";
+import { retireLegacyServiceWorker } from "./lib/legacy-sw-cache-purge";
+
+// Retire the removed legacy service-worker.js: unregister, then purge its caches (INV-SEC-047).
+// Kept as the first statement after the imports so nothing can throw or hang before it.
+void retireLegacyServiceWorker();
 
 // Setup global error handlers to suppress browser extension errors
 // Must be called before any other code runs
@@ -81,10 +85,6 @@ if (import.meta.env.PROD || import.meta.env.VITE_ENABLE_WEB_VITALS === "true") {
     // Web-vitals reporting failure must never crash the app
   });
 }
-
-// Retire data cached by the removed legacy service-worker.js (INV-SEC-047)
-void purgeLegacyServiceWorkerCaches();
-void unregisterLegacyServiceWorkers();
 
 // Centralized Service Worker handling
 if ("serviceWorker" in navigator) {

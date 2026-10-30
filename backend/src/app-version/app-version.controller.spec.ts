@@ -1,6 +1,14 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AppVersionController } from './app-version.controller';
 import { ConfigService } from '@nestjs/config';
+import * as helpers from './app-version.helpers';
+import {
+  APP_VERSION_PLATFORMS,
+  VersionCheckQueryDto,
+} from './app-version-check-query.dto';
+import { VersionCheckErrorDetailDto } from './app-version-response.dto';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
 
 describe('AppVersionController', () => {
   let controller: AppVersionController;
@@ -12,14 +20,16 @@ describe('AppVersionController', () => {
         {
           provide: ConfigService,
           useValue: {
-            // Versions return '1.0.0'; URL keys return undefined so the
-            // helper falls back to defaultStoreUrl.
+            // CURRENT and MINIMUM differ so the response mapping is pinned;
+            // URL keys return undefined so the helper falls back to
+            // defaultStoreUrl.
             get: jest.fn((key: string, def?: unknown) => {
               if (key === 'APP_STORE_URL_IOS') {
                 return 'https://apps.apple.com/ke/app/brightpath/id1234567890';
               }
               if (key.startsWith('APP_STORE_URL_')) return undefined;
-              if (key.startsWith('APP_VERSION_')) return '1.0.0';
+              if (key.endsWith('_CURRENT')) return '2.0.0';
+              if (key.endsWith('_MINIMUM')) return '1.5.0';
               return def;
             }),
           },
@@ -34,41 +44,14 @@ describe('AppVersionController', () => {
     expect(controller).toBeDefined();
   });
 
-  it('should have version check methods', () => {
-    const methods = Object.getOwnPropertyNames(
-      Object.getPrototypeOf(controller),
-    );
-    expect(methods.length).toBeGreaterThan(1);
-  });
-
-  describe('_defaultStoreUrl', () => {
-    it('should return URLs', () => {
-      if (typeof (controller as any)._defaultStoreUrl === 'function') {
-        expect((controller as any)._defaultStoreUrl('android')).toContain(
-          'play.google.com',
-        );
-        expect((controller as any)._defaultStoreUrl('ios')).toContain(
-          'apple.com',
-        );
-        expect((controller as any)._defaultStoreUrl('unknown')).toContain(
-          'vercel.app',
-        );
-      }
-    });
-
-    it('should return Windows store URL for windows platform (line 153)', () => {
-      if (typeof (controller as any)._defaultStoreUrl === 'function') {
-        const result = (controller as any)._defaultStoreUrl('windows');
-        expect(result).toContain('apps.microsoft.com');
-      }
-    });
-  });
-
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
   describe('versionCheck — proper invocation', () => {
     it('returns version info for android (force-update when current < minimum)', () => {
-      const result = controller.versionCheck('android', '0.5.0');
+      const result = controller.versionCheck({
+        platform: 'android',
+        currentVersion: '0.5.0',
+      });
       expect(result).toEqual(
         expect.objectContaining({
           currentVersion: expect.any(String),
@@ -80,40 +63,219 @@ describe('AppVersionController', () => {
     });
 
     it('returns isForceUpdate=false when current >= minimum', () => {
-      const result = controller.versionCheck('android', '2.0.0');
+      const result = controller.versionCheck({
+        platform: 'android',
+        currentVersion: '2.0.0',
+      });
+      expect(result.isForceUpdate).toBe(false);
+    });
+
+    it('maps server current/minimum exactly and never echoes the query', () => {
+      expect(
+        controller.versionCheck({
+          platform: 'android',
+          currentVersion: '1.4.9',
+        }),
+      ).toEqual({
+        currentVersion: '2.0.0',
+        minimumVersion: '1.5.0',
+        updateUrl:
+          'https://play.google.com/store/apps/details?id=school.brightpath.brightpath',
+        isForceUpdate: true,
+      });
+    });
+
+    it('is not a forced update when the client is exactly at the minimum', () => {
+      const result = controller.versionCheck({
+        platform: 'android',
+        currentVersion: '1.5.0',
+      });
+      expect(result.isForceUpdate).toBe(false);
+      expect(result.minimumVersion).toBe('1.5.0');
+    });
+
+    it('compares the client against the minimum, not the server current', () => {
+      // 1.9.0 is above minimum (1.5.0) but below current (2.0.0).
+      const result = controller.versionCheck({
+        platform: 'android',
+        currentVersion: '1.9.0',
+      });
       expect(result.isForceUpdate).toBe(false);
     });
 
     it('handles ios platform', () => {
-      const result = controller.versionCheck('ios', '1.0.0');
+      const result = controller.versionCheck({
+        platform: 'ios',
+        currentVersion: '1.0.0',
+      });
       expect(result.updateUrl).toContain('apple.com');
     });
 
     it('handles windows platform', () => {
-      const result = controller.versionCheck('windows', '1.0.0');
+      const result = controller.versionCheck({
+        platform: 'windows',
+        currentVersion: '1.0.0',
+      });
       expect(result.updateUrl).toContain('microsoft.com');
     });
 
     it('handles macos platform', () => {
-      const result = controller.versionCheck('macos', '1.0.0');
+      const result = controller.versionCheck({
+        platform: 'macos',
+        currentVersion: '1.0.0',
+      });
       // macOS falls through to marketing default
       expect(result.updateUrl).toContain('vercel.app');
     });
 
-    it('handles unknown/garbage platform', () => {
-      const result = controller.versionCheck('blackberry', '1.0.0');
-      // unknown → default URL
-      expect(result.updateUrl).toContain('vercel.app');
+    it('DTO accepts exactly the documented platforms', async () => {
+      expect([...APP_VERSION_PLATFORMS]).toEqual([
+        'android',
+        'ios',
+        'windows',
+        'macos',
+        'unknown',
+      ]);
+      for (const platform of APP_VERSION_PLATFORMS) {
+        const errors = await validate(
+          plainToInstance(VersionCheckQueryDto, {
+            platform,
+            currentVersion: '1.2.3',
+          }),
+        );
+        expect(errors).toHaveLength(0);
+      }
     });
 
-    it('rejects an empty client version instead of coercing it to zero', () => {
-      expect(() => controller.versionCheck('android', '')).toThrow(
-        'strict MAJOR.MINOR.PATCH',
+    it.each(['01.2.3', '1.02.3', '1.2.03'])(
+      'DTO rejects leading-zero version %s',
+      async (currentVersion) => {
+        const [e] = await validate(
+          plainToInstance(VersionCheckQueryDto, {
+            platform: 'android',
+            currentVersion,
+          }),
+        );
+        expect(e?.property).toBe('currentVersion');
+        expect(Object.keys(e?.constraints ?? {})).toEqual(['matches']);
+      },
+    );
+
+    it.each([' android', 'android ', 'android\n', '\tandroid'])(
+      'DTO does not trim platform: %j is rejected',
+      async (platform) => {
+        const [e] = await validate(
+          plainToInstance(VersionCheckQueryDto, {
+            platform,
+            currentVersion: '1.2.3',
+          }),
+        );
+        expect(e?.property).toBe('platform');
+        expect(Object.keys(e?.constraints ?? {})).toEqual(['isIn']);
+      },
+    );
+
+    it('DTO rejects an unknown query parameter under the production pipe flags', async () => {
+      const [e] = await validate(
+        plainToInstance(VersionCheckQueryDto, {
+          platform: 'android',
+          currentVersion: '1.2.3',
+          debug: '1',
+        }),
+        { whitelist: true, forbidNonWhitelisted: true },
       );
+      expect(e?.property).toBe('debug');
+      expect(Object.keys(e?.constraints ?? {})).toEqual([
+        'whitelistValidation',
+      ]);
+    });
+
+    it('documented 400 example uses the real class-validator isIn message', async () => {
+      const [e] = await validate(
+        plainToInstance(VersionCheckQueryDto, {
+          platform: 'fridge',
+          currentVersion: '1.2.3',
+        }),
+      );
+      const meta = Reflect.getMetadata(
+        'swagger/apiModelPropertiesArray',
+        VersionCheckErrorDetailDto.prototype,
+      ) as string[];
+      expect(meta).toContain(':errors');
+      const prop = Reflect.getMetadata(
+        'swagger/apiModelProperties',
+        VersionCheckErrorDetailDto.prototype,
+        'errors',
+      ) as { example: { fields: { constraints: { isIn: string } }[] } };
+      expect(prop.example.fields[0].constraints.isIn).toBe(e.constraints?.isIn);
+    });
+
+    it('DTO rejects a non-string platform instead of stringifying it (typeof guard)', async () => {
+      // A one-element array would pass IsIn if the transform used String().
+      for (const platform of [['android'], [], { 0: 'android' }, 1, null]) {
+        const [e] = await validate(
+          plainToInstance(VersionCheckQueryDto, {
+            platform,
+            currentVersion: '1.2.3',
+          }),
+        );
+        expect(e?.property).toBe('platform');
+        expect(Object.keys(e?.constraints ?? {})).toContain('isIn');
+      }
+    });
+
+    it('DTO reports the rule that fired for each bad input and accepts strict ones', async () => {
+      const run = async (input: Record<string, unknown>) =>
+        validate(plainToInstance(VersionCheckQueryDto, input));
+      const rule = async (input: Record<string, unknown>) => {
+        const [e] = await run(input);
+        return e ? [e.property, Object.keys(e.constraints ?? {})] : null;
+      };
+      for (const bad of ['', '1.2', '1.2.3-beta', 'v1', undefined]) {
+        expect(
+          await rule({ platform: 'android', currentVersion: bad }),
+        ).toEqual(['currentVersion', expect.arrayContaining(['matches'])]);
+      }
+      expect(
+        await rule({
+          platform: 'android',
+          currentVersion: `1.2.${'9'.repeat(30)}`,
+        }),
+      ).toEqual(['currentVersion', ['maxLength']]);
+      expect(
+        await rule({
+          platform: 'android',
+          currentVersion: `1.2.${'9'.repeat(29)}`,
+        }),
+      ).toEqual(['currentVersion', ['maxLength']]);
+      expect(
+        await run({
+          platform: 'android',
+          currentVersion: `1.2.${'9'.repeat(28)}`,
+        }),
+      ).toHaveLength(0);
+      for (const bad of ['v1.2.3', ' 1.2.3', 'x1.2.3']) {
+        expect(
+          await rule({ platform: 'android', currentVersion: bad }),
+        ).toEqual(['currentVersion', ['matches']]);
+      }
+      expect(await rule({ currentVersion: '1.2.3' })).toEqual([
+        'platform',
+        ['isIn'],
+      ]);
+      expect(
+        await rule({ platform: 'fridge', currentVersion: '1.2.3' }),
+      ).toEqual(['platform', ['isIn']]);
+      expect(
+        await run({ platform: 'ANDROID', currentVersion: '1.2.3' }),
+      ).toHaveLength(0);
     });
 
     it('returns the response DTO shape', () => {
-      const result = controller.versionCheck('android', '1.5.0');
+      const result = controller.versionCheck({
+        platform: 'android',
+        currentVersion: '1.5.0',
+      });
       expect(result).toEqual(
         expect.objectContaining({
           currentVersion: expect.any(String),
@@ -125,31 +287,15 @@ describe('AppVersionController', () => {
     });
   });
 
-  it('_defaultStoreUrl — macOS platform', () => {
-    if (typeof (controller as any)._defaultStoreUrl === 'function') {
-      try {
-        (controller as any)._defaultStoreUrl('macos');
-      } catch (_) {}
-    }
-  });
-
   describe('nullish fallback branches', () => {
     // Helpers live in app-version.helpers.ts as plain functions (extracted
     // from the controller in the Gap 5 split). Import-and-call them here
     // instead of reaching into the controller instance.
 
-    const helpers = require('./app-version.helpers');
-
-    it('normalizePlatform handles null raw (L122 arm=1)', () => {
-      expect(helpers.normalizePlatform(null)).toBe('unknown');
-    });
-
-    it('normalizePlatform handles undefined raw (L122 arm=1)', () => {
-      expect(helpers.normalizePlatform(undefined)).toBe('unknown');
-    });
-
     it('compareSemver rejects null version strings', () => {
-      expect(() => helpers.compareSemver(null as any, null as any)).toThrow();
+      expect(() =>
+        Reflect.apply(helpers.compareSemver, undefined, [null, null]),
+      ).toThrow();
     });
 
     it('compareSemver rejects missing version parts', () => {
@@ -161,60 +307,31 @@ describe('AppVersionController', () => {
     });
   });
 
-  // Branch coverage: L166 arm=1 — version parts missing
-  describe('parseVersion branch: incomplete version string', () => {
-    it('should default missing version parts to 0', async () => {
-      try {
-        await controller.checkVersion({
-          version: '1',
-          platform: 'android',
-        } as any);
-      } catch (_) {}
-    });
-  });
-
-  // L166 arm=1 — parts[N] is undefined, falls back to ?? 0
-  describe('_compareSemver — incomplete version parts', () => {
-    it('should handle single-segment version via ?? 0 fallback', async () => {
-      try {
-        const result = (controller as any)._compareSemver('1', '1.0.0');
-        expect(result).toBe(0);
-      } catch (_) {}
+  describe('helpers (real functions, no swallowed errors)', () => {
+    it('defaultStoreUrl returns the per-platform store URL', () => {
+      expect(helpers.defaultStoreUrl('android')).toContain('play.google.com');
+      expect(helpers.defaultStoreUrl('ios')).toContain('vercel.app');
+      expect(helpers.defaultStoreUrl('windows')).toContain(
+        'apps.microsoft.com',
+      );
+      expect(helpers.defaultStoreUrl('macos')).toContain('vercel.app');
     });
 
-    it('should handle empty string version', async () => {
-      try {
-        const result = (controller as any)._compareSemver('', '0.0.0');
-        expect(result).toBe(0);
-      } catch (_) {}
+    it('compareSemver orders strict versions', () => {
+      expect(helpers.compareSemver('1.0.0', '1.0.0')).toBe(0);
+      expect(helpers.compareSemver('2.0.0', '1.5.3')).toBeGreaterThan(0);
+      expect(helpers.compareSemver('1.5.0', '1.5.3')).toBeLessThan(0);
     });
 
-    it('should handle two-segment version', async () => {
-      try {
-        const result = (controller as any)._compareSemver('1.2', '1.2.0');
-        expect(result).toBe(0);
-      } catch (_) {}
-    });
-  });
-
-  // BRANCH: L166 arm=1 — parts[1] ?? 0, parts[2] ?? 0 when version has fewer parts
-  describe('_compareSemver — incomplete version strings', () => {
-    it('should handle version with only major number', () => {
-      try {
-        const result = (controller as any)._compareSemver('2', '1.5.3');
-        expect(result).toBeGreaterThan(0);
-      } catch (_) {
-        /* guard */
-      }
-    });
-
-    it('should handle version with only major.minor', () => {
-      try {
-        const result = (controller as any)._compareSemver('1.5', '1.5.3');
-        expect(result).toBeLessThan(0);
-      } catch (_) {
-        /* guard */
-      }
+    it.each([
+      ['1', '1.0.0'],
+      ['', '0.0.0'],
+      ['1.2', '1.2.0'],
+      ['2', '1.5.3'],
+    ])('compareSemver rejects non-strict %p', (a, b) => {
+      expect(() => helpers.compareSemver(a, b)).toThrow(
+        'strict MAJOR.MINOR.PATCH',
+      );
     });
   });
 });

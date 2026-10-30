@@ -88,6 +88,12 @@ export class ParentChildGuard implements CanActivate {
     }
 
     const tenantId = user.tenant_id;
+    if (!tenantId) {
+      // Fail closed: without a tenant the lookups below would match any tenant.
+      throw new ForbiddenException(
+        "You can only access your own children's data",
+      );
+    }
 
     for (const studentId of studentIds) {
       // A student may always act on their OWN record: the students row whose
@@ -238,6 +244,14 @@ export async function validateParentChildAccess(
     return; // Staff can access any student
   }
 
+  // Fail closed: a learner-only caller is decided by tenant-scoped rows, so an
+  // empty tenant must never widen the lookups to every tenant.
+  if (!tenantId) {
+    throw new ForbiddenException(
+      "You can only access your own children's data",
+    );
+  }
+
   // A STUDENT may always read their OWN record: the students row whose
   // id == studentId must be owned by this auth user (profile_id == userId).
   // Tenant-scoped when present so it cannot leak across tenants. Without this
@@ -248,7 +262,7 @@ export async function validateParentChildAccess(
     where: {
       id: studentId,
       profile_id: userId,
-      ...(tenantId ? { tenant_id: tenantId } : {}),
+      tenant_id: tenantId,
     },
     select: { id: true },
   });
@@ -259,11 +273,11 @@ export async function validateParentChildAccess(
   const guardian = await prisma.guardians.findFirst({
     where: {
       user_id: userId,
-      ...(tenantId ? { tenant_id: tenantId } : {}),
+      tenant_id: tenantId,
       student_guardians: {
         some: {
           student_id: studentId,
-          ...(tenantId ? { tenant_id: tenantId } : {}),
+          tenant_id: tenantId,
         },
       },
     },

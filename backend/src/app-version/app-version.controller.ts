@@ -1,44 +1,13 @@
 import { Controller, Get, Query, HttpCode, HttpStatus } from '@nestjs/common';
-import {
-  ApiOperation,
-  ApiProperty,
-  ApiQuery,
-  ApiResponse,
-  ApiTags,
-} from '@nestjs/swagger';
+import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { ConfigService } from '@nestjs/config';
 import { Public } from '../auth/public.decorator';
+import { getVersionConfig, compareSemver } from './app-version.helpers';
+import { VersionCheckQueryDto } from './app-version-check-query.dto';
 import {
-  normalizePlatform,
-  getVersionConfig,
-  compareSemver,
-} from './app-version.helpers';
-
-// ---------------------------------------------------------------------------
-// Response DTO (also used as Swagger schema)
-// ---------------------------------------------------------------------------
-
-export class VersionCheckResponseDto {
-  /** Latest released version for this platform */
-  @ApiProperty({ example: '1.4.0' })
-  currentVersion!: string;
-
-  /** Lowest version still allowed to connect — older clients must update */
-  @ApiProperty({ example: '1.2.0' })
-  minimumVersion!: string;
-
-  /** Store / download URL for the update */
-  @ApiProperty({ format: 'uri' })
-  updateUrl!: string;
-
-  /**
-   * Convenience flag — true when the client's supplied `currentVersion` is
-   * below `minimumVersion`.  Computed server-side so the client doesn't need
-   * to re-implement semver comparison.
-   */
-  @ApiProperty({ type: Boolean })
-  isForceUpdate!: boolean;
-}
+  VersionCheckErrorResponseDto,
+  VersionCheckResponseDto,
+} from './app-version-response.dto';
 
 // ---------------------------------------------------------------------------
 // Controller
@@ -51,7 +20,9 @@ export class VersionCheckResponseDto {
  * Version values are read from environment variables so they can be changed
  * via a deploy / config update without a code change.
  *
- * Version format: MAJOR.MINOR.PATCH (no build metadata)
+ * Version format: MAJOR.MINOR.PATCH (no build metadata). Query input is
+ * validated by VersionCheckQueryDto: `currentVersion` and `platform` are both
+ * required, and missing, malformed or unknown query input returns 400.
  *
  * Environment variables (per platform):
  *   APP_VERSION_ANDROID_CURRENT   (default: "1.0.0")
@@ -62,7 +33,13 @@ export class VersionCheckResponseDto {
  *   APP_VERSION_WINDOWS_MINIMUM   (default: "1.0.0")
  *   APP_STORE_URL_ANDROID         (default: Google Play URL)
  *   APP_STORE_URL_IOS             (default: App Store URL)
+ *   APP_VERSION_MACOS_CURRENT / _MINIMUM, APP_VERSION_UNKNOWN_CURRENT / _MINIMUM
+ *                                 (default: "1.0.0")
  *   APP_STORE_URL_WINDOWS         (default: Microsoft Store URL)
+ *   APP_STORE_URL_MACOS / APP_STORE_URL_UNKNOWN (default: download page URL)
+ *
+ * The "1.0.0" defaults apply to Android and iOS only outside production; in
+ * production their CURRENT and MINIMUM variables are required.
  */
 @ApiTags('App')
 @Controller('app')
@@ -83,18 +60,6 @@ export class AppVersionController {
       'is available or required.  Does NOT require authentication — this must ' +
       'be callable before the user logs in.',
   })
-  @ApiQuery({
-    name: 'platform',
-    required: true,
-    enum: ['android', 'ios', 'windows', 'macos', 'unknown'],
-    description: 'Target platform of the calling app',
-  })
-  @ApiQuery({
-    name: 'currentVersion',
-    required: true,
-    example: '1.2.3',
-    description: 'Semantic version string of the installed app',
-  })
   @ApiResponse({
     status: 200,
     description: 'Version info for the requesting platform',
@@ -102,21 +67,40 @@ export class AppVersionController {
   })
   @ApiResponse({
     status: 400,
-    description: 'Invalid platform or version string supplied',
+    description:
+      'Missing or malformed currentVersion, platform outside the supported ' +
+      'enum, or an unknown query parameter',
+    type: VersionCheckErrorResponseDto,
   })
-  versionCheck(
-    @Query('platform') platform: string,
-    @Query('currentVersion') currentVersion: string,
-  ): VersionCheckResponseDto {
-    const p = normalizePlatform(platform);
+  @ApiResponse({
+    status: 500,
+    description:
+      'Server misconfiguration: a malformed or inconsistent APP_VERSION_* / ' +
+      'APP_STORE_URL_* setting (e.g. MINIMUM above CURRENT). Not caused by ' +
+      'the request; fix the deployment configuration.',
+    type: VersionCheckErrorResponseDto,
+  })
+  @ApiResponse({
+    status: 429,
+    description: 'Rate limit exceeded (global throttler)',
+    type: VersionCheckErrorResponseDto,
+  })
+  @ApiResponse({
+    status: 503,
+    description:
+      'Service unavailable (e.g. the platform is temporarily unreachable). ' +
+      'This route reads only configuration, never the database.',
+    type: VersionCheckErrorResponseDto,
+  })
+  versionCheck(@Query() query: VersionCheckQueryDto): VersionCheckResponseDto {
     const {
       currentVersion: serverCurrent,
       minimumVersion: serverMinimum,
       updateUrl,
-    } = getVersionConfig(this.config, p);
+    } = getVersionConfig(this.config, query.platform);
 
     const isForceUpdate =
-      compareSemver(currentVersion ?? '0.0.0', serverMinimum) < 0;
+      compareSemver(query.currentVersion, serverMinimum) < 0;
 
     return {
       currentVersion: serverCurrent,

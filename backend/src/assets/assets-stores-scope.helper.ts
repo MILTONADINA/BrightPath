@@ -1,5 +1,6 @@
 import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { assertSafeIdentifier } from '../common/safe-sql-identifier.helper';
 import {
   type ActorOrganizationScope,
   resolveActorCapabilityOrganizationScope,
@@ -33,16 +34,30 @@ export async function resolveStoreActorContext(
   };
 }
 
-type StoreOrganizationColumn =
-  'organization_id' | 'i.organization_id' | 'r.organization_id';
+const STORE_ORGANIZATION_COLUMNS = [
+  'organization_id',
+  'i.organization_id',
+  'r.organization_id',
+] as const;
+
+type StoreOrganizationColumn = (typeof STORE_ORGANIZATION_COLUMNS)[number];
 
 function scopedOrganizationSql(
   scope: ActorOrganizationScope,
   column: StoreOrganizationColumn,
 ): Prisma.Sql {
   if (scope.tenantWide) return Prisma.empty;
-  const identifier = Prisma.raw(column);
-  const ids = Prisma.join(scope.organizationIds);
+  const identifier = Prisma.raw(
+    assertSafeIdentifier(column, 'store organization column', {
+      allowed: STORE_ORGANIZATION_COLUMNS,
+    }),
+  );
+  // A scoped actor with no schools sees and mutates nothing; an empty IN ()
+  // list must not reach Prisma.join (it throws, turning a denial into a 500).
+  if (scope.organizationIds.length === 0) return Prisma.sql`AND FALSE`;
+  const ids = Prisma.join(
+    scope.organizationIds.map((id) => Prisma.sql`${id}::uuid`),
+  );
   return Prisma.sql`AND ${identifier} IN (${ids})`;
 }
 

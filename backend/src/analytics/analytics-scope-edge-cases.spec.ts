@@ -1,5 +1,10 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import type { AuthUser } from '../auth/authenticated-request.interface';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   analyticsAccessContext,
@@ -46,6 +51,12 @@ describe('analytics authorization edge contracts', () => {
     expect(() => analyticsAccessContext(undefined)).toThrow(ForbiddenException);
     expect(() =>
       analyticsAccessContext({
+        user: { sub: 'user-1' },
+        authorizedRoleRows: [{ role: 'admin', organization_id: SCHOOL }],
+      }),
+    ).toThrow(ForbiddenException);
+    expect(() =>
+      analyticsAccessContext({
         user: { tenant_id: TENANT, sub: 'user-1' },
         authorizedRoleRows: [],
       } as unknown as Parameters<typeof analyticsAccessContext>[0]),
@@ -68,6 +79,22 @@ describe('analytics authorization edge contracts', () => {
       ],
       organizationScope: { tenantWide: true, organizationIds: [SCHOOL] },
     });
+  });
+
+  it('refuses a context with no authenticated user id instead of coercing it to an empty string', () => {
+    const withoutSub: AuthUser = { sub: 'user-1', tenant_id: TENANT };
+    Reflect.deleteProperty(withoutSub, 'sub');
+    for (const user of [
+      withoutSub,
+      { sub: '', tenant_id: TENANT } satisfies AuthUser,
+    ]) {
+      expect(() =>
+        analyticsAccessContext({
+          user,
+          authorizedRoleRows: [{ role: 'admin', organization_id: SCHOOL }],
+        }),
+      ).toThrow(UnauthorizedException);
+    }
   });
 
   it('emits fail-closed organization predicates for Prisma and raw SQL', () => {

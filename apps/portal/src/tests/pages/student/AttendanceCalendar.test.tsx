@@ -79,6 +79,23 @@ describe('AttendanceCalendar', () => {
     expect(container).toBeTruthy();
   });
 
+  it('labels a half_day record\'s badge "Half day", not the raw enum', () => {
+    const records = [
+      { id: '1', date: '2025-04-02', status: 'half_day' as const, student_id: 's1' }
+    ];
+    const { getAllByTestId, queryByText } = wrap(
+      <AttendanceCalendar
+        selectedMonth={selectedMonth}
+        calendarDays={calendarDays}
+        attendanceRecords={records}
+      />
+    );
+    const badges = getAllByTestId('badge');
+    expect(badges).toHaveLength(1);
+    expect(badges[0].textContent).toBe('Half day');
+    expect(queryByText('half_day')).toBeNull();
+  });
+
   it('renders with undefined attendanceRecords', () => {
     const { container } = wrap(
       <AttendanceCalendar
@@ -100,5 +117,34 @@ describe('AttendanceCalendar', () => {
     );
     expect(getByText('Present')).toBeTruthy();
     expect(getByText('Absent')).toBeTruthy();
+  });
+
+  it('lists Half day in the legend even when there are no records', () => {
+    const { getByText } = wrap(
+      <AttendanceCalendar
+        selectedMonth={selectedMonth}
+        calendarDays={calendarDays}
+        attendanceRecords={[]}
+      />
+    );
+    expect(getByText('Half day')).toBeTruthy();
+  });
+
+  it('paints every legend dot with a resolvable theme colour, Half day distinct', () => {
+    const { getByText } = wrap(
+      <AttendanceCalendar
+        selectedMonth={selectedMonth}
+        calendarDays={calendarDays}
+        attendanceRecords={[]}
+      />
+    );
+    const dotColour = (label: string) => {
+      const dot = getByText(label).previousElementSibling;
+      expect(dot).not.toBeNull();
+      return getComputedStyle(dot as Element).backgroundColor;
+    };
+    const colours = ['Present', 'Absent', 'Late', 'Excused', 'Half day'].map(dotColour);
+    colours.forEach((c) => expect(['', 'transparent', 'rgba(0, 0, 0, 0)']).not.toContain(c));
+    expect(new Set(colours).size).toBe(colours.length);
   });
 });

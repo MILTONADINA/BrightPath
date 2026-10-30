@@ -3,7 +3,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-readonly MINIMUM_MIGRATION_FILES=40
+readonly MINIMUM_MIGRATION_FILES=42
 readonly MINIMUM_PORTABLE_MIGRATION_TESTS=135
 readonly MINIMUM_R124_FINANCE_PGLITE_TESTS=46
 readonly MINIMUM_R124_SCHOOL_SCOPE_PGLITE_TESTS=5
@@ -42,6 +42,8 @@ readonly REQUIRED_MIGRATION_FILES=(
   supabase/migrations/tests/r124_school_authorization_scope.postgres.test.mjs
   supabase/migrations/tests/r124_school_authorization_scope.test.mjs
   supabase/migrations/tests/r124_usage_counter_periods.test.mjs
+  supabase/migrations/tests/r51_conv_participants_insert_bind_conversation.test.mjs
+  supabase/migrations/tests/r55_conversation_and_deny_policies.test.mjs
   supabase/migrations/tests/r93_migrations.test.mjs
   supabase/migrations/tests/r99_late_fee_overcredit.test.mjs
   supabase/migrations/tests/w003_contract_override_actor.test.mjs

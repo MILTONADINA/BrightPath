@@ -2239,6 +2239,9 @@
           "403": {
             "description": "Forbidden"
           },
+          "409": {
+            "description": "Conflict - the record is not in a state that allows this"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -2265,25 +2268,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
-            }
-          },
-          {
-            "name": "after",
-            "required": false,
-            "in": "query",
-            "description": "Cursor for forward pagination (opaque string from previous response)",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "before",
-            "required": false,
-            "in": "query",
-            "description": "Cursor for backward pagination",
-            "schema": {
-              "type": "string"
+              "type": "integer"
             }
           },
           {
@@ -2293,17 +2278,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
-            }
-          },
-          {
-            "name": "sort",
-            "required": false,
-            "in": "query",
-            "description": "Sort field and direction (e.g., created_at:desc)",
-            "schema": {
-              "example": "created_at:desc",
-              "type": "string"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -2319,9 +2295,18 @@
             "name": "status",
             "required": false,
             "in": "query",
-            "description": "Enrollment status filter",
+            "description": "Student status filter",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "active",
+                "inactive",
+                "enrolled",
+                "graduated",
+                "transferred",
+                "withdrawn",
+                "suspended"
+              ]
             }
           },
           {
@@ -2337,13 +2322,23 @@
         ],
         "responses": {
           "200": {
-            "description": "Paginated list of students"
+            "description": "Paginated list of students",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentListResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path or query parameter"
           },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden - insufficient role"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -2366,13 +2361,42 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Student statistics returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/StudentStatsResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden - insufficient role"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -2395,22 +2419,64 @@
         "parameters": [
           {
             "name": "enrollment_status",
-            "required": true,
+            "required": false,
             "in": "query",
+            "description": "Student status to count (default: all)",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "active",
+                "inactive",
+                "enrolled",
+                "graduated",
+                "transferred",
+                "withdrawn",
+                "suspended"
+              ]
             }
           }
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Student count returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/StudentCountResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path or query parameter"
           },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden - insufficient role"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -2436,19 +2502,52 @@
             "required": true,
             "in": "path",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Student details returned"
+            "description": "Student details returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/StudentDetailResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path or query parameter"
           },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Parent not linked to this student"
+            "description": "Parent not linked to student"
           },
           "404": {
             "description": "Student not found"
@@ -2491,13 +2590,22 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "Student updated"
+          },
+          "400": {
+            "description": "Invalid path or query parameter"
           },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden - insufficient role"
+          },
+          "404": {
+            "description": "Student not found in the caller scope"
+          },
+          "409": {
+            "description": "Conflict - another student already has this admission number"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -2527,13 +2635,19 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Student deleted"
+          },
+          "400": {
+            "description": "Invalid path or query parameter"
           },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden - insufficient role"
+          },
+          "404": {
+            "description": "Student not found in the caller scope"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -2575,13 +2689,22 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "Student status updated"
+          },
+          "400": {
+            "description": "Invalid path or query parameter"
           },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden - insufficient role"
+          },
+          "404": {
+            "description": "Student not found in the caller scope"
+          },
+          "409": {
+            "description": "Conflict - the record is not in a state that allows this"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -2612,11 +2735,52 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "Certificates returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/StudentCertificateResponseDto"
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path or query parameter"
+          },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Parent/student not linked to this student"
+            "description": "Forbidden - insufficient role"
+          },
+          "404": {
+            "description": "Student not found in the caller scope"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -2647,11 +2811,52 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "Achievements returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/StudentAchievementResponseDto"
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path or query parameter"
+          },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Parent/student not linked to this student"
+            "description": "Forbidden - insufficient role"
+          },
+          "404": {
+            "description": "Student not found in the caller scope"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -2673,31 +2878,97 @@
         "operationId": "StudentsProfileController_getCounselingSessions",
         "parameters": [
           {
-            "name": "studentId",
-            "required": true,
+            "name": "limit",
+            "required": false,
             "in": "query",
+            "description": "Rows per page. A page shorter than `limit` is the last page; a full page means more rows may follow - request page + 1.",
             "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (1-based)",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100000,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "studentId",
+            "required": false,
+            "in": "query",
+            "description": "Filter by student",
+            "schema": {
+              "format": "uuid",
               "type": "string"
             }
           },
           {
             "name": "counselorId",
-            "required": true,
+            "required": false,
             "in": "query",
+            "description": "Filter by counselor staff member",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Counseling sessions returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CounselingSessionResponseDto"
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path or query parameter"
           },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden - insufficient role"
+          },
+          "404": {
+            "description": "Student not found in the caller scope"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -2730,11 +3001,17 @@
           "201": {
             "description": "Counseling session created"
           },
+          "400": {
+            "description": "Invalid path or query parameter"
+          },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden - insufficient role"
+          },
+          "404": {
+            "description": "Student not found in the caller scope"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -2766,13 +3043,19 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Course count returned"
+          },
+          "400": {
+            "description": "Invalid path or query parameter"
           },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden - insufficient role"
+          },
+          "404": {
+            "description": "Student not found in the caller scope"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -2807,11 +3090,17 @@
           "201": {
             "description": "Students imported"
           },
+          "400": {
+            "description": "Invalid import payload"
+          },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden - insufficient role"
+          },
+          "409": {
+            "description": "Conflict - the record is not in a state that allows this"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -2843,13 +3132,16 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Student record, or null when the profile has no student record visible to the caller"
+          },
+          "400": {
+            "description": "Invalid path or query parameter"
           },
           "401": {
-            "description": "Unauthorized"
+            "description": "Authentication required"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden - insufficient role"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -2881,13 +3173,16 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Student record with enrollments, or null when the profile has no student record visible to the caller"
+          },
+          "400": {
+            "description": "Invalid path or query parameter"
           },
           "401": {
-            "description": "Unauthorized"
+            "description": "Authentication required"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden - insufficient role"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -2919,13 +3214,16 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Student id, or null when the profile has no student record visible to the caller"
+          },
+          "400": {
+            "description": "Invalid path or query parameter"
           },
           "401": {
-            "description": "Unauthorized"
+            "description": "Authentication required"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden - insufficient role"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -2960,14 +3258,17 @@
           "200": {
             "description": "Transcript header info"
           },
+          "400": {
+            "description": "Invalid path or query parameter"
+          },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden - insufficient role"
           },
           "404": {
-            "description": "Student not found"
+            "description": "Student not found in the caller scope"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -3002,14 +3303,17 @@
           "200": {
             "description": "Transcript grade history"
           },
+          "400": {
+            "description": "Invalid path or query parameter"
+          },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden - insufficient role"
           },
           "404": {
-            "description": "Student not found"
+            "description": "Student not found in the caller scope"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -3056,6 +3360,9 @@
           "404": {
             "description": "Profile not found"
           },
+          "409": {
+            "description": "Conflict - the record is not in a state that allows this"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -3100,14 +3407,20 @@
           "200": {
             "description": "Student assigned to class"
           },
+          "400": {
+            "description": "Invalid path or query parameter"
+          },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden - insufficient role"
           },
           "404": {
             "description": "Student or class not found"
+          },
+          "409": {
+            "description": "Conflict - the record is not in a state that allows this"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -3140,13 +3453,19 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Recent activity returned"
+          },
+          "400": {
+            "description": "Invalid path or query parameter"
           },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden - insufficient role"
+          },
+          "404": {
+            "description": "Student not found in the caller scope"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -3179,13 +3498,19 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Current class section returned"
+          },
+          "400": {
+            "description": "Invalid path or query parameter"
           },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden - insufficient role"
+          },
+          "404": {
+            "description": "Student not found in the caller scope"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -3291,7 +3616,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -3319,7 +3644,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -3798,7 +4124,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -3826,7 +4152,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -4127,7 +4454,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -4155,7 +4482,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -5211,7 +5539,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -5239,7 +5567,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -11488,7 +11817,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -11516,7 +11845,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -13235,7 +13565,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -13263,7 +13593,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -13706,7 +14037,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -13734,7 +14065,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -13786,7 +14118,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -13814,7 +14146,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -14600,7 +14933,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -14628,7 +14961,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -14857,7 +15191,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -14885,7 +15219,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -15374,7 +15709,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -15402,7 +15737,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -15813,7 +16149,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -15841,7 +16177,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -16317,7 +16654,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -16345,7 +16682,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -16397,7 +16735,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -16425,7 +16763,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -17053,7 +17392,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -17081,7 +17420,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -17897,7 +18237,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -17925,7 +18265,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -17977,7 +18318,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -18005,7 +18346,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -19280,7 +19622,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -19308,7 +19650,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -21392,7 +21735,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -21420,7 +21763,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -22575,7 +22919,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -22603,7 +22947,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -23018,7 +23363,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -23046,7 +23391,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -23274,7 +23620,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -23302,7 +23648,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -24869,7 +25216,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -24897,7 +25244,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -25082,7 +25430,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -25110,7 +25458,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -25435,7 +25784,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -25463,7 +25812,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -25600,7 +25950,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -25628,7 +25978,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -30330,7 +30681,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -30358,7 +30709,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -30726,7 +31078,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -30754,7 +31106,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -31750,7 +32103,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -31760,7 +32113,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -33370,7 +33724,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -33398,7 +33752,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -33472,7 +33827,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -33500,7 +33855,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -40294,7 +40650,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -40322,7 +40678,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -43346,7 +43703,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -43374,7 +43731,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -43772,7 +44130,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -43800,7 +44158,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -44021,7 +44380,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -44049,7 +44408,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -46493,7 +46853,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -46521,7 +46881,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -46882,7 +47243,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -46910,7 +47271,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -47053,7 +47415,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -47081,7 +47443,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -50041,7 +50404,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -50069,7 +50432,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -50363,7 +50727,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -50391,7 +50755,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -52049,6 +52414,9 @@
           "200": {
             "description": "School basic info returned successfully"
           },
+          "400": {
+            "description": "Malformed school id or missing tenant context"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -52688,6 +53056,9 @@
           "200": {
             "description": "School updated successfully"
           },
+          "400": {
+            "description": "Malformed school id, invalid body or missing tenant context"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -52736,6 +53107,9 @@
         "responses": {
           "200": {
             "description": "School updated successfully"
+          },
+          "400": {
+            "description": "Malformed school id, invalid body or missing tenant context"
           },
           "401": {
             "description": "Unauthorized"
@@ -54432,7 +54806,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -54460,7 +54834,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -55091,7 +55466,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -55119,7 +55494,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -55281,7 +55657,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -55309,7 +55685,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -55438,7 +55815,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -55466,7 +55843,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -55735,7 +56113,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -55763,7 +56141,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -58958,7 +59337,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -58986,7 +59365,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -62854,7 +63234,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -62882,7 +63262,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -62934,7 +63315,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -62962,7 +63343,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -63014,7 +63396,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -63042,7 +63424,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -63359,7 +63742,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -63387,7 +63770,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -63522,7 +63906,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -63550,7 +63934,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -70258,7 +70643,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -70286,7 +70671,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -71188,7 +71574,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -71216,7 +71602,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -72596,25 +72983,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
-            }
-          },
-          {
-            "name": "after",
-            "required": false,
-            "in": "query",
-            "description": "Cursor for forward pagination (opaque string from previous response)",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "before",
-            "required": false,
-            "in": "query",
-            "description": "Cursor for backward pagination",
-            "schema": {
-              "type": "string"
+              "type": "integer"
             }
           },
           {
@@ -72624,17 +72993,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
-            }
-          },
-          {
-            "name": "sort",
-            "required": false,
-            "in": "query",
-            "description": "Sort field and direction (e.g., created_at:desc)",
-            "schema": {
-              "example": "created_at:desc",
-              "type": "string"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -72663,13 +73023,53 @@
             "in": "query",
             "description": "Filter by enrollment status",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "enrolled",
+                "active",
+                "pending",
+                "completed",
+                "withdrawn",
+                "transferred"
+              ]
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Enrollments returned successfully"
+            "description": "Enrollments returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/EnrollmentListResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path or query parameter"
           },
           "401": {
             "description": "Unauthorized"
@@ -72717,6 +73117,12 @@
           "403": {
             "description": "Forbidden - insufficient role"
           },
+          "404": {
+            "description": "Referenced record not found in the caller scope"
+          },
+          "409": {
+            "description": "Conflict - the record is not in a state that allows this"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -72738,22 +73144,56 @@
         "parameters": [
           {
             "name": "academicYearId",
-            "required": true,
+            "required": false,
             "in": "query",
+            "description": "Academic year",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Enrollment statistics returned successfully"
+            "description": "Enrollment statistics returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/EnrollmentStatsResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path or query parameter"
           },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden - insufficient role"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -72779,6 +73219,7 @@
             "required": true,
             "in": "query",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           },
@@ -72787,6 +73228,7 @@
             "required": true,
             "in": "query",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           },
@@ -72795,27 +73237,77 @@
             "required": true,
             "in": "query",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           },
           {
             "name": "status",
-            "required": true,
+            "required": false,
             "in": "query",
+            "description": "Enrollment status filter",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "enrolled",
+                "active",
+                "pending",
+                "completed",
+                "withdrawn",
+                "transferred"
+              ]
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Check result returned"
+            "description": "Enrollment, or null if none",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "nullable": true,
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/EnrollmentRowResponseDto"
+                        }
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path or query parameter"
           },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden - insufficient role"
+          },
+          "404": {
+            "description": "Student not found in the caller scope"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -72841,19 +73333,82 @@
             "required": true,
             "in": "path",
             "schema": {
+              "format": "uuid",
               "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Rows per page. A page shorter than `limit` is the last page; a full page means more rows may follow - request page + 1.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (1-based)",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100000,
+              "default": 1,
+              "type": "integer"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Student enrollments returned successfully"
+            "description": "Student enrollments returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/EnrollmentByStudentItemDto"
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path or query parameter"
           },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden - insufficient role"
+          },
+          "404": {
+            "description": "Student not found in the caller scope"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -72879,19 +73434,82 @@
             "required": true,
             "in": "path",
             "schema": {
+              "format": "uuid",
               "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Rows per page. A page shorter than `limit` is the last page; a full page means more rows may follow - request page + 1.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (1-based)",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100000,
+              "default": 1,
+              "type": "integer"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Detailed student enrollments returned successfully"
+            "description": "Detailed enrollments returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/EnrollmentByStudentDetailedItemDto"
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path or query parameter"
           },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden - insufficient role"
+          },
+          "404": {
+            "description": "Student not found in the caller scope"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -72917,27 +73535,99 @@
             "required": true,
             "in": "path",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           },
           {
-            "name": "status",
-            "required": true,
+            "name": "limit",
+            "required": false,
             "in": "query",
+            "description": "Rows per page. A page shorter than `limit` is the last page; a full page means more rows may follow - request page + 1.",
             "schema": {
-              "type": "string"
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (1-based)",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100000,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Enrollment status filter",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "enrolled",
+                "active",
+                "pending",
+                "completed",
+                "withdrawn",
+                "transferred"
+              ]
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Class enrollments returned successfully"
+            "description": "Class enrollments returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/EnrollmentByClassItemDto"
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path or query parameter"
           },
           "401": {
-            "description": "Unauthorized"
+            "description": "Unauthorized\n\nUnauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden - insufficient role"
+          },
+          "404": {
+            "description": "Class section not found in the caller scope"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -72963,27 +73653,99 @@
             "required": true,
             "in": "path",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           },
           {
-            "name": "status",
-            "required": true,
+            "name": "limit",
+            "required": false,
             "in": "query",
+            "description": "Rows per page. A page shorter than `limit` is the last page; a full page means more rows may follow - request page + 1.",
             "schema": {
-              "type": "string"
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (1-based)",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100000,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Enrollment status filter",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "enrolled",
+                "active",
+                "pending",
+                "completed",
+                "withdrawn",
+                "transferred"
+              ]
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Detailed class enrollments returned successfully"
+            "description": "Detailed class enrollments returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/EnrollmentByClassDetailedItemDto"
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path or query parameter"
           },
           "401": {
-            "description": "Unauthorized"
+            "description": "Unauthorized\n\nUnauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden - insufficient role"
+          },
+          "404": {
+            "description": "Class section not found in the caller scope"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -73009,19 +73771,55 @@
             "required": true,
             "in": "path",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Class enrollment statistics returned successfully"
+            "description": "Class enrollment statistics returned successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ClassEnrollmentStatsResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path or query parameter"
           },
           "401": {
-            "description": "Unauthorized"
+            "description": "Unauthorized\n\nUnauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden - insufficient role"
+          },
+          "404": {
+            "description": "Class section not found in the caller scope"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -73047,19 +73845,55 @@
             "required": true,
             "in": "path",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Active enrollment count returned"
+            "description": "Active enrollment count returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ActiveEnrollmentCountResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path or query parameter"
           },
           "401": {
-            "description": "Unauthorized"
+            "description": "Unauthorized\n\nUnauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden - insufficient role"
+          },
+          "404": {
+            "description": "Class section not found in the caller scope"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -73085,19 +73919,52 @@
             "required": true,
             "in": "path",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Enrollment returned successfully"
+            "description": "Enrollment returned successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/EnrollmentListItemResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path or query parameter"
           },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden - insufficient role"
           },
           "404": {
             "description": "Enrollment not found"
@@ -73143,7 +74010,7 @@
             "description": "Enrollment updated successfully"
           },
           "400": {
-            "description": "Bad request - invalid data"
+            "description": "Invalid path or query parameter"
           },
           "401": {
             "description": "Unauthorized"
@@ -73153,6 +74020,9 @@
           },
           "404": {
             "description": "Enrollment not found"
+          },
+          "409": {
+            "description": "Conflict - the record is not in a state that allows this"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -73183,6 +74053,9 @@
         "responses": {
           "200": {
             "description": "Enrollment deleted successfully"
+          },
+          "400": {
+            "description": "Invalid path or query parameter"
           },
           "401": {
             "description": "Unauthorized"
@@ -73235,6 +74108,12 @@
           "403": {
             "description": "Forbidden - admin only"
           },
+          "404": {
+            "description": "Referenced record not found in the caller scope"
+          },
+          "409": {
+            "description": "Conflict - the record is not in a state that allows this"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -73276,6 +74155,12 @@
           },
           "403": {
             "description": "Forbidden - admin only"
+          },
+          "404": {
+            "description": "Referenced record not found in the caller scope"
+          },
+          "409": {
+            "description": "Conflict - the record is not in a state that allows this"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -73319,6 +74204,12 @@
           "403": {
             "description": "Forbidden - insufficient role"
           },
+          "404": {
+            "description": "Referenced record not found in the caller scope"
+          },
+          "409": {
+            "description": "Conflict - the record is not in a state that allows this"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -73360,6 +74251,12 @@
           },
           "403": {
             "description": "Forbidden - insufficient role"
+          },
+          "404": {
+            "description": "Referenced record not found in the caller scope"
+          },
+          "409": {
+            "description": "Conflict - the record is not in a state that allows this"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -73403,6 +74300,12 @@
           "403": {
             "description": "Forbidden - admin only"
           },
+          "404": {
+            "description": "Referenced record not found in the caller scope"
+          },
+          "409": {
+            "description": "Conflict - the record is not in a state that allows this"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -73445,6 +74348,9 @@
           "201": {
             "description": "Enrollment withdrawn successfully"
           },
+          "400": {
+            "description": "Invalid path or query parameter"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -73453,6 +74359,9 @@
           },
           "404": {
             "description": "Enrollment not found"
+          },
+          "409": {
+            "description": "Conflict - the record is not in a state that allows this"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -73496,6 +74405,9 @@
           "201": {
             "description": "Transfer completed successfully"
           },
+          "400": {
+            "description": "Invalid path or query parameter"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -73504,6 +74416,9 @@
           },
           "404": {
             "description": "Enrollment not found"
+          },
+          "409": {
+            "description": "Conflict - the record is not in a state that allows this"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -73537,6 +74452,9 @@
           "201": {
             "description": "Enrollment marked as complete"
           },
+          "400": {
+            "description": "Invalid path or query parameter"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -73545,6 +74463,9 @@
           },
           "404": {
             "description": "Enrollment not found"
+          },
+          "409": {
+            "description": "Conflict - the record is not in a state that allows this"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -73566,9 +74487,34 @@
         "operationId": "StudentEnrollmentsCompatController_list",
         "parameters": [
           {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Rows per page. A page shorter than `limit` is the last page; a full page means more rows may follow - request page + 1.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (1-based)",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100000,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
             "name": "class_section_id",
             "required": false,
             "in": "query",
+            "description": "Class section",
             "schema": {
               "format": "uuid",
               "type": "string"
@@ -73578,20 +74524,64 @@
             "name": "status",
             "required": false,
             "in": "query",
+            "description": "Enrollment status filter",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "enrolled",
+                "active",
+                "pending",
+                "completed",
+                "withdrawn",
+                "transferred"
+              ]
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Enrollment rows"
+            "description": "Enrollment rows",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/StudentEnrollmentRowResponseDto"
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path or query parameter"
           },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden - insufficient role"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -74164,7 +75154,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -74192,7 +75182,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -77922,24 +78913,26 @@
             "name": "platform",
             "required": true,
             "in": "query",
-            "description": "Target platform of the calling app",
+            "description": "Target platform of the calling app. Send lowercase; the server also accepts any letter case and normalises it to lowercase.",
             "schema": {
+              "type": "string",
               "enum": [
                 "android",
                 "ios",
                 "windows",
                 "macos",
                 "unknown"
-              ],
-              "type": "string"
+              ]
             }
           },
           {
             "name": "currentVersion",
             "required": true,
             "in": "query",
-            "description": "Semantic version string of the installed app",
+            "description": "Strict MAJOR.MINOR.PATCH version of the installed app",
             "schema": {
+              "maxLength": 32,
+              "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$",
               "example": "1.2.3",
               "type": "string"
             }
@@ -77979,10 +78972,44 @@
             }
           },
           "400": {
-            "description": "Invalid platform or version string supplied"
+            "description": "Missing or malformed currentVersion, platform outside the supported enum, or an unknown query parameter",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionCheckErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (global throttler)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionCheckErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server misconfiguration: a malformed or inconsistent APP_VERSION_* / APP_STORE_URL_* setting (e.g. MINIMUM above CURRENT). Not caused by the request; fix the deployment configuration.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionCheckErrorResponseDto"
+                }
+              }
+            }
           },
           "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+            "description": "Service unavailable (e.g. the platform is temporarily unreachable). This route reads only configuration, never the database.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionCheckErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "summary": "Check app version",
@@ -82795,6 +83822,452 @@
           "enrollment_date"
         ]
       },
+      "StudentListClassRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "StudentListSectionRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "classes": {
+            "$ref": "#/components/schemas/StudentListClassRefDto"
+          }
+        },
+        "required": [
+          "id",
+          "classes"
+        ]
+      },
+      "StudentListEnrollmentRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "term_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "class_sections": {
+            "$ref": "#/components/schemas/StudentListSectionRefDto"
+          }
+        },
+        "required": [
+          "id",
+          "term_id",
+          "class_sections"
+        ]
+      },
+      "StudentListGuardianRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "first_name": {
+            "type": "string"
+          },
+          "last_name": {
+            "type": "string"
+          },
+          "phone_primary": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "first_name",
+          "last_name",
+          "phone_primary"
+        ]
+      },
+      "StudentListGuardianLinkDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "guardians": {
+            "$ref": "#/components/schemas/StudentListGuardianRefDto"
+          }
+        },
+        "required": [
+          "id",
+          "guardians"
+        ]
+      },
+      "StudentListItemResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "admission_number": {
+            "type": "string"
+          },
+          "first_name": {
+            "type": "string"
+          },
+          "last_name": {
+            "type": "string"
+          },
+          "current_status": {
+            "type": "string",
+            "description": "Absent from the WARDEN identity-only projection"
+          },
+          "student_enrollments": {
+            "description": "Absent from the WARDEN identity-only projection",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StudentListEnrollmentRefDto"
+            }
+          },
+          "student_guardians": {
+            "description": "Absent from the WARDEN identity-only projection",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StudentListGuardianLinkDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "admission_number",
+          "first_name",
+          "last_name"
+        ]
+      },
+      "StudentListMetaResponseDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "description": "Size of the whole matching set"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "snapshotVersion": {
+            "type": "string",
+            "description": "Mutation-sensitive marker: compare it before replacing a materialised directory"
+          }
+        },
+        "required": [
+          "total",
+          "page",
+          "limit",
+          "hasMore",
+          "snapshotVersion"
+        ]
+      },
+      "StudentListResponseDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StudentListItemResponseDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/StudentListMetaResponseDto"
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "meta"
+        ]
+      },
+      "StudentStatsResponseDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer"
+          },
+          "active": {
+            "type": "integer"
+          },
+          "suspended": {
+            "type": "integer"
+          },
+          "newThisMonth": {
+            "type": "integer",
+            "description": "Created since the start of the tenant-local month"
+          },
+          "inactive": {
+            "type": "integer",
+            "description": "total - active - suspended"
+          }
+        },
+        "required": [
+          "total",
+          "active",
+          "suspended",
+          "newThisMonth",
+          "inactive"
+        ]
+      },
+      "StudentCountResponseDto": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "count"
+        ]
+      },
+      "StudentDetailGuardianRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "first_name": {
+            "type": "string"
+          },
+          "last_name": {
+            "type": "string"
+          },
+          "phone_primary": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "user_id",
+          "first_name",
+          "last_name",
+          "phone_primary",
+          "email"
+        ]
+      },
+      "StudentDetailGuardianLinkDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "relationship": {
+            "type": "string"
+          },
+          "is_primary_contact": {
+            "type": "boolean"
+          },
+          "guardians": {
+            "$ref": "#/components/schemas/StudentDetailGuardianRefDto"
+          }
+        },
+        "required": [
+          "id",
+          "relationship",
+          "is_primary_contact",
+          "guardians"
+        ]
+      },
+      "StudentDetailResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "admission_number": {
+            "type": "string"
+          },
+          "first_name": {
+            "type": "string"
+          },
+          "middle_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "last_name": {
+            "type": "string"
+          },
+          "preferred_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "date_of_birth": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "gender": {
+            "type": "string"
+          },
+          "nationality": {
+            "type": "string",
+            "nullable": true
+          },
+          "national_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "photo_url": {
+            "type": "string",
+            "nullable": true
+          },
+          "current_status": {
+            "type": "string"
+          },
+          "enrollment_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "graduation_date": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "withdrawal_date": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "withdrawal_reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "special_needs": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deleted_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "guardian_email": {
+            "type": "string",
+            "nullable": true
+          },
+          "guardian_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "guardian_phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "guardian_relationship": {
+            "type": "string",
+            "nullable": true
+          },
+          "profile_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "student_guardians": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StudentDetailGuardianLinkDto"
+            }
+          },
+          "student_enrollments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "description": "Live enrolment rows, each with its class section and class (all columns)"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "admission_number",
+          "first_name",
+          "middle_name",
+          "last_name",
+          "preferred_name",
+          "date_of_birth",
+          "gender",
+          "nationality",
+          "national_id",
+          "photo_url",
+          "current_status",
+          "enrollment_date",
+          "graduation_date",
+          "withdrawal_date",
+          "withdrawal_reason",
+          "special_needs",
+          "created_at",
+          "updated_at",
+          "deleted_at",
+          "guardian_email",
+          "guardian_name",
+          "guardian_phone",
+          "guardian_relationship",
+          "profile_id",
+          "student_guardians",
+          "student_enrollments"
+        ]
+      },
       "UpdateStudentDto": {
         "type": "object",
         "properties": {
@@ -82843,6 +84316,391 @@
         },
         "required": [
           "status"
+        ]
+      },
+      "StudentRecordOwnerResponseDto": {
+        "type": "object",
+        "properties": {
+          "first_name": {
+            "type": "string"
+          },
+          "last_name": {
+            "type": "string"
+          },
+          "admission_number": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "first_name",
+          "last_name",
+          "admission_number"
+        ]
+      },
+      "StudentCertificateResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "certificate_type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "issued_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "issued_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "valid_until": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "certificate_number": {
+            "type": "string",
+            "nullable": true
+          },
+          "certificate_url": {
+            "type": "string",
+            "nullable": true
+          },
+          "verification_code": {
+            "type": "string",
+            "nullable": true
+          },
+          "is_verified": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "students": {
+            "$ref": "#/components/schemas/StudentRecordOwnerResponseDto"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "student_id",
+          "certificate_type",
+          "title",
+          "description",
+          "issued_date",
+          "issued_by",
+          "valid_until",
+          "certificate_number",
+          "certificate_url",
+          "verification_code",
+          "is_verified",
+          "metadata",
+          "created_at",
+          "updated_at",
+          "students"
+        ]
+      },
+      "StudentAchievementResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "achievement_type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "achievement_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "academic_year_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "term_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "awarded_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "award_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "competition_level": {
+            "type": "string",
+            "nullable": true
+          },
+          "position": {
+            "type": "string",
+            "nullable": true
+          },
+          "points_earned": {
+            "type": "number",
+            "nullable": true
+          },
+          "certificate_url": {
+            "type": "string",
+            "nullable": true
+          },
+          "is_public": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "students": {
+            "$ref": "#/components/schemas/StudentRecordOwnerResponseDto"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "student_id",
+          "achievement_type",
+          "title",
+          "description",
+          "achievement_date",
+          "academic_year_id",
+          "term_id",
+          "awarded_by",
+          "award_name",
+          "competition_level",
+          "position",
+          "points_earned",
+          "certificate_url",
+          "is_public",
+          "created_at",
+          "updated_at",
+          "students"
+        ]
+      },
+      "CounselingSessionStudentRefDto": {
+        "type": "object",
+        "properties": {
+          "first_name": {
+            "type": "string"
+          },
+          "last_name": {
+            "type": "string"
+          },
+          "admission_number": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "first_name",
+          "last_name",
+          "admission_number"
+        ]
+      },
+      "CounselingSessionCounselorUserDto": {
+        "type": "object",
+        "properties": {
+          "first_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "last_name": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "first_name",
+          "last_name"
+        ]
+      },
+      "CounselingSessionCounselorDto": {
+        "type": "object",
+        "properties": {
+          "deleted_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "users": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CounselingSessionCounselorUserDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "deleted_at",
+          "users"
+        ]
+      },
+      "CounselingSessionResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "counselor_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "session_type": {
+            "type": "string",
+            "nullable": true
+          },
+          "session_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "session_time": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "duration_minutes": {
+            "type": "integer",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "recommendations": {
+            "type": "string",
+            "nullable": true
+          },
+          "follow_up_required": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "follow_up_date": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "parent_notified": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "confidential": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "students": {
+            "$ref": "#/components/schemas/CounselingSessionStudentRefDto"
+          },
+          "staff": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CounselingSessionCounselorDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "student_id",
+          "counselor_id",
+          "session_type",
+          "session_date",
+          "session_time",
+          "duration_minutes",
+          "reason",
+          "notes",
+          "recommendations",
+          "follow_up_required",
+          "follow_up_date",
+          "status",
+          "parent_notified",
+          "confidential",
+          "created_at",
+          "updated_at",
+          "students",
+          "staff"
         ]
       },
       "StudentCreateCounselingSessionDto": {
@@ -110855,6 +112713,818 @@
           "code"
         ]
       },
+      "EnrollmentStudentRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "first_name": {
+            "type": "string"
+          },
+          "last_name": {
+            "type": "string"
+          },
+          "admission_number": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "first_name",
+          "last_name",
+          "admission_number"
+        ]
+      },
+      "EnrollmentGradeLevelRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "EnrollmentClassSectionRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "grade_levels": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EnrollmentGradeLevelRefDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "grade_levels"
+        ]
+      },
+      "EnrollmentListItemResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "academic_year_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "term_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "grade_level_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "class_section_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string"
+          },
+          "enrollment_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completion_date": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "promoted_to": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "transfer_details": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deleted_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "students": {
+            "$ref": "#/components/schemas/EnrollmentStudentRefDto"
+          },
+          "class_sections": {
+            "$ref": "#/components/schemas/EnrollmentClassSectionRefDto"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "student_id",
+          "academic_year_id",
+          "term_id",
+          "grade_level_id",
+          "class_section_id",
+          "status",
+          "enrollment_date",
+          "completion_date",
+          "promoted_to",
+          "transfer_details",
+          "created_at",
+          "updated_at",
+          "deleted_at",
+          "students",
+          "class_sections"
+        ]
+      },
+      "EnrollmentListMetaDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "total",
+          "page",
+          "limit",
+          "hasMore"
+        ]
+      },
+      "EnrollmentListResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EnrollmentListItemResponseDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/EnrollmentListMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "EnrollmentStatsResponseDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer"
+          },
+          "active": {
+            "type": "integer",
+            "description": "Enrolled (enrolled|active)"
+          },
+          "withdrawn": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "active",
+          "withdrawn"
+        ]
+      },
+      "EnrollmentRowResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "academic_year_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "term_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "grade_level_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "class_section_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string"
+          },
+          "enrollment_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completion_date": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "promoted_to": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "transfer_details": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deleted_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "student_id",
+          "academic_year_id",
+          "term_id",
+          "grade_level_id",
+          "class_section_id",
+          "status",
+          "enrollment_date",
+          "completion_date",
+          "promoted_to",
+          "transfer_details",
+          "created_at",
+          "updated_at",
+          "deleted_at"
+        ]
+      },
+      "EnrollmentAcademicYearRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "EnrollmentByStudentItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "academic_year_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "term_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "grade_level_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "class_section_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string"
+          },
+          "enrollment_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completion_date": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "promoted_to": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "transfer_details": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deleted_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "class_sections": {
+            "$ref": "#/components/schemas/EnrollmentClassSectionRefDto"
+          },
+          "academic_years": {
+            "$ref": "#/components/schemas/EnrollmentAcademicYearRefDto"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "student_id",
+          "academic_year_id",
+          "term_id",
+          "grade_level_id",
+          "class_section_id",
+          "status",
+          "enrollment_date",
+          "completion_date",
+          "promoted_to",
+          "transfer_details",
+          "created_at",
+          "updated_at",
+          "deleted_at",
+          "class_sections",
+          "academic_years"
+        ]
+      },
+      "EnrollmentAcademicYearDetailRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "start_date",
+          "end_date"
+        ]
+      },
+      "EnrollmentByStudentDetailedItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "academic_year_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "term_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "grade_level_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "class_section_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string"
+          },
+          "enrollment_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completion_date": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "promoted_to": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "transfer_details": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deleted_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "students": {
+            "$ref": "#/components/schemas/EnrollmentStudentRefDto"
+          },
+          "class_sections": {
+            "$ref": "#/components/schemas/EnrollmentClassSectionRefDto"
+          },
+          "academic_years": {
+            "$ref": "#/components/schemas/EnrollmentAcademicYearDetailRefDto"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "student_id",
+          "academic_year_id",
+          "term_id",
+          "grade_level_id",
+          "class_section_id",
+          "status",
+          "enrollment_date",
+          "completion_date",
+          "promoted_to",
+          "transfer_details",
+          "created_at",
+          "updated_at",
+          "deleted_at",
+          "students",
+          "class_sections",
+          "academic_years"
+        ]
+      },
+      "EnrollmentByClassItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "academic_year_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "term_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "grade_level_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "class_section_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string"
+          },
+          "enrollment_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completion_date": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "promoted_to": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "transfer_details": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deleted_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "students": {
+            "$ref": "#/components/schemas/EnrollmentStudentRefDto"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "student_id",
+          "academic_year_id",
+          "term_id",
+          "grade_level_id",
+          "class_section_id",
+          "status",
+          "enrollment_date",
+          "completion_date",
+          "promoted_to",
+          "transfer_details",
+          "created_at",
+          "updated_at",
+          "deleted_at",
+          "students"
+        ]
+      },
+      "EnrollmentProfileNameRefDto": {
+        "type": "object",
+        "properties": {
+          "full_name": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "full_name"
+        ]
+      },
+      "EnrollmentStudentWithProfileRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "first_name": {
+            "type": "string"
+          },
+          "last_name": {
+            "type": "string"
+          },
+          "admission_number": {
+            "type": "string"
+          },
+          "profiles": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EnrollmentProfileNameRefDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "first_name",
+          "last_name",
+          "admission_number",
+          "profiles"
+        ]
+      },
+      "EnrollmentByClassDetailedItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "academic_year_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "term_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "grade_level_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "class_section_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string"
+          },
+          "enrollment_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completion_date": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "promoted_to": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "transfer_details": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deleted_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "students": {
+            "$ref": "#/components/schemas/EnrollmentStudentWithProfileRefDto"
+          },
+          "class_sections": {
+            "$ref": "#/components/schemas/EnrollmentClassSectionRefDto"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "student_id",
+          "academic_year_id",
+          "term_id",
+          "grade_level_id",
+          "class_section_id",
+          "status",
+          "enrollment_date",
+          "completion_date",
+          "promoted_to",
+          "transfer_details",
+          "created_at",
+          "updated_at",
+          "deleted_at",
+          "students",
+          "class_sections"
+        ]
+      },
+      "ClassEnrollmentStatsResponseDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer"
+          },
+          "active": {
+            "type": "integer",
+            "description": "Enrolled (enrolled|active)"
+          },
+          "withdrawn": {
+            "type": "integer"
+          },
+          "pending": {
+            "type": "integer"
+          },
+          "capacity": {
+            "type": "number",
+            "nullable": true,
+            "description": "The section capacity; absent when the section is not found"
+          }
+        },
+        "required": [
+          "total",
+          "active",
+          "withdrawn",
+          "pending"
+        ]
+      },
+      "ActiveEnrollmentCountResponseDto": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "description": "Enrolled (enrolled|active)"
+          }
+        },
+        "required": [
+          "count"
+        ]
+      },
       "BulkEnrollmentItemDto": {
         "type": "object",
         "properties": {
@@ -111092,6 +113762,47 @@
         },
         "required": [
           "newClassSectionId"
+        ]
+      },
+      "StudentEnrollmentRowResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "class_section_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "academic_year_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "grade_level_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string"
+          },
+          "enrollment_date": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "student_id",
+          "class_section_id",
+          "academic_year_id",
+          "grade_level_id",
+          "status",
+          "enrollment_date"
         ]
       },
       "CreateConsentDto": {
@@ -113129,6 +115840,85 @@
           "minimumVersion",
           "updateUrl",
           "isForceUpdate"
+        ]
+      },
+      "VersionCheckErrorDetailDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Machine-readable failure code: VALIDATION.FAILED (400), TOO_MANY_REQUESTS (429), INTERNAL_SERVER_ERROR (500) or SERVICE_UNAVAILABLE (503)"
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable failure message; Validation failed for a 400"
+          },
+          "errors": {
+            "type": "object",
+            "description": "Present on a 400 only: per-field validation failures, e.g. { fields: [{ field, constraints }] }. Absent on 429, 500 and 503.",
+            "example": {
+              "fields": [
+                {
+                  "field": "platform",
+                  "constraints": {
+                    "isIn": "platform must be one of the following values: android, ios, windows, macos, unknown"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      },
+      "VersionCheckErrorMetaDto": {
+        "type": "object",
+        "properties": {
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/app/version-check"
+          },
+          "method": {
+            "type": "string",
+            "example": "GET"
+          }
+        },
+        "required": [
+          "timestamp",
+          "path",
+          "method"
+        ]
+      },
+      "VersionCheckErrorResponseDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": false
+          },
+          "data": {
+            "type": "object",
+            "nullable": true,
+            "example": null
+          },
+          "error": {
+            "$ref": "#/components/schemas/VersionCheckErrorDetailDto"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/VersionCheckErrorMetaDto"
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "error",
+          "meta"
         ]
       },
       "BackupMetadataDto": {

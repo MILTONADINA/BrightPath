@@ -22,7 +22,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { studentPortalService } from "@/lib/api/student-portal";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval } from "date-fns";
 import { AttendanceCalendar } from "./AttendanceCalendar";
-import { getStatusIcon } from "./AttendanceCalendar.helpers";
+import { AttendanceHalfDayStatCard } from "./AttendanceHalfDayStatCard";
+import { attendanceBadgeVariant, attendanceStatusLabel, getStatusIcon } from "./AttendanceCalendar.helpers";
 import {
   Select,
   SelectContent,
@@ -78,19 +79,22 @@ const StudentAttendance = () => {
 
   // Calculate attendance statistics
   const stats = useMemo(() => {
-    if (!attendanceRecords) return { present: 0, absent: 0, late: 0, excused: 0, rate: 0 };
+    if (!attendanceRecords) return { present: 0, absent: 0, late: 0, excused: 0, halfDay: 0, rate: 0 };
 
     const present = attendanceRecords.filter(r => r.status === "present").length;
     const absent = attendanceRecords.filter(r => r.status === "absent").length;
     const late = attendanceRecords.filter(r => r.status === "late").length;
     const excused = attendanceRecords.filter(r => r.status === "excused").length;
-    const total = present + absent + late + excused;
+    const halfDay = attendanceRecords.filter(r => r.status === "half_day").length;
+    // Denominator is every status the backend can record (present, absent, late,
+    // excused, half_day), so half_day lowers the rate as it does server-side.
+    const total = present + absent + late + excused + halfDay;
     // `(present + late) / total` here disagreed with the backend's
     // `present / total`, so the same child's attendance read one percentage on
     // the parent dashboard and a higher one on this page.
     const rate = attendanceRate(present, total);
 
-    return { present, absent, late, excused, rate };
+    return { present, absent, late, excused, halfDay, rate };
   }, [attendanceRecords]);
 
   // Generate calendar days for the month
@@ -117,8 +121,8 @@ const StudentAttendance = () => {
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <Skeleton sx={{ height: 32, width: 256 }} />
-        <Box sx={{ gridTemplateColumns: { md: 'repeat(5, 1fr)' } ,  display: 'grid', gap: 2 }}>
-          {Array.from({ length: 5 }).map((_, i) => (
+        <Box sx={{ gridTemplateColumns: { md: 'repeat(6, 1fr)' } ,  display: 'grid', gap: 2 }}>
+          {Array.from({ length: 6 }).map((_, i) => (
             <Skeleton key={i} sx={{ height: 128 }} />
           ))}
         </Box>
@@ -188,7 +192,7 @@ const StudentAttendance = () => {
       </Card>
 
       {/* Statistics */}
-      <Box sx={{ gridTemplateColumns: { md: 'repeat(5, 1fr)' } ,  display: 'grid', gap: 2 }}>
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(6, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Attendance Rate</CardTitle>
@@ -232,12 +236,14 @@ const StudentAttendance = () => {
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Excused</CardTitle>
-            <ErrorIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
+            <ErrorIcon sx={{ height: 16, width: 16, color: 'info.main' }} />
           </CardHeader>
           <CardContent>
-            <Box sx={{ fontSize: '1.875rem', fontWeight: 700, color: 'blue.600' }}>{stats.excused}</Box>
+            <Box sx={{ fontSize: '1.875rem', fontWeight: 700, color: 'info.main' }}>{stats.excused}</Box>
           </CardContent>
         </Card>
+
+        <AttendanceHalfDayStatCard count={stats.halfDay} fontSize="1.875rem" />
       </Box>
 
       {/* Attendance Calendar */}
@@ -268,14 +274,8 @@ const StudentAttendance = () => {
                       {formatDbDate(record.date, "EEEE, MMMM d, yyyy")}
                     </Box>
                   </Box>
-                  <Badge
-                    variant={
-                      record.status === "present" ? "default" :
-                      record.status === "absent" ? "destructive" :
-                      record.status === "late" ? "secondary" : "outline"
-                    }
-                  >
-                    {record.status}
+                  <Badge variant={attendanceBadgeVariant(record.status)}>
+                    {attendanceStatusLabel(record.status)}
                   </Badge>
                 </Box>
               ))}

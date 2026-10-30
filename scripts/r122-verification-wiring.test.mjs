@@ -229,8 +229,8 @@ test('every current migration semantic suite is pinned at the current file and t
   const files = readdirSync(new URL('../supabase/migrations/tests/', import.meta.url)).filter(
     (name) => name.endsWith('.test.mjs')
   );
-  assert.equal(files.length, 40);
-  assert.match(migrationRunner, /MINIMUM_MIGRATION_FILES=40/);
+  assert.equal(files.length, 42);
+  assert.match(migrationRunner, /MINIMUM_MIGRATION_FILES=42/);
   assert.match(migrationRunner, /MINIMUM_PORTABLE_MIGRATION_TESTS=135/);
   assert.match(migrationRunner, /MINIMUM_R124_FINANCE_PGLITE_TESTS=46/);
   assert.match(migrationRunner, /MINIMUM_R124_SCHOOL_SCOPE_PGLITE_TESTS=5/);

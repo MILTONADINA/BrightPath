@@ -10,7 +10,10 @@ describe('paymentExportGeneration', () => {
         ]),
     };
 
-    await paymentExportGeneration(tx as never, { tenantId: 'tenant-1' });
+    await paymentExportGeneration(tx as never, {
+      tenantId: 'tenant-1',
+      actorScope: undefined,
+    });
 
     const query = tx.$queryRaw.mock.calls[0][0];
     const sql = query.strings.join('?').replace(/\s+/g, ' ');
@@ -49,7 +52,10 @@ describe('paymentExportGeneration', () => {
     };
 
     await expect(
-      paymentExportGeneration(tx as never, { tenantId: 'tenant-1' }),
+      paymentExportGeneration(tx as never, {
+        tenantId: 'tenant-1',
+        actorScope: undefined,
+      }),
     ).rejects.toThrow(
       'Payment invoice relation ownership could not be established',
     );

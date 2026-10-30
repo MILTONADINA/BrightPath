@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { NotFoundException } from '@nestjs/common';
 import { ClassesService } from './classes.service';
 import { ClassesGradeLevelsService } from './classes-grade-levels.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -143,17 +144,28 @@ describe('ClassesService', () => {
     });
 
     it('rejects a section owned by another school before reading subjects', async () => {
-      mockPrismaService.class_sections.findFirst.mockResolvedValue({
-        id: 'section-b',
-        classes: { organization_id: 'school-b' },
-      });
+      mockPrismaService.class_sections.findFirst.mockResolvedValue(null);
 
       await expect(
         service.getSubjects('section-b', 'tenant-1', {
           tenantWide: false,
           organizationIds: ['school-a'],
         }),
-      ).rejects.toThrow('Class section belongs to another school');
+      ).rejects.toThrow('Class section not found');
+      expect(mockPrismaService.class_sections.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            id: 'section-b',
+            tenant_id: 'tenant-1',
+            classes: {
+              is: {
+                tenant_id: 'tenant-1',
+                organization_id: { in: ['school-a'] },
+              },
+            },
+          },
+        }),
+      );
       expect(mockPrismaService.class_subjects.findMany).not.toHaveBeenCalled();
     });
   });
@@ -1119,21 +1131,24 @@ describe('ClassesService', () => {
       ).toBe(CLASS_TEACHER_SELECT);
     });
 
-    it('should return null when class not found', async () => {
+    // BUG-01: a missing / foreign-tenant class was a 200 with a null body.
+    it('throws NotFound when class not found', async () => {
       mockPrismaService.classes.findFirst.mockResolvedValue(null);
 
-      const result = await service.findOne('bad', 'tenant-1');
-
-      expect(result).toBeNull();
+      await expect(service.findOne('bad', 'tenant-1')).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('binds a class detail read to the caller school scope', async () => {
       mockPrismaService.classes.findFirst.mockResolvedValue(null);
 
-      await service.findOne('class-b', 'tenant-1', {
-        tenantWide: false,
-        organizationIds: ['school-a'],
-      });
+      await expect(
+        service.findOne('class-b', 'tenant-1', {
+          tenantWide: false,
+          organizationIds: ['school-a'],
+        }),
+      ).rejects.toThrow(NotFoundException);
 
       expect(mockPrismaService.classes.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -1194,10 +1209,7 @@ describe('ClassesService', () => {
     });
 
     it('rejects another school section before reading its timetable', async () => {
-      mockPrismaService.class_sections.findFirst.mockResolvedValue({
-        id: 'section-b',
-        classes: { organization_id: 'school-b' },
-      });
+      mockPrismaService.class_sections.findFirst.mockResolvedValue(null);
       (mockPrismaService as any).timetable_entries = { findMany: jest.fn() };
 
       await expect(
@@ -1205,7 +1217,7 @@ describe('ClassesService', () => {
           tenantWide: false,
           organizationIds: ['school-a'],
         }),
-      ).rejects.toThrow('Class section belongs to another school');
+      ).rejects.toThrow('Class section not found');
       expect(
         (mockPrismaService as any).timetable_entries.findMany,
       ).not.toHaveBeenCalled();

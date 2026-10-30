@@ -145,7 +145,8 @@ MUTANTS = [
     ("extra-item-value-required", P, "const valueOptional = isReceipt || !isRequired;", "const valueOptional = isReceipt;", 1),
     ("unknown-result-code-pending", P, '      return "failed";\n  }\n}', '      return "pending";\n  }\n}', 1),
     ("receipt-write-not-compare-and-set", S, "if (typeof payment.receipt_number === \"string\") {", "if (false) {", 1),
-    ("captured-non-completed-row-replayed", H, 'existingPayment && ResultCode === 0 &&\n      existingPayment.status !== "completed"', "false", 1),
+    ("captured-non-completed-row-replayed", H, "if (closedRow && ResultCode === 0) {", "if (false) {", 1),
+    ("closed-row-guard-widened-to-all-non-completed", H, 'row && (row.status === "failed" || row.status === "cancelled")', 'row && row.status !== "completed"', 1),
     ("zero-prefix-spelling-missed", A, "Number(prefixText) === 0", "prefixText === \"0\"", 1),
 ]
 

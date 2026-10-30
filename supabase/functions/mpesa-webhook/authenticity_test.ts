@@ -1058,6 +1058,20 @@ Deno.test("R-24.5: a confirmed success for a failed or cancelled SUBSCRIPTION ro
   assertEquals(lost.res.status, 500, "no durable record: retry");
 });
 
+Deno.test("R-24.5: a confirmed redelivery for a refunded/disputed/refund_required row is not intercepted by the failed/cancelled review guard", async () => {
+  const runs = [
+    ["fee refunded", await drive(body(0), confirms("0"), { payments: [feeRow({ status: "refunded" })] })],
+    ["fee disputed", await drive(body(0), confirms("0"), { payments: [feeRow({ status: "disputed" })] })],
+    ["sub refund_required", await drive(body(0), confirms("0"), { subscription_payments: [subRow({ status: "refund_required" })] })],
+  ] as const;
+  for (const [label, run] of runs) {
+    assertEquals(run.res.status, 200, label);
+    assertEquals((await run.res.json()).ResultDesc, "Already processed", label);
+    assertEquals(run.db.tables.webhook_logs.length, 0, label);
+    assertEquals(run.settlement.requests.length, 1, label);
+  }
+});
+
 Deno.test("round 24: the refused-callback row projection pinned here is the one the backend reconcile spec starts from", async () => {
   const spec = await Deno.readTextFile(
     new URL(

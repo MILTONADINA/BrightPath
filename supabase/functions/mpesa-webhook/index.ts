@@ -707,7 +707,7 @@ export const handleMpesaWebhook = async (
     }
 
     const closedRow = [existingPayment, existingSub].find((row) =>
-      row && row.status !== "completed"
+      row && (row.status === "failed" || row.status === "cancelled")
     );
     if (closedRow && ResultCode === 0) {
       // A re-query-confirmed capture on a fee OR subscription row already

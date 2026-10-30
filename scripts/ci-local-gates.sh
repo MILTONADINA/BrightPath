@@ -319,6 +319,7 @@ node scripts/scan-capped-result-completeness.mjs --selftest && \
 hr; echo "[6] Backend compiles and emits a complete deployable module graph."
 echo "    ts-jest is transpile-only, and dist/main.js alone does not prove"
 echo "    the modules it imports were emitted."
+echo "     INV-TENANCY-013: the school-scope reads are type-checked and built here."
 # Capture BOTH the output and the exit status. Grepping the pipe for "error TS"
 # meant a tsc that never ran (missing binary, bad config, OOM) produced no
 # matching line and the gate reported PASS — a compile gate that passes when the
@@ -401,6 +402,8 @@ echo "     nothing reports 0 findings, which reads as compliance."
 echo "    These rules are named in CLAUDE.md and as check S4 in VERIFICATION.md"
 echo "    but nothing ran them: the CI semgrep job passes only registry rulesets"
 echo "    and ends in '|| true'. Skips cleanly if semgrep is not installed."
+echo "    INV-SEC-033: the raw-SQL sink rules are ratcheted here against the main"
+echo "    zero baseline; every dynamic Prisma.raw identifier is runtime-guarded."
 echo "     INV-TENANCY-012: brightpath-no-empty-identity-coercion flags a missing"
 echo "     tenant/actor coerced to '' instead of requireTenantId/requireActorId."
 sh scripts/semgrep-invariants-ratchet.sh --selftest && bash scripts/semgrep-invariants-ratchet.sh
@@ -1303,6 +1306,24 @@ else
 fi
 
 hr; echo "[28] Canonical backend verification receipt is fail-closed and current."
+echo "     INV-TENANCY-013: the specs run in the canonical backend jest run this receipt binds;"
+echo "     here every spec the clause names must at least exist on disk."
+tenancy013_missing=$(node -e '
+const fs = require("fs");
+const spec = fs.readFileSync("docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md", "utf8");
+const start = spec.indexOf("### INV-TENANCY-013");
+const end = spec.indexOf("\n### ", start + 5);
+const clause = spec.slice(start, end);
+const names = new Set(clause.match(/backend\/src\/[A-Za-z0-9_./-]+\.spec\.ts/g) || []);
+const missing = [...names].filter((f) => !fs.existsSync(f));
+if (names.size === 0) missing.push("(no spec named by INV-TENANCY-013)");
+process.stdout.write(missing.join("\n"));
+')
+if [ -n "$tenancy013_missing" ]; then
+  echo "FAIL: INV-TENANCY-013 names specs that do not exist:"
+  printf '%s\n' "$tenancy013_missing"
+  fail=1
+fi
 echo "     INV-CONTRACT-033: the exact-GET health-probe throttling exemption is proven by"
 echo "     app-throttler.guard.spec.ts, which runs only in the canonical backend run (not here)."
 # Uses a fake Docker binary and temporary Git repositories. It proves live
@@ -1700,6 +1721,11 @@ echo "     are separately ratcheted as PROCESS rather than mechanical proof."
 echo "     INV-VERIFY-056: blueprint bytes, classifications, candidates,"
 echo "     dispositions, and semantic-review provenance are exact; mutable work may"
 echo "     remain explicitly incomplete, but incomplete work cannot freeze an anchor."
+echo "     INV-VERIFY-061: every gate banner label is unique, so a clause citing"
+echo "     gate [N] names exactly one gate; the traceability check refuses a repeat."
+node_test_floor 'duplicate gate label mutation proof' \
+  scripts/check-spec-traceability-duplicate-gates.test.mjs 2
+[ $? -ne 0 ] && fail=1
 # GE-TOOL-PARITY-004 (INV-VERIFY-052): the graph recipe below is invoked with
 # exactly the modules registered in graph_check_worker.CHECKS, each once. Its own
 # guard refuses any other inventory, and test_graph_integration.CiGraphContractTests
@@ -1707,7 +1733,8 @@ echo "     remain explicitly incomplete, but incomplete work cannot freeze an an
 # number after the label is the minimum total test count and must equal the
 # registered planned count (49 projection + 1571 runtime): that test fails until
 # it is raised with new tests, and lowering it is a deliberate edit.
-node --test scripts/check-masterpiece-lifecycle.test.mjs && \
+node_test_floor 'BFF owner-decision env contract' scripts/check-bff-config-contract.test.mjs 1 && \
+  node --test scripts/check-masterpiece-lifecycle.test.mjs && \
   node scripts/check-spec-traceability.mjs --selftest && node scripts/check-spec-traceability.mjs && \
   node scripts/check-masterpiece-lifecycle.mjs && \
   node scripts/check-release-authority-readiness.mjs --selftest && \
@@ -1904,6 +1931,10 @@ node scripts/scan-query-contract-drift.mjs --selftest && node scripts/scan-query
 hr; echo "[54] Every client-input binding is runtime validated."
 echo "     INV-SEC-008: emitted Nest metatypes, validating pipes, the global"
 echo "     ValidationPipe, and OpenAPI request bodies must agree end to end."
+echo "     INV-CONTRACT-038: a client scalar is validated by a DTO at the boundary;"
+echo "     the gate sees the binding only, not the DTO rules: the controller and"
+echo "     helpers specs run under npm test; the integration spec runs only in"
+echo "     .github/workflows/backend-deploy.yml, not in this script."
 node scripts/check-endpoint-dto-binding.mjs --selftest && node scripts/check-endpoint-dto-binding.mjs
 [ $? -ne 0 ] && fail=1
 
@@ -1945,6 +1976,31 @@ echo "     failure. no-floating-promises/no-misused-promises debt is a"
 echo "     shrink-only fingerprint multiset; a fixed site cannot pay for a new one."
 node scripts/portal-floating-promises-ratchet.mjs --selftest \
   && node scripts/portal-floating-promises-ratchet.mjs
+[ $? -ne 0 ] && fail=1
+hr; echo "[62] Every public table created by a migration enables RLS and a policy."
+echo "     INV-TENANCY-010: replaying supabase/migrations in order, each public"
+echo "     table needs ENABLE ROW LEVEL SECURITY, a CREATE POLICY, and a tenant_id"
+echo "     column or a reasoned entry in the closed control-plane catalogue."
+node scripts/check-migration-rls.mjs --selftest && node scripts/check-migration-rls.mjs
+[ $? -ne 0 ] && fail=1
+node_test_floor 'migration RLS lint mutation proof' scripts/check-migration-rls.test.mjs 68
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[63] The published API stays backward compatible with the released snapshot."
+echo "     INV-CONTRACT-032: removed operations/2xx fields, new required inputs,"
+echo "     narrowed enums and changed types are refused unless reviewed."
+node scripts/check-openapi-breaking.mjs --selftest \
+  && node scripts/check-openapi-breaking.mjs
+[ $? -ne 0 ] && fail=1
+node_test_floor 'OpenAPI breaking-change mutation proof' scripts/check-openapi-breaking.test.mjs 17
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[64] No merge-conflict markers in tracked or working-tree text files."
+echo "     INV-VERIFY-059: a start/separator/end marker triple fails the build."
+node scripts/check-conflict-markers.mjs --selftest \
+  && node scripts/check-conflict-markers.mjs
+[ $? -ne 0 ] && fail=1
+node_test_floor 'conflict-marker gate mutation proof' scripts/check-conflict-markers.test.mjs 10
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[35] Every tree-walking gate asserts it scanned something."

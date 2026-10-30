@@ -149,4 +149,19 @@ describe('OrganizationSchoolWriteService', () => {
     ).rejects.toThrow('School authorization scope is required');
     expect(prisma.organizations.findFirst).not.toHaveBeenCalled();
   });
+
+  it('reads the saved school back through the same route-authorizing scope', async () => {
+    await service.updateSchoolBasic('t1', 's1', { name: 'N' }, schoolScope);
+    expect(metrics.getSchoolBasic).toHaveBeenCalledWith(
+      't1',
+      's1',
+      schoolScope,
+    );
+    await service.setSchoolActive('t1', 's1', true, undefined, tenantWideScope);
+    expect(metrics.getSchoolBasic).toHaveBeenLastCalledWith(
+      't1',
+      's1',
+      tenantWideScope,
+    );
+  });
 });

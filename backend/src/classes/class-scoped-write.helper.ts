@@ -1,4 +1,3 @@
-import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -50,11 +49,13 @@ export async function updateScopedClass(
   data: Prisma.classesUncheckedUpdateInput,
   scope: ActorOrganizationScope,
 ) {
-  const existing = await prisma.classes.findFirst({
-    where: { id, tenant_id: tenantId },
-  });
-  if (!existing) throw new NotFoundException('Class not found');
-  await assertClassInOrganizationScope(prisma, id, tenantId, scope, true);
+  // Tenant + id + school in ONE query: a sibling-school class is a 404, not 403.
+  const existing = await assertClassInOrganizationScope(
+    prisma,
+    id,
+    tenantId,
+    scope,
+  );
   const organizationId =
     typeof data.organization_id === 'string'
       ? data.organization_id
@@ -75,6 +76,6 @@ export async function removeScopedClass(
   tenantId: string,
   scope: ActorOrganizationScope,
 ) {
-  await assertClassInOrganizationScope(prisma, id, tenantId, scope, true);
+  await assertClassInOrganizationScope(prisma, id, tenantId, scope);
   return softDeleteClassCascade(prisma, id, tenantId);
 }

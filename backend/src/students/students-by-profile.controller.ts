@@ -1,3 +1,5 @@
+import { requireActorId } from '../common/require-actor-id';
+import { requireTenantId } from '../common/require-tenant-id';
 import {
   Controller,
   Get,
@@ -9,17 +11,19 @@ import {
 import {
   ApiTags,
   ApiOperation,
+  ApiResponse,
   ApiBearerAuth,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { StudentsService } from './students.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
-import { requireTenantId } from '../common/require-tenant-id';
-import { requireActorId } from '../common/require-actor-id';
+import {
+  ApiBadRequestParams,
+  ApiForbiddenRole,
+} from '../common/decorators/api-student-scope-responses.decorator';
 
 @ApiTags('Students')
 @ApiBearerAuth('supabase-jwt')
@@ -33,9 +37,17 @@ export class StudentsByProfileController {
   @Get('by-profile/:profileId')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT, UserRole.STUDENT)
   @ApiOperation({ summary: 'Get student record by user profile ID' })
+  @ApiResponse({
+    status: 200,
+    description:
+      'Student record, or null when the profile has no student record visible to the caller',
+  })
+  @ApiResponse({ status: 401, description: 'Authentication required' })
+  @ApiBadRequestParams()
+  @ApiForbiddenRole()
   getByProfile(
     @Param('profileId', ParseUUIDPipe) profileId: string,
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
   ) {
     // PARENT/STUDENT callers must be linked to (or be) the resolved student.
     // The route param is profileId (not studentId) so ParentChildGuard can't
@@ -48,6 +60,8 @@ export class StudentsByProfileController {
       {
         userId: requireActorId(req.user?.sub),
         roles: req.authorizedRoles ?? [],
+        organizationScope: req.organizationScope,
+        authorizedRoleRows: req.authorizedRoleRows,
       },
     );
   }
@@ -57,9 +71,17 @@ export class StudentsByProfileController {
   @ApiOperation({
     summary: 'Get student record with enrollments by profile ID',
   })
+  @ApiResponse({
+    status: 200,
+    description:
+      'Student record with enrollments, or null when the profile has no student record visible to the caller',
+  })
+  @ApiResponse({ status: 401, description: 'Authentication required' })
+  @ApiBadRequestParams()
+  @ApiForbiddenRole()
   getByProfileWithEnrollments(
     @Param('profileId', ParseUUIDPipe) profileId: string,
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
   ) {
     return this.studentsService.getByProfileWithEnrollments(
       profileId,
@@ -67,6 +89,8 @@ export class StudentsByProfileController {
       {
         userId: requireActorId(req.user?.sub),
         roles: req.authorizedRoles ?? [],
+        organizationScope: req.organizationScope,
+        authorizedRoleRows: req.authorizedRoleRows,
       },
     );
   }
@@ -74,9 +98,17 @@ export class StudentsByProfileController {
   @Get('by-profile/:profileId/id')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT, UserRole.STUDENT)
   @ApiOperation({ summary: 'Get student ID by profile ID' })
+  @ApiResponse({
+    status: 200,
+    description:
+      'Student id, or null when the profile has no student record visible to the caller',
+  })
+  @ApiResponse({ status: 401, description: 'Authentication required' })
+  @ApiBadRequestParams()
+  @ApiForbiddenRole()
   getStudentIdByProfile(
     @Param('profileId', ParseUUIDPipe) profileId: string,
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
   ) {
     // Forward the caller context so the service's parent-child linkage check
     // runs (matching the two sibling handlers above). Without it,
@@ -88,6 +120,8 @@ export class StudentsByProfileController {
       {
         userId: requireActorId(req.user?.sub),
         roles: req.authorizedRoles ?? [],
+        organizationScope: req.organizationScope,
+        authorizedRoleRows: req.authorizedRoleRows,
       },
     );
   }

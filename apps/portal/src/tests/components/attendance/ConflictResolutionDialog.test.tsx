@@ -30,14 +30,8 @@ vi.mock('@/lib/production-logger', () => ({
   },
 }));
 
-vi.mock('@/lib/constants/attendance', () => ({
-  AttendanceStatus: {},
-  ATTENDANCE_STATUS_VALUES: {
-    PRESENT: 'present',
-    ABSENT: 'absent',
-    LATE: 'late',
-  },
-}));
+// Real attendance constants: the dialog labels statuses through them, and a
+// stub that lacked half_day/excused would hide exactly the regression below.
 
 vi.mock('@/components/ui/dialog', () => ({
   Dialog: ({ children, open }: any) =>

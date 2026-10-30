@@ -6,10 +6,6 @@ import {
   STUDENTS_LIST_SELECT,
   WARDEN_STUDENT_IDENTITY_SELECT,
 } from './students-list-select';
-import {
-  type ActorOrganizationScope,
-  requiredOrganizationRecordScopeWhere,
-} from '../common/organization-scope.helper';
 
 export interface StudentsListFilters {
   search?: string;
@@ -23,6 +19,8 @@ export interface StudentsListFilters {
 type StudentsListClient = Pick<PrismaService, 'students' | '$transaction'>;
 
 /**
+ * `readScope` is the caller's school/teaching predicate
+ * (`studentListScopeWhere`, INV-TENANCY-013); it has no default.
  * Return one ordered page with a mutation-sensitive generation marker.
  * Native clients that materialise several offset pages must compare this
  * marker before replacing their durable directory (INV-TRUTH-007).
@@ -31,7 +29,7 @@ export async function listStudentsPage(
   prisma: StudentsListClient,
   tenantId: string,
   filters: StudentsListFilters,
-  organizationScope: ActorOrganizationScope,
+  readScope: Prisma.studentsWhereInput,
 ) {
   const {
     search,
@@ -44,7 +42,7 @@ export async function listStudentsPage(
   const where: Prisma.studentsWhereInput = {
     tenant_id: tenantId,
     deleted_at: null,
-    ...requiredOrganizationRecordScopeWhere(organizationScope),
+    ...readScope,
   };
   if (search) {
     where.OR = [
@@ -57,7 +55,8 @@ export async function listStudentsPage(
   if (classId) {
     where.student_enrollments = {
       some: {
-        class_sections: { class_id: classId },
+        tenant_id: tenantId,
+        class_sections: { tenant_id: tenantId, class_id: classId },
         status: { in: ENROLLED_STATUSES },
         deleted_at: null,
       },

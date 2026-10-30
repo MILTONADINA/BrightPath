@@ -18,6 +18,13 @@ import 'package:brightpath_api/src/model/create_student_with_profile_dto.dart';
 import 'package:brightpath_api/src/model/import_student_record_dto.dart';
 import 'package:brightpath_api/src/model/import_student_row_dto.dart';
 import 'package:brightpath_api/src/model/student_create_counseling_session_dto.dart';
+import 'package:brightpath_api/src/model/student_list_response_dto.dart';
+import 'package:brightpath_api/src/model/students_controller_count_students200_response.dart';
+import 'package:brightpath_api/src/model/students_controller_find_one200_response.dart';
+import 'package:brightpath_api/src/model/students_controller_get_stats200_response.dart';
+import 'package:brightpath_api/src/model/students_profile_controller_get_achievements200_response.dart';
+import 'package:brightpath_api/src/model/students_profile_controller_get_certificates200_response.dart';
+import 'package:brightpath_api/src/model/students_profile_controller_get_counseling_sessions200_response.dart';
 import 'package:brightpath_api/src/model/update_child_consent_policy_dto.dart';
 import 'package:brightpath_api/src/model/update_student_dto.dart';
 import 'package:brightpath_api/src/model/update_student_status_dto.dart';
@@ -391,7 +398,7 @@ class StudentsApi {
   ///
   ///
   /// Parameters:
-  /// * [enrollmentStatus]
+  /// * [enrollmentStatus] - Student status to count (default: all)
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -399,10 +406,11 @@ class StudentsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [StudentsControllerCountStudents200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> studentsControllerCountStudents({
-    required String enrollmentStatus,
+  Future<Response<StudentsControllerCountStudents200Response>>
+  studentsControllerCountStudents({
+    String? enrollmentStatus,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -424,11 +432,12 @@ class StudentsApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'enrollment_status': encodeQueryParameter(
-        _serializers,
-        enrollmentStatus,
-        const FullType(String),
-      ),
+      if (enrollmentStatus != null)
+        r'enrollment_status': encodeQueryParameter(
+          _serializers,
+          enrollmentStatus,
+          const FullType(String),
+        ),
     };
 
     final _response = await _dio.request<Object>(
@@ -440,7 +449,38 @@ class StudentsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    StudentsControllerCountStudents200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                StudentsControllerCountStudents200Response,
+              ),
+            ) as StudentsControllerCountStudents200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<StudentsControllerCountStudents200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Create a new student
@@ -514,12 +554,9 @@ class StudentsApi {
   ///
   /// Parameters:
   /// * [limit] - Number of items per page
-  /// * [after] - Cursor for forward pagination (opaque string from previous response)
-  /// * [before] - Cursor for backward pagination
   /// * [page] - Page number (1-based) — use for offset pagination on admin screens
-  /// * [sort] - Sort field and direction (e.g., created_at:desc)
   /// * [search] - Free-text filter (name, admission number, guardian)
-  /// * [status] - Enrollment status filter
+  /// * [status] - Student status filter
   /// * [classId] - Filter to a single class
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -528,14 +565,11 @@ class StudentsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [StudentListResponseDto] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> studentsControllerFindAll({
-    num? limit = 25,
-    String? after,
-    String? before,
-    num? page,
-    String? sort,
+  Future<Response<StudentListResponseDto>> studentsControllerFindAll({
+    int? limit = 25,
+    int? page,
     String? search,
     String? status,
     String? classId,
@@ -564,28 +598,10 @@ class StudentsApi {
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
-        ),
-      if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
-      if (before != null)
-        r'before': encodeQueryParameter(
-          _serializers,
-          before,
-          const FullType(String),
+          const FullType(int),
         ),
       if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
-      if (sort != null)
-        r'sort': encodeQueryParameter(
-          _serializers,
-          sort,
-          const FullType(String),
-        ),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (search != null)
         r'search': encodeQueryParameter(
           _serializers,
@@ -615,7 +631,36 @@ class StudentsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    StudentListResponseDto? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(StudentListResponseDto),
+            ) as StudentListResponseDto;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<StudentListResponseDto>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Get a student by ID
@@ -630,9 +675,10 @@ class StudentsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [StudentsControllerFindOne200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> studentsControllerFindOne({
+  Future<Response<StudentsControllerFindOne200Response>>
+  studentsControllerFindOne({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -667,7 +713,38 @@ class StudentsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    StudentsControllerFindOne200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                StudentsControllerFindOne200Response,
+              ),
+            ) as StudentsControllerFindOne200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<StudentsControllerFindOne200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Get student statistics
@@ -681,9 +758,10 @@ class StudentsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [StudentsControllerGetStats200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> studentsControllerGetStats({
+  Future<Response<StudentsControllerGetStats200Response>>
+  studentsControllerGetStats({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -712,7 +790,38 @@ class StudentsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    StudentsControllerGetStats200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                StudentsControllerGetStats200Response,
+              ),
+            ) as StudentsControllerGetStats200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<StudentsControllerGetStats200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Delete a student record
@@ -1433,9 +1542,10 @@ class StudentsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [StudentsProfileControllerGetAchievements200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> studentsProfileControllerGetAchievements({
+  Future<Response<StudentsProfileControllerGetAchievements200Response>>
+  studentsProfileControllerGetAchievements({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1470,7 +1580,38 @@ class StudentsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    StudentsProfileControllerGetAchievements200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                StudentsProfileControllerGetAchievements200Response,
+              ),
+            ) as StudentsProfileControllerGetAchievements200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<StudentsProfileControllerGetAchievements200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Get certificates for a student
@@ -1485,9 +1626,10 @@ class StudentsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [StudentsProfileControllerGetCertificates200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> studentsProfileControllerGetCertificates({
+  Future<Response<StudentsProfileControllerGetCertificates200Response>>
+  studentsProfileControllerGetCertificates({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1522,15 +1664,48 @@ class StudentsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    StudentsProfileControllerGetCertificates200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                StudentsProfileControllerGetCertificates200Response,
+              ),
+            ) as StudentsProfileControllerGetCertificates200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<StudentsProfileControllerGetCertificates200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// List counseling sessions with optional filters
   ///
   ///
   /// Parameters:
-  /// * [studentId]
-  /// * [counselorId]
+  /// * [limit] - Rows per page. A page shorter than `limit` is the last page; a full page means more rows may follow - request page + 1.
+  /// * [page] - Page number (1-based)
+  /// * [studentId] - Filter by student
+  /// * [counselorId] - Filter by counselor staff member
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -1538,11 +1713,14 @@ class StudentsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [StudentsProfileControllerGetCounselingSessions200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> studentsProfileControllerGetCounselingSessions({
-    required String studentId,
-    required String counselorId,
+  Future<Response<StudentsProfileControllerGetCounselingSessions200Response>>
+  studentsProfileControllerGetCounselingSessions({
+    int? limit = 100,
+    int? page = 1,
+    String? studentId,
+    String? counselorId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1564,16 +1742,26 @@ class StudentsApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'studentId': encodeQueryParameter(
-        _serializers,
-        studentId,
-        const FullType(String),
-      ),
-      r'counselorId': encodeQueryParameter(
-        _serializers,
-        counselorId,
-        const FullType(String),
-      ),
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(int),
+        ),
+      if (page != null)
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
+      if (studentId != null)
+        r'studentId': encodeQueryParameter(
+          _serializers,
+          studentId,
+          const FullType(String),
+        ),
+      if (counselorId != null)
+        r'counselorId': encodeQueryParameter(
+          _serializers,
+          counselorId,
+          const FullType(String),
+        ),
     };
 
     final _response = await _dio.request<Object>(
@@ -1585,7 +1773,38 @@ class StudentsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    StudentsProfileControllerGetCounselingSessions200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                StudentsProfileControllerGetCounselingSessions200Response,
+              ),
+            ) as StudentsProfileControllerGetCounselingSessions200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<StudentsProfileControllerGetCounselingSessions200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Get number of courses a student is enrolled in

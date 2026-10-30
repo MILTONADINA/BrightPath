@@ -1,0 +1,37 @@
+import * as Joi from 'joi';
+import { supabaseVerificationConfig } from './auth/supabase-verification-config.helper';
+import { bffEnvConfig, loadBffConfig } from './auth/bff-config.helper';
+
+const schema = Joi.object<Record<string, unknown>>({
+  DATABASE_URL: Joi.string().required(),
+  ...supabaseVerificationConfig,
+  ...bffEnvConfig,
+  SUPABASE_SERVICE_ROLE_KEY: Joi.string().required(),
+  ENCRYPTION_KEY: Joi.string().required(),
+  FRONTEND_URL: Joi.string().required(),
+  NODE_ENV: Joi.string()
+    .valid('development', 'production', 'test')
+    .default('development'),
+  PORT: Joi.number().default(3000),
+});
+
+/**
+ * ConfigModule `validate` hook (INV-SEC-035). Joi's ValidationError carries the
+ * whole environment in `_original` and `details[].context.value`, so it is
+ * never thrown: only plain Errors whose text names variables reach the caller.
+ */
+export function validateAppEnv(
+  env: Record<string, unknown>,
+): Record<string, unknown> {
+  const result: Joi.ValidationResult<Record<string, unknown>> = schema.validate(
+    env,
+    { abortEarly: false, allowUnknown: true },
+  );
+  if (result.error) {
+    throw new Error(`Config validation error: ${result.error.message}`);
+  }
+  const value = result.value;
+  // Only strings can reach here from process.env; loadBffConfig reads BFF names.
+  loadBffConfig(env as Record<string, string | undefined>);
+  return value;
+}

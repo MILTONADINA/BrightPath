@@ -191,6 +191,74 @@ export function decodeFinanceValue(value: string) {
 }
 """
 
+FLUTTER_TELEMETRY_FIXTURE = """\
+void configure(dynamic options) {
+  options.attachScreenshot = true;
+  options.attachViewHierarchy = true;
+  options.sendDefaultPii = true;
+  options.attachScreenshot = false;
+  options.attachViewHierarchy = false;
+  options.sendDefaultPii = false;
+  options..attachScreenshot = true;
+  options.sendDefaultPii = enabled;
+  SentryFlutterOptions(attachViewHierarchy: true);
+  options..attachScreenshot = false;
+  options.sendDefaultPii == enabled;
+  options.sendDefaultPii = false || enabled;
+  options.attachScreenshot = (enabled);
+  options.attachViewHierarchy = !false;
+  options.sendDefaultPii = 1 == 1;
+  // sendDefaultPii: true
+  /// attachScreenshot = true
+  options..attachScreenshot = false..sendDefaultPii = false;
+  options.attachScreenshot = false; // sendDefaultPii: true
+  options.sendDefaultPii =
+      true;
+  SentryFlutterOptions(attachScreenshot: false, sendDefaultPii: false);
+  options.attachScreenshot ??= true;
+  options.sendDefaultPii = false
+      ..attachScreenshot = true;
+  var u = 'http://x'; options.attachScreenshot = true;
+  var v = "//"; options.sendDefaultPii = true;
+  var w = 'http://x'; options.attachScreenshot = false;
+  var x = '//'; // options.sendDefaultPii = true;
+  var y = 'a\\'b'; options.sendDefaultPii = true;
+  options.attachScreenshot = false; var z = 'a\\'b'; options.sendDefaultPii = false;
+  options.sendDefaultPii /* c */ = true;
+  options.sendDefaultPii = /* c */ true;
+  options.sendDefaultPii = /* c */ false;
+  options.attachScreenshot /* c */ = false;
+  /* it's */ options.attachViewHierarchy = true;
+  var s = r'a\\'; options.sendDefaultPii = true;
+  options.sendDefaultPii = false /* c */;
+  var t = "q\\"x"; options.attachScreenshot = true;
+}
+"""
+
+FLUTTER_OBSERVER_FIXTURE = """\
+void build() {
+  final a = SentryNavigatorObserver();
+  final b = SentryNavigatorObserver(hub: hub);
+  final c = 'x//'; final d = SentryNavigatorObserver ();
+  // SentryNavigatorObserver()
+  final e = NavigatorObserver();
+  final f = sentryNavigatorObserver();
+  final g = 'SentryNavigatorObserver(';
+  final h = SentryNavigatorObserver.new;
+  typedef Alias = SentryNavigatorObserver;
+  final j = 'it\\'s'; final k = SentryNavigatorObserver();
+  final l = "a \\" b"; final m = 'SentryNavigatorObserver(';
+  var q = /* it's */ SentryNavigatorObserver();
+}
+"""
+
+# Prefix of the Flutter telemetry rule: skips `//` comments but not a `//`
+# inside a quoted string.
+NEW_PREFIX = '(?m)^(?:r\'[^\'\\n]*\'|r"[^"\\n]*"|[^/\'"\\n]|\'(?:[^\'\\\\\\n]|\\\\.)*\'|"(?:[^"\\\\\\n]|\\\\.)*"|/\\*(?:(?!\\*/)[^\\n])*\\*/|/(?!/))*?\\b'
+# The pre-round-5 prefix: no escape, raw-string or block-comment handling.
+OLD_PREFIX = '(?m)^(?:[^/\'"\\n]|\'[^\'\\n]*\'|"[^"\\n]*"|/(?!/))*?\\b'
+SKIP = '(?>(?:\\s|/\\*(?:(?!\\*/)[\\s\\S])*\\*/|//[^\\n]*)*)'
+
 VOID_LOCK_FIXTURE = """\
 export async function probe(tx: any, key: string, ms: number) {
   await tx.$queryRaw(Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`);
@@ -255,6 +323,10 @@ def run_fixture(config: str) -> list[dict]:
             "apps/portal/src/types/database.types.ts": GENERATED_DATABASE_FIXTURE,
             "supabase/functions/probe/invoice-amounts.ts": MONEY_CONTEXT_FIXTURE,
             "supabase/functions/tax-report/index.ts": FINANCE_CONTEXT_FIXTURE,
+            "apps/flutter/lib/core/monitoring/probe.dart": FLUTTER_TELEMETRY_FIXTURE,
+            "apps/flutter/lib/core/probe_nav.dart": FLUTTER_OBSERVER_FIXTURE,
+            "apps/flutter/lib/core/monitoring/sentry_bootstrap.dart": FLUTTER_OBSERVER_FIXTURE,
+            "apps/flutter/lib/other/sentry_bootstrap.dart": FLUTTER_OBSERVER_FIXTURE,
         }
         for relative, source in fixtures.items():
             path = root / relative
@@ -276,6 +348,7 @@ def run_fixture(config: str) -> list[dict]:
                 "backend/src",
                 "apps/portal/src",
                 "supabase/functions",
+                "apps/flutter/lib",
                 "--json",
             ],
             cwd=root,
@@ -360,6 +433,18 @@ def behavior_failures(config: str) -> list[str]:
         "brightpath-no-success-false-200-in-controllers": {
             ("backend/src/probe.service.ts", 3),
         },
+        "brightpath-no-flutter-telemetry-leak-options": {
+            ("apps/flutter/lib/core/monitoring/probe.dart", line)
+            for line in (2, 3, 4, 8, 9, 10, 13, 14, 15, 16, 21, 24, 26, 27, 28, 31, 33, 34, 37, 38, 40)
+        },
+        "brightpath-no-raw-sentry-navigator-observer": {
+            (path, line)
+            for path in (
+                "apps/flutter/lib/core/probe_nav.dart",
+                "apps/flutter/lib/other/sentry_bootstrap.dart",
+            )
+            for line in (2, 3, 4, 9, 10, 11, 13)
+        },
         "brightpath-no-dynamic-unsafe-raw-sql": {
             ("backend/src/probe-raw-sql.helper.ts", line) for line in (5, 6, 7)
         },
@@ -411,6 +496,22 @@ def behavior_failures(config: str) -> list[str]:
         },
         "brightpath-no-money-arithmetic-after-display-conversion": {
             ("apps/portal/src/components/forms/MoneyAlias.tsx", 16),
+        },
+        "brightpath-no-flutter-telemetry-leak-options": {
+            ("apps/flutter/lib/core/monitoring/probe.dart", line)
+            for line in (5, 6, 7, 11, 12, 17, 18, 19, 20, 23, 25, 29, 30, 32, 35, 36, 39)
+        },
+        "brightpath-no-raw-sentry-navigator-observer": {
+            (path, line)
+            for path in (
+                "apps/flutter/lib/core/probe_nav.dart",
+                "apps/flutter/lib/other/sentry_bootstrap.dart",
+            )
+            for line in (5, 6, 7, 8, 12)
+        }
+        | {
+            ("apps/flutter/lib/core/monitoring/sentry_bootstrap.dart", line)
+            for line in (2, 3, 4, 9, 10, 11, 13)
         },
         "brightpath-no-dynamic-unsafe-raw-sql": {
             ("backend/src/probe-raw-sql.helper.ts", line) for line in (3, 4)
@@ -517,6 +618,52 @@ def main() -> int:
             "  - id: brightpath-no-money-storage-after-display-conversion",
             "  - id: brightpath-disabled-money-storage-after-display-conversion",
             1,
+        ),
+        "flutter telemetry leak detector removed": config.replace(
+            "  - id: brightpath-no-flutter-telemetry-leak-options",
+            "  - id: brightpath-disabled-flutter-telemetry-leak-options",
+            1,
+        ),
+        "view hierarchy flag dropped from detector": config.replace(
+            "(attachScreenshot|attachViewHierarchy|sendDefaultPii)",
+            "(attachScreenshot|sendDefaultPii)",
+            1,
+        ),
+        "flutter detector reverted to the letter-only value guard": config.replace(
+            r"(?!false" + SKIP + r"(?:[;,)\]}]|\.\.|\z))\S",
+            r"(?!false\b)[A-Za-z_]",
+            1,
+        ),
+        "flutter detector no longer ignores comments": config.replace(
+            NEW_PREFIX + r"(attach", r"(?m)^.*?\b(attach", 1
+        ),
+        "flutter detector treats any earlier // as a comment": config.replace(
+            NEW_PREFIX + r"(attach", r"(?m)^(?:(?!//).)*?\b(attach", 1
+        ),
+        "raw navigator observer detector removed": config.replace(
+            "  - id: brightpath-no-raw-sentry-navigator-observer",
+            "  - id: brightpath-disabled-raw-sentry-navigator-observer",
+            1,
+        ),
+        "raw navigator observer exclusion dropped": config.replace(
+            '      exclude: ["apps/flutter/lib/core/monitoring/sentry_bootstrap.dart"]\n',
+            "",
+            1,
+        ),
+        "raw navigator observer exclusion matches any directory": config.replace(
+            '["apps/flutter/lib/core/monitoring/sentry_bootstrap.dart"]',
+            '["**/sentry_bootstrap.dart"]',
+            1,
+        ),
+        "raw navigator observer back to constructor-call only": config.replace(
+            r"SentryNavigatorObserver\b", r"SentryNavigatorObserver\s*\(", 1
+        ),
+        "flutter detector without string escape handling": config.replace(
+            NEW_PREFIX + r"(attach", OLD_PREFIX + r"(attach", 1
+        ),
+        "flutter detector without comment skipping": config.replace(SKIP, r"\s*"),
+        "flutter surface dropped": config.replace(
+            'include: ["apps/flutter/lib"]', 'include: ["apps/flutter/disabled"]', 1
         ),
         "counter token suppresses money conversion": config.replace(
             "      - pattern-not-regex: 'justified:'\n\n"

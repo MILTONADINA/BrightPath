@@ -14,6 +14,9 @@ import {
   scopeFromRoleRows,
 } from './organization-scope.helper';
 
+/** Upper bound on one reader's staff rows (one per school; page ceiling). */
+const READER_STAFF_ROWS_MAX = 100;
+
 /**
  * INV-TENANCY-013 — a LIST or AGGREGATE of students must not disclose what the
  * by-id read hides. For each route-authorizing role row: a school-wide row
@@ -102,9 +105,13 @@ export async function studentListScopeWhere(
   // Every live staff row of the reader in a school a teacher row covers, as
   // the by-id rule (`teacherTeachesStudent`) does per student school.
   const teacherScope = scopeFromRoleRows(teacherRows);
+  // A user holds one staff row per school, so the cap never binds in practice;
+  // if it ever did, dropped rows only remove OR clauses (narrower, fail closed).
   const staffRows = await prisma.staff.findMany({
     where: { user_id: reader.userId, tenant_id: tenantId, deleted_at: null },
     select: { id: true, organization_id: true },
+    orderBy: { id: 'asc' },
+    take: READER_STAFF_ROWS_MAX,
   });
   for (const staff of staffRows) {
     if (scopeCoversOrganization(teacherScope, staff.organization_id)) {

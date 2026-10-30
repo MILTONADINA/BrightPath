@@ -1,3 +1,4 @@
+import { StudentsBulkImportController } from './students-bulk-import.controller';
 import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import {
   METHOD_METADATA,
@@ -48,9 +49,13 @@ const CASES: IdentityCase[] = [
       'getAchievements',
       'getCounselingSessions',
       'getCoursesCount',
-      'bulkImportStudents',
     ],
-    actor: ['createCounselingSession', 'bulkImportStudents'],
+    actor: ['createCounselingSession'],
+  },
+  {
+    controller: StudentsBulkImportController,
+    tenant: ['bulkImportStudents'],
+    actor: ['bulkImportStudents'],
   },
   {
     controller: StudentsProvisionedAccountController,

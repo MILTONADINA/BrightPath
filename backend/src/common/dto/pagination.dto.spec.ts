@@ -1,6 +1,9 @@
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
-import { PaginationQueryDto } from './pagination.dto';
+import { BadRequestException, ValidationPipe } from '@nestjs/common';
+import { ListEnrollmentsQueryDto } from '../../enrollments/dto/list-enrollments-query.dto';
+import { ListStudentsQueryDto } from '../../students/dto/list-students-query.dto';
+import { OffsetPaginationQueryDto, PaginationQueryDto } from './pagination.dto';
 
 describe('PaginationQueryDto', () => {
   it('should pass with valid defaults', async () => {
@@ -34,5 +37,40 @@ describe('PaginationQueryDto', () => {
     const dto = plainToInstance(PaginationQueryDto, { page: '3' });
     const errors = await validate(dto);
     expect(errors).toHaveLength(0);
+  });
+});
+
+describe('OffsetPaginationQueryDto (no cursor / sort the service would ignore)', () => {
+  const pipe = new ValidationPipe({
+    whitelist: true,
+    forbidNonWhitelisted: true,
+    transform: true,
+  });
+  const run = (Dto: new () => object, query: Record<string, unknown>) =>
+    pipe.transform(query, { type: 'query', metatype: Dto });
+
+  it.each([['after'], ['before'], ['sort']])(
+    'rejects %s on the list DTOs that never implemented it',
+    async (key) => {
+      await expect(
+        run(OffsetPaginationQueryDto, { [key]: 'created_at:desc' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      await expect(
+        run(ListStudentsQueryDto, { [key]: 'created_at:desc' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      await expect(
+        run(ListEnrollmentsQueryDto, { [key]: 'created_at:desc' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    },
+  );
+
+  it('still validates and transforms limit and page', async () => {
+    await expect(
+      run(ListStudentsQueryDto, { limit: '10', page: '2' }),
+    ).resolves.toMatchObject({ limit: 10, page: 2 });
+    await expect(
+      run(ListEnrollmentsQueryDto, { limit: '1abc' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(Object.keys(new OffsetPaginationQueryDto())).toEqual(['limit']);
   });
 });

@@ -1,4 +1,5 @@
 import { ExecutionContext, ForbiddenException } from '@nestjs/common';
+import { asPrisma } from '../testing/in-memory-where';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   ParentChildGuard,
@@ -144,15 +145,18 @@ describe('ParentChildGuard', () => {
         return undefined;
       }),
     } as unknown as Reflector;
-    const rolesGuard = new RolesGuard(reflector, {
-      user_roles: {
-        findMany: jest.fn().mockResolvedValue([
-          { role: 'parent', tenant_id: 'tenant-1' },
-          { role: 'librarian', tenant_id: 'tenant-1' },
-        ]),
-        findFirst: jest.fn(),
-      },
-    } as unknown as PrismaService);
+    const rolesGuard = new RolesGuard(
+      reflector,
+      asPrisma({
+        user_roles: {
+          findMany: jest.fn().mockResolvedValue([
+            { role: 'parent', tenant_id: 'tenant-1' },
+            { role: 'librarian', tenant_id: 'tenant-1' },
+          ]),
+          findFirst: jest.fn(),
+        },
+      }),
+    );
     prisma.guardians.findFirst.mockResolvedValue(null);
 
     await expect(rolesGuard.canActivate(context)).resolves.toBe(true);
@@ -425,7 +429,7 @@ describe('ParentChildGuard', () => {
     );
   });
 
-  it('should self-check without tenant_id when tenant is absent', async () => {
+  it('fails closed (403, no query) for a student caller with no tenant_id', async () => {
     prisma.students.findFirst.mockResolvedValue({ id: 'student-self-1' });
 
     const context = createMockContext({
@@ -434,12 +438,10 @@ describe('ParentChildGuard', () => {
       params: { studentId: 'student-self-1' },
     });
 
-    const result = await guard.canActivate(context);
-    expect(result).toBe(true);
-    expect(prisma.students.findFirst).toHaveBeenCalledWith({
-      where: { id: 'student-self-1', profile_id: 'student-auth-1' },
-      select: { id: true },
-    });
+    await expect(guard.canActivate(context)).rejects.toThrow(
+      ForbiddenException,
+    );
+    expect(prisma.students.findFirst).not.toHaveBeenCalled();
   });
 
   it('should prefer params.studentId over params.id', async () => {
@@ -466,7 +468,7 @@ describe('ParentChildGuard', () => {
     );
   });
 
-  it('should work without tenant_id', async () => {
+  it('fails closed (403, no query) for a parent caller with no tenant_id', async () => {
     prisma.guardians.findFirst.mockResolvedValue({ id: 'guardian-1' });
 
     const context = createMockContext({
@@ -475,18 +477,10 @@ describe('ParentChildGuard', () => {
       params: { studentId: 'student-1' },
     });
 
-    await guard.canActivate(context);
-    expect(prisma.guardians.findFirst).toHaveBeenCalledWith({
-      where: {
-        user_id: 'parent-user-1',
-        student_guardians: {
-          some: {
-            student_id: 'student-1',
-          },
-        },
-      },
-      select: { id: true },
-    });
+    await expect(guard.canActivate(context)).rejects.toThrow(
+      ForbiddenException,
+    );
+    expect(prisma.guardians.findFirst).not.toHaveBeenCalled();
   });
 
   // Branch coverage: L66 arm=1 — userRoles is undefined on request
@@ -548,7 +542,7 @@ describe('validateParentChildAccess', () => {
 
   it('should not check DB for staff roles', async () => {
     await validateParentChildAccess(
-      prisma as unknown as PrismaService,
+      asPrisma(prisma),
       'user-1',
       'student-1',
       ['admin'],
@@ -560,7 +554,7 @@ describe('validateParentChildAccess', () => {
 
   it('should not check DB for teacher roles', async () => {
     await validateParentChildAccess(
-      prisma as unknown as PrismaService,
+      asPrisma(prisma),
       'user-1',
       'student-1',
       ['teacher'],
@@ -575,7 +569,7 @@ describe('validateParentChildAccess', () => {
 
     await expect(
       validateParentChildAccess(
-        prisma as unknown as PrismaService,
+        asPrisma(prisma),
         'parent-user-1',
         'student-1',
         ['parent'],
@@ -591,7 +585,7 @@ describe('validateParentChildAccess', () => {
 
     await expect(
       validateParentChildAccess(
-        prisma as unknown as PrismaService,
+        asPrisma(prisma),
         'parent-user-1',
         'other-student',
         ['parent'],
@@ -605,7 +599,7 @@ describe('validateParentChildAccess', () => {
 
     await expect(
       validateParentChildAccess(
-        prisma as unknown as PrismaService,
+        asPrisma(prisma),
         'student-auth-1',
         'student-self-1',
         ['student'],
@@ -631,7 +625,7 @@ describe('validateParentChildAccess', () => {
 
     await expect(
       validateParentChildAccess(
-        prisma as unknown as PrismaService,
+        asPrisma(prisma),
         'student-auth-1',
         'other-student-9',
         ['student'],
@@ -640,28 +634,28 @@ describe('validateParentChildAccess', () => {
     ).rejects.toThrow(ForbiddenException);
   });
 
-  it('should self-check a student without tenant_id when tenant is absent', async () => {
-    prisma.students.findFirst.mockResolvedValue({ id: 'student-self-1' });
+  it.each([undefined, ''])(
+    'fails closed (403, no query) for a student with tenantId %p',
+    async (tenantId) => {
+      prisma.students.findFirst.mockResolvedValue({ id: 'student-self-1' });
 
-    await expect(
-      validateParentChildAccess(
-        prisma as unknown as PrismaService,
-        'student-auth-1',
-        'student-self-1',
-        ['student'],
-        undefined as unknown as string,
-      ),
-    ).resolves.toBeUndefined();
+      await expect(
+        validateParentChildAccess(
+          asPrisma(prisma),
+          'student-auth-1',
+          'student-self-1',
+          ['student'],
+          tenantId,
+        ),
+      ).rejects.toThrow(ForbiddenException);
 
-    expect(prisma.students.findFirst).toHaveBeenCalledWith({
-      where: { id: 'student-self-1', profile_id: 'student-auth-1' },
-      select: { id: true },
-    });
-  });
+      expect(prisma.students.findFirst).not.toHaveBeenCalled();
+    },
+  );
 
   it('should skip check for empty roles', async () => {
     await validateParentChildAccess(
-      prisma as unknown as PrismaService,
+      asPrisma(prisma),
       'user-1',
       'student-1',
       [],
@@ -673,7 +667,7 @@ describe('validateParentChildAccess', () => {
 
   it('should skip check for mixed parent+staff roles', async () => {
     await validateParentChildAccess(
-      prisma as unknown as PrismaService,
+      asPrisma(prisma),
       'user-1',
       'student-1',
       ['parent', 'teacher'],
@@ -685,16 +679,18 @@ describe('validateParentChildAccess', () => {
 
   // Branch coverage: L213/217 arm=1 — tenantId is undefined in guardian check
   describe('validateParentChildAccess branch: no tenantId', () => {
-    it('should query without tenant_id when it is undefined', async () => {
+    it('never queries without a tenant: a parent with no tenantId is refused', async () => {
       prisma.guardians.findFirst.mockResolvedValue({ id: 'g1' });
-      await validateParentChildAccess(
-        prisma as unknown as PrismaService,
-        'user-1',
-        'student-1',
-        ['parent'],
-        undefined as any,
-      );
-      expect(prisma.guardians.findFirst).toHaveBeenCalled();
+      await expect(
+        validateParentChildAccess(
+          asPrisma(prisma),
+          'user-1',
+          'student-1',
+          ['parent'],
+          undefined,
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(prisma.guardians.findFirst).not.toHaveBeenCalled();
     });
   });
 });

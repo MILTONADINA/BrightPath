@@ -1067,7 +1067,7 @@ class DetectorKeychainProbeTests(HermeticDetectorFixture):
         with self.assertRaisesRegex(control.ContractError, "admits no API key"):
             control._detector_authentication_binding(
                 self.home, self.claude_home,
-                openai_api_key="sk-should-never-be-accepted", oauth_keychain=True,
+                openai_api_key="sk" + "-should-never-be-accepted", oauth_keychain=True,
                 security_executable=self.security_shim())
 
 

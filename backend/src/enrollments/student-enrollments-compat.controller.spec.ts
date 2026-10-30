@@ -4,7 +4,6 @@ import { StudentEnrollmentsCompatService } from './student-enrollments-compat.se
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Request } from 'express';
 
 describe('StudentEnrollmentsCompatController + Service', () => {
   let controller: StudentEnrollmentsCompatController;
@@ -32,7 +31,9 @@ describe('StudentEnrollmentsCompatController + Service', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  const req = { user: { tenant_id: 'tenant-1' } } as unknown as Request;
+  const req = {
+    user: { sub: 'user-1', tenant_id: 'tenant-1' },
+  } as never;
 
   it('should be defined', () => {
     expect(controller).toBeDefined();
@@ -43,7 +44,7 @@ describe('StudentEnrollmentsCompatController + Service', () => {
       { id: 'e-1', student_id: 's-1' },
     ]);
 
-    const result = await controller.list(req, 'class-1');
+    const result = await controller.list(req, { class_section_id: 'class-1' });
 
     expect(mockPrisma.student_enrollments.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -51,6 +52,13 @@ describe('StudentEnrollmentsCompatController + Service', () => {
           tenant_id: 'tenant-1',
           deleted_at: null,
           class_section_id: 'class-1',
+          students: {
+            is: {
+              tenant_id: 'tenant-1',
+              deleted_at: null,
+              organization_id: { in: [] },
+            },
+          },
         },
       }),
     );
@@ -60,8 +68,62 @@ describe('StudentEnrollmentsCompatController + Service', () => {
 
   it('omits the class filter when no class section is given', async () => {
     mockPrisma.student_enrollments.findMany.mockResolvedValue([]);
-    await controller.list(req);
+    await controller.list(req, {});
     const arg = mockPrisma.student_enrollments.findMany.mock.calls[0][0];
-    expect(arg.where).toEqual({ tenant_id: 'tenant-1', deleted_at: null });
+    expect(arg.where).toEqual({
+      tenant_id: 'tenant-1',
+      deleted_at: null,
+      students: {
+        is: {
+          tenant_id: 'tenant-1',
+          deleted_at: null,
+          organization_id: { in: [] },
+        },
+      },
+    });
+  });
+
+  // Finding 13: a legacy `active` row is a currently-enrolled row.
+  it.each(['enrolled', 'active'])(
+    'status=%s matches both enrolled spellings (legacy `active` rows)',
+    async (status) => {
+      mockPrisma.student_enrollments.findMany.mockResolvedValue([]);
+      await controller.list(req, { status });
+      const arg = mockPrisma.student_enrollments.findMany.mock.calls[0][0];
+      expect(arg.where.status).toEqual({ in: ['active', 'enrolled'] });
+    },
+  );
+
+  it('status=withdrawn stays an exact match', async () => {
+    mockPrisma.student_enrollments.findMany.mockResolvedValue([]);
+    await controller.list(req, { status: 'withdrawn' });
+    const arg = mockPrisma.student_enrollments.findMany.mock.calls[0][0];
+    expect(arg.where.status).toBe('withdrawn');
+  });
+
+  // Finding 4: no silent truncation - the window is part of the contract.
+  it('reads the first page with a take of at most 100 (never 1000)', async () => {
+    mockPrisma.student_enrollments.findMany.mockResolvedValue([]);
+    await controller.list(req, {});
+    const arg = mockPrisma.student_enrollments.findMany.mock.calls[0][0];
+    expect(arg.take).toBe(100);
+    expect(arg.skip).toBe(0);
+  });
+
+  it('serves page 3 of 50 as skip 100 / take 50 with a total order', async () => {
+    mockPrisma.student_enrollments.findMany.mockResolvedValue([]);
+    await controller.list(req, { page: 3, limit: 50 });
+    const arg = mockPrisma.student_enrollments.findMany.mock.calls[0][0];
+    expect(arg.skip).toBe(100);
+    expect(arg.take).toBe(50);
+    expect(arg.orderBy).toEqual([{ created_at: 'desc' }, { id: 'desc' }]);
+  });
+
+  it('clamps a limit above 100 at the service boundary', async () => {
+    mockPrisma.student_enrollments.findMany.mockResolvedValue([]);
+    await controller.list(req, { limit: 5000 });
+    expect(mockPrisma.student_enrollments.findMany.mock.calls[0][0].take).toBe(
+      100,
+    );
   });
 });

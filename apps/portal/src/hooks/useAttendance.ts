@@ -52,7 +52,7 @@ export interface AttendancePagination {
 }
 
 export function useAttendance(
-    filters?: { classId?: string; date?: string; page?: number; limit?: number },
+    filters?: { classId?: string; date?: string; startDate?: string; endDate?: string; page?: number; limit?: number },
     options?: { enabled?: boolean },
 ) {
     const queryClient = useQueryClient();
@@ -66,6 +66,8 @@ export function useAttendance(
             // class_id is @IsUUID() on the backend — only send a valid UUID to avoid a 400.
             if (filters?.classId && UUID_RE.test(filters.classId)) params.append('class_id', filters.classId);
             if (filters?.date) params.append('date', filters.date);
+            if (filters?.startDate) params.append('startDate', filters.startDate);
+            if (filters?.endDate) params.append('endDate', filters.endDate);
             if (filters?.page) params.append('page', String(filters.page));
             if (filters?.limit) params.append('limit', String(filters.limit));
             const response = await backendApi.get<AttendanceRecord[] | { data: AttendanceRecord[]; meta?: AttendancePagination }>(`/attendance/records?${params.toString()}`);

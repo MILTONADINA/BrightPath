@@ -3,6 +3,7 @@ import { StudentsTranscriptController } from './students-transcript.controller';
 import { StudentsTranscriptService } from './students-transcript.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { StudentSchoolScopeGuard } from '../common/guards/school-scoped-resource.guards';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 
 describe('StudentsTranscriptController', () => {
@@ -21,6 +22,8 @@ describe('StudentsTranscriptController', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(StudentSchoolScopeGuard)
       .useValue({ canActivate: () => true })
       .compile();
     controller = module.get(StudentsTranscriptController);

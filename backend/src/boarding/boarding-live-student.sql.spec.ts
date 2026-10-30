@@ -42,17 +42,21 @@ describe('liveStudentSql', () => {
   });
 
   it('interpolates the aliases it is given', () => {
-    const sql = text('stu', 'alloc');
-    expect(sql).toContain('stu.deleted_at IS NULL');
-    expect(sql).toContain('stu.tenant_id = alloc.tenant_id');
+    // The aliases are the members of the closed STUDENT_ALIASES / ALLOCATION_ALIASES
+    // sets in liveStudentSql; any other alias (such as `stu`) is refused by design.
+    const sql = text('s', 'a');
+    expect(sql).toContain('s.deleted_at IS NULL');
+    expect(sql).toContain('s.tenant_id = a.tenant_id');
   });
 
   it('refuses an alias that is not a bare identifier', () => {
     // Prisma.raw is unparameterised by construction, so the only safe contract
     // is that these are compile-time literals. Assert it rather than trust it.
     expect(() => liveStudentSql('s; DROP TABLE students; --', 'a')).toThrow(
-      /unsafe SQL alias/,
+      /unsafe student alias identifier "s; DROP TABLE students; --"/,
     );
-    expect(() => liveStudentSql('s', '1)')).toThrow(/unsafe SQL alias/);
+    expect(() => liveStudentSql('s', '1)')).toThrow(
+      /unsafe allocation alias identifier "1\)"/,
+    );
   });
 });

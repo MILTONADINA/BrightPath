@@ -114,4 +114,59 @@ describe('ChildAttendanceCalendar', () => {
     );
     expect(getAllByTestId('badge').length).toBeGreaterThan(0);
   });
+
+  it('labels a half_day record\'s badge "Half day", not the raw enum', () => {
+    const records = [{
+      id: 'r2',
+      date: '2025-01-03',
+      status: 'half_day' as const,
+      student_id: 's1',
+      check_in_time: null,
+      check_out_time: null,
+      notes: null
+    }];
+    const { getAllByTestId, queryByText } = wrap(
+      <ChildAttendanceCalendar
+        selectedMonth={selectedMonth}
+        calendarDays={calendarDays}
+        attendanceRecords={records}
+        isLoading={false}
+      />
+    );
+    const badges = getAllByTestId('badge');
+    expect(badges).toHaveLength(1);
+    expect(badges[0].textContent).toBe('Half day');
+    expect(queryByText('half_day')).toBeNull();
+  });
+
+  it('lists Half day in the legend even when there are no records', () => {
+    const { getByText } = wrap(
+      <ChildAttendanceCalendar
+        selectedMonth={selectedMonth}
+        calendarDays={calendarDays}
+        attendanceRecords={[]}
+        isLoading={false}
+      />
+    );
+    expect(getByText('Half day')).toBeTruthy();
+  });
+
+  it('paints every legend dot with a resolvable theme colour, Half day distinct', () => {
+    const { getByText } = wrap(
+      <ChildAttendanceCalendar
+        selectedMonth={selectedMonth}
+        calendarDays={calendarDays}
+        attendanceRecords={[]}
+        isLoading={false}
+      />
+    );
+    const dotColour = (label: string) => {
+      const dot = getByText(label).previousElementSibling;
+      expect(dot).not.toBeNull();
+      return getComputedStyle(dot as Element).backgroundColor;
+    };
+    const colours = ['Present', 'Absent', 'Late', 'Excused', 'Half day'].map(dotColour);
+    colours.forEach((c) => expect(['', 'transparent', 'rgba(0, 0, 0, 0)']).not.toContain(c));
+    expect(new Set(colours).size).toBe(colours.length);
+  });
 });

@@ -82,11 +82,14 @@ class SyncQueuePersistence {
       decoded = jsonDecode(data);
     } catch (e, st) {
       // A torn current write must not erase the last durable generation.
-      await _quarantine(data, 'top-level JSON unparseable: $e');
+      await _quarantine(data, 'top-level JSON unparseable: ${e.runtimeType}');
       await _capture(
         StateError('[SyncQueue] corrupt queue blob reset'),
         stackTrace: st,
-        extras: {'reason': 'top_level_unparseable', 'error': e.toString()},
+        extras: {
+          'reason': 'top_level_unparseable',
+          'error_type': e.runtimeType.toString(),
+        },
       );
       final backup = await _recoverBackup();
       if (backup != null) return backup;
@@ -151,10 +154,7 @@ class SyncQueuePersistence {
       // recoverable from a later keystore/truncated-write fault.
       await _storage.write(key: backupKey, value: encoded);
     }
-    await _storage.write(
-      key: storageKey,
-      value: encoded,
-    );
+    await _storage.write(key: storageKey, value: encoded);
   }
 
   Future<void> delete() async {

@@ -253,10 +253,10 @@ describe('api/students', () => {
   });
 
   it('fetchStudentAttendance calls GET /attendance/student/:id/records with date params', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'att1', date: '2026-01-10', status: 'present' }] });
+    mockGet.mockResolvedValue({ data: { data: [{ id: 'att1', date: '2026-01-10', status: 'present' }], meta: { total: 1, page: 1, limit: 100, hasMore: false } } });
     const result = await fetchStudentAttendance('s1', '2026-01-01', '2026-01-31');
     expect(mockGet).toHaveBeenCalledWith('/attendance/student/s1/records', {
-      params: { fromDate: '2026-01-01', toDate: '2026-01-31' },
+      params: { fromDate: '2026-01-01', toDate: '2026-01-31', page: 1, limit: 100 },
     });
     expect(result[0].status).toBe('present');
   });

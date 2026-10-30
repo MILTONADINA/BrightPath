@@ -1,11 +1,22 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  loadSchoolBasic,
+  schoolBasicRoleRows,
+  type SchoolBasic,
+} from './organization-school-basic.helper';
+import {
+  type ActorOrganizationScope,
+  resolveActorRoleRows,
+  scopeFromRoleRows,
+} from '../common/organization-scope.helper';
 import { TenantOnboardingQueryDto } from './dto/tenant-onboarding-query.dto';
 import {
   loadTenantOnboardingPage,
   type TenantOnboardingPage,
 } from './organization-onboarding-status.helper';
 
+export type { SchoolBasic } from './organization-school-basic.helper';
 export type {
   TenantOnboarding,
   TenantOnboardingPage,
@@ -17,24 +28,6 @@ export interface OrgSchool {
   student_count: number;
   staff_count: number;
   status: string;
-}
-
-export interface SchoolBasic {
-  id: string;
-  name: string;
-  logo_url: string | null;
-  code: string | null;
-  type: string | null;
-  motto: string | null;
-  is_active: boolean;
-  address: string | null;
-  phone: string | null;
-  email: string | null;
-  website: string | null;
-  city: string | null;
-  // Academic/System/Communication preferences (from the settings JSON) so the
-  // portal SchoolSettings controls round-trip instead of resetting on reload.
-  preferences: Record<string, unknown>;
 }
 
 export interface OrgMetrics {
@@ -113,65 +106,28 @@ export class OrganizationMetricsService {
     return loadTenantOnboardingPage(this.prisma, query);
   }
 
-  /**
-   * Minimal basic info for a single school the caller's tenant owns. The
-   * "school" is an `organizations` row — `profiles.school_id` is the legacy
-   * alias for the canonical `organization_id` (see the dual-write in
-   * OrganizationInitService). The legacy `schools` table is not provisioned at
-   * signup, so reading it here 404'd every fresh account. Tenant scoping is
-   * enforced in the `where` clause — an org belonging to another tenant is
-   * treated as not found (null), never leaked across tenants. Branding
-   * (logo_url, motto) lives in the org `settings` JSON, not as columns.
-   */
-  async getSchoolBasic(
+  /** School profile read through an already-resolved school scope. */
+  getSchoolBasic(
     tenantId: string,
     schoolId: string,
+    scope: ActorOrganizationScope,
   ): Promise<SchoolBasic | null> {
-    const org = await this.prisma.organizations.findFirst({
-      where: { id: schoolId, tenant_id: tenantId },
-      select: {
-        id: true,
-        name: true,
-        code: true,
-        type: true,
-        is_active: true,
-        settings: true,
-        address: true,
-        phone: true,
-        email: true,
-        website: true,
-        city: true,
-      },
-    });
+    return loadSchoolBasic(this.prisma, tenantId, schoolId, scope);
+  }
 
-    if (!org) {
-      return null;
-    }
-
-    const settings = (org.settings as Record<string, unknown> | null) ?? {};
-    const logoUrl =
-      typeof settings.logo_url === 'string' ? settings.logo_url : null;
-    const motto = typeof settings.motto === 'string' ? settings.motto : null;
-    const preferences =
-      settings.preferences && typeof settings.preferences === 'object'
-        ? (settings.preferences as Record<string, unknown>)
-        : {};
-
-    return {
-      id: org.id,
-      name: org.name,
-      logo_url: logoUrl,
-      code: org.code ?? null,
-      type: org.type ?? null,
-      motto,
-      is_active: org.is_active ?? true,
-      address: org.address ?? null,
-      phone: org.phone ?? null,
-      email: org.email ?? null,
-      website: org.website ?? null,
-      city: org.city ?? null,
-      preferences,
-    };
+  /**
+   * INV-TENANCY-013: scope = the actor's own role rows in this tenant. This
+   * route is open to every authenticated role, so only a governance/leadership/
+   * teaching row with no school is tenant-wide (see schoolBasicRoleRows).
+   */
+  async getSchoolBasicForActor(
+    tenantId: string,
+    schoolId: string,
+    actorUserId: string,
+  ): Promise<SchoolBasic | null> {
+    const rows = await resolveActorRoleRows(this.prisma, tenantId, actorUserId);
+    const scope = scopeFromRoleRows(schoolBasicRoleRows(rows));
+    return loadSchoolBasic(this.prisma, tenantId, schoolId, scope);
   }
 
   async getOrganizationById(tenantId: string) {

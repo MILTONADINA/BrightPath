@@ -11,6 +11,7 @@ import 'package:dio/dio.dart';
 import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/app_version_controller_version_check200_response.dart';
 import 'package:brightpath_api/src/model/contact_dto.dart';
+import 'package:brightpath_api/src/model/version_check_error_response_dto.dart';
 
 class AppApi {
   final Dio _dio;
@@ -121,8 +122,8 @@ class AppApi {
   /// Called by the Flutter native app on launch to determine if an update is available or required.  Does NOT require authentication — this must be callable before the user logs in.
   ///
   /// Parameters:
-  /// * [platform] - Target platform of the calling app
-  /// * [currentVersion] - Semantic version string of the installed app
+  /// * [platform] - Target platform of the calling app. Send lowercase; the server also accepts any letter case and normalises it to lowercase.
+  /// * [currentVersion] - Strict MAJOR.MINOR.PATCH version of the installed app
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request

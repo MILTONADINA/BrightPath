@@ -5,6 +5,7 @@
 import axios from 'axios';
 import { backendApi } from '../backendApi';
 import { fetchAllRows } from '../pagination';
+import { readCommunicationSettings } from '../communication/tenant-wide-refusal';
 
 /** Return a fallback when the backend responds 404 (endpoint not implemented). */
 function nullOn404<T>(error: unknown, fallback: T): T {
@@ -99,20 +100,14 @@ export async function fetchTermsForAcademicYear(academicYearId: string) {
 /**
  * Fetch communication settings for tenant
  */
-export async function fetchCommunicationSettings(tenantId: string): Promise<CommunicationSettings | null> {
+export async function fetchCommunicationSettings(_tenantId: string): Promise<CommunicationSettings | null> {
     // A 402 (subscription gate) means the communications add-on is not on this
     // tenant's plan — degrade to null so the tab shows defaults, not an error.
-    try {
-        const { data } = await backendApi.get('/communication/settings', {
-            params: { tenantId }
-        });
-        return data ?? null;
-    } catch (error) {
-        if (axios.isAxiosError(error) && (error.response?.status === 402 || error.response?.status === 404)) {
-            return null;
-        }
-        throw error;
-    }
+    // GET /communication/settings requires a tenant-wide grant (ADR-006), so a
+    // school-scoped admin gets a deliberate 403 whose message says so; that one
+    // refusal degrades to defaults. Any other 403 (role denial, missing tenant
+    // context) is a real fault and is rethrown. The tenant comes from the JWT.
+    return readCommunicationSettings<CommunicationSettings>([402, 404]);
 }
 
 /**

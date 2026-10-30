@@ -1,6 +1,10 @@
 import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  type ActorOrganizationScope,
+  requiredOrganizationRecordScopeWhere,
+} from '../common/organization-scope.helper';
 
 export type SessionRow = Prisma.counseling_sessionsGetPayload<
   Record<string, never>
@@ -86,6 +90,30 @@ export async function assertStudentInTenant(
 ): Promise<void> {
   const found = await prisma.students.findFirst({
     where: { id: studentId, tenant_id: tenantId, deleted_at: null },
+    select: { id: true },
+  });
+  if (!found) throw new NotFoundException(`Student ${studentId} not found`);
+}
+
+/**
+ * INV-TENANCY-013: `assertStudentInTenant` plus the caller's school predicate.
+ * `scope` is required and has no tenant-only fallback - a separate function,
+ * not an optional argument, so a school-scoped caller cannot drop the school
+ * predicate by omitting it.
+ */
+export async function assertStudentInSchoolScope(
+  prisma: PrismaService,
+  tenantId: string,
+  studentId: string,
+  scope: ActorOrganizationScope,
+): Promise<void> {
+  const found = await prisma.students.findFirst({
+    where: {
+      id: studentId,
+      tenant_id: tenantId,
+      deleted_at: null,
+      ...requiredOrganizationRecordScopeWhere(scope),
+    },
     select: { id: true },
   });
   if (!found) throw new NotFoundException(`Student ${studentId} not found`);

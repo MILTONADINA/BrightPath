@@ -168,10 +168,10 @@ class PlatformAdminApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> platformAdminControllerGetSecurityAuditLogs({
-    num? limit = 25,
+    int? limit = 25,
     String? after,
     String? before,
-    num? page,
+    int? page,
     String? sort,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -198,7 +198,7 @@ class PlatformAdminApi {
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
       if (after != null)
         r'after': encodeQueryParameter(
@@ -213,7 +213,7 @@ class PlatformAdminApi {
           const FullType(String),
         ),
       if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (sort != null)
         r'sort': encodeQueryParameter(
           _serializers,
@@ -255,10 +255,10 @@ class PlatformAdminApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> platformAdminControllerGetSupportTickets({
-    num? limit = 25,
+    int? limit = 25,
     String? after,
     String? before,
-    num? page,
+    int? page,
     String? sort,
     String? status,
     String? search,
@@ -287,7 +287,7 @@ class PlatformAdminApi {
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
       if (after != null)
         r'after': encodeQueryParameter(
@@ -302,7 +302,7 @@ class PlatformAdminApi {
           const FullType(String),
         ),
       if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (sort != null)
         r'sort': encodeQueryParameter(
           _serializers,
@@ -355,10 +355,10 @@ class PlatformAdminApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> platformAdminControllerGetTransferRequests({
-    num? limit = 25,
+    int? limit = 25,
     String? after,
     String? before,
-    num? page,
+    int? page,
     String? sort,
     String? status = 'pending',
     CancelToken? cancelToken,
@@ -386,7 +386,7 @@ class PlatformAdminApi {
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
       if (after != null)
         r'after': encodeQueryParameter(
@@ -401,7 +401,7 @@ class PlatformAdminApi {
           const FullType(String),
         ),
       if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (sort != null)
         r'sort': encodeQueryParameter(
           _serializers,
@@ -2006,10 +2006,10 @@ class PlatformAdminApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> platformInsightsControllerSearchAuditLogs({
-    num? limit = 25,
+    int? limit = 25,
     String? after,
     String? before,
-    num? page,
+    int? page,
     String? sort,
     String? action,
     String? entityType,
@@ -2043,7 +2043,7 @@ class PlatformAdminApi {
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
       if (after != null)
         r'after': encodeQueryParameter(
@@ -2058,7 +2058,7 @@ class PlatformAdminApi {
           const FullType(String),
         ),
       if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (sort != null)
         r'sort': encodeQueryParameter(
           _serializers,
@@ -4080,10 +4080,10 @@ class PlatformAdminApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> platformTenantsControllerGetTenants({
-    num? limit = 25,
+    int? limit = 25,
     String? after,
     String? before,
-    num? page,
+    int? page,
     String? sort,
     String? search,
     CancelToken? cancelToken,
@@ -4111,7 +4111,7 @@ class PlatformAdminApi {
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
       if (after != null)
         r'after': encodeQueryParameter(
@@ -4126,7 +4126,7 @@ class PlatformAdminApi {
           const FullType(String),
         ),
       if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (sort != null)
         r'sort': encodeQueryParameter(
           _serializers,

@@ -2,6 +2,7 @@ import {
   ENROLLMENT_STATUS_ENROLLED,
   ACTIVE_ENROLLMENT_STATUSES,
   ENROLLED_STATUSES,
+  enrollmentStatusWhere,
 } from './enrollment-status';
 
 /**
@@ -34,5 +35,29 @@ describe('enrollment-status constants', () => {
     // 'active' row must be too.
     expect(ENROLLED_STATUSES).toContain(ENROLLMENT_STATUS_ENROLLED);
     expect(ENROLLED_STATUSES).toContain('active');
+  });
+});
+
+describe('enrollmentStatusWhere', () => {
+  it.each(['enrolled', 'active'])(
+    'expands %s to both spellings of currently enrolled',
+    (status) => {
+      expect(enrollmentStatusWhere(status)).toEqual({
+        in: ['active', 'enrolled'],
+      });
+    },
+  );
+
+  it.each(['pending', 'completed', 'withdrawn', 'transferred'])(
+    'keeps %s an exact match',
+    (status) => {
+      expect(enrollmentStatusWhere(status)).toBe(status);
+    },
+  );
+
+  it('returns a fresh array so a caller cannot mutate the shared constant', () => {
+    const where = enrollmentStatusWhere('enrolled') as { in: string[] };
+    where.in.push('x');
+    expect(ENROLLED_STATUSES).toEqual(['active', 'enrolled']);
   });
 });

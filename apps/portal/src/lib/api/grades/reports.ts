@@ -215,7 +215,9 @@ export async function fetchGradesWithRelations(
 // ============================================================================
 
 // Delegates to the canonical role/tenant/parent-child-scoped resolver
-// (GET /students/by-profile/:id/id). 404 → null; other errors propagate.
+// (GET /students/by-profile/:id/id). The route answers 200 with `null` when the
+// profile has no student visible to the caller; a 404 is also mapped to null
+// and every other error propagates.
 export async function fetchStudentByProfileId(
   profileId: string
 ): Promise<{ id: string } | null> {

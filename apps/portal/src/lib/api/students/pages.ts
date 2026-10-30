@@ -1,4 +1,5 @@
 import { backendApi } from '../backendApi';
+import { fetchAllStudentAttendanceRows } from '../student-portal/attendance-pages';
 import { fetchCompleteAssignments } from '../assignments/pages';
 import { fetchAllStudentGradeRows } from '../grades/student-grade-pages';
 import { fetchAllStudentInvoiceRows } from '../financial/student-invoice-pages';
@@ -155,10 +156,7 @@ export async function fetchStudentAttendanceRecords(
   fromDate: string,
   toDate: string
 ) {
-  const { data } = await backendApi.get(`/attendance/student/${studentId}/records`, {
-    params: { fromDate, toDate },
-  });
-  return data;
+  return fetchAllStudentAttendanceRows(studentId, fromDate, toDate);
 }
 
 /**

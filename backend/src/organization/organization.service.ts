@@ -48,8 +48,16 @@ export class OrganizationService {
     return this.metricsService.getOrganizationById(tenantId);
   }
 
-  async getSchoolBasic(tenantId: string, schoolId: string) {
-    return this.metricsService.getSchoolBasic(tenantId, schoolId);
+  async getSchoolBasic(
+    tenantId: string,
+    schoolId: string,
+    actorUserId: string,
+  ) {
+    return this.metricsService.getSchoolBasicForActor(
+      tenantId,
+      schoolId,
+      actorUserId,
+    );
   }
 
   // ── Onboarding State ─────────────────────────────────────────────────

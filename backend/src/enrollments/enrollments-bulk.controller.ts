@@ -11,6 +11,11 @@ import { Request } from 'express';
 import { EnrollmentsService } from './enrollments.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { EnrollmentWriteScopeGuard } from './enrollment-write-scope.guard';
+import {
+  ApiConflictState,
+  ApiSchoolScopeNotFound,
+} from '../common/decorators/api-student-scope-responses.decorator';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import {
   BulkEnrollDto,
@@ -26,7 +31,7 @@ import { requireTenantId } from '../common/require-tenant-id';
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('enrollments')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, RolesGuard, EnrollmentWriteScopeGuard)
 export class EnrollmentsBulkController {
   constructor(private readonly enrollmentsService: EnrollmentsService) {}
 
@@ -40,6 +45,8 @@ export class EnrollmentsBulkController {
   @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
+  @ApiSchoolScopeNotFound('Referenced record')
+  @ApiConflictState()
   async bulkEnroll(@Body() dto: BulkEnrollDto, @Req() req: Request) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.enrollmentsService.bulkEnroll(
@@ -57,6 +64,8 @@ export class EnrollmentsBulkController {
   @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
+  @ApiSchoolScopeNotFound('Referenced record')
+  @ApiConflictState()
   async bulkEnrollStudents(
     @Body() dto: BulkEnrollStudentsDto,
     @Req() req: Request,
@@ -78,6 +87,8 @@ export class EnrollmentsBulkController {
   @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
+  @ApiSchoolScopeNotFound('Referenced record')
+  @ApiConflictState()
   async promote(@Req() req: Request, @Body() dto: PromoteEnrollmentsDto) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.enrollmentsService.promote(
@@ -99,6 +110,8 @@ export class EnrollmentsBulkController {
   @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
+  @ApiSchoolScopeNotFound('Referenced record')
+  @ApiConflictState()
   async batchPromote(@Req() req: Request, @Body() dto: BatchPromoteDto) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.enrollmentsService.batchPromote(
@@ -120,6 +133,8 @@ export class EnrollmentsBulkController {
   @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
+  @ApiSchoolScopeNotFound('Referenced record')
+  @ApiConflictState()
   async batchWithdraw(
     @Req() req: Request,
     @Body() dto: BatchWithdrawEnrollmentDto,

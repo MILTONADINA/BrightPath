@@ -1,5 +1,6 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { assertSafeIdentifier } from '../common/safe-sql-identifier.helper';
 import { APP_ROLES } from '../auth/app-roles';
 import {
   type ActorRoleRow,
@@ -118,11 +119,14 @@ async function loadEventParent(
   return event;
 }
 
+const EVENT_ROW_LOCKS = ['UPDATE', 'SHARE'] as const;
+type EventRowLock = (typeof EVENT_ROW_LOCKS)[number];
+
 async function lockEventParent(
   tx: Prisma.TransactionClient,
   tenantId: string,
   eventId: string,
-  lock: 'UPDATE' | 'SHARE' = 'UPDATE',
+  lock: EventRowLock = 'UPDATE',
 ): Promise<EventParentRow> {
   const rows = await tx.$queryRaw<EventParentRow[]>(Prisma.sql`
     SELECT id,
@@ -134,7 +138,11 @@ async function lockEventParent(
     FROM calendar_events
     WHERE id = ${eventId}::uuid
       AND tenant_id = ${tenantId}::uuid
-    FOR ${Prisma.raw(lock)}
+    FOR ${Prisma.raw(
+      assertSafeIdentifier(lock, 'row lock mode', {
+        allowed: EVENT_ROW_LOCKS,
+      }),
+    )}
   `);
   if (!rows[0]) throw new NotFoundException('Calendar event not found');
   return rows[0];

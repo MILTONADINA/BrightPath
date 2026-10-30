@@ -3,7 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
-import { fetchAllNumberedRows } from '../pagination';
+import { fetchAllNumberedRows, fetchAllWindowedRows } from '../pagination';
 import {
   summarizeBulkOutcomes,
   type BulkOperationResult,
@@ -88,27 +88,33 @@ export async function fetchAllTenantEnrollments(
 }
 
 export async function fetchEnrollmentsByStudent(studentId: string): Promise<Enrollment[]> {
-  const { data } = await backendApi.get<Enrollment[]>(`/enrollments/student/${studentId}`); return data;
+  return fetchAllWindowedRows<Enrollment>((page, limit) =>
+    backendApi.get<Enrollment[]>(`/enrollments/student/${studentId}`, { params: { page, limit } }),
+  );
 }
 
 export async function fetchClassEnrollments(classSectionId: string, status: Enrollment['status'] = 'active'): Promise<Enrollment[]> {
-  const { data } = await backendApi.get<Enrollment[]>(`/enrollments/class/${classSectionId}`, { params: { status } }); return data;
+  return fetchAllWindowedRows<Enrollment>((page, limit) =>
+    backendApi.get<Enrollment[]>(`/enrollments/class/${classSectionId}`, { params: { status, page, limit } }),
+  );
 }
 
 export async function fetchStudentEnrollmentsWithDetails(studentId: string, _tenantId?: string): Promise<Enrollment[]> {
-  const { data } = await backendApi.get<Enrollment[]>(`/enrollments/student/${studentId}/detailed`); return data;
+  return fetchAllWindowedRows<Enrollment>((page, limit) =>
+    backendApi.get<Enrollment[]>(`/enrollments/student/${studentId}/detailed`, { params: { page, limit } }),
+  );
 }
 
 /**
  * The full class roster, paged to exhaustion.
  *
- * GET /enrollments/class/:id/detailed applies a hard `take: 100` with NO page
- * cursor and NO completeness metadata, so a 120-student section silently lost
- * its 20 longest-enrolled students (the handler orders created_at desc). The
- * attendance register, the bulk grade sheet and the report-card generator are
- * all seeded from this array, so those students were marked neither present nor
- * absent and got no grade row — with no error and no warning, while the same
- * class in the Flutter app showed everyone.
+ * GET /enrollments/class/:id/detailed is now page-windowed too (it answers
+ * `page`/`limit`, at most 100 rows per page), but a caller that read only its
+ * first page silently lost every longer-enrolled student of a 120-student
+ * section. The attendance register, the bulk grade sheet and the report-card
+ * generator are all seeded from this array, so those students were marked
+ * neither present nor absent and got no grade row, with no error and no
+ * warning, while the same class in the Flutter app showed everyone.
  *
  * GET /enrollments is the paginating sibling of that handler: same tenant scope,
  * same `status: 'enrolled'` expansion (enrolled|active), skip/take paging and an

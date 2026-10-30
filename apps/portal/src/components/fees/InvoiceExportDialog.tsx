@@ -17,6 +17,7 @@ import { z } from 'zod';
 import { InvoiceExportFilters } from './InvoiceExportFilters';
 import { fetchInvoiceRows } from '@/lib/api/financial/invoice-list-pages';
 import { localDateLabel } from '@/lib/db-calendar-date';
+import { fetchAllWindowedRows } from '@/lib/api/pagination';
 
 const exportSchema = z
   .object({
@@ -107,10 +108,13 @@ export function InvoiceExportDialog({ open, onOpenChange }: InvoiceExportDialogP
       // Filter by class if selected
       let filteredInvoices = invoices;
       if (validated.classId) {
-        const enrollmentsResponse = await backendApi.get('/student-enrollments', {
-          params: { class_section_id: validated.classId },
-        });
-        const enrollments = enrollmentsResponse.data || [];
+        // The route is page-windowed (max 100): read every page, or a class
+        // over 100 students yields an invoice filter that is silently too small.
+        const enrollments = await fetchAllWindowedRows<{ student_id: string }>((page, limit) =>
+          backendApi.get('/student-enrollments', {
+            params: { class_section_id: validated.classId, page, limit },
+          })
+        );
 
         const studentIds = new Set(enrollments.map((e: { student_id: string }) => e.student_id));
         filteredInvoices = invoices.filter(

@@ -1,5 +1,9 @@
 import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { assertSafeIdentifier } from '../common/safe-sql-identifier.helper';
+
+// Kept as an export so existing callers keep their import path.
+export { assertSafeIdentifier };
 
 // justified: every `total`/`count` in this file is a ROW COUNT (an integer
 // number of dependent records), not a monetary amount. No money crosses this
@@ -599,25 +603,16 @@ export interface LiveCascadeCountClient {
   $queryRaw(query: Prisma.Sql, ...values: unknown[]): Promise<unknown>;
 }
 
-const IDENTIFIER = /^[a-z][a-z0-9_]*$/;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
+const LIVE_CASCADE_GUARD = { errorPrefix: 'live cascade guard' } as const;
 /**
- * Identifier allowlist gate. Table and column names reach `Prisma.raw` ONLY
- * through this function, and the only values ever passed to it are the
- * compile-time literals in `LIVE_CASCADE_CHILDREN` — never request data. This
- * is belt-and-braces on top of that: a name that is not a plain lower-snake
- * identifier is refused rather than interpolated.
+ * Read at call time so the allow-list is always the registry as it stands.
+ * Not filtered: `assertSafeIdentifier` rejects a malformed registry entry
+ * outright, so a bad entry fails closed instead of being silently dropped.
  */
-export function assertSafeIdentifier(name: string, what: string): string {
-  if (!IDENTIFIER.test(name)) {
-    throw new Error(
-      `live cascade guard: refusing to build SQL with an unsafe ${what} ` +
-        `identifier ${JSON.stringify(name)}`,
-    );
-  }
-  return name;
-}
+const liveCascadeNames = (pick: (child: LiveCascadeChild) => string) => [
+  ...new Set(Object.values(LIVE_CASCADE_CHILDREN).flat().map(pick)),
+];
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** `null` means "not a usable number" — which must never read as zero. */
 const toRowCount = (value: unknown): number | null => {
@@ -642,23 +637,44 @@ interface CountRow {
  *
  * Tables WITH a `tenant_id` column carry the caller's tenant explicitly —
  * Prisma is service_role and bypasses RLS, so nothing else scopes the query.
- * Tables WITHOUT a `tenant_id` column (`course_prerequisites`,
- * `program_courses`, `student_scholarships`) are counted BY THE PARENT FK
- * ALONE: there is no tenant column to filter on, and inventing one would make
- * the query error and the guard refuse every delete. That is still tenant-safe,
- * because the caller has already proven the PARENT row belongs to its tenant
- * (`lockAcademicParent` does `WHERE id = $id AND tenant_id = $tenant FOR
- * UPDATE`) and these rows are selected by that parent's id.
+ * A child registered with `hasTenantId: false` has no tenant column to filter
+ * on (every current registry entry sets it true, so this path is a guard for
+ * future entries), and inventing one would make the query error and the guard refuse every
+ * delete. They are tenant-scoped through the PARENT instead: the count only
+ * sees a row whose parent id is a parent row of the caller's tenant
+ * (`parent_id IN (SELECT id FROM <parent> WHERE tenant_id = $tenant)`), so the
+ * query itself enforces the tenant predicate and does not depend on the caller
+ * having locked the parent first. Locking the parent (`lockAcademicParent`)
+ * is still required, but only to close the race with a concurrent insert.
  */
 function childCountQuery(
   child: LiveCascadeChild,
+  parentTable: string,
   parentId: string,
   tenantId: string,
 ): Prisma.Sql {
   const table = Prisma.raw(
-    `public.${assertSafeIdentifier(child.table, 'table')}`,
+    `public.${assertSafeIdentifier(child.table, 'table', {
+      ...LIVE_CASCADE_GUARD,
+      allowed: liveCascadeNames((c) => c.table),
+    })}`,
   );
-  const fk = Prisma.raw(assertSafeIdentifier(child.fkColumn, 'column'));
+  const fk = Prisma.raw(
+    assertSafeIdentifier(child.fkColumn, 'column', {
+      ...LIVE_CASCADE_GUARD,
+      allowed: liveCascadeNames((c) => c.fkColumn),
+    }),
+  );
+  const parent = Prisma.raw(
+    `public.${assertSafeIdentifier(parentTable, 'parent table', {
+      ...LIVE_CASCADE_GUARD,
+      allowed: Object.keys(LIVE_CASCADE_CHILDREN),
+    })}`,
+  );
+  // A child without tenant_id is visible only through a parent of this tenant.
+  const parentScope = child.hasTenantId
+    ? Prisma.empty
+    : Prisma.sql` AND ${fk} IN (SELECT id FROM ${parent} WHERE tenant_id = ${tenantId}::uuid)`;
   const inTenant = child.hasTenantId
     ? Prisma.sql`count(*) FILTER (WHERE tenant_id = ${tenantId}::uuid)::bigint`
     : Prisma.sql`NULL::bigint`;
@@ -668,7 +684,7 @@ function childCountQuery(
            count(*)::bigint AS total,
            ${inTenant} AS in_tenant
     FROM ${table}
-    WHERE ${fk} = ${parentId}::uuid`;
+    WHERE ${fk} = ${parentId}::uuid${parentScope}`;
 }
 
 /**
@@ -697,8 +713,12 @@ export async function countLiveCascadeChildren(
   parentId: string,
   tenantId: string,
 ): Promise<LiveCascadeCountBreakdown> {
-  const children = LIVE_CASCADE_CHILDREN[parentTable];
-  const expectedColumn = LIVE_CASCADE_PARENT_COLUMN[parentTable];
+  const children = Object.hasOwn(LIVE_CASCADE_CHILDREN, parentTable)
+    ? LIVE_CASCADE_CHILDREN[parentTable]
+    : undefined;
+  const expectedColumn = Object.hasOwn(LIVE_CASCADE_PARENT_COLUMN, parentTable)
+    ? LIVE_CASCADE_PARENT_COLUMN[parentTable]
+    : undefined;
   if (!children || !expectedColumn) {
     throw new Error(
       'live cascade guard: no derived cascade map for parent table ' +
@@ -725,7 +745,9 @@ export async function countLiveCascadeChildren(
   }
 
   const sql = Prisma.sql`${Prisma.join(
-    children.map((child) => childCountQuery(child, parentId, tenantId)),
+    children.map((child) =>
+      childCountQuery(child, parentTable, parentId, tenantId),
+    ),
     ' UNION ALL ',
   )}`;
 

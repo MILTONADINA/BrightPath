@@ -34,6 +34,8 @@ export type TransportForbiddenRefusal =
 export const TRANSPORT_CONFLICTS = {
   intent:
     'TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request',
+  vehicleIntent:
+    'intent_id was already used for another request (a vehicle write replays only the identical request)',
   concurrentWrite:
     'a concurrent change won the race and bounded retries ran out; nothing was written, retry the request',
   releaseRecipient:

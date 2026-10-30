@@ -34895,7 +34895,7 @@
             }
           },
           "409": {
-            "description": "a vehicle with this registration already exists in the tenant, or the request repeats an evidence kind for one vehicle (CONFLICT: A record with these details already exists.)",
+            "description": "intent_id was already used for another request (a vehicle write replays only the identical request); a vehicle with this registration already exists in the tenant, or the request repeats an evidence kind for one vehicle (CONFLICT: A record with these details already exists.)",
             "content": {
               "application/json": {
                 "schema": {
@@ -35549,7 +35549,7 @@
             }
           },
           "409": {
-            "description": "a vehicle with this registration already exists in the tenant, or the request repeats an evidence kind for one vehicle (CONFLICT: A record with these details already exists.)",
+            "description": "intent_id was already used for another request (a vehicle write replays only the identical request); a vehicle with this registration already exists in the tenant, or the request repeats an evidence kind for one vehicle (CONFLICT: A record with these details already exists.)",
             "content": {
               "application/json": {
                 "schema": {

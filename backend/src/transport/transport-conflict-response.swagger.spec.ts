@@ -68,13 +68,13 @@ describe('transport handlers document every 409 they can answer', () => {
       'POST vehicles',
       TransportCreationController,
       'createVehicle',
-      ['already exists'],
+      ['intent_id was already used for another request', 'already exists'],
     ],
     [
       'PATCH vehicles/:id',
       TransportController,
       'updateVehicle',
-      ['already exists'],
+      ['intent_id was already used for another request', 'already exists'],
     ],
     [
       'POST trips',

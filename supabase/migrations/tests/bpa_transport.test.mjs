@@ -645,6 +645,63 @@ test('service_role cannot forge or change the evidence history, and a seat is ne
   );
 });
 
+test('a vehicle write intent is recorded once per tenant, is immutable, names create or update, and service_role can only read and insert it', async () => {
+  const digest = 'a'.repeat(64);
+  const record = (intent, operation = 'create', tenant = ids.tenantA, school = ids.schoolA1, vehicle = ids.vehicleA1) =>
+    db.query(
+      `INSERT INTO public.transport_vehicle_write_intents
+         (tenant_id, organization_id, vehicle_id, intent_id, operation, request_digest, recorded_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      [tenant, school, vehicle, intent, operation, digest, ids.officer],
+    );
+  const intent = uuid(9, next());
+  assert.equal(await code(record(intent)), 'OK');
+  assert.equal(await code(record(intent, 'update')), '23505', 'one intent per tenant');
+  assert.equal(
+    await code(record(uuid(9, next()), 'delete')),
+    '23514',
+    'the operation is create or update',
+  );
+  assert.equal(
+    await code(record(uuid(9, next()), 'create', ids.tenantA, ids.schoolA2, ids.vehicleA1)),
+    '23503',
+    'the vehicle must belong to the named school',
+  );
+  assert.equal(
+    await code(
+      db.query(
+        `UPDATE public.transport_vehicle_write_intents SET request_digest = $1 WHERE intent_id = $2`,
+        ['b'.repeat(64), intent],
+      ),
+    ),
+    '23514',
+    'a recorded intent cannot change',
+  );
+  assert.equal(
+    await code(db.query(`DELETE FROM public.transport_vehicle_write_intents WHERE intent_id = $1`, [intent])),
+    '23514',
+    'a recorded intent cannot be deleted',
+  );
+  const held = async (role, privilege) =>
+    (
+      await db.query(
+        `SELECT has_table_privilege($1, 'public.transport_vehicle_write_intents', $2) AS held`,
+        [role, privilege],
+      )
+    ).rows[0].held;
+  for (const privilege of ['SELECT', 'INSERT']) {
+    assert.equal(await held('service_role', privilege), true, `service_role holds ${privilege}`);
+  }
+  for (const privilege of ['UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER']) {
+    assert.equal(await held('service_role', privilege), false, `service_role must not ${privilege}`);
+  }
+  for (const role of ['anon', 'authenticated']) {
+    for (const privilege of ['SELECT', 'INSERT', 'UPDATE', 'DELETE']) {
+      assert.equal(await held(role, privilege), false, `${role} must not ${privilege}`);
+    }
+  }
+});
+
 test('evidence that predates the guards migration is backfilled into the history under its own intent', async () => {
   const old = new PGlite();
   try {

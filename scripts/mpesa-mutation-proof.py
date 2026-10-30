@@ -26,6 +26,7 @@ SUITES = [
     "supabase/functions/_shared/mpesa-reference-handoff_test.ts",
     "supabase/functions/_shared/mpesa-stk-query_test.ts",
     "supabase/functions/_shared/source-ip-allowlist_test.ts",
+    "supabase/functions/_shared/validate-mpesa-allowlist_test.ts",
     "supabase/functions/initiate-mpesa-payment/callback-url_test.ts",
     "supabase/functions/_shared/mobile-money-amount-mismatch_test.ts",
 ]
@@ -38,10 +39,12 @@ Q = "supabase/functions/_shared/mpesa-stk-query.ts"
 B = "supabase/functions/_shared/mpesa-local-binding.ts"
 A = "supabase/functions/_shared/source-ip-allowlist.ts"
 W = "supabase/functions/_shared/mpesa-webhook-secret.ts"
+V = "supabase/functions/_shared/validate-mpesa-allowlist.ts"
 M = "supabase/functions/_shared/mobile-money-payment-state.ts"
 
 # id, file, text that must occur `count` times, replacement
 MUTANTS = [
+    ("validator-startup-guard-skipped", V, "  if (!startup.ok) return { code: 1, lines: [`REJECT: ${startup.reason}`] };\n", "", 1),
     ("closed-subscription-row-review-removed", H, "[existingPayment, existingSub].find(", "[existingPayment].find(", 1),
     ("requery-skipped", H, 'if (verification.kind !== "confirmed") {', "if (false) {", 1),
     # Round 21: "rejected-repair-tenant-dropped" (`rejectedReservationTenantId ?? reservationTenantId`

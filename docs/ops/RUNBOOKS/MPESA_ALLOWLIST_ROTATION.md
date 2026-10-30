@@ -91,8 +91,23 @@ callback is still never credited, because no confirmation ever arrives. When the
 log shows `M-Pesa status query rejected (HTTP 4xx)`, check `MPESA_SHORTCODE`,
 `MPESA_PASSKEY` and `MPESA_ENVIRONMENT`; do not deploy code.
 
-Test a value offline first:
-`bash scripts/test-edge-functions.sh supabase/functions/_shared/source-ip-allowlist_test.ts`.
+Test the PROPOSED value offline first (before step 2), with the same parser
+and guards the webhook runs (`supabase/functions/_shared/source-ip-allowlist.ts`),
+under the locked Deno invocation (frozen `deno.lock`, empty environment, no
+permission flags, no network, no env):
+
+```
+bash scripts/validate-mpesa-allowlist.sh '<proposed value>' [<trusted hops>]
+printf '%s' '<proposed value>' | bash scripts/validate-mpesa-allowlist.sh -
+```
+
+It prints `ACCEPT` followed by the parsed ranges (exit 0), or `REJECT: <exact
+reason>` (exit 1); wrong usage exits 2. Install only a value that prints
+`ACCEPT`. The validator's own tests (`validate-mpesa-allowlist_test.ts`) run
+with the rest of the Edge suite:
+`bash scripts/test-edge-functions.sh supabase/functions/_shared/validate-mpesa-allowlist_test.ts`.
+`source-ip-allowlist_test.ts` checks the fixed test configuration only, not an
+operator's value.
 
 ## Header evidence capture
 

@@ -161,10 +161,10 @@ async function ensureClass(x: SchoolSeed, name: string, teacher: boolean): Promi
       must('teacher assignment', await api(x.env, x.adminToken, 'POST', '/timetables/assign-teacher', {
         userId: teacherUserId, subjectId, classId: section,
       }));
-    } else if (linked[0] === '') {
+    } else if (linked[1] === '') {
       // The earlier teacher account was released (teacher_id SET NULL): the link is still there, only its teacher is gone.
       sql(x.env, claimClassSubjectSql(section, subjectId, x.tenantId, teacherUserId));
-    } else if (linked[0] !== teacherUserId) {
+    } else if (linked[1] !== teacherUserId) {
       throw new Error(`Subject ${code} of school ${x.s} is already assigned to another teacher; remove that assignment before seeding.`);
     }
   }

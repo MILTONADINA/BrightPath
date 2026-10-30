@@ -70,11 +70,11 @@ export function invoiceInSchoolSql(invoiceNumber: string, tenantId: string, orgI
  * The class-subject link of a (class_section_id, subject_id) pair; the teacher is only its payload.
  * The baseline has a unique index on the pair (class_subjects_class_section_id_subject_id_key), so it
  * is the lookup key: at most one row matches. teacher_id is NULL after releaseIdentitySql (ON DELETE SET NULL on
- * public.users); a bare NULL would print as an empty line that parseRows drops, which reads as
- * "no link", so the column is selected as '' instead.
+ * public.users); a lone NULL (or '') column prints as an empty line that parseRows drops, which reads as
+ * "no link". The constant 'link' marker keeps the row non-empty: row[0] is the marker, row[1] the teacher ('' when released).
  */
 export function classSubjectSql(sectionId: string, subjectId: string, tenantId: string): string {
-  return `select coalesce(teacher_id::text, '') from class_subjects where tenant_id = ${q(requireUuid('tenant id', tenantId))} and class_section_id = ${q(requireUuid('class section id', sectionId))} and subject_id = ${q(requireUuid('subject id', subjectId))}`;
+  return `select 'link', coalesce(teacher_id::text, '') from class_subjects where tenant_id = ${q(requireUuid('tenant id', tenantId))} and class_section_id = ${q(requireUuid('class section id', sectionId))} and subject_id = ${q(requireUuid('subject id', subjectId))}`;
 }
 
 /** Gives a class-subject link whose teacher was released (NULL) to the re-seeded teacher; a link of another teacher is never matched. */

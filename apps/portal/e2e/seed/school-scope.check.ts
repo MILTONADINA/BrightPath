@@ -4,6 +4,7 @@ import { describe, it } from 'node:test';
 import {
   activeEnrollmentSql, assertInvoiceFacts, assertStudentProfile, claimClassSubjectSql, classSubjectSql, firstSectionSql, invoiceFactsSql, invoiceInSchoolSql, setYearCurrentSql, staffInSchoolSql, studentByAccountSql, studentByAdmissionSql, yearByNameSql,
 } from './school-scope.ts';
+import { parseRows } from './seed-io.ts';
 import { ownOverdueSql } from '../roles/overdue.ts';
 
 const USER = '3f2b8c1e-9a4d-4e57-8b21-0c6d5a7e9f10';
@@ -43,11 +44,16 @@ describe('seed lookups use the real unique keys', () => {
   it('class_subjects is found by (class_section_id, subject_id), not by teacher', () => {
     const sql = classSubjectSql(SECTION, SUBJECT, TENANT);
     assert.match(sql, new RegExp(`class_section_id = '${SECTION}' and subject_id = '${SUBJECT}'$`));
-    assert.match(sql, /^select coalesce\(teacher_id::text, ''\) from class_subjects where tenant_id = /);
+    assert.match(sql, /^select 'link', coalesce\(teacher_id::text, ''\) from class_subjects where tenant_id = /);
     assert.doesNotMatch(sql, /teacher_id = /);
   });
   it('a link whose teacher was released (NULL) is a row, not "no link", and is claimed by the re-seeded teacher', () => {
-    assert.doesNotMatch(classSubjectSql(SECTION, SUBJECT, TENANT), /select teacher_id/, 'a bare NULL prints as an empty line that parseRows drops');
+    assert.doesNotMatch(classSubjectSql(SECTION, SUBJECT, TENANT), /select (coalesce\(teacher_id::text, ''\)|teacher_id)/, 'a lone teacher column prints as an empty line that parseRows drops');
+    // psql -At output of the three states: no link, released link (teacher_id NULL), link of a teacher.
+    assert.equal(parseRows('')[0], undefined);
+    assert.equal(parseRows('\n')[0], undefined, 'the old lone-column shape of a released link vanished here');
+    assert.deepEqual(parseRows("link\t\n")[0], ['link', '']);
+    assert.deepEqual(parseRows(`link\t${USER}\n`)[0], ['link', USER]);
     const sql = claimClassSubjectSql(SECTION, SUBJECT, TENANT, USER);
     assert.equal(
       sql,
@@ -55,7 +61,7 @@ describe('seed lookups use the real unique keys', () => {
     );
     assert.throws(() => claimClassSubjectSql(SECTION, SUBJECT, TENANT, "x'"), /not a UUID/);
     const data = readFileSync(new URL('./seed-data.ts', import.meta.url), 'utf8');
-    assert.match(data, /linked\[0\] === ''[\s\S]*claimClassSubjectSql\(/);
+    assert.match(data, /linked\[1\] === ''[\s\S]*claimClassSubjectSql\(/);
   });
   it('the academic year is read with its is_current flag, and made current only while no other year is', () => {
     assert.match(yearByNameSql(TENANT, 'E2E 2026'), /^select id, is_current::text from academic_years where tenant_id = .* and name = 'E2E 2026'$/);

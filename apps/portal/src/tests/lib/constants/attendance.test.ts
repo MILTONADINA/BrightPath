@@ -4,18 +4,20 @@ import {
   ATTENDANCE_STATUS_VALUES,
 } from '@/lib/constants/attendance';
 import type { AttendanceStatus } from '@/lib/constants/attendance';
+import { isAttendanceStatus } from '@/lib/constants/attendance';
 
 describe('ATTENDANCE_STATUSES', () => {
-  it('contains exactly four statuses', () => {
-    expect(ATTENDANCE_STATUSES).toHaveLength(4);
+  it('contains exactly five statuses', () => {
+    expect(ATTENDANCE_STATUSES).toHaveLength(5);
   });
 
-  it('contains present, absent, late, and excused', () => {
+  it('contains present, absent, late, excused, and half_day', () => {
     const values = ATTENDANCE_STATUSES.map((s) => s.value);
     expect(values).toContain('present');
     expect(values).toContain('absent');
     expect(values).toContain('late');
     expect(values).toContain('excused');
+    expect(values).toContain('half_day');
   });
 
   it('every status has a non-empty label', () => {
@@ -28,6 +30,21 @@ describe('ATTENDANCE_STATUSES', () => {
     for (const status of ATTENDANCE_STATUSES) {
       expect(status.color.trim().length).toBeGreaterThan(0);
     }
+  });
+
+  it('every status uses a distinct text-* bg-* hue pair of one family', () => {
+    const hues = ATTENDANCE_STATUSES.map((status) => {
+      const m = /^text-([a-z]+)-\d+ bg-([a-z]+)-\d+$/.exec(status.color);
+      expect(m).not.toBeNull();
+      expect(m![1]).toBe(m![2]);
+      return m![1];
+    });
+    expect(new Set(hues).size).toBe(hues.length);
+  });
+
+  it('half_day status has a yellow color class', () => {
+    const half = ATTENDANCE_STATUSES.find((s) => s.value === 'half_day');
+    expect(half?.color).toContain('yellow');
   });
 
   it('present status has a green color class', () => {
@@ -74,6 +91,10 @@ describe('ATTENDANCE_STATUS_VALUES', () => {
     expect(ATTENDANCE_STATUS_VALUES.EXCUSED).toBe('excused');
   });
 
+  it('HALF_DAY equals "half_day"', () => {
+    expect(ATTENDANCE_STATUS_VALUES.HALF_DAY).toBe('half_day');
+  });
+
   it('values are consistent with ATTENDANCE_STATUSES array', () => {
     const arrayValues = ATTENDANCE_STATUSES.map((s) => s.value);
     const enumValues = Object.values(ATTENDANCE_STATUS_VALUES);
@@ -86,7 +107,26 @@ describe('ATTENDANCE_STATUS_VALUES', () => {
 
 describe('AttendanceStatus type', () => {
   it('valid status values compile without error', () => {
-    const status: AttendanceStatus = 'present';
-    expect(['present', 'absent', 'late', 'excused']).toContain(status);
+    const all: AttendanceStatus[] = [
+      'present',
+      'absent',
+      'late',
+      'excused',
+      'half_day',
+    ];
+    expect(all.map((v) => isAttendanceStatus(v))).toEqual(all.map(() => true));
+    expect([...all].sort()).toEqual(
+      ATTENDANCE_STATUSES.map((s) => s.value).sort(),
+    );
+  });
+});
+
+describe('isAttendanceStatus', () => {
+  it('accepts every declared status and rejects others', () => {
+    for (const v of Object.values(ATTENDANCE_STATUS_VALUES)) {
+      expect(isAttendanceStatus(v)).toBe(true);
+    }
+    expect(isAttendanceStatus('none')).toBe(false);
+    expect(isAttendanceStatus('')).toBe(false);
   });
 });

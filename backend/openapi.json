@@ -73970,24 +73970,26 @@
             "name": "platform",
             "required": true,
             "in": "query",
-            "description": "Target platform of the calling app",
+            "description": "Target platform of the calling app. Send lowercase; the server also accepts any letter case and normalises it to lowercase.",
             "schema": {
+              "type": "string",
               "enum": [
                 "android",
                 "ios",
                 "windows",
                 "macos",
                 "unknown"
-              ],
-              "type": "string"
+              ]
             }
           },
           {
             "name": "currentVersion",
             "required": true,
             "in": "query",
-            "description": "Semantic version string of the installed app",
+            "description": "Strict MAJOR.MINOR.PATCH version of the installed app",
             "schema": {
+              "maxLength": 32,
+              "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$",
               "example": "1.2.3",
               "type": "string"
             }
@@ -74027,10 +74029,44 @@
             }
           },
           "400": {
-            "description": "Invalid platform or version string supplied"
+            "description": "Missing or malformed currentVersion, platform outside the supported enum, or an unknown query parameter",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionCheckErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (global throttler)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionCheckErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server misconfiguration: a malformed or inconsistent APP_VERSION_* / APP_STORE_URL_* setting (e.g. MINIMUM above CURRENT). Not caused by the request; fix the deployment configuration.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionCheckErrorResponseDto"
+                }
+              }
+            }
           },
           "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+            "description": "Service unavailable (e.g. the platform is temporarily unreachable). This route reads only configuration, never the database.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionCheckErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "summary": "Check app version",
@@ -106238,6 +106274,85 @@
           "minimumVersion",
           "updateUrl",
           "isForceUpdate"
+        ]
+      },
+      "VersionCheckErrorDetailDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Machine-readable failure code: VALIDATION.FAILED (400), TOO_MANY_REQUESTS (429), INTERNAL_SERVER_ERROR (500) or SERVICE_UNAVAILABLE (503)"
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable failure message; Validation failed for a 400"
+          },
+          "errors": {
+            "type": "object",
+            "description": "Present on a 400 only: per-field validation failures, e.g. { fields: [{ field, constraints }] }. Absent on 429, 500 and 503.",
+            "example": {
+              "fields": [
+                {
+                  "field": "platform",
+                  "constraints": {
+                    "isIn": "platform must be one of the following values: android, ios, windows, macos, unknown"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      },
+      "VersionCheckErrorMetaDto": {
+        "type": "object",
+        "properties": {
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/app/version-check"
+          },
+          "method": {
+            "type": "string",
+            "example": "GET"
+          }
+        },
+        "required": [
+          "timestamp",
+          "path",
+          "method"
+        ]
+      },
+      "VersionCheckErrorResponseDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": false
+          },
+          "data": {
+            "type": "object",
+            "nullable": true,
+            "example": null
+          },
+          "error": {
+            "$ref": "#/components/schemas/VersionCheckErrorDetailDto"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/VersionCheckErrorMetaDto"
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "error",
+          "meta"
         ]
       },
       "BackupMetadataDto": {

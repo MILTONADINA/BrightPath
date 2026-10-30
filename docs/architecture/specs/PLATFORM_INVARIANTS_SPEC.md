@@ -3852,6 +3852,103 @@ update `RELEASED_SHA256` in `scripts/check-openapi-breaking.mjs` to the new
 `shasum -a 256` in the same reviewed change (a bare `cp` fails the pin check),
 and clear the exceptions it makes stale.
 
+### INV-CONTRACT-038 — A client-supplied scalar MUST be validated at the boundary, not inside a helper
+
+**Applies to:** backend, `backend/openapi.json`, `packages/dart-sdk` (the
+`GET /app/version-check` parameter contract is projected into both clients)
+
+**Normative:** Every client-supplied query/path/header scalar whose value is
+parsed, compared or branched on MUST be bound through a class-validator DTO
+whose rule rejects malformed input with HTTP 400 before the handler runs. A
+helper that parses client input MUST NOT be the first place it is validated: a
+plain `Error` from a helper surfaces as HTTP 500, contradicting a documented
+400. A missing required value MUST be rejected, not coerced to a default that
+changes the decision (e.g. a missing app version treated as `0.0.0`). A value
+advertised as an enum in OpenAPI MUST be enforced as that enum, and a
+parameter that selects a fail-open default when omitted MUST be required:
+`platform` on `GET /app/version-check` is required (`required: true` in
+`backend/openapi.json` and the generated Dart SDK) and is one of `android|ios|windows|macos|unknown`
+(the server lowercases it before validating, so any letter case is accepted;
+the OpenAPI `enum` advertises the lowercase canonical form and the Dart SDK
+documents it only in a doc comment, "Send lowercase"; the Flutter client always
+sends lowercase). `platform` is not trimmed: surrounding whitespace is rejected.
+`currentVersion` is `MAJOR.MINOR.PATCH` with exactly two `.` separators and
+decimal components that carry no leading zero (`0` alone is valid, `01` is not),
+and the whole value is at most `APP_VERSION_MAX_LENGTH` (32) characters
+(`1.10.0`, `10.0.0` and `1.0.10` are valid; `1x2.3`, `1.2x3`, `01.2.3` and a
+33-character value are not). Unknown query parameters are rejected. The route
+sits behind the global throttler and its responses `400`, `429`, `500` (a
+malformed or inconsistent `APP_VERSION_*`/`APP_STORE_URL_*` setting, a server
+fault rather than a request fault) and `503` are all documented in OpenAPI with
+the `VersionCheckErrorResponseDto` envelope.
+
+**Falsified by:** `GET /app/version-check?platform=android&currentVersion=1.2`
+returning 500 (or a missing `currentVersion` returning 200 with a forced
+update), or `?platform=fridge`, an omitted `platform`, or a repeated
+`platform`/`currentVersion` returning anything but 400, or a `currentVersion`
+with a leading-zero component (`01.2.3`) or longer than 32 characters returning
+anything but 400, a whitespace-padded `platform` (`' android'`, `'android\n'`)
+returning anything but 400, or an unknown query parameter returning anything
+but 400.
+
+**Behaviour change (recorded):** before this clause the handler normalised
+`platform` with `normalizePlatform`, so `linux`, `web` and an omitted `platform`
+returned 200 with the fallback minimum version; they now return 400. The
+OpenAPI declaration and the Dart SDK already declared `required: true` for
+`platform`, and that is unchanged. `backend/openapi.json` adds `maxLength: 32`,
+the `currentVersion` `pattern`, the typed 400 schema
+`VersionCheckErrorResponseDto` and the lowercase-normalisation description. The
+Dart SDK gains only doc comments and the error models (no `maxLength`, `pattern`
+or enum); the runtime behaviour is what became stricter. A caller that relied on the
+fallback must send `platform=unknown` explicitly.
+
+**Why:** the public Flutter launch check read `currentVersion` as a raw
+`@Query` string; `compareSemver` threw a plain `Error` for any non-strict
+value, so malformed input produced a server error instead of the documented 400
+and a missing value silently forced an update. Specs asserted only `toThrow`,
+cementing the wrong layer.
+
+**Current conformance proof:** `backend/src/app-version/app-version.integration.spec.ts`
+(malformed, missing, over-long, wrong-separator and repeated `currentVersion`,
+valid multi-digit components, and invalid, whitespace-padded, missing and
+repeated `platform`, and unknown parameters, return 400 through the
+production pipeline installed by `configureApp` in `app-setup.ts`, including its
+`exceptionFactory`, with the documented failure envelope),
+`backend/src/app-version/app-version.controller.spec.ts` (the rule that fires),
+and `scripts/check-endpoint-dto-binding.mjs` (gate `[54]`), which checks ONLY
+that the parameter binds to a class-validator DTO and that the global pipe keeps
+its flags — it cannot see the required, enum, format, length, case-normalisation
+or unknown-parameter rules. Those rules are enforced ONLY by the Jest specs above, so each of them is
+`PROCESS`-controlled against deletion. The controller and helpers specs run
+under `npm test`; `app-version.integration.spec.ts` is excluded from `npm test`
+and runs only in `.github/workflows/backend-deploy.yml`, not in
+`scripts/ci-local-gates.sh`, so rules proven only there are not checked
+locally.
+
+**Enforced by:** `scripts/check-endpoint-dto-binding.mjs` (gate `[54]`, binding
+only) and `PROCESS` — `.claude/agents/verification-gatekeeper.md`
+(APP-VERSION QUERY RULE CONTROL, INV-CONTRACT-038) requires a reviewer to show
+that removing each rule in turn (`@IsIn`, the lowercase `@Transform` and its
+`typeof` guard, `@MaxLength`, `@Matches`, the `^` anchor, the `$` anchor, each
+of the three `(0|[1-9]\d*)` leading-zero alternations, each of the three `\d*`
+quantifiers and each of the two `\.` separators of `STRICT_VERSION`, and
+an entry of `APP_VERSION_PLATFORMS`; also a `String(value)` substitute for the
+`typeof` guard, an added `trim()`, `platform` made optional, and a whitelisted
+extra query property that admits an unknown parameter) makes at least one of those specs fail, and
+that moving the `@MaxLength` limit or `APP_VERSION_MAX_LENGTH` by one character
+also fails, before this clause may be
+recorded as conforming. No static gate detects a silently removed rule; that
+residual is visible here rather than implied closed.
+
+**Scope of the proof (recorded, not implied):** the Normative rule is
+backend-wide, but its rule half is proven only for `GET /app/version-check`.
+Elsewhere gate `[54]` proves binding alone, and it classes a keyed scalar such
+as `@Query('limit') limit = 50` (`backend/src/platform/platform-system.controller.ts`
+`getLiveActivityFeed`) as `COERCED_SCALAR`, which satisfies binding without any
+required/enum/format rule. Those scalars (gate `[54]` reports the count as
+`COERCED_SCALAR=`) are open conformance debt under this clause, not conforming
+sites.
+
 ### INV-CONTRACT-033 — Health probes MUST bypass throttling only on exact GET paths
 
 **Applies to:** backend HTTP health probes and request throttling
@@ -3922,6 +4019,7 @@ the canonical backend run mounts only `backend/`; and the specs
 case in `backend/src/hod/hod-analytics.service.spec.ts`; and the migration-index
 test `scripts/assessment-soft-delete-migration.test.mjs`, run at gate `[6]` of
 `scripts/ci-local-gates.sh`.
+
 
 ---
 
@@ -5489,7 +5587,9 @@ the global pipe contract and non-vacuity floors, and proves every verdict class
 with positive and negative self-tests. The canonical school-fee payment method
 vocabulary is enforced on both create and correction DTOs, including production
 mobile-money writer values, by
-`backend/src/finance/dto/payment-method-vocabulary.spec.ts`.
+`backend/src/finance/dto/payment-method-vocabulary.spec.ts`. Gate `[54]` also
+serves INV-CONTRACT-038 for the `GET /app/version-check` query binding; the
+rules that gate cannot see are stated in that clause.
 
 ### INV-SEC-009 — A security diagnostic MUST measure the control it names
 
@@ -6048,7 +6148,7 @@ data loss or an uninterpretable failure.
 response-class CORS and delete-error case; the unreadable-flag case is
 exercised only against `isCleanupEnvironmentEnabled` in `environment-guard.ts`,
 because a handler test cannot make the runner's granted `ENVIRONMENT` read
-throw). `supabase/functions/cleanup-test-users/authorization-scope_test.ts`
+throw), run by gate `[12]`'s Edge suite. `supabase/functions/cleanup-test-users/authorization-scope_test.ts`
 adds a source-text structural backstop only; it is not behavioural proof. The
 runner `scripts/test-edge-functions.sh` grants the tests the `ENVIRONMENT`
 variable among the names pinned by INV-VERIFY-057. Those Deno suites run in
@@ -6165,8 +6265,7 @@ reason about.
 **Enforced by:** `supabase/functions/test-email-connection/handler_test.ts`,
 `supabase/functions/test-mpesa-connection/handler_test.ts`,
 `supabase/functions/send-invitation-sms/handler_test.ts` (behavioural, run
-through `scripts/test-edge-functions.sh`, gate `[12]` of
-`scripts/ci-local-gates.sh`) and, for the 503 outage rule across
+through `scripts/test-edge-functions.sh` by gate `[12]`) and, for the 503 outage rule across
 all five connection-test functions,
 `supabase/functions/_shared/connection-test-guards_test.ts` and
 `supabase/functions/_shared/connection-test-results_test.ts`.

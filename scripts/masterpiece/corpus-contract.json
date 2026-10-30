@@ -416,7 +416,13 @@
     "INV-CONTRACT-031": [
       "c7"
     ],
+    "INV-CONTRACT-032": [
+      "c7"
+    ],
     "INV-CONTRACT-033": [
+      "c7"
+    ],
+    "INV-CONTRACT-038": [
       "c7"
     ],
     "INV-DATA-001": [
@@ -545,6 +551,9 @@
     "INV-SEC-026": [
       "c2"
     ],
+    "INV-SEC-033": [
+      "c2"
+    ],
     "INV-SEC-037": [
       "c2"
     ],
@@ -633,6 +642,9 @@
       "c2"
     ],
     "INV-TENANCY-009": [
+      "c2"
+    ],
+    "INV-TENANCY-010": [
       "c2"
     ],
     "INV-TENANCY-012": [
@@ -920,11 +932,17 @@
     "INV-VERIFY-058": [
       "c9"
     ],
+    "INV-VERIFY-059": [
+      "c9"
+    ],
+    "INV-VERIFY-061": [
+      "c9"
+    ],
     "INV-VERIFY-062": [
       "c9"
     ]
   },
-  "contract_id": "b21803e18696f17a1104574513dac6b78ba60b002f10610e81d941b449bf9173",
+  "contract_id": "74c801adce8acf9aeefeb0e6bff2dd9a182ff69ad04b9ac7a385a0b3ab31e0db",
   "historical_entries": [
     {
       "authoritative_successors": [
@@ -1259,25 +1277,25 @@
       "historical-control": 9,
       "mechanically-derived": 6,
       "opaque": 42,
-      "semantic": 14815
+      "semantic": 14859
     },
-    "classified_sha256": "ad495d71bd762587688eadb19b9f78d24931f0e79a28f50142a8a5af8878d7bf",
-    "count": 14872,
+    "classified_sha256": "b553ecd74a51cfd1ac555b4f65bb55c9a9c7df6428f766aecb1d2445f32e23d9",
+    "count": 14916,
     "lens_counts": {
       "c1": 1456,
-      "c2": 510,
+      "c2": 511,
       "c3": 173,
       "c4": 436,
-      "c5": 5099,
-      "c6": 3737,
-      "c7": 1642,
+      "c5": 5113,
+      "c6": 3753,
+      "c7": 1645,
       "c8": 611,
-      "c9": 1151
+      "c9": 1161
     },
-    "paths_sha256": "87ccec1054d2b0c7a3df309fbe7310aa9faa53dab6371df8a38e6b1e833309c5"
+    "paths_sha256": "a93fe288eb6ffa7a3121cf43b21165519351e38f0cf081c0128c48c07d25fa62"
   },
   "specification": {
     "path": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
-    "sha256": "8765f7166fbadad332fbdcde8139e4db5bc0e5b54dc7da070744b9ebb8c21438"
+    "sha256": "1a76b8916c246b7a3d7bdc6d423444e2ca03e0d63c28299e7685a45f7075ccdc"
   }
 }

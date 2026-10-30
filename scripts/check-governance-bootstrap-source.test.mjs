@@ -128,7 +128,7 @@ test('every current workflow keeps secret-bearing and privileged jobs off the va
     path: `.github/workflows/${name}`, source: readFileSync(`.github/workflows/${name}`, 'utf8'),
   }));
   assert.ok(workflows.length > 0);
-  assert.deepEqual(sourceProblems({ ...current, workflows }), []);
+  assert.deepEqual(sourceProblems({ ...current, workflows, completeWorkflows: true }), []);
 });
 
 test('a pull_request_target job on the runner variable is refused', () => {

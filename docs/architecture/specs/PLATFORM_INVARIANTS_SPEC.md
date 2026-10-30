@@ -8116,7 +8116,10 @@ linux-arm64 runner container cannot run), a job guarded by
 `github.event_name != 'pull_request'`, or a `macos-latest` job MAY stay
 hosted, and a stale or now-privileged exemption MUST be rejected
 (`localRunnerRoutingProblems`, applied by
-`scripts/check-governance-bootstrap-source.mjs`). Full semantic allowlisting of every required job is still needed before final governance
+`scripts/check-governance-bootstrap-source.mjs`); an exemption whose workflow
+file has been deleted or renamed is stale too, and a `pull_request` job that
+only calls a reusable workflow (`uses:`, no `runs-on`) is accepted only if every
+job of the callee, transitively, is routed the same way. Full semantic allowlisting of every required job is still needed before final governance
 admission.
 
 The local runner supervisor `scripts/ops/local-actions-runner.sh` that serves
@@ -8328,7 +8331,7 @@ moved every scan to pushes on `main` and slowed Dependabot to a monthly,
 two-PR cadence so scheduled and per-PR scan runs stop consuming the limited
 Actions budget while production-bound code is still scanned.
 
-**Enforced by:** `scripts/workflow-concurrency-policy.test.mjs` (runner concurrency, workflow-guard-tests); `scripts/workflow-node-pin.test.mjs` (exact setup-node versions, workflow-guard-tests); `scripts/stdin-read-encoding.test.mjs` (Buffer-only stdin reads, workflow-guard-tests); `.github/workflows/branch-protection-check.yml` and the
+**Enforced by:** `scripts/workflow-concurrency-policy.test.mjs` (runner concurrency, workflow-guard-tests); `scripts/workflow-node-pin.test.mjs` (exact setup-node versions, workflow-guard-tests); `scripts/stdin-read-encoding.test.mjs` (Buffer-only stdin reads, workflow-guard-tests); `scripts/privileged-runner-rule.test.mjs` (runner placement and local-runner routing, gate `[58]` of `scripts/ci-local-gates.sh`); `scripts/check-governance-bootstrap-source.mjs` with `scripts/check-governance-bootstrap-source.test.mjs` (applies the rule to every workflow); `.github/workflows/branch-protection-check.yml` and the
 executable missing-ref, bypass, source-binding, approval, API-failure,
 exact-schema, effective-ruleset inventory, repository/fork/workflow policy,
 ancestry/reconciliation, real-YAML reachability, display-name uniqueness, and
@@ -8356,7 +8359,8 @@ behavior through `scripts/test-branch-graph-recurrence.py`, invoked by
 `scripts/check-governance-bootstrap-source.test.mjs` and, for its zero-job
 floor, `scripts/privileged-runner-rule.test.mjs` (run by `node_test_floor` in
 `scripts/ci-local-gates.sh` at gate `[58]`, which also proves the
-local-runner routing rule and its exemption list); the runner supervisor
+local-runner routing rule, its exemption list, and that a `pull_request` job
+calling a reusable workflow has the callee's jobs routed); the runner supervisor
 invariants in `scripts/ops/local-actions-runner.sh`, including the
 `MIN_VM_RMDIR_ENTRIES=1` floor that makes `vm_rmdir` refuse a job directory the
 VM cannot see, are proven by

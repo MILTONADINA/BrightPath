@@ -66,3 +66,58 @@ test('routing: an if that only starts with the not-pull_request test still runs 
     assert.deepEqual(localRunnerRoutingProblems(wf({ a: { 'runs-on': 'ubuntu-latest', if: cond } })), [], cond);
   }
 });
+
+const [EXEMPT_PATH, EXEMPT_ID] = [...HOSTED_EXEMPTIONS.keys()][0].split('#');
+const exemptWorkflow = (job, on = { pull_request: null }) => new Map([[EXEMPT_PATH, { on, jobs: { [EXEMPT_ID]: job } }]]);
+
+test('routing: a listed exemption that is a hosted ubuntu-latest pull_request job passes cleanly', () => {
+  const workflows = exemptWorkflow({ 'runs-on': 'ubuntu-latest' });
+  assert.deepEqual(localRunnerRoutingProblems(workflows), []);
+  assert.equal(localRunnerRoutingProblems(workflows, { complete: true }).length, HOSTED_EXEMPTIONS.size - 1);
+});
+
+test('routing: an exemption on a job that is not a pull_request job is stale', () => {
+  const [error] = localRunnerRoutingProblems(exemptWorkflow({ 'runs-on': 'ubuntu-latest' }, { push: null }));
+  assert.match(error, /is listed in HOSTED_EXEMPTIONS but is not a pull_request job; remove the stale exemption/);
+  const guarded = exemptWorkflow({ 'runs-on': 'ubuntu-latest', if: "github.event_name != 'pull_request'" });
+  assert.match(localRunnerRoutingProblems(guarded)[0], /but is not a pull_request job/);
+});
+
+test('routing: an exemption whose workflow file is gone is stale once the inventory is complete', () => {
+  const none = new Map([['.github/workflows/other.yml', { on: { pull_request: null }, jobs: { a: { 'runs-on': RUNNER_EXPRESSION } } }]]);
+  assert.deepEqual(localRunnerRoutingProblems(none), []);
+  const errors = localRunnerRoutingProblems(none, { complete: true });
+  assert.equal(errors.length, HOSTED_EXEMPTIONS.size);
+  assert.match(errors[0], /its workflow file does not exist; remove the stale exemption/);
+});
+
+const callerOf = (uses, on = { pull_request: null }) => ({ on, jobs: { call: { uses } } });
+const calleeOf = (runsOn) => ({ on: { workflow_call: null }, jobs: { work: { 'runs-on': runsOn } } });
+const CALLEE = '.github/workflows/callee.yml';
+const withCallee = (callee, uses = `./${CALLEE}`, on) => new Map([
+  ['.github/workflows/caller.yml', callerOf(uses, on)], [CALLEE, callee],
+]);
+
+test('routing: a pull_request job that only calls a reusable workflow has its callee jobs routed', () => {
+  assert.deepEqual(localRunnerRoutingProblems(withCallee(calleeOf(RUNNER_EXPRESSION))), []);
+  const [error] = localRunnerRoutingProblems(withCallee(calleeOf('ubuntu-latest')));
+  assert.match(error, /callee\.yml#work is called by pull_request job .*caller\.yml#call but its runs-on is not/);
+  const nested = withCallee({ on: { workflow_call: null }, jobs: { hop: { uses: './.github/workflows/leaf.yml' } } });
+  nested.set('.github/workflows/leaf.yml', calleeOf('ubuntu-latest'));
+  assert.match(localRunnerRoutingProblems(nested)[0], /leaf\.yml#work is called by pull_request job .*callee\.yml#hop/);
+});
+
+test('routing: a remote or missing callee of a pull_request job cannot be proven routed', () => {
+  for (const uses of ['octo/repo/.github/workflows/x.yml@v1', './.github/workflows/absent.yml']) {
+    assert.match(localRunnerRoutingProblems(withCallee(calleeOf(RUNNER_EXPRESSION), uses))[0], /which cannot be inspected/);
+  }
+  assert.deepEqual(localRunnerRoutingProblems(withCallee(calleeOf('ubuntu-latest'), undefined, { push: null })), []);
+});
+
+test('routing: the not-pull_request test needs a balanced ${{ }} and single quotes', () => {
+  const routed = (cond) => localRunnerRoutingProblems(wf({ a: { 'runs-on': 'ubuntu-latest', if: cond } })).length;
+  assert.equal(routed("github.event_name != 'pull_request' }}"), 1);
+  assert.equal(routed("${{ github.event_name != 'pull_request'"), 1);
+  assert.equal(routed('github.event_name != "pull_request"'), 1);
+  assert.equal(routed("  ${{   github.event_name != 'pull_request'   }}  "), 0);
+});

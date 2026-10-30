@@ -129,8 +129,10 @@ function walk(path, workflow, inherited, workflows, depth, errors, placements = 
     const carried = carriedById.get(id);
     const reasons = [...carried];
     if (PRIVILEGED_WORKFLOWS.test(base)) reasons.push(`${NAME_REASON} ${base}`);
+    if (placements && depth === 0 && ('runs-on' in job || typeof job.uses === 'string')) {
+      placements.push({ id, job, privileged: reasons.length > 0, triggers });
+    }
     if ('runs-on' in job) {
-      if (placements && depth === 0) placements.push({ id, job, privileged: reasons.length > 0, triggers });
       if (reasons.length && !HOSTED.includes(job['runs-on'])) {
         errors.push(`${path} job ${id} ${reasons[0]} but its runs-on is not GitHub-hosted ` +
           'ubuntu-latest; privileged jobs never run on the shared self-hosted runner');
@@ -178,9 +180,36 @@ export const HOSTED_EXEMPTIONS = new Map([
 ]);
 // Exact: the whole `if` is this comparison (optionally wrapped in ${{ }}). A
 // compound such as `... != 'pull_request' || X` still runs on pull requests.
-const NOT_ON_PR = /^\s*(?:\$\{\{\s*)?github\.event_name\s*!=\s*'pull_request'\s*(?:\}\}\s*)?$/;
+// The `${{ }}` wrapper is all-or-nothing: a stray `}}` does not count. Expressions
+// only have single-quoted strings, so the double-quoted spelling is not accepted.
+const NOT_ON_PR_TEST = String.raw`github\.event_name\s*!=\s*'pull_request'`;
+const NOT_ON_PR = new RegExp(String.raw`^\s*(?:\$\{\{\s*${NOT_ON_PR_TEST}\s*\}\}|${NOT_ON_PR_TEST})\s*$`);
 
-export function localRunnerRoutingProblems(workflows) {
+// A non-privileged pull_request job that only calls a reusable workflow has no
+// runs-on of its own; the callee's jobs are what run, so they are routed too.
+function calledJobProblems(key, uses, workflows, depth = 0) {
+  const callee = uses.startsWith('./') ? uses.slice(2) : null;
+  if (!callee || !workflows.has(callee)) {
+    return [`${key} runs on pull_request and calls ${uses}, which cannot be inspected; ` +
+      'its jobs cannot be proven routed through vars.BP_LINUX_RUNNER'];
+  }
+  if (depth >= MAX_DEPTH) return [`${key} calls reusable workflows nested deeper than ${MAX_DEPTH}`];
+  const errors = [];
+  for (const [id, job] of Object.entries(workflows.get(callee)?.jobs ?? {})) {
+    if (!job || typeof job !== 'object') continue;
+    if (typeof job.uses === 'string') {
+      errors.push(...calledJobProblems(`${callee}#${id}`, job.uses, workflows, depth + 1));
+    } else if (job['runs-on'] !== RUNNER_EXPRESSION && job['runs-on'] !== 'macos-latest') {
+      errors.push(`${callee}#${id} is called by pull_request job ${key} but its runs-on is not ` +
+        `${RUNNER_EXPRESSION}; route it through vars.BP_LINUX_RUNNER`);
+    }
+  }
+  return errors;
+}
+
+// `complete` means `workflows` is every workflow file, so an exemption whose
+// file is absent (deleted or renamed) is stale and rejected too.
+export function localRunnerRoutingProblems(workflows, { complete = false } = {}) {
   const errors = [];
   const seen = new Set();
   for (const [path, workflow] of workflows) {
@@ -196,7 +225,12 @@ export function localRunnerRoutingProblems(workflows) {
         errors.push(`${key} is listed in HOSTED_EXEMPTIONS but is ${privileged ? 'privileged' :
           !onPullRequest ? 'not a pull_request job' : 'not hosted ubuntu-latest'}; remove the stale exemption`);
       }
-      if (privileged || !onPullRequest || exempt || job['runs-on'] === 'macos-latest') continue;
+      if (privileged || !onPullRequest) continue;
+      if (typeof job.uses === 'string') {
+        errors.push(...calledJobProblems(key, job.uses, workflows));
+        continue;
+      }
+      if (exempt || job['runs-on'] === 'macos-latest') continue;
       if (job['runs-on'] !== RUNNER_EXPRESSION) {
         errors.push(`${key} is non-privileged and runs on pull_request but its runs-on is not ` +
           `${RUNNER_EXPRESSION}; route it through vars.BP_LINUX_RUNNER`);
@@ -204,8 +238,11 @@ export function localRunnerRoutingProblems(workflows) {
     }
   }
   for (const key of HOSTED_EXEMPTIONS.keys()) {
-    if (workflows.has(key.split('#')[0]) && !seen.has(key)) {
+    if (seen.has(key)) continue;
+    if (workflows.has(key.split('#')[0])) {
       errors.push(`${key} is listed in HOSTED_EXEMPTIONS but no such job exists; remove the stale exemption`);
+    } else if (complete) {
+      errors.push(`${key} is listed in HOSTED_EXEMPTIONS but its workflow file does not exist; remove the stale exemption`);
     }
   }
   return errors;

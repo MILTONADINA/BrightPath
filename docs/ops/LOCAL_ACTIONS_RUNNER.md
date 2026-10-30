@@ -136,8 +136,11 @@ Jobs pinned to `ubuntu-latest` regardless (each has a comment in the workflow):
   `pr-spec-contract` and `schema-validation` `advisor-gate` (references
   `secrets.`). `e2e-tests` `e2e-backend` is NOT here: it was made secret-free
   (service-container Postgres, literal test values, no `psql`) and is routed.
-- Android builds (`android-build`, `flutter-ci` analyze-and-test,
-  `flutter-release`): Android SDK build-tools have no linux-arm64 build.
+- `android-build` (a `pull_request` job) stays hosted because it is privileged:
+  it reads `secrets.SUPABASE_URL` and other repository secrets, so
+  `privilegedRunnerProblems` forbids the shared runner. That is the only reason.
+- Android builds (`flutter-ci` analyze-and-test, `flutter-release`): Android SDK
+  build-tools have no linux-arm64 build.
 - Lighthouse CI (`performance` `lighthouse`, a `pull_request` job): needs
   Google Chrome, which has no linux-arm64 build.
 - CodeQL: no linux-arm64 bundle; it runs on main push and dispatch only.

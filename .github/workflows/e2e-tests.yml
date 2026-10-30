@@ -40,7 +40,9 @@ jobs:
           POSTGRES_PASSWORD: brightpath_test_pw
           POSTGRES_DB: brightpath_test
         ports:
-          - 5432:5432
+          # Container port only: the runner picks a free host port, so two jobs
+          # sharing one runner VM (host networking) never collide on 5432.
+          - 5432
         options: >-
           --health-cmd="pg_isready -U brightpath_test"
           --health-interval=10s
@@ -48,7 +50,6 @@ jobs:
           --health-retries=5
 
     env:
-      DATABASE_URL: postgresql://brightpath_test:brightpath_test_pw@localhost:5432/brightpath_test?schema=public
       SUPABASE_URL: https://placeholder.supabase.co
       SUPABASE_ANON_KEY: placeholder-anon-key
       SUPABASE_SERVICE_ROLE_KEY: placeholder-service-role-key
@@ -59,6 +60,16 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+
+      - name: Point DATABASE_URL at the service container
+        env:
+          POSTGRES_PORT: ${{ job.services.postgres.ports['5432'] }}
+        run: |
+          if [ -z "$POSTGRES_PORT" ]; then
+            echo "::error::the postgres service container published no host port"
+            exit 1
+          fi
+          echo "DATABASE_URL=postgresql://brightpath_test:brightpath_test_pw@localhost:${POSTGRES_PORT}/brightpath_test?schema=public" >> "$GITHUB_ENV"
 
       - name: Setup Node.js 20
         uses: actions/setup-node@v7

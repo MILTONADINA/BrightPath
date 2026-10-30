@@ -1626,6 +1626,7 @@
 "apps/portal/src/lib/i18n-error-messages.ts",
 "apps/portal/src/lib/input-sanitization.ts",
 "apps/portal/src/lib/invitations/invitationEmail.ts",
+"apps/portal/src/lib/legacy-sw-cache-purge.ts",
 "apps/portal/src/lib/logger.ts",
 "apps/portal/src/lib/logging/prod-console.ts",
 "apps/portal/src/lib/monitoring/index.ts",

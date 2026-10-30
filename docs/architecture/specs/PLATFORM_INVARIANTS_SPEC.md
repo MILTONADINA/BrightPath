@@ -9687,6 +9687,34 @@ not compared Prisma attributes is in ADR-008), wired as
 gate [60] of `scripts/ci-local-gates.sh`. Rationale and the hosted-deploy procedure are
 in ADR-008 (migration replay parity), which is documentation, not an enforcing control.
 
+### INV-SEC-047 — The portal MUST NOT ship or configure any service-worker cache that stores an `/api/` response
+
+**Applies to:** `apps/portal/public/**`, the `VitePWA` `workbox.runtimeCaching`
+configuration in `apps/portal/vite.config.ts`, and the portal start-up code that
+retires legacy workers.
+
+**Normative:** No file under `apps/portal/public` may call `cache.put`,
+`cache.add`, `cache.addAll` or `caches.match` on, or list as a cacheable pattern,
+an `/api/` path, and no `runtimeCaching` entry may have a `urlPattern` that
+matches `/api/...`. `/api`, `/rest` and `/functions` MUST remain in
+`navigateFallbackDenylist`. The legacy hand-written `public/service-worker.js`
+(network-first caching of every `/api/` GET, including private data and signed
+URLs) MUST NOT exist, and the portal MUST delete its legacy Cache Storage
+entries (`brightpath-v1`, `brightpath-runtime`) on start-up.
+
+**Falsified by:** restoring any file under `apps/portal/public` that caches an
+`/api/` response, adding a `runtimeCaching` rule whose pattern matches
+`/api/x`, removing `/^\/api/` from `navigateFallbackDenylist`, or removing the
+legacy cache purge, while the portal test run stays green.
+
+**Why:** an `/api/` response is authenticated, tenant-scoped data. A worker that
+caches it keeps private records and signed URLs on a shared device after sign-out
+(CLAUDE.md rule 6; ADR-005; LB-18). The file was dead code for registration
+(`main.tsx` registers `/sw.js`) but was still served at `/service-worker.js`.
+
+**Enforced by:** `apps/portal/src/tests/security/no-api-service-worker-cache.test.ts`
+(portal Vitest suite).
+
 ## Enforcement debt
 
 Clauses marked `UNENFORCED` are found by detection agents each round rather than

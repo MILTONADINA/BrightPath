@@ -135,7 +135,7 @@ Jobs pinned to `ubuntu-latest` regardless (each has a comment in the workflow):
   `deploy-staging`, `backup-database`, `branch-protection-check`,
   `pr-spec-contract` and `schema-validation` `advisor-gate` (references
   `secrets.`). `e2e-tests` `e2e-backend` is NOT here: it is secret-free
-  (service-container Postgres, literal test values, no `psql`); see below.
+  (service-container Postgres, literal test values); see below.
 - `e2e-tests` `e2e-backend` (a `pull_request` job) stays hosted although it is
   secret-free (CTO ruling R-CILA-1): `services:` containers and the dynamic
   service port were never proven on a bp-local runner (colima bp-ci; `act`
@@ -144,10 +144,16 @@ Jobs pinned to `ubuntu-latest` regardless (each has a comment in the workflow):
   `supabase/migrations/20260817021000_w008_hod_authority_and_scoping.sql`,
   which the job never applies). That failure is pre-existing and open. Routing
   it needs a real runner proof first. A test pins it secret-free.
-- `android-build` (a `pull_request` job) stays hosted for two reasons: it is
-  privileged (it reads `secrets.SUPABASE_URL` and other repository secrets, so
-  `privilegedRunnerProblems` forbids the shared runner), and Android SDK
-  build-tools (aapt2) have no linux-arm64 build.
+- `android-build#build-android` (a `pull_request` job) stays hosted for two
+  reasons: it is privileged (it reads three secrets, `secrets.SUPABASE_URL`,
+  `secrets.SUPABASE_ANON_KEY` and `secrets.API_BASE_URL`, each with a literal
+  fallback, so `privilegedRunnerProblems` forbids the shared runner), and Android
+  SDK build-tools (aapt2) have no linux-arm64 build. The workflow comment gives both.
+- `schema-validation#generated-types-freshness` (a `pull_request` job) stays
+  hosted: `supabase db start` and `supabase gen types --local` start the full
+  Supabase container set on linux-arm64 through the colima `bp-ci` socket, and no
+  run of that on a `bp-local` runner is recorded. It is in `HOSTED_EXEMPTIONS`
+  until a runner proof exists, the same standard as `e2e-backend`.
 - Android builds (`flutter-ci` analyze-and-test, `flutter-release`): Android SDK
   build-tools have no linux-arm64 build.
 - Lighthouse CI (`performance` `lighthouse`, a `pull_request` job): needs
@@ -162,7 +168,8 @@ Every other non-privileged `pull_request` job MUST use the routed expression.
 this (INV-VERIFY-050). Its `HOSTED_EXEMPTIONS` holds only the non-privileged
 `pull_request` jobs above that cannot run on the local runner:
 `ci-comprehensive#test`, `e2e-tests#e2e-backend`,
-`flutter-ci#analyze-and-test` and `performance#lighthouse`. The privileged jobs, `android-build`, `flutter-release`,
+`flutter-ci#analyze-and-test`, `performance#lighthouse` and
+`schema-validation#generated-types-freshness`. The privileged jobs, `android-build#build-android`, `flutter-release`,
 CodeQL and `macos-latest` are not in it: they are excused by other rules
 (privileged, not on `pull_request`, or macOS).
 
@@ -200,8 +207,9 @@ Three decisions, accepted by the CTO:
    `/var/lib/bp-runner` outside the job's own workdir persist on the VM disk
    (see the shared-directory note below).
 3. **Jobs run in a dedicated colima VM, never in Docker Desktop.** Runner
-   containers get the docker.sock of that VM (needed for `services:` containers
-   and docker steps such as `supabase db start` and the semgrep container), which
+   containers get the docker.sock of that VM (for docker steps such as the
+   semgrep container; `services:` containers and `supabase db start` have no
+   recorded run on a bp-local runner, so those jobs stay hosted), which
    is root-equivalent inside the VM. Docker Desktop is NOT used because it shares
    `/Users` with its VM by default: a job holding its socket could run
    `docker run -v /Users/<you>:/h` and read `~/.config/gh` (an admin token),
@@ -303,7 +311,7 @@ running, the supervisors back off and retry through a VM or Docker restart.
 - Jobs most likely to press the memory cap: `typecheck`
   and `backend-deploy` build-and-test. Raise `BP_RUNNER_MEMORY` or move a job to
   `ubuntu-latest` if it is OOM-killed.
-- Jobs that start containers (`schema-validation` `supabase db start`, semgrep,
+- Jobs that start containers (semgrep,
   ZAP) use the `bp-ci` VM's Docker daemon, so they cannot collide with
   containers or ports in Docker Desktop.
 - The Mac must be awake.

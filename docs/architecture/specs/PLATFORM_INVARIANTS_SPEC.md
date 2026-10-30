@@ -8112,7 +8112,7 @@ values. Conversely, every non-privileged job that runs on `pull_request` MUST
 declare `runs-on` as exactly the `BP_LINUX_RUNNER` expression above, so free
 local runners serve it; only a job listed with its reason in
 `HOSTED_EXEMPTIONS` in `scripts/privileged-runner-rule.mjs` (a job the
-linux-arm64 runner container cannot run), a job guarded by
+linux-arm64 runner container cannot run, or whose run there is unproven), a job guarded by
 `github.event_name != 'pull_request'`, or a `macos-latest` job MAY stay
 hosted, and a stale or now-privileged exemption MUST be rejected
 (`localRunnerRoutingProblems`, applied by
@@ -8331,7 +8331,7 @@ moved every scan to pushes on `main` and slowed Dependabot to a monthly,
 two-PR cadence so scheduled and per-PR scan runs stop consuming the limited
 Actions budget while production-bound code is still scanned.
 
-**Enforced by:** `scripts/workflow-concurrency-policy.test.mjs` (runner concurrency, workflow-guard-tests); `scripts/workflow-node-pin.test.mjs` (exact setup-node versions, workflow-guard-tests); `scripts/stdin-read-encoding.test.mjs` (Buffer-only stdin reads, workflow-guard-tests); `scripts/privileged-runner-rule.mjs` with `scripts/privileged-runner-rule.test.mjs` (runner placement and local-runner routing: run by `run_proof` in workflow-guard-tests and by the runner-placement `node_test_floor` sub-step, which has no header of its own, under gate `[58]` "Flutter transport trust fails closed in every build." of `scripts/ci-local-gates.sh`); `scripts/check-governance-bootstrap-source.mjs` with `scripts/check-governance-bootstrap-source.test.mjs` (applies the rule to every workflow); `.github/workflows/branch-protection-check.yml` and the
+**Enforced by:** `scripts/workflow-concurrency-policy.test.mjs` (runner concurrency, workflow-guard-tests); `scripts/workflow-node-pin.test.mjs` (exact setup-node versions, workflow-guard-tests); `scripts/stdin-read-encoding.test.mjs` (Buffer-only stdin reads, workflow-guard-tests); `scripts/privileged-runner-rule.mjs` with `scripts/privileged-runner-rule.test.mjs` (runner placement and local-runner routing: run by `run_proof` in workflow-guard-tests and by gate `[62]` of `scripts/ci-local-gates.sh`); `scripts/check-governance-bootstrap-source.mjs` with `scripts/check-governance-bootstrap-source.test.mjs` (applies the rule to every workflow; the test runs in CI through `run_proof` in `.github/workflows/workflow-guard-tests.yml` and through `scripts/run-governance-bootstrap-proof.mjs` in `.github/workflows/gate-integrity.yml`, and locally only at gate `[62]`); `.github/workflows/branch-protection-check.yml` and the
 executable missing-ref, bypass, source-binding, approval, API-failure,
 exact-schema, effective-ruleset inventory, repository/fork/workflow policy,
 ancestry/reconciliation, real-YAML reachability, display-name uniqueness, and
@@ -8358,11 +8358,16 @@ behavior through `scripts/test-branch-graph-recurrence.py`, invoked by
 `scripts/check-governance-bootstrap-source.mjs` and proven by
 `scripts/check-governance-bootstrap-source.test.mjs` and by
 `scripts/privileged-runner-rule.test.mjs` (run by `run_proof` in
-`.github/workflows/workflow-guard-tests.yml` and by `node_test_floor` in the
-sub-step under gate `[58]` of `scripts/ci-local-gates.sh`), which proves the
-zero-job floor, the callee `macos-latest` admission and nesting-depth guard,
-the local-runner routing rule, its exemption list, and that a `pull_request` job
-calling a reusable workflow has the callee's jobs routed); the runner supervisor
+`.github/workflows/workflow-guard-tests.yml` and by `node_test_floor` at gate
+`[62]` of `scripts/ci-local-gates.sh`), which proves the zero-job floor, the
+callee `macos-latest` admission and the nesting-depth guard at its exact
+boundary on both sides, the local-runner routing rule, its exemption list, that a
+`pull_request` job calling a reusable workflow has the callee's jobs routed, and
+the privileged side: the hosted runner list, the privileged workflow names, the
+`workflow_run` and `issue_comment` triggers, secrets scanning (including the
+`GITHUB_TOKEN` exemption, `secrets[`, a `secrets:` block and `if:` expressions),
+OIDC and `write-all` permissions, `needs.<id>.outputs` leak propagation and an
+unreadable callee; the runner supervisor
 invariants in `scripts/ops/local-actions-runner.sh`, including the
 `MIN_VM_RMDIR_ENTRIES=1` floor that makes `vm_rmdir` refuse a job directory the
 VM cannot see, are proven by

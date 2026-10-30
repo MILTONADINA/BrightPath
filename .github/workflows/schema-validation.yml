@@ -70,7 +70,12 @@ jobs:
   # configuration this repository does not have.
   generated-types-freshness:
     name: Generated Supabase types match migrations
-    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
+    # Stays GitHub-hosted: `supabase db start` and `supabase gen types --local` start
+    # the full Supabase container set on linux-arm64 through the colima bp-ci Docker
+    # socket, and no run of that on a bp-local runner is recorded. Unproven jobs stay
+    # hosted (same standard as e2e-backend, CTO ruling R-CILA-1); see
+    # docs/ops/LOCAL_ACTIONS_RUNNER.md and HOSTED_EXEMPTIONS.
+    runs-on: ubuntu-latest
     timeout-minutes: 30
 
     steps:

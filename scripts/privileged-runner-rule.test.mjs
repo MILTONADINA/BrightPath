@@ -162,3 +162,334 @@ test('e2e-backend stays secret-free: no secrets context in the workflow, and it 
   assert.doesNotMatch(source.replace(/^\s*#.*$/gm, ''), /\bsecrets\b/i);
   assert.ok(HOSTED_EXEMPTIONS.has(`${path}#e2e-backend`));
 });
+
+// ---- routing depth, trigger and exemption boundaries ----
+
+// w0 (pull_request) -> w1 -> ... -> w<length>; every hop is a job that only calls.
+const chain = (length, leafRunsOn) => {
+  const map = new Map();
+  for (let index = 0; index <= length; index += 1) {
+    const jobs = index === length
+      ? { work: { 'runs-on': leafRunsOn } }
+      : { hop: { uses: `./.github/workflows/w${index + 1}.yml` } };
+    map.set(`.github/workflows/w${index}.yml`, { on: index === 0 ? { pull_request: null } : { workflow_call: null }, jobs });
+  }
+  return map;
+};
+
+test('routing: callee nesting is followed to depth 8 and refused at depth 9', () => {
+  assert.deepEqual(localRunnerRoutingProblems(chain(8, RUNNER_EXPRESSION)), []);
+  assert.match(localRunnerRoutingProblems(chain(8, 'ubuntu-latest'))[0], /w8\.yml#work is called by pull_request job/);
+  assert.match(localRunnerRoutingProblems(chain(9, RUNNER_EXPRESSION))[0], /w8\.yml#hop calls reusable workflows nested deeper than 8/);
+});
+
+test('privileged: callee nesting is followed to depth 8 and refused at depth 9', () => {
+  const privileged = (map) => {
+    const top = map.get('.github/workflows/w0.yml');
+    top.on = { push: null };
+    top.jobs.hop.environment = 'prod';
+    return privilegedRunnerProblems('.github/workflows/w0.yml', top, map);
+  };
+  assert.deepEqual(privileged(chain(8, 'ubuntu-latest')), []);
+  assert.match(privileged(chain(8, RUNNER_EXPRESSION))[0],
+    /w8\.yml job work is called by .*w7\.yml job hop which .* but its runs-on is not GitHub-hosted/);
+  assert.match(privileged(chain(9, 'ubuntu-latest'))[0], /w8\.yml job hop calls reusable workflows nested deeper than 8/);
+});
+
+test('routing: only the exact pull_request event routes a job, not events that merely start with it', () => {
+  for (const event of ['pull_request_review', 'pull_request_review_comment']) {
+    assert.deepEqual(localRunnerRoutingProblems(wf({ a: { 'runs-on': 'ubuntu-latest' } }, { [event]: null })), [], event);
+    const [path, id] = [...HOSTED_EXEMPTIONS.keys()][0].split('#');
+    const listed = new Map([[path, { on: [event], jobs: { [id]: { 'runs-on': 'ubuntu-latest' } } }]]);
+    assert.match(localRunnerRoutingProblems(listed)[0], /but is not a pull_request job/, event);
+  }
+  assert.equal(localRunnerRoutingProblems(wf({ a: { 'runs-on': 'ubuntu-latest' } }, ['pull_request'])).length, 1);
+  assert.equal(localRunnerRoutingProblems(wf({ a: { 'runs-on': 'ubuntu-latest' } }, 'pull_request')).length, 1);
+});
+
+test('routing: an exemption on a macos-latest or self-hosted job is stale', () => {
+  const [path, id] = [...HOSTED_EXEMPTIONS.keys()][0].split('#');
+  for (const runsOn of ['macos-latest', 'ubuntu-22.04', ['self-hosted']]) {
+    const listed = new Map([[path, { on: { pull_request: null }, jobs: { [id]: { 'runs-on': runsOn } } }]]);
+    assert.match(localRunnerRoutingProblems(listed)[0], /but is not hosted ubuntu-latest; remove the stale exemption/, String(runsOn));
+  }
+});
+
+test('routing: the not-pull_request test needs both ${{ and }} and nothing else around it', () => {
+  const routed = (cond) => localRunnerRoutingProblems(wf({ a: { 'runs-on': 'ubuntu-latest', if: cond } })).length;
+  for (const cond of [
+    "${{ github.event_name != 'pull_request' }",
+    "${ github.event_name != 'pull_request' }}",
+    "{{ github.event_name != 'pull_request' }}",
+    "$ {{ github.event_name != 'pull_request' }}",
+    "${{ github.event_name != 'pull_request' }} ${{ x }}",
+    "x ${{ github.event_name != 'pull_request' }}",
+    "${{ github.event_name != 'pull_request' }} && true",
+    "github.event_name !== 'pull_request'",
+    "github.event_name == 'pull_request'",
+    "github.event_name != 'pull_requests'",
+    "github.event_name != 'xpull_request'",
+    "github.eventXname != 'pull_request'",
+  ]) assert.equal(routed(cond), 1, cond);
+  for (const cond of ["github.event_name!='pull_request'", "${{github.event_name != 'pull_request'}}"]) {
+    assert.equal(routed(cond), 0, cond);
+  }
+  assert.equal(localRunnerRoutingProblems(wf({ a: { 'runs-on': 'ubuntu-latest', if: ['x'] } })).length, 1);
+});
+
+test('routing: error messages name the job, the expression and the reason', () => {
+  assert.deepEqual(localRunnerRoutingProblems(wf({ a: { 'runs-on': 'ubuntu-latest' } })), [
+    `.github/workflows/example.yml#a is non-privileged and runs on pull_request but its runs-on is not ${RUNNER_EXPRESSION}; ` +
+    'route it through vars.BP_LINUX_RUNNER',
+  ]);
+  assert.deepEqual(localRunnerRoutingProblems(withCallee(calleeOf('ubuntu-latest'))), [
+    `${CALLEE}#work is called by pull_request job .github/workflows/caller.yml#call but its runs-on is not ` +
+    `${RUNNER_EXPRESSION}; route it through vars.BP_LINUX_RUNNER`,
+  ]);
+  assert.deepEqual(localRunnerRoutingProblems(withCallee(calleeOf('x'), 'octo/r/.github/workflows/x.yml@v1')), [
+    '.github/workflows/caller.yml#call runs on pull_request and calls octo/r/.github/workflows/x.yml@v1, which cannot be inspected; ' +
+    'its jobs cannot be proven routed through vars.BP_LINUX_RUNNER',
+  ]);
+});
+
+test('routing: a privileged pull_request job and a job without runs-on or uses are not routed', () => {
+  assert.deepEqual(localRunnerRoutingProblems(wf({ a: { 'runs-on': 'ubuntu-latest', environment: 'x' }, b: { steps: [] } })), []);
+});
+
+// ---- privileged side ----
+
+const problems = (jobs, { on = { push: null }, header = {}, path = PATH, extra = [] } = {}) => {
+  const workflow = { on, ...header, jobs };
+  return privilegedRunnerProblems(path, workflow, new Map([[path, workflow], ...extra]));
+};
+const SELF_HOSTED = { 'runs-on': RUNNER_EXPRESSION };
+const refused = (jobs, options) => problems(jobs, options).filter((line) => /not GitHub-hosted/.test(line));
+
+test('privileged: only ubuntu-latest and macos-latest admit a privileged job', () => {
+  for (const runsOn of ['ubuntu-latest', 'macos-latest']) {
+    assert.deepEqual(problems({ a: { 'runs-on': runsOn, environment: 'x' } }), [], runsOn);
+  }
+  for (const runsOn of [RUNNER_EXPRESSION, 'ubuntu-22.04', 'ubuntu-latest-8-cores', 'self-hosted', ['ubuntu-latest'], '${{ matrix.os }}', 'macos-14']) {
+    assert.deepEqual(problems({ a: { 'runs-on': runsOn, environment: 'x' } }), [
+      `${PATH} job a declares environment but its runs-on is not GitHub-hosted ubuntu-latest; ` +
+      'privileged jobs never run on the shared self-hosted runner',
+    ], String(runsOn));
+  }
+  assert.deepEqual(problems({ a: { 'runs-on': RUNNER_EXPRESSION } }), []);
+});
+
+test('privileged: workflow names deploy-*, backup-database, branch-protection-check and pr-spec-contract are privileged', () => {
+  const dir = '.github/workflows/';
+  for (const name of ['deploy-production', 'deploy-staging', 'deploy-', 'backup-database', 'branch-protection-check', 'pr-spec-contract']) {
+    assert.deepEqual(problems({ a: SELF_HOSTED }, { path: `${dir}${name}.yml` }), [
+      `${dir}${name}.yml job a is in privileged workflow ${name} but its runs-on is not GitHub-hosted ubuntu-latest; ` +
+      'privileged jobs never run on the shared self-hosted runner',
+    ], name);
+  }
+  assert.equal(refused({ a: SELF_HOSTED }, { path: `${dir}x.yaml` }).length, 0);
+  assert.equal(refused({ a: SELF_HOSTED }, { path: `${dir}deploy-x.yaml` }).length, 1);
+  for (const name of ['deploy', 'deployx', 'predeploy-x', 'my-deploy-x', 'backup-database-x', 'xbackup-database', 'branch-protection-checks',
+    'pr-spec-contracts', 'xpr-spec-contract', 'post-deploy-smoke']) {
+    assert.equal(refused({ a: SELF_HOSTED }, { path: `${dir}${name}.yml` }).length, 0, name);
+  }
+});
+
+test('privileged: workflow_run, issue_comment and pull_request_target workflows are privileged in every `on` spelling', () => {
+  for (const trigger of ['workflow_run', 'issue_comment', 'pull_request_target']) {
+    for (const on of [{ [trigger]: null }, [trigger], trigger, { push: null, [trigger]: { types: ['created'] } }]) {
+      assert.deepEqual(problems({ a: SELF_HOSTED }, { on }), [
+        `${PATH} job a runs in a ${trigger} workflow but its runs-on is not GitHub-hosted ubuntu-latest; ` +
+        'privileged jobs never run on the shared self-hosted runner',
+      ], JSON.stringify(on));
+    }
+  }
+  assert.equal(refused({ a: SELF_HOSTED }, { on: { true: { issue_comment: null } } }).length, 0);
+  assert.equal(problems({ a: SELF_HOSTED }, { on: undefined }).length, 0);
+  const parsedAsBoolean = { true: { workflow_run: null }, jobs: { a: SELF_HOSTED } };
+  assert.equal(privilegedRunnerProblems(PATH, parsedAsBoolean).length, 1);
+  for (const on of [{ pull_request: null }, { push: null }, ['issues'], 'workflow_dispatch', { workflow_call: null }]) {
+    assert.deepEqual(problems({ a: SELF_HOSTED }, { on }), [], JSON.stringify(on));
+  }
+});
+
+test('privileged: any secrets context except secrets.GITHUB_TOKEN makes a job privileged', () => {
+  const flagged = {
+    'env value': { env: { K: '${{ secrets.K }}' } },
+    'env value, padded': { env: { K: '${{secrets . K}}' } },
+    'upper case': { env: { K: '${{ SECRETS.K }}' } },
+    'dashed name': { env: { K: '${{ secrets.MY-KEY }}' } },
+    'bracket': { env: { K: "${{ secrets['K'] }}" } },
+    'padded bracket': { env: { K: '${{ secrets [ "K" ] }}' } },
+    'toJSON': { env: { K: '${{ toJSON(secrets) }}' } },
+    'bare': { env: { K: '${{ secrets }}' } },
+    'step with': { steps: [{ uses: 'x/y@v1', with: { token: '${{ secrets.T }}' } }] },
+    'step run': { steps: [{ run: 'echo ${{ secrets.T }}' }] },
+    'multi expression': { steps: [{ run: 'echo ${{ github.sha }} ${{ secrets.T }}' }] },
+    'multi-line expression': { steps: [{ run: 'echo ${{ format(\n  secrets.T) }}' }] },
+    'secrets: inherit': { secrets: 'inherit' },
+    'secrets: block': { secrets: { T: 'x' } },
+    'if expression': { if: "secrets.K != ''" },
+    'if wrapped': { if: "${{ secrets.K != '' }}" },
+    'step if': { steps: [{ if: "secrets.K != ''", run: 'true' }] },
+    'if with bracket': { if: "secrets['K'] != ''" },
+    'GITHUB_TOKEN alongside another': { env: { A: '${{ secrets.GITHUB_TOKEN }}', B: '${{ secrets.B }}' } },
+  };
+  for (const [label, extra] of Object.entries(flagged)) {
+    const errors = refused({ a: { 'runs-on': RUNNER_EXPRESSION, ...extra } });
+    assert.equal(errors.length, 1, label);
+    assert.match(errors[0], /job a references (secrets\.\S+|the secrets context|a secrets: block) but its runs-on is not GitHub-hosted/, label);
+  }
+  assert.match(refused({ a: { 'runs-on': RUNNER_EXPRESSION, env: { K: '${{ secrets.K }}' } } })[0], /references secrets\.K but/);
+  assert.match(refused({ a: { 'runs-on': RUNNER_EXPRESSION, env: { K: '${{ toJSON(secrets) }}' } } })[0], /references the secrets context but/);
+  assert.match(refused({ a: { 'runs-on': RUNNER_EXPRESSION, secrets: 'inherit' } })[0], /references a secrets: block but/);
+  const harmless = {
+    'GITHUB_TOKEN': { env: { T: '${{ secrets.GITHUB_TOKEN }}' } },
+    'github_token lower case': { env: { T: '${{ secrets.github_token }}' } },
+    'token in if': { if: "secrets.GITHUB_TOKEN != ''" },
+    'word contains secrets': { env: { T: '${{ vars.mysecrets }} ${{ github.secretsx }}' } },
+    'secrets outside an expression': { steps: [{ run: 'echo secrets.K' }] },
+    'unclosed expression': { steps: [{ run: 'echo ${{ secrets.K' }] },
+    'name only': { name: 'secrets', steps: [{ run: 'true' }] },
+  };
+  for (const [label, extra] of Object.entries(harmless)) {
+    assert.equal(refused({ a: { 'runs-on': RUNNER_EXPRESSION, ...extra } }).length, 0, label);
+  }
+});
+
+test('privileged: workflow-level env, defaults, on and secrets taint every job', () => {
+  for (const header of [
+    { env: { K: '${{ secrets.K }}' } },
+    { defaults: { run: { shell: '${{ secrets.K }}' } } },
+    { concurrency: { group: '${{ secrets.K }}' } },
+  ]) {
+    assert.equal(refused({ a: SELF_HOSTED, b: SELF_HOSTED }, { header }).length, 2, JSON.stringify(header));
+  }
+  assert.equal(refused({ a: SELF_HOSTED }, { on: { workflow_call: { secrets: { K: { required: true } } } } }).length, 1);
+  assert.equal(refused({ a: SELF_HOSTED }, { header: { env: { T: '${{ secrets.GITHUB_TOKEN }}' } } }).length, 0);
+});
+
+test('privileged: id-token: write and write-all permissions make a job privileged, other permissions do not', () => {
+  const at = (permissions, where) => where === 'job'
+    ? refused({ a: { ...SELF_HOSTED, permissions } })
+    : refused({ a: SELF_HOSTED, b: SELF_HOSTED }, { header: { permissions } });
+  for (const [permissions, label] of [[{ 'id-token': 'write' }, 'id-token: write'], ['write-all', 'write-all'], ['WRITE-ALL', 'write-all'],
+    [{ 'id-token': 'Write' }, 'id-token: write']]) {
+    assert.match(at(permissions, 'job')[0], new RegExp(`job a requests ${label} permissions but`), label);
+    assert.equal(at(permissions, 'workflow').length, 2, label);
+  }
+  for (const permissions of [{ 'id-token': 'read' }, { 'id-token': 'none' }, { contents: 'write' }, 'read-all', {}, null]) {
+    assert.equal(at(permissions, 'job').length, 0, JSON.stringify(permissions));
+    assert.equal(at(permissions, 'workflow').length, 0, JSON.stringify(permissions));
+  }
+});
+
+test('privileged: a job consuming needs.<id>.outputs of a secret-exposing job is privileged', () => {
+  const producer = { 'runs-on': 'ubuntu-latest', outputs: { token: '${{ secrets.T }}' } };
+  const consumer = (text, extra = {}) => ({ ...SELF_HOSTED, needs: ['p'], steps: [{ run: text }], ...extra });
+  const [error] = refused({ p: producer, c: consumer('echo ${{ needs.p.outputs.token }}') });
+  assert.match(error, /job c consumes outputs of p which outputs secrets\.T but its runs-on is not GitHub-hosted/);
+  for (const text of ['${{ needs.p.outputs.token }}', "${{ needs['p'].outputs.token }}", '${{ needs.p["outputs"].token }}',
+    "${{ needs [ 'p' ] [ 'outputs' ].token }}", '${{ needs . p . outputs.token }}', '${{ needs.p.outputs }}', '${{ toJSON(needs.p.outputs) }}']) {
+    assert.equal(refused({ p: producer, c: consumer(text) }).length, 1, text);
+  }
+  assert.equal(refused({ p: producer, c: consumer('${{ needs.p.result }}') }).length, 0);
+  assert.equal(refused({ p: producer, c: consumer('${{ needs.p2.outputs.token }}', { needs: ['p'] }) }).length, 0);
+  assert.equal(refused({ p: producer, pp: SELF_HOSTED, c: consumer('${{ needs.pp.outputs.x }}', { needs: ['pp'] }) }).length, 0);
+  assert.equal(refused({ 'p-1': producer, c: consumer('${{ needs.p.outputs.token }}') }).length, 0);
+  assert.equal(refused({ 'p.1': producer, c: consumer('${{ needs.p_1.outputs.token }}') }).length, 0);
+  assert.equal(refused({ 'p.1': producer, c: consumer('${{ needs["p.1"].outputs.token }}') }).length, 1);
+  assert.equal(refused({ p: producer, c: consumer('${{ needs.p.outputs.token }}', { 'runs-on': 'ubuntu-latest' }) }).length, 0);
+});
+
+test('privileged: outputs relayed through another job leak, and step-only outputs do not', () => {
+  const producer = { 'runs-on': 'ubuntu-latest', outputs: { token: '${{ secrets.T }}' } };
+  const relay = { 'runs-on': 'ubuntu-latest', needs: ['p'], outputs: { copy: '${{ needs.p.outputs.token }}' } };
+  const reader = { ...SELF_HOSTED, needs: ['r'], steps: [{ run: 'echo ${{ needs.r.outputs.copy }}' }] };
+  const [error] = refused({ p: producer, r: relay, c: reader });
+  assert.match(error, /job c consumes outputs of r which relays outputs of p but its runs-on is not GitHub-hosted/);
+  const second = { 'runs-on': 'ubuntu-latest', needs: ['r'], outputs: { again: "${{ needs['r'].outputs.copy }}" } };
+  const last = { ...SELF_HOSTED, needs: ['s'], steps: [{ run: '${{ needs.s.outputs.again }}' }] };
+  assert.equal(refused({ c: last, s: second, r: relay, p: producer }).length, 1);
+  const stepOnly = { 'runs-on': 'ubuntu-latest', environment: 'prod', outputs: { url: '${{ steps.deploy.outputs.url }}' } };
+  assert.equal(refused({ d: stepOnly, c: { ...SELF_HOSTED, needs: ['d'], steps: [{ run: '${{ needs.d.outputs.url }}' }] } }).length, 0);
+  const tokenOutput = { 'runs-on': 'ubuntu-latest', outputs: { t: '${{ secrets.GITHUB_TOKEN }}' } };
+  assert.equal(refused({ d: tokenOutput, c: { ...SELF_HOSTED, steps: [{ run: '${{ needs.d.outputs.t }}' }] } }).length, 0);
+  const selfRelay = { 'runs-on': 'ubuntu-latest', outputs: { a: '${{ needs.p.outputs.a }}' } };
+  assert.equal(refused({ p: selfRelay }).length, 0);
+});
+
+test('privileged: a privileged job calling a reusable workflow privileges every job of the callee', () => {
+  const callee = '.github/workflows/callee.yml';
+  const caller = { environment: 'prod', uses: `./${callee}` };
+  const hosted = new Map([[callee, { on: { workflow_call: null }, jobs: { work: { 'runs-on': 'ubuntu-latest' } } }]]);
+  assert.deepEqual(problems({ call: caller }, { extra: [...hosted] }), []);
+  const local = new Map([[callee, { on: { workflow_call: null }, jobs: { work: SELF_HOSTED, ok: { 'runs-on': 'ubuntu-latest' } } }]]);
+  assert.deepEqual(problems({ call: caller }, { extra: [...local] }), [
+    `${callee} job work is called by ${PATH} job call which declares environment but its runs-on is not GitHub-hosted ubuntu-latest; ` +
+    'privileged jobs never run on the shared self-hosted runner',
+  ]);
+  assert.equal(problems({ call: { secrets: 'inherit', uses: `./${callee}` } }, { extra: [...local] }).length, 1);
+  assert.equal(problems({ call: { uses: `./${callee}` } }, { extra: [...local] }).length, 0);
+  assert.equal(problems({ call: { uses: `./${callee}` } }, { path: '.github/workflows/deploy-x.yml', extra: [...local] }).length, 0);
+  const emptyCallee = new Map([[callee, { on: { workflow_call: null }, jobs: {} }]]);
+  assert.deepEqual(problems({ call: caller }, { extra: [...emptyCallee] }), [
+    `${callee} walked 0 jobs; floor is 1, so no runner placement was proven`,
+  ]);
+  const nullJob = new Map([[callee, { on: { workflow_call: null }, jobs: { hole: null, work: SELF_HOSTED } }]]);
+  assert.equal(problems({ call: caller }, { extra: [...nullJob] }).length, 1);
+});
+
+test('privileged: an unreadable callee of a privileged job is refused', () => {
+  for (const uses of ['octo/repo/.github/workflows/x.yml@v1', './.github/workflows/absent.yml', 'docker://alpine']) {
+    assert.deepEqual(problems({ call: { environment: 'prod', uses } }), [
+      `${PATH} job call declares environment but calls ${uses}, which cannot be inspected; ` +
+      'privileged jobs never run on the shared self-hosted runner',
+    ], uses);
+    assert.deepEqual(problems({ call: { uses } }), [], uses);
+  }
+  assert.deepEqual(problems({ hole: null, text: 'x' }), [`${PATH} walked 0 jobs; floor is 1, so no runner placement was proven`]);
+});
+
+// ---- parser edges ----
+
+test('rule: RUNNER_EXPRESSION is the exact literal every routed workflow uses', () => {
+  assert.equal(RUNNER_EXPRESSION, "${{ fromJSON(vars.BP_LINUX_RUNNER || '\"ubuntu-latest\"') }}");
+});
+
+test('privileged: whitespace around secrets.NAME is read and a null workflow is tolerated', () => {
+  const named = (expression) => refused({ a: { ...SELF_HOSTED, env: { K: `\${{ ${expression} }}` } } })[0];
+  assert.match(named('secrets . K'), /job a references secrets\.K but/);
+  assert.match(named('secrets\t.\tK'), /job a references secrets\.K but/);
+  assert.match(named('secrets.\nK'), /job a references secrets\.K but/);
+  assert.match(named("secrets [ 'K' ]"), /job a references the secrets context but/);
+  assert.deepEqual(privilegedRunnerProblems(PATH, null), [`${PATH} walked 0 jobs; floor is 1, so no runner placement was proven`]);
+  assert.deepEqual(privilegedRunnerProblems(PATH, undefined), [`${PATH} walked 0 jobs; floor is 1, so no runner placement was proven`]);
+  assert.deepEqual(localRunnerRoutingProblems(new Map([[PATH, null]])), []);
+});
+
+test('privileged: needs.<id>.outputs must be the whole reference, not a prefix or suffix of one', () => {
+  const producer = { 'runs-on': 'ubuntu-latest', outputs: { token: '${{ secrets.T }}' } };
+  const reads = (text) => refused({ p: producer, c: { ...SELF_HOSTED, steps: [{ run: text }] } }).length;
+  assert.equal(reads('${{ needs.p.outputs.token }}'), 1);
+  assert.equal(reads('${{ needs.p.outputsX.token }}'), 0);
+  assert.equal(reads('${{ needs.p.outputs_x }}'), 0);
+  assert.equal(reads('${{ xneeds.p.outputs.token }}'), 0);
+  assert.equal(reads('${{ needs_.p.outputs.token }}'), 0);
+  assert.equal(reads('${{ needs.p.output.token }}'), 0);
+  assert.equal(reads("${{ needs['p'].outputsX }}"), 0);
+  assert.equal(reads("${{ needs['p']['outputsX'] }}"), 0);
+});
+
+test('callee paths: only a leading ./ names a local workflow', () => {
+  const lookalike = 'ab./x/y.yml';
+  const key = './x/y.yml';
+  const callee = { on: { workflow_call: null }, jobs: { work: { 'runs-on': 'ubuntu-latest' } } };
+  const routed = new Map([['.github/workflows/c.yml', callerOf(lookalike)], [key, callee]]);
+  assert.match(localRunnerRoutingProblems(routed)[0], /which cannot be inspected/);
+  const privileged = { on: { push: null }, jobs: { call: { environment: 'x', uses: lookalike } } };
+  assert.match(privilegedRunnerProblems(PATH, privileged, new Map([[PATH, privileged], [key, callee]]))[0], /which cannot be inspected/);
+});
+
+test('routing: a null callee workflow has no jobs to route', () => {
+  assert.deepEqual(localRunnerRoutingProblems(new Map([['.github/workflows/caller.yml', callerOf(`./${CALLEE}`)], [CALLEE, null]])), []);
+});

@@ -1660,15 +1660,6 @@ echo "     exceptions, and pre-ADR pin activation remain mechanically absent."
 node_test_floor 'Flutter transport-trust mutation proof' \
   scripts/check-flutter-transport-trust.test.mjs 24
 [ $? -ne 0 ] && fail=1
-echo "     INV-VERIFY-050: the runner-placement rule fails a workflow that"
-echo "     walks zero jobs (floor 1), so an emptied workflow proves nothing."
-echo "     INV-VERIFY-050: every non-privileged pull_request job routes through"
-echo "     vars.BP_LINUX_RUNNER; hosted exemptions are a closed, reasoned list."
-node_test_floor 'privileged runner-placement rule zero-job floor and local-runner routing' \
-  scripts/privileged-runner-rule.test.mjs 20
-[ $? -ne 0 ] && fail=1
-node scripts/check-governance-bootstrap-source.mjs
-[ $? -ne 0 ] && fail=1
 node scripts/check-flutter-transport-trust.mjs --selftest \
   && node scripts/check-flutter-transport-trust.mjs
 [ $? -ne 0 ] && fail=1
@@ -1949,6 +1940,20 @@ node --test --test-reporter=tap scripts/prisma-schema-drift.test.mjs scripts/pri
 # exits 2 and FAILS the gate: an empty replay log must never read as green. Leaves
 # the local stack stopped.
 bash scripts/check-migration-replay.sh --selftest
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[62] Runner placement and local-runner routing hold for every workflow."
+echo "     INV-VERIFY-050: the runner-placement rule fails a workflow that"
+echo "     walks zero jobs (floor 1), so an emptied workflow proves nothing."
+echo "     INV-VERIFY-050: every non-privileged pull_request job routes through"
+echo "     vars.BP_LINUX_RUNNER; hosted exemptions are a closed, reasoned list."
+node_test_floor 'privileged runner-placement rule zero-job floor and local-runner routing' \
+  scripts/privileged-runner-rule.test.mjs 42
+[ $? -ne 0 ] && fail=1
+node_test_floor 'governance bootstrap source and required-context hostile cases' \
+  scripts/check-governance-bootstrap-source.test.mjs 28
+[ $? -ne 0 ] && fail=1
+node scripts/check-governance-bootstrap-source.mjs
 [ $? -ne 0 ] && fail=1
 
 hr

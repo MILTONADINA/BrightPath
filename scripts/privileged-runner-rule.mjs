@@ -178,6 +178,9 @@ export const HOSTED_EXEMPTIONS = new Map([
     'seed step are unproven on a bp-local runner; kept hosted by CTO ruling R-CILA-1'],
   ['.github/workflows/flutter-ci.yml#analyze-and-test',
     'runs flutter build apk/appbundle; Android SDK build-tools (aapt2) have no linux-arm64 build'],
+  ['.github/workflows/schema-validation.yml#generated-types-freshness',
+    '`supabase db start` and `supabase gen types --local` start the full Supabase container set ' +
+    'on linux-arm64 through the colima bp-ci socket; no bp-local run is recorded, so it stays hosted'],
   ['.github/workflows/performance.yml#lighthouse',
     'Lighthouse CI needs Google Chrome, which has no linux-arm64 build'],
 ]);

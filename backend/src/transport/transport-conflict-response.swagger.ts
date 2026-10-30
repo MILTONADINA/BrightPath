@@ -47,7 +47,7 @@ export const TRANSPORT_CONFLICTS = {
     'a row this write references (school, staff member, vehicle or driver) was removed or changed while it ran (the global foreign-key conflict, CONFLICT: A record with these details already exists.); reload and retry',
   vehicleNotSchedulable: 'the vehicle status is not schedulable',
   vehicleHasHistory:
-    'fuel logs or trips still reference the vehicle; retire it instead',
+    'fuel logs, trips, safety evidence or vehicle write records still reference the vehicle; retire it instead',
   routeHasAssignments:
     'student transport assignments still reference the route; reassign or remove them first',
   routeHasVersions:

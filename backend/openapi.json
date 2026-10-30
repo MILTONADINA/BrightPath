@@ -35676,7 +35676,7 @@
             }
           },
           "409": {
-            "description": "fuel logs or trips still reference the vehicle; retire it instead",
+            "description": "fuel logs, trips, safety evidence or vehicle write records still reference the vehicle; retire it instead",
             "content": {
               "application/json": {
                 "schema": {

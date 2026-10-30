@@ -153,7 +153,12 @@ describe('transport handlers document every 409 they can answer', () => {
       ['boarding point'],
     ],
     ['DELETE routes/:id', TransportRoutesController, 'deleteRoute', ['route']],
-    ['DELETE vehicles/:id', TransportController, 'deleteVehicle', ['vehicle']],
+    [
+      'DELETE vehicles/:id',
+      TransportController,
+      'deleteVehicle',
+      ['fuel logs', 'trips', 'safety evidence', 'vehicle write records'],
+    ],
     [
       'DELETE drivers/:id',
       TransportDriversController,

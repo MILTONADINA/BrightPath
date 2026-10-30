@@ -100,6 +100,10 @@ export class OrganizationController {
     status: 200,
     description: 'School basic info returned successfully',
   })
+  @ApiResponse({
+    status: 400,
+    description: 'Malformed school id or missing tenant context',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({
     status: 404,
@@ -115,6 +119,7 @@ export class OrganizationController {
     const school = await this.organizationService.getSchoolBasic(
       user.tenant_id,
       id,
+      user.sub,
     );
     if (!school) {
       throw new NotFoundException('School not found');

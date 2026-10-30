@@ -64,7 +64,10 @@ function verifyBuildArtifact({
   const sourceRoot = join(backendRoot, 'src');
   const distRoot = join(backendRoot, 'dist');
   const errors = [];
-  const sourceFiles = walkFiles(sourceRoot).filter(isProductionTypeScript);
+  // tsconfig.build.json excludes src/**/testing/** (test-only support code).
+  const sourceFiles = walkFiles(sourceRoot)
+    .filter(isProductionTypeScript)
+    .filter((file) => !relative(sourceRoot, file).split(sep).includes('testing'));
   const javascriptFiles = walkFiles(distRoot).filter(
     (file) => extname(file) === '.js',
   );

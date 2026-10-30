@@ -11,13 +11,18 @@ import {
   scopeFromRoleRows,
 } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
-import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import {
+  teacherTeachesSection,
+  teacherTeachesStudent,
+} from './guardians-teacher-relationship.helper';
 import { CreateGuardianDto } from './dto/create-guardian.dto';
 import { UpdateGuardianDto } from './dto/update-guardian.dto';
 import {
   GUARDIAN_DETAIL_SELECT,
   STUDENT_GUARDIANS_SELECT,
 } from './guardians.selects';
+
+export { teacherTeachesSection, teacherTeachesStudent };
 
 export function guardianCreateData(
   dto: CreateGuardianDto,
@@ -211,47 +216,14 @@ export async function assertGuardianStudentReadAccess(
   if (!covers(roleRows, [UserRole.TEACHER], organizationId)) {
     studentNotFound();
   }
-  const teacher = await prisma.staff.findFirst({
-    where: {
-      user_id: actorUserId,
-      tenant_id: tenantId,
-      organization_id: organizationId,
-      deleted_at: null,
-    },
-    select: { id: true },
-  });
-  if (!teacher) studentNotFound();
-  const enrollment = await prisma.student_enrollments.findFirst({
-    where: {
-      tenant_id: tenantId,
-      student_id: studentId,
-      deleted_at: null,
-      status: { in: ENROLLED_STATUSES },
-    },
-    select: {
-      class_section_id: true,
-      class_sections: { select: { class_teacher_id: true } },
-    },
-    orderBy: { created_at: 'desc' },
-  });
-  if (!enrollment) studentNotFound();
-  if (enrollment.class_sections?.class_teacher_id === teacher.id) return;
-  const assignment = await prisma.timetable_entries.findFirst({
-    where: {
-      tenant_id: tenantId,
-      class_section_id: enrollment.class_section_id,
-      teacher_id: teacher.id,
-      timetables: {
-        is: {
-          tenant_id: tenantId,
-          organization_id: organizationId,
-          is_active: true,
-        },
-      },
-    },
-    select: { id: true },
-  });
-  if (!assignment) studentNotFound();
+  const teaches = await teacherTeachesStudent(
+    prisma,
+    tenantId,
+    actorUserId,
+    studentId,
+    organizationId,
+  );
+  if (!teaches) studentNotFound();
 }
 
 /** Common guardian fields affect every linked school, so mutations need all. */

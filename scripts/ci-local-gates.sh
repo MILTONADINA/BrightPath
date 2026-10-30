@@ -319,6 +319,7 @@ node scripts/scan-capped-result-completeness.mjs --selftest && \
 hr; echo "[6] Backend compiles and emits a complete deployable module graph."
 echo "    ts-jest is transpile-only, and dist/main.js alone does not prove"
 echo "    the modules it imports were emitted."
+echo "     INV-TENANCY-013: the school-scope reads are type-checked and built here."
 # Capture BOTH the output and the exit status. Grepping the pipe for "error TS"
 # meant a tsc that never ran (missing binary, bad config, OOM) produced no
 # matching line and the gate reported PASS — a compile gate that passes when the
@@ -1286,6 +1287,24 @@ else
 fi
 
 hr; echo "[28] Canonical backend verification receipt is fail-closed and current."
+echo "     INV-TENANCY-013: the specs run in the canonical backend jest run this receipt binds;"
+echo "     here every spec the clause names must at least exist on disk."
+tenancy013_missing=$(node -e '
+const fs = require("fs");
+const spec = fs.readFileSync("docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md", "utf8");
+const start = spec.indexOf("### INV-TENANCY-013");
+const end = spec.indexOf("\n### ", start + 5);
+const clause = spec.slice(start, end);
+const names = new Set(clause.match(/backend\/src\/[A-Za-z0-9_./-]+\.spec\.ts/g) || []);
+const missing = [...names].filter((f) => !fs.existsSync(f));
+if (names.size === 0) missing.push("(no spec named by INV-TENANCY-013)");
+process.stdout.write(missing.join("\n"));
+')
+if [ -n "$tenancy013_missing" ]; then
+  echo "FAIL: INV-TENANCY-013 names specs that do not exist:"
+  printf '%s\n' "$tenancy013_missing"
+  fail=1
+fi
 echo "     INV-CONTRACT-033: the exact-GET health-probe throttling exemption is proven by"
 echo "     app-throttler.guard.spec.ts, which runs only in the canonical backend run (not here)."
 # Uses a fake Docker binary and temporary Git repositories. It proves live

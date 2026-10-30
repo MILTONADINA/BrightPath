@@ -1,4 +1,4 @@
-import { Logger } from '@nestjs/common';
+import { Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { SUBJECT_APPLIED_SELECT } from '../common/applied-schema-selects';
@@ -9,16 +9,23 @@ import {
   classOrganizationWhere,
 } from './class-organization-access.helper';
 
-export function findScopedClass(
+/**
+ * INV-TENANCY-013: tenant + id + the caller's school predicate in one query.
+ * A foreign-tenant, sibling-school or missing class is the same 404 — never a
+ * 200 with a null body.
+ */
+export async function findScopedClass(
   prisma: PrismaService,
   id: string,
   tenantId: string,
   scope: ActorOrganizationScope,
 ) {
-  return prisma.classes.findFirst({
+  const found = await prisma.classes.findFirst({
     where: { id, tenant_id: tenantId, ...classOrganizationWhere(scope) },
     include: CLASS_WITH_TEACHER_INCLUDE,
   });
+  if (!found) throw new NotFoundException('Class not found');
+  return found;
 }
 
 export async function getScopedClassTimetable(

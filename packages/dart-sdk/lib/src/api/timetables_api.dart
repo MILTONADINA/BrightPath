@@ -931,10 +931,10 @@ class TimetablesApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> timetableEntriesCrudControllerFindAllEntries({
-    num? limit = 25,
+    int? limit = 25,
     String? after,
     String? before,
-    num? page,
+    int? page,
     String? sort,
     String? timetableId,
     String? classSectionId,
@@ -965,7 +965,7 @@ class TimetablesApi {
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
       if (after != null)
         r'after': encodeQueryParameter(
@@ -980,7 +980,7 @@ class TimetablesApi {
           const FullType(String),
         ),
       if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (sort != null)
         r'sort': encodeQueryParameter(
           _serializers,
@@ -1048,10 +1048,10 @@ class TimetablesApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> timetableEntriesCrudControllerFindEntries({
-    num? limit = 25,
+    int? limit = 25,
     String? after,
     String? before,
-    num? page,
+    int? page,
     String? sort,
     String? timetableId,
     String? classSectionId,
@@ -1082,7 +1082,7 @@ class TimetablesApi {
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
       if (after != null)
         r'after': encodeQueryParameter(
@@ -1097,7 +1097,7 @@ class TimetablesApi {
           const FullType(String),
         ),
       if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (sort != null)
         r'sort': encodeQueryParameter(
           _serializers,
@@ -1639,10 +1639,10 @@ class TimetablesApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> timetableOptionsControllerClasses({
-    num? limit = 25,
+    int? limit = 25,
     String? after,
     String? before,
-    num? page,
+    int? page,
     String? sort,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1669,7 +1669,7 @@ class TimetablesApi {
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
       if (after != null)
         r'after': encodeQueryParameter(
@@ -1684,7 +1684,7 @@ class TimetablesApi {
           const FullType(String),
         ),
       if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (sort != null)
         r'sort': encodeQueryParameter(
           _serializers,
@@ -1724,10 +1724,10 @@ class TimetablesApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> timetableOptionsControllerSubjects({
-    num? limit = 25,
+    int? limit = 25,
     String? after,
     String? before,
-    num? page,
+    int? page,
     String? sort,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1754,7 +1754,7 @@ class TimetablesApi {
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
       if (after != null)
         r'after': encodeQueryParameter(
@@ -1769,7 +1769,7 @@ class TimetablesApi {
           const FullType(String),
         ),
       if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (sort != null)
         r'sort': encodeQueryParameter(
           _serializers,
@@ -1810,10 +1810,10 @@ class TimetablesApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> timetableOptionsControllerTeachers({
-    num? limit = 25,
+    int? limit = 25,
     String? after,
     String? before,
-    num? page,
+    int? page,
     String? sort,
     String? search,
     CancelToken? cancelToken,
@@ -1841,7 +1841,7 @@ class TimetablesApi {
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
       if (after != null)
         r'after': encodeQueryParameter(
@@ -1856,7 +1856,7 @@ class TimetablesApi {
           const FullType(String),
         ),
       if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (sort != null)
         r'sort': encodeQueryParameter(
           _serializers,

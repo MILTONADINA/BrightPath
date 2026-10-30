@@ -1,4 +1,4 @@
-import { ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiPropertyOptional, OmitType } from '@nestjs/swagger';
 import {
   IsOptional,
   IsInt,
@@ -8,6 +8,8 @@ import {
   Matches,
 } from 'class-validator';
 import { Transform } from 'class-transformer';
+import { queryInt } from './query-int.transform';
+import { PAGE_WINDOW_MAX_PAGE } from './page-window.dto';
 
 /**
  * Shared pagination query DTO (Batch 2.0)
@@ -22,6 +24,7 @@ import { Transform } from 'class-transformer';
 export class PaginationQueryDto {
   @ApiPropertyOptional({
     description: 'Number of items per page',
+    type: 'integer',
     default: 25,
     minimum: 1,
     maximum: 100,
@@ -30,7 +33,7 @@ export class PaginationQueryDto {
   @IsInt()
   @Min(1)
   @Max(100)
-  @Transform(({ value }) => parseInt(String(value), 10))
+  @Transform(({ value }) => queryInt(value))
   limit?: number = 25;
 
   @ApiPropertyOptional({
@@ -51,15 +54,17 @@ export class PaginationQueryDto {
   @ApiPropertyOptional({
     description:
       'Page number (1-based) — use for offset pagination on admin screens',
+    type: 'integer',
     minimum: 1,
+    maximum: PAGE_WINDOW_MAX_PAGE,
   })
   @IsOptional()
   @IsInt()
   @Min(1)
   // R65: cap page so a huge value can't emit an unbounded SQL OFFSET
   // (skip = (page-1)*limit) → a full sorted scan on every offset-paginated list.
-  @Max(100000)
-  @Transform(({ value }) => parseInt(String(value), 10))
+  @Max(PAGE_WINDOW_MAX_PAGE)
+  @Transform(({ value }) => queryInt(value))
   page?: number;
 
   @ApiPropertyOptional({
@@ -72,3 +77,16 @@ export class PaginationQueryDto {
   })
   sort?: string = 'created_at:desc';
 }
+
+/**
+ * Offset-only pagination (`limit` + `page`) for list routes whose service
+ * does not implement cursors or a client-chosen sort. Extending
+ * `PaginationQueryDto` would publish `after`/`before`/`sort` that the service
+ * ignores, so a client following a cursor would get the same page again; with
+ * the global `forbidNonWhitelisted` pipe those keys are refused (400) instead.
+ */
+export class OffsetPaginationQueryDto extends OmitType(PaginationQueryDto, [
+  'after',
+  'before',
+  'sort',
+] as const) {}

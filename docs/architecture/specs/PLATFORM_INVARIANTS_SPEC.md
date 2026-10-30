@@ -2081,6 +2081,133 @@ delegation tests in `backend/src/common/request-identity.spec.ts`.
 
 ---
 
+### INV-TENANCY-013 — A read MUST carry tenant, school and resource in the query
+
+**Applies to:** backend (every by-id read, list and aggregate of a school-owned
+record: students, classes and class sections, enrolments, counseling sessions,
+school profiles, and the sibling reads that expose them)
+
+**Normative:** A read keyed by a caller-supplied id MUST put the tenant, the
+caller's school scope and the resource id in the same database predicate. The
+school scope is derived server-side from the role rows that authorized the
+route (ADR-006) and is never widened by the id, a path or query school id, or a
+client claim. A record outside the caller's tenant or school MUST be
+indistinguishable from a missing one: HTTP 404, never `200` with a null body,
+never `403` naming a sibling school, and never a post-fetch filter. A caller
+authorized only by a guardian or self relationship (parent, student) is decided
+by that relationship, not by a school row. A caller with no school scope matches
+nothing; a tenant-wide actor still stays inside its own tenant.
+
+A list or aggregate (page, total, count, stats, export feed) over school-owned
+rows MUST carry the same predicate: a principal whose authority is one school
+(an ADR-006 leaf) sees only that school's rows and counts, and a tenant-wide
+figure is produced only for a tenant-wide principal. Both are derived from the
+server-side `organizationScope` of the rows that authorized the route, never
+from a query parameter, a filter such as `class_section_id`, or a client claim;
+a filter can only narrow inside the scope. A request with no scope lists and
+counts nothing.
+
+A teacher's authority over students is a teaching relationship, not the
+school: a by-id read of a student, every sub-read of that student, every
+lookup of one student's enrolment by a student id in the query string
+(`GET /enrollments/check?studentId=`), and every
+list or aggregate of students or of their enrolments (page, total, count,
+stats, export feed) requires that the teacher is live staff of the student's
+school and is the class teacher of, or holds a timetable assignment in, a
+section the student is enrolled in for the current academic year. A by-id read
+decides the relationship with the guardian module's check
+(`teacherTeachesStudent`); a list or aggregate expresses the same relationship
+as a query predicate in the single WHERE that produces the rows and the count
+(`studentListScopeWhere`, `backend/src/common/student-list-scope.helper.ts`),
+never a post-fetch filter and never one query per row, because a school-wide
+list would disclose what the by-id 404 hides. A teacher who teaches no section
+lists and counts nothing. The relationship is evaluated per role row: only a row whose school covers the student counts, so a
+school-1 admin row never donates authority over a school-2 student that only a
+school-2 teacher row covers. School-wide roles (admin, principal, deputy and
+the other non-teacher staff roles the route admits) keep school scope without a
+teaching link; learner roles stay with the guardian or self relationship and
+never donate a school-wide scope to a list. A
+teacher outside the relationship gets the same 404 as a missing student on a
+by-id read and an empty result on a list or aggregate.
+
+A guardian link is the authority for a parent reading a child (ADR-006
+relationship grant), even when the guardian is linked to children in different
+schools of one tenant; the link, not the school row, decides that read.
+
+**Falsified by:** `GET /classes/:id` returning `200 {data: null}` for another
+tenant's class; `GET /students/:id` returning a school-2 student to a school-1
+teacher; `GET /organization/schools/:id/basic` returning a sibling school to any
+role; an id lookup that fetches by `tenant_id` and compares the school after the
+fetch; `GET /students/stats` or `/count`, `GET /enrollments`,
+`GET /enrollments/stats`, `GET /student-enrollments` or
+`GET /students/counseling/sessions` returning another school's rows or a
+tenant-wide total to a school-1 principal; a teacher reading a same-school
+student they do not teach; a teacher listing or counting same-school students
+they do not teach.
+
+**Why:** the per-role end-to-end suite reproduced all three on a two-school
+tenant. Prisma runs as `service_role` and bypasses RLS, so the query predicate is
+the only boundary (INV-TENANCY-001/002). Reads that already compared the school
+after the fetch answered `403` for a sibling school, which confirms the record
+exists.
+
+**Enforced by:** gate `[28]` (the canonical backend verification receipt, whose
+backend jest run collects every spec named here) and gate `[6]` (backend
+compile) hold the swept set below; no gate detects an unswept school-owned read
+(see the coverage limit at the end of this list). The in-memory-WHERE evaluators in
+`backend/src/common/guards/school-scoped-resource.guards.spec.ts`,
+`backend/src/classes/class-scoped-read.helper.spec.ts`,
+`backend/src/organization/organization-school-basic.helper.spec.ts`,
+`backend/src/students/students.service.spec.ts` and
+`backend/src/students/students-profile.service.spec.ts` prove the sibling-school
+and cross-tenant 404 plus the in-scope read; the same guards spec and
+`backend/src/guardians/guardians-access-boundary.spec.ts` prove the teaching
+relationship (class teacher, timetable, past year, no enrolment, no staff row,
+per-row coverage, enrolments beyond one page);
+`backend/src/common/guards/student-read-relationship.spec.ts` proves the
+per-role-row authority (school-wide, teacher-bound, learner) and the section
+roster counterpart; `backend/src/common/student-list-teacher-scope.spec.ts` (two schools, a class
+teacher, a timetable-only teacher and a teacher who teaches nobody across
+`GET /students`, `/students/count`, `/students/stats`, `GET /enrollments`,
+`/enrollments/stats` and `/student-enrollments`),
+`backend/src/students/students-school-scope-lists.spec.ts`,
+`backend/src/enrollments/enrollments-school-scope-lists.spec.ts` and
+`backend/src/classes/classes-school-scope-lists.spec.ts` evaluate the list and
+aggregate WHERE against in-memory rows;
+`backend/src/enrollments/enrollments-check-school-scope.spec.ts` proves the
+`GET /enrollments/check?studentId=` school and teaching predicate and
+`backend/src/students/students-counseling-scope.spec.ts` the counseling-session
+list scope and `backend/src/students/students-profile-records.helper.spec.ts`
+the certificate and achievement lists of a live student;
+`backend/src/common/testing/in-memory-where.spec.ts` proves the evaluator those
+specs rely on, and `backend/src/common/testing/build-excludes-testing.spec.ts`
+that `tsconfig.build.json` keeps it out of the production build;
+`backend/src/common/student-relation-scope.helper.spec.ts`,
+`backend/src/enrollments/enrollment-class-counts.helper.spec.ts`,
+`backend/src/enrollments/enrollment-existing-where.helper.spec.ts`,
+`backend/src/enrollments/enrollment-write-scope.guard.spec.ts`,
+`backend/src/enrollments/enrollments-controller-scope.spec.ts`,
+`backend/src/enrollments/enrollments.controller.spec.ts`,
+`backend/src/enrollments/enrollments.service.spec.ts`,
+`backend/src/enrollments/student-enrollments-compat.controller.spec.ts`,
+`backend/src/classes/classes.service.spec.ts`,
+`backend/src/students/students-lifecycle.controller.spec.ts`,
+`backend/src/students/students-list-page.helper.spec.ts`,
+`backend/src/students/students-profile-access.helper.spec.ts`,
+`backend/src/organization/organization.controller.spec.ts` and
+`backend/src/organization/organization-school-write.service.spec.ts` pin the
+tenant, school and resource predicate of the remaining reads in the swept set;
+route wiring of the student/section/enrolment guards is pinned by
+`backend/src/common/guards/school-scoped-resource.wiring.spec.ts` and the guard
+chain over real routes by
+`backend/src/common/guards/school-scoped-resource.route.spec.ts`; the published
+400/401/403/404 responses and integer paging contract of those routes by
+`backend/src/enrollments/enrollments-read-docs.spec.ts` and
+`backend/src/common/dto/page-window.dto.spec.ts`. These specs
+are collected by the backend jest suite and cover the swept set only: the
+students, enrolments, classes and school-profile reads. A school-owned read in
+another module is not covered until its spec is added to this list.
+
 ## INV-AUTHZ — who may do what
 
 ### INV-AUTHZ-001 — A role LEVEL is a ranking, never a capability
@@ -6247,7 +6374,8 @@ tracking write reported as success, or a simulated send recorded as
 indistinguishable from a delivered one; a validation `400` (or any
 body-dependent response) answered before the `401`; an M-Pesa probe that is
 not the `GET` token request; `is_sandbox` overriding an explicit `environment`; a role-lookup
-outage answered `403`, `200` or skipped instead of `503`; `send-invitation-sms`
+outage answered `403`, `200` or skipped instead of `503`, including by
+`test-sms-connection` or `test-whatsapp-connection`; `send-invitation-sms`
 proceeding without an `X-Idempotency-Key`, or admitting the anon key or a tenant
 user JWT; a non-string `consumer_key`/`consumer_secret` reaching Safaricom; a
 whitespace-only credential counted as supplied; `MPESA_ENVIRONMENT` selecting
@@ -6264,6 +6392,8 @@ reason about.
 
 **Enforced by:** `supabase/functions/test-email-connection/handler_test.ts`,
 `supabase/functions/test-mpesa-connection/handler_test.ts`,
+`supabase/functions/test-sms-connection/handler_test.ts`,
+`supabase/functions/test-whatsapp-connection/handler_test.ts` and
 `supabase/functions/send-invitation-sms/handler_test.ts` (behavioural, run
 through `scripts/test-edge-functions.sh` by gate `[12]`) and, for the 503 outage rule across
 all five connection-test functions,

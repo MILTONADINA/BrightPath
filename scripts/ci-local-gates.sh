@@ -2007,7 +2007,7 @@ node_test_floor 'privileged runner-placement rule zero-job floor and local-runne
   scripts/privileged-runner-rule.test.mjs 42
 [ $? -ne 0 ] && fail=1
 node_test_floor 'governance bootstrap source and required-context hostile cases' \
-  scripts/check-governance-bootstrap-source.test.mjs 28
+  scripts/check-governance-bootstrap-source.test.mjs 29
 [ $? -ne 0 ] && fail=1
 node scripts/check-governance-bootstrap-source.mjs
 [ $? -ne 0 ] && fail=1

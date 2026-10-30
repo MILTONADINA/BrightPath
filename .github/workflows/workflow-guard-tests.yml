@@ -171,7 +171,7 @@ jobs:
           # INV-VERIFY-062: every scripts/**/*.test.mjs must be executed by a registered gate with
           # a floor equal to its real count; scripts/script-tests-registered.test.mjs enforces it.
           run_proof scripts/branch-governance-maintenance.test.mjs 25
-          run_proof scripts/check-governance-bootstrap-source.test.mjs 28
+          run_proof scripts/check-governance-bootstrap-source.test.mjs 29
           run_proof scripts/privileged-runner-rule.test.mjs 42
           run_proof scripts/check-portal-coverage-surface.test.mjs 3
           run_proof scripts/verify-vercel-deployment.test.mjs 8

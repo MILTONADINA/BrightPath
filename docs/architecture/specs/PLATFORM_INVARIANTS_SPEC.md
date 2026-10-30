@@ -10421,7 +10421,7 @@ its real test count; a new `UNREGISTERED_DEBT` entry; or a registered test that 
 (three now registered, two in `UNREGISTERED_DEBT`). Separately, two more,
 `check-governance-bootstrap-source` and `branch-governance-maintenance`, already ran
 under `scripts/run-governance-bootstrap-proof.mjs` (invoked by `gate-integrity.yml`)
-with floors 6 and 10, lower than their real counts of 27 and 25; they are now also
+with floors that were lower than their real counts; they are now also
 registered in `workflow-guard-tests.yml` with the real counts. One orphan had been
 failing against `docs/OWNER_PENDING_MIGRATIONS.md` without anyone seeing it.
 

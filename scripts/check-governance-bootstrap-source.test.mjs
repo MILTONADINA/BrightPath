@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import test from 'node:test';
 
 import { sourceProblems } from './check-governance-bootstrap-source.mjs';
@@ -276,4 +279,24 @@ test('sourceProblems surfaces a routing error and passes the complete flag throu
   assert.doesNotMatch(routed(withWorkflow('plain', jobYaml('', ON_VARIABLE, 'on: pull_request'))).join('\n'), /runs on pull_request/);
   assert.doesNotMatch(routed(unrouted).join('\n'), /workflow file does not exist/);
   assert.match(routed({ ...unrouted, completeWorkflows: true }).join('\n'), /workflow file does not exist/);
+});
+
+test('the CLI entrypoint rejects an exemption whose workflow file was deleted', () => {
+  const tree = mkdtempSync(join(tmpdir(), 'bp-bootstrap-'));
+  try {
+    mkdirSync(join(tree, 'docs/architecture/specs'), { recursive: true });
+    cpSync('.github', join(tree, '.github'), { recursive: true });
+    cpSync('docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md',
+      join(tree, 'docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md'));
+    symlinkSync(resolve('scripts'), join(tree, 'scripts'));
+    const run = () => spawnSync(process.execPath,
+      [resolve('scripts/check-governance-bootstrap-source.mjs')], { cwd: tree, encoding: 'utf8' });
+    assert.equal(run().status, 0);
+    rmSync(join(tree, '.github/workflows/flutter-ci.yml'));
+    const result = run();
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /flutter-ci\.yml#analyze-and-test is listed in HOSTED_EXEMPTIONS but its workflow file does not exist/);
+  } finally {
+    rmSync(tree, { recursive: true, force: true });
+  }
 });

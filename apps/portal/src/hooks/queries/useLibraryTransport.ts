@@ -25,7 +25,7 @@ export function useBorrowingHistory(params: { borrowerType?: 'student' | 'staff'
       const { status } = params;
       if (
         status !== undefined && status !== 'borrowed' && status !== 'returned' &&
-        status !== 'overdue' && status !== 'lost'
+        status !== 'overdue'
       ) {
         throw new Error(`Unsupported borrowing status: ${status}`);
       }

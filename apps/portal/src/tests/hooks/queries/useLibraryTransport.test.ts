@@ -100,6 +100,17 @@ describe('useLibraryTransport hooks', () => {
       await waitFor(() => expect(result.current.isLoading).toBe(false));
       expect(libraryApi.getBorrowingHistory).toHaveBeenCalled();
     });
+
+    it('rejects the unfilterable "lost" status instead of forwarding it', async () => {
+      vi.mocked(libraryApi.getBorrowingHistory).mockClear();
+      const { result } = renderHook(
+        () => useBorrowingHistory({ borrowerId: 's1', status: 'lost' }),
+        { wrapper },
+      );
+      await waitFor(() => expect(result.current.isError).toBe(true));
+      expect((result.current.error as Error).message).toBe('Unsupported borrowing status: lost');
+      expect(libraryApi.getBorrowingHistory).not.toHaveBeenCalled();
+    });
   });
 
   describe('useOverdueBooks', () => {

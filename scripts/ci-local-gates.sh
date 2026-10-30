@@ -1885,6 +1885,10 @@ node scripts/scan-query-contract-drift.mjs --selftest && node scripts/scan-query
 hr; echo "[54] Every client-input binding is runtime validated."
 echo "     INV-SEC-008: emitted Nest metatypes, validating pipes, the global"
 echo "     ValidationPipe, and OpenAPI request bodies must agree end to end."
+echo "     INV-CONTRACT-038: a client scalar is validated by a DTO at the boundary;"
+echo "     the gate sees the binding only, not the DTO rules: the controller and"
+echo "     helpers specs run under npm test; the integration spec runs only in"
+echo "     .github/workflows/backend-deploy.yml, not in this script."
 node scripts/check-endpoint-dto-binding.mjs --selftest && node scripts/check-endpoint-dto-binding.mjs
 [ $? -ne 0 ] && fail=1
 

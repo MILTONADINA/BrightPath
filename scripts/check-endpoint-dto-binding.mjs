@@ -3,6 +3,15 @@
  * INV-SEC-008 lane — every handler parameter carrying client input MUST be
  * bound to something that actually validates it at runtime.
  *
+ * Also the binding half of INV-CONTRACT-038 (a client scalar is validated at
+ * the boundary by a DTO, not inside a helper). This scanner proves only that
+ * a keyed/keyless @Query/@Body parameter resolves to a class-validator DTO and
+ * that the global pipe keeps whitelist/forbidNonWhitelisted/transform. It does
+ * NOT see which rules a DTO carries: a keyless @Query() DTO counts as bound, so
+ * the required/enum/format/unknown-parameter rules of that clause are proven
+ * only by the app-version Jest specs (app-version.integration.spec.ts,
+ * app-version.controller.spec.ts and app-version.helpers.spec.ts).
+ *
  * WHY THIS EXISTS
  * ---------------
  * NestJS validates a parameter only when its emitted `design:paramtypes`

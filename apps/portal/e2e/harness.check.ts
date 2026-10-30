@@ -197,9 +197,10 @@ describe('the logout proof keeps both of its checks, in order', () => {
     assert.match(body, /get\(`\$\{local\.apiUrl\}\/auth\/v1\/user`/);
     assert.match(body, /expect\(\[401, 403\][^)]*\)\.toContain\(revoked\.status\(\)\)/);
   });
-  it('sends the stored access token as the Bearer credential, so a 401 proves revocation', () => {
+  it('sends the stored access token as the Bearer credential, so a 401 proves revocation, and the apikey the gateway needs', () => {
     assert.match(body, /Authorization:\s*`Bearer \$\{accessToken\}`/);
     assert.match(body, /expect\(accessToken,[^)]*\)\.toBeTruthy\(\)/);
+    assert.match(body, /headers:\s*\{\s*apikey:\s*local\.anonKey,\s*Authorization:/);
     assert.ok(body.indexOf('expect(accessToken') < body.indexOf('Authorization'), 'the token guard precedes the request');
   });
   it('checks leftover auth state after logout and again after Back, after the revocation', () => {

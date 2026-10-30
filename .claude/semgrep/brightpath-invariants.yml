@@ -666,6 +666,41 @@ rules:
       exclude: ["**/*.test.*", "**/*.spec.*", "**/tests/**"]
     pattern: addDays(new Date(), ...)
 
+  - id: brightpath-no-flutter-telemetry-leak-options
+    languages: [dart]
+    severity: ERROR
+    message: >
+      INV-SEC-045: Flutter telemetry must not attach screenshots or view
+      hierarchies or enable default PII; the app renders student data.
+    paths:
+      include: ["apps/flutter/lib"]
+    pattern-either:
+      # Covers `o.flag = x`, cascade (`..flag = x`), constructor (`flag: x`),
+      # variable and `??=` forms. The only accepted value is a bare literal
+      # `false` ending the expression (`;`, `,`, `)`, `]`, `}`, a cascade `..`
+      # or end of input), so `false || x`, `(x)`, `!false` and `1 == 1` all
+      # match. `==` comparisons and anything after a `//` on the same line
+      # (comments) are ignored; a `//` inside a quoted string is not a comment.
+      # The line prefix understands quoted strings with backslash escapes, raw
+      # strings (`r'..'`) and `/* */` comments; block and line comments may
+      # also sit between the flag, the operator and the value.
+      - pattern-regex: >-
+          (?m)^(?:r'[^'\n]*'|r"[^"\n]*"|[^/'"\n]|'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|/\*(?:(?!\*/)[^\n])*\*/|/(?!/))*?\b(attachScreenshot|attachViewHierarchy|sendDefaultPii)(?>(?:\s|/\*(?:(?!\*/)[\s\S])*\*/|//[^\n]*)*)(?:\?\?)?(?>(?:\s|/\*(?:(?!\*/)[\s\S])*\*/|//[^\n]*)*)(?:=(?!=)|:)(?>(?:\s|/\*(?:(?!\*/)[\s\S])*\*/|//[^\n]*)*)(?!false(?>(?:\s|/\*(?:(?!\*/)[\s\S])*\*/|//[^\n]*)*)(?:[;,)\]}]|\.\.|\z))\S
+
+  - id: brightpath-no-raw-sentry-navigator-observer
+    languages: [dart]
+    severity: ERROR
+    message: >
+      INV-SEC-045: reference SentryNavigatorObserver only in
+      sentry_bootstrap.dart (sentryNavigatorObserver); the default observer
+      starts auto-transactions that carry raw route arguments. Any other
+      mention (constructor, `.new` tear-off, typedef alias) is flagged.
+    paths:
+      include: ["apps/flutter/lib"]
+      exclude: ["apps/flutter/lib/core/monitoring/sentry_bootstrap.dart"]
+    pattern-regex: >-
+      (?m)^(?:r'[^'\n]*'|r"[^"\n]*"|[^/'"\n]|'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|/\*(?:(?!\*/)[^\n])*\*/|/(?!/))*?\bSentryNavigatorObserver\b
+
   # INV-SEC-033: raw SQL reaches PostgreSQL only through parameterised forms.
   # Bound values travel as parameters (`Prisma.sql` tagged templates and the
   # `$queryRaw`/`$executeRaw` tags); the SQL TEXT itself must be a literal.

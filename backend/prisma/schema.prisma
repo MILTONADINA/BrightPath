@@ -5555,6 +5555,7 @@ model transport_trips {
   @@index([tenant_id], map: "idx_transport_trips_tenant")
   @@index([tenant_id, trip_date], map: "idx_transport_trips_date")
   @@index([vehicle_id], map: "idx_transport_trips_vehicle")
+  @@index([tenant_id, organization_id, route_version_id], map: "transport_trips_route_version_idx")
   @@schema("public")
 }
 
@@ -5664,6 +5665,7 @@ model transport_route_versions {
   @@unique([tenant_id, intent_id], map: "transport_route_versions_intent_key")
   @@unique([tenant_id, organization_id, id], map: "transport_route_versions_scope_key")
   @@index([tenant_id, route_id, version(sort: Desc)], map: "transport_route_versions_route_idx")
+  @@index([tenant_id, organization_id], map: "transport_route_versions_scope_idx")
   @@schema("public")
 }
 
@@ -5761,6 +5763,7 @@ model transport_trip_assignment_intents {
 
   @@unique([tenant_id, intent_id], map: "transport_trip_assignment_intents_intent_key")
   @@index([tenant_id, assignment_id], map: "transport_trip_assignment_intents_assignment_idx")
+  @@index([tenant_id, organization_id], map: "transport_trip_assignment_intents_scope_idx")
   @@schema("public")
 }
 
@@ -5849,6 +5852,7 @@ model transport_incident_escalations {
 
   @@unique([tenant_id, intent_id], map: "transport_incident_escalations_intent_key")
   @@unique([tenant_id, incident_id], map: "transport_incident_escalations_incident_key")
+  @@index([tenant_id, organization_id], map: "transport_incident_escalations_scope_idx")
   @@schema("public")
 }
 

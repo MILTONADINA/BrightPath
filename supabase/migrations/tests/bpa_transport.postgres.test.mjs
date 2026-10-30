@@ -779,7 +779,9 @@ test('replacing vehicle evidence through INSERT ... ON CONFLICT DO UPDATE record
       () => null,
       (error) => error.code,
     );
-    assert.ok(replay === '23505' || replay === '23514', `replay refused (${replay})`);
+    // The guard passes (the live intent differs); the AFTER history insert hits
+    // the unique (tenant_id, intent_id) key.
+    assert.equal(replay, '23505', 'replay of an applied intent is a unique violation');
     const after = await admin.query(
       `SELECT count(*)::int AS count FROM public.transport_vehicle_evidence_history
        WHERE tenant_id = $1 AND vehicle_id = $2 AND kind = 'insurance'`,
@@ -810,6 +812,9 @@ const countRows = async (table) =>
 test('append-only means immune to TRUNCATE: service_role lacks it and the table owner is stopped by a trigger', async () => {
   const db = await writer();
   try {
+    // Self-sufficient: seed a custody event here instead of relying on earlier
+    // tests having filled the ledger (this test must pass when run alone).
+    await boardedLearner(990);
     for (const table of RETAINED_TABLES) {
       const before = await countRows(table);
       const forbidden = await db

@@ -288,6 +288,9 @@ GRANT SELECT ON TABLE public.transport_vehicle_evidence_history TO service_role;
 
 ALTER TABLE public.transport_vehicle_write_intents ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.transport_vehicle_write_intents FROM anon, authenticated;
+-- Default ALL would also leave REFERENCES and TRIGGER (and the unused UPDATE/
+-- DELETE the row triggers block): strip it, then grant only what the backend uses.
+REVOKE ALL ON TABLE public.transport_vehicle_write_intents FROM service_role;
 GRANT SELECT, INSERT ON TABLE public.transport_vehicle_write_intents TO service_role;
 
 -- ---------------------------------------------------------------------------

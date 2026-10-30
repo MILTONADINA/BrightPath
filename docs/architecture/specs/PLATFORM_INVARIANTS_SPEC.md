@@ -1878,6 +1878,19 @@ PostgreSQL proof in the same file asserts `service_role` TRUNCATE and history
 INSERT fail and that an `INSERT ... ON CONFLICT DO UPDATE` evidence replacement
 records one history row per write.
 
+Sweep of the other append-only or audit tables in `supabase/migrations` for the
+same gap (service_role TRUNCATE and forged INSERT; listed here, NOT fixed by the
+transport change, each needs its own owner-reviewed migration):
+
+- `bulk_import_row_effects` (20260904180000): immutable row trigger and
+  SELECT/INSERT grants, but no REVOKE of `service_role`'s default ALL and no
+  BEFORE TRUNCATE trigger, so TRUNCATE still succeeds.
+- `user_consents` (20260529195500): documented append-only, no immutability
+  trigger found, `service_role` keeps default ALL, no BEFORE TRUNCATE trigger.
+- `audit_logs`, `security_audit_log`, `security_audit_events` (baseline): only
+  `updated_at` triggers exist; no immutability or TRUNCATE trigger, and
+  `service_role` keeps default ALL, so rows can be edited, deleted and truncated.
+
 ### INV-TENANCY-012 — A missing tenant or actor MUST be refused, never coerced to the empty string
 
 **Applies to:** every `backend/src/**` controller, service and helper that reads

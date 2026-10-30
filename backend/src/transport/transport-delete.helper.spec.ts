@@ -25,6 +25,9 @@ describe('locked transport delete callbacks', () => {
       fuel_logs: { count: jest.fn().mockResolvedValue(0) },
       transport_trips: { count: jest.fn().mockResolvedValue(0) },
       transport_vehicle_evidence: { count: jest.fn().mockResolvedValue(0) },
+      transport_vehicle_write_intents: {
+        count: jest.fn().mockResolvedValue(0),
+      },
       transport_vehicles: {
         deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
@@ -38,6 +41,9 @@ describe('locked transport delete callbacks', () => {
       where: { vehicle_id: 'vehicle-a', tenant_id: 'tenant-a' },
     });
     expect(tx.transport_vehicle_evidence.count).toHaveBeenCalledWith({
+      where: { vehicle_id: 'vehicle-a', tenant_id: 'tenant-a' },
+    });
+    expect(tx.transport_vehicle_write_intents.count).toHaveBeenCalledWith({
       where: { vehicle_id: 'vehicle-a', tenant_id: 'tenant-a' },
     });
     expect(tx.transport_vehicles.deleteMany).toHaveBeenCalledWith({

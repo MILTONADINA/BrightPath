@@ -58,6 +58,9 @@ describe('TransportFleetService (vehicle delete guard)', () => {
     fuel_logs: { count: jest.fn() },
     transport_trips: { count: jest.fn() },
     transport_vehicle_evidence: { count: jest.fn().mockResolvedValue(0) },
+    transport_vehicle_write_intents: {
+      count: jest.fn().mockResolvedValue(0),
+    },
   };
 
   beforeEach(async () => {

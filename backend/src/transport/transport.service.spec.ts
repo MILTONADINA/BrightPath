@@ -79,6 +79,7 @@ describe('TransportService', () => {
     transport_vehicle_write_intents: {
       findUnique: jest.fn().mockResolvedValue(null),
       create: jest.fn().mockResolvedValue({}),
+      count: jest.fn().mockResolvedValue(0),
     },
     transport_vehicle_evidence: {
       count: jest.fn().mockResolvedValue(0),

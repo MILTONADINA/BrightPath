@@ -11,6 +11,9 @@ describe('transport-delete-guard.helper', () => {
     fuel_logs: { count: jest.fn() },
     transport_trips: { count: jest.fn() },
     transport_vehicle_evidence: { count: jest.fn().mockResolvedValue(0) },
+    transport_vehicle_write_intents: {
+      count: jest.fn().mockResolvedValue(0),
+    },
     transport_assignments: { count: jest.fn() },
     // student_transport has no Prisma model — the guard reaches it with a raw,
     // tenant-scoped COUNT, so the mock must answer one.
@@ -55,6 +58,20 @@ describe('transport-delete-guard.helper', () => {
       expect(prisma.transport_vehicle_evidence.count).toHaveBeenCalledWith({
         where: { vehicle_id: 'v1', tenant_id: 't1' },
       });
+    });
+
+    it('blocks on the append-only write-intent ledger alone', async () => {
+      prisma.fuel_logs.count.mockResolvedValue(0);
+      prisma.transport_trips.count.mockResolvedValue(0);
+      prisma.transport_vehicle_write_intents.count.mockResolvedValueOnce(2);
+      await expect(assertVehicleHasNoHistory(db, 'v1', 't1')).rejects.toThrow(
+        /2 vehicle write record\(s\)/,
+      );
+      expect(prisma.transport_vehicle_write_intents.count).toHaveBeenCalledWith(
+        {
+          where: { vehicle_id: 'v1', tenant_id: 't1' },
+        },
+      );
     });
 
     it('answers 503 when the evidence table is not migrated yet', async () => {

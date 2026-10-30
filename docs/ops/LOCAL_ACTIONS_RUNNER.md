@@ -138,15 +138,21 @@ Jobs pinned to `ubuntu-latest` regardless (each has a comment in the workflow):
   (service-container Postgres, literal test values, no `psql`) and is routed.
 - Android builds (`android-build`, `flutter-ci` analyze-and-test,
   `flutter-release`): Android SDK build-tools have no linux-arm64 build.
-- Lighthouse CI (needs Google Chrome) and CodeQL (no linux-arm64 bundle;
-  main-push and dispatch only).
+- Lighthouse CI (`performance` `lighthouse`, a `pull_request` job): needs
+  Google Chrome, which has no linux-arm64 build.
+- CodeQL: no linux-arm64 bundle; it runs on main push and dispatch only.
 - The portal vitest `test` matrix in `ci-comprehensive`: each shard peaks at
   about 7-9 GB, too close to the default 10 GB per-container cap (`BP_RUNNER_MEMORY`).
 - `macos-latest` iOS build is untouched.
 
 Every other non-privileged `pull_request` job MUST use the routed expression.
 `localRunnerRoutingProblems` in `scripts/privileged-runner-rule.mjs` enforces
-this (INV-VERIFY-050); the hosted exceptions above are its `HOSTED_EXEMPTIONS`.
+this (INV-VERIFY-050). Its `HOSTED_EXEMPTIONS` holds only the non-privileged
+`pull_request` jobs above that cannot run on the local runner:
+`ci-comprehensive#test`, `flutter-ci#analyze-and-test` and
+`performance#lighthouse`. The privileged jobs, `android-build`, `flutter-release`,
+CodeQL and `macos-latest` are not in it: they are excused by other rules
+(privileged, not on `pull_request`, or macOS).
 
 These consume hosted minutes and will not run while minutes are exhausted.
 Required status contexts are unchanged: job names were not edited.

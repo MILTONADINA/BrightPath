@@ -176,7 +176,9 @@ export const HOSTED_EXEMPTIONS = new Map([
   ['.github/workflows/performance.yml#lighthouse',
     'Lighthouse CI needs Google Chrome, which has no linux-arm64 build'],
 ]);
-const NOT_ON_PR = /github\.event_name\s*!=\s*'pull_request'/;
+// Exact: the whole `if` is this comparison (optionally wrapped in ${{ }}). A
+// compound such as `... != 'pull_request' || X` still runs on pull requests.
+const NOT_ON_PR = /^\s*(?:\$\{\{\s*)?github\.event_name\s*!=\s*'pull_request'\s*(?:\}\}\s*)?$/;
 
 export function localRunnerRoutingProblems(workflows) {
   const errors = [];

@@ -52,3 +52,17 @@ test('routing: an exemption that is stale or now privileged is rejected', () => 
     jobs: { [id]: { 'runs-on': 'ubuntu-latest', environment: 'x' } } }]]);
   assert.match(localRunnerRoutingProblems(privileged)[0], /is privileged; remove the stale exemption/);
 });
+
+test('routing: an if that only starts with the not-pull_request test still runs on PRs and must be routed', () => {
+  for (const cond of [
+    "github.event_name != 'pull_request' || github.ref == 'refs/heads/main'",
+    "${{ github.event_name != 'pull_request' || vars.X == '1' }}",
+    "vars.X == '1' && github.event_name != 'pull_request'",
+  ]) {
+    const errors = localRunnerRoutingProblems(wf({ a: { 'runs-on': 'ubuntu-latest', if: cond } }));
+    assert.equal(errors.length, 1, cond);
+  }
+  for (const cond of ["github.event_name != 'pull_request'", "${{ github.event_name != 'pull_request' }}"]) {
+    assert.deepEqual(localRunnerRoutingProblems(wf({ a: { 'runs-on': 'ubuntu-latest', if: cond } })), [], cond);
+  }
+});

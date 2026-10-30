@@ -328,7 +328,7 @@ test('the transport custody migration has a portable PGlite floor and an isolate
     financePostgresRunner,
     /BPA_TRANSPORT_POSTGRES_TEST_FILE="supabase\/migrations\/tests\/bpa_transport\.postgres\.test\.mjs"/
   );
-  assert.match(financePostgresRunner, /BPA_TRANSPORT_POSTGRES_TEST_FLOOR=14/);
+  assert.match(financePostgresRunner, /BPA_TRANSPORT_POSTGRES_TEST_FLOOR=17/);
   assert.match(financePostgresRunner, /createdb[\s\S]*"\$BPA_TRANSPORT_POSTGRES_DATABASE"/);
   assert.match(
     financePostgresRunner,
@@ -341,6 +341,8 @@ test('the transport custody migration has a portable PGlite floor and an isolate
   assert.match(proof, /20261020000100_bpa_transport\.sql/);
   assert.match(proof, /SET ROLE service_role/);
   assert.match(proof, /wait_event_type/);
+  assert.match(proof, /ON CONFLICT \("tenant_id", "vehicle_id", "kind"\) DO UPDATE/);
+  assert.match(proof, /TRUNCATE TABLE public\.\$\{table\} CASCADE/);
   assert.doesNotMatch(proof, /(?:test|describe)\.skip|SKIP:/);
 });
 

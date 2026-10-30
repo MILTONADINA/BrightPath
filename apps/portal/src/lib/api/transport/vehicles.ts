@@ -44,8 +44,9 @@ async function fetchAllVehiclePages(filters: Record<string, string> = {}): Promi
 }
 export async function fetchVehicles(_tenantId?: string): Promise<VehicleRow[]> { return fetchAllVehiclePages(); }
 export async function fetchVehicle(vehicleId: string): Promise<VehicleRow> { const { data } = await backendApi.get<RawVehicleWireRow>(`/transport/vehicles/${vehicleId}`); return mapVehicleRow(data); }
-export async function createVehicle(_tenantId: string, input: VehicleWriteInput): Promise<VehicleRow> { const { data } = await backendApi.post<RawVehicleWireRow>('/transport/vehicles', toVehicleWritePayload(input, 'create')); return mapVehicleRow(data); }
-export async function updateVehicle(vehicleId: string, updates: VehicleWriteInput): Promise<VehicleRow> { const { data } = await backendApi.patch<RawVehicleWireRow>(`/transport/vehicles/${vehicleId}`, toVehicleWritePayload(updates, 'update')); return mapVehicleRow(data); }
+// Each call is one user intent: the backend records `intent_id` once, so a replayed request changes nothing.
+export async function createVehicle(_tenantId: string, input: VehicleWriteInput): Promise<VehicleRow> { const { data } = await backendApi.post<RawVehicleWireRow>('/transport/vehicles', { ...toVehicleWritePayload(input, 'create'), intent_id: crypto.randomUUID() }); return mapVehicleRow(data); }
+export async function updateVehicle(vehicleId: string, updates: VehicleWriteInput): Promise<VehicleRow> { const { data } = await backendApi.patch<RawVehicleWireRow>(`/transport/vehicles/${vehicleId}`, { ...toVehicleWritePayload(updates, 'update'), intent_id: crypto.randomUUID() }); return mapVehicleRow(data); }
 // ?serviceDue=true is now a declared query param on GET /transport/vehicles and
 // filters server-side against the tenant-local day; it used to be dropped by the
 // controller, so this "due for service" view returned the ENTIRE fleet.

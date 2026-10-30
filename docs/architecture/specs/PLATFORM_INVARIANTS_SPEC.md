@@ -1868,6 +1868,15 @@ are exercised against real PostgreSQL by the transport custody proof
 (bpa_transport.postgres.test.mjs under supabase/migrations/tests) that gate
 `[17]` runs through the same runner, floored by
 BPA_TRANSPORT_POSTGRES_TEST_FLOOR.
+A retained (append-only) transport table is immune to TRUNCATE and to forged
+INSERT as well as to row UPDATE/DELETE: row triggers do not fire on TRUNCATE and
+Supabase's default privileges give `service_role` ALL, so each such table has
+`service_role` stripped of TRUNCATE and a statement-level BEFORE TRUNCATE trigger
+that raises for the owner too, and the evidence history (written only by a
+SECURITY DEFINER AFTER trigger) leaves `service_role` SELECT only. The real
+PostgreSQL proof in the same file asserts `service_role` TRUNCATE and history
+INSERT fail and that an `INSERT ... ON CONFLICT DO UPDATE` evidence replacement
+records one history row per write.
 
 ### INV-TENANCY-012 — A missing tenant or actor MUST be refused, never coerced to the empty string
 

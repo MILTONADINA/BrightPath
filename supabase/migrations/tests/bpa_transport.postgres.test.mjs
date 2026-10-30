@@ -1,6 +1,7 @@
 // Clauses: INV-CONC-001 (two real sessions; only the database may serialize) and
 // INV-VERIFY-002 (pinned by BPA_TRANSPORT_POSTGRES_TEST_FLOOR in the runner).
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import test, { after, before } from 'node:test';
@@ -117,6 +118,11 @@ async function initialize() {
     'the transport proof refuses to overwrite a nonempty database',
   );
   await ensureRoles(admin);
+  // Supabase gives service_role ALL on every table created in public; without
+  // this the privilege proofs below would pass vacuously.
+  await admin.query(
+    'ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO service_role',
+  );
   await admin.query(baseSchema);
   await admin.query(migration);
   for (const followUp of followUpMigrations) await admin.query(followUp);
@@ -398,6 +404,14 @@ const revoke = (connection, ref) =>
 
 const lockValues = [ids.tenant, ids.school, authorityRow.student];
 
+// A revoked authority can never be reopened (the guard allows revoked_at only
+// NULL -> a time), so a test that needs an unrevoked grant seeds a new learner.
+async function reseedAuthorities(n) {
+  authorityRow.student = learner(n);
+  lockValues[2] = authorityRow.student;
+  await seedAuthorities();
+}
+
 test('the authority FOR SHARE lock makes a concurrent revoker wait for the custody write', async () => {
   await seedAuthorities();
   const custody = await writer();
@@ -440,11 +454,7 @@ test('the authority FOR SHARE lock makes a concurrent revoker wait for the custo
 });
 
 test('a revocation that commits first is visible to the re-read under the lock', async () => {
-  await admin.query(
-    `UPDATE public.transport_handover_authorities SET revoked_at = NULL
-     WHERE tenant_id = $1 AND student_id = $2`,
-    [ids.tenant, authorityRow.student],
-  );
+  await reseedAuthorities(301);
   const revoker = await writer();
   const custody = await writer();
   const custodyPid = (await custody.query('SELECT pg_backend_pid() AS pid'))
@@ -476,11 +486,7 @@ test('a revocation that commits first is visible to the re-read under the lock',
 });
 
 test('the recipient clause narrows the lock; the boarding form locks every authority of the learner', async () => {
-  await admin.query(
-    `UPDATE public.transport_handover_authorities SET revoked_at = NULL
-     WHERE tenant_id = $1 AND student_id = $2`,
-    [ids.tenant, authorityRow.student],
-  );
+  await reseedAuthorities(302);
   const holder = await writer();
   const other = await writer();
   const otherPid = (await other.query('SELECT pg_backend_pid() AS pid')).rows[0]
@@ -498,7 +504,9 @@ test('the recipient clause narrows the lock; the boarding form locks every autho
     const all = await holder.query(authorityLockAllRecipients, lockValues);
     assert.equal(all.rowCount, 2);
     await other.query('BEGIN');
-    const pending = revoke(other, authorityRow.other).then(() => ({ ok: true }));
+    // The other recipient is already revoked (and can never be revoked twice);
+    // the named recipient's row is still open and held by the boarding form.
+    const pending = revoke(other, authorityRow.guardian).then(() => ({ ok: true }));
     assert.equal(await waitUntilBlocked(otherPid), true);
     await holder.query('COMMIT');
     assert.deepEqual(await pending, { ok: true });
@@ -722,4 +730,134 @@ test('re-seating one ended seat under different intents is serialised by the sea
   // intent, so the application must decide the second one after the wait.
   assert.equal(result.blocked, true, 'the second re-seat waits on the seat row lock');
   assert.equal(result.outcome.ok, true);
+});
+
+// The statement Prisma emits for db.transport_vehicle_evidence.upsert
+// (transport-vehicle-records.helper.ts): INSERT ... ON CONFLICT DO UPDATE.
+const upsertEvidence = (connection, intent, reference) =>
+  connection.query(
+    `INSERT INTO "public"."transport_vehicle_evidence"
+       ("id", "tenant_id", "organization_id", "vehicle_id", "kind",
+        "expires_at", "reference", "recorded_by", "intent_id", "updated_at")
+     VALUES ($1, $2, $3, $4, 'insurance', NULL, $5, $6, $7, now())
+     ON CONFLICT ("tenant_id", "vehicle_id", "kind") DO UPDATE SET
+       "expires_at" = EXCLUDED."expires_at",
+       "reference" = EXCLUDED."reference",
+       "recorded_by" = EXCLUDED."recorded_by",
+       "intent_id" = EXCLUDED."intent_id",
+       "updated_at" = EXCLUDED."updated_at"`,
+    [randomUUID(), ids.tenant, ids.school, ids.vehicle, reference, ids.officer, intent],
+  );
+
+test('replacing vehicle evidence through INSERT ... ON CONFLICT DO UPDATE records exactly one history row per write', async () => {
+  const db = await writer();
+  try {
+    const [first, second, third] = [randomUUID(), randomUUID(), randomUUID()];
+    await upsertEvidence(db, first, 'policy-1');
+    await upsertEvidence(db, second, 'policy-2');
+    await upsertEvidence(db, third, 'policy-3');
+    const live = await admin.query(
+      `SELECT reference, intent_id FROM public.transport_vehicle_evidence
+       WHERE tenant_id = $1 AND vehicle_id = $2 AND kind = 'insurance'`,
+      [ids.tenant, ids.vehicle],
+    );
+    assert.deepEqual(live.rows, [{ reference: 'policy-3', intent_id: third }]);
+    const history = await admin.query(
+      `SELECT reference, intent_id FROM public.transport_vehicle_evidence_history
+       WHERE tenant_id = $1 AND vehicle_id = $2 AND kind = 'insurance'
+       ORDER BY recorded_at, reference`,
+      [ids.tenant, ids.vehicle],
+    );
+    assert.equal(history.rowCount, 3);
+    assert.deepEqual(
+      history.rows.map((row) => row.intent_id).sort(),
+      [first, second, third].sort(),
+    );
+    // A replay of an applied intent is still refused: the history's unique key
+    // is the replay barrier, and the rolled-back write leaves nothing behind.
+    const replay = await upsertEvidence(db, first, 'policy-stale').then(
+      () => null,
+      (error) => error.code,
+    );
+    assert.ok(replay === '23505' || replay === '23514', `replay refused (${replay})`);
+    const after = await admin.query(
+      `SELECT count(*)::int AS count FROM public.transport_vehicle_evidence_history
+       WHERE tenant_id = $1 AND vehicle_id = $2 AND kind = 'insurance'`,
+      [ids.tenant, ids.vehicle],
+    );
+    assert.equal(after.rows[0].count, 3);
+  } finally {
+    await db.end();
+  }
+});
+
+const RETAINED_TABLES = [
+  'transport_route_versions',
+  'transport_vehicle_evidence',
+  'transport_vehicle_evidence_history',
+  'transport_vehicle_write_intents',
+  'transport_trip_assignments',
+  'transport_trip_assignment_intents',
+  'transport_handover_authorities',
+  'transport_custody_events',
+  'transport_incidents',
+  'transport_incident_escalations',
+];
+
+const countRows = async (table) =>
+  (await admin.query(`SELECT count(*)::int AS count FROM public.${table}`)).rows[0].count;
+
+test('append-only means immune to TRUNCATE: service_role lacks it and the table owner is stopped by a trigger', async () => {
+  const db = await writer();
+  try {
+    for (const table of RETAINED_TABLES) {
+      const before = await countRows(table);
+      const forbidden = await db
+        .query(`TRUNCATE TABLE public.${table} CASCADE`)
+        .then(() => null, (error) => error.code);
+      assert.equal(forbidden, '42501', `service_role must not TRUNCATE ${table}`);
+      const ownerRefused = await admin
+        .query(`TRUNCATE TABLE public.${table} CASCADE`)
+        .then(() => null, (error) => error.code);
+      assert.equal(ownerRefused, '23514', `the owner must not TRUNCATE ${table}`);
+      assert.equal(await countRows(table), before, `${table} keeps its rows`);
+    }
+    assert.ok(
+      (await countRows('transport_custody_events')) > 0,
+      'the proof truncated a non-empty ledger',
+    );
+  } finally {
+    await db.end();
+  }
+});
+
+test('service_role cannot forge, edit or delete the evidence history, only read it', async () => {
+  const db = await writer();
+  try {
+    const attempts = {
+      insert: `INSERT INTO public.transport_vehicle_evidence_history
+        (tenant_id, organization_id, vehicle_id, kind, reference, recorded_by, intent_id)
+        VALUES ('${ids.tenant}', '${ids.school}', '${ids.vehicle}', 'insurance',
+                'forged', '${ids.officer}', '${randomUUID()}')`,
+      update: `UPDATE public.transport_vehicle_evidence_history SET reference = 'forged'`,
+      delete: 'DELETE FROM public.transport_vehicle_evidence_history',
+    };
+    for (const [name, statement] of Object.entries(attempts)) {
+      const code = await db.query(statement).then(() => null, (error) => error.code);
+      assert.equal(code, '42501', `service_role must not ${name} the history`);
+    }
+    const read = await db.query(
+      'SELECT count(*)::int AS count FROM public.transport_vehicle_evidence_history',
+    );
+    assert.ok(read.rows[0].count > 0, 'service_role still reads the history');
+    assert.equal(
+      (await admin.query(
+        `SELECT count(*)::int AS count FROM public.transport_vehicle_evidence_history
+         WHERE reference = 'forged'`,
+      )).rows[0].count,
+      0,
+    );
+  } finally {
+    await db.end();
+  }
 });

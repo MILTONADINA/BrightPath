@@ -59,14 +59,15 @@ BEFORE UPDATE OR DELETE ON public.transport_vehicle_evidence_history
 FOR EACH ROW EXECUTE FUNCTION public.bpa_transport_reject_change();
 
 -- The live row is the CURRENT value of one (vehicle, kind). It may only move
--- forward under a NEW intent, may never be deleted, and every insert or change
--- appends the history row (a reused intent violates the history's unique key).
--- SECURITY DEFINER so the history row is written by the function's owner:
--- service_role has no INSERT on the history table and cannot forge rows.
+-- forward under a NEW intent and may never be deleted. Validation runs BEFORE
+-- the write; the history row is appended AFTER it, from a separate row trigger.
+-- The split matters: Prisma's upsert is INSERT ... ON CONFLICT DO UPDATE, which
+-- fires BEFORE INSERT and then BEFORE UPDATE for ONE write, while only the
+-- operation that actually happened fires AFTER. Recording from BEFORE would
+-- append two rows under one (tenant_id, intent_id) and violate its unique key.
 CREATE OR REPLACE FUNCTION public.bpa_transport_guard_evidence_change()
 RETURNS trigger
 LANGUAGE plpgsql
-SECURITY DEFINER
 SET search_path = ''
 AS $$
 BEGIN
@@ -83,12 +84,6 @@ BEGIN
         USING ERRCODE = '23514';
     END IF;
   END IF;
-  INSERT INTO public.transport_vehicle_evidence_history
-    (tenant_id, organization_id, vehicle_id, kind, expires_at, reference,
-     recorded_by, intent_id)
-  VALUES
-    (NEW.tenant_id, NEW.organization_id, NEW.vehicle_id, NEW.kind,
-     NEW.expires_at, NEW.reference, NEW.recorded_by, NEW.intent_id);
   RETURN NEW;
 END;
 $$;
@@ -97,6 +92,31 @@ REVOKE ALL ON FUNCTION public.bpa_transport_guard_evidence_change() FROM PUBLIC,
 CREATE TRIGGER transport_vehicle_evidence_guard
 BEFORE INSERT OR UPDATE OR DELETE ON public.transport_vehicle_evidence
 FOR EACH ROW EXECUTE FUNCTION public.bpa_transport_guard_evidence_change();
+
+-- SECURITY DEFINER so the history row is written by the function's owner:
+-- service_role holds no INSERT on the history table (see the grants below) and
+-- cannot forge rows. A reused intent violates the history's unique key.
+CREATE OR REPLACE FUNCTION public.bpa_transport_record_evidence_history()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  INSERT INTO public.transport_vehicle_evidence_history
+    (tenant_id, organization_id, vehicle_id, kind, expires_at, reference,
+     recorded_by, intent_id)
+  VALUES
+    (NEW.tenant_id, NEW.organization_id, NEW.vehicle_id, NEW.kind,
+     NEW.expires_at, NEW.reference, NEW.recorded_by, NEW.intent_id);
+  RETURN NULL;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bpa_transport_record_evidence_history() FROM PUBLIC, anon, authenticated;
+
+CREATE TRIGGER transport_vehicle_evidence_history_record
+AFTER INSERT OR UPDATE ON public.transport_vehicle_evidence
+FOR EACH ROW EXECUTE FUNCTION public.bpa_transport_record_evidence_history();
 
 -- ---------------------------------------------------------------------------
 -- Vehicle writes: every create or update carries a client intent, recorded once
@@ -260,10 +280,64 @@ CREATE INDEX IF NOT EXISTS transport_incident_escalations_scope_idx
 -- ---------------------------------------------------------------------------
 ALTER TABLE public.transport_vehicle_evidence_history ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.transport_vehicle_evidence_history FROM anon, authenticated;
+-- Supabase's default privileges give service_role ALL on every new table. The
+-- history is written only by the SECURITY DEFINER trigger above, so the backend
+-- role keeps SELECT and nothing else: no forged INSERT, no TRUNCATE.
+REVOKE ALL ON TABLE public.transport_vehicle_evidence_history FROM service_role;
 GRANT SELECT ON TABLE public.transport_vehicle_evidence_history TO service_role;
 
 ALTER TABLE public.transport_vehicle_write_intents ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.transport_vehicle_write_intents FROM anon, authenticated;
 GRANT SELECT, INSERT ON TABLE public.transport_vehicle_write_intents TO service_role;
+
+-- ---------------------------------------------------------------------------
+-- Append-only means immune to TRUNCATE and to forged INSERT, not only to row
+-- UPDATE/DELETE: row triggers do not fire on TRUNCATE, and service_role holds
+-- Supabase's default ALL. Two layers, so each fails closed on its own:
+--   1. service_role loses TRUNCATE on every retained transport table (the
+--      backend never truncates), and
+--   2. a statement-level BEFORE TRUNCATE trigger raises for every other role,
+--      the table owner included.
+-- (The 20260904220000 boundary migration asserts service_role holds TRUNCATE
+-- on every public table only as a postcondition of THAT migration; it runs
+-- before these tables exist.)
+-- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.bpa_transport_reject_truncate()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+BEGIN
+  RAISE EXCEPTION '% is a retained record (TRUNCATE)', TG_TABLE_NAME
+    USING ERRCODE = '23514';
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bpa_transport_reject_truncate() FROM PUBLIC, anon, authenticated;
+
+DO $$
+DECLARE
+  retained_table text;
+BEGIN
+  FOREACH retained_table IN ARRAY ARRAY[
+    'transport_route_versions',
+    'transport_vehicle_evidence',
+    'transport_vehicle_evidence_history',
+    'transport_vehicle_write_intents',
+    'transport_trip_assignments',
+    'transport_trip_assignment_intents',
+    'transport_handover_authorities',
+    'transport_custody_events',
+    'transport_incidents',
+    'transport_incident_escalations'
+  ]
+  LOOP
+    EXECUTE format('REVOKE TRUNCATE ON TABLE public.%I FROM service_role', retained_table);
+    EXECUTE format(
+      'CREATE TRIGGER %I BEFORE TRUNCATE ON public.%I FOR EACH STATEMENT EXECUTE FUNCTION public.bpa_transport_reject_truncate()',
+      retained_table || '_no_truncate', retained_table
+    );
+  END LOOP;
+END;
+$$;
 
 COMMIT;

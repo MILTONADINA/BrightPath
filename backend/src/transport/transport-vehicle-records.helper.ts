@@ -18,7 +18,7 @@ import {
 } from './transport-vehicle-intent.helper';
 import { toDateOnly } from './transport-date-only.helper';
 import {
-  TRANSPORT_VEHICLE_DETAIL_ROLES,
+  TRANSPORT_VEHICLE_LIST_ROLES,
   resolveTransportOrganizationScope,
   transportOrganizationWhere,
 } from './transport-read-organization-scope.helper';
@@ -182,7 +182,7 @@ export async function getVehicleRecordsView(
     prisma,
     tenantId,
     actorUserId,
-    TRANSPORT_VEHICLE_DETAIL_ROLES,
+    TRANSPORT_VEHICLE_LIST_ROLES,
   );
   const vehicle = await prisma.transport_vehicles.findFirst({
     where: {

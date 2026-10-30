@@ -32,7 +32,7 @@ readonly SCHOOL_SCOPE_POSTGRES_TEST_FLOOR=9
 readonly BULK_IMPORT_POSTGRES_TEST_FILE="supabase/migrations/tests/r124_bulk_import_jobs.postgres.test.mjs"
 readonly BULK_IMPORT_POSTGRES_TEST_FLOOR=8
 readonly BPA_TRANSPORT_POSTGRES_TEST_FILE="supabase/migrations/tests/bpa_transport.postgres.test.mjs"
-readonly BPA_TRANSPORT_POSTGRES_TEST_FLOOR=14
+readonly BPA_TRANSPORT_POSTGRES_TEST_FLOOR=17
 readonly IMPORT_RECOVERY_JEST_TEST_FILE="src/import/bulk-import-recovery.postgres.integration.spec.ts"
 readonly IMPORT_RECOVERY_JEST_TEST_FLOOR=26
 readonly PASSKEY_JEST_TEST_FILE="src/auth/passkey-credential-inventory.postgres.integration.spec.ts"
@@ -166,14 +166,14 @@ selftest() {
 # cancelled 0
 # skipped 0
 # todo 0'
-  _transport_tap='# tests 14
-# pass 14
+  _transport_tap='# tests 17
+# pass 17
 # fail 0
 # cancelled 0
 # skipped 0
 # todo 0'
-  _transport_short_tap='# tests 13
-# pass 13
+  _transport_short_tap='# tests 16
+# pass 16
 # fail 0
 # cancelled 0
 # skipped 0

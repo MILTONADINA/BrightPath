@@ -49,6 +49,7 @@ const mockGet = vi.mocked(backendApi.get);
 const mockPost = vi.mocked(backendApi.post);
 const mockPatch = vi.mocked(backendApi.patch);
 const mockDelete = vi.mocked(backendApi.delete);
+const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 describe('Transport API', () => {
   beforeEach(() => {
@@ -428,6 +429,7 @@ describe('Transport API', () => {
         capacity: 14,
         status: 'available',
         organization_id: 'org-1',
+        intent_id: expect.stringMatching(UUID_V4),
       });
       expect(result.registration_number).toBe('KBB 456B');
     });
@@ -437,8 +439,21 @@ describe('Transport API', () => {
     it('updates a vehicle', async () => {
       mockPatch.mockResolvedValue({ data: { id: 'v1', status: 'maintenance' } });
       const result = await updateVehicle('v1', { status: 'maintenance' });
-      expect(mockPatch).toHaveBeenCalledWith('/transport/vehicles/v1', { status: 'maintenance' });
+      expect(mockPatch).toHaveBeenCalledWith('/transport/vehicles/v1', {
+        status: 'maintenance',
+        intent_id: expect.stringMatching(UUID_V4),
+      });
       expect(result.status).toBe('maintenance');
+    });
+
+    it('sends a fresh intent_id for every user intent', async () => {
+      mockPatch.mockResolvedValue({ data: { id: 'v1', status: 'maintenance' } });
+      await updateVehicle('v1', { status: 'maintenance' });
+      await updateVehicle('v1', { status: 'maintenance' });
+      const [first, second] = mockPatch.mock.calls.map(([, body]) => body.intent_id);
+      expect(first).toMatch(UUID_V4);
+      expect(second).toMatch(UUID_V4);
+      expect(first).not.toBe(second);
     });
   });
 

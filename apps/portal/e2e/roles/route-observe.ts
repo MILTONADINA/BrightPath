@@ -66,6 +66,8 @@ export type RouteTracker = {
   errors: string[];
   /** Local requests currently in flight. */
   inflight: () => number;
+  /** Method and URL of each request still in flight, for the log line when traffic never goes quiet. */
+  inflightUrls: () => string[];
   lastActivityAt: () => number;
 };
 
@@ -89,6 +91,9 @@ export function trackConsoleErrors(page: Page): RouteTracker {
   });
   page.on('request', (req) => { if (isLocal(req.url())) { pending.add(req); touch(); } });
   page.on('requestfinished', (req) => { pending.delete(req); touch(); });
+  // A document navigation cancels the old document's requests without a requestfailed/requestfinished event;
+  // left in the set they would keep the route from ever going quiet.
+  page.on('framenavigated', (frame) => { if (frame === page.mainFrame()) { pending.clear(); touch(); } });
   page.on('requestfailed', (req) => {
     pending.delete(req);
     touch();
@@ -103,7 +108,7 @@ export function trackConsoleErrors(page: Page): RouteTracker {
     if (failure) errors.push(failure);
   });
   page.on('pageerror', (err) => errors.push(`pageerror: ${err.message.slice(0, 300)}`));
-  return { errors, inflight: () => pending.size, lastActivityAt: () => last };
+  return { errors, inflight: () => pending.size, inflightUrls: () => [...pending].map((r) => `${r.method()} ${r.url()}`), lastActivityAt: () => last };
 }
 
 export type RouteSpec = {
@@ -134,7 +139,7 @@ async function settle(page: Page, tracker: RouteTracker, path: string): Promise<
   const deadline = Date.now() + 20_000;
   while (!isQuiet(tracker.inflight(), tracker.lastActivityAt(), Date.now(), quietMs)) {
     if (Date.now() > deadline) {
-      console.warn(`[roles] ${path}: local traffic did not go quiet in 20s (${tracker.inflight()} in flight); asserting anyway`);
+      console.warn(`[roles] ${path}: local traffic did not go quiet in 20s (${tracker.inflight()} in flight: ${tracker.inflightUrls().join(', ')}); asserting anyway`);
       return;
     }
     await page.waitForTimeout(250);

@@ -167,6 +167,11 @@ async function ensureClass(x: SchoolSeed, name: string, teacher: boolean): Promi
     } else if (linked[1] !== teacherUserId) {
       throw new Error(`Subject ${code} of school ${x.s} is already assigned to another teacher; remove that assignment before seeding.`);
     }
+    // The backend's teaching relationship (taughtByStaff) is the section's class teacher or a timetable entry; a
+    // class_subjects link alone grants no student read. Idempotent: it sets the same staff row every run.
+    must('section class teacher', await api(x.env, x.adminToken, 'POST', '/imports/staff/assign-class-teacher', {
+      classSectionId: section, teacherId: teacherUserId,
+    }));
   }
   return { classId, gradeLevelId };
 }

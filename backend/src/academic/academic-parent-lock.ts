@@ -1,5 +1,6 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { assertSafeIdentifier } from '../common/safe-sql-identifier.helper';
 import { PrismaService } from '../prisma/prisma.service';
 
 export type AcademicTransaction = Prisma.TransactionClient;
@@ -29,7 +30,11 @@ export async function lockAcademicParent(
   const rows = await tx.$queryRaw<Array<{ id: string }>>(
     Prisma.sql`
       SELECT id
-      FROM ${Prisma.raw(`public.${table}`)}
+      FROM ${Prisma.raw(
+        `public.${assertSafeIdentifier(table, 'academic parent table', {
+          allowed: Object.keys(LABELS),
+        })}`,
+      )}
       WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid
       FOR UPDATE
     `,

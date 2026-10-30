@@ -1864,6 +1864,156 @@ bulk-import discovery, admission, and per-row revalidation are covered by
 gate `[17]` runs both, rejects skipped or shrunken PostgreSQL evidence, and
 destroys the runner-owned database container afterward.
 
+### INV-TENANCY-010 — Every public table MUST end the migration chain with RLS, a policy, and a declared scope
+
+**Applies to:** every table that a `supabase/migrations/*.sql` file creates in
+schema `public`
+
+**Normative:** Replaying the migration chain in filename order, every table that
+exists in schema `public` at the end MUST have `ENABLE ROW LEVEL SECURITY` and at
+least one `CREATE POLICY`, whether they appear in the creating migration or a
+later one. The table MUST also either carry a `tenant_id` column or be a member
+of the closed control-plane catalogue, where each entry names one catalogue
+class and a written reason. A table MUST NOT be exempted by omission, by a
+class outside the catalogue, or by an entry that no longer matches a table.
+Statically visible DDL is the only evidence: quoted identifiers,
+`IF NOT EXISTS`, unqualified names, `LIKE`, `PARTITION OF` and `INHERITS` column
+inheritance, `CREATE TABLE ... AS`, `SELECT ... INTO`, renames, `SET SCHEMA`,
+drops, `DROP POLICY`/policy renames and literal DDL inside `DO` blocks (any
+dollar-quote tag, or a single-quoted body) are replayed, while DDL under a
+literally false `IF` branch proves nothing. DDL the replay cannot see fails
+closed: an `EXECUTE ... CREATE TABLE` inside a `DO` block and any `CREATE TABLE`
+inside a function or procedure body are refused, so such a table is written as
+literal DDL; a dynamic or function-body `DROP POLICY`, `DISABLE ROW LEVEL
+SECURITY`, `ALTER POLICY`, rename, `SET SCHEMA` or open `CREATE POLICY` is refused
+the same way, except in the frozen `DYNAMIC_DDL_LEGACY` migration files (a stale
+legacy entry fails). Dollar-quote tags may be any identifier, including
+non-ASCII (`$é$`); `EXPLAIN [ANALYZE] CREATE TABLE ... AS`, `WITH ... SELECT ...
+INTO` and `ALTER TABLE x * ...` are replayed as the statements they run. A
+`TENANT_CHILD_VIA_PARENT` entry MUST name a replayed `public` parent table that
+carries `tenant_id`. The lint fails closed on what it cannot read: an `EXECUTE`
+operand is accepted only as one plain literal (or a `format()` template) whose
+text carries no backslash escape in an `E'...'` string and no comment marker. A
+`format()` placeholder is accepted only when every argument is a plain literal,
+except that a `%I` or `%L` may take a variable when it does not name a `SELECT ...
+INTO` target, a dropped or renamed column, or a function, view, rule or schema;
+a `%s` never takes a variable, a dollar-quoted or an `E'...\...'` argument. A `DO`
+block is read under every `LANGUAGE` spelling (bare, double-quoted or string, before or
+after the body) and an unreadable `DO` form or an `E'...'` body with a backslash is
+refused. Literal view options, `DROP tenant_id` and column renames are read from
+text with every single-quoted (`E'...'` included), dollar-quoted and double-quoted run
+masked, every `CREATE VIEW` in a statement is checked, and a `DROP tenant_id` or
+rename inside any `IF` branch counts as run; `U&"..."` / `U&'...'`, `standard_conforming_strings` and `row_security`
+settings and `SET search_path` statements are refused; a `$` glued to an
+identifier is not a dollar quote and a bare carriage return ends a line comment;
+non-ASCII identifiers are read; and a table created in, or moved by `SET
+SCHEMA` to, any schema other than `public` is refused because the lint covers
+`public` only. Role and privilege statements are accepted only in allowlisted
+shapes: `GRANT ... ON ... TO` roles in {`authenticated`, `service_role`,
+`postgres`}, any `REVOKE`, `ALTER DEFAULT PRIVILEGES` with either, and `ALTER
+ROLE` attributes that only remove authority (`NOSUPERUSER`, `NOBYPASSRLS`, ...);
+role DDL, role membership, `SET ROLE`, `SET SESSION AUTHORIZATION`, `REASSIGN
+OWNED`, `ALTER SYSTEM/DATABASE`, `ALTER SCHEMA ... RENAME`, a grant to `anon`
+or `PUBLIC`, `BYPASSRLS`, `GRANT ALL`, `NO FORCE ROW LEVEL SECURITY`, `OWNER
+TO`, materialised views, a view not created or altered with `security_invoker =
+true`, a redefinition of `get_user_tenant_id()` or of any function a policy
+relies on (matched as an exact identifier: bare, double-quoted, mixed-case,
+non-ASCII or schema-qualified, however the schema is quoted; `is_platform_admin`, `is_org_admin`, `user_org_ids`, `user_has_role`,
+the `app_private` authority functions, `uid`, `jwt`, `role`, `current_setting`),
+an `ALTER FUNCTION` on any of them other than a volatility marker, a `SELECT ...
+INTO <table>` inside a function body or `EXECUTE` text, and `DROP tenant_id`
+with or without the `COLUMN` keyword are refused. The
+only exemptions are exact file + sha256 pairs frozen in
+`TENANT_RESOLVER_LEGACY` (3), `AUTHORITY_FN_LEGACY` (6), `PRIVILEGE_LEGACY` (2)
+and `DYNAMIC_DDL_LEGACY` (8) and `VARIABLE_FORMAT_LEGACY` (6, the base migrations whose
+`EXECUTE format()` takes a variable `%s` or a sensitive `%I`); each list is pinned in size from both sides
+(`*_LEGACY_SIZE`), and an entry whose file is gone, changed or no longer needs it
+fails. The lint also
+refuses a chain shorter than `MIN_MIGRATIONS` (150) migrations or `MIN_PUBLIC_TABLES`
+(300) replayed public tables. A policy satisfies the policy requirement only if its
+predicate is not constant-open and, on a tenant table, is literally one
+allowlisted shape that binds the row to the caller: `tenant_id` compared with
+the caller's tenant (resolver or `tenant_id` claim, never the `sub` claim or
+`auth.uid()`), the caller's uid or `sub` claim compared with an owner column, a
+`column IN (subquery)` or `EXISTS (subquery)` whose own WHERE binds the caller
+(an `EXISTS` also ties a column of its own FROM to a column of the policy row,
+or is the platform-role check on `user_roles`), or exactly one schema-anchored
+authority call (`public.` or bare `is_platform_admin`, `is_org_admin`,
+`user_org_ids`, `user_has_role` with literal arguments; `app_private.`
+`can_admin_organization`, `can_manage_role_scope`, `can_manage_policy_template`,
+`is_active_conversation_participant`), alone or as `column IN (call)`. A
+permissive policy with neither `USING` nor `WITH CHECK` is not an allowlisted
+shape. This lint is defence in depth; the backend's explicit predicates are
+the authoritative tenant boundary. Violations that predate the
+gate live in a shrink-only baseline: a new violation, a stale entry or a count
+different from the pinned ceiling fails (above it is refused; below it requires
+lowering the ceiling to match).
+
+**Falsified by:** a migration that creates a `public` table and never enables
+RLS on it; a table with RLS enabled and no policy that is not baselined; a
+tenant-less table absent from the catalogue; a catalogue entry for a table that
+has `tenant_id`, is unknown, or has no reason;
+a `DROP FUNCTION` or `DROP ROUTINE` (with or without `CASCADE`) of a protected
+function; `ALTER TABLE <view> SET (security_invoker = false)` or `RESET
+(security_invoker)`; a `CREATE OR REPLACE`, `ALTER`, rename or `DROP` of a
+function that an earlier migration's policy calls; a control-plane catalogue
+whose size or content differs from `ALLOWLIST_SIZE` / `ALLOWLIST_SHA256`.
+
+**Closed contract (CTO ruling R-E, 2026-10-22):** The lint is defence in depth
+against honest mistakes in reviewed migrations, not an analyser of adversarial
+SQL, and is judged against exactly these four items; valid SQL outside them is a
+follow-up note, not a defect. (1) It fails closed on what it cannot analyse:
+`EXECUTE` of anything but one plain literal or a `format()` template, `SELECT ...
+INTO <table>` inside a function body or `EXECUTE` text, and dynamic or
+function-body DDL on policies, RLS, renames or schemas are refused; literal DDL
+in `DO` and function bodies is replayed as the statement it runs. There is no
+per-file annotation mechanism: the only exemptions are the frozen file + sha256
+legacy lists, which is stricter than an annotation. (2) A new or replaced view,
+and `ALTER VIEW` or `ALTER TABLE` on a view, is refused unless it is declared
+`security_invoker = true`; `false`, `RESET` or absent is refused. (3) Protected
+functions are `get_user_tenant_id`, the hardcoded authority functions, and every
+function called by a `CREATE POLICY` in an earlier migration of the replayed
+chain; creating or replacing, altering (including `SET search_path`), renaming
+onto, or dropping one is refused outside the legacy lists. (4) `DROP tenant_id`
+with or without the `COLUMN` keyword is replayed. Each item has a rejected
+fixture and an accepted control in `scripts/check-migration-rls.test.mjs`.
+
+**Narrowing of R-E item 1 (stated, not hidden):** the lint does not require a
+per-file allowlist annotation and does not reject every `CREATE`, `ALTER`,
+`DROP` or `GRANT` inside a function or `DO` body. It rejects the bodies it
+cannot read (a non-literal `EXECUTE`, a `format()` whose placeholder is fed by a
+variable and whose text is function, view, rule or schema DDL, `SELECT ...
+INTO <table>`, `CREATE TABLE`, protection-removing DDL) and replays or guards
+literal DDL, so a literal `ALTER TABLE ... ADD COLUMN`, `CREATE INDEX` or
+`CREATE TRIGGER` in a body is accepted because it cannot change RLS posture. A
+`format()` whose arguments are all literals is expanded and judged as the
+statement it spells. Protected functions are protected from the first
+`CREATE POLICY` or `ALTER POLICY` that calls them, within the same file as well
+as in later files. `DROP SCHEMA`, `DROP OWNED`, `CREATE RULE` and a `.sql`
+file whose name is not `YYYYMMDDHHMMSS_description.sql` are refused. A view's
+`security_invoker` option is read from the statement header, never from its body.
+
+**Why:** Backend Prisma uses `service_role` and bypasses RLS, so RLS is the only
+protection for every other role. A table added without it is readable and
+writable through PostgREST by any authenticated user across tenants, and nothing
+else in the chain notices.
+
+**Enforced by:** `scripts/check-migration-rls.mjs` (gate `[62]`), with its
+catalogue in `scripts/migration-rls-control-plane-allowlist.json` and its
+shrink-only baseline in `scripts/migration-rls-baseline.json`. The
+`--selftest` carries positive and negative cases for every replayed DDL form,
+including an always-true (`USING (true)`) policy on a tenant table and a
+`CREATE SCHEMA ... CREATE TABLE`, and `scripts/check-migration-rls.test.mjs`
+(wired in gate `[62]`) holds the mutation proofs.
+
+**Limits:** Protection inside an `IF`/`ELSIF`/`ELSE` branch of a `DO` block is
+credited only when the branch provably runs: it is the branch that created the
+table, or it is guarded by an existence test on that table
+(`IF EXISTS (.. pg_tables ..)`, `to_regclass(..) IS NOT NULL`) or by
+`IF NOT EXISTS (.. pg_policy ..)` naming that policy. `ENABLE ROW LEVEL SECURITY`
+inside a string literal is data, not a command. A conditional `DROP TABLE` hides
+a table only under its own `to_regclass` test.
+
 ### INV-TENANCY-012 — A missing tenant or actor MUST be refused, never coerced to the empty string
 
 **Applies to:** every `backend/src/**` controller, service and helper that reads
@@ -1927,6 +2077,7 @@ positive and negative fixture in `scripts/tests/semgrep-gates-regression.sh`;
 helper behavior is covered by
 `backend/src/common/require-request-identity.spec.ts` and the request-level
 delegation tests in `backend/src/common/request-identity.spec.ts`.
+
 
 ---
 
@@ -3637,6 +3788,69 @@ acknowledgement, bootstrap, failure, pause/wake, and single-loop cases in
 message-hint authoritative-refetch cases in
 `apps/flutter/test/features/messaging/providers/conversation_messages_realtime_test.dart`;
 the complete Flutter suite is executed by gate `[40]`.
+
+### INV-CONTRACT-032 — A published API MUST stay backward compatible with the released snapshot
+
+**Applies to:** backend OpenAPI document, every released operation consumed by native apps
+
+**Normative:** Native apps remain installed after a release, so the exported
+OpenAPI document MUST remain backward compatible with the checked-in released
+reference snapshot (`backend/openapi.released.json`). Relative to that
+snapshot the current document MUST NOT: remove a path or an operation; remove a
+2xx response; remove a field from a 2xx response schema; add a required request
+body field, a required request body, or a required parameter; narrow an enum;
+change a type or format; tighten a constraint (`maximum`, `minimum`, length,
+item or property bounds, `pattern`, `nullable`) on a request or loosen one on a
+response; remove a parameter or the security requirement; make a guaranteed
+response field or response header optional; narrow an untyped request schema
+(including a schema with no top-level `type` added under an unconstrained `{}`),
+add or change a request `default`, add or edit `patternProperties`,
+`propertyNames`, `if`/`then`/`else`, `dependentRequired` or similar structural
+keywords, remove an operation-level or path-level `server`, change an OAuth2
+`flows` object, or hide a header or parameter schema change by moving it under
+`content`; change or remove
+the `operationId` of a released operation (generated clients name their methods
+from it); or add a value to a response enum (strict clients reject unknown
+values). Union branches
+are matched regardless of order. Additions (paths, operations, optional fields,
+optional parameters, response fields, response codes) are allowed. A snapshot
+refresh is a deliberate release act, never a side effect of a feature change.
+An intentional break MUST be listed in `scripts/openapi-breaking-exceptions.json`
+with the exact finding key, a descriptive reason, a clause id, a named approver
+(a placeholder such as "pending" or "TBD" is not a name and MUST fail)
+and an `expires` date (YYYY-MM-DD) that is not past and at most 180 days away; an
+exception missing any of these, expired, or no longer matching a break is stale
+and MUST fail.
+
+**Falsified by:** deleting a released operation or response field and exporting
+the new `backend/openapi.json` without a reviewed exception; making an optional
+query parameter required; changing a field from integer to string; removing a
+value from a released enum; or an exception entry with no reason, no clause id
+or no matching break.
+
+**Why:** A web deployment can be rolled forward at once, but a native build in
+the field keeps calling the old contract. Freshness (the openapi-freshness export
+check) only proves the file matches the code; it says nothing about whether the
+code still honours what installed clients were built against.
+
+**Enforced by:** gate `[63]`, `scripts/check-openapi-breaking.mjs`, which
+compares `backend/openapi.json` with `backend/openapi.released.json`, pins the
+snapshot by the `RELEASED_SHA256` constant (a snapshot edited without the pin
+fails), applies the reviewed exceptions in `scripts/openapi-breaking-exceptions.json`, enforces
+snapshot corpus floors, and carries a fixture-driven `--selftest` with a refused
+and an allowed case for each rule above (request-side enum, property removal,
+`additionalProperties:false`, `const`, `uniqueItems`, `multipleOf` and added
+`oneOf` are refused; an exception key binds the break detail).
+`scripts/check-openapi-breaking.test.mjs` (wired in gate `[63]`) holds the
+mutation proofs.
+
+**Limits:** The gate compares the wire schema only; behavioural changes behind
+an unchanged schema need review under `docs/audit/VERIFICATION.md`. Release
+procedure: refresh the snapshot with
+`cp backend/openapi.json backend/openapi.released.json` in the release PR,
+update `RELEASED_SHA256` in `scripts/check-openapi-breaking.mjs` to the new
+`shasum -a 256` in the same reviewed change (a bare `cp` fails the pin check),
+and clear the exceptions it makes stale.
 
 ### INV-CONTRACT-038 — A client-supplied scalar MUST be validated at the boundary, not inside a helper
 
@@ -5845,6 +6059,39 @@ without explicit binding risks algorithm confusion or attacker-driven fetches.
 `backend/src/auth/supabase-verification-config.helper.spec.ts`, and
 `backend/src/auth/supabase.strategy.spec.ts`.
 
+### INV-SEC-033 — Raw SQL text MUST be literal or an asserted identifier
+
+**Applies to:** backend (`backend/src`, excluding specs)
+
+**Normative:** SQL text handed to PostgreSQL through Prisma MUST be a literal.
+Values travel as bound parameters through the `Prisma.sql`, `$queryRaw` and
+`$executeRaw` tagged templates. `$queryRawUnsafe` and `$executeRawUnsafe` MUST
+NOT receive a non-literal SQL string, `Prisma.raw` MUST receive only a literal
+or an identifier that passed `assertSafeIdentifier` (a letter-first plain
+identifier, or a member of a closed `allowed` list such as the row lock modes), and `Prisma.sql` MUST NOT
+be called as a function nor `$queryRaw`/`$executeRaw` be given SQL built by
+interpolation or concatenation. A template passed to `Prisma.raw` is accepted
+only when every interpolation is such a guarded call. No pre-existing finding
+is baselined: every dynamic identifier is routed through the one shared runtime
+guard `backend/src/common/safe-sql-identifier.helper.ts`, so the invariants
+ratchet stays at its zero baseline.
+
+**Falsified by:** a request-derived or otherwise variable string reaching
+`Prisma.raw` or an `*Unsafe` method; a template with one guarded and one
+unguarded interpolation; a SQL string built with `+` or interpolation and passed
+to `$queryRaw`.
+
+**Why:** Prisma binds `${...}` in tagged templates, but `Prisma.raw` and the
+`*Unsafe` methods splice text into the statement. The service role bypasses RLS,
+so an injected statement runs with full database authority.
+
+**Enforced by:** the `brightpath-no-dynamic-unsafe-raw-sql`,
+`brightpath-no-unguarded-prisma-raw` and `brightpath-no-built-prisma-sql-text`
+rules in `.claude/semgrep/brightpath-invariants.yml` under the fingerprint
+ratchet `scripts/semgrep-invariants-ratchet.sh` (gate `[8]`), with positive and
+negative canaries and mutation proofs in
+`scripts/test_brightpath_semgrep_rules.py` (gate `[30]`).
+
 
 ### INV-SEC-037 — Destructive development utilities MUST fail closed outside an explicit non-production flag
 
@@ -5904,7 +6151,8 @@ because a handler test cannot make the runner's granted `ENVIRONMENT` read
 throw), run by gate `[12]`'s Edge suite. `supabase/functions/cleanup-test-users/authorization-scope_test.ts`
 adds a source-text structural backstop only; it is not behavioural proof. The
 runner `scripts/test-edge-functions.sh` grants the tests the `ENVIRONMENT`
-variable among the names pinned by INV-VERIFY-057.
+variable among the names pinned by INV-VERIFY-057. Those Deno suites run in
+gate `[12]` of `scripts/ci-local-gates.sh`.
 
 
 ### INV-SEC-038 — Provider connection-test and invitation-SMS entrypoints MUST authorize, validate and bound their effects
@@ -9686,6 +9934,60 @@ two-axis review instructions tested in `scripts/masterpiece/test_loop_learning.p
 **Limits:** These checks enforce recording and review instructions; the
 truth of the reachability evidence requires semantic review under
 `docs/architecture/MASTERPIECE_WORKFLOW.md`.
+
+### INV-VERIFY-059 — Merge-conflict markers MUST NOT be committed or left in the working tree
+
+**Applies to:** every tracked or untracked-unignored text file in the repository
+
+**Normative:** No such file MAY contain a conflict marker: an ordered triple of a line
+beginning with seven `<` characters and a space (or exactly seven), a later line
+of seven `=` characters (trailing whitespace allowed) and a later line beginning
+with seven `>` characters and a space (or exactly seven), or a lone start or end
+marker. LF, CRLF and bare CR line endings and a leading BOM are handled, and
+files containing a NUL byte are scanned too. A file that legitimately
+contains a triple (a merge fixture) MUST be named in the explicit allowlist in
+`scripts/check-conflict-markers.mjs` with a reason, and an allowlist entry that
+no longer matches a triple MUST fail. The working tree MUST also be clean of
+`git diff --check HEAD` "leftover conflict marker" findings. A lone separator
+line (a Markdown heading underline, for example) is not a conflict.
+
+**Falsified by:** a half-resolved merge committed with its markers intact; a
+tracked source file whose ordered marker triple survives resolution; or an
+allowlist entry with no reason or no matching file.
+
+**Why:** A resolved-looking merge can still ship markers inside files no compiler
+reads (Markdown, JSON-with-comments, shell, YAML). Nothing else in the gate suite
+inspects those files for this specific corruption.
+
+**Enforced by:** gate `[64]`, `scripts/check-conflict-markers.mjs`, a content scan
+with a text-file floor plus the `git diff --check HEAD` layer, with a
+`--selftest` whose fixtures are built by string repetition so the gate source
+never contains a marker. `scripts/check-conflict-markers.test.mjs` (wired in
+gate `[64]`) holds the mutation proofs.
+
+### INV-VERIFY-061 — Every gate banner label MUST be unique and a gate citation MUST name exactly one gate
+
+**Applies to:** every gate banner in `scripts/ci-local-gates.sh` and every clause
+that cites a gate as `[N]`
+
+**Normative:** Each gate banner (an `echo` whose first token is `[N]`) MUST carry a
+label `[N]` that no other banner in `scripts/ci-local-gates.sh` carries. A
+clause's "gate `[N]`" citation MUST therefore name exactly one gate; a label
+declared by two banners MUST fail the traceability check rather than be
+silently treated as covered by one clause.
+
+**Falsified by:** two banners in `scripts/ci-local-gates.sh` sharing one `[N]`
+label while `node scripts/check-spec-traceability.mjs` exits zero.
+
+**Why:** Two branches each added a gate labelled `[58]` and `[59]` while `[58]`
+already existed; nothing refused it, so every clause citing gate `[58]` became
+ambiguous about which gate protected it.
+
+**Enforced by:** gate `[41]`, `scripts/check-spec-traceability.mjs`
+(`duplicateGateProblems`, with a `--selftest` case for duplicates refused and
+unique labels accepted) and
+`scripts/check-spec-traceability-duplicate-gates.test.mjs`, which runs the real
+`main()` against a gates file with a repeated label and requires it to fail.
 
 ### INV-VERIFY-062 — Every repository script test MUST be executed by a registered gate
 

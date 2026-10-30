@@ -3072,6 +3072,7 @@
 "backend/src/common/require-actor-id.ts",
 "backend/src/common/require-tenant-id.ts",
 "backend/src/common/safe-content-type.ts",
+"backend/src/common/safe-sql-identifier.helper.ts",
 "backend/src/common/scoped-pagination-anchor.helper.ts",
 "backend/src/common/ssrf-guard.ts",
 "backend/src/common/storage-object.ts",

@@ -58,7 +58,7 @@ abstract class CreateRouteDto
 
   /// Capacity
   @BuiltValueField(wireName: r'capacity')
-  num? get capacity;
+  int? get capacity;
 
   /// Monthly fee
   @BuiltValueField(wireName: r'monthly_fee')
@@ -148,7 +148,7 @@ class _$CreateRouteDtoSerializer
       yield r'capacity';
       yield serializers.serialize(
         object.capacity,
-        specifiedType: const FullType(num),
+        specifiedType: const FullType(int),
       );
     }
     if (object.monthlyFee != null) {
@@ -244,8 +244,8 @@ class _$CreateRouteDtoSerializer
         case r'capacity':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.capacity = valueDes;
           break;
         case r'monthly_fee':

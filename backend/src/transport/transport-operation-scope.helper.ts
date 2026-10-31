@@ -34,7 +34,7 @@ export async function assertStudentRouteOrganization(
       where: { id: routeId, tenant_id: tenantId, ...transportOrganizationWhere(scope) }, // prettier-ignore
       select: { organization_id: true },
     }),
-    stopId
+    stopId !== undefined
       ? prisma.route_stops.findFirst({
           where: {
             id: stopId,
@@ -44,16 +44,18 @@ export async function assertStudentRouteOrganization(
           },
           select: { id: true },
         })
-      : Promise.resolve({ id: '' }),
+      : Promise.resolve(null),
   ]);
   if (!student) throw new NotFoundException('Student not found');
   if (!route) throw new NotFoundException('Route not found');
-  if (!stop) throw new NotFoundException('Route stop not found');
+  if (stopId !== undefined && !stop)
+    throw new NotFoundException('Route stop not found');
   if (student.organization_id !== route.organization_id) {
     throw new BadRequestException(
       'Student and transport route must belong to the same school',
     );
   }
+  return { organizationId: route.organization_id };
 }
 
 export async function assertDriverVehicleOrganization(
@@ -86,6 +88,7 @@ export async function assertDriverVehicleOrganization(
       'Driver and vehicle must belong to the same school',
     );
   }
+  return { organizationId: vehicle.organization_id };
 }
 
 export async function assertTransportTripOrganizations(
@@ -131,4 +134,5 @@ export async function assertTransportTripOrganizations(
       'Trip vehicle, route, and driver must belong to the same school',
     );
   }
+  return { organizationId: vehicle.organization_id };
 }

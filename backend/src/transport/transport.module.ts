@@ -15,14 +15,17 @@ import { TransportFuelService } from './transport-fuel.service';
 import { TransportFleetService } from './transport-fleet.service';
 import { TransportRoutesService } from './transport-routes.service';
 import { TransportAssignmentsService } from './transport-assignments.service';
+import { TransportIncidentsService } from './transport-incidents.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { TransportCreationController } from './transport-creation.controller';
+import { TransportVehicleRecordsController } from './transport-vehicle-records.controller';
 
 @Module({
   imports: [PrismaModule],
   controllers: [
     TransportCreationController,
     TransportController,
+    TransportVehicleRecordsController,
     TransportDriversController,
     TransportRoutesController,
     TransportRouteStopsController,
@@ -40,6 +43,7 @@ import { TransportCreationController } from './transport-creation.controller';
     TransportFleetService,
     TransportRoutesService,
     TransportAssignmentsService,
+    TransportIncidentsService,
   ],
   exports: [TransportService],
 })

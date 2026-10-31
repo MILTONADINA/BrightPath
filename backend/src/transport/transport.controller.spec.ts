@@ -1,4 +1,4 @@
-import { UpdateVehicleDto } from './dto/transport.dto';
+import { transportRequest } from '../../test/fixtures/transport-request';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException } from '@nestjs/common';
 import { TransportController } from './transport.controller';
@@ -6,9 +6,15 @@ import { TransportCreationController } from './transport-creation.controller';
 import { TransportService } from './transport.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Request } from 'express';
 import { PrismaService } from '../prisma/prisma.service';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
+import { TRANSPORT_VEHICLE_DETAIL_ROLES } from './transport-read-organization-scope.helper';
+import { ListTransportVehiclesQueryDto } from './dto/list-transport-vehicles-query.dto';
+
+const vehicleQuery = (
+  over: Partial<ListTransportVehiclesQueryDto> = {},
+): ListTransportVehiclesQueryDto =>
+  Object.assign(new ListTransportVehiclesQueryDto(), over);
 
 describe('TransportController', () => {
   let controller: TransportController;
@@ -28,9 +34,9 @@ describe('TransportController', () => {
   const mockReq = (
     overrides: Partial<{ tenant_id: string; sub: string }> = {},
   ) =>
-    ({
+    transportRequest({
       user: { tenant_id: 'tenant-1', sub: 'user-1', ...overrides },
-    }) as unknown as Request;
+    });
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -69,8 +75,8 @@ describe('TransportController', () => {
       );
     });
 
-    it('should throw ForbiddenException when tenant_id is empty', () => {
-      const req = { user: { tenant_id: '', sub: 'u1' } } as unknown as Request;
+    it('should refuse 403 when tenant_id is empty', () => {
+      const req = transportRequest({ user: { tenant_id: '', sub: 'u1' } });
       expect(() => creation.createVehicle({} as any, req)).toThrow(
         ForbiddenException,
       );
@@ -79,11 +85,20 @@ describe('TransportController', () => {
 
   describe('findAllVehicles', () => {
     it('should call service with tenant_id and filters', () => {
-      controller.findAllVehicles(mockReq(), 'active', 'bus');
+      controller.findAllVehicles(
+        mockReq(),
+        vehicleQuery({ status: 'active', search: 'bus' }),
+      );
       expect(mockTransportService.findAllVehicles).toHaveBeenCalledWith(
         'tenant-1',
         'user-1',
-        { status: 'active', search: 'bus', serviceDue: false },
+        {
+          status: 'active',
+          search: 'bus',
+          serviceDue: false,
+          page: 1,
+          limit: 100,
+        },
       );
     });
 
@@ -92,7 +107,13 @@ describe('TransportController', () => {
       expect(mockTransportService.findAllVehicles).toHaveBeenCalledWith(
         'tenant-1',
         'user-1',
-        { status: undefined, search: undefined, serviceDue: false },
+        {
+          status: undefined,
+          search: undefined,
+          serviceDue: false,
+          page: 1,
+          limit: 100,
+        },
       );
     });
 
@@ -100,52 +121,105 @@ describe('TransportController', () => {
     // was undeclared here, so it was dropped and the endpoint answered with the
     // ENTIRE fleet — every vehicle looked overdue for service.
     it('forwards ?serviceDue=true as a real filter', () => {
-      controller.findAllVehicles(mockReq(), undefined, undefined, 'true');
+      controller.findAllVehicles(mockReq(), vehicleQuery({ serviceDue: true }));
       expect(mockTransportService.findAllVehicles).toHaveBeenCalledWith(
         'tenant-1',
         'user-1',
-        { status: undefined, search: undefined, serviceDue: true },
+        {
+          status: undefined,
+          search: undefined,
+          serviceDue: true,
+          page: 1,
+          limit: 100,
+        },
       );
     });
 
-    it('treats any other ?serviceDue value as unfiltered', () => {
-      controller.findAllVehicles(mockReq(), undefined, undefined, 'yes');
+    it('treats ?serviceDue=false as unfiltered', () => {
+      controller.findAllVehicles(
+        mockReq(),
+        vehicleQuery({ serviceDue: false }),
+      );
       expect(mockTransportService.findAllVehicles).toHaveBeenCalledWith(
         'tenant-1',
         'user-1',
-        { status: undefined, search: undefined, serviceDue: false },
+        {
+          status: undefined,
+          search: undefined,
+          serviceDue: false,
+          page: 1,
+          limit: 100,
+        },
       );
     });
 
-    it('returns only a DRIVER caller’s assigned vehicles', async () => {
-      mockPrisma.driver_vehicle_assignments.findMany.mockResolvedValue([
-        { vehicle_id: 'vehicle-own-tag', route_id: 'route-own-tag' },
-      ]);
-      mockTransportService.findVehicleById.mockResolvedValue({
-        id: 'vehicle-own-tag',
-      });
-      const req = {
+    it('forwards page and limit to the service', () => {
+      controller.findAllVehicles(
+        mockReq(),
+        vehicleQuery({ page: 3, limit: 25 }),
+      );
+      expect(mockTransportService.findAllVehicles).toHaveBeenCalledWith(
+        'tenant-1',
+        'user-1',
+        expect.objectContaining({ page: 3, limit: 25 }),
+      );
+    });
+
+    const driverReq = () =>
+      transportRequest({
         user: { tenant_id: 'tenant-1', sub: 'driver-user' },
         userRoles: ['driver'],
         authorizedRoles: ['driver'],
-      } as unknown as Request;
+      });
 
-      const result = await controller.findAllVehicles(req);
+    // The driver list is the ordinary list read (documented item shape,
+    // registration order, filters, paging) restricted to the assigned ids.
+    it('lists a DRIVER caller’s assigned vehicles through the ordinary list read', async () => {
+      mockPrisma.driver_vehicle_assignments.findMany.mockResolvedValue([
+        { vehicle_id: 'vehicle-own-tag', route_id: 'route-own-tag' },
+      ]);
+      mockTransportService.findAllVehicles.mockResolvedValue([
+        { id: 'vehicle-own-tag' },
+      ]);
+
+      const result = await controller.findAllVehicles(
+        driverReq(),
+        vehicleQuery({ status: 'active', page: 2, limit: 25 }),
+      );
 
       expect(result).toEqual([{ id: 'vehicle-own-tag' }]);
-      expect(mockTransportService.findAllVehicles).not.toHaveBeenCalled();
-      expect(mockTransportService.findVehicleById).toHaveBeenCalledWith(
-        'vehicle-own-tag',
+      expect(mockTransportService.findVehicleById).not.toHaveBeenCalled();
+      expect(mockTransportService.findAllVehicles).toHaveBeenCalledWith(
         'tenant-1',
         'driver-user',
+        {
+          status: 'active',
+          search: undefined,
+          serviceDue: false,
+          page: 2,
+          limit: 25,
+          ids: ['vehicle-own-tag'],
+        },
+        TRANSPORT_VEHICLE_DETAIL_ROLES,
+      );
+    });
+
+    it('scopes a DRIVER with no assignments to an empty id set, never the whole fleet', async () => {
+      mockPrisma.driver_vehicle_assignments.findMany.mockResolvedValue([]);
+      await controller.findAllVehicles(driverReq());
+      expect(mockTransportService.findAllVehicles).toHaveBeenCalledWith(
+        'tenant-1',
+        'driver-user',
+        expect.objectContaining({ ids: [] }),
+        TRANSPORT_VEHICLE_DETAIL_ROLES,
       );
     });
 
     it('preserves tenant-wide catalog read for TRANSPORT_OFFICER', async () => {
-      const req = {
+      const req = transportRequest({
         user: { tenant_id: 'tenant-1', sub: 'officer-user' },
         authorizedRoles: ['transport_officer'],
-      } as unknown as Request;
+      });
       await controller.findAllVehicles(req);
       expect(mockTransportService.findAllVehicles).toHaveBeenCalled();
       expect(
@@ -176,6 +250,41 @@ describe('TransportController', () => {
     });
   });
 
+  describe('findVehicle — driver-only caller', () => {
+    const driverReq = () =>
+      transportRequest({
+        user: { tenant_id: 'tenant-1', sub: 'd1' },
+        authorizedRoles: ['driver'],
+      });
+    const assigned = (vehicleId: string) =>
+      mockPrisma.driver_vehicle_assignments.findMany.mockResolvedValueOnce([
+        {
+          id: 'a1',
+          vehicle_id: vehicleId,
+          route_id: null,
+          created_at: new Date('2026-01-01T00:00:00Z'),
+        },
+      ]);
+
+    it('reads a vehicle the driver is assigned to', async () => {
+      assigned('v1');
+      await controller.findVehicle('v1', driverReq());
+      expect(mockTransportService.findVehicleById).toHaveBeenCalledWith(
+        'v1',
+        'tenant-1',
+        'd1',
+      );
+    });
+
+    it('refuses a vehicle outside the driver assignment before any read', async () => {
+      assigned('other-vehicle');
+      await expect(controller.findVehicle('v1', driverReq())).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(mockTransportService.findVehicleById).not.toHaveBeenCalled();
+    });
+  });
+
   describe('updateVehicle', () => {
     it('should call service with id, tenant_id, and data', () => {
       const data = { capacity: 60 } as any;
@@ -202,34 +311,38 @@ describe('TransportController', () => {
 
   // ========== Branch coverage ==========
   describe('branch coverage — missing tenant_id', () => {
-    const reqNoTenant = () => ({ user: { sub: 'u1' } }) as unknown as Request;
+    const reqNoTenant = () => transportRequest({ user: { sub: 'u1' } });
 
-    it('createVehicle with missing tenant_id should throw', () => {
+    it('createVehicle with missing tenant_id is a 403', () => {
       expect(() => creation.createVehicle({} as any, reqNoTenant())).toThrow(
         ForbiddenException,
       );
     });
-    it('findAllVehicles with missing tenant_id', async () => {
-      await expect(async () =>
-        controller.findAllVehicles(reqNoTenant()),
-      ).rejects.toThrow(ForbiddenException);
+    it('findAllVehicles with missing tenant_id is a 403', async () => {
+      jest.clearAllMocks();
+      await expect(controller.findAllVehicles(reqNoTenant())).rejects.toThrow(
+        ForbiddenException,
+      );
       expect(mockTransportService.findAllVehicles).not.toHaveBeenCalled();
     });
-    it('findVehicle with missing tenant_id', async () => {
-      await expect(async () =>
-        controller.findVehicle('v1', reqNoTenant()),
+    it('findVehicle with missing tenant_id is a 403', async () => {
+      jest.clearAllMocks();
+      await expect(
+        (async () => controller.findVehicle('v1', reqNoTenant()))(),
       ).rejects.toThrow(ForbiddenException);
       expect(mockTransportService.findVehicleById).not.toHaveBeenCalled();
     });
-    it('updateVehicle with missing tenant_id', async () => {
-      await expect(async () =>
-        controller.updateVehicle('v1', new UpdateVehicleDto(), reqNoTenant()),
+    it('updateVehicle with missing tenant_id is a 403', async () => {
+      jest.clearAllMocks();
+      await expect(
+        (async () => controller.updateVehicle('v1', {}, reqNoTenant()))(),
       ).rejects.toThrow(ForbiddenException);
       expect(mockTransportService.updateVehicle).not.toHaveBeenCalled();
     });
-    it('deleteVehicle with missing tenant_id', async () => {
-      await expect(async () =>
-        controller.deleteVehicle('v1', reqNoTenant()),
+    it('deleteVehicle with missing tenant_id is a 403', async () => {
+      jest.clearAllMocks();
+      await expect(
+        (async () => controller.deleteVehicle('v1', reqNoTenant()))(),
       ).rejects.toThrow(ForbiddenException);
       expect(mockTransportService.deleteVehicle).not.toHaveBeenCalled();
     });

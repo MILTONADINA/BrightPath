@@ -10,12 +10,7 @@ import {
   Req,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import {
-  ApiTags,
-  ApiBearerAuth,
-  ApiUnauthorizedResponse,
-  ApiForbiddenResponse,
-} from '@nestjs/swagger';
+import { ApiOperation } from '@nestjs/swagger';
 import { Request } from 'express';
 import { TransportService } from './transport.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -25,29 +20,32 @@ import { UpdateRouteDto } from './dto/transport.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   assignedTransportIds,
-  assertAssignedTransportId,
+  assertDriverScopedDetail,
+  holdsDriverAuthority,
   requiresDriverAssignment,
 } from './transport-driver-scope.helper';
-import { TRANSPORT_ROUTE_LIST_ROLES } from './transport-read-organization-scope.helper';
+import {
+  TRANSPORT_ROUTE_DETAIL_ROLES,
+  TRANSPORT_ROUTE_LIST_ROLES,
+} from './transport-read-organization-scope.helper';
 import { TransportRouteListQueryDto } from './dto/transport-route-list-query.dto';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
-
+import {
+  TransportRouteDetailResponse,
+  TransportRouteListResponse,
+  TransportRouteUpdateResponse,
+} from './transport-read-response.swagger';
+import {
+  TransportDeleteResponse,
+  TransportUnavailableResponse,
+} from './transport-conflict-response.swagger';
+import { TransportByIdErrors } from './transport-client-error-response.swagger';
+import { ROUTE_ROSTER_ROLES } from './transport-routes-scoped-write.helper';
+import { TransportTenantScopedApi } from './transport-tenant-controller.swagger';
 type RoleAwareRequest = Request & { authorizedRoles?: string[] };
-
-const STAFF_ROSTER_ROLES = new Set([
-  'admin',
-  'school_admin',
-  'principal',
-  'owner',
-  'teacher',
-  'hod',
-]);
-
-@ApiTags('Transport')
-@ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'Forbidden' })
+const STAFF_ROSTER_ROLES = new Set<string>(ROUTE_ROSTER_ROLES);
+@TransportTenantScopedApi()
 @Controller('transport')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TransportRoutesController {
@@ -55,9 +53,9 @@ export class TransportRoutesController {
     private readonly transportService: TransportService,
     private readonly prisma: PrismaService,
   ) {}
-
   @Get('routes')
   @Roles(...TRANSPORT_ROUTE_LIST_ROLES, UserRole.DRIVER)
+  @TransportRouteListResponse()
   async findAllRoutes(
     @Req() req: RoleAwareRequest,
     @Query() query: TransportRouteListQueryDto = {},
@@ -81,29 +79,16 @@ export class TransportRoutesController {
       query,
     );
   }
-
   @Get('routes/:id')
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.TEACHER,
-    UserRole.PARENT,
-    UserRole.TRANSPORT_OFFICER,
-    UserRole.DRIVER,
-  )
+  @Roles(...TRANSPORT_ROUTE_DETAIL_ROLES)
+  @TransportRouteDetailResponse()
   async findRoute(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleAwareRequest,
   ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    if (requiresDriverAssignment(req.authorizedRoles)) {
-      await assertAssignedTransportId(
-        this.prisma,
-        requireActorId(req.user?.sub),
-        tenantId,
-        'route',
-        id,
-      );
+    if (holdsDriverAuthority(req.authorizedRoles)) {
+      await assertDriverScopedDetail(this.prisma, req, 'route', id);
     }
     const includeRoster = (req.userRoles ?? []).some((r) =>
       STAFF_ROSTER_ROLES.has(r),
@@ -118,6 +103,7 @@ export class TransportRoutesController {
 
   @Patch('routes/:id')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @TransportRouteUpdateResponse()
   updateRoute(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateRouteDto,
@@ -134,6 +120,14 @@ export class TransportRoutesController {
 
   @Delete('routes/:id')
   @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Delete a route' })
+  @TransportDeleteResponse(
+    'Route deleted',
+    'routeHasAssignments',
+    'routeHasVersions',
+  )
+  @TransportByIdErrors('Route', 'id')
+  @TransportUnavailableResponse()
   deleteRoute(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.transportService.deleteRoute(

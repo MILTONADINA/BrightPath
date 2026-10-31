@@ -307,16 +307,31 @@ describe('api/scheduling', () => {
       data: [{ id: 'v1', registration_number: 'KBC 123' }],
     });
     const result = await fetchTransportVehicles();
-    expect(mockGet).toHaveBeenCalledWith('/transport/vehicles');
+    expect(mockGet).toHaveBeenCalledWith('/transport/vehicles', { params: { page: '1', limit: '100' } });
     expect(result[0].registration_number).toBe('KBC 123');
+  });
+
+  it('fetchTransportVehicles fetches the second page when the first is full', async () => {
+    const full = Array.from({ length: 100 }, (_, i) => ({ id: `v${i}` }));
+    mockGet
+      .mockResolvedValueOnce({ data: full })
+      .mockResolvedValueOnce({ data: [{ id: 'v100' }] });
+    const result = await fetchTransportVehicles();
+    expect(mockGet).toHaveBeenNthCalledWith(2, '/transport/vehicles', { params: { page: '2', limit: '100' } });
+    expect(result).toHaveLength(101);
   });
 
   it('fetchTransportAssignments calls GET /transport/assignments', async () => {
     mockGet.mockResolvedValue({
-      data: [{ id: 'ta1', student_id: 's1', route_id: 'r1' }],
+      data: {
+        data: [{ id: 'ta1', student_id: 's1', route_id: 'r1' }],
+        meta: { total: 1, page: 1, limit: 100, hasMore: false },
+      },
     });
     const result = await fetchTransportAssignments();
-    expect(mockGet).toHaveBeenCalledWith('/transport/assignments');
+    expect(mockGet).toHaveBeenCalledWith('/transport/assignments', {
+      params: { page: 1, limit: 100 },
+    });
     expect(result[0].student_id).toBe('s1');
   });
 });

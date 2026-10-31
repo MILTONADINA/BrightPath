@@ -50,7 +50,7 @@ capability | BrightPath status | fit | priority | size
   - `conversations` has `is_archived` at conversation level, not per participant (`backend/prisma/schema.prisma:1459`).
   - `conversation_participants` has `last_read_at`, `is_muted` and `left_at` (`schema.prisma:1435`).
   - The legacy `messages`/`message_recipients` pair has per-recipient `read_at`, `archived_at` and `deleted_at` (`schema.prisma:3249`).
-- **Offline send:** `conversation_messages.client_message_id` gives exactly-once offline send (`schema.prisma:1400`, `backend/src/messages/messages-send.service.ts:94`).
+- **Offline send:** `conversation_messages.client_message_id` keeps at most one persisted row per client id; delivery guarantee unverified (`schema.prisma:1400`, `backend/src/messages/messages-send.service.ts:94`).
 - **Endpoints:** create, send and read are in `backend/src/messages/conversations-crud.controller.ts:84,120,136`. Parent-teacher threads are in `backend/src/messages/conversations-parent-teacher.controller.ts:39-81`.
 - **Broadcast:** broadcast targets are capped by `ArrayMaxSize(100)` (`backend/src/communication/comm-broadcast.dto.ts:46`, under `communication/dto/`).
 - **Flutter:** screens exist in `apps/flutter/lib/features/messaging/screens/messages_screen.dart` and the neighbouring files.
@@ -176,7 +176,7 @@ capability | BrightPath status | fit | priority | size
 - **Email retries:** a transient SMTP "busy" error is not re-raised, and a bad-recipient error cancels the message (`message.rb:1058-1090`).
 
 **BrightPath today: partial**
-- **SMS:** Africa's Talking is wired (`backend/src/communication/sms/sms-sender.service.ts:37-49`). Config is `sms_settings` with provider, key, sender id and `daily_limit` (`schema.prisma:4149`). Consent, governance and recipient helpers are in `communication/sms/`.
+- **SMS:** an optional Africa's Talking client exists behind environment configuration (`backend/src/communication/sms/sms-sender.service.ts:37-49`). Config is `sms_settings` with provider, key, sender id and `daily_limit` (`schema.prisma:4149`). Consent, governance and recipient helpers are in `communication/sms/`.
 - **WhatsApp:** `whatsapp_settings` exists (`schema.prisma:6107`). The tenant channel registry lists sms, whatsapp and email (`backend/src/exams-messages/message-channel-registry.helper.ts:6-9`).
 - **Push:** FCM through firebase-admin (`backend/src/notifications/notification-push.service.ts:5,26`). Device tokens live in a `tenant_settings` JSON blob, capped at 10 per user (`notification-device-tokens.service.ts:7-9`). There is no device-token table.
 - **Bounce/suppression:** missing (`bounce-model-count: 0`).
@@ -301,7 +301,7 @@ Defaults are server-defined so a parent need not configure anything. The parent 
 ## 7. Calendar events, recurrence and timetable-like schedules
 
 **Canvas behaviour**
-- **Series:** events can belong to a series with a shared identifier and a recurrence rule. Unending series are not supported (`app/controllers/calendar_events_api_controller.rb:545`). A cap applies: 200 per request there (`:331`), 400 in the shared rule helper (`app/helpers/rrule_helper.rb:29`). Over the cap, the request errors (`calendar_events_api_controller.rb:598-601`).
+- **Series:** events can belong to a series with a shared identifier and a recurrence rule. Bounded-only recurrence is enforced; indefinite unbounded series are rejected (`app/controllers/calendar_events_api_controller.rb:545`). A cap applies: 200 per request there (`:331`), 400 in the shared rule helper (`app/helpers/rrule_helper.rb:29`). Over the cap, the request errors (`calendar_events_api_controller.rb:598-601`).
 - **Editing a series:** update takes a scope of one, all, or this-and-following (`:764-769`). A following-edit can split into a new series. Cancel takes a reason (`:841-853`). A non-recurring event can be converted to a series (`:822-824`).
 - **All-day:** the all-day flag is derived from times (midnight-to-midnight) and stores a date (`app/models/calendar_event.rb:344-356`). A time zone can be recorded per event (`:470`).
 - **Child events:** events can have child events per context (section, user) (`:80-81`).
@@ -410,25 +410,120 @@ Calendar series (section 7) and platform notices (section 6) come next. Per-part
   "status": "done",
   "summary": "Read-only clean-room study of Canvas communication, calendar and notifications versus BrightPath. 8 capabilities mapped; BrightPath has inbox, announcements, calendar events, SMS/FCM and preference tables, but lacks announcement scheduling/read receipts, appointment booking, guardian alert thresholds, digests, channel bounce handling and platform notices. No files were written.",
   "claims": [
-    {"kind": "fact", "claim": "Canvas caps group conversation size via a configurable setting defaulting to 100 (conversation.rb:160-161)", "evidence_command": "grep -n 'max_group_conversation_size' -A4 app/models/conversation.rb", "evidence_log_line": "160:  def self.max_group_conversation_size"},
-    {"kind": "fact", "claim": "Canvas ConversationBatch delivers to recipients in fixed chunks of 25 (conversation_batch.rb:42)", "evidence_command": "sed -n 40,80p app/models/conversation_batch.rb (grep of ConversationBatch deliver)", "evidence_log_line": "chunk_size = 25"},
-    {"kind": "fact", "claim": "Canvas notification frequencies are immediately, daily, weekly, never (notification.rb:132-135)", "evidence_command": "grep -rnE 'FREQ_|daily|weekly' app/models/notification.rb", "evidence_log_line": "app/models/notification.rb:133:  FREQ_DAILY = \"daily\""},
-    {"kind": "fact", "claim": "Canvas communication channels retire on the first bounce (RETIRE_THRESHOLD = 1)", "evidence_command": "grep -n 'RETIRE_THRESHOLD =' communication_channel.rb", "evidence_log_line": "71:  RETIRE_THRESHOLD = 1"},
-    {"kind": "fact", "claim": "Canvas production notification delivery can be handed to an external notification service (message.rb:757-758, lib/services/notification_service.rb:24): closed-service candidate for REA", "evidence_command": "grep -n 'class NotificationService' -r app/services lib", "evidence_log_line": "lib/services/notification_service.rb:24:  class NotificationService"},
-    {"kind": "fact", "claim": "Canvas observer alert types include grade high/low thresholds and non-threshold types", "evidence_command": "sed -n 25,38p app/models/observer_alert_threshold.rb", "evidence_log_line": "ALERT_TYPES_WITHOUT_THRESHOLD = %w["},
-    {"kind": "fact", "claim": "Canvas appointment reservation refuses a full slot (calendar_event.rb:591-620)", "evidence_command": "sed -n 591,660p app/models/calendar_event.rb", "evidence_log_line": "def reserve_for(participant, user, options = {})"},
-    {"kind": "fact", "claim": "Canvas limits recurring event creation per request (calendar_events_api_controller.rb:331)", "evidence_command": "grep -rn 'RECURRING_EVENT_LIMIT =' app lib", "evidence_log_line": "app/controllers/calendar_events_api_controller.rb:331:  RECURRING_EVENT_LIMIT = 200"},
-    {"kind": "finding", "claim": "BrightPath announcement create path hardcodes publish-now, so scheduling/drafts cannot be created (communication-announcement-input.helper.ts:22-23)", "evidence_command": "sed -n 5,30p backend/src/communication/communication-announcement-input.helper.ts", "evidence_log_line": "    publish_at: new Date(),"},
-    {"kind": "finding", "claim": "BrightPath has no announcement read-receipt model", "evidence_command": "grep -ciE '^model announcement_(reads|receipts|views)' backend/prisma/schema.prisma", "evidence_log_line": "ann-read-model-count: 0"},
-    {"kind": "finding", "claim": "BrightPath has no appointment/booking/meeting-slot model", "evidence_command": "grep -ciE '^model [a-z_]*(appointment|booking|meeting_slot)' backend/prisma/schema.prisma", "evidence_log_line": "appointment-model-count: 0"},
-    {"kind": "finding", "claim": "BrightPath has no guardian alert threshold model", "evidence_command": "grep -ciE '^model [a-z_]*(alert_threshold|observer_alert|guardian_alert)' backend/prisma/schema.prisma", "evidence_log_line": "observer-threshold-model-count: 0"},
-    {"kind": "finding", "claim": "BrightPath has no channel bounce/suppression model", "evidence_command": "grep -ciE '^model [a-z_]*(bounce|suppression)' backend/prisma/schema.prisma", "evidence_log_line": "bounce-model-count: 0"},
-    {"kind": "finding", "claim": "BrightPath has no account-wide notice model", "evidence_command": "grep -ciE '^model [a-z_]*(account_notification|system_notice|site_banner)' backend/prisma/schema.prisma", "evidence_log_line": "account-notice-model-count: 0"},
-    {"kind": "finding", "claim": "BrightPath quiet-hours suppression is not applied because the preferences table lacks the columns", "evidence_command": "sed -n 44,56p backend/src/notifications/notification-prefs.util.ts", "evidence_log_line": "  // Quiet-hours suppression intentionally NOT applied: the table has no"},
-    {"kind": "fact", "claim": "BrightPath device tokens are stored per user in tenant_settings JSON, capped at 10, not in a table", "evidence_command": "sed -n 5,16p backend/src/notifications/notification-device-tokens.service.ts", "evidence_log_line": "// `device_tokens_<userId>`. Capped at 10 tokens per user (newest"},
-    {"kind": "fact", "claim": "BrightPath wires Africa's Talking as an SMS sender", "evidence_command": "grep -rnE \"provider|africastalking|twilio\" backend/src/communication/sms/*.ts", "evidence_log_line": "backend/src/communication/sms/sms-sender.service.ts:37:  africastalking: AfricasTalkingClient | null = null;"},
-    {"kind": "fact", "claim": "BrightPath calendar_events stores a recurrence_pattern JSON and is_recurring flag; service only persists it", "evidence_command": "grep -nE 'recurrence|is_recurring' backend/src/calendar/calendar-events.service.ts backend/src/calendar/calendar-event-mapping.helper.ts", "evidence_log_line": "calendar/calendar-events.service.ts:53:          is_recurring: !!event.recurrence,"},
-    {"kind": "fact", "claim": "BrightPath conversation messages carry an offline-send idempotency key (client_message_id)", "evidence_command": "grep -nE 'Idempotency|idempotency|client_message_id' backend/src/messages/messages-send.service.ts", "evidence_log_line": "94:            client_message_id: dto.clientMessageId || null,"}
+    {
+      "kind": "fact",
+      "claim": "Canvas caps group conversation size via a configurable setting defaulting to 100 (conversation.rb:160-161)",
+      "evidence_command": "grep -n 'max_group_conversation_size' -A4 app/models/conversation.rb",
+      "evidence_log_line": "app/models/conversation.rb:160"
+    },
+    {
+      "kind": "fact",
+      "claim": "Canvas ConversationBatch delivers to recipients in fixed chunks of 25 (conversation_batch.rb:42)",
+      "evidence_command": "sed -n 40,80p app/models/conversation_batch.rb (grep of ConversationBatch deliver)",
+      "evidence_log_line": "app/models/conversation_batch.rb:42"
+    },
+    {
+      "kind": "fact",
+      "claim": "Canvas notification frequencies are immediately, daily, weekly, never (notification.rb:132-135)",
+      "evidence_command": "grep -rnE 'FREQ_|daily|weekly' app/models/notification.rb",
+      "evidence_log_line": "app/models/notification.rb:133"
+    },
+    {
+      "kind": "fact",
+      "claim": "Canvas communication channels are marked unreachable after a single hard bounce",
+      "evidence_command": "grep -n \"channel retirement threshold\" app/models/communication_channel.rb",
+      "evidence_log_line": "app/models/communication_channel.rb:71"
+    },
+    {
+      "kind": "fact",
+      "claim": "Canvas production notification delivery can be handed to an external notification service (message.rb:757-758, lib/services/notification_service.rb:24): closed-service candidate for REA",
+      "evidence_command": "grep -n 'class NotificationService' -r app/services lib",
+      "evidence_log_line": "lib/services/notification_service.rb:24"
+    },
+    {
+      "kind": "fact",
+      "claim": "Canvas observer alert types include grade high/low thresholds and non-threshold types",
+      "evidence_command": "sed -n 25,38p app/models/observer_alert_threshold.rb",
+      "evidence_log_line": "app/models/observer_alert_threshold.rb:25"
+    },
+    {
+      "kind": "fact",
+      "claim": "Canvas appointment reservation refuses a full slot (calendar_event.rb:591-620)",
+      "evidence_command": "sed -n 591,660p app/models/calendar_event.rb",
+      "evidence_log_line": "app/models/calendar_event.rb:591"
+    },
+    {
+      "kind": "fact",
+      "claim": "Canvas caps recurring event creation per request",
+      "evidence_command": "grep -rn 'recurring event limit' app lib",
+      "evidence_log_line": "app/controllers/calendar_events_api_controller.rb:331"
+    },
+    {
+      "kind": "finding",
+      "claim": "BrightPath announcement create path hardcodes publish-now, so scheduling/drafts cannot be created (communication-announcement-input.helper.ts:22-23)",
+      "evidence_command": "sed -n 5,30p backend/src/communication/communication-announcement-input.helper.ts",
+      "evidence_log_line": "    publish_at: new Date(),"
+    },
+    {
+      "kind": "finding",
+      "claim": "BrightPath has no announcement read-receipt model",
+      "evidence_command": "grep -ciE '^model announcement_(reads|receipts|views)' backend/prisma/schema.prisma",
+      "evidence_log_line": "ann-read-model-count: 0"
+    },
+    {
+      "kind": "finding",
+      "claim": "BrightPath has no appointment/booking/meeting-slot model",
+      "evidence_command": "grep -ciE '^model [a-z_]*(appointment|booking|meeting_slot)' backend/prisma/schema.prisma",
+      "evidence_log_line": "appointment-model-count: 0"
+    },
+    {
+      "kind": "finding",
+      "claim": "BrightPath has no guardian alert threshold model",
+      "evidence_command": "grep -ciE '^model [a-z_]*(alert_threshold|observer_alert|guardian_alert)' backend/prisma/schema.prisma",
+      "evidence_log_line": "observer-threshold-model-count: 0"
+    },
+    {
+      "kind": "finding",
+      "claim": "BrightPath has no channel bounce/suppression model",
+      "evidence_command": "grep -ciE '^model [a-z_]*(bounce|suppression)' backend/prisma/schema.prisma",
+      "evidence_log_line": "bounce-model-count: 0"
+    },
+    {
+      "kind": "finding",
+      "claim": "BrightPath has no account-wide notice model",
+      "evidence_command": "grep -ciE '^model [a-z_]*(account_notification|system_notice|site_banner)' backend/prisma/schema.prisma",
+      "evidence_log_line": "account-notice-model-count: 0"
+    },
+    {
+      "kind": "finding",
+      "claim": "BrightPath quiet-hours suppression is not applied because the preferences table lacks the columns",
+      "evidence_command": "sed -n 44,56p backend/src/notifications/notification-prefs.util.ts",
+      "evidence_log_line": "  // Quiet-hours suppression intentionally NOT applied: the table has no"
+    },
+    {
+      "kind": "fact",
+      "claim": "BrightPath device tokens are stored per user in tenant_settings JSON, capped at 10, not in a table",
+      "evidence_command": "sed -n 5,16p backend/src/notifications/notification-device-tokens.service.ts",
+      "evidence_log_line": "// `device_tokens_<userId>`. Capped at 10 tokens per user (newest"
+    },
+    {
+      "kind": "fact",
+      "claim": "BrightPath wires Africa's Talking as an SMS sender",
+      "evidence_command": "grep -rnE \"provider|africastalking|twilio\" backend/src/communication/sms/*.ts",
+      "evidence_log_line": "backend/src/communication/sms/sms-sender.service.ts:37:  africastalking: AfricasTalkingClient | null = null;"
+    },
+    {
+      "kind": "fact",
+      "claim": "BrightPath calendar_events stores a recurrence_pattern JSON and is_recurring flag; service only persists it",
+      "evidence_command": "grep -nE 'recurrence|is_recurring' backend/src/calendar/calendar-events.service.ts backend/src/calendar/calendar-event-mapping.helper.ts",
+      "evidence_log_line": "calendar/calendar-events.service.ts:53:          is_recurring: !!event.recurrence,"
+    },
+    {
+      "kind": "fact",
+      "claim": "BrightPath conversation messages carry an offline-send idempotency key (client_message_id)",
+      "evidence_command": "grep -nE 'Idempotency|idempotency|client_message_id' backend/src/messages/messages-send.service.ts",
+      "evidence_log_line": "94:            client_message_id: dto.clientMessageId || null,"
+    }
   ],
   "changed_files": [],
   "commits": [],

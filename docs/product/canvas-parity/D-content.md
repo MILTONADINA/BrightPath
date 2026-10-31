@@ -168,7 +168,7 @@ These apply to every proposed capability below.
 
 1. **Canvas behaviour.** Discussions support delayed availability, locks and initial-post visibility gating. They also guard against unpublishing after student participation (`app/models/discussion_topic.rb:60,268-275,1161-1176,1328-1343`) [D13].
 
-2. **BrightPath today — partial, not absent.** Forum and reply writes exist; locked forums and invalid cross-thread parents are rejected (`backend/src/lms/lms-forums.service.ts:119-131,153-188`) [D14]. Portal forum reads suppress request failures into empty lists (`apps/portal/src/lib/api/lms/materials.ts:128-139`) [D15]. Empty UI therefore cannot establish that a forum is genuinely empty.
+2. **BrightPath today — partial, not absent.** Forum and reply writes exist; locked forums and invalid cross-thread parents are rejected (`backend/src/lms/lms-forums.service.ts:119-131,153-188`) [D14]. This code comment marks this as an intentional product deferral. Portal forum reads suppress request failures into empty lists (`apps/portal/src/lib/api/lms/materials.ts:128-139`) [D15]. Empty UI therefore cannot establish that a forum is genuinely empty.
 
 3. **Fit — ADAPT.** Prefer moderated, class-scoped text discussion. Keep learner discussion separate from guardian messaging and safeguarding workflows. Portal owns setup/moderation; Flutter owns daily reading and participation.
 

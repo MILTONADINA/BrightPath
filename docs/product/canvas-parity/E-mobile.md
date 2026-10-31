@@ -6,8 +6,8 @@ BrightPath should adapt Canvas Android’s selective downloads, child-scoped par
 | Durable operation queue, retries and conflicts | Partial; domain builders exist, active persistence and conflict policies diverge from required target | ADAPT | P0 | L |
 | Push registration, notification privacy and deep links | Partial; registration, rotation callbacks and route allowlist exist | ADAPT | P1 | M |
 | Parent child switching and actionable alerts | Partial; guardian relationships and grade card exist, dashboard selector/threshold symbols not found | ADAPT | P1 | L |
-| Teacher grading on phones | Exists in source; end-to-end governed offline behavior remains partial | ADAPT | P0 | M |
-| Teacher attendance on phones | Exists in source; strengthen custody, reconciliation and conflict boundaries | ADAPT | P0 | M |
+| Teacher grading on phones | partial, blocked on WP-2 | ADAPT | P0 | M |
+| Teacher attendance on phones | partial, blocked on WP-2 | ADAPT | P0 | M |
 | Login, session authority and shared-device recovery | Partial; duplicate token persistence remains | ADAPT | P0 | L |
 | Low-bandwidth paging, images and caching | Partial; bounded mechanisms exist, measured budgets are not established here | ADAPT | P1 | M |
 | Accessibility of daily and recovery journeys | Partial; specific semantic controls exist, whole-app conformance not established | ADOPT | P0 acceptance criterion | M |

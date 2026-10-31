@@ -1,0 +1,47 @@
+{
+  "_provenance": "INV-CONTRACT-032: reviewed, intentional API breaks against backend/openapi.released.json. Each entry needs key (as printed by scripts/check-openapi-breaking.mjs), reason, clause (defined in PLATFORM_INVARIANTS_SPEC.md), approver and expires (YYYY-MM-DD, at most 180 days out). Entries are removed when the release refreshes the snapshot; a stale entry fails the gate.",
+  "exceptions": [
+    {
+      "key": "removed-security GET /api/v1/settings/countries security :: security requirement removed",
+      "reason": "Public country lookup (@Public(), no auth): the released snapshot wrongly documented a bearer requirement; commit 36033ff8a corrects the contract to match runtime",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO session Claude Opus 5.5 (owner-delegated PR review authority, 2026-10-17); verified 2026-10-26 against settings-integrations controllers and schema model file_records",
+      "expires": "2027-01-22"
+    },
+    {
+      "key": "removed-security GET /api/v1/settings/countries/{id} security :: security requirement removed",
+      "reason": "Public country lookup (@Public(), no auth): the released snapshot wrongly documented a bearer requirement; commit 36033ff8a corrects the contract to match runtime",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO session Claude Opus 5.5 (owner-delegated PR review authority, 2026-10-17); verified 2026-10-26 against settings-integrations controllers and schema model file_records",
+      "expires": "2027-01-22"
+    },
+    {
+      "key": "changed-constraint POST /api/v1/files/confirm response 201 application/json/properties/data/properties/uploadedBy :: nullable loosened (undefined -> true)",
+      "reason": "uploaded_by is a nullable DB column and the service returns null for it; the released snapshot wrongly documented a non-null string",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO session Claude Opus 5.5 (owner-delegated PR review authority, 2026-10-17); verified 2026-10-26 against settings-integrations controllers and schema model file_records",
+      "expires": "2027-01-22"
+    },
+    {
+      "key": "changed-constraint GET /api/v1/files/{id} response 200 application/json/properties/data/properties/uploadedBy :: nullable loosened (undefined -> true)",
+      "reason": "uploaded_by is a nullable DB column and the service returns null for it; the released snapshot wrongly documented a non-null string",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO session Claude Opus 5.5 (owner-delegated PR review authority, 2026-10-17); verified 2026-10-26 against settings-integrations controllers and schema model file_records",
+      "expires": "2027-01-22"
+    },
+    {
+      "key": "changed-constraint GET /api/v1/app/version-check param query:currentVersion :: maxLength tightened (undefined -> 32)",
+      "reason": "PR #344 (INV-CONTRACT-038): currentVersion is validated at the DTO boundary (400 instead of a 500 from the helper). The only client, apps/flutter update_checker.dart, sends PackageInfo.version (version name x.y.z, no +build), which matches; the native release profile is disabled, so no released client sends anything else",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO session Claude Opus 5.5 (owner-delegated PR review authority, 2026-10-17); verified 2026-10-30 against apps/flutter/lib/core/update/update_checker.dart and pubspec version",
+      "expires": "2027-04-27"
+    },
+    {
+      "key": "changed-constraint GET /api/v1/app/version-check param query:currentVersion :: pattern tightened (undefined -> \"^(0|[1-9]\\\\d*)\\\\.(0|[1-9]\\\\d*)\\\\.(0|[1-9]\\\\d*)$\")",
+      "reason": "PR #344 (INV-CONTRACT-038): currentVersion is validated at the DTO boundary (400 instead of a 500 from the helper). The only client, apps/flutter update_checker.dart, sends PackageInfo.version (version name x.y.z, no +build), which matches; the native release profile is disabled, so no released client sends anything else",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO session Claude Opus 5.5 (owner-delegated PR review authority, 2026-10-17); verified 2026-10-30 against apps/flutter/lib/core/update/update_checker.dart and pubspec version",
+      "expires": "2027-04-27"
+    }
+  ]
+}

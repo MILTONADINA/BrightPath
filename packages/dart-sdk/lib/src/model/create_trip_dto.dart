@@ -12,6 +12,7 @@ part 'create_trip_dto.g.dart';
 /// CreateTripDto
 ///
 /// Properties:
+/// * [intentId] - Client-generated id of this create. A replay with the same id returns the committed trip; the same id with a different payload is a 409 TRANSPORT.INTENT.CONFLICT.
 /// * [vehicleId]
 /// * [routeId]
 /// * [driverId]
@@ -25,6 +26,10 @@ part 'create_trip_dto.g.dart';
 @BuiltValue()
 abstract class CreateTripDto
     implements Built<CreateTripDto, CreateTripDtoBuilder> {
+  /// Client-generated id of this create. A replay with the same id returns the committed trip; the same id with a different payload is a 409 TRANSPORT.INTENT.CONFLICT.
+  @BuiltValueField(wireName: r'intent_id')
+  String get intentId;
+
   @BuiltValueField(wireName: r'vehicle_id')
   String get vehicleId;
 
@@ -51,7 +56,7 @@ abstract class CreateTripDto
   // enum statusEnum {  scheduled,  in_progress,  completed,  cancelled,  };
 
   @BuiltValueField(wireName: r'passengers')
-  num? get passengers;
+  int? get passengers;
 
   @BuiltValueField(wireName: r'notes')
   String? get notes;
@@ -82,6 +87,11 @@ class _$CreateTripDtoSerializer implements PrimitiveSerializer<CreateTripDto> {
     CreateTripDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'intent_id';
+    yield serializers.serialize(
+      object.intentId,
+      specifiedType: const FullType(String),
+    );
     yield r'vehicle_id';
     yield serializers.serialize(
       object.vehicleId,
@@ -138,7 +148,7 @@ class _$CreateTripDtoSerializer implements PrimitiveSerializer<CreateTripDto> {
       yield r'passengers';
       yield serializers.serialize(
         object.passengers,
-        specifiedType: const FullType(num),
+        specifiedType: const FullType(int),
       );
     }
     if (object.notes != null) {
@@ -175,6 +185,13 @@ class _$CreateTripDtoSerializer implements PrimitiveSerializer<CreateTripDto> {
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'intent_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.intentId = valueDes;
+          break;
         case r'vehicle_id':
           final valueDes = serializers.deserialize(
             value,
@@ -234,8 +251,8 @@ class _$CreateTripDtoSerializer implements PrimitiveSerializer<CreateTripDto> {
         case r'passengers':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.passengers = valueDes;
           break;
         case r'notes':

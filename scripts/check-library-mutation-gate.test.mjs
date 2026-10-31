@@ -79,12 +79,12 @@ test('the spec states the same floor the gate pins', () => {
     ),
     'utf8',
   );
-  const stated = /gate `\[62\]` pins a (\d+)-mutant floor/.exec(spec);
-  assert.ok(stated, 'the spec must state the gate [62] mutant floor');
+  const stated = /gate `\[65\]` pins a (\d+)-mutant floor/.exec(spec);
+  assert.ok(stated, 'the spec must state the gate [65] mutant floor');
   assert.equal(Number(stated[1]), LIBRARY_MUTANT_FLOOR);
 });
 
-test('the clauses the library gate scripts cite are the ones the spec names for gate [62]', () => {
+test('the clauses the library gate scripts cite are the ones the spec names for gate [65]', () => {
   const spec = readFileSync(
     new URL(
       '../docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md',
@@ -96,7 +96,7 @@ test('the clauses the library gate scripts cite are the ones the spec names for 
     const start = spec.indexOf(`### ${id} `);
     assert.notEqual(start, -1, `${id} must exist`);
     const next = spec.indexOf('\n### ', start + 1);
-    return spec.slice(start, next === -1 ? undefined : next).includes('`[62]`');
+    return spec.slice(start, next === -1 ? undefined : next).includes('`[65]`');
   };
   for (const file of [
     'check-library-mutation-gate.mjs',
@@ -109,12 +109,12 @@ test('the clauses the library gate scripts cite are the ones the spec names for 
     const cited = new Set(text.match(/INV-[A-Z]+-\d{3}/g) ?? []);
     assert.ok(cited.size > 0, `${file} cites no INV- clause, so this check would pass vacuously`);
     for (const id of cited) {
-      assert.ok(named(id), `${file} cites ${id}, which the spec does not name for gate [62]`);
+      assert.ok(named(id), `${file} cites ${id}, which the spec does not name for gate [65]`);
     }
   }
 });
 
-test('the clause the regression gate cites for its library step is one the spec names for gate [62]', () => {
+test('the clause the regression gate cites for its library step is one the spec names for gate [65]', () => {
   const spec = readFileSync(
     new URL('../docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md', import.meta.url),
     'utf8',
@@ -132,8 +132,8 @@ test('the clause the regression gate cites for its library step is one the spec 
     assert.notEqual(start, -1, `${id} must exist`);
     const next = spec.indexOf('\n### ', start + 1);
     assert.ok(
-      spec.slice(start, next === -1 ? undefined : next).includes('`[62]`'),
-      `run-migration-regression-gate.sh cites ${id}, which the spec does not name for gate [62]`,
+      spec.slice(start, next === -1 ? undefined : next).includes('`[65]`'),
+      `run-migration-regression-gate.sh cites ${id}, which the spec does not name for gate [65]`,
     );
   }
 });

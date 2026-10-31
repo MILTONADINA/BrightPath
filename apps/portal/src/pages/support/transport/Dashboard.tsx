@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import AddIcon from "@mui/icons-material/Add";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import DirectionsBusIcon from "@mui/icons-material/DirectionsBus";
@@ -51,9 +51,21 @@ export default function TransportOfficerDashboard() {
   const scheduleTripMutation = useScheduleTrip();
   const updateTripStatusMutation = useUpdateTripStatus();
 
+  // One intent per pending submission: minted on the first submit, re-sent by
+  // every re-click until the mutation succeeds, then cleared. A re-click after
+  // a timeout therefore replays the committed trip instead of creating a second
+  // one. Editing the form makes it a different request, so it gets a new intent.
+  const pendingIntent = useRef<{ id: string; draft: string } | null>(null);
+
   const handleScheduleTrip = () => {
-    scheduleTripMutation.mutate(newTrip, {
+    if (scheduleTripMutation.isPending) return;
+    const draft = JSON.stringify(newTrip);
+    if (pendingIntent.current?.draft !== draft) {
+      pendingIntent.current = { id: crypto.randomUUID(), draft };
+    }
+    scheduleTripMutation.mutate({ ...newTrip, intent_id: pendingIntent.current.id }, {
       onSuccess: () => {
+        pendingIntent.current = null;
         setIsTripDialogOpen(false);
         setNewTrip({ vehicle_id: "", route_id: "", trip_date: "", purpose: "", status: "scheduled" });
       },

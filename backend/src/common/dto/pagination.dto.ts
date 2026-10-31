@@ -1,4 +1,4 @@
-import { ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiPropertyOptional, OmitType } from '@nestjs/swagger';
 import {
   IsOptional,
   IsInt,
@@ -8,16 +8,8 @@ import {
   Matches,
 } from 'class-validator';
 import { Transform } from 'class-transformer';
-
-/**
- * Query strings are text: `5abc` must not be read as 5. Only a plain run of
- * digits becomes a number; anything else is left as-is so `@IsInt()` rejects it.
- */
-export function strictQueryInt(value: unknown): unknown {
-  return typeof value === 'string' && /^\d+$/.test(value)
-    ? Number.parseInt(value, 10)
-    : value;
-}
+import { queryInt } from './query-int.transform';
+import { PAGE_WINDOW_MAX_PAGE } from './page-window.dto';
 
 /**
  * Shared pagination query DTO (Batch 2.0)
@@ -41,7 +33,7 @@ export class PaginationQueryDto {
   @IsInt()
   @Min(1)
   @Max(100)
-  @Transform(({ value }) => strictQueryInt(value))
+  @Transform(({ value }) => queryInt(value))
   limit?: number = 25;
 
   @ApiPropertyOptional({
@@ -64,15 +56,15 @@ export class PaginationQueryDto {
       'Page number (1-based) — use for offset pagination on admin screens',
     type: 'integer',
     minimum: 1,
-    maximum: 100000,
+    maximum: PAGE_WINDOW_MAX_PAGE,
   })
   @IsOptional()
   @IsInt()
   @Min(1)
   // R65: cap page so a huge value can't emit an unbounded SQL OFFSET
   // (skip = (page-1)*limit) → a full sorted scan on every offset-paginated list.
-  @Max(100000)
-  @Transform(({ value }) => strictQueryInt(value))
+  @Max(PAGE_WINDOW_MAX_PAGE)
+  @Transform(({ value }) => queryInt(value))
   page?: number;
 
   @ApiPropertyOptional({
@@ -85,3 +77,16 @@ export class PaginationQueryDto {
   })
   sort?: string = 'created_at:desc';
 }
+
+/**
+ * Offset-only pagination (`limit` + `page`) for list routes whose service
+ * does not implement cursors or a client-chosen sort. Extending
+ * `PaginationQueryDto` would publish `after`/`before`/`sort` that the service
+ * ignores, so a client following a cursor would get the same page again; with
+ * the global `forbidNonWhitelisted` pipe those keys are refused (400) instead.
+ */
+export class OffsetPaginationQueryDto extends OmitType(PaginationQueryDto, [
+  'after',
+  'before',
+  'sort',
+] as const) {}

@@ -182,3 +182,32 @@ export async function fetchAllNumberedRows<T>(
     page += 1;
   }
 }
+
+/** Largest `limit` the backend accepts on a plain-array page-window route. */
+export const WINDOWED_PAGE_SIZE = 100;
+
+/**
+ * Exhaust a plain-array route that takes `page`/`limit` and returns NO
+ * metadata (for example `GET /student-enrollments`). The route contract is: a
+ * page shorter than `limit` is the last one, a full page means "request
+ * page + 1". Reading page 1 only silently truncates at 100 rows.
+ */
+export async function fetchAllWindowedRows<T>(
+  fetchPage: (page: number, limit: number) => Promise<{ data: T[] }>,
+  options: MaterializationOptions = {}
+): Promise<T[]> {
+  const rows: T[] = [];
+  const paginationLabel = options.resource
+    ? `${options.resource} pagination`
+    : 'Paginated response';
+
+  for (let page = 1; ; page += 1) {
+    const { data } = await fetchPage(page, WINDOWED_PAGE_SIZE);
+    if (!Array.isArray(data)) {
+      throw new Error(`${paginationLabel} omitted its row array`);
+    }
+    assertWithinMaterializationLimit(rows.length + data.length, options);
+    rows.push(...data);
+    if (data.length < WINDOWED_PAGE_SIZE) return rows;
+  }
+}

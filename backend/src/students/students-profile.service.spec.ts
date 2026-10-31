@@ -1,7 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { asPrisma } from '../common/testing/in-memory-where';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { StudentsProfileService } from './students-profile.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { matches, type Row } from '../common/testing/in-memory-where';
 
 describe('StudentsProfileService — parent-child access (audit #19)', () => {
   let service: StudentsProfileService;
@@ -12,7 +14,11 @@ describe('StudentsProfileService — parent-child access (audit #19)', () => {
 
   const tenant = 'tenant-1';
   const parentCaller = { userId: 'parent-1', roles: ['parent'] };
-  const adminCaller = { userId: 'admin-1', roles: ['admin'] };
+  const adminCaller = {
+    userId: 'admin-1',
+    roles: ['admin'],
+    authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+  };
 
   /**
    * The service's own lookup queries `where.profile_id` (no `id`), while the
@@ -215,6 +221,8 @@ describe('StudentsProfileService — parent-child access (audit #19)', () => {
   });
 });
 
+const WIDE = { tenantWide: true, organizationIds: [] as string[] };
+
 describe('StudentsProfileService — createCounselingSession FK-on-write (R37-01)', () => {
   let service: StudentsProfileService;
   let prisma: {
@@ -260,6 +268,7 @@ describe('StudentsProfileService — createCounselingSession FK-on-write (R37-01
     const result = await service.createCounselingSession(
       baseDto as never,
       'user-1',
+      WIDE,
     );
     expect(result).toEqual({ id: 'cs-1' });
     expect(prisma.students.findFirst).toHaveBeenCalledWith({
@@ -288,7 +297,7 @@ describe('StudentsProfileService — createCounselingSession FK-on-write (R37-01
   it('rejects a foreign-tenant student_id with 404 and never writes', async () => {
     prisma.students.findFirst.mockResolvedValue(null); // not in tenant-1
     await expect(
-      service.createCounselingSession(baseDto as never, 'user-1'),
+      service.createCounselingSession(baseDto as never, 'user-1', WIDE),
     ).rejects.toBeInstanceOf(NotFoundException);
     expect(prisma.counseling_sessions.create).not.toHaveBeenCalled();
   });
@@ -297,7 +306,7 @@ describe('StudentsProfileService — createCounselingSession FK-on-write (R37-01
     prisma.students.findFirst.mockResolvedValue({ id: 'student-1' });
     prisma.staff.findFirst.mockResolvedValue(null); // not in tenant-1
     await expect(
-      service.createCounselingSession(baseDto as never, 'user-1'),
+      service.createCounselingSession(baseDto as never, 'user-1', WIDE),
     ).rejects.toBeInstanceOf(NotFoundException);
     expect(prisma.counseling_sessions.create).not.toHaveBeenCalled();
   });
@@ -306,7 +315,7 @@ describe('StudentsProfileService — createCounselingSession FK-on-write (R37-01
     prisma.students.findFirst.mockResolvedValue({ id: 'student-1' });
     const { counselor_id, ...noCounselor } = baseDto;
     void counselor_id;
-    await service.createCounselingSession(noCounselor as never, 'user-1');
+    await service.createCounselingSession(noCounselor as never, 'user-1', WIDE);
     expect(prisma.staff.findFirst).not.toHaveBeenCalled();
     expect(prisma.counseling_sessions.create).toHaveBeenCalledWith({
       data: expect.objectContaining({ counselor_id: null }),
@@ -316,9 +325,167 @@ describe('StudentsProfileService — createCounselingSession FK-on-write (R37-01
   it('throws TENANT_NOT_FOUND when the caller has no tenant', async () => {
     prisma.profiles.findUnique.mockResolvedValue(null);
     await expect(
-      service.createCounselingSession(baseDto as never, 'orphan'),
+      service.createCounselingSession(baseDto as never, 'orphan', WIDE),
     ).rejects.toThrow('User tenant not found');
     expect(prisma.students.findFirst).not.toHaveBeenCalled();
     expect(prisma.counseling_sessions.create).not.toHaveBeenCalled();
+  });
+
+  // INV-TENANCY-013: the body's student_id is not covered by any guard.
+  it('scopes the body student_id to the caller school in the query', async () => {
+    prisma.students.findFirst.mockResolvedValue({ id: 'student-1' });
+    prisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+    await service.createCounselingSession(baseDto as never, 'user-1', {
+      tenantWide: false,
+      organizationIds: ['school-1'],
+    });
+    expect(prisma.students.findFirst).toHaveBeenCalledWith({
+      where: {
+        id: 'student-1',
+        tenant_id: 'tenant-1',
+        deleted_at: null,
+        organization_id: { in: ['school-1'] },
+      },
+      select: { id: true },
+    });
+  });
+
+  it('404s a same-tenant student of a sibling school and never writes', async () => {
+    const rows = [
+      {
+        id: 'student-1',
+        tenant_id: 'tenant-1',
+        organization_id: 'school-2',
+        deleted_at: null,
+      },
+    ];
+    prisma.students.findFirst.mockImplementation(
+      async ({ where }: { where: Row }) =>
+        rows.find((row) => matches(row, where)) ?? null,
+    );
+    await expect(
+      service.createCounselingSession(baseDto as never, 'user-1', {
+        tenantWide: false,
+        organizationIds: ['school-1'],
+      }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.staff.findFirst).not.toHaveBeenCalled();
+    expect(prisma.counseling_sessions.create).not.toHaveBeenCalled();
+  });
+
+  it('fails closed when the request carries no school scope', async () => {
+    const rows = [
+      {
+        id: 'student-1',
+        tenant_id: 'tenant-1',
+        organization_id: 'school-1',
+        deleted_at: null,
+      },
+    ];
+    prisma.students.findFirst.mockImplementation(
+      async ({ where }: { where: Row }) =>
+        rows.find((row) => matches(row, where)) ?? null,
+    );
+    await expect(
+      service.createCounselingSession(baseDto as never, 'user-1', {
+        tenantWide: false,
+        organizationIds: [],
+      }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.counseling_sessions.create).not.toHaveBeenCalled();
+  });
+});
+
+// INV-TENANCY-013: by-profile lookups carry the caller's school predicate in
+// the student query itself.
+describe('StudentsProfileService — school scope on by-profile reads', () => {
+  const tenant = 'tenant-1';
+  const rows = [
+    {
+      id: 'stu-1',
+      profile_id: 'p-1',
+      tenant_id: tenant,
+      organization_id: 's1',
+    },
+    {
+      id: 'stu-2',
+      profile_id: 'p-2',
+      tenant_id: tenant,
+      organization_id: 's2',
+    },
+  ];
+  const school1Teacher = {
+    userId: 't-1',
+    roles: ['teacher'],
+    organizationScope: { tenantWide: false, organizationIds: ['s1'] },
+    authorizedRoleRows: [{ role: 'teacher', organization_id: 's1' }],
+  };
+  let service: StudentsProfileService;
+  let findFirst: jest.Mock;
+  // Whether the teaching-relationship query (`student_enrollments` predicate) matches.
+  let taught: boolean;
+
+  beforeEach(() => {
+    taught = true;
+    findFirst = jest.fn(async ({ where }: { where: Record<string, any> }) =>
+      'student_enrollments' in where
+        ? taught
+          ? { id: where.id }
+          : null
+        : (rows.find(
+            (r) =>
+              r.profile_id === where.profile_id &&
+              r.tenant_id === where.tenant_id &&
+              (!where.organization_id ||
+                where.organization_id.in.includes(r.organization_id)),
+          ) ?? null),
+    );
+    service = new StudentsProfileService(
+      asPrisma({
+        students: { findFirst },
+        guardians: { findFirst: jest.fn() },
+        staff: { findFirst: jest.fn().mockResolvedValue({ id: 'staff-1' }) },
+      }),
+    );
+  });
+
+  it.each([
+    ['getByProfile'],
+    ['getByProfileWithEnrollments'],
+    ['getStudentIdByProfile'],
+  ] as const)('%s: school-1 staff reads school 1, not school 2', async (m) => {
+    await expect(
+      service[m]('p-1', tenant, school1Teacher),
+    ).resolves.toMatchObject({ id: 'stu-1' });
+    await expect(service[m]('p-2', tenant, school1Teacher)).resolves.toBeNull();
+  });
+
+  it.each([
+    ['getByProfile'],
+    ['getByProfileWithEnrollments'],
+    ['getStudentIdByProfile'],
+  ] as const)(
+    '%s: a school-1 teacher who does not teach the student gets the same null as a missing student',
+    async (m) => {
+      taught = false;
+      await expect(
+        service[m]('p-1', tenant, school1Teacher),
+      ).resolves.toBeNull();
+    },
+  );
+
+  it('a tenant-wide admin reads either school of its tenant', async () => {
+    const admin = {
+      userId: 'a-1',
+      roles: ['admin'],
+      organizationScope: { tenantWide: true, organizationIds: [] },
+      authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+    };
+    await expect(
+      service.getByProfile('p-2', tenant, admin),
+    ).resolves.toMatchObject({ id: 'stu-2' });
+    await expect(
+      service.getByProfile('p-2', 'tenant-other', admin),
+    ).resolves.toBeNull();
   });
 });

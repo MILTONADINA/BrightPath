@@ -49,6 +49,7 @@ const mockGet = vi.mocked(backendApi.get);
 const mockPost = vi.mocked(backendApi.post);
 const mockPatch = vi.mocked(backendApi.patch);
 const mockDelete = vi.mocked(backendApi.delete);
+const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 describe('Transport API', () => {
   beforeEach(() => {
@@ -260,10 +261,10 @@ describe('Transport API', () => {
   describe('fetchRouteStudents', () => {
     it('fetches students assigned to a route via the real flat assignments route', async () => {
       const students = [{ id: 'st1', student_id: 'stu-1', route_id: 'r1' }];
-      mockGet.mockResolvedValue({ data: students });
+      mockGet.mockResolvedValue({ data: { data: students, meta: { total: 1, page: 1, limit: 100, hasMore: false } } });
       const result = await fetchRouteStudents('r1');
       // R23-01: the nested /transport/routes/:id/students path does not exist.
-      expect(mockGet).toHaveBeenCalledWith('/transport/assignments', { params: { routeId: 'r1' } });
+      expect(mockGet).toHaveBeenCalledWith('/transport/assignments', { params: { routeId: 'r1', page: 1, limit: 100 } });
       expect(result).toHaveLength(1);
     });
   });
@@ -271,15 +272,15 @@ describe('Transport API', () => {
   describe('fetchStudentTransport', () => {
     it('fetches a student assignment via the real route and maps transport_routes -> route', async () => {
       const rows = [{ id: 'st1', student_id: 'stu-1', route_id: 'r1', transport_routes: { route_name: 'Route A' } }];
-      mockGet.mockResolvedValue({ data: rows });
+      mockGet.mockResolvedValue({ data: { data: rows, meta: { total: 1, page: 1, limit: 100, hasMore: false } } });
       const result = await fetchStudentTransport('stu-1');
       // R23-01: /transport/students/:id/assignment does not exist.
-      expect(mockGet).toHaveBeenCalledWith('/transport/assignments', { params: { studentId: 'stu-1' } });
+      expect(mockGet).toHaveBeenCalledWith('/transport/assignments', { params: { studentId: 'stu-1', page: 1, limit: 100 } });
       expect(result?.route?.route_name).toBe('Route A');
     });
 
     it('returns null when no assignment found', async () => {
-      mockGet.mockResolvedValue({ data: [] });
+      mockGet.mockResolvedValue({ data: { data: [], meta: { total: 1, page: 1, limit: 100, hasMore: false } } });
       const result = await fetchStudentTransport('stu-unknown');
       expect(result).toBeNull();
     });
@@ -288,18 +289,18 @@ describe('Transport API', () => {
   describe('fetchRouteAssignments (R23-01)', () => {
     it('uses the real GET /transport/assignments?routeId= route and maps students -> student', async () => {
       const rows = [{ id: 'a1', student_id: 'stu-1', route_id: 'r1', students: { first_name: 'Ada', last_name: 'Lovelace', admission_number: 'ADM-1' } }];
-      mockGet.mockResolvedValue({ data: rows });
+      mockGet.mockResolvedValue({ data: { data: rows, meta: { total: 1, page: 1, limit: 100, hasMore: false } } });
       const result = await fetchRouteAssignments('r1');
       // The dialog reads assignment.student?.first_name and assignment.student_id;
       // the backend returns the join under `students`. The old nested
       // /transport/routes/:routeId/assignments path 404'd (always empty -> 0 count).
-      expect(mockGet).toHaveBeenCalledWith('/transport/assignments', { params: { routeId: 'r1' } });
+      expect(mockGet).toHaveBeenCalledWith('/transport/assignments', { params: { routeId: 'r1', page: 1, limit: 100 } });
       expect(result[0].student_id).toBe('stu-1');
       expect(result[0].student?.first_name).toBe('Ada');
     });
 
     it('returns an empty array (not a throw) when there are no assignments', async () => {
-      mockGet.mockResolvedValue({ data: [] });
+      mockGet.mockResolvedValue({ data: { data: [], meta: { total: 0, page: 1, limit: 100, hasMore: false } } });
       const result = await fetchRouteAssignments('r1');
       expect(result).toEqual([]);
     });
@@ -381,9 +382,19 @@ describe('Transport API', () => {
       ];
       mockGet.mockResolvedValue({ data: vehicles });
       const result = await fetchVehicles();
-      expect(mockGet).toHaveBeenCalledWith('/transport/vehicles');
+      expect(mockGet).toHaveBeenCalledWith('/transport/vehicles', { params: { page: '1', limit: '100' } });
       expect(result[0].registration_number).toBe('KAA 123A');
       expect(result[0].type).toBe('bus');
+    });
+  });
+
+  describe('fetchVehicles paging', () => {
+    const page = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `v${i}`, vehicle_registration: `R${i}` }));
+    it('reads every page, so a fleet over 100 is not silently truncated', async () => {
+      mockGet.mockResolvedValueOnce({ data: page(100) }).mockResolvedValueOnce({ data: page(30) });
+      const result = await fetchVehicles();
+      expect(result).toHaveLength(130);
+      expect(mockGet).toHaveBeenNthCalledWith(2, '/transport/vehicles', { params: { page: '2', limit: '100' } });
     });
   });
 
@@ -418,6 +429,7 @@ describe('Transport API', () => {
         capacity: 14,
         status: 'available',
         organization_id: 'org-1',
+        intent_id: expect.stringMatching(UUID_V4),
       });
       expect(result.registration_number).toBe('KBB 456B');
     });
@@ -427,8 +439,21 @@ describe('Transport API', () => {
     it('updates a vehicle', async () => {
       mockPatch.mockResolvedValue({ data: { id: 'v1', status: 'maintenance' } });
       const result = await updateVehicle('v1', { status: 'maintenance' });
-      expect(mockPatch).toHaveBeenCalledWith('/transport/vehicles/v1', { status: 'maintenance' });
+      expect(mockPatch).toHaveBeenCalledWith('/transport/vehicles/v1', {
+        status: 'maintenance',
+        intent_id: expect.stringMatching(UUID_V4),
+      });
       expect(result.status).toBe('maintenance');
+    });
+
+    it('sends a fresh intent_id for every user intent', async () => {
+      mockPatch.mockResolvedValue({ data: { id: 'v1', status: 'maintenance' } });
+      await updateVehicle('v1', { status: 'maintenance' });
+      await updateVehicle('v1', { status: 'maintenance' });
+      const [first, second] = mockPatch.mock.calls.map(([, body]) => body.intent_id);
+      expect(first).toMatch(UUID_V4);
+      expect(second).toMatch(UUID_V4);
+      expect(first).not.toBe(second);
     });
   });
 
@@ -436,7 +461,7 @@ describe('Transport API', () => {
     it('fetches vehicles that need service', async () => {
       mockGet.mockResolvedValue({ data: [{ id: 'v1', service_due: true }] });
       const result = await fetchVehiclesDueService();
-      expect(mockGet).toHaveBeenCalledWith('/transport/vehicles', { params: { serviceDue: 'true' } });
+      expect(mockGet).toHaveBeenCalledWith('/transport/vehicles', { params: { serviceDue: 'true', page: '1', limit: '100' } });
       expect(result[0].service_due).toBe(true);
     });
   });
@@ -464,14 +489,24 @@ describe('Transport API', () => {
       const trips = [{ id: 'tr1', status: 'in_progress', trip_date: '2026-04-09' }];
       mockGet.mockResolvedValue({ data: trips });
       const result = await fetchTodayTrips();
-      expect(mockGet).toHaveBeenCalledWith('/transport/trips/today');
+      expect(mockGet).toHaveBeenCalledWith('/transport/trips/today', { params: { limit: '100', page: '1' } });
       expect(result[0].status).toBe('in_progress');
+    });
+
+    it('follows pages until a short page so >100 trips are not truncated', async () => {
+      const full = Array.from({ length: 100 }, (_, i) => ({ id: `a${i}` }));
+      mockGet.mockResolvedValueOnce({ data: full }).mockResolvedValueOnce({ data: [{ id: 'b0' }] });
+      const result = await fetchTodayTrips();
+      expect(mockGet).toHaveBeenCalledTimes(2);
+      expect(mockGet).toHaveBeenLastCalledWith('/transport/trips/today', { params: { limit: '100', page: '2' } });
+      expect(result).toHaveLength(101);
     });
   });
 
   describe('createTransportTrip', () => {
     it('creates a new trip', async () => {
       const input = {
+        intent_id: '7b1f6d1e-5a3c-4c52-9f0e-2d8a4b6c9e10',
         vehicle_id: 'v1',
         trip_date: '2026-04-10',
         status: 'scheduled' as const,

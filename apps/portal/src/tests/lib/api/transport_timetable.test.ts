@@ -130,11 +130,21 @@ describe('Transport & Timetable API', () => {
   describe('fetchRouteAssignments', () => {
     it('fetches assignments for a route', async () => {
       const assignments = [{ id: 'ta1', student_id: 'stu-1', route_id: 'r1' }];
-      mockGet.mockResolvedValue({ data: assignments });
+      mockGet.mockResolvedValue({ data: { data: assignments, meta: { total: 1, page: 1, limit: 100, hasMore: false } } });
       const result = await fetchRouteAssignments('r1');
-      // Real route: GET /transport/assignments?routeId=:id (query-filtered list).
-      expect(mockGet).toHaveBeenCalledWith('/transport/assignments?routeId=r1');
+      // Real route: GET /transport/assignments?routeId=:id (query-filtered, numbered pages).
+      expect(mockGet).toHaveBeenCalledWith('/transport/assignments', { params: { routeId: 'r1', page: 1, limit: 100 } });
       expect(result[0].student_id).toBe('stu-1');
+    });
+
+    it('reads every page, not just the first', async () => {
+      const row = (id: string) => ({ id, student_id: id, route_id: 'r1' });
+      mockGet
+        .mockResolvedValueOnce({ data: { data: [row('a')], meta: { total: 2, page: 1, limit: 100, hasMore: true } } })
+        .mockResolvedValueOnce({ data: { data: [row('b')], meta: { total: 2, page: 2, limit: 100, hasMore: false } } });
+      const result = await fetchRouteAssignments('r1');
+      expect(mockGet).toHaveBeenCalledWith('/transport/assignments', { params: { routeId: 'r1', page: 2, limit: 100 } });
+      expect(result.map((r) => r.id)).toEqual(['a', 'b']);
     });
   });
 

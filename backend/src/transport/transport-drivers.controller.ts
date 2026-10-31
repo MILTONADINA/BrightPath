@@ -12,13 +12,10 @@ import {
   ParseUUIDPipe,
 } from '@nestjs/common';
 import {
-  ApiTags,
+  ApiCreatedResponse,
+  ApiOkResponse,
   ApiOperation,
-  ApiResponse,
   ApiParam,
-  ApiBearerAuth,
-  ApiUnauthorizedResponse,
-  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { TransportService } from './transport.service';
@@ -26,15 +23,27 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateDriverDto, UpdateDriverDto } from './dto/transport.dto';
+import { TransportDriverRowDto } from './dto/transport-driver-response.dto';
+import {
+  TransportDriverDetailDto,
+  TransportDriverPageResponseDto,
+} from './dto/transport-fleet-response.dto';
 import { ListTransportDriversQueryDto } from './dto/list-transport-drivers-query.dto';
 import { TRANSPORT_DRIVER_LIST_ROLES } from './transport-read-organization-scope.helper';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import {
+  TransportConflictResponse,
+  TransportDeleteResponse,
+} from './transport-conflict-response.swagger';
+import {
+  TransportByIdErrors,
+  TransportNotFoundResponse,
+  TransportValidationResponse,
+} from './transport-client-error-response.swagger';
+import { TransportTenantScopedApi } from './transport-tenant-controller.swagger';
 
-@ApiTags('Transport')
-@ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'Forbidden' })
+@TransportTenantScopedApi()
 @Controller('transport')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TransportDriversController {
@@ -44,7 +53,10 @@ export class TransportDriversController {
   @Post('drivers')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Create a driver' })
-  @ApiResponse({ status: 201, description: 'Driver created' })
+  @ApiCreatedResponse({ type: TransportDriverRowDto })
+  @TransportValidationResponse()
+  @TransportNotFoundResponse('Organization or staff member')
+  @TransportConflictResponse('referenceChanged')
   createDriver(@Body() data: CreateDriverDto, @Req() req: Request) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.transportService.createDriver(
@@ -58,7 +70,8 @@ export class TransportDriversController {
   @Get('drivers')
   @Roles(...TRANSPORT_DRIVER_LIST_ROLES)
   @ApiOperation({ summary: 'List all drivers' })
-  @ApiResponse({ status: 200, description: 'List of drivers' })
+  @ApiOkResponse({ type: TransportDriverPageResponseDto })
+  @TransportValidationResponse()
   findAllDrivers(
     @Req() req: Request,
     @Query()
@@ -81,7 +94,8 @@ export class TransportDriversController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Get driver by ID' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Driver details' })
+  @ApiOkResponse({ type: TransportDriverDetailDto })
+  @TransportByIdErrors('Driver')
   findDriver(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.transportService.findDriverById(
@@ -95,7 +109,9 @@ export class TransportDriversController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Update a driver' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Driver updated' })
+  @ApiOkResponse({ type: TransportDriverRowDto })
+  @TransportByIdErrors('Driver')
+  @TransportConflictResponse('referenceChanged')
   updateDriver(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateDriverDto,
@@ -114,7 +130,8 @@ export class TransportDriversController {
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Delete a driver' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Driver deleted' })
+  @TransportDeleteResponse('Driver deleted', 'driverHasHistory')
+  @TransportByIdErrors('Driver')
   deleteDriver(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.transportService.deleteDriver(

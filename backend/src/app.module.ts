@@ -1,7 +1,6 @@
-import { supabaseVerificationConfig } from './auth/supabase-verification-config.helper';
+import { validateAppEnv } from './app-env-validation';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import * as Joi from 'joi';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { PrismaService } from './prisma/prisma.service';
 import { PostgresThrottlerStorage } from './cache/postgres-throttler.storage';
@@ -116,21 +115,7 @@ import { ImportModule } from './import/import.module';
     ConfigModule.forRoot({
       isGlobal: true,
       ignoreEnvFile: process.env.SWAGGER_EXPORT === 'true',
-      validationSchema: Joi.object({
-        DATABASE_URL: Joi.string().required(),
-        ...supabaseVerificationConfig,
-        SUPABASE_SERVICE_ROLE_KEY: Joi.string().required(),
-        ENCRYPTION_KEY: Joi.string().required(),
-        FRONTEND_URL: Joi.string().required(),
-        NODE_ENV: Joi.string()
-          .valid('development', 'production', 'test')
-          .default('development'),
-        PORT: Joi.number().default(3000),
-      }),
-      validationOptions: {
-        abortEarly: false,
-        allowUnknown: true,
-      },
+      validate: validateAppEnv,
     }),
     // Rate limiting — 3 tiers (Batch 1.2). Storage is Postgres-backed so the
     // limits hold across all serverless instances (the in-memory default is

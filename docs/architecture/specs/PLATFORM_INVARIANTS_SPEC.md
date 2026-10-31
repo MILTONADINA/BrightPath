@@ -1876,7 +1876,184 @@ bulk-import discovery, admission, and per-row revalidation are covered by
 `backend/src/import/bulk-import-job.service.spec.ts` and
 `backend/src/import/bulk-import-processor.service.spec.ts`;
 gate `[17]` runs both, rejects skipped or shrunken PostgreSQL evidence, and
-destroys the runner-owned database container afterward.
+destroys the runner-owned database container afterward;
+transport custody-ledger writes on the vehicle's leaf `organization_id` scope
+are exercised against real PostgreSQL by the transport custody proof
+(bpa_transport.postgres.test.mjs under supabase/migrations/tests) that gate
+`[17]` runs through the same runner, floored by
+BPA_TRANSPORT_POSTGRES_TEST_FLOOR.
+A retained (append-only) transport table is immune to TRUNCATE and to forged
+INSERT as well as to row UPDATE/DELETE: row triggers do not fire on TRUNCATE and
+Supabase's default privileges give `service_role` ALL, so each such table has
+`service_role` stripped of TRUNCATE and a statement-level BEFORE TRUNCATE trigger
+that raises for the owner too, and the evidence history (written only by a
+SECURITY DEFINER AFTER trigger) leaves `service_role` SELECT only. The real
+PostgreSQL proof in the same file asserts `service_role` TRUNCATE and history
+INSERT fail and that an `INSERT ... ON CONFLICT DO UPDATE` evidence replacement
+records one history row per write.
+
+Sweep of the other append-only or audit tables in `supabase/migrations` for the
+same gap (service_role TRUNCATE and forged INSERT; listed here, NOT fixed by the
+transport change, each needs its own owner-reviewed migration):
+
+- `bulk_import_row_effects` (20260904180000): immutable row trigger and
+  SELECT/INSERT grants, but no REVOKE of `service_role`'s default ALL and no
+  BEFORE TRUNCATE trigger, so TRUNCATE still succeeds.
+- `user_consents` (20260529195500): documented append-only, no immutability
+  trigger found, `service_role` keeps default ALL, no BEFORE TRUNCATE trigger.
+- `audit_logs`, `security_audit_log`, `security_audit_events` (baseline): only
+  `updated_at` triggers exist; no immutability or TRUNCATE trigger, and
+  `service_role` keeps default ALL, so rows can be edited, deleted and truncated.
+
+### INV-TENANCY-010 — Every public table MUST end the migration chain with RLS, a policy, and a declared scope
+
+**Applies to:** every table that a `supabase/migrations/*.sql` file creates in
+schema `public`
+
+**Normative:** Replaying the migration chain in filename order, every table that
+exists in schema `public` at the end MUST have `ENABLE ROW LEVEL SECURITY` and at
+least one `CREATE POLICY`, whether they appear in the creating migration or a
+later one. The table MUST also either carry a `tenant_id` column or be a member
+of the closed control-plane catalogue, where each entry names one catalogue
+class and a written reason. A table MUST NOT be exempted by omission, by a
+class outside the catalogue, or by an entry that no longer matches a table.
+Statically visible DDL is the only evidence: quoted identifiers,
+`IF NOT EXISTS`, unqualified names, `LIKE`, `PARTITION OF` and `INHERITS` column
+inheritance, `CREATE TABLE ... AS`, `SELECT ... INTO`, renames, `SET SCHEMA`,
+drops, `DROP POLICY`/policy renames and literal DDL inside `DO` blocks (any
+dollar-quote tag, or a single-quoted body) are replayed, while DDL under a
+literally false `IF` branch proves nothing. DDL the replay cannot see fails
+closed: an `EXECUTE ... CREATE TABLE` inside a `DO` block and any `CREATE TABLE`
+inside a function or procedure body are refused, so such a table is written as
+literal DDL; a dynamic or function-body `DROP POLICY`, `DISABLE ROW LEVEL
+SECURITY`, `ALTER POLICY`, rename, `SET SCHEMA` or open `CREATE POLICY` is refused
+the same way, except in the frozen `DYNAMIC_DDL_LEGACY` migration files (a stale
+legacy entry fails). Dollar-quote tags may be any identifier, including
+non-ASCII (`$é$`); `EXPLAIN [ANALYZE] CREATE TABLE ... AS`, `WITH ... SELECT ...
+INTO` and `ALTER TABLE x * ...` are replayed as the statements they run. A
+`TENANT_CHILD_VIA_PARENT` entry MUST name a replayed `public` parent table that
+carries `tenant_id`. The lint fails closed on what it cannot read: an `EXECUTE`
+operand is accepted only as one plain literal (or a `format()` template) whose
+text carries no backslash escape in an `E'...'` string and no comment marker. A
+`format()` placeholder is accepted only when every argument is a plain literal,
+except that a `%I` or `%L` may take a variable when it does not name a `SELECT ...
+INTO` target, a dropped or renamed column, or a function, view, rule or schema;
+a `%s` never takes a variable, a dollar-quoted or an `E'...\...'` argument. A `DO`
+block is read under every `LANGUAGE` spelling (bare, double-quoted or string, before or
+after the body) and an unreadable `DO` form or an `E'...'` body with a backslash is
+refused. Literal view options, `DROP tenant_id` and column renames are read from
+text with every single-quoted (`E'...'` included), dollar-quoted and double-quoted run
+masked, every `CREATE VIEW` in a statement is checked, and a `DROP tenant_id` or
+rename inside any `IF` branch counts as run; `U&"..."` / `U&'...'`, `standard_conforming_strings` and `row_security`
+settings and `SET search_path` statements are refused; a `$` glued to an
+identifier is not a dollar quote and a bare carriage return ends a line comment;
+non-ASCII identifiers are read; and a table created in, or moved by `SET
+SCHEMA` to, any schema other than `public` is refused because the lint covers
+`public` only. Role and privilege statements are accepted only in allowlisted
+shapes: `GRANT ... ON ... TO` roles in {`authenticated`, `service_role`,
+`postgres`}, any `REVOKE`, `ALTER DEFAULT PRIVILEGES` with either, and `ALTER
+ROLE` attributes that only remove authority (`NOSUPERUSER`, `NOBYPASSRLS`, ...);
+role DDL, role membership, `SET ROLE`, `SET SESSION AUTHORIZATION`, `REASSIGN
+OWNED`, `ALTER SYSTEM/DATABASE`, `ALTER SCHEMA ... RENAME`, a grant to `anon`
+or `PUBLIC`, `BYPASSRLS`, `GRANT ALL`, `NO FORCE ROW LEVEL SECURITY`, `OWNER
+TO`, materialised views, a view not created or altered with `security_invoker =
+true`, a redefinition of `get_user_tenant_id()` or of any function a policy
+relies on (matched as an exact identifier: bare, double-quoted, mixed-case,
+non-ASCII or schema-qualified, however the schema is quoted; `is_platform_admin`, `is_org_admin`, `user_org_ids`, `user_has_role`,
+the `app_private` authority functions, `uid`, `jwt`, `role`, `current_setting`),
+an `ALTER FUNCTION` on any of them other than a volatility marker, a `SELECT ...
+INTO <table>` inside a function body or `EXECUTE` text, and `DROP tenant_id`
+with or without the `COLUMN` keyword are refused. The
+only exemptions are exact file + sha256 pairs frozen in
+`TENANT_RESOLVER_LEGACY` (3), `AUTHORITY_FN_LEGACY` (6), `PRIVILEGE_LEGACY` (2)
+and `DYNAMIC_DDL_LEGACY` (8) and `VARIABLE_FORMAT_LEGACY` (6, the base migrations whose
+`EXECUTE format()` takes a variable `%s` or a sensitive `%I`); each list is pinned in size from both sides
+(`*_LEGACY_SIZE`), and an entry whose file is gone, changed or no longer needs it
+fails. The lint also
+refuses a chain shorter than `MIN_MIGRATIONS` (150) migrations or `MIN_PUBLIC_TABLES`
+(300) replayed public tables. A policy satisfies the policy requirement only if its
+predicate is not constant-open and, on a tenant table, is literally one
+allowlisted shape that binds the row to the caller: `tenant_id` compared with
+the caller's tenant (resolver or `tenant_id` claim, never the `sub` claim or
+`auth.uid()`), the caller's uid or `sub` claim compared with an owner column, a
+`column IN (subquery)` or `EXISTS (subquery)` whose own WHERE binds the caller
+(an `EXISTS` also ties a column of its own FROM to a column of the policy row,
+or is the platform-role check on `user_roles`), or exactly one schema-anchored
+authority call (`public.` or bare `is_platform_admin`, `is_org_admin`,
+`user_org_ids`, `user_has_role` with literal arguments; `app_private.`
+`can_admin_organization`, `can_manage_role_scope`, `can_manage_policy_template`,
+`is_active_conversation_participant`), alone or as `column IN (call)`. A
+permissive policy with neither `USING` nor `WITH CHECK` is not an allowlisted
+shape. This lint is defence in depth; the backend's explicit predicates are
+the authoritative tenant boundary. Violations that predate the
+gate live in a shrink-only baseline: a new violation, a stale entry or a count
+different from the pinned ceiling fails (above it is refused; below it requires
+lowering the ceiling to match).
+
+**Falsified by:** a migration that creates a `public` table and never enables
+RLS on it; a table with RLS enabled and no policy that is not baselined; a
+tenant-less table absent from the catalogue; a catalogue entry for a table that
+has `tenant_id`, is unknown, or has no reason;
+a `DROP FUNCTION` or `DROP ROUTINE` (with or without `CASCADE`) of a protected
+function; `ALTER TABLE <view> SET (security_invoker = false)` or `RESET
+(security_invoker)`; a `CREATE OR REPLACE`, `ALTER`, rename or `DROP` of a
+function that an earlier migration's policy calls; a control-plane catalogue
+whose size or content differs from `ALLOWLIST_SIZE` / `ALLOWLIST_SHA256`.
+
+**Closed contract (CTO ruling R-E, 2026-10-22):** The lint is defence in depth
+against honest mistakes in reviewed migrations, not an analyser of adversarial
+SQL, and is judged against exactly these four items; valid SQL outside them is a
+follow-up note, not a defect. (1) It fails closed on what it cannot analyse:
+`EXECUTE` of anything but one plain literal or a `format()` template, `SELECT ...
+INTO <table>` inside a function body or `EXECUTE` text, and dynamic or
+function-body DDL on policies, RLS, renames or schemas are refused; literal DDL
+in `DO` and function bodies is replayed as the statement it runs. There is no
+per-file annotation mechanism: the only exemptions are the frozen file + sha256
+legacy lists, which is stricter than an annotation. (2) A new or replaced view,
+and `ALTER VIEW` or `ALTER TABLE` on a view, is refused unless it is declared
+`security_invoker = true`; `false`, `RESET` or absent is refused. (3) Protected
+functions are `get_user_tenant_id`, the hardcoded authority functions, and every
+function called by a `CREATE POLICY` in an earlier migration of the replayed
+chain; creating or replacing, altering (including `SET search_path`), renaming
+onto, or dropping one is refused outside the legacy lists. (4) `DROP tenant_id`
+with or without the `COLUMN` keyword is replayed. Each item has a rejected
+fixture and an accepted control in `scripts/check-migration-rls.test.mjs`.
+
+**Narrowing of R-E item 1 (stated, not hidden):** the lint does not require a
+per-file allowlist annotation and does not reject every `CREATE`, `ALTER`,
+`DROP` or `GRANT` inside a function or `DO` body. It rejects the bodies it
+cannot read (a non-literal `EXECUTE`, a `format()` whose placeholder is fed by a
+variable and whose text is function, view, rule or schema DDL, `SELECT ...
+INTO <table>`, `CREATE TABLE`, protection-removing DDL) and replays or guards
+literal DDL, so a literal `ALTER TABLE ... ADD COLUMN`, `CREATE INDEX` or
+`CREATE TRIGGER` in a body is accepted because it cannot change RLS posture. A
+`format()` whose arguments are all literals is expanded and judged as the
+statement it spells. Protected functions are protected from the first
+`CREATE POLICY` or `ALTER POLICY` that calls them, within the same file as well
+as in later files. `DROP SCHEMA`, `DROP OWNED`, `CREATE RULE` and a `.sql`
+file whose name is not `YYYYMMDDHHMMSS_description.sql` are refused. A view's
+`security_invoker` option is read from the statement header, never from its body.
+
+**Why:** Backend Prisma uses `service_role` and bypasses RLS, so RLS is the only
+protection for every other role. A table added without it is readable and
+writable through PostgREST by any authenticated user across tenants, and nothing
+else in the chain notices.
+
+**Enforced by:** `scripts/check-migration-rls.mjs` (gate `[62]`), with its
+catalogue in `scripts/migration-rls-control-plane-allowlist.json` and its
+shrink-only baseline in `scripts/migration-rls-baseline.json`. The
+`--selftest` carries positive and negative cases for every replayed DDL form,
+including an always-true (`USING (true)`) policy on a tenant table and a
+`CREATE SCHEMA ... CREATE TABLE`, and `scripts/check-migration-rls.test.mjs`
+(wired in gate `[62]`) holds the mutation proofs.
+
+**Limits:** Protection inside an `IF`/`ELSIF`/`ELSE` branch of a `DO` block is
+credited only when the branch provably runs: it is the branch that created the
+table, or it is guarded by an existence test on that table
+(`IF EXISTS (.. pg_tables ..)`, `to_regclass(..) IS NOT NULL`) or by
+`IF NOT EXISTS (.. pg_policy ..)` naming that policy. `ENABLE ROW LEVEL SECURITY`
+inside a string literal is data, not a command. A conditional `DROP TABLE` hides
+a table only under its own `to_regclass` test.
 
 ### INV-TENANCY-012 — A missing tenant or actor MUST be refused, never coerced to the empty string
 
@@ -1942,7 +2119,135 @@ helper behavior is covered by
 `backend/src/common/require-request-identity.spec.ts` and the request-level
 delegation tests in `backend/src/common/request-identity.spec.ts`.
 
+
 ---
+
+### INV-TENANCY-013 — A read MUST carry tenant, school and resource in the query
+
+**Applies to:** backend (every by-id read, list and aggregate of a school-owned
+record: students, classes and class sections, enrolments, counseling sessions,
+school profiles, and the sibling reads that expose them)
+
+**Normative:** A read keyed by a caller-supplied id MUST put the tenant, the
+caller's school scope and the resource id in the same database predicate. The
+school scope is derived server-side from the role rows that authorized the
+route (ADR-006) and is never widened by the id, a path or query school id, or a
+client claim. A record outside the caller's tenant or school MUST be
+indistinguishable from a missing one: HTTP 404, never `200` with a null body,
+never `403` naming a sibling school, and never a post-fetch filter. A caller
+authorized only by a guardian or self relationship (parent, student) is decided
+by that relationship, not by a school row. A caller with no school scope matches
+nothing; a tenant-wide actor still stays inside its own tenant.
+
+A list or aggregate (page, total, count, stats, export feed) over school-owned
+rows MUST carry the same predicate: a principal whose authority is one school
+(an ADR-006 leaf) sees only that school's rows and counts, and a tenant-wide
+figure is produced only for a tenant-wide principal. Both are derived from the
+server-side `organizationScope` of the rows that authorized the route, never
+from a query parameter, a filter such as `class_section_id`, or a client claim;
+a filter can only narrow inside the scope. A request with no scope lists and
+counts nothing.
+
+A teacher's authority over students is a teaching relationship, not the
+school: a by-id read of a student, every sub-read of that student, every
+lookup of one student's enrolment by a student id in the query string
+(`GET /enrollments/check?studentId=`), and every
+list or aggregate of students or of their enrolments (page, total, count,
+stats, export feed) requires that the teacher is live staff of the student's
+school and is the class teacher of, or holds a timetable assignment in, a
+section the student is enrolled in for the current academic year. A by-id read
+decides the relationship with the guardian module's check
+(`teacherTeachesStudent`); a list or aggregate expresses the same relationship
+as a query predicate in the single WHERE that produces the rows and the count
+(`studentListScopeWhere`, `backend/src/common/student-list-scope.helper.ts`),
+never a post-fetch filter and never one query per row, because a school-wide
+list would disclose what the by-id 404 hides. A teacher who teaches no section
+lists and counts nothing. The relationship is evaluated per role row: only a row whose school covers the student counts, so a
+school-1 admin row never donates authority over a school-2 student that only a
+school-2 teacher row covers. School-wide roles (admin, principal, deputy and
+the other non-teacher staff roles the route admits) keep school scope without a
+teaching link; learner roles stay with the guardian or self relationship and
+never donate a school-wide scope to a list. A
+teacher outside the relationship gets the same 404 as a missing student on a
+by-id read and an empty result on a list or aggregate.
+
+A guardian link is the authority for a parent reading a child (ADR-006
+relationship grant), even when the guardian is linked to children in different
+schools of one tenant; the link, not the school row, decides that read.
+
+**Falsified by:** `GET /classes/:id` returning `200 {data: null}` for another
+tenant's class; `GET /students/:id` returning a school-2 student to a school-1
+teacher; `GET /organization/schools/:id/basic` returning a sibling school to any
+role; an id lookup that fetches by `tenant_id` and compares the school after the
+fetch; `GET /students/stats` or `/count`, `GET /enrollments`,
+`GET /enrollments/stats`, `GET /student-enrollments` or
+`GET /students/counseling/sessions` returning another school's rows or a
+tenant-wide total to a school-1 principal; a teacher reading a same-school
+student they do not teach; a teacher listing or counting same-school students
+they do not teach.
+
+**Why:** the per-role end-to-end suite reproduced all three on a two-school
+tenant. Prisma runs as `service_role` and bypasses RLS, so the query predicate is
+the only boundary (INV-TENANCY-001/002). Reads that already compared the school
+after the fetch answered `403` for a sibling school, which confirms the record
+exists.
+
+**Enforced by:** gate `[28]` (the canonical backend verification receipt, whose
+backend jest run collects every spec named here) and gate `[6]` (backend
+compile) hold the swept set below; no gate detects an unswept school-owned read
+(see the coverage limit at the end of this list). The in-memory-WHERE evaluators in
+`backend/src/common/guards/school-scoped-resource.guards.spec.ts`,
+`backend/src/classes/class-scoped-read.helper.spec.ts`,
+`backend/src/organization/organization-school-basic.helper.spec.ts`,
+`backend/src/students/students.service.spec.ts` and
+`backend/src/students/students-profile.service.spec.ts` prove the sibling-school
+and cross-tenant 404 plus the in-scope read; the same guards spec and
+`backend/src/guardians/guardians-access-boundary.spec.ts` prove the teaching
+relationship (class teacher, timetable, past year, no enrolment, no staff row,
+per-row coverage, enrolments beyond one page);
+`backend/src/common/guards/student-read-relationship.spec.ts` proves the
+per-role-row authority (school-wide, teacher-bound, learner) and the section
+roster counterpart; `backend/src/common/student-list-teacher-scope.spec.ts` (two schools, a class
+teacher, a timetable-only teacher and a teacher who teaches nobody across
+`GET /students`, `/students/count`, `/students/stats`, `GET /enrollments`,
+`/enrollments/stats` and `/student-enrollments`),
+`backend/src/students/students-school-scope-lists.spec.ts`,
+`backend/src/enrollments/enrollments-school-scope-lists.spec.ts` and
+`backend/src/classes/classes-school-scope-lists.spec.ts` evaluate the list and
+aggregate WHERE against in-memory rows;
+`backend/src/enrollments/enrollments-check-school-scope.spec.ts` proves the
+`GET /enrollments/check?studentId=` school and teaching predicate and
+`backend/src/students/students-counseling-scope.spec.ts` the counseling-session
+list scope and `backend/src/students/students-profile-records.helper.spec.ts`
+the certificate and achievement lists of a live student;
+`backend/src/common/testing/in-memory-where.spec.ts` proves the evaluator those
+specs rely on, and `backend/src/common/testing/build-excludes-testing.spec.ts`
+that `tsconfig.build.json` keeps it out of the production build;
+`backend/src/common/student-relation-scope.helper.spec.ts`,
+`backend/src/enrollments/enrollment-class-counts.helper.spec.ts`,
+`backend/src/enrollments/enrollment-existing-where.helper.spec.ts`,
+`backend/src/enrollments/enrollment-write-scope.guard.spec.ts`,
+`backend/src/enrollments/enrollments-controller-scope.spec.ts`,
+`backend/src/enrollments/enrollments.controller.spec.ts`,
+`backend/src/enrollments/enrollments.service.spec.ts`,
+`backend/src/enrollments/student-enrollments-compat.controller.spec.ts`,
+`backend/src/classes/classes.service.spec.ts`,
+`backend/src/students/students-lifecycle.controller.spec.ts`,
+`backend/src/students/students-list-page.helper.spec.ts`,
+`backend/src/students/students-profile-access.helper.spec.ts`,
+`backend/src/organization/organization.controller.spec.ts` and
+`backend/src/organization/organization-school-write.service.spec.ts` pin the
+tenant, school and resource predicate of the remaining reads in the swept set;
+route wiring of the student/section/enrolment guards is pinned by
+`backend/src/common/guards/school-scoped-resource.wiring.spec.ts` and the guard
+chain over real routes by
+`backend/src/common/guards/school-scoped-resource.route.spec.ts`; the published
+400/401/403/404 responses and integer paging contract of those routes by
+`backend/src/enrollments/enrollments-read-docs.spec.ts` and
+`backend/src/common/dto/page-window.dto.spec.ts`. These specs
+are collected by the backend jest suite and cover the swept set only: the
+students, enrolments, classes and school-profile reads. A school-owned read in
+another module is not covered until its spec is added to this list.
 
 ## INV-AUTHZ — who may do what
 
@@ -3652,6 +3957,166 @@ message-hint authoritative-refetch cases in
 `apps/flutter/test/features/messaging/providers/conversation_messages_realtime_test.dart`;
 the complete Flutter suite is executed by gate `[40]`.
 
+### INV-CONTRACT-032 — A published API MUST stay backward compatible with the released snapshot
+
+**Applies to:** backend OpenAPI document, every released operation consumed by native apps
+
+**Normative:** Native apps remain installed after a release, so the exported
+OpenAPI document MUST remain backward compatible with the checked-in released
+reference snapshot (`backend/openapi.released.json`). Relative to that
+snapshot the current document MUST NOT: remove a path or an operation; remove a
+2xx response; remove a field from a 2xx response schema; add a required request
+body field, a required request body, or a required parameter; narrow an enum;
+change a type or format; tighten a constraint (`maximum`, `minimum`, length,
+item or property bounds, `pattern`, `nullable`) on a request or loosen one on a
+response; remove a parameter or the security requirement; make a guaranteed
+response field or response header optional; narrow an untyped request schema
+(including a schema with no top-level `type` added under an unconstrained `{}`),
+add or change a request `default`, add or edit `patternProperties`,
+`propertyNames`, `if`/`then`/`else`, `dependentRequired` or similar structural
+keywords, remove an operation-level or path-level `server`, change an OAuth2
+`flows` object, or hide a header or parameter schema change by moving it under
+`content`; change or remove
+the `operationId` of a released operation (generated clients name their methods
+from it); or add a value to a response enum (strict clients reject unknown
+values). Union branches
+are matched regardless of order. Additions (paths, operations, optional fields,
+optional parameters, response fields, response codes) are allowed. A snapshot
+refresh is a deliberate release act, never a side effect of a feature change.
+An intentional break MUST be listed in `scripts/openapi-breaking-exceptions.json`
+with the exact finding key, a descriptive reason, a clause id, a named approver
+(a placeholder such as "pending" or "TBD" is not a name and MUST fail)
+and an `expires` date (YYYY-MM-DD) that is not past and at most 180 days away; an
+exception missing any of these, expired, or no longer matching a break is stale
+and MUST fail.
+
+**Falsified by:** deleting a released operation or response field and exporting
+the new `backend/openapi.json` without a reviewed exception; making an optional
+query parameter required; changing a field from integer to string; removing a
+value from a released enum; or an exception entry with no reason, no clause id
+or no matching break.
+
+**Why:** A web deployment can be rolled forward at once, but a native build in
+the field keeps calling the old contract. Freshness (the openapi-freshness export
+check) only proves the file matches the code; it says nothing about whether the
+code still honours what installed clients were built against.
+
+**Enforced by:** gate `[63]`, `scripts/check-openapi-breaking.mjs`, which
+compares `backend/openapi.json` with `backend/openapi.released.json`, pins the
+snapshot by the `RELEASED_SHA256` constant (a snapshot edited without the pin
+fails), applies the reviewed exceptions in `scripts/openapi-breaking-exceptions.json`, enforces
+snapshot corpus floors, and carries a fixture-driven `--selftest` with a refused
+and an allowed case for each rule above (request-side enum, property removal,
+`additionalProperties:false`, `const`, `uniqueItems`, `multipleOf` and added
+`oneOf` are refused; an exception key binds the break detail).
+`scripts/check-openapi-breaking.test.mjs` (wired in gate `[63]`) holds the
+mutation proofs.
+
+**Limits:** The gate compares the wire schema only; behavioural changes behind
+an unchanged schema need review under `docs/audit/VERIFICATION.md`. Release
+procedure: refresh the snapshot with
+`cp backend/openapi.json backend/openapi.released.json` in the release PR,
+update `RELEASED_SHA256` in `scripts/check-openapi-breaking.mjs` to the new
+`shasum -a 256` in the same reviewed change (a bare `cp` fails the pin check),
+and clear the exceptions it makes stale.
+
+### INV-CONTRACT-038 — A client-supplied scalar MUST be validated at the boundary, not inside a helper
+
+**Applies to:** backend, `backend/openapi.json`, `packages/dart-sdk` (the
+`GET /app/version-check` parameter contract is projected into both clients)
+
+**Normative:** Every client-supplied query/path/header scalar whose value is
+parsed, compared or branched on MUST be bound through a class-validator DTO
+whose rule rejects malformed input with HTTP 400 before the handler runs. A
+helper that parses client input MUST NOT be the first place it is validated: a
+plain `Error` from a helper surfaces as HTTP 500, contradicting a documented
+400. A missing required value MUST be rejected, not coerced to a default that
+changes the decision (e.g. a missing app version treated as `0.0.0`). A value
+advertised as an enum in OpenAPI MUST be enforced as that enum, and a
+parameter that selects a fail-open default when omitted MUST be required:
+`platform` on `GET /app/version-check` is required (`required: true` in
+`backend/openapi.json` and the generated Dart SDK) and is one of `android|ios|windows|macos|unknown`
+(the server lowercases it before validating, so any letter case is accepted;
+the OpenAPI `enum` advertises the lowercase canonical form and the Dart SDK
+documents it only in a doc comment, "Send lowercase"; the Flutter client always
+sends lowercase). `platform` is not trimmed: surrounding whitespace is rejected.
+`currentVersion` is `MAJOR.MINOR.PATCH` with exactly two `.` separators and
+decimal components that carry no leading zero (`0` alone is valid, `01` is not),
+and the whole value is at most `APP_VERSION_MAX_LENGTH` (32) characters
+(`1.10.0`, `10.0.0` and `1.0.10` are valid; `1x2.3`, `1.2x3`, `01.2.3` and a
+33-character value are not). Unknown query parameters are rejected. The route
+sits behind the global throttler and its responses `400`, `429`, `500` (a
+malformed or inconsistent `APP_VERSION_*`/`APP_STORE_URL_*` setting, a server
+fault rather than a request fault) and `503` are all documented in OpenAPI with
+the `VersionCheckErrorResponseDto` envelope.
+
+**Falsified by:** `GET /app/version-check?platform=android&currentVersion=1.2`
+returning 500 (or a missing `currentVersion` returning 200 with a forced
+update), or `?platform=fridge`, an omitted `platform`, or a repeated
+`platform`/`currentVersion` returning anything but 400, or a `currentVersion`
+with a leading-zero component (`01.2.3`) or longer than 32 characters returning
+anything but 400, a whitespace-padded `platform` (`' android'`, `'android\n'`)
+returning anything but 400, or an unknown query parameter returning anything
+but 400.
+
+**Behaviour change (recorded):** before this clause the handler normalised
+`platform` with `normalizePlatform`, so `linux`, `web` and an omitted `platform`
+returned 200 with the fallback minimum version; they now return 400. The
+OpenAPI declaration and the Dart SDK already declared `required: true` for
+`platform`, and that is unchanged. `backend/openapi.json` adds `maxLength: 32`,
+the `currentVersion` `pattern`, the typed 400 schema
+`VersionCheckErrorResponseDto` and the lowercase-normalisation description. The
+Dart SDK gains only doc comments and the error models (no `maxLength`, `pattern`
+or enum); the runtime behaviour is what became stricter. A caller that relied on the
+fallback must send `platform=unknown` explicitly.
+
+**Why:** the public Flutter launch check read `currentVersion` as a raw
+`@Query` string; `compareSemver` threw a plain `Error` for any non-strict
+value, so malformed input produced a server error instead of the documented 400
+and a missing value silently forced an update. Specs asserted only `toThrow`,
+cementing the wrong layer.
+
+**Current conformance proof:** `backend/src/app-version/app-version.integration.spec.ts`
+(malformed, missing, over-long, wrong-separator and repeated `currentVersion`,
+valid multi-digit components, and invalid, whitespace-padded, missing and
+repeated `platform`, and unknown parameters, return 400 through the
+production pipeline installed by `configureApp` in `app-setup.ts`, including its
+`exceptionFactory`, with the documented failure envelope),
+`backend/src/app-version/app-version.controller.spec.ts` (the rule that fires),
+and `scripts/check-endpoint-dto-binding.mjs` (gate `[54]`), which checks ONLY
+that the parameter binds to a class-validator DTO and that the global pipe keeps
+its flags — it cannot see the required, enum, format, length, case-normalisation
+or unknown-parameter rules. Those rules are enforced ONLY by the Jest specs above, so each of them is
+`PROCESS`-controlled against deletion. The controller and helpers specs run
+under `npm test`; `app-version.integration.spec.ts` is excluded from `npm test`
+and runs only in `.github/workflows/backend-deploy.yml`, not in
+`scripts/ci-local-gates.sh`, so rules proven only there are not checked
+locally.
+
+**Enforced by:** `scripts/check-endpoint-dto-binding.mjs` (gate `[54]`, binding
+only) and `PROCESS` — `.claude/agents/verification-gatekeeper.md`
+(APP-VERSION QUERY RULE CONTROL, INV-CONTRACT-038) requires a reviewer to show
+that removing each rule in turn (`@IsIn`, the lowercase `@Transform` and its
+`typeof` guard, `@MaxLength`, `@Matches`, the `^` anchor, the `$` anchor, each
+of the three `(0|[1-9]\d*)` leading-zero alternations, each of the three `\d*`
+quantifiers and each of the two `\.` separators of `STRICT_VERSION`, and
+an entry of `APP_VERSION_PLATFORMS`; also a `String(value)` substitute for the
+`typeof` guard, an added `trim()`, `platform` made optional, and a whitelisted
+extra query property that admits an unknown parameter) makes at least one of those specs fail, and
+that moving the `@MaxLength` limit or `APP_VERSION_MAX_LENGTH` by one character
+also fails, before this clause may be
+recorded as conforming. No static gate detects a silently removed rule; that
+residual is visible here rather than implied closed.
+
+**Scope of the proof (recorded, not implied):** the Normative rule is
+backend-wide, but its rule half is proven only for `GET /app/version-check`.
+Elsewhere gate `[54]` proves binding alone, and it classes a keyed scalar such
+as `@Query('limit') limit = 50` (`backend/src/platform/platform-system.controller.ts`
+`getLiveActivityFeed`) as `COERCED_SCALAR`, which satisfies binding without any
+required/enum/format rule. Those scalars (gate `[54]` reports the count as
+`COERCED_SCALAR=`) are open conformance debt under this clause, not conforming
+sites.
+
 ### INV-CONTRACT-033 — Health probes MUST bypass throttling only on exact GET paths
 
 **Applies to:** backend HTTP health probes and request throttling
@@ -3723,6 +4188,7 @@ case in `backend/src/hod/hod-analytics.service.spec.ts`; and the migration-index
 test `scripts/assessment-soft-delete-migration.test.mjs`, run at gate `[6]` of
 `scripts/ci-local-gates.sh`.
 
+
 ---
 
 ## INV-CONC — two writers, one truth
@@ -3762,6 +4228,20 @@ The provider-neutral subscription reservation uses the same tenant finance
 advisory lock and invoice row lock for Stripe and M-Pesa, with behavioral proof
 in `backend/src/finance/subscription-collection-reservation.helper.spec.ts`.
 Repository-wide check-then-act coverage remains detection-only.
+Transport custody and authority-lock serialization (release versus report,
+boarding versus ending a seat, mixed captures, the FOR SHARE authority lock) is
+proven on real PostgreSQL by
+`supabase/migrations/tests/bpa_transport.postgres.test.mjs`, collected by the
+same gate `[17]` runner under `BPA_TRANSPORT_POSTGRES_TEST_FLOOR`. The
+escalation and seat/reassignment unique-key serialization (one escalation per
+incident, one seat per learner and trip, one row per intent id, and the seat
+row lock that makes concurrent re-seats wait) is ALSO proven on real PostgreSQL
+with two interleaved sessions in that same file, as well as single-session on
+the portable PGlite runner by
+`supabase/migrations/tests/bpa_transport.test.mjs`. The schema defines no
+unique key limiting one ended seat to a single re-seat under different intent
+ids; that case is serialized by the row lock only and the application decides
+the second outcome.
 
 ### INV-CONC-002 — An idempotency marker MUST precede the effect it guards
 
@@ -5289,7 +5769,9 @@ the global pipe contract and non-vacuity floors, and proves every verdict class
 with positive and negative self-tests. The canonical school-fee payment method
 vocabulary is enforced on both create and correction DTOs, including production
 mobile-money writer values, by
-`backend/src/finance/dto/payment-method-vocabulary.spec.ts`.
+`backend/src/finance/dto/payment-method-vocabulary.spec.ts`. Gate `[54]` also
+serves INV-CONTRACT-038 for the `GET /app/version-check` query binding; the
+rules that gate cannot see are stated in that clause.
 
 ### INV-SEC-009 — A security diagnostic MUST measure the control it names
 
@@ -5759,6 +6241,155 @@ without explicit binding risks algorithm confusion or attacker-driven fetches.
 `backend/src/auth/supabase-verification-config.helper.spec.ts`, and
 `backend/src/auth/supabase.strategy.spec.ts`.
 
+### INV-SEC-033 — Raw SQL text MUST be literal or an asserted identifier
+
+**Applies to:** backend (`backend/src`, excluding specs)
+
+**Normative:** SQL text handed to PostgreSQL through Prisma MUST be a literal.
+Values travel as bound parameters through the `Prisma.sql`, `$queryRaw` and
+`$executeRaw` tagged templates. `$queryRawUnsafe` and `$executeRawUnsafe` MUST
+NOT receive a non-literal SQL string, `Prisma.raw` MUST receive only a literal
+or an identifier that passed `assertSafeIdentifier` (a letter-first plain
+identifier, or a member of a closed `allowed` list such as the row lock modes), and `Prisma.sql` MUST NOT
+be called as a function nor `$queryRaw`/`$executeRaw` be given SQL built by
+interpolation or concatenation. A template passed to `Prisma.raw` is accepted
+only when every interpolation is such a guarded call. No pre-existing finding
+is baselined: every dynamic identifier is routed through the one shared runtime
+guard `backend/src/common/safe-sql-identifier.helper.ts`, so the invariants
+ratchet stays at its zero baseline.
+
+**Falsified by:** a request-derived or otherwise variable string reaching
+`Prisma.raw` or an `*Unsafe` method; a template with one guarded and one
+unguarded interpolation; a SQL string built with `+` or interpolation and passed
+to `$queryRaw`.
+
+**Why:** Prisma binds `${...}` in tagged templates, but `Prisma.raw` and the
+`*Unsafe` methods splice text into the statement. The service role bypasses RLS,
+so an injected statement runs with full database authority.
+
+**Enforced by:** the `brightpath-no-dynamic-unsafe-raw-sql`,
+`brightpath-no-unguarded-prisma-raw` and `brightpath-no-built-prisma-sql-text`
+rules in `.claude/semgrep/brightpath-invariants.yml` under the fingerprint
+ratchet `scripts/semgrep-invariants-ratchet.sh` (gate `[8]`), with positive and
+negative canaries and mutation proofs in
+`scripts/test_brightpath_semgrep_rules.py` (gate `[30]`).
+
+
+### INV-SEC-035 — Optional server capability activation MUST default off, fail closed and be operator-containable
+
+**Applies to:** every backend capability that adds an authentication path or
+secret-bearing store behind configuration, starting with the ADR-005 BFF cookie
+session (`AUTH-WEB-AC-009`).
+
+**Normative:** Activation MUST require an explicit enable flag that defaults
+off; while off, no behaviour changes, no BFF guard or route is registered, and the
+validated environment gains no default value. Unset, the empty string and
+`false` all mean off; any other enable value (`yes`, `1`, `TRUE`, a single
+space) MUST refuse boot. Whitespace is never trimmed, so a whitespace-only
+value is neither empty nor `false`. With the flag `true`, every key-version reference, the active key version and every
+lifetime (for BFF: idle and absolute timeout) MUST be explicit with no default,
+and startup MUST refuse any missing or malformed one, naming variables only.
+The actual lifetimes are an owner decision recorded in
+`docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07.md` (starting values
+idle 3600 s, absolute 43200 s, provisional, calibrated on staging) and stay
+owner-supplied environment values with no code default; ADR-005 Decision item 4 requires idle/absolute
+expiry but carries no lifetime values. This clause fixes validation limits only
+and they never refuse a value the record permits, except the 60 s idle sanity
+floor (the record's rail has none): idle at least 60 seconds, absolute at most 90 days (7776000 s)
+and idle not above absolute (the record's rail is idle <= absolute <= 90 days;
+its login, refresh and provider-timeout rails are not configured here), plain decimal seconds without leading
+zeros, at most 8 key versions, ids of 1-32 `[A-Za-z0-9]` characters unique
+case-insensitively with no empty list entry, an active key version that equals
+a listed id exactly (case-sensitive, although uniqueness is not), and keys of 32 bytes in canonical
+base64url, with every handle and encryption key across all versions distinct.
+`BFF_WEB_SESSION_ENABLED` is itself the operator kill switch, as the draft
+feature specs (`**Status:** Draft`, line 6 of each) define it: setting it to `false` (or
+leaving it unset) turns the BFF config off (no cookie guard or route exists in this slice) without touching existing
+authentication (Bearer validation), and with it off the backend MUST boot without key or lifetime
+variables, even when they are empty or malformed. There is no second switch; the enable flag alone decides. Empty-string values of every
+BFF variable MUST pass the startup schema while the path is off. Secrets
+MUST be referenced by variable name; the loader decodes them at boot only to
+validate shape and distinctness, later slices read values by name at use, and
+they MUST never appear in log lines, error messages or the serialised config
+object. Joi's `ValidationError` echoes the whole input in `_original` and
+`details[].context.value`, so it is never thrown: the app's ConfigModule
+`validate` hook (`backend/src/app-env-validation.ts`) throws only plain
+`Error`s (or `BffConfigError`) whose text names variables. Only two limits
+are shared with the credential custody helper, the key size (`BFF_KEY_BYTES`)
+and the version count (`BFF_MAX_KEY_VERSIONS`), both imported so they cannot
+drift. The key-id pattern is NOT shared: the loader accepts `[A-Za-z0-9]{1,32}`
+and the custody helper accepts the wider `[a-zA-Z0-9_-]{1,32}`, so every id the
+loader accepts is also accepted by custody but not the reverse, and a change to
+either pattern is a separate edit. The custody helper's constructor itself MUST
+refuse any key material reused across slots or versions, so the guarantee does
+not depend on the loader having run. The variables named by the owner-decision
+record are `BFF_WEB_SESSION_ENABLED` (enable flag),
+`BFF_SESSION_KEYS` and `BFF_SESSION_ACTIVE_KEY_ID`. Decided (CTO
+ruling R-B, 2026-10-20 03:05, on the PR #328 review; also recorded in
+`OWNER_DECISIONS_2026-10-07.md` under the session-key custody decision): `BFF_SESSION_KEYS` is a comma-separated list of non-secret key
+IDS, and the key material lives in per-id Sensitive variables
+`BFF_HANDLE_KEY_<ID>`/`BFF_ENCRYPTION_KEY_<ID>` read by name only, where `<ID>` is the
+listed id UPPER-CASED (id `v1` reads `BFF_HANDLE_KEY_V1`). The
+custody rules of OPS-KEYS-001-CUSTODY apply to those material variables:
+generate locally on the owner's machine, paste once into Vercel as Sensitive,
+never write to a file, note or backup, record only the key id, creation time
+and a 12-hex fingerprint prefix, and rotate every 90 days by overlap (add,
+switch active, keep the old key at least the absolute lifetime and until no
+rollback target predates the addition, then remove). The lifetime variables
+`BFF_IDLE_TIMEOUT_SECONDS`/`BFF_ABSOLUTE_TIMEOUT_SECONDS` and the per-id
+material variables `BFF_HANDLE_KEY_<ID>`/`BFF_ENCRYPTION_KEY_<ID>` (`<ID>` upper-cased) are unnamed
+in the owner-decision record and are this slice's choice (the latter per R-B). The key list and active id implement
+ADR-005 Decision item 3 (key custody: versioned keys, rotation by overlap, new
+sessions use the active version only). `features/feature-42-web-native-credentials.md`
+(lines 293, 325) and `features/feature-05-auth-ceremonies.md` (line 376) define
+`BFF_WEB_SESSION_ENABLED` as the kill switch. This clause matches them only on the name and
+on Bearer validation being untouched. It does not yet satisfy feature-42 line 325, which also
+requires that disabling revokes BFF rows and cookies: in this slice, disabling only turns
+the BFF config off, because this slice creates no sessions and so has nothing to revoke. The
+revocation of BFF rows and cookies on disable is required by feature-42 line 325 and lands
+with the session-store slice, not with this activation config. Validated lifetimes are in seconds
+(`BffLifetimeSeconds`); the lifecycle helper's millisecond policy is a different
+type, and a later slice MUST convert explicitly and supply its login and
+refresh attempt windows (not configured here).
+
+This clause is partial groundwork for `AUTH-WEB-AC-009` only: no guard consults
+the kill switch yet, and AC-009's metrics, audit and revocation, and
+`AUTH-WEB-AC-002`/`AUTH-WEB-AC-003`, are untouched and belong to later slices.
+The numeric limits above are validation bounds only; the lifetimes are the
+owner's decision and stay owner-supplied with no default; the Bearer-untouched property is a design constraint of this module
+(it imports no strategy or guard, pinned by its spec) and is proven end to end
+only when a guard slice lands.
+
+**Falsified by:** activation with the flag unset; a defaulted lifetime or a
+default written into the environment; startup succeeding with a missing or
+malformed key or lifetime while `BFF_WEB_SESSION_ENABLED=true`; startup refusing with
+the flag false or unset for want of keys or lifetimes; any second kill-switch
+variable existing or changing the outcome; an empty BFF variable aborting boot while off; a mistyped enable
+value being accepted; an active key version matching case-insensitively;
+idle below 60 s, absolute above 90 days (7776000 s) or idle above absolute being accepted,
+or an absolute of exactly 7776000 s being refused;
+a lifetime with a leading zero, a non-digit or more than 10 digits being accepted;
+more than 8 key versions, an id outside 1-32 `[A-Za-z0-9]`, a duplicate id
+(any case) or an empty list entry being accepted; a key that is not 32 bytes
+(31 or 33) or not canonical base64url being accepted, or a valid key containing
+`-` or `_` being refused; turning the BFF config off affecting Bearer authentication; a material variable name built from the id without upper-casing it; a key value in an error, log
+or serialised config, or a Joi `ValidationError` (carrying the whole environment) thrown from startup validation; a key reused across slots or versions being accepted by the loader or by the
+custody constructor; an active key id absent from `BFF_SESSION_KEYS` being accepted,
+or the first listed key being treated as active in place of `BFF_SESSION_ACTIVE_KEY_ID`;
+the app's ConfigModule not using `validateAppEnv` as its `validate` hook.
+
+**Why:** A dormant secret-bearing auth path that can switch on by omission, or
+that cannot be contained during an incident, is an unreviewed attack surface.
+
+**Enforced by:** `backend/src/auth/bff-config.helper.spec.ts` and
+`backend/src/auth/bff-session-crypto.helper.spec.ts` and
+`backend/src/app-env-validation.spec.ts`, run by the `Run unit tests
+with coverage` step (`npm run test:cov`) of `.github/workflows/backend-deploy.yml`.
+The owner-decision env-name assertions run in
+`scripts/check-bff-config-contract.test.mjs` under local gate `[41]`, where the
+repository documents are available. Canonical backend Jest mounts only the
+backend and retains its schema-name assertions without reading repository docs.
+The local mirror does not run Jest or enforce the remaining runtime behavior.
 
 ### INV-SEC-037 — Destructive development utilities MUST fail closed outside an explicit non-production flag
 
@@ -5815,10 +6446,11 @@ data loss or an uninterpretable failure.
 response-class CORS and delete-error case; the unreadable-flag case is
 exercised only against `isCleanupEnvironmentEnabled` in `environment-guard.ts`,
 because a handler test cannot make the runner's granted `ENVIRONMENT` read
-throw). `supabase/functions/cleanup-test-users/authorization-scope_test.ts`
+throw), run by gate `[12]`'s Edge suite. `supabase/functions/cleanup-test-users/authorization-scope_test.ts`
 adds a source-text structural backstop only; it is not behavioural proof. The
 runner `scripts/test-edge-functions.sh` grants the tests the `ENVIRONMENT`
-variable among the names pinned by INV-VERIFY-057.
+variable among the names pinned by INV-VERIFY-057. Those Deno suites run in
+gate `[12]` of `scripts/ci-local-gates.sh`.
 
 
 ### INV-SEC-038 — Provider connection-test and invitation-SMS entrypoints MUST authorize, validate and bound their effects
@@ -5913,7 +6545,8 @@ tracking write reported as success, or a simulated send recorded as
 indistinguishable from a delivered one; a validation `400` (or any
 body-dependent response) answered before the `401`; an M-Pesa probe that is
 not the `GET` token request; `is_sandbox` overriding an explicit `environment`; a role-lookup
-outage answered `403`, `200` or skipped instead of `503`; `send-invitation-sms`
+outage answered `403`, `200` or skipped instead of `503`, including by
+`test-sms-connection` or `test-whatsapp-connection`; `send-invitation-sms`
 proceeding without an `X-Idempotency-Key`, or admitting the anon key or a tenant
 user JWT; a non-string `consumer_key`/`consumer_secret` reaching Safaricom; a
 whitespace-only credential counted as supplied; `MPESA_ENVIRONMENT` selecting
@@ -5930,8 +6563,10 @@ reason about.
 
 **Enforced by:** `supabase/functions/test-email-connection/handler_test.ts`,
 `supabase/functions/test-mpesa-connection/handler_test.ts`,
+`supabase/functions/test-sms-connection/handler_test.ts`,
+`supabase/functions/test-whatsapp-connection/handler_test.ts` and
 `supabase/functions/send-invitation-sms/handler_test.ts` (behavioural, run
-through `scripts/test-edge-functions.sh`) and, for the 503 outage rule across
+through `scripts/test-edge-functions.sh` by gate `[12]`) and, for the 503 outage rule across
 all five connection-test functions,
 `supabase/functions/_shared/connection-test-guards_test.ts` and
 `supabase/functions/_shared/connection-test-results_test.ts`.
@@ -6159,6 +6794,143 @@ the request path and query.
 `supabase/functions/test-sms-connection/probe_test.ts` and
 `supabase/functions/_shared/connection-test-guards_test.ts`.
 
+
+### INV-SEC-045 — Client telemetry MUST NOT carry visual or personal data
+
+**Applies to:** the Flutter Sentry channel (`apps/flutter/lib`), which renders
+student, guardian and staff data. It is the only client-side telemetry channel
+this clause gates. Any other surface (portal, marketing, native platform SDKs)
+MUST get its own clause and gate before it enables crash, error or performance
+telemetry; this clause does not cover it.
+
+**Normative:**
+
+1. No visual data. Telemetry MUST NOT attach screenshots or view hierarchies
+   and MUST NOT enable provider default-PII collection. Hint attachments are
+   cleared in `beforeSend`, and the envelope scrub removes every item that is
+   not an `event` or a `transaction` (scope attachments included).
+2. Allow-list, not deny-list. Every error event passes `scrubSentryEvent`
+   (`beforeSend`) and every transaction passes `scrubSentryTransaction`
+   (`beforeSendTransaction`, which keeps the `SentryTransaction` type). The
+   scrub builds a new event; anything not named is absent.
+3. What survives: a user id that is a UUID (lower-cased; any other value means
+   no user) with a UUID tenant id and roles from the closed `APP_ROLES`
+   vocabulary; tags whose key and value are on closed lists; the `trace`, `os`,
+   `app`, `runtimes` and `device` contexts rebuilt field by field, with every
+   string value checked against the shape the SDK writes (no space-separated
+   free text and no `@`, so an e-mail address or a name is dropped) and an
+   `extras` context of fixed keys with closed or bounded values; route-safe
+   transaction names with unknown segments replaced by `:id`; exception types,
+   modules, mechanism types, frames (no variables or paths), thread ids and
+   debug images (no paths) in identifier or hex shape; breadcrumb category,
+   level, type and time from closed lists; and `release`, `dist`,
+   `environment`, `platform` and `type` in their SDK shape.
+4. What never survives: request, server name, message, exception values,
+   culprit, `fingerprint`, `modules`, `logger`, event `extra`, thread names,
+   debug-image paths, `culture`, `flutter_error_details`, and for a transaction
+   its child spans, tracer data and trace-context data.
+5. Envelope header. The SDK writes it after `beforeSend*`, so
+   `ScrubbingTransport` (installed by `EnvelopeScrubIntegration`, which runs
+   after the SDK has built its transport) rebuilds it from the same allow-list
+   and drops an envelope it cannot scrub.
+6. Fail closed. If the pre-send filter throws, the event is dropped and the
+   error type is logged; clearing the hint attachments is inside that guard.
+   Native sessions, app-hang and watchdog-termination tracking, thread
+   attachment, failed-request capture, replay and profiling MUST be off: the
+   native ones send without passing a Dart hook. A malformed DSN MUST NOT stop
+   the app: start-up resolves to `disabledInitFailed`, logs the error type and
+   runs the app; the service is marked initialised just before the app runner
+   so start-up errors and user context are not lost. Native scope sync, native crash handling and native
+   breadcrumbs MUST stay disabled, because those events never pass a Dart
+   hook; the start-up log for an enabled Sentry says native crashes are not
+   reported. In release builds, log output of the capture helpers and global
+   error handlers carries the exception type only; debug and profile builds
+   keep the full output for developers. `captureMessage` and `addBreadcrumb` accept
+   no message text or breadcrumb data.
+   SDK debug logging prints raw exception text, so `options.debug` MUST be
+   false in a release build whatever `SENTRY_ENVIRONMENT` says. The global
+   error handlers MUST be installed before critical initialisation, so an
+   early framework error is logged by type only. A throwing `onActive` hook
+   MUST NOT stop the app, and the app runner runs at most once.
+   `enableAutoPerformanceTracing` and `enableUserInteractionTracing` stay ON
+   by design: their transactions pass the transaction scrub (route-safe name,
+   no spans) and the envelope scrub; they are not a native channel.
+7. Navigation auto-transactions MUST stay disabled. A `SentryNavigatorObserver`
+   is constructed only in `sentry_bootstrap.dart`.
+8. A missing DSN MUST resolve to an explicit state: disabled in debug builds;
+   in release builds a distinct state (`disabledMissingDsnRelease`) whose
+   message is passed to the start-up log sink. The default sink is
+   `debugPrint`, so the clause guarantees the state and the message passed to
+   the sink (asserted through an injected sink). Fleet-level visibility of a
+   release build without a DSN is a release-profile gate, not this clause.
+
+**Limit:** a free-form name that has an identifier shape (an exception type or
+a function name, a device `model` of up to three words) is kept; the scrub
+cannot tell it from a code identifier.
+
+**Falsified by:** any of the following leaving the device, in an event, a
+transaction, an envelope header, an attachment or, in a release build, the
+device log (debug and profile builds keep full developer output): a
+screenshot, a view hierarchy or any attachment; a user email, name, username,
+IP, geo or segment, or a user id that is not a UUID; a context string value
+that is not in its SDK shape (a `brand`, `app_name`, `origin`, runtime or OS
+text carrying a name or an e-mail address); a request URL, exception or
+message text, device name, thread name, `logger`, `modules`, `fingerprint`,
+stack-frame variables or paths, or debug-image paths; a span, span
+description, tracer data or `extra`; a server name; a tag or extra value
+outside its closed set; a raw transaction name, release or environment in an
+envelope header. Also: `attachScreenshot`, `attachViewHierarchy` or
+`sendDefaultPii` assigned anything but a literal `false` in `apps/flutter/lib`;
+a pre-send failure that sends the event; a native channel
+(`enableScopeSync`, `enableNdkScopeSync`, `enableNativeCrashHandling`,
+`enableAutoNativeBreadcrumbs`, `enableAutoSessionTracking`,
+`enableAppHangTracking`, `enableWatchdogTerminationTracking`) enabled; thread
+attachment, failed-request capture, replay or profiling enabled; a throwing
+hint clear that sends the event; a malformed DSN that aborts start-up;
+navigation auto-transactions enabled; `options.debug` true in a release
+build; global error handlers installed after critical initialisation; a
+tracing transaction that bypasses the transaction or envelope scrub;
+`beforeSend` / `beforeSendTransaction` or the envelope scrub not installed by
+the init path; a release build without a DSN reaching the same state as debug,
+or its message not reaching the sink; and `sentryAllowedRoles` differing from
+the backend `APP_ROLES`.
+
+**Why:** Screens show child records, so a screenshot, a view tree, an
+attachment or any personal string in a label slot, sent to a third party,
+discloses them. Missing configuration must not hide a blind fleet, and a
+scrub that checks keys but not values, or that the SDK silently replaces, only
+looks safe.
+
+**Enforced by:** `apps/flutter/test/core/monitoring/sentry_privacy_test.dart`
+(scrub, options, init wiring, DSN states, navigation observer),
+`apps/flutter/test/core/monitoring/sentry_scrub_labels_test.dart` (native
+channels, breadcrumb hook, stack-trace allow-list, label fields, transactions,
+envelope header, log output),
+`apps/flutter/test/core/monitoring/sentry_scrub_fields_test.dart` (fields the
+event scrub used to copy through unchanged),
+`apps/flutter/test/core/monitoring/sentry_telemetry_hardening_test.dart`
+(context string values, attachments, the real SDK ordering for error events,
+header fields, id form, backend role parity),
+`apps/flutter/test/core/monitoring/sentry_startup_hardening_test.dart`
+(native-path and risky options, malformed DSN, start-up ordering, hint
+fail-closed),
+`apps/flutter/test/core/monitoring/sentry_service_test.dart` (uninitialised
+service),
+`apps/flutter/test/core/monitoring/sentry_call_sites_test.dart` (what the app
+call sites put on the wire),
+`apps/flutter/test/core/monitoring/error_handlers_test.dart` (global error
+handler log output; run again under `--dart-define=dart.vm.product=true` by the
+CI step "Test release-mode telemetry defaults" in
+`.github/workflows/flutter-ci.yml`, which carries the release-DSN assertion),
+`apps/flutter/test/core/router/router_navigation_breadcrumbs_test.dart` (the
+app router mounts the Sentry navigation observer, breadcrumbs only),
+`apps/flutter/test/core/offline/sync_queue_corrupt_salvage_test.dart` (sync
+queue capture carries the exception type only) and the Semgrep rules
+`brightpath-no-flutter-telemetry-leak-options` and
+`brightpath-no-raw-sentry-navigator-observer` (fixtures and mutation proofs in
+`scripts/test_brightpath_semgrep_rules.py`).
+
+
 ## INV-VERIFY — the integrity of the checks themselves
 
 > This domain is the self-improving half of the loop. A defect here does not
@@ -6200,11 +6972,15 @@ empty result. Without an independent floor, a broken scanner and a perfectly
 clean repository are observationally identical.
 
 **Enforced by:** `scripts/check-gate-floors.mjs` (gate `[35]`); gate `[17]`
-also pins the complete migration-file floor and independent R124 finance
+also pins the complete migration-file floor (the `MINIMUM_MIGRATION_*` and
+`MINIMUM_PORTABLE_MIGRATION_TESTS` constants in that script are the single
+source of the numbers) and independent R124 finance
 PGlite, focused production-helper, and full-schema production-call-graph
 real-PostgreSQL test floors, including the ADR-005 BFF session transition,
-privilege, epoch-fencing and event-atomicity cases, through
-`scripts/run-migration-regression-gate.sh`; gate `[62]` pins a 61-mutant floor
+privilege, epoch-fencing and event-atomicity cases, and the bpa_transport
+custody-ledger real-PostgreSQL proof step with its own
+`BPA_TRANSPORT_POSTGRES_TEST_FLOOR`, through
+`scripts/run-migration-regression-gate.sh`; gate `[65]` pins a 61-mutant floor
 on the BPA-LIBRARY mutation proof (`scripts/library-mutation-proof.mjs --list`),
 fails when the derived catalogue `scripts/library-mutation-catalogue.py` is
 stale (it checks catalogue freshness and the floor, and executes the proof with
@@ -6533,13 +7309,13 @@ call path; or an over-specific detector failing a known equivalent mutation.
 **Why:** the role-rank bug was fixed in three
 separate rounds because each pass covered only the reported instances. This
 clause is why SPECIFY exists. The BPA-LIBRARY mutation proof is wired under gate
-`[62]` by CTO ruling R-LIB1 (2026-10-23, recorded in
+`[65]` by CTO ruling R-LIB1 (2026-10-23, recorded in
 `docs/architecture/rulings/R-LIB1.md`).
 
 **Enforced by:** the Semgrep mutation suite at gate `[8]`, the controller/DTO
 semantic parser at gate `[46]`, the round's clause-bound mutation manifest, and
-gate `[62]` for BPA-LIBRARY (its mutation catalogue is derived from every school
-predicate and audit write and its freshness is checked; gate `[62]` executes
+gate `[65]` for BPA-LIBRARY (its mutation catalogue is derived from every school
+predicate and audit write and its freshness is checked; gate `[65]` executes
 `scripts/library-mutation-proof.mjs --no-write` and its survivor negative canary
 in `scripts/check-library-mutation-gate.test.mjs`); cross-surface completeness remains a process obligation of the FIX step.
 
@@ -9617,6 +10393,60 @@ two-axis review instructions tested in `scripts/masterpiece/test_loop_learning.p
 truth of the reachability evidence requires semantic review under
 `docs/architecture/MASTERPIECE_WORKFLOW.md`.
 
+### INV-VERIFY-059 — Merge-conflict markers MUST NOT be committed or left in the working tree
+
+**Applies to:** every tracked or untracked-unignored text file in the repository
+
+**Normative:** No such file MAY contain a conflict marker: an ordered triple of a line
+beginning with seven `<` characters and a space (or exactly seven), a later line
+of seven `=` characters (trailing whitespace allowed) and a later line beginning
+with seven `>` characters and a space (or exactly seven), or a lone start or end
+marker. LF, CRLF and bare CR line endings and a leading BOM are handled, and
+files containing a NUL byte are scanned too. A file that legitimately
+contains a triple (a merge fixture) MUST be named in the explicit allowlist in
+`scripts/check-conflict-markers.mjs` with a reason, and an allowlist entry that
+no longer matches a triple MUST fail. The working tree MUST also be clean of
+`git diff --check HEAD` "leftover conflict marker" findings. A lone separator
+line (a Markdown heading underline, for example) is not a conflict.
+
+**Falsified by:** a half-resolved merge committed with its markers intact; a
+tracked source file whose ordered marker triple survives resolution; or an
+allowlist entry with no reason or no matching file.
+
+**Why:** A resolved-looking merge can still ship markers inside files no compiler
+reads (Markdown, JSON-with-comments, shell, YAML). Nothing else in the gate suite
+inspects those files for this specific corruption.
+
+**Enforced by:** gate `[64]`, `scripts/check-conflict-markers.mjs`, a content scan
+with a text-file floor plus the `git diff --check HEAD` layer, with a
+`--selftest` whose fixtures are built by string repetition so the gate source
+never contains a marker. `scripts/check-conflict-markers.test.mjs` (wired in
+gate `[64]`) holds the mutation proofs.
+
+### INV-VERIFY-061 — Every gate banner label MUST be unique and a gate citation MUST name exactly one gate
+
+**Applies to:** every gate banner in `scripts/ci-local-gates.sh` and every clause
+that cites a gate as `[N]`
+
+**Normative:** Each gate banner (an `echo` whose first token is `[N]`) MUST carry a
+label `[N]` that no other banner in `scripts/ci-local-gates.sh` carries. A
+clause's "gate `[N]`" citation MUST therefore name exactly one gate; a label
+declared by two banners MUST fail the traceability check rather than be
+silently treated as covered by one clause.
+
+**Falsified by:** two banners in `scripts/ci-local-gates.sh` sharing one `[N]`
+label while `node scripts/check-spec-traceability.mjs` exits zero.
+
+**Why:** Two branches each added a gate labelled `[58]` and `[59]` while `[58]`
+already existed; nothing refused it, so every clause citing gate `[58]` became
+ambiguous about which gate protected it.
+
+**Enforced by:** gate `[41]`, `scripts/check-spec-traceability.mjs`
+(`duplicateGateProblems`, with a `--selftest` case for duplicates refused and
+unique labels accepted) and
+`scripts/check-spec-traceability-duplicate-gates.test.mjs`, which runs the real
+`main()` against a gates file with a repeated label and requires it to fail.
+
 ### INV-VERIFY-062 — Every repository script test MUST be executed by a registered gate
 
 **Applies to:** every `scripts/**/*.test.mjs` file (excluding `node_modules`) and the
@@ -9716,6 +10546,127 @@ and requires the diff to report every one, the per-attribute unit specs in
 not compared Prisma attributes is in ADR-008), wired as
 gate [60] of `scripts/ci-local-gates.sh`. Rationale and the hosted-deploy procedure are
 in ADR-008 (migration replay parity), which is documentation, not an enforcing control.
+
+### INV-SEC-047 — The portal MUST NOT ship or configure any service-worker cache that stores an `/api/` response
+
+**Applies to:** `apps/portal/public/**`, the `VitePWA` configuration in
+`apps/portal/vite.config.ts`, the portal application source `apps/portal/src/**`,
+and the portal start-up code that retires legacy workers.
+
+**Normative:** All of the following are positive allowlists that fail closed;
+anything outside them is a violation until a reviewer extends the allowlist and
+this clause.
+
+1. `apps/portal/public`: the only executable scripts (`.js`, `.mjs`, `.cjs`,
+   `.jsx`, `.ts`, `.tsx`, `.mts`, `.cts`, `.map`, `.wasm`), whatever their name,
+   are `load-fonts.js` and `sw-cleanup.js`. No text file there contains an `/api`
+   path (`/\/api\b/i`) and no directory there is named `api`. Every script file
+   (the extensions above) is AST-parsed; every other text file gets a token
+   scan, its inline `<script>` bodies are AST-parsed, and its event-handler
+   attributes and `javascript:` URLs are parsed as script bodies. `srcdoc` and
+   entity-encoded handler or URL values are violations. The only Cache Storage
+   use permitted is `caches.keys()` / `caches.delete()` in a cleanup script,
+   optionally behind an `if (caches)` / `caches && ...` existence guard. Any
+   other reference to `caches`, `put`, `add`, `addAll`, workbox `registerRoute`,
+   `importScripts`, `eval`, `Function`, `Reflect`, `Proxy`, `Worker`, `register`,
+   `require`, `import.meta`, a dynamic `import()`, a computed property access, a
+   template substitution, a static `import` / `export ... from` module
+   specifier, or a `<script>` with `src`, `href` or `xlink:href` is banned, so a
+   cleanup script cannot reach unscanned code.
+2. `apps/portal/vite.config.ts` is checked as a whole against a positive
+   grammar, not a list of forbidden names. Imports are limited to the pinned
+   modules and names (`vite`, `@vitejs/plugin-react-swc`, `vite-plugin-pwa`,
+   `path`, `readFileSync` from `node:fs`, `lovable-tagger`). Every identifier
+   not declared in the file must be on a short global allowlist (`process` only
+   as `process.cwd()`), so `require`, `eval`, `Function` and `globalThis` cannot
+   be spelled. `this`, `import.meta`, dynamic `import()` and computed property
+   access are banned. The config object, `build`, `rollupOptions` and
+   `rollupOptions.output` accept only allowlisted keys (so `publicDir`,
+   `build.outDir`, `copyPublicDir` and `rollupOptions.input`/`plugins` fail).
+   `plugins` holds only `react()`, `componentTagger()`, `VitePWA({...})` and
+   the one inline dev-server plugin whose hooks are `configureServer` and
+   `configurePreviewServer`. There is exactly one `VitePWA({...})` call built
+   only from allowlisted keys with literal values. These are pinned to their
+   reviewed values: `injectRegister`, `registerType`, `devOptions`,
+   `maximumFileSizeToCacheInBytes`, `globPatterns`, `navigateFallback`
+   (`'/index.html'`) and the single `manifestTransforms` arrow, whose
+   `selectCriticalOfflineManifest` may only filter its input (so it cannot add
+   an entry). The `manifest` object has no spread, computed key, call or
+   private-route value.
+3. The only `runtimeCaching` entry has a `urlPattern` that is structurally
+   identical to the pinned `PINNED_ASSET_MATCHER`, a function
+   `({ sameOrigin, url }) => sameOrigin && /^\/assets\/[^?#]*\.(?:css|js|png|svg|ico|woff2?)$/.test(url.pathname)`.
+   The whole text is pinned, so no alternation can be appended to the pattern.
+   Workbox passes `sameOrigin` (`url.origin === location.origin`), so a
+   cross-origin `/assets/...` URL never matches. The guard evaluates the real
+   matcher: no private-route URL (`/api`, `/rest`, `/functions`, `/auth`,
+   `/storage`, `/realtime`, probed across origins, case, depth, suffix and
+   query) and no foreign-origin asset URL may match. The compiled
+   `navigateFallbackDenylist` MUST deny `/api/x`, `/rest/x` and `/functions/x`.
+4. Every file under `apps/portal/src` and the root `index.html` is parsed,
+   whatever its name or extension (`.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs`,
+   `.mts`, `.cts`, `.html`). Only the vitest tree `src/tests/` is excluded, and
+   production code may not import it (static, dynamic, `require`, `export from`
+   or `import.meta.glob`). A file named `*.test.*` or `*.spec.*` outside
+   `src/tests/` is scanned. The grammar is over the global object, not over the
+   spelling of `caches`: `window`, `self`, `globalThis`, `global`, `top`,
+   `parent` and `frames` may only be a receiver of `.name` or `['literal']`
+   (where the member does not return a global object or evaluator: `caches`,
+   `eval`, `Function`, `constructor`, `__proto__`, `defaultView`,
+   `contentWindow`, `opener` and the global names themselves), `typeof G` or
+   `'k' in G`. An alias, argument, spread, destructuring source or computed key
+   is a violation. `caches`, `eval`, `Function` (other than `instanceof
+   Function`), string timers, workbox modules and a dynamic specifier that does
+   not fold to a constant string are violations. The one exemption is the
+   `defaultCacheStorage` function of `lib/legacy-sw-cache-purge.ts`, which may
+   read `caches`; that file may not call `open`, `put`, `add`, `addAll`,
+   `match`, `matchAll` or `keys`. In `index.html`, inline scripts, event
+   handlers and `javascript:` URLs follow the same grammar and `<script src>` is
+   limited to `/load-fonts.js` and `/src/main.tsx`. Residual: a value that
+   already holds the global object under another property (for example
+   `event.view`) is not a syntactic global; this guard is defence in depth, not
+   a sandbox.
+5. The legacy hand-written `public/service-worker.js` (network-first caching of
+   every `/api/` GET, including private data and signed URLs) MUST NOT exist.
+   `index.html` loads `/src/main.tsx` as its only module script, and the first
+   import of `main.tsx` is the bare side-effect `import "./retire-legacy-sw"`.
+   Imports evaluate in order, so that module runs before `App`, the CSS and the
+   rest of the import graph; it contains only imports and a bare
+   `void retireLegacyServiceWorker();` statement. The retirement MUST unregister
+   any registration of `/service-worker.js` first and only then delete the legacy
+   Cache Storage entries (`brightpath-v1`, `brightpath-runtime`). It never
+   rejects and never waits forever: `getRegistrations()`, each `unregister()`
+   and each `delete()` is raced against `LEGACY_SW_STEP_TIMEOUT_MS`, so a hung
+   browser call cannot stop the purge. The same pair runs again on every later
+   load because a still-controlling legacy worker can re-create its cache until
+   the tab closes.
+
+**Falsified by:** restoring any file under `apps/portal/public` that caches an
+`/api/` response, adding a `runtimeCaching` rule whose pattern matches
+`/api/x`, adding a precache entry (glob, `navigateFallback`, manifest transform
+or manifest value) that names an `/api` URL, removing `/^\/api/` from
+`navigateFallbackDenylist`, widening or dropping the origin check of the asset
+matcher, adding a plugin, import or config key that can put a file in `dist/`,
+reaching `caches` from `src/` through any alias or computed key, purging before
+unregistering, letting a hung `getRegistrations()`/`unregister()` block the
+purge, moving the retirement import below another import, or removing the
+legacy retirement call, while the portal test run stays green.
+
+**Why:** an `/api/` response is authenticated, tenant-scoped data. A worker that
+caches it keeps private records and signed URLs on a shared device after sign-out
+(CLAUDE.md rule 6; ADR-005; LB-18). The file is not registered by `main.tsx`
+(which registers `/sw.js`) but was still served at `/service-worker.js`, so
+browsers that already registered it kept the worker and its caches until the
+page retires them.
+
+**Enforced by:** gate `[21]` of `scripts/ci-local-gates.sh` (the portal Vitest
+shards run) through
+`apps/portal/src/tests/security/no-api-service-worker-cache.test.ts` (repository
+checks) and `apps/portal/src/tests/security/sw-guard-helpers.test.ts` (the
+scanner's own regression probes, which must stay red-on-regression). The
+scanners are `sw-guard-scan.ts` (public/), `sw-guard-src.ts` (src/ and
+index.html), `sw-guard-vite.ts` (whole-file vite grammar) and
+`sw-guard-config.ts` (VitePWA config and the matcher probes).
 
 ## Enforcement debt
 

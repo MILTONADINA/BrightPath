@@ -8,7 +8,11 @@ import {
   findAllTransportDrivers,
   findAllTransportVehicles,
 } from './transport-fleet-read.helper';
-import { MISSING_TRANSPORT_ACTOR } from './transport-read-organization-scope.helper';
+import {
+  createVehicleWithEvidence,
+  getVehicleRecordsView,
+  type VehicleEvidenceWrite,
+} from './transport.helper';
 import {
   deleteTransportDriverForActor,
   deleteTransportVehicleForActor,
@@ -20,8 +24,9 @@ import {
 @Injectable()
 export class TransportFleetService {
   constructor(private prisma: PrismaService) {}
+  /** Register a vehicle with its safety evidence; the result reports records. */
   async createVehicle(
-    data: Prisma.transport_vehiclesUncheckedCreateInput,
+    data: Prisma.transport_vehiclesUncheckedCreateInput & VehicleEvidenceWrite,
     actorUserId: string,
   ) {
     await assertOrganizationInTenant(
@@ -31,32 +36,32 @@ export class TransportFleetService {
       actorUserId,
       ['admin', 'principal'],
     );
-    // insurance_expiry is a date-only (@db.Date) column; coerce raw string.
-    return this.prisma.transport_vehicles.create({
-      data: {
-        ...data,
-        insurance_expiry: data.insurance_expiry
-          ? new Date(data.insurance_expiry as string)
-          : undefined,
-      },
-    });
+    return createVehicleWithEvidence(this.prisma, data, actorUserId);
   }
+
+  /** FR-013/FR-014: "records complete" / "records incomplete", never "safe". */
+  getVehicleRecords(id: string, tenantId: string, actorUserId: string) {
+    return getVehicleRecordsView(this.prisma, tenantId, actorUserId, id);
+  }
+
   findAllVehicles(
     tenantId: string,
     actorUserId: string,
     filters?: VehicleListFilters,
+    capabilityRoles?: readonly string[],
   ) {
     return findAllTransportVehicles(
       this.prisma,
       tenantId,
       actorUserId,
       filters,
+      capabilityRoles,
     );
   }
   async findVehicleById(
     id: string,
     tenantId: string,
-    actorUserId = MISSING_TRANSPORT_ACTOR,
+    actorUserId: string,
     capabilityRoles?: readonly string[],
   ) {
     return findTransportVehicleForActor(
@@ -70,8 +75,8 @@ export class TransportFleetService {
   async updateVehicle(
     id: string,
     tenantId: string,
-    data: Prisma.transport_vehiclesUncheckedUpdateInput,
-    actorUserId = MISSING_TRANSPORT_ACTOR,
+    data: Prisma.transport_vehiclesUncheckedUpdateInput & VehicleEvidenceWrite,
+    actorUserId: string,
   ) {
     return updateTransportVehicleForActor(
       this.prisma,
@@ -82,11 +87,7 @@ export class TransportFleetService {
     );
   }
 
-  async deleteVehicle(
-    id: string,
-    tenantId: string,
-    actorUserId = MISSING_TRANSPORT_ACTOR,
-  ) {
+  async deleteVehicle(id: string, tenantId: string, actorUserId: string) {
     return deleteTransportVehicleForActor(
       this.prisma,
       id,
@@ -133,7 +134,7 @@ export class TransportFleetService {
   async findDriverById(
     id: string,
     tenantId: string,
-    actorUserId = MISSING_TRANSPORT_ACTOR,
+    actorUserId: string,
     capabilityRoles?: readonly string[],
   ) {
     return findTransportDriverForActor(
@@ -149,7 +150,7 @@ export class TransportFleetService {
     id: string,
     tenantId: string,
     data: Prisma.transport_driversUncheckedUpdateInput,
-    actorUserId = MISSING_TRANSPORT_ACTOR,
+    actorUserId: string,
   ) {
     return updateTransportDriverForActor(
       this.prisma,
@@ -160,11 +161,7 @@ export class TransportFleetService {
     );
   }
 
-  async deleteDriver(
-    id: string,
-    tenantId: string,
-    actorUserId = MISSING_TRANSPORT_ACTOR,
-  ) {
+  async deleteDriver(id: string, tenantId: string, actorUserId: string) {
     return deleteTransportDriverForActor(
       this.prisma,
       id,

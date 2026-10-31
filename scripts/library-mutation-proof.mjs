@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // BPA-LIBRARY (feature 23) mutation proof (INV-VERIFY-002/013; BP-GLOBAL-AC-012: every controlling check
 // must fail a test when it is removed). Every guard MUST be proven able to
-// fail; this is that proof for the library predicates. Gate [62] executes it
+// fail; this is that proof for the library predicates. Gate [65] executes it
 // with --no-write; retained receipts are also checked in CI by
 // backend/src/library/library-mutation-receipts.spec.ts.
 //

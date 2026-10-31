@@ -266,6 +266,21 @@ export function parseGateIds(sh) {
 }
 
 /**
+ * INV-VERIFY-061: every gate banner label is unique, so a clause's
+ * "gate `[N]`" citation names exactly one gate.
+ */
+export function duplicateGateProblems(gateIds) {
+  const counts = new Map();
+  for (const id of gateIds) counts.set(id, (counts.get(id) || 0) + 1);
+  return [...counts]
+    .filter(([, n]) => n > 1)
+    .map(
+      ([id, n]) =>
+        `gate label [${id}] is declared by ${n} banners in ${GATES_FILE} — INV-VERIFY-061 requires every gate banner label to be unique so a clause citing gate [${id}] names exactly one gate; renumber the newer gate to the next free label.`,
+    );
+}
+
+/**
  * Whether a clause cites this exact gate id. Lettered gates own independently
  * failing branches and therefore require their own normative citations; a
  * parent token must never make a future child gate automatically "covered".
@@ -1128,6 +1143,27 @@ const SELFTEST = [
     },
   },
   {
+    name: 'duplicate gate banner labels are refused; unique labels are accepted',
+    run: () => {
+      const dup = duplicateGateProblems(
+        parseGateIds(
+          ['hr; echo "[58] a"', 'hr; echo "[59] b"', 'hr; echo "[58] c"', ''].join('\n'),
+        ),
+      );
+      const unique = duplicateGateProblems(
+        parseGateIds(
+          ['hr; echo "[14a] a"', 'hr; echo "[14b] b"', 'hr; echo "[14] c"', ''].join('\n'),
+        ),
+      );
+      return (
+        dup.length === 1 &&
+        dup[0].includes('[58]') &&
+        dup[0].includes('INV-VERIFY-061') &&
+        unique.length === 0
+      );
+    },
+  },
+  {
     name: 'every independently failing gate requires its exact citation',
     run: () => {
       const cited = new Set(['14', '15a']);
@@ -1377,7 +1413,7 @@ function main() {
     process.exit(1);
   }
 
-  const problems = [];
+  const problems = [...duplicateGateProblems(gateIds)];
   problems.push(...rulingProblemsFromRepo(md));
   const mechanical = discoverMechanicalPaths();
   const processControls = discoverProcessPaths();

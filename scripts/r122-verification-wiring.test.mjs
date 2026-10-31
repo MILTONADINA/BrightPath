@@ -229,12 +229,12 @@ test('every current migration semantic suite is pinned at the current file and t
   const files = readdirSync(new URL('../supabase/migrations/tests/', import.meta.url)).filter(
     (name) => name.endsWith('.test.mjs')
   );
-  assert.equal(files.length, 39);
-  assert.match(migrationRunner, /MINIMUM_MIGRATION_FILES=39/);
-  assert.match(migrationRunner, /MINIMUM_PORTABLE_MIGRATION_TESTS=147/);
+  assert.equal(files.length, 43);
+  assert.match(migrationRunner, /MINIMUM_MIGRATION_FILES=43/);
+  assert.match(migrationRunner, /MINIMUM_PORTABLE_MIGRATION_TESTS=186/);
   assert.match(migrationRunner, /MINIMUM_R124_FINANCE_PGLITE_TESTS=46/);
   assert.match(migrationRunner, /MINIMUM_R124_SCHOOL_SCOPE_PGLITE_TESTS=5/);
-  assert.match(migrationRunner, /MINIMUM_MIGRATION_TESTS=198/);
+  assert.match(migrationRunner, /MINIMUM_MIGRATION_TESTS=237/);
   for (const file of files) {
     assert.ok(
       migrationRunner.includes(`supabase/migrations/tests/${file}`),
@@ -308,6 +308,42 @@ test('the school authorization topology has an isolated exact-migration PostgreS
   assert.match(schoolScopePostgresProof, /FROM PUBLIC,\\s\*anon,\\s\*authenticated/);
   assert.match(schoolScopePostgresProof, /has_function_privilege/);
   assert.doesNotMatch(schoolScopePostgresProof, /(?:test|describe)\.skip|SKIP:/);
+});
+
+test('the transport custody migration has a portable PGlite floor and an isolated real-PostgreSQL concurrency proof', () => {
+  // The two-session interleaving cannot run on single-connection PGlite, so the
+  // real-PostgreSQL file is excluded from the portable list and pinned by the
+  // PostgreSQL runner with its own database and floor.
+  assert.match(
+    migrationRunner,
+    /BPA_TRANSPORT_POSTGRES_FILE="supabase\/migrations\/tests\/bpa_transport\.postgres\.test\.mjs"/
+  );
+  assert.match(migrationRunner, /"\$BPA_TRANSPORT_POSTGRES_FILE"\) ;;/);
+  assert.ok(migrationRunner.includes('supabase/migrations/tests/bpa_transport.test.mjs'));
+  assert.match(
+    financePostgresRunner,
+    /BPA_TRANSPORT_POSTGRES_DATABASE="brightpath_bpa_transport_proof"/
+  );
+  assert.match(
+    financePostgresRunner,
+    /BPA_TRANSPORT_POSTGRES_TEST_FILE="supabase\/migrations\/tests\/bpa_transport\.postgres\.test\.mjs"/
+  );
+  assert.match(financePostgresRunner, /BPA_TRANSPORT_POSTGRES_TEST_FLOOR=17/);
+  assert.match(financePostgresRunner, /createdb[\s\S]*"\$BPA_TRANSPORT_POSTGRES_DATABASE"/);
+  assert.match(
+    financePostgresRunner,
+    /BPA_TRANSPORT_POSTGRES_URL="\$BPA_TRANSPORT_POSTGRES_URL"/
+  );
+  const proof = readFileSync(
+    new URL('../supabase/migrations/tests/bpa_transport.postgres.test.mjs', import.meta.url),
+    'utf8'
+  );
+  assert.match(proof, /20261020000100_bpa_transport\.sql/);
+  assert.match(proof, /SET ROLE service_role/);
+  assert.match(proof, /wait_event_type/);
+  assert.match(proof, /ON CONFLICT \("tenant_id", "vehicle_id", "kind"\) DO UPDATE/);
+  assert.match(proof, /TRUNCATE TABLE public\.\$\{table\} CASCADE/);
+  assert.doesNotMatch(proof, /(?:test|describe)\.skip|SKIP:/);
 });
 
 test('the full-schema PostgreSQL proof executes every high-risk production finance writer with an exact floor', () => {

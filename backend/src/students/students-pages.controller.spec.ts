@@ -3,6 +3,7 @@ import { StudentsPagesController } from './students-pages.controller';
 import { StudentsPagesService } from './students-pages.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { StudentSchoolScopeGuard } from '../common/guards/school-scoped-resource.guards';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 
@@ -24,6 +25,8 @@ describe('StudentsPagesController', () => {
       .overrideGuard(RolesGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(ParentChildGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(StudentSchoolScopeGuard)
       .useValue({ canActivate: () => true })
       .compile();
     controller = module.get(StudentsPagesController);

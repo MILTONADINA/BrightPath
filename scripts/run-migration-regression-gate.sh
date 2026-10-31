@@ -3,17 +3,20 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-readonly MINIMUM_MIGRATION_FILES=39
-readonly MINIMUM_PORTABLE_MIGRATION_TESTS=147
+readonly MINIMUM_MIGRATION_FILES=43
+readonly MINIMUM_PORTABLE_MIGRATION_TESTS=186
 readonly MINIMUM_R124_FINANCE_PGLITE_TESTS=46
 readonly MINIMUM_R124_SCHOOL_SCOPE_PGLITE_TESTS=5
-readonly MINIMUM_MIGRATION_TESTS=198
+readonly MINIMUM_MIGRATION_TESTS=237
 readonly R124_FINANCE_PGLITE_FILE="supabase/migrations/tests/r124_finance_relation_coherence.test.mjs"
 readonly R124_SCHOOL_SCOPE_PGLITE_FILE="supabase/migrations/tests/r124_school_authorization_scope.test.mjs"
 readonly R124_FINANCE_POSTGRES_FILE="supabase/migrations/tests/r124_finance_writer_lock_concurrency.test.mjs"
 readonly R124_SCHOOL_SCOPE_POSTGRES_FILE="supabase/migrations/tests/r124_school_authorization_scope.postgres.test.mjs"
 readonly R124_BULK_IMPORT_POSTGRES_FILE="supabase/migrations/tests/r124_bulk_import_jobs.postgres.test.mjs"
+readonly BPA_TRANSPORT_POSTGRES_FILE="supabase/migrations/tests/bpa_transport.postgres.test.mjs"
 readonly REQUIRED_MIGRATION_FILES=(
+  supabase/migrations/tests/bpa_transport.postgres.test.mjs
+  supabase/migrations/tests/bpa_transport.test.mjs
   supabase/migrations/tests/r100_atomic_stripe_financial_lifecycle.test.mjs
   supabase/migrations/tests/r101_assessment_grade_max_marks.test.mjs
   supabase/migrations/tests/r101_atomic_stripe_subscription_lifecycle.test.mjs
@@ -40,6 +43,8 @@ readonly REQUIRED_MIGRATION_FILES=(
   supabase/migrations/tests/r124_school_authorization_scope.test.mjs
   supabase/migrations/tests/r124_usage_counter_periods.test.mjs
   supabase/migrations/tests/r23_bpa_library.test.mjs
+  supabase/migrations/tests/r51_conv_participants_insert_bind_conversation.test.mjs
+  supabase/migrations/tests/r55_conversation_and_deny_policies.test.mjs
   supabase/migrations/tests/r93_migrations.test.mjs
   supabase/migrations/tests/r99_late_fee_overcredit.test.mjs
   supabase/migrations/tests/w003_contract_override_actor.test.mjs
@@ -62,7 +67,7 @@ shopt -u nullglob
 portable_migration_files=()
 for migration_file in "${migration_files[@]}"; do
   case "$migration_file" in
-    "$R124_FINANCE_PGLITE_FILE"|"$R124_SCHOOL_SCOPE_PGLITE_FILE"|"$R124_FINANCE_POSTGRES_FILE"|"$R124_SCHOOL_SCOPE_POSTGRES_FILE"|"$R124_BULK_IMPORT_POSTGRES_FILE") ;;
+    "$R124_FINANCE_PGLITE_FILE"|"$R124_SCHOOL_SCOPE_PGLITE_FILE"|"$R124_FINANCE_POSTGRES_FILE"|"$R124_SCHOOL_SCOPE_POSTGRES_FILE"|"$R124_BULK_IMPORT_POSTGRES_FILE"|"$BPA_TRANSPORT_POSTGRES_FILE") ;;
     *) portable_migration_files+=("$migration_file") ;;
   esac
 done
@@ -137,7 +142,8 @@ migration_passes=$((portable_passes + r124_pglite_passes + r124_school_pglite_pa
 # INV-CONC-001/036/037, INV-TENANCY-009 and INV-VERIFY-001/008/014: real PostgreSQL
 # proofs are mandatory. The runner provisions and destroys PostgreSQL 17
 # itself; no caller-supplied URL and no environment-dependent skip are
-# accepted. Finance, school-scope and bulk-import cases use distinct databases.
+# accepted. Finance, school-scope, bulk-import and transport-custody cases use
+# distinct databases.
 postgres_selftest_output=$(bash \
   scripts/run-r124-finance-postgres-regression.sh --selftest 2>&1)
 postgres_selftest_status=$?

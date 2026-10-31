@@ -299,9 +299,21 @@ describe('Students API', () => {
       mockGet.mockResolvedValue({ data: [{ id: 'cs1' }] } as never);
       const result = await fetchCounselingSessions('s1', 'c1');
       expect(mockGet).toHaveBeenCalledWith('/students/counseling/sessions', {
-        params: { studentId: 's1', counselorId: 'c1' },
+        params: { studentId: 's1', counselorId: 'c1', page: 1, limit: 100 },
       });
       expect(result).toEqual([{ id: 'cs1' }]);
+    });
+
+    it('reads every page, not just the first 100 sessions', async () => {
+      const full = Array.from({ length: 100 }, (_, i) => ({ id: `a${i}` }));
+      mockGet
+        .mockResolvedValueOnce({ data: full } as never)
+        .mockResolvedValueOnce({ data: [{ id: 'last' }] } as never);
+      const result = await fetchCounselingSessions('s1', 'c1');
+      expect(result).toHaveLength(101);
+      expect(mockGet).toHaveBeenNthCalledWith(2, '/students/counseling/sessions', {
+        params: { studentId: 's1', counselorId: 'c1', page: 2, limit: 100 },
+      });
     });
   });
 
@@ -476,17 +488,17 @@ describe('Students API', () => {
 
   describe('fetchStudentAttendance', () => {
     it('should fetch attendance without date params', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'a1', date: '2024-01-01', status: 'present' }] } as never);
+      mockGet.mockResolvedValue({ data: { data: [{ id: 'a1', date: '2024-01-01', status: 'present' }], meta: { total: 1, page: 1, limit: 100, hasMore: false } } } as never);
       const result = await fetchStudentAttendance('s1');
-      expect(mockGet).toHaveBeenCalledWith('/attendance/student/s1/records', { params: { fromDate: undefined, toDate: undefined } });
+      expect(mockGet).toHaveBeenCalledWith('/attendance/student/s1/records', { params: { fromDate: undefined, toDate: undefined, page: 1, limit: 100 } });
       expect(result).toEqual([{ id: 'a1', date: '2024-01-01', status: 'present' }]);
     });
 
     it('should pass date range params', async () => {
-      mockGet.mockResolvedValue({ data: [] } as never);
+      mockGet.mockResolvedValue({ data: { data: [], meta: { total: 1, page: 1, limit: 100, hasMore: false } } } as never);
       await fetchStudentAttendance('s1', '2024-01-01', '2024-01-31');
       expect(mockGet).toHaveBeenCalledWith('/attendance/student/s1/records', {
-        params: { fromDate: '2024-01-01', toDate: '2024-01-31' },
+        params: { fromDate: '2024-01-01', toDate: '2024-01-31', page: 1, limit: 100 },
       });
     });
   });
@@ -713,10 +725,10 @@ describe('Students API', () => {
 
   describe('fetchStudentAttendanceRecords', () => {
     it('should fetch attendance records with date range', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'ar1' }] } as never);
+      mockGet.mockResolvedValue({ data: { data: [{ id: 'ar1' }], meta: { total: 1, page: 1, limit: 100, hasMore: false } } } as never);
       const result = await fetchStudentAttendanceRecords('s1', 't1', '2024-01-01', '2024-01-31');
       expect(mockGet).toHaveBeenCalledWith('/attendance/student/s1/records', {
-        params: { fromDate: '2024-01-01', toDate: '2024-01-31' },
+        params: { fromDate: '2024-01-01', toDate: '2024-01-31', page: 1, limit: 100 },
       });
       expect(result).toEqual([{ id: 'ar1' }]);
     });

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Gate [62] — the BPA-LIBRARY mutation catalogue is current and lists at least
+ * Gate [65] — the BPA-LIBRARY mutation catalogue is current and lists at least
  * the pinned number of mutants (INV-VERIFY-002/013). The verdict is a pure
  * function so `check-library-mutation-gate.test.mjs` can prove it fails on a
  * stale catalogue, a short catalogue, a count that disagrees with the listing

@@ -1,3 +1,4 @@
+import { publishEnforcedBounds } from './transport-published-bounds';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   ArrayMaxSize,
@@ -6,23 +7,70 @@ import {
   IsUUID,
   IsOptional,
   IsBoolean,
+  IsEnum,
   IsInt,
   IsArray,
   IsDateString,
   IsNotEmpty,
   Matches,
   MaxLength,
+  MinLength,
   Min,
   Max,
+  Validate,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
+import { DistinctStopOrdersConstraint } from './transport-distinct-stop-orders.validator';
 
 // HH:mm or HH:mm:ss — @db.Time(6) columns reject anything else at runtime.
 const TIME_REGEX = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
 import { Type } from 'class-transformer';
 import { IsExactMoney } from '../../common/exact-money.decorator';
+import { TransportAssignmentListItemDto } from './transport-read-response.dto';
 
 // ============ VEHICLES ============
+
+/** One piece of school-required safety evidence (kinds are the school's own list). */
+export class VehicleEvidenceDto {
+  @ApiProperty({
+    description:
+      'Evidence kind, e.g. capacity, insurance, inspection, service. "capacity" is always required.',
+    example: 'insurance',
+    pattern: '^[a-z][a-z0-9_]{0,39}$',
+  })
+  @Matches(/^[a-z][a-z0-9_]{0,39}$/)
+  kind!: string;
+
+  @ApiPropertyOptional({
+    description:
+      'When the evidence lapses; omit for evidence that never expires',
+  })
+  @IsOptional()
+  @IsDateString()
+  expires_at?: string;
+
+  @ApiProperty({
+    description:
+      'Reference to the document or record (policy number, certificate id)',
+    maxLength: 255,
+  })
+  @IsString()
+  @IsNotEmpty()
+  @Matches(/\S/, { message: '$property must not be blank' })
+  @MaxLength(255)
+  reference!: string;
+}
+
+/** Single source for the validator cap and the published `maxItems`. */
+const VEHICLE_EVIDENCE_MAX_ITEMS = 20;
+
+const EVIDENCE_PROPERTY_DOC = {
+  description:
+    'Safety evidence to record with the vehicle. The response reports records_complete / records_incomplete, computed against the school policy; the product never claims a vehicle is safe or fit.',
+  type: () => [VehicleEvidenceDto],
+  maxItems: VEHICLE_EVIDENCE_MAX_ITEMS,
+};
 
 export class CreateVehicleDto {
   @ApiProperty({
@@ -105,10 +153,27 @@ export class CreateVehicleDto {
   @MaxLength(50)
   condition?: string;
 
-  @ApiPropertyOptional({ description: 'Notes' })
+  @ApiPropertyOptional({ description: 'Notes', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   notes?: string;
+
+  @ApiProperty({
+    description:
+      'Client-minted id of this write. A replay of an intent that was already applied changes nothing, so a retried or stale request can never overwrite newer values or evidence.',
+    format: 'uuid',
+  })
+  @IsUUID()
+  intent_id!: string;
+
+  @ApiPropertyOptional(EVIDENCE_PROPERTY_DOC)
+  @ValidateIf((o: CreateVehicleDto) => o.evidence !== undefined)
+  @IsArray()
+  @ArrayMaxSize(VEHICLE_EVIDENCE_MAX_ITEMS)
+  @ValidateNested({ each: true })
+  @Type(() => VehicleEvidenceDto)
+  evidence?: VehicleEvidenceDto[];
 }
 
 export class UpdateVehicleDto {
@@ -179,10 +244,27 @@ export class UpdateVehicleDto {
   @MaxLength(50)
   condition?: string;
 
-  @ApiPropertyOptional({ description: 'Notes' })
+  @ApiPropertyOptional({ description: 'Notes', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   notes?: string;
+
+  @ApiProperty({
+    description:
+      'Client-minted id of this write. A replay of an intent that was already applied changes nothing, so a retried or stale request can never overwrite newer values or evidence.',
+    format: 'uuid',
+  })
+  @IsUUID()
+  intent_id!: string;
+
+  @ApiPropertyOptional(EVIDENCE_PROPERTY_DOC)
+  @ValidateIf((o: UpdateVehicleDto) => o.evidence !== undefined)
+  @IsArray()
+  @ArrayMaxSize(VEHICLE_EVIDENCE_MAX_ITEMS)
+  @ValidateNested({ each: true })
+  @Type(() => VehicleEvidenceDto)
+  evidence?: VehicleEvidenceDto[];
 }
 
 // ============ DRIVERS ============
@@ -243,9 +325,10 @@ export class CreateDriverDto {
   @MaxLength(50)
   status?: string;
 
-  @ApiPropertyOptional({ description: 'Notes' })
+  @ApiPropertyOptional({ description: 'Notes', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   notes?: string;
 }
 
@@ -285,9 +368,10 @@ export class UpdateDriverDto {
   @MaxLength(50)
   status?: string;
 
-  @ApiPropertyOptional({ description: 'Notes' })
+  @ApiPropertyOptional({ description: 'Notes', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   notes?: string;
 }
 
@@ -331,9 +415,10 @@ export class CreateRouteDto {
   @IsBoolean()
   is_active?: boolean;
 
-  @ApiPropertyOptional({ description: 'Route description' })
+  @ApiPropertyOptional({ description: 'Route description', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   description?: string;
 
   @ApiPropertyOptional({ description: 'Route code' })
@@ -395,9 +480,10 @@ export class UpdateRouteDto {
   @IsBoolean()
   is_active?: boolean;
 
-  @ApiPropertyOptional({ description: 'Route description' })
+  @ApiPropertyOptional({ description: 'Route description', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   description?: string;
 
   @ApiPropertyOptional({ description: 'Route code' })
@@ -469,9 +555,10 @@ export class CreateRouteStopDto {
   @Matches(TIME_REGEX, { message: 'dropoff_time must be HH:mm or HH:mm:ss' })
   dropoff_time?: string;
 
-  @ApiPropertyOptional({ description: 'Location description' })
+  @ApiPropertyOptional({ description: 'Location description', maxLength: 500 })
   @IsOptional()
   @IsString()
+  @MaxLength(500)
   location_description?: string;
 }
 
@@ -501,9 +588,10 @@ export class UpdateRouteStopDto {
   @Matches(TIME_REGEX, { message: 'dropoff_time must be HH:mm or HH:mm:ss' })
   dropoff_time?: string;
 
-  @ApiPropertyOptional({ description: 'Location description' })
+  @ApiPropertyOptional({ description: 'Location description', maxLength: 500 })
   @IsOptional()
   @IsString()
+  @MaxLength(500)
   location_description?: string;
 }
 
@@ -534,6 +622,7 @@ export class ReorderStopsDto {
   @ArrayMaxSize(100, { message: 'stops cannot exceed 100 items' })
   @ValidateNested({ each: true })
   @Type(() => StopOrderItemDto)
+  @Validate(DistinctStopOrdersConstraint)
   stops!: StopOrderItemDto[];
 }
 
@@ -544,12 +633,129 @@ export class AssignStudentDto {
   @IsUUID()
   studentId!: string;
 
-  @ApiProperty({ description: 'Route ID', format: 'uuid' })
+  @ApiPropertyOptional({
+    description:
+      'Route ID. Exactly one assignment mode applies: route mode (routeId required, tripId absent) or trip mode (tripId, consentRef and intentId required; routeId, when sent, must still be a UUID).',
+    format: 'uuid',
+  })
+  @ValidateIf((o: AssignStudentDto) => o.tripId == null || o.routeId != null)
   @IsUUID()
-  routeId!: string;
+  routeId?: string;
 
   @ApiPropertyOptional({ description: 'Stop ID', format: 'uuid' })
   @IsOptional()
   @IsUUID()
   stopId?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Assign the learner to this trip: capacity, vehicle records, custody and consent are checked in one serializable transaction.',
+    format: 'uuid',
+  })
+  @IsOptional()
+  @IsUUID()
+  tripId?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Reference to the recorded guardian consent (required with tripId)',
+    maxLength: 100,
+  })
+  @ValidateIf((o: AssignStudentDto) => o.tripId != null)
+  @IsString()
+  @MinLength(1)
+  @Matches(/\S/, { message: '$property must not be blank' })
+  @MaxLength(100)
+  consentRef?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Idempotency intent id (required with tripId); a replay returns the first assignment',
+    format: 'uuid',
+  })
+  @ValidateIf((o: AssignStudentDto) => o.tripId != null)
+  @IsUUID()
+  intentId?: string;
 }
+
+export enum AssignmentActiveFilter {
+  TRUE = 'true',
+  FALSE = 'false',
+}
+
+/** Page-size ceiling for the assignments list (AGENTS.md: max 100). */
+export const ASSIGNMENT_LIST_MAX_LIMIT = 100;
+
+export class TransportAssignmentListQueryDto {
+  @ApiPropertyOptional({ description: 'Only this route', format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  routeId?: string;
+
+  @ApiPropertyOptional({ description: 'Only this student', format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  studentId?: string;
+
+  @ApiPropertyOptional({
+    enum: AssignmentActiveFilter,
+    description: 'Active assignments only (default true) or ended ones',
+  })
+  @IsOptional()
+  @IsEnum(AssignmentActiveFilter)
+  active?: AssignmentActiveFilter;
+
+  @ApiPropertyOptional({ default: 1, minimum: 1, maximum: 100000 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100000)
+  page?: number;
+
+  @ApiPropertyOptional({
+    default: 25,
+    minimum: 1,
+    maximum: ASSIGNMENT_LIST_MAX_LIMIT,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(ASSIGNMENT_LIST_MAX_LIMIT)
+  limit?: number;
+}
+
+export class AssignmentPageMetaDto {
+  @ApiProperty() total!: number;
+  @ApiProperty() page!: number;
+  @ApiProperty() limit!: number;
+  @ApiProperty() hasMore!: boolean;
+}
+
+export class AssignmentPageResponseDto {
+  @ApiProperty({
+    type: () => [TransportAssignmentListItemDto],
+    description: 'Assignments with student identity, route and stop',
+  })
+  data!: TransportAssignmentListItemDto[];
+  @ApiProperty({ type: () => AssignmentPageMetaDto })
+  meta!: AssignmentPageMetaDto;
+}
+
+publishEnforcedBounds(
+  AssignDriverToVehicleDto,
+  AssignStudentDto,
+  CreateDriverDto,
+  CreateRouteDto,
+  CreateRouteStopDto,
+  CreateVehicleDto,
+  ReorderStopsDto,
+  StopOrderItemDto,
+  TransportAssignmentListQueryDto,
+  UpdateDriverDto,
+  UpdateRouteDto,
+  UpdateRouteStopDto,
+  UpdateVehicleDto,
+  VehicleEvidenceDto,
+);

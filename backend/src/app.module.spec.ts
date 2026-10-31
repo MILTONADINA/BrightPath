@@ -129,7 +129,7 @@ describe('AppModule', () => {
     expect(configForRoot).toHaveBeenCalledWith(
       expect.objectContaining({
         isGlobal: true,
-        validationSchema: expect.any(Object),
+        validate: expect.any(Function),
       }),
     );
   });

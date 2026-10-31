@@ -21,6 +21,12 @@ import { Request } from 'express';
 import { EnrollmentsService } from './enrollments.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { EnrollmentWriteScopeGuard } from './enrollment-write-scope.guard';
+import {
+  ApiBadRequestUnauthorized,
+  ApiConflictState,
+  ApiSchoolScopeNotFound,
+} from '../common/decorators/api-student-scope-responses.decorator';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateEnrollmentDto } from './dto/create-enrollment.dto';
 import { WithdrawEnrollmentDto } from './dto/withdraw-enrollment.dto';
@@ -33,7 +39,7 @@ import { requireTenantId } from '../common/require-tenant-id';
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('enrollments')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, RolesGuard, EnrollmentWriteScopeGuard)
 export class EnrollmentsMutationsController {
   constructor(private readonly enrollmentsService: EnrollmentsService) {}
 
@@ -43,7 +49,9 @@ export class EnrollmentsMutationsController {
   @ApiResponse({ status: 201, description: 'Enrollment created successfully' })
   @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiSchoolScopeNotFound('Referenced record')
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
+  @ApiConflictState()
   async create(@Body() body: CreateEnrollmentDto, @Req() req: Request) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.enrollmentsService.create({ ...body, tenant_id: tenantId });
@@ -58,10 +66,10 @@ export class EnrollmentsMutationsController {
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Update an enrollment' })
   @ApiResponse({ status: 200, description: 'Enrollment updated successfully' })
-  @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiBadRequestUnauthorized()
   @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
   @ApiResponse({ status: 404, description: 'Enrollment not found' })
+  @ApiConflictState()
   async update(
     @Req() req: Request,
     @Param('id', ParseUUIDPipe) id: string,
@@ -78,9 +86,10 @@ export class EnrollmentsMutationsController {
     status: 201,
     description: 'Enrollment withdrawn successfully',
   })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiBadRequestUnauthorized()
   @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
   @ApiResponse({ status: 404, description: 'Enrollment not found' })
+  @ApiConflictState()
   async withdraw(
     @Req() req: Request,
     @Param('id', ParseUUIDPipe) id: string,
@@ -94,9 +103,10 @@ export class EnrollmentsMutationsController {
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Transfer an enrollment to another class' })
   @ApiResponse({ status: 201, description: 'Transfer completed successfully' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiBadRequestUnauthorized()
   @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
   @ApiResponse({ status: 404, description: 'Enrollment not found' })
+  @ApiConflictState()
   async transfer(
     @Req() req: Request,
     @Param('id', ParseUUIDPipe) id: string,
@@ -115,9 +125,10 @@ export class EnrollmentsMutationsController {
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Mark an enrollment as complete' })
   @ApiResponse({ status: 201, description: 'Enrollment marked as complete' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiBadRequestUnauthorized()
   @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
   @ApiResponse({ status: 404, description: 'Enrollment not found' })
+  @ApiConflictState()
   async complete(@Req() req: Request, @Param('id', ParseUUIDPipe) id: string) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.enrollmentsService.complete(tenantId, id);
@@ -127,7 +138,7 @@ export class EnrollmentsMutationsController {
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Delete an enrollment' })
   @ApiResponse({ status: 200, description: 'Enrollment deleted successfully' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiBadRequestUnauthorized()
   @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
   @ApiResponse({ status: 404, description: 'Enrollment not found' })
   async delete(@Req() req: Request, @Param('id', ParseUUIDPipe) id: string) {

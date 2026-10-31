@@ -393,7 +393,7 @@ test('R23 bounds the copy backfill: an unbounded legacy total_copies is quaranti
 
 test('R23 library migrations sort after every migration already at the base', async () => {
   const names = (await readdir(join(here, '..'))).filter((n) => /^\d{14}_.*\.sql$/.test(n));
-  const baseLatest = '20261018020000_assessment_soft_delete.sql';
+  const baseLatest = '20261026160900_conversation_insert_policies_authenticated_only.sql';
   assert.ok(names.includes(baseLatest));
   const mine = names.filter((n) => /_(bpa_library|library_.*)\.sql$/.test(n) && n !== '20260718040000_library_reservations_active_unique_index.sql');
   assert.ok(mine.length >= 7, 'the library migrations must exist');

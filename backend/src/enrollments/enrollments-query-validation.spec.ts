@@ -6,6 +6,7 @@ import {
 import { Test, TestingModule } from '@nestjs/testing';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { StudentSchoolScopeGuard } from '../common/guards/school-scoped-resource.guards';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { injectGet } from '../../test/support/in-memory-http-request';
 import { EnrollmentsController } from './enrollments.controller';
@@ -44,6 +45,8 @@ describe('GET /enrollments query validation', () => {
       .useValue({ canActivate: () => true })
       .overrideGuard(ParentChildGuard)
       .useValue({ canActivate: () => true })
+      .overrideGuard(StudentSchoolScopeGuard)
+      .useValue({ canActivate: () => true })
       .compile();
 
     app = moduleRef.createNestApplication();
@@ -75,13 +78,17 @@ describe('GET /enrollments query validation', () => {
     );
     expect(response.status).toBe(200);
 
-    expect(enrollmentsService.findAll).toHaveBeenCalledWith('tenant-1', {
-      classSectionId: CLASS_SECTION_ID,
-      academicYearId: ACADEMIC_YEAR_ID,
-      status: 'enrolled',
-      page: 2,
-      limit: 100,
-    });
+    expect(enrollmentsService.findAll).toHaveBeenCalledWith(
+      'tenant-1',
+      { userId: 'user-1' },
+      {
+        classSectionId: CLASS_SECTION_ID,
+        academicYearId: ACADEMIC_YEAR_ID,
+        status: 'enrolled',
+        page: 2,
+        limit: 100,
+      },
+    );
   });
 
   it('still rejects a genuinely unknown query key', async () => {

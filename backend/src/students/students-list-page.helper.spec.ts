@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { requiredOrganizationRecordScopeWhere } from '../common/organization-scope.helper';
 import { listStudentsPage } from './students-list-page.helper';
 
 /**
@@ -51,7 +52,10 @@ describe('listStudentsPage organization scope', () => {
       prisma as never,
       'tenant-1',
       {},
-      { tenantWide: false, organizationIds: ['school-a'] },
+      requiredOrganizationRecordScopeWhere({
+        tenantWide: false,
+        organizationIds: ['school-a'],
+      }),
     );
     const where = tx.students.findMany.mock.calls[0][0].where;
     expect(requiredColumnNullFilters(where)).toEqual([]);
@@ -68,7 +72,10 @@ describe('listStudentsPage organization scope', () => {
       prisma as never,
       'tenant-1',
       {},
-      { tenantWide: false, organizationIds: [] },
+      requiredOrganizationRecordScopeWhere({
+        tenantWide: false,
+        organizationIds: [],
+      }),
     );
     expect(tx.students.findMany.mock.calls[0][0].where).toEqual({
       tenant_id: 'tenant-1',
@@ -83,7 +90,10 @@ describe('listStudentsPage organization scope', () => {
       prisma as never,
       'tenant-1',
       {},
-      { tenantWide: true, organizationIds: [] },
+      requiredOrganizationRecordScopeWhere({
+        tenantWide: true,
+        organizationIds: [],
+      }),
     );
     expect(tx.students.findMany.mock.calls[0][0].where).toEqual({
       tenant_id: 'tenant-1',

@@ -12,9 +12,9 @@ one case of `supabase/migrations/tests/r23_bpa_library.test.mjs` failed.
 ## Decision
 
 1. `scripts/library-mutation-proof.mjs --no-write` is registered under gate
-   `[62]` in `scripts/ci-local-gates.sh`, and the clause cites that gate (a gate
+   `[65]` in `scripts/ci-local-gates.sh`, and the clause cites that gate (a gate
    without a clause is not allowed). The citation is never deleted to satisfy
-   the check. The proof must fail when a mutant survives; gate `[62]` also runs
+   the check. The proof must fail when a mutant survives; gate `[65]` also runs
    the negative canary `scripts/check-library-mutation-gate.test.mjs`.
 2. The failing r23 migration case is fixed in the migration or the test to
    match the clause, never skipped. The follow-up migration

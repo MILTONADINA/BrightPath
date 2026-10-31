@@ -25,7 +25,7 @@ abstract class CreateRouteStopDto
 
   /// Stop order / sequence number
   @BuiltValueField(wireName: r'stop_order')
-  num get stopOrder;
+  int get stopOrder;
 
   /// Pickup time (HH:mm or HH:mm:ss)
   @BuiltValueField(wireName: r'pickup_time')
@@ -73,7 +73,7 @@ class _$CreateRouteStopDtoSerializer
     yield r'stop_order';
     yield serializers.serialize(
       object.stopOrder,
-      specifiedType: const FullType(num),
+      specifiedType: const FullType(int),
     );
     if (object.pickupTime != null) {
       yield r'pickup_time';
@@ -133,8 +133,8 @@ class _$CreateRouteStopDtoSerializer
         case r'stop_order':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.stopOrder = valueDes;
           break;
         case r'pickup_time':

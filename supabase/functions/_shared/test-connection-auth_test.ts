@@ -20,7 +20,11 @@ import {
   assertEquals,
   assertRejects,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
-import { isPlatformAdmin } from "./test-connection-auth.ts";
+import {
+  connectionTestFailureStatus,
+  isPlatformAdmin,
+  PlatformRoleLookupUnavailableError,
+} from "./test-connection-auth.ts";
 
 const authFile = new URL("./test-connection-auth.ts", import.meta.url);
 
@@ -128,4 +132,30 @@ Deno.test("verifyUser rejects the anon/publishable key explicitly", async () => 
     /timingSafeEqual\(\s*token\s*,\s*anonKey\s*\)/.test(src),
     "must constant-time compare the token against the anon key and reject it",
   );
+});
+
+Deno.test("connectionTestFailureStatus: a role-lookup outage is 503, any other error 500", () => {
+  assertEquals(
+    connectionTestFailureStatus(new PlatformRoleLookupUnavailableError()),
+    503,
+  );
+  assertEquals(connectionTestFailureStatus(new Error("boom")), 500);
+  assertEquals(connectionTestFailureStatus("boom"), 500);
+});
+
+Deno.test("sms and whatsapp connection tests answer a role-lookup outage with the shared status", async () => {
+  for (const fn of ["test-sms-connection", "test-whatsapp-connection"]) {
+    const src = await Deno.readTextFile(
+      new URL(`../${fn}/index.ts`, import.meta.url),
+    );
+    // INV-SEC-042: the outage status comes from the shared grammar (a 503 via
+    // platformRoleOutageResponse) before the generic catch-all 500 is built.
+    const outageAt = src.indexOf("platformRoleOutageResponse(error, req)");
+    assert(outageAt >= 0, `${fn} does not route a role-lookup outage`);
+    assert(
+      outageAt < src.indexOf("connectionTestJson(req, 500"),
+      `${fn} answers 500 before routing a role-lookup outage`,
+    );
+    assert(!src.includes("status: 500"), `${fn} hardcodes 500`);
+  }
 });

@@ -6,7 +6,7 @@ interface ExactMoneyBounds {
   max?: string;
 }
 
-const DECIMAL_MONEY = /^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/;
+export const DECIMAL_MONEY = /^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/;
 
 /**
  * Validate an exact, non-exponent decimal transport value.

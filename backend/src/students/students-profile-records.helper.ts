@@ -9,7 +9,7 @@ export async function getStudentCertificates(
     where: {
       student_id: studentId,
       tenant_id: tenantId,
-      students: { is: { tenant_id: tenantId } },
+      students: { is: { tenant_id: tenantId, deleted_at: null } },
     },
     include: {
       students: {
@@ -30,7 +30,7 @@ export async function getStudentAchievements(
     where: {
       student_id: studentId,
       tenant_id: tenantId,
-      students: { is: { tenant_id: tenantId } },
+      students: { is: { tenant_id: tenantId, deleted_at: null } },
     },
     include: {
       students: {

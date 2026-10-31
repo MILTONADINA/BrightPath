@@ -1,5 +1,6 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { assertSafeIdentifier } from '../common/safe-sql-identifier.helper';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { normalizeRole } from '../auth/app-roles';
 import { RoleScopedRequest } from '../auth/roles.guard';
@@ -12,6 +13,7 @@ import {
 } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { requireActorId } from '../common/require-actor-id';
+import { requireTenantId } from '../common/require-tenant-id';
 
 export interface AnalyticsAccessContext {
   /** Immutable tenant snapshot set by SupabaseStrategy/RolesGuard. */
@@ -26,14 +28,15 @@ export interface AnalyticsAccessContext {
 export function analyticsAccessContext(
   req: RoleScopedRequest | undefined,
 ): AnalyticsAccessContext {
-  const tenantId = req?.user?.tenant_id;
+  const tenantId = requireTenantId(req?.user?.tenant_id);
+  const userId = requireActorId(req?.user?.sub);
   const rows = req?.authorizedRoleRows ?? [];
-  if (!tenantId || rows.length === 0) {
+  if (rows.length === 0) {
     throw new ForbiddenException('Analytics authorization scope is required');
   }
   return {
     tenantId,
-    userId: requireActorId(req?.user?.sub),
+    userId,
     authorizedRoleRows: rows,
     organizationScope: scopeFromRoleRows(rows),
   };
@@ -56,6 +59,14 @@ export function analyticsOrganizationWhere(
   return { organization_id: { in: scope.organizationIds } };
 }
 
+/** Closed set of `alias.organization_id` columns the analytics queries scope by. */
+const ANALYTICS_ORGANIZATION_COLUMNS = [
+  's.organization_id',
+  'st.organization_id',
+  'c.organization_id',
+  'students.organization_id',
+] as const;
+
 /** SQL suffix for an already-tenant-pinned query. `column` is internal only. */
 export function analyticsOrganizationSql(
   scope: ActorOrganizationScope,
@@ -70,7 +81,11 @@ export function analyticsOrganizationSql(
   const ids = Prisma.join(
     scope.organizationIds.map((id) => Prisma.sql`${id}::uuid`),
   );
-  const field = Prisma.raw(column);
+  const field = Prisma.raw(
+    assertSafeIdentifier(column, 'analytics organization column', {
+      allowed: ANALYTICS_ORGANIZATION_COLUMNS,
+    }),
+  );
   return includeTenantGlobalRows
     ? Prisma.sql`AND (${field} IN (${ids}) OR ${field} IS NULL)`
     : Prisma.sql`AND ${field} IN (${ids})`;

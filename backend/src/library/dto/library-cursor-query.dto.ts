@@ -9,7 +9,7 @@ import {
   Min,
   Max,
 } from 'class-validator';
-import { strictQueryInt } from '../../common/dto/pagination.dto';
+import { queryInt } from '../../common/dto/query-int.transform';
 
 export abstract class LibraryCursorQueryDto {
   @ApiPropertyOptional({
@@ -28,7 +28,7 @@ export abstract class LibraryCursorQueryDto {
     default: 25,
   })
   @IsOptional()
-  @Transform(({ value }) => strictQueryInt(value))
+  @Transform(({ value }) => queryInt(value))
   @IsInt()
   @Min(1)
   @Max(100)

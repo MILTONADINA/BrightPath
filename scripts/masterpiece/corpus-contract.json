@@ -413,11 +413,20 @@
     "INV-CONTRACT-028": [
       "c7"
     ],
+    "INV-CONTRACT-031": [
+      "c7"
+    ],
+    "INV-CONTRACT-032": [
+      "c7"
+    ],
     "INV-CONTRACT-033": [
       "c7"
     ],
-    "INV-CONTRACT-031": [
+    "INV-CONTRACT-038": [
       "c7"
+    ],
+    "INV-DATA-001": [
+      "c9"
     ],
     "INV-MONEY-001": [
       "c1"
@@ -539,6 +548,45 @@
     "INV-SEC-025": [
       "c2"
     ],
+    "INV-SEC-026": [
+      "c2"
+    ],
+    "INV-SEC-033": [
+      "c2"
+    ],
+    "INV-SEC-035": [
+      "c2"
+    ],
+    "INV-SEC-037": [
+      "c2"
+    ],
+    "INV-SEC-038": [
+      "c2"
+    ],
+    "INV-SEC-039": [
+      "c2"
+    ],
+    "INV-SEC-040": [
+      "c2"
+    ],
+    "INV-SEC-041": [
+      "c2"
+    ],
+    "INV-SEC-042": [
+      "c2"
+    ],
+    "INV-SEC-043": [
+      "c2"
+    ],
+    "INV-SEC-044": [
+      "c2"
+    ],
+    "INV-SEC-045": [
+      "c2"
+    ],
+    "INV-SEC-047": [
+      "c2"
+    ],
     "INV-STORAGE-001": [
       "c9"
     ],
@@ -575,6 +623,9 @@
     "INV-STRUCT-009": [
       "c9"
     ],
+    "INV-STRUCT-010": [
+      "c9"
+    ],
     "INV-TENANCY-001": [
       "c2"
     ],
@@ -602,7 +653,13 @@
     "INV-TENANCY-009": [
       "c2"
     ],
+    "INV-TENANCY-010": [
+      "c2"
+    ],
     "INV-TENANCY-012": [
+      "c2"
+    ],
+    "INV-TENANCY-013": [
       "c2"
     ],
     "INV-TIME-001": [
@@ -702,6 +759,12 @@
       "c9"
     ],
     "INV-TRUTH-026": [
+      "c9"
+    ],
+    "INV-TRUTH-027": [
+      "c9"
+    ],
+    "INV-TRUTH-028": [
       "c9"
     ],
     "INV-VERIFY-001": [
@@ -877,9 +940,18 @@
     ],
     "INV-VERIFY-058": [
       "c9"
+    ],
+    "INV-VERIFY-059": [
+      "c9"
+    ],
+    "INV-VERIFY-061": [
+      "c9"
+    ],
+    "INV-VERIFY-062": [
+      "c9"
     ]
   },
-  "contract_id": "daadc80d2b5a8458eac9837518d791405bcef164618b363ea3d533750f6ab42f",
+  "contract_id": "663cadb266d69ed8d8e71c2ef355dcd9e2af5f913cb225d07ad8c3126a22573b",
   "historical_entries": [
     {
       "authoritative_successors": [
@@ -889,11 +961,11 @@
         },
         {
           "path": "docs/audit/VERIFICATION.md",
-          "sha256": "aab99489312e3c3e4bcf88bfa98716f02445ea47c2981dc60ce7dbca9dafb0f2"
+          "sha256": "25a112d86d46784b3a9364f7ec24e1b1e1ac831a6f1fd08a28712b96802e3e3c"
         },
         {
           "path": "docs/ops/RELEASE_PROCESS.md",
-          "sha256": "75dffee63bc8a9dc8f05402b7c8faf41037a34694176e9c6413da646d133c96f"
+          "sha256": "e4eb95f462896a10e77a288a8d3529d0f8cd6a04c3b8f7c94f2fe42086382890"
         }
       ],
       "non_executable_proof": "UNREFERENCED_MARKDOWN_CONTROL_V1",
@@ -911,7 +983,7 @@
         },
         {
           "path": "docs/audit/VERIFICATION.md",
-          "sha256": "aab99489312e3c3e4bcf88bfa98716f02445ea47c2981dc60ce7dbca9dafb0f2"
+          "sha256": "25a112d86d46784b3a9364f7ec24e1b1e1ac831a6f1fd08a28712b96802e3e3c"
         }
       ],
       "non_executable_proof": "UNREFERENCED_MARKDOWN_CONTROL_V1",
@@ -929,14 +1001,14 @@
         },
         {
           "path": "docs/deployment/DEPLOYMENT_GUIDE.md",
-          "sha256": "025b7b9c2e753673ca0cbd7ba588b22a2fa01de740738651a1e43350914de6ad"
+          "sha256": "bbc2b2d8cd53522ed756fe9968dd55d96e8a6933012684dd750669bb418eb97d"
         }
       ],
       "non_executable_proof": "UNREFERENCED_MARKDOWN_CONTROL_V1",
       "non_normative_proof": "HISTORICAL_BANNER_WITH_SUCCESSOR_V1",
       "path": "docs/DEVELOPER_HANDOVER.md",
       "retention_reason": "Retained as a dated handover record; it cannot govern the current deployment target.",
-      "sha256": "a563ae7fd24a4eefd0127d6871f8c4ee6af20dfd1c1931e344efd2c26412eaaa",
+      "sha256": "1b2b9d8f1237ab26c0d348d54cd27225dc1757dcc1dd1d8166fe09683a62d8eb",
       "status": "superseded"
     },
     {
@@ -947,7 +1019,7 @@
         },
         {
           "path": "docs/audit/VERIFICATION.md",
-          "sha256": "aab99489312e3c3e4bcf88bfa98716f02445ea47c2981dc60ce7dbca9dafb0f2"
+          "sha256": "25a112d86d46784b3a9364f7ec24e1b1e1ac831a6f1fd08a28712b96802e3e3c"
         }
       ],
       "non_executable_proof": "UNREFERENCED_MARKDOWN_CONTROL_V1",
@@ -965,7 +1037,7 @@
         },
         {
           "path": "docs/audit/VERIFICATION.md",
-          "sha256": "aab99489312e3c3e4bcf88bfa98716f02445ea47c2981dc60ce7dbca9dafb0f2"
+          "sha256": "25a112d86d46784b3a9364f7ec24e1b1e1ac831a6f1fd08a28712b96802e3e3c"
         }
       ],
       "non_executable_proof": "UNREFERENCED_MARKDOWN_CONTROL_V1",
@@ -1035,7 +1107,7 @@
   "kind": "MASTERPIECE_CORPUS_CONTRACT",
   "lifecycle": {
     "path": "docs/architecture/MASTERPIECE_WORKFLOW.md",
-    "sha256": "d008571cd554b3bbd790b5fa095e77e3d0c637c6284624441e801134f609d449"
+    "sha256": "de23ff46d7ae878e27a91b4d2934aaacfb06ded8945eda041585961931b89450"
   },
   "replay_controls": {
     "historical-control": {
@@ -1213,26 +1285,26 @@
     "class_counts": {
       "historical-control": 9,
       "mechanically-derived": 6,
-      "opaque": 41,
-      "semantic": 14069
+      "opaque": 42,
+      "semantic": 15090
     },
-    "classified_sha256": "31dedc0a3f62a0e34add1e050d02defd5535de78b527066c2cad85588b03db9d",
-    "count": 14125,
+    "classified_sha256": "d2f9bdc47acb4a2e662832c1af31122ae91af54db64676546beaf065c6b2a082",
+    "count": 15147,
     "lens_counts": {
-      "c1": 1450,
-      "c2": 476,
+      "c1": 1456,
+      "c2": 517,
       "c3": 173,
-      "c4": 418,
-      "c5": 5076,
-      "c6": 3580,
-      "c7": 1574,
-      "c8": 618,
-      "c9": 704
+      "c4": 436,
+      "c5": 5128,
+      "c6": 3847,
+      "c7": 1742,
+      "c8": 629,
+      "c9": 1162
     },
-    "paths_sha256": "6d3f481fe25cdc8fa2579e32bec34f38023a6a35e4df3876b0f24d90d2986729"
+    "paths_sha256": "09f285ba58b938333e13dcb3f1c6089f5b07f9a4e9959db2a58c0c23700386c2"
   },
   "specification": {
     "path": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
-    "sha256": "fb5d286e9013ffd2b775e50833f9e334da6208184ba11df79839371e237f2b33"
+    "sha256": "6fe4d4b7007f7f45610cb49e131ba05081ffabb0d25e7ab52698191799cd21f7"
   }
 }

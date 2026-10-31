@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { assertSafeIdentifier } from '../common/safe-sql-identifier.helper';
 
 /**
  * "This student is still here."
@@ -23,21 +24,21 @@ export const TERMINAL_STUDENT_STATUSES = [
   'transferred',
 ] as const;
 
+/** Closed sets of the aliases callers join `students` and the allocation table under. */
+const STUDENT_ALIASES = ['s'] as const;
+const ALLOCATION_ALIASES = ['a', 'x'] as const;
+
 export function liveStudentSql(
   studentAlias: string,
   allocationAlias: string,
 ): Prisma.Sql {
   // Aliases are compile-time literals from this module's callers, never user
-  // input; assert that so a future caller cannot smuggle SQL through them.
-  for (const alias of [studentAlias, allocationAlias]) {
-    if (!/^[a-z_][a-z0-9_]*$/i.test(alias)) {
-      throw new Error(`unsafe SQL alias: ${alias}`);
-    }
-  }
+  // input; the one shared guard refuses anything else (INV-SEC-033). It is
+  // called inline so the raw-SQL sink rule sees every interpolation guarded.
   return Prisma.raw(`
-       AND ${studentAlias}.tenant_id = ${allocationAlias}.tenant_id
-       AND ${studentAlias}.deleted_at IS NULL
-       AND (${studentAlias}.current_status IS NULL
-            OR ${studentAlias}.current_status NOT IN ('withdrawn','graduated','transferred'))
+       AND ${assertSafeIdentifier(studentAlias, 'student alias', { allowed: STUDENT_ALIASES })}.tenant_id = ${assertSafeIdentifier(allocationAlias, 'allocation alias', { allowed: ALLOCATION_ALIASES })}.tenant_id
+       AND ${assertSafeIdentifier(studentAlias, 'student alias', { allowed: STUDENT_ALIASES })}.deleted_at IS NULL
+       AND (${assertSafeIdentifier(studentAlias, 'student alias', { allowed: STUDENT_ALIASES })}.current_status IS NULL
+            OR ${assertSafeIdentifier(studentAlias, 'student alias', { allowed: STUDENT_ALIASES })}.current_status NOT IN ('withdrawn','graduated','transferred'))
   `);
 }

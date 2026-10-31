@@ -9,16 +9,20 @@ import {
   decodeCreatedAtCursor,
   toCursorPage,
 } from '../common/keyset-pagination.helper';
-import { PaginationQueryDto } from '../common/dto/pagination.dto';
+import { TRANSPORT_EMBEDDED_MAX } from './transport-embedded-cap';
+import { TransportCursorQueryDto } from './dto/transport-cursor-query.dto';
 
-export type RouteListQuery = PaginationQueryDto & {
+export type RouteListQuery = TransportCursorQueryDto & {
   vehicleRegistration?: string;
   active?: boolean;
   organizationId?: string;
 };
 
 const ROUTE_INCLUDE = {
-  route_stops: { orderBy: { stop_order: 'asc' as const } },
+  route_stops: {
+    orderBy: { stop_order: 'asc' as const },
+    take: TRANSPORT_EMBEDDED_MAX,
+  },
   _count: {
     select: {
       transport_assignments: {
@@ -63,7 +67,7 @@ export function findAssignedTransportRoutePage(
   prisma: PrismaService,
   tenantId: string,
   routeIds: string[],
-  query: PaginationQueryDto = {},
+  query: TransportCursorQueryDto = {},
 ) {
   return transportRoutePage(
     prisma,
@@ -75,7 +79,7 @@ export function findAssignedTransportRoutePage(
 async function transportRoutePage(
   prisma: PrismaService,
   where: Prisma.transport_routesWhereInput,
-  query: PaginationQueryDto,
+  query: TransportCursorQueryDto,
 ) {
   const limit = Math.min(Math.max(query.limit ?? 100, 1), 100);
   const [rows, total] = await Promise.all([

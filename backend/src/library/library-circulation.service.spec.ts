@@ -11,9 +11,9 @@ import { LIBRARY_EXPIRY_SWEEP } from './library-reservation-cancel.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import type { CreateReservationDto } from './dto/library.dto';
 
-// PENDING-MIGRATION-COVERAGE: library_copies @ 20261018030000_bpa_library.sql
-// PENDING-MIGRATION-COVERAGE: library_licences @ 20261018030000_bpa_library.sql
-// PENDING-MIGRATION-COVERAGE: library_intents @ 20261018030000_bpa_library.sql
+// PENDING-MIGRATION-COVERAGE: library_copies @ 20261027000100_bpa_library.sql
+// PENDING-MIGRATION-COVERAGE: library_licences @ 20261027000100_bpa_library.sql
+// PENDING-MIGRATION-COVERAGE: library_intents @ 20261027000100_bpa_library.sql
 
 // Real v4 UUIDs (variant nibble in [89ab]) for fixtures.
 const TENANT = '7f1c9a2e-4b6d-4f8a-9c21-2a5e6d7b8c90';

@@ -2,9 +2,9 @@
 --
 --  1. library_fine_obligations.assessed_by joins the frozen financial facts.
 --     The separation-of-duties trigger (reject_library_assessor_as_appeal_decider,
---     20261018030000_bpa_library.sql) compares an appeal's decider with
+--     20261027000100_bpa_library.sql) compares an appeal's decider with
 --     assessed_by; a direct UPDATE of assessed_by before a decision would have
---     bypassed it. reject_library_fine_fact_update (20261018120000) now also
+--     bypassed it. reject_library_fine_fact_update (20261027000300) now also
 --     refuses a change to assessed_by.
 --  2. library_fine_obligations.loan_id references the loan it was assessed on,
 --     inside the same tenant and school: (tenant_id, organization_id, loan_id)
@@ -23,10 +23,10 @@
 --           ALTER TABLE public.library_backfill_quarantine
 --             DROP CONSTRAINT IF EXISTS library_backfill_quarantine_organization_fkey;
 --           and re-run reject_library_fine_fact_update from
---           20261018120000_library_fine_decided_freeze.sql (the four-column form).
+--           20261027000300_library_fine_decided_freeze.sql (the four-column form).
 --
 -- ===========================================================================
--- COMPLETE ROLLBACK of 20261018030000_bpa_library.sql.  Its own ROLLBACK block
+-- COMPLETE ROLLBACK of 20261027000100_bpa_library.sql.  Its own ROLLBACK block
 -- (end of that file, which is immutable once reviewed) drops the tables and
 -- columns it added but does not restore what it removed.  Run, in one
 -- transaction, AFTER the rollback above:

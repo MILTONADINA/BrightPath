@@ -12,17 +12,17 @@ import {
   prismaModelShape,
 } from '../../test/support/library-fake-db';
 
-// PENDING-MIGRATION-COVERAGE: library_titles @ 20261018030000_bpa_library.sql
-// PENDING-MIGRATION-COVERAGE: library_copies @ 20261018030000_bpa_library.sql
-// PENDING-MIGRATION-COVERAGE: library_licences @ 20261018030000_bpa_library.sql
-// PENDING-MIGRATION-COVERAGE: library_custody_transitions @ 20261018030000_bpa_library.sql
-// PENDING-MIGRATION-COVERAGE: library_loans @ 20261018030000_bpa_library.sql
-// PENDING-MIGRATION-COVERAGE: library_losses @ 20261018030000_bpa_library.sql
-// PENDING-MIGRATION-COVERAGE: library_loss_versions @ 20261018030000_bpa_library.sql
-// PENDING-MIGRATION-COVERAGE: library_fine_policy_versions @ 20261018030000_bpa_library.sql
-// PENDING-MIGRATION-COVERAGE: library_fine_obligations @ 20261018030000_bpa_library.sql
-// PENDING-MIGRATION-COVERAGE: library_fine_appeals @ 20261018030000_bpa_library.sql
-// PENDING-MIGRATION-COVERAGE: library_intents @ 20261018030000_bpa_library.sql
+// PENDING-MIGRATION-COVERAGE: library_titles @ 20261027000100_bpa_library.sql
+// PENDING-MIGRATION-COVERAGE: library_copies @ 20261027000100_bpa_library.sql
+// PENDING-MIGRATION-COVERAGE: library_licences @ 20261027000100_bpa_library.sql
+// PENDING-MIGRATION-COVERAGE: library_custody_transitions @ 20261027000100_bpa_library.sql
+// PENDING-MIGRATION-COVERAGE: library_loans @ 20261027000100_bpa_library.sql
+// PENDING-MIGRATION-COVERAGE: library_losses @ 20261027000100_bpa_library.sql
+// PENDING-MIGRATION-COVERAGE: library_loss_versions @ 20261027000100_bpa_library.sql
+// PENDING-MIGRATION-COVERAGE: library_fine_policy_versions @ 20261027000100_bpa_library.sql
+// PENDING-MIGRATION-COVERAGE: library_fine_obligations @ 20261027000100_bpa_library.sql
+// PENDING-MIGRATION-COVERAGE: library_fine_appeals @ 20261027000100_bpa_library.sql
+// PENDING-MIGRATION-COVERAGE: library_intents @ 20261027000100_bpa_library.sql
 
 const SCHOOL_A = '33333333-3333-4333-8333-333333333333';
 const SCHOOL_B = '44444444-4444-4444-8444-444444444444';
@@ -196,7 +196,7 @@ describe('[PENDING MIGRATION — NOT DEPLOYED: library_titles] [PENDING MIGRATIO
         '..',
         'supabase',
         'migrations',
-        '20261018030000_bpa_library.sql',
+        '20261027000100_bpa_library.sql',
       ),
       'utf8',
     );

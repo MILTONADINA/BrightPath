@@ -3,7 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { runLibraryIntent } from './library-core.helper';
 import { double } from '../../test/support/test-double';
 
-// PENDING-MIGRATION-COVERAGE: library_intents @ 20261018030000_bpa_library.sql
+// PENDING-MIGRATION-COVERAGE: library_intents @ 20261027000100_bpa_library.sql
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const ACTOR = '22222222-2222-4222-8222-222222222222';
@@ -83,7 +83,7 @@ describe('library intent key gate (INV-CONTRACT-008)', () => {
   it('answers 503 naming the intent-scope migration when the key is tenant-only', async () => {
     const { result } = run([]);
     await expect(result).rejects.toMatchObject({
-      migration: '20261019130000_library_intent_school_scope.sql',
+      migration: '20261027000500_library_intent_school_scope.sql',
     });
   });
 

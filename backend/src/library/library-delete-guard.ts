@@ -134,7 +134,7 @@ export async function assertNoActiveLibraryDependents(
     }),
     // The copy-level custody model (library_titles / library_copies /
     // library_loans) points back at the book through library_titles.legacy_book_id,
-    // a plain UUID with NO foreign key (20261018030000_bpa_library.sql:59). A
+    // a plain UUID with NO foreign key (20261027000100_bpa_library.sql:59). A
     // book that has only custody-model loans has no borrowing, fine, book_loans
     // or reservation row, so every count above reads it as unused; deleting it
     // would leave the title, its copies and their loans orphaned. Any title

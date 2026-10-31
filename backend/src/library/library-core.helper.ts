@@ -36,10 +36,10 @@ export const LIBRARY_SYSTEM_ACTOR_ID = '00000000-0000-0000-0000-000000000000';
  */
 export const LIBRARY_FEATURE =
   'The library catalogue, custody and fine service';
-export const LIBRARY_MIGRATION = '20261018030000_bpa_library.sql';
+export const LIBRARY_MIGRATION = '20261027000100_bpa_library.sql';
 /** Replaces the tenant-only intent keys with (tenant, school, intent) keys. */
 export const LIBRARY_INTENT_SCOPE_MIGRATION =
-  '20261019130000_library_intent_school_scope.sql';
+  '20261027000500_library_intent_school_scope.sql';
 
 /**
  * A key mismatch is a constraint violation, not a missing relation, so

@@ -113,7 +113,7 @@ for tool in psql node; do
   command -v "$tool" >/dev/null 2>&1 || { echo "FAIL: $tool is required"; exit 1; }
 done
 for file in "$BOOTSTRAP" "$BASELINE" "$APPLIED_DDL" "$PGLITE_TEST" "backend/$JEST_SPEC" \
-    "$MIGRATIONS_DIR/20261018030000_bpa_library.sql"; do
+    "$MIGRATIONS_DIR/20261027000100_bpa_library.sql"; do
   [ -f "$file" ] || { echo "FAIL: required input is missing: $file"; exit 1; }
 done
 

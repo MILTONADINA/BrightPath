@@ -1,6 +1,6 @@
 # Library r38: legacy-hold preflight
 
-Applies before `supabase/migrations/20261023120000_library_review_r38_hardening.sql`
+Applies before `supabase/migrations/20261027000900_library_review_r38_hardening.sql`
 is applied to any database that holds legacy `library_reservations` rows. The
 library migrations have not been applied to a hosted database so far; this is
 the procedure for the first one that has legacy data.

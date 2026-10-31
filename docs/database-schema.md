@@ -252,20 +252,20 @@ Academic performance tracking.
 Copy-level custody, derived availability, licences, reservations, loans, losses,
 policy-versioned fines and appeals. The migration chain is:
 
-- `supabase/migrations/20261018030000_bpa_library.sql`: base schema, legacy
+- `supabase/migrations/20261027000100_bpa_library.sql`: base schema, legacy
   backfill and restricted write grants.
-- `supabase/migrations/20261018040000_library_fine_appeal_reversal_ref_check.sql`:
+- `supabase/migrations/20261027000200_library_fine_appeal_reversal_ref_check.sql`:
   a reversed decision requires a non-blank correction ledger reference.
-- `supabase/migrations/20261018120000_library_fine_decided_freeze.sql`: freezes
+- `supabase/migrations/20261027000300_library_fine_decided_freeze.sql`: freezes
   decided appeals and the fine's amount, currency, policy version and ledger reference.
-- `supabase/migrations/20261019120000_library_integrity_hardening.sql`: also
+- `supabase/migrations/20261027000400_library_integrity_hardening.sql`: also
   freezes the assessor, adds the scoped loan/quarantine foreign keys and records
   the base migration's rollback restoration steps.
-- `supabase/migrations/20261019130000_library_intent_school_scope.sql`: scopes
+- `supabase/migrations/20261027000500_library_intent_school_scope.sql`: scopes
   intent keys and effect-table uniqueness to `(tenant_id, organization_id, intent_id)`.
-- `supabase/migrations/20261019140000_library_legacy_fine_loan_link.sql`: repairs
+- `supabase/migrations/20261027000600_library_legacy_fine_loan_link.sql`: repairs
   legacy obligations to name their new loan when one exists.
-- `supabase/migrations/20261019150000_library_legacy_select_closed.sql`: drops the
+- `supabase/migrations/20261027000700_library_legacy_select_closed.sql`: drops the
   tenant-only SELECT policies on the four legacy library tables and revokes
   `anon` / `authenticated` access, so browser roles cannot read them.
 
@@ -341,7 +341,7 @@ switched on, so exactly one circulation system is writable per tenant.
 borrowings once, so anything lent or returned through the legacy routes afterwards has
 no matching `library_loans` row. Immediately before switching `library.custody` on for
 a tenant, run `SELECT * FROM public.library_cutover_delta_backfill('<tenant uuid>')`
-as `service_role` (migration `20261023120000_library_review_r38_hardening.sql`, which
+as `service_role` (migration `20261027000900_library_review_r38_hardening.sql`, which
 replaces the r37 function). It is idempotent and returns five counters:
 `loans_closed` (loans whose legacy borrowing was returned; the system actor is
 recorded as returner and a `RETURN` transition is written), `loans_opened` (open

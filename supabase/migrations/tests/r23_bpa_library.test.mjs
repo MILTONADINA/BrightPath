@@ -8,7 +8,7 @@ import { PGlite } from '@electric-sql/pglite';
 /**
  * BPA-LIBRARY (feature 23) migration, executed for real: the constraints, triggers,
  * grants, backfill and the rehearsed rollback of
- * supabase/migrations/20261018030000_bpa_library.sql on PostgreSQL (PGlite).
+ * supabase/migrations/20261027000100_bpa_library.sql on PostgreSQL (PGlite).
  *
  * The base schema below is only what the migration reads or alters: the tenant and
  * school tables and the four legacy library tables with their applied columns. The
@@ -18,60 +18,60 @@ import { PGlite } from '@electric-sql/pglite';
  */
 const here = dirname(fileURLToPath(import.meta.url));
 const migration = await readFile(
-  join(here, '..', '20261018030000_bpa_library.sql'),
+  join(here, '..', '20261027000100_bpa_library.sql'),
   'utf8',
 );
 
 const reversalRefMigration = await readFile(
-  join(here, '..', '20261018040000_library_fine_appeal_reversal_ref_check.sql'),
+  join(here, '..', '20261027000200_library_fine_appeal_reversal_ref_check.sql'),
   'utf8',
 );
 
 const freezeMigration = await readFile(
-  join(here, '..', '20261018120000_library_fine_decided_freeze.sql'),
+  join(here, '..', '20261027000300_library_fine_decided_freeze.sql'),
   'utf8',
 );
 
 const hardeningMigration = await readFile(
-  join(here, '..', '20261019120000_library_integrity_hardening.sql'),
+  join(here, '..', '20261027000400_library_integrity_hardening.sql'),
   'utf8',
 );
 
 const intentScopeMigration = await readFile(
-  join(here, '..', '20261019130000_library_intent_school_scope.sql'),
+  join(here, '..', '20261027000500_library_intent_school_scope.sql'),
   'utf8',
 );
 
 const legacyFineLoanLinkMigration = await readFile(
-  join(here, '..', '20261019140000_library_legacy_fine_loan_link.sql'),
+  join(here, '..', '20261027000600_library_legacy_fine_loan_link.sql'),
   'utf8',
 );
 
 const selectClosedMigration = await readFile(
-  join(here, '..', '20261019150000_library_legacy_select_closed.sql'),
+  join(here, '..', '20261027000700_library_legacy_select_closed.sql'),
   'utf8',
 );
 
 const r37Migration = await readFile(
-  join(here, '..', '20261022120000_library_review_r37_hardening.sql'),
+  join(here, '..', '20261027000800_library_review_r37_hardening.sql'),
   'utf8',
 );
 
 const r38HardeningMigration = await readFile(
-  join(here, '..', '20261023120000_library_review_r38_hardening.sql'),
+  join(here, '..', '20261027000900_library_review_r38_hardening.sql'),
   'utf8',
 );
 const legacyHoldSchoolMigration = await readFile(
-  join(here, '..', '20261023130000_library_legacy_hold_school_shape.sql'),
+  join(here, '..', '20261027001000_library_legacy_hold_school_shape.sql'),
   'utf8',
 );
 const r38Migration = `${r38HardeningMigration}\n${legacyHoldSchoolMigration}`;
 const r43Migration = await readFile(
-  join(here, '..', '20261026140000_library_review_r43_integrity.sql'),
+  join(here, '..', '20261027001100_library_review_r43_integrity.sql'),
   'utf8',
 );
 const r44Migration = await readFile(
-  join(here, '..', '20261026150000_library_review_r44_integrity.sql'),
+  join(here, '..', '20261027001200_library_review_r44_integrity.sql'),
   'utf8',
 );
 
@@ -399,7 +399,7 @@ test('R23 library migrations sort after every migration already at the base', as
   assert.ok(mine.length >= 7, 'the library migrations must exist');
   for (const n of mine) assert.ok(n > baseLatest, `${n} must sort after the newest base migration`);
   assert.ok(
-    names.indexOf('20261018030000_bpa_library.sql') < names.indexOf('20261018040000_library_fine_appeal_reversal_ref_check.sql'),
+    names.indexOf('20261027000100_bpa_library.sql') < names.indexOf('20261027000200_library_fine_appeal_reversal_ref_check.sql'),
   );
 });
 
@@ -1024,7 +1024,7 @@ test('R23 follow-up: no tenant-only SELECT policy on a legacy library table surv
   }
   const reads = [...live].filter(([, readable]) => readable).map(([key]) => key);
   assert.deepEqual(reads, [], 'a legacy library table kept a policy that lets a browser role read it');
-  assert.ok(files.includes('20261019150000_library_legacy_select_closed.sql'));
+  assert.ok(files.includes('20261027000700_library_legacy_select_closed.sql'));
 });
 
 test('R37 shared_resources: the two school columns are reconciled and can no longer disagree or be set on one column only', async () => {

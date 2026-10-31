@@ -28,7 +28,7 @@
 --   ALTER TABLE public.library_loss_versions
 --     DROP CONSTRAINT IF EXISTS library_loss_versions_supersedes_fkey,
 --     DROP CONSTRAINT IF EXISTS library_loss_versions_supersedes_check;
---   (and re-apply 20261023120000's library_cutover_delta_backfill)
+--   (and re-apply 20261027000900's library_cutover_delta_backfill)
 
 BEGIN;
 

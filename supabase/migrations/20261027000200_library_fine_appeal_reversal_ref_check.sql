@@ -2,7 +2,7 @@
 --
 -- library_fine_appeals.correction_ledger_ref is the finance-ledger reference of
 -- the appended correction that a reversal produced. library_fine_appeals_decided_shape_check
--- (20261018030000_bpa_library.sql) did not require it, so a REVERSED decision
+-- (20261027000100_bpa_library.sql) did not require it, so a REVERSED decision
 -- could be stored without pointing at the financial fact it caused. The
 -- backend now writes the DECIDED state and the reference in one statement; this
 -- constraint makes the database refuse any other writer.

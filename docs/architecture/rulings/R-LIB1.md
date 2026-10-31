@@ -18,7 +18,7 @@ one case of `supabase/migrations/tests/r23_bpa_library.test.mjs` failed.
    the negative canary `scripts/check-library-mutation-gate.test.mjs`.
 2. The failing r23 migration case is fixed in the migration or the test to
    match the clause, never skipped. The follow-up migration
-   `supabase/migrations/20261023130000_library_legacy_hold_school_shape.sql`
+   `supabase/migrations/20261027001000_library_legacy_hold_school_shape.sql`
    carries the `library_reservations_shape_check` change (earlier migrations
    stay immutable).
 

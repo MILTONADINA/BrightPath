@@ -1,6 +1,6 @@
 -- BPA-LIBRARY (feature 23): round-38 review hardening, below the application.
 --
--- 20261022120000_library_review_r37_hardening.sql is reviewed and immutable, so
+-- 20261027000800_library_review_r37_hardening.sql is reviewed and immutable, so
 -- every correction below is a new object that replaces or tightens its
 -- predecessor.
 --
@@ -35,7 +35,7 @@
 --
 -- Rollback:
 --   DROP FUNCTION IF EXISTS public.library_cutover_delta_backfill(uuid);
---   (re-run 20261022120000 section 4 to restore the r37 function)
+--   (re-run 20261027000800 section 4 to restore the r37 function)
 --   DROP TRIGGER IF EXISTS library_reservations_target_exists ON public.library_reservations;
 --   DROP FUNCTION IF EXISTS public.reject_library_reservation_dangling_target();
 --   DROP TRIGGER IF EXISTS library_fine_obligations_source_exists ON public.library_fine_obligations;

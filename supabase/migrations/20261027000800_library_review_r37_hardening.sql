@@ -20,7 +20,7 @@
 --     title's own library_books row, and a CHECK refuses a legacy hold with no
 --     school.
 --  4. library_cutover_delta_backfill(tenant): the one-shot backfill of
---     20261018030000_bpa_library.sql copied the legacy borrowings once. Until a
+--     20261027000100_bpa_library.sql copied the legacy borrowings once. Until a
 --     tenant's `library.custody` flag flips, the legacy borrow and return
 --     routes keep writing only the legacy tables, so a copy lent in that window
 --     has no library_loans row and stays AVAILABLE and could be lent twice

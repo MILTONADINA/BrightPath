@@ -4,7 +4,7 @@
 -- a new object that tightens its predecessor.
 --
 --  1. library_loans.reservation_id is a SAME-SCOPE reference: the single-column
---     foreign key added by 20261026140000 let a loan name a reservation of
+--     foreign key added by 20261027001100 let a loan name a reservation of
 --     another tenant or school. It is replaced by a composite
 --     (tenant_id, organization_id, reservation_id) key onto a new
 --     (tenant_id, organization_id, id) unique key of library_reservations.

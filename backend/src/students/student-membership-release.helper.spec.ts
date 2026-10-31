@@ -25,6 +25,12 @@ describe('releaseStudentMemberships', () => {
     student_house_assignments: {
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
+    transport_trip_assignments: {
+      updateMany: jest.fn().mockResolvedValue({ count: 2 }),
+    },
+    audit_logs: { create: jest.fn().mockResolvedValue({}) },
+    // The existence probe for the transport tables (a migrated deployment).
+    $queryRaw: jest.fn().mockResolvedValue([{ present: true }]),
     $executeRaw: jest.fn().mockResolvedValue(1),
   });
 
@@ -136,6 +142,53 @@ describe('releaseStudentMemberships', () => {
     });
   });
 
+  /**
+   * BPA-TRANSPORT: a leaver kept the seat they held on a trip - it counted
+   * against the vehicle's capacity forever, because nothing ended it. The seat
+   * ends with the other memberships; history is retained (status, not delete).
+   */
+  it('ends the trip seats the learner holds, scoped to the tenant', async () => {
+    const tx = makeTx();
+    await run(tx);
+    expect(tx.transport_trip_assignments.updateMany).toHaveBeenCalledWith({
+      where: { tenant_id: TENANT, student_id: STUDENT, status: 'assigned' },
+      data: { status: 'ended', ended_at: NOW, updated_at: NOW },
+    });
+  });
+
+  it('audits the seats it ends, and writes nothing when none were held', async () => {
+    const tx = makeTx();
+    await run(tx);
+    expect(tx.audit_logs.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        tenant_id: TENANT,
+        user_id: null,
+        action: 'transport.assignment.ended',
+        changes: {
+          student_id: STUDENT,
+          seats_ended: 2,
+          cause: 'learner_withdrawn',
+        },
+      }),
+    });
+    const none = makeTx();
+    none.transport_trip_assignments.updateMany.mockResolvedValue({ count: 0 });
+    await run(none);
+    expect(none.audit_logs.create).not.toHaveBeenCalled();
+  });
+
+  it('leaves a deployment without the transport tables untouched', async () => {
+    const tx = makeTx();
+    tx.$queryRaw.mockResolvedValue([{ present: false }]);
+    const counts = await run(tx);
+    // Probed, never attempted: a missing-table error would abort the caller's
+    // whole transaction.
+    expect(tx.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(tx.transport_trip_assignments.updateMany).not.toHaveBeenCalled();
+    expect(counts.tripSeatsReleased).toBe(0);
+    expect(counts.bedsReleased).toBe(1);
+  });
+
   it('reports what it actually changed, for callers that tally', async () => {
     const tx = makeTx();
     const counts = await run(tx);
@@ -145,6 +198,7 @@ describe('releaseStudentMemberships', () => {
       clubsReleased: 1,
       houseAssignmentsReleased: 1,
       boardingHouseAllocationsReleased: 1,
+      tripSeatsReleased: 2,
     });
   });
 });

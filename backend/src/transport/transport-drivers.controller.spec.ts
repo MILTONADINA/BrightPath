@@ -1,4 +1,4 @@
-import { UpdateDriverDto } from './dto/transport.dto';
+import { transportRequest } from '../../test/fixtures/transport-request';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException } from '@nestjs/common';
 import { TransportDriversController } from './transport-drivers.controller';
@@ -6,7 +6,6 @@ import { TransportService } from './transport.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
-import { Request } from 'express';
 
 describe('TransportDriversController', () => {
   let controller: TransportDriversController;
@@ -22,9 +21,9 @@ describe('TransportDriversController', () => {
   const mockReq = (
     overrides: Partial<{ tenant_id: string; sub: string }> = {},
   ) =>
-    ({
+    transportRequest({
       user: { tenant_id: 'tenant-1', sub: 'user-1', ...overrides },
-    }) as unknown as Request;
+    });
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -76,8 +75,8 @@ describe('TransportDriversController', () => {
       );
     });
 
-    it('should throw ForbiddenException when tenant_id is empty', () => {
-      const req = { user: { tenant_id: '', sub: 'u1' } } as unknown as Request;
+    it('should refuse 403 when tenant_id is empty', () => {
+      const req = transportRequest({ user: { tenant_id: '', sub: 'u1' } });
       expect(() => controller.createDriver({} as any, req)).toThrow(
         ForbiddenException,
       );
@@ -146,35 +145,39 @@ describe('TransportDriversController', () => {
 
   // ========== Branch coverage ==========
   describe('branch coverage — missing tenant_id', () => {
-    const reqNoTenant = () => ({ user: { sub: 'u1' } }) as unknown as Request;
+    const reqNoTenant = () => transportRequest({ user: { sub: 'u1' } });
 
-    it('createDriver with missing tenant_id should throw', () => {
+    it('createDriver with missing tenant_id is a 403', () => {
       expect(() => controller.createDriver({} as any, reqNoTenant())).toThrow(
         ForbiddenException,
       );
     });
-    it('findAllDrivers with missing tenant_id', async () => {
-      await expect(async () =>
-        controller.findAllDrivers(reqNoTenant()),
-      ).rejects.toThrow(ForbiddenException);
+    it('findAllDrivers with missing tenant_id is a 403', () => {
+      jest.clearAllMocks();
+      expect(() => controller.findAllDrivers(reqNoTenant())).toThrow(
+        ForbiddenException,
+      );
       expect(mockTransportService.findAllDrivers).not.toHaveBeenCalled();
     });
-    it('findDriver with missing tenant_id', async () => {
-      await expect(async () =>
-        controller.findDriver('d1', reqNoTenant()),
-      ).rejects.toThrow(ForbiddenException);
+    it('findDriver with missing tenant_id is a 403', () => {
+      jest.clearAllMocks();
+      expect(() => controller.findDriver('d1', reqNoTenant())).toThrow(
+        ForbiddenException,
+      );
       expect(mockTransportService.findDriverById).not.toHaveBeenCalled();
     });
-    it('updateDriver with missing tenant_id', async () => {
-      await expect(async () =>
-        controller.updateDriver('d1', new UpdateDriverDto(), reqNoTenant()),
-      ).rejects.toThrow(ForbiddenException);
+    it('updateDriver with missing tenant_id is a 403', () => {
+      jest.clearAllMocks();
+      expect(() => controller.updateDriver('d1', {}, reqNoTenant())).toThrow(
+        ForbiddenException,
+      );
       expect(mockTransportService.updateDriver).not.toHaveBeenCalled();
     });
-    it('deleteDriver with missing tenant_id', async () => {
-      await expect(async () =>
-        controller.deleteDriver('d1', reqNoTenant()),
-      ).rejects.toThrow(ForbiddenException);
+    it('deleteDriver with missing tenant_id is a 403', () => {
+      jest.clearAllMocks();
+      expect(() => controller.deleteDriver('d1', reqNoTenant())).toThrow(
+        ForbiddenException,
+      );
       expect(mockTransportService.deleteDriver).not.toHaveBeenCalled();
     });
   });

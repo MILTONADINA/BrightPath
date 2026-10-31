@@ -1,11 +1,4 @@
 import { Body, Controller, Post, Req, UseGuards } from '@nestjs/common';
-import {
-  ApiBearerAuth,
-  ApiOperation,
-  ApiTags,
-  ApiUnauthorizedResponse,
-  ApiForbiddenResponse,
-} from '@nestjs/swagger';
 import { Request } from 'express';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
@@ -14,13 +7,15 @@ import { resolveActorCapabilityOrganizationId } from '../common/organization-ten
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateRouteDto, CreateVehicleDto } from './dto/transport.dto';
 import { TransportService } from './transport.service';
+import {
+  TransportRouteCreateResponse,
+  TransportVehicleCreateResponse,
+} from './transport-read-response.swagger';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import { TransportTenantScopedApi } from './transport-tenant-controller.swagger';
 
-@ApiTags('Transport')
-@ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'Forbidden' })
+@TransportTenantScopedApi()
 @Controller('transport')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TransportCreationController {
@@ -31,7 +26,7 @@ export class TransportCreationController {
 
   @Post('vehicles')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Create a vehicle' })
+  @TransportVehicleCreateResponse()
   createVehicle(@Body() data: CreateVehicleDto, @Req() req: Request) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.service.createVehicle(
@@ -42,6 +37,7 @@ export class TransportCreationController {
 
   @Post('routes')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @TransportRouteCreateResponse()
   async createRoute(@Body() data: CreateRouteDto, @Req() req: Request) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     const organizationId =

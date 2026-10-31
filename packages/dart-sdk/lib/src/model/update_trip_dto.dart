@@ -47,7 +47,7 @@ abstract class UpdateTripDto
   String? get purpose;
 
   @BuiltValueField(wireName: r'passengers')
-  num? get passengers;
+  int? get passengers;
 
   @BuiltValueField(wireName: r'notes')
   String? get notes;
@@ -130,7 +130,7 @@ class _$UpdateTripDtoSerializer implements PrimitiveSerializer<UpdateTripDto> {
       yield r'passengers';
       yield serializers.serialize(
         object.passengers,
-        specifiedType: const FullType(num),
+        specifiedType: const FullType(int),
       );
     }
     if (object.notes != null) {
@@ -219,8 +219,8 @@ class _$UpdateTripDtoSerializer implements PrimitiveSerializer<UpdateTripDto> {
         case r'passengers':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.passengers = valueDes;
           break;
         case r'notes':

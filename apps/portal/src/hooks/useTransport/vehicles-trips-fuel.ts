@@ -99,14 +99,22 @@ export function useTodayTrips() {
   });
 }
 
+/** Mint the submission's intent once, before the mutation runs, so React Query retries re-send it. */
+export function withTripIntent(
+  draft: transportApi.TransportTripDraft & { intent_id?: string },
+): transportApi.CreateTransportTripInput {
+  return { ...draft, intent_id: draft.intent_id ?? crypto.randomUUID() };
+}
+
 export function useScheduleTrip() {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: async (input: Omit<transportApi.TransportTrip, 'id' | 'tenant_id' | 'created_at' | 'updated_at' | 'vehicle' | 'route'>) => {
+  const mutation = useMutation({
+    mutationFn: async (input: transportApi.CreateTransportTripInput) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
+      // intent_id is part of the variables: a retry of this request replays the committed trip.
       const result = await transportApi.createTransportTrip(profile.tenant_id, input);
 
       await logAuditEvent({
@@ -130,6 +138,19 @@ export function useScheduleTrip() {
       toast.error(`Failed to schedule trip: ${error.message}`);
     },
   });
+
+  const { mutate, mutateAsync } = mutation;
+  return {
+    ...mutation,
+    mutate: (
+      draft: Parameters<typeof withTripIntent>[0],
+      options?: Parameters<typeof mutate>[1],
+    ) => mutate(withTripIntent(draft), options),
+    mutateAsync: (
+      draft: Parameters<typeof withTripIntent>[0],
+      options?: Parameters<typeof mutateAsync>[1],
+    ) => mutateAsync(withTripIntent(draft), options),
+  };
 }
 
 export function useUpdateTripStatus() {
@@ -186,7 +207,7 @@ export function useCreateFuelLog() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (input: Omit<transportApi.FuelLog, 'id' | 'tenant_id' | 'created_at' | 'vehicle'>) => {
+    mutationFn: async (input: Omit<transportApi.FuelLog, 'id' | 'tenant_id' | 'created_at' | 'vehicle' | 'recorded_by'>) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
       const result = await transportApi.createFuelLog(profile.tenant_id, input);

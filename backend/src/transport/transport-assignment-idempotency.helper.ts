@@ -4,18 +4,61 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma, PrismaClient } from '@prisma/client';
+import { pgSqlState } from '../common/pg-error.util';
 
 const SERIALIZABLE_ATTEMPTS = 3;
+/** Contended seat allocation measured on real PostgreSQL: 6 attempts fill a trip. */
+export const CONTENDED_SERIALIZABLE_ATTEMPTS = 6;
 
 /**
- * Prisma surfaces a PostgreSQL serialisation abort as P2034. Retrying is
- * required here: without it, two students contending for the last route seat
- * produce an HTTP 500 for the loser instead of a clean "full capacity" 400.
+ * A PostgreSQL serialisation abort (SQLSTATE 40001) in either shape Prisma 7 +
+ * adapter-pg reports it: a PrismaClientKnownRequestError P2034 when a statement
+ * is aborted, or - when the conflict is detected at COMMIT, as it routinely is
+ * under last-seat contention - the raw DriverAdapterError whose cause is a
+ * TransactionWriteConflict. Observed against a real server: about a third of
+ * 21 racers for one seat received the raw shape, which no retry recognised and
+ * the global filter turned into an HTTP 500.
+ */
+export function isSerializationConflict(error: unknown): boolean {
+  if (pgSqlState(error) === '40001') return true;
+  if (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === 'P2034'
+  ) {
+    return true;
+  }
+  if (isWriteConflictAdapterError(error)) return true;
+  // A $queryRaw/$executeRaw abort is P2010 and, with adapter-pg, carries the
+  // driver error in meta (measured on PostgreSQL: meta.code is absent).
+  const meta = (error as { meta?: { driverAdapterError?: unknown } } | null)
+    ?.meta;
+  return isWriteConflictAdapterError(meta?.driverAdapterError);
+}
+
+function isWriteConflictAdapterError(error: unknown): boolean {
+  const candidate = error as {
+    name?: unknown;
+    message?: unknown;
+    cause?: { kind?: unknown } | null;
+  } | null;
+  return (
+    candidate?.name === 'DriverAdapterError' &&
+    (candidate.cause?.kind === 'TransactionWriteConflict' ||
+      candidate.message === 'TransactionWriteConflict')
+  );
+}
+
+/**
+ * Prisma surfaces a PostgreSQL serialisation abort as P2034 (or the raw
+ * commit-time shape above). Retrying is required here: without it, two
+ * students contending for the last route seat produce an HTTP 500 for the
+ * loser instead of a clean "full capacity" 400.
  * The failed transaction was rolled back, so replaying the callback is safe.
  */
 export async function runSerializableTransportTransaction<T>(
   prisma: Pick<PrismaClient, '$transaction'>,
   operation: (tx: Prisma.TransactionClient) => Promise<T>,
+  maxAttempts: number = SERIALIZABLE_ATTEMPTS,
 ): Promise<T> {
   let attempts = 0;
   for (;;) {
@@ -25,11 +68,8 @@ export async function runSerializableTransportTransaction<T>(
       });
     } catch (error) {
       attempts += 1;
-      const retryable =
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === 'P2034';
-      if (!retryable) throw error;
-      if (attempts >= SERIALIZABLE_ATTEMPTS) {
+      if (!isSerializationConflict(error)) throw error;
+      if (attempts >= maxAttempts) {
         // P2034 is not mapped by the global Prisma error mapper. Leaking the
         // final abort would turn ordinary seat/driver contention into HTTP 500;
         // after bounded retries, tell the client the write conflicted (409).
@@ -65,7 +105,12 @@ export function findOpenDriverVehicle(
 
 export async function assignDriverVehicleGuarded(
   tx: Prisma.TransactionClient,
-  data: { driverId: string; vehicleId: string; tenantId: string },
+  data: {
+    driverId: string;
+    vehicleId: string;
+    tenantId: string;
+    organizationId: string;
+  },
   today: string,
 ) {
   // R77-05 idempotency: skip if this driver+vehicle is already open.
@@ -81,6 +126,8 @@ export async function assignDriverVehicleGuarded(
       driver_id: data.driverId,
       tenant_id: data.tenantId,
       end_date: null,
+      transport_drivers: { organization_id: data.organizationId },
+      transport_vehicles: { organization_id: data.organizationId },
     },
     data: { end_date: today },
   });
@@ -139,6 +186,14 @@ export async function createStudentAssignmentGuarded(
     tenantId: string;
   },
 ) {
+  // The student is locked in the ROUTE'S school: a same-tenant student of
+  // another school is never the learner this write was authorised for.
+  const route = await tx.transport_routes.findFirst({
+    where: { id: data.routeId, tenant_id: data.tenantId },
+    select: { organization_id: true },
+  });
+  if (!route) throw new NotFoundException('Route not found');
+
   // Repeat the live-student check inside the serializable transaction. If a
   // withdrawal commits after the service's preflight guard, its deactivation
   // sweep has already run; creating afterward would leave a hidden active row
@@ -147,7 +202,9 @@ export async function createStudentAssignmentGuarded(
     SELECT id FROM public.students
     WHERE id = ${data.studentId}::uuid
       AND tenant_id = ${data.tenantId}::uuid
+      AND organization_id = ${route.organization_id}::uuid
       AND deleted_at IS NULL
+      AND current_status NOT IN ('withdrawn', 'graduated', 'transferred')
     FOR UPDATE
   `);
   if (!liveStudent) throw new NotFoundException('Student not found');
@@ -180,7 +237,7 @@ export async function createStudentAssignmentGuarded(
     data: {
       student_id: data.studentId,
       route_id: data.routeId,
-      stop_id: data.stopId ?? (undefined as unknown as string),
+      stop_id: data.stopId,
       academic_year_id: currentYear.id,
       start_date: data.startDate,
       is_active: true,

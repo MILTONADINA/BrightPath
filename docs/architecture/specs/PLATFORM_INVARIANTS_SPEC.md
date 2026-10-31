@@ -1862,7 +1862,34 @@ bulk-import discovery, admission, and per-row revalidation are covered by
 `backend/src/import/bulk-import-job.service.spec.ts` and
 `backend/src/import/bulk-import-processor.service.spec.ts`;
 gate `[17]` runs both, rejects skipped or shrunken PostgreSQL evidence, and
-destroys the runner-owned database container afterward.
+destroys the runner-owned database container afterward;
+transport custody-ledger writes on the vehicle's leaf `organization_id` scope
+are exercised against real PostgreSQL by the transport custody proof
+(bpa_transport.postgres.test.mjs under supabase/migrations/tests) that gate
+`[17]` runs through the same runner, floored by
+BPA_TRANSPORT_POSTGRES_TEST_FLOOR.
+A retained (append-only) transport table is immune to TRUNCATE and to forged
+INSERT as well as to row UPDATE/DELETE: row triggers do not fire on TRUNCATE and
+Supabase's default privileges give `service_role` ALL, so each such table has
+`service_role` stripped of TRUNCATE and a statement-level BEFORE TRUNCATE trigger
+that raises for the owner too, and the evidence history (written only by a
+SECURITY DEFINER AFTER trigger) leaves `service_role` SELECT only. The real
+PostgreSQL proof in the same file asserts `service_role` TRUNCATE and history
+INSERT fail and that an `INSERT ... ON CONFLICT DO UPDATE` evidence replacement
+records one history row per write.
+
+Sweep of the other append-only or audit tables in `supabase/migrations` for the
+same gap (service_role TRUNCATE and forged INSERT; listed here, NOT fixed by the
+transport change, each needs its own owner-reviewed migration):
+
+- `bulk_import_row_effects` (20260904180000): immutable row trigger and
+  SELECT/INSERT grants, but no REVOKE of `service_role`'s default ALL and no
+  BEFORE TRUNCATE trigger, so TRUNCATE still succeeds.
+- `user_consents` (20260529195500): documented append-only, no immutability
+  trigger found, `service_role` keeps default ALL, no BEFORE TRUNCATE trigger.
+- `audit_logs`, `security_audit_log`, `security_audit_events` (baseline): only
+  `updated_at` triggers exist; no immutability or TRUNCATE trigger, and
+  `service_role` keeps default ALL, so rows can be edited, deleted and truncated.
 
 ### INV-TENANCY-010 — Every public table MUST end the migration chain with RLS, a policy, and a declared scope
 
@@ -4187,6 +4214,20 @@ The provider-neutral subscription reservation uses the same tenant finance
 advisory lock and invoice row lock for Stripe and M-Pesa, with behavioral proof
 in `backend/src/finance/subscription-collection-reservation.helper.spec.ts`.
 Repository-wide check-then-act coverage remains detection-only.
+Transport custody and authority-lock serialization (release versus report,
+boarding versus ending a seat, mixed captures, the FOR SHARE authority lock) is
+proven on real PostgreSQL by
+`supabase/migrations/tests/bpa_transport.postgres.test.mjs`, collected by the
+same gate `[17]` runner under `BPA_TRANSPORT_POSTGRES_TEST_FLOOR`. The
+escalation and seat/reassignment unique-key serialization (one escalation per
+incident, one seat per learner and trip, one row per intent id, and the seat
+row lock that makes concurrent re-seats wait) is ALSO proven on real PostgreSQL
+with two interleaved sessions in that same file, as well as single-session on
+the portable PGlite runner by
+`supabase/migrations/tests/bpa_transport.test.mjs`. The schema defines no
+unique key limiting one ended seat to a single re-seat under different intent
+ids; that case is serialized by the row lock only and the application decides
+the second outcome.
 
 ### INV-CONC-002 — An idempotency marker MUST precede the effect it guards
 
@@ -7209,10 +7250,14 @@ empty result. Without an independent floor, a broken scanner and a perfectly
 clean repository are observationally identical.
 
 **Enforced by:** `scripts/check-gate-floors.mjs` (gate `[35]`); gate `[17]`
-also pins the complete migration-file floor and independent R124 finance
+also pins the complete migration-file floor (the `MINIMUM_MIGRATION_*` and
+`MINIMUM_PORTABLE_MIGRATION_TESTS` constants in that script are the single
+source of the numbers) and independent R124 finance
 PGlite, focused production-helper, and full-schema production-call-graph
 real-PostgreSQL test floors, including the ADR-005 BFF session transition,
-privilege, epoch-fencing and event-atomicity cases, through
+privilege, epoch-fencing and event-atomicity cases, and the bpa_transport
+custody-ledger real-PostgreSQL proof step with its own
+`BPA_TRANSPORT_POSTGRES_TEST_FLOOR`, through
 `scripts/run-migration-regression-gate.sh`.
 
 ### INV-VERIFY-003 — A test MUST be able to fail

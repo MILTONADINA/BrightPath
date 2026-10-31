@@ -1,9 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { TransportOfficerStatsService } from './transport-officer-stats.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { NotFoundException } from '@nestjs/common';
 
 describe('TransportOfficerStatsService', () => {
+  const actor = { tenantId: 'tenant-1', userId: 'user-1' };
   let service: TransportOfficerStatsService;
 
   const prisma = {
@@ -36,18 +36,18 @@ describe('TransportOfficerStatsService', () => {
   it('should be defined', () => expect(service).toBeDefined());
 
   describe('officerStats', () => {
-    it('fails distinctly when the user has no tenant', async () => {
-      prisma.profiles.findUnique.mockResolvedValue(null);
-      await expect(service.officerStats('user-1')).rejects.toBeInstanceOf(
-        NotFoundException,
-      );
-      expect(prisma.transport_vehicles.count).not.toHaveBeenCalled();
-      expect(prisma.transport_routes.count).not.toHaveBeenCalled();
-      expect(prisma.transport_trips.count).not.toHaveBeenCalled();
+    it('takes the tenant from the actor and never reads the profile table', async () => {
+      prisma.transport_vehicles.count.mockResolvedValue(0);
+      prisma.transport_routes.count.mockResolvedValue(0);
+      prisma.transport_trips.count.mockResolvedValue(0);
+      await service.officerStats(actor);
+      expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
+      expect(
+        prisma.transport_routes.count.mock.calls[0][0].where.tenant_id,
+      ).toBe('tenant-1');
     });
 
     it('aggregates tenant-scoped counts including todayTrips', async () => {
-      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
       // vehicles count (total), then vehicles count (service)
       prisma.transport_vehicles.count
         .mockResolvedValueOnce(5)
@@ -55,7 +55,7 @@ describe('TransportOfficerStatsService', () => {
       prisma.transport_routes.count.mockResolvedValue(3);
       prisma.transport_trips.count.mockResolvedValue(4);
 
-      const result = await service.officerStats('user-1');
+      const result = await service.officerStats(actor);
 
       expect(result).toEqual({
         totalVehicles: 5,
@@ -95,12 +95,11 @@ describe('TransportOfficerStatsService', () => {
       prisma.tenants.findUnique.mockResolvedValue({
         timezone: 'Africa/Nairobi',
       });
-      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
       prisma.transport_vehicles.count.mockResolvedValue(0);
       prisma.transport_routes.count.mockResolvedValue(0);
       prisma.transport_trips.count.mockResolvedValue(0);
 
-      await service.officerStats('user-1');
+      await service.officerStats(actor);
 
       const serviceCall = prisma.transport_vehicles.count.mock.calls[1][0];
       // Bound is the tenant-local start-of-day (2026-07-19 @ UTC midnight), the

@@ -2,11 +2,15 @@ import 'reflect-metadata';
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
 import {
+  AssignStudentDto,
   CreateVehicleDto,
   CreateDriverDto,
   CreateRouteDto,
+  CreateRouteStopDto,
   ReorderStopsDto,
   StopOrderItemDto,
+  UpdateVehicleDto,
+  VehicleEvidenceDto,
 } from './transport.dto';
 
 describe('CreateVehicleDto', () => {
@@ -16,9 +20,29 @@ describe('CreateVehicleDto', () => {
       vehicle_type: 'bus',
       capacity: 30,
       organization_id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+      intent_id: 'a1b2c3d4-e5f6-4890-abcd-ef1234567891',
     });
     const errors = await validate(dto);
     expect(errors).toHaveLength(0);
+  });
+
+  it('requires a client intent on every vehicle write', async () => {
+    const body = {
+      vehicle_registration: 'KAA 123B',
+      vehicle_type: 'bus',
+      capacity: 30,
+      organization_id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+    };
+    expect(
+      (await validate(plainToInstance(CreateVehicleDto, body))).map(
+        (e) => e.property,
+      ),
+    ).toEqual(['intent_id']);
+    expect(
+      (await validate(plainToInstance(UpdateVehicleDto, { capacity: 20 }))).map(
+        (e) => e.property,
+      ),
+    ).toEqual(['intent_id']);
   });
 
   // vehicle_type is VarChar(50); make is VarChar(100). Reject over-width.
@@ -202,7 +226,7 @@ describe('ReorderStopsDto', () => {
   // write statements.
   const makeStops = (n: number) =>
     Array.from({ length: n }, (_unused, i) => ({
-      stopId: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+      stopId: `a1b2c3d4-e5f6-7890-abcd-${String(i).padStart(12, '0')}`,
       order: i + 1,
     }));
 
@@ -222,5 +246,193 @@ describe('ReorderStopsDto', () => {
     const dto = plainToInstance(ReorderStopsDto, { stops: makeStops(100) });
     const errors = await validate(dto);
     expect(errors.some((e) => e.property === 'stops')).toBe(false);
+  });
+});
+
+describe('ReorderStopsDto duplicates and free-text caps', () => {
+  const A = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
+  const B = 'b1b2c3d4-e5f6-7890-abcd-ef1234567890';
+  const invalid = async (stops: unknown[]) =>
+    (await validate(plainToInstance(ReorderStopsDto, { stops }))).length > 0;
+
+  it('rejects a repeated stopId', async () => {
+    expect(
+      await invalid([
+        { stopId: A, order: 1 },
+        { stopId: A, order: 2 },
+      ]),
+    ).toBe(true);
+  });
+
+  it('rejects a repeated order', async () => {
+    expect(
+      await invalid([
+        { stopId: A, order: 1 },
+        { stopId: B, order: 1 },
+      ]),
+    ).toBe(true);
+  });
+
+  it('accepts distinct stops with distinct orders', async () => {
+    expect(
+      await invalid([
+        { stopId: A, order: 1 },
+        { stopId: B, order: 2 },
+      ]),
+    ).toBe(false);
+  });
+
+  it('caps notes, description and location_description', async () => {
+    const base = {
+      vehicle_registration: 'KAA 123B',
+      vehicle_type: 'bus',
+      capacity: 30,
+      organization_id: A,
+      intent_id: 'a1b2c3d4-e5f6-4890-abcd-ef1234567891',
+    };
+    const long = (n: number) => 'x'.repeat(n);
+    const bad = async (cls: new () => object, body: object) =>
+      (await validate(plainToInstance(cls, body))).map((e) => e.property);
+    expect(await bad(CreateVehicleDto, { ...base, notes: long(2001) })).toEqual(
+      ['notes'],
+    );
+    expect(await bad(CreateVehicleDto, { ...base, notes: long(2000) })).toEqual(
+      [],
+    );
+    expect(
+      await bad(CreateRouteStopDto, {
+        stop_name: 's',
+        stop_order: 1,
+        location_description: long(501),
+      }),
+    ).toContain('location_description');
+  });
+});
+
+describe('BPA-TRANSPORT vehicle evidence and trip assignment DTOs', () => {
+  const UUID = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
+  const props = async (cls: any, plain: Record<string, unknown>) =>
+    (await validate(plainToInstance(cls, plain))).map((e) => e.property);
+  const vehicle = {
+    vehicle_registration: 'KAA 123B',
+    vehicle_type: 'bus',
+    capacity: 30,
+    organization_id: UUID,
+    intent_id: 'a1b2c3d4-e5f6-4890-abcd-ef1234567891',
+  };
+
+  it('validates nested safety evidence on create and update', async () => {
+    const evidence = [
+      {
+        kind: 'insurance',
+        expires_at: '2027-01-15T00:00:00.000Z',
+        reference: 'policy-1',
+      },
+      { kind: 'capacity', reference: 'plate-30' },
+    ];
+    expect(await props(CreateVehicleDto, { ...vehicle, evidence })).toEqual([]);
+    expect(
+      await props(UpdateVehicleDto, { intent_id: vehicle.intent_id, evidence }),
+    ).toEqual([]);
+    expect(
+      await props(CreateVehicleDto, {
+        ...vehicle,
+        evidence: [{ kind: 'Insurance!', reference: '' }],
+      }),
+    ).toContain('evidence');
+    expect(
+      await props(CreateVehicleDto, {
+        ...vehicle,
+        evidence: [{ kind: 'insurance', reference: '   ' }],
+      }),
+    ).toContain('evidence');
+    expect(
+      await props(CreateVehicleDto, {
+        ...vehicle,
+        evidence: [{ kind: 'insurance', expires_at: 'soon', reference: 'x' }],
+      }),
+    ).toContain('evidence');
+    expect(
+      await props(CreateVehicleDto, {
+        ...vehicle,
+        evidence: Array.from({ length: 21 }, () => ({
+          kind: 'insurance',
+          reference: 'x',
+        })),
+      }),
+    ).toContain('evidence');
+    expect(
+      await props(UpdateVehicleDto, {
+        intent_id: vehicle.intent_id,
+        evidence: 'insurance',
+      }),
+    ).toContain('evidence');
+  });
+
+  it('publishes the evidence array type for both vehicle schemas', () => {
+    for (const cls of [CreateVehicleDto, UpdateVehicleDto]) {
+      const meta = Reflect.getMetadata(
+        'swagger/apiModelProperties',
+        cls.prototype,
+        'evidence',
+      );
+      expect(meta.type()).toEqual([VehicleEvidenceDto]);
+    }
+  });
+
+  it('requires a route for a route assignment and consent plus intent for a trip assignment', async () => {
+    expect(
+      await props(AssignStudentDto, { studentId: UUID, routeId: UUID }),
+    ).toEqual([]);
+    expect(await props(AssignStudentDto, { studentId: UUID })).toContain(
+      'routeId',
+    );
+    expect(
+      await props(AssignStudentDto, {
+        studentId: UUID,
+        tripId: UUID,
+        consentRef: 'consent-1',
+        intentId: UUID,
+      }),
+    ).toEqual([]);
+    expect(
+      await props(AssignStudentDto, {
+        studentId: UUID,
+        tripId: UUID,
+        consentRef: '  ',
+        intentId: UUID,
+      }),
+    ).toEqual(['consentRef']);
+    expect(
+      (await props(AssignStudentDto, { studentId: UUID, tripId: UUID })).sort(),
+    ).toEqual(['consentRef', 'intentId']);
+    expect(
+      await props(AssignStudentDto, {
+        studentId: UUID,
+        tripId: UUID,
+        consentRef: 'c'.repeat(101),
+        intentId: 'x',
+      }),
+    ).toEqual(expect.arrayContaining(['consentRef', 'intentId']));
+  });
+
+  it('treats a null tripId as absent and validates a routeId whenever it is sent', async () => {
+    expect(
+      await props(AssignStudentDto, {
+        studentId: UUID,
+        tripId: null,
+        consentRef: 'c',
+        intentId: UUID,
+      }),
+    ).toContain('routeId');
+    expect(
+      await props(AssignStudentDto, {
+        studentId: UUID,
+        tripId: UUID,
+        routeId: 'garbage',
+        consentRef: 'c',
+        intentId: UUID,
+      }),
+    ).toEqual(['routeId']);
   });
 });

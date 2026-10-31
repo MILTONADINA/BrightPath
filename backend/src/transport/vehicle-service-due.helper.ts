@@ -27,6 +27,10 @@ export interface VehicleListFilters {
   search?: string;
   /** Only vehicles whose next service date has arrived (or passed). */
   serviceDue?: boolean;
+  /** Restrict to these vehicle ids (a driver's assigned set); `[]` matches none. */
+  ids?: string[];
+  page?: number;
+  limit?: number;
 }
 
 /**
@@ -65,6 +69,7 @@ export function buildVehicleWhere(
   };
 
   if (filters?.status) where.status = filters.status;
+  if (filters?.ids) where.id = { in: filters.ids };
   if (filters?.serviceDue) {
     // `not: null` matters: a NULL due date means "no service scheduled", which
     // is not the same as "due" and must not be listed as overdue.

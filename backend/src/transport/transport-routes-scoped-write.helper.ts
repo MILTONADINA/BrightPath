@@ -1,8 +1,14 @@
 import { NotFoundException } from '@nestjs/common';
+import { TRANSPORT_EMBEDDED_MAX } from './transport-embedded-cap';
 import { Prisma } from '@prisma/client';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  resolveActorRoleRows,
+  scopeFromRoleRowsForCapabilities,
+} from '../common/organization-scope.helper';
 import { createRouteStopWithNextOrder } from './route-stop-order.helper';
+import { latestPublishedVersion } from './transport.helper';
 import {
   deleteRouteLocked,
   deleteRouteStopLocked,
@@ -13,6 +19,16 @@ import {
   resolveTransportOrganizationScope,
   transportOrganizationWhere,
 } from './transport-read-organization-scope.helper';
+
+/** Roles whose own school may see a route's learner roster. */
+export const ROUTE_ROSTER_ROLES = [
+  'admin',
+  'school_admin',
+  'principal',
+  'owner',
+  'teacher',
+  'hod',
+] as const;
 
 const toTime = (time?: string | null): Date | undefined => {
   if (!time) return undefined;
@@ -34,20 +50,51 @@ export async function findTransportRouteForActor(
     actorUserId,
     capabilityRoles,
   );
+  // FR-011: a draft (never published) route reveals no learner and enrolls no
+  // rider, so the roster is only ever attached once a version is published.
+  const published = await latestPublishedVersion(
+    prisma,
+    tenantId,
+    id,
+    transportOrganizationWhere(scope),
+  );
+  // The roster is authorized by the roster roles held in THIS route's school,
+  // never by a roster role the caller holds in another school of the tenant.
+  const rosterScope = scopeFromRoleRowsForCapabilities(
+    includeRoster && published
+      ? await resolveActorRoleRows(prisma, tenantId, actorUserId)
+      : [],
+    ROUTE_ROSTER_ROLES,
+  );
   const route = await prisma.transport_routes.findFirst({
     where: { id, tenant_id: tenantId, ...transportOrganizationWhere(scope) },
     include: {
-      route_stops: { orderBy: { stop_order: 'asc' } },
-      ...(includeRoster && {
-        transport_assignments: {
-          where: { is_active: true, students: { deleted_at: null } },
-          include: { students: { select: STUDENT_IDENTITY_SELECT } },
-        },
-      }),
+      route_stops: {
+        orderBy: { stop_order: 'asc' },
+        take: TRANSPORT_EMBEDDED_MAX,
+      },
+      ...(includeRoster &&
+        published && {
+          transport_assignments: {
+            where: {
+              is_active: true,
+              students: { deleted_at: null },
+              transport_routes: transportOrganizationWhere(rosterScope),
+            },
+            orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
+            take: TRANSPORT_EMBEDDED_MAX,
+            include: { students: { select: STUDENT_IDENTITY_SELECT } },
+          },
+        }),
     },
   });
   if (!route) throw new NotFoundException('Route not found');
-  return route;
+  return {
+    ...route,
+    publication: published
+      ? { state: 'published' as const, version: published.version }
+      : { state: 'draft' as const, version: null },
+  };
 }
 
 export async function updateTransportRouteForActor(
@@ -57,7 +104,7 @@ export async function updateTransportRouteForActor(
   data: Prisma.transport_routesUncheckedUpdateInput,
   actorUserId: string,
 ) {
-  await findTransportRouteForActor(
+  const route = await findTransportRouteForActor(
     prisma,
     id,
     tenantId,
@@ -66,7 +113,7 @@ export async function updateTransportRouteForActor(
     TRANSPORT_WRITE_ROLES,
   );
   return prisma.transport_routes.update({
-    where: { id },
+    where: { id, tenant_id: tenantId, organization_id: route.organization_id },
     data: { ...data, updated_at: new Date() },
   });
 }
@@ -77,7 +124,7 @@ export async function deleteTransportRouteForActor(
   tenantId: string,
   actorUserId: string,
 ) {
-  await findTransportRouteForActor(
+  const route = await findTransportRouteForActor(
     prisma,
     id,
     tenantId,
@@ -85,7 +132,7 @@ export async function deleteTransportRouteForActor(
     actorUserId,
     TRANSPORT_WRITE_ROLES,
   );
-  return deleteRouteLocked(prisma, id, tenantId);
+  return deleteRouteLocked(prisma, id, tenantId, route.organization_id);
 }
 
 async function writeScope(
@@ -144,7 +191,13 @@ export async function updateTransportRouteStopForActor(
   if (!stop) throw new NotFoundException('Route stop not found');
   const { pickup_time, dropoff_time, ...rest } = data;
   return prisma.route_stops.update({
-    where: { id },
+    where: {
+      id,
+      transport_routes: {
+        tenant_id: tenantId,
+        ...transportOrganizationWhere(scope),
+      },
+    },
     data: {
       ...rest,
       ...(pickup_time !== undefined && {
@@ -172,9 +225,15 @@ export async function deleteTransportRouteStopForActor(
         ...transportOrganizationWhere(scope),
       },
     },
+    include: { transport_routes: { select: { organization_id: true } } },
   });
   if (!stop) throw new NotFoundException('Route stop not found');
-  return deleteRouteStopLocked(prisma, id, tenantId);
+  return deleteRouteStopLocked(
+    prisma,
+    id,
+    tenantId,
+    stop.transport_routes.organization_id,
+  );
 }
 
 export async function reorderTransportRouteStopsForActor(
@@ -193,15 +252,32 @@ export async function reorderTransportRouteStopsForActor(
   return prisma.$transaction(async (tx) => {
     for (const { stopId, order } of stopOrders) {
       await tx.route_stops.updateMany({
-        where: { id: stopId, route_id: routeId },
+        where: {
+          id: stopId,
+          route_id: routeId,
+          transport_routes: {
+            tenant_id: tenantId,
+            organization_id: route.organization_id,
+          },
+        },
         data: { stop_order: order + offset },
       });
     }
+    let count = 0;
     for (const { stopId, order } of stopOrders) {
-      await tx.route_stops.updateMany({
-        where: { id: stopId, route_id: routeId },
+      const done = await tx.route_stops.updateMany({
+        where: {
+          id: stopId,
+          route_id: routeId,
+          transport_routes: {
+            tenant_id: tenantId,
+            organization_id: route.organization_id,
+          },
+        },
         data: { stop_order: order },
       });
+      count += done.count;
     }
+    return { count };
   });
 }

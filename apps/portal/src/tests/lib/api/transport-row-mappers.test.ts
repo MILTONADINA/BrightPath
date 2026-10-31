@@ -296,7 +296,7 @@ describe('transport fetchers apply the mappers', () => {
     });
     const [vehicle] = await fetchVehiclesDueService();
     expect(mockGet).toHaveBeenCalledWith('/transport/vehicles', {
-      params: { serviceDue: 'true' },
+      params: { serviceDue: 'true', page: '1', limit: '100' },
     });
     expect(vehicle.service_due).toBe(true);
     expect(vehicle.next_service_date).toBe('2026-07-01T00:00:00.000Z');

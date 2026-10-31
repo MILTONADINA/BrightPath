@@ -277,55 +277,55 @@ No application, Canvas, migration or integration tests were executed. The tests 
     {
       "kind": "fact",
       "claim": "Canvas contains an enrolment date-state calculation implementation point.",
-      "evidence_command": "git -C /Users/milto/Projects/BrightPath-runtime/ext/canvas-lms grep -l -e 'def calculate_state_based_on_dates' -- app/models/enrollment_state.rb",
+      "evidence_command": "git -C ../BrightPath-runtime/ext/canvas-lms grep -l -e 'def calculate_state_based_on_dates' -- app/models/enrollment_state.rb",
       "evidence_log_line": "app/models/enrollment_state.rb"
     },
     {
       "kind": "fact",
       "claim": "Canvas contains term-specific enrolment-date calculation.",
-      "evidence_command": "git -C /Users/milto/Projects/BrightPath-runtime/ext/canvas-lms grep -l -e 'def enrollment_dates_for' -- app/models/enrollment_term.rb",
+      "evidence_command": "git -C ../BrightPath-runtime/ext/canvas-lms grep -l -e 'def enrollment_dates_for' -- app/models/enrollment_term.rb",
       "evidence_log_line": "app/models/enrollment_term.rb"
     },
     {
       "kind": "fact",
       "claim": "Canvas contains a section cross-listing implementation point.",
-      "evidence_command": "git -C /Users/milto/Projects/BrightPath-runtime/ext/canvas-lms grep -l -e 'def crosslist_to_course' -- app/models/course_section.rb",
+      "evidence_command": "git -C ../BrightPath-runtime/ext/canvas-lms grep -l -e 'def crosslist_to_course' -- app/models/course_section.rb",
       "evidence_log_line": "app/models/course_section.rb"
     },
     {
       "kind": "fact",
       "claim": "Canvas contains the UserObservationLink model.",
-      "evidence_command": "git -C /Users/milto/Projects/BrightPath-runtime/ext/canvas-lms grep -l -e 'class UserObservationLink' -- app/models/user_observation_link.rb",
+      "evidence_command": "git -C ../BrightPath-runtime/ext/canvas-lms grep -l -e 'class UserObservationLink' -- app/models/user_observation_link.rb",
       "evidence_log_line": "app/models/user_observation_link.rb"
     },
     {
       "kind": "fact",
       "claim": "Canvas contains the TemporaryEnrollmentPairing model.",
-      "evidence_command": "git -C /Users/milto/Projects/BrightPath-runtime/ext/canvas-lms grep -l -e 'class TemporaryEnrollmentPairing' -- app/models/temporary_enrollment_pairing.rb",
+      "evidence_command": "git -C ../BrightPath-runtime/ext/canvas-lms grep -l -e 'class TemporaryEnrollmentPairing' -- app/models/temporary_enrollment_pairing.rb",
       "evidence_log_line": "app/models/temporary_enrollment_pairing.rb"
     },
     {
       "kind": "fact",
       "claim": "Canvas contains an SIS restore_states implementation point.",
-      "evidence_command": "git -C /Users/milto/Projects/BrightPath-runtime/ext/canvas-lms grep -l -e 'def restore_states' -- app/controllers/sis_imports_api_controller.rb",
+      "evidence_command": "git -C ../BrightPath-runtime/ext/canvas-lms grep -l -e 'def restore_states' -- app/controllers/sis_imports_api_controller.rb",
       "evidence_log_line": "app/controllers/sis_imports_api_controller.rb"
     },
     {
       "kind": "fact",
       "claim": "Canvas contains a user merge implementation point.",
-      "evidence_command": "git -C /Users/milto/Projects/BrightPath-runtime/ext/canvas-lms grep -l -e 'def merge_into' -- app/controllers/users_controller.rb",
+      "evidence_command": "git -C ../BrightPath-runtime/ext/canvas-lms grep -l -e 'def merge_into' -- app/controllers/users_controller.rb",
       "evidence_log_line": "app/controllers/users_controller.rb"
     },
     {
       "kind": "fact",
       "claim": "Canvas contains an account terms-acceptance requirement check.",
-      "evidence_command": "git -C /Users/milto/Projects/BrightPath-runtime/ext/canvas-lms grep -l -e 'def require_acceptance_of_terms?' -- app/models/account.rb",
+      "evidence_command": "git -C ../BrightPath-runtime/ext/canvas-lms grep -l -e 'def require_acceptance_of_terms?' -- app/models/account.rb",
       "evidence_log_line": "app/models/account.rb"
     },
     {
       "kind": "fact",
       "claim": "Canvas contains a self-enrolment creation implementation point.",
-      "evidence_command": "git -C /Users/milto/Projects/BrightPath-runtime/ext/canvas-lms grep -l -e 'def create_self_enrollment' -- app/controllers/enrollments_api_controller.rb",
+      "evidence_command": "git -C ../BrightPath-runtime/ext/canvas-lms grep -l -e 'def create_self_enrollment' -- app/controllers/enrollments_api_controller.rb",
       "evidence_log_line": "app/controllers/enrollments_api_controller.rb"
     },
     {

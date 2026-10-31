@@ -14,7 +14,7 @@ BrightPath should adapt Canvas Android’s selective downloads, child-scoped par
 
 ## Scope, evidence and common design contract
 
-Paths below use these aliases, each relative to /Users/milto/Projects/BrightPath-runtime/ext/canvas-android:
+Paths below use these aliases, each relative to `../BrightPath-runtime/ext/canvas-android` (a sibling of this clone; checkout identity in `PROVENANCE.md`):
 
 - P = libs/pandautils/src/main/java/com/instructure/pandautils
 - A = libs/canvas-api-2/src/main/java/com/instructure/canvasapi2

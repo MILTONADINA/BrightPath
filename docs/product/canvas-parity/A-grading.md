@@ -114,7 +114,7 @@ All models, endpoint names, screens, priorities and tests below are proposals.
 
 3. **Fit — ADAPT.** Support text-first work and controlled attachments without requiring large uploads. Portal handles assignment setup and attempt comparison; Flutter owns capture, draft recovery and submission receipts.
 
-4. **Design.** Add immutable `SubmissionAttempt(submission_id, attempt_number, received_at, content_reference, state)` and versioned `SubmissionDraft(attempt_number, body, base_version)`. Bind grades to attempts. Proposed endpoints: `POST /assignments/:id/submission-attempts`, `POST /submission-drafts/:id/revisions`, `GET /submissions/:id/attempts`. Portal: MUI attempt timeline; Flutter: recoverable editor. Offline: allowlisted draft/submit intents; attachment bytes require a fresh NestJS reservation and confirmation. Tests: retry duplication, draft/submit race, returned work, attempt limit, stale grade attachment and lost-response recovery.
+4. **Design.** Add immutable `SubmissionAttempt(submission_id, attempt_number, received_at, content_reference, state)` and versioned `AttemptDraft(attempt_number, body, base_version)`. Bind grades to attempts. Proposed endpoints: `POST /assignments/:id/submission-attempts`, `POST /attempt-drafts/:id/revisions`, `GET /submissions/:id/attempts`. Portal: MUI attempt timeline; Flutter: recoverable editor. Offline: allowlisted draft/submit intents; attachment bytes require a fresh NestJS reservation and confirmation. Tests: retry duplication, draft/submit race, returned work, attempt limit, stale grade attachment and lost-response recovery.
 
 5. **Priority/size.** P1/L.
 
@@ -128,7 +128,7 @@ All models, endpoint names, screens, priorities and tests below are proposals.
 
 3. **Fit — ADAPT.** Start with short text feedback, not mandatory audio/video. Portal provides a grading conversation panel; Flutter provides a compact thread with explicit audience.
 
-4. **Design.** Add `SubmissionComment(attempt_id, author_id, body, audience, state, published_at, version)` plus scoped attachment references. Proposed endpoints: `GET/POST /submissions/:id/comments`, `POST /submission-comments/:id/publish`, `POST /submission-comments/:id/retractions`. Portal: MUI thread; Flutter: feedback inbox. Offline: allowlisted private comment-draft save; publication online after audience/release checks. Tests: private draft leakage, guardian visibility, sanitisation, duplicate send and hidden-grade notifications.
+4. **Design.** Add `FeedbackNote(attempt_id, author_id, body, audience, state, published_at, version)` plus scoped attachment references. Proposed endpoints: `GET/POST /submissions/:id/feedback-notes`, `POST /feedback-notes/:id/publish`, `POST /feedback-notes/:id/retractions`. Portal: MUI thread; Flutter: feedback inbox. Offline: allowlisted private comment-draft save; publication online after audience/release checks. Tests: private draft leakage, guardian visibility, sanitisation, duplicate send and hidden-grade notifications.
 
 5. **Priority/size.** P2/M.
 
@@ -142,7 +142,7 @@ All models, endpoint names, screens, priorities and tests below are proposals.
 
 3. **Fit — ADAPT.** Prioritise practical/competency assessment for a TVET cohort. Keep criterion evidence and an overall pass rule distinct. Portal owns rubric authoring; Flutter owns practical assessment.
 
-4. **Design.** Introduce immutable `RubricRevision`, `AssignmentRubricBinding(use_for_grading, aggregation_rule)` and `RubricAssessment(attempt_id, revision_id, assessor_id, state)` with criterion-result children. Proposed endpoints: `POST /rubrics/:id/revisions`, `POST /assignments/:id/rubric-bindings`, `POST /submissions/:id/rubric-assessments`. Portal: MUI criterion/level editor; Flutter: criterion cards. Offline: allowlisted version-bound assessment drafts, not rubric edits or final approval. Tests: wrong rubric/criterion, changed revision, incomplete criteria, level consistency and aggregate-grade agreement.
+4. **Design.** Introduce immutable `RubricRevision`, `AssignmentRubricBinding(use_for_grading, aggregation_rule)` and `RubricScoring(attempt_id, revision_id, assessor_id, state)` with criterion-result children. Proposed endpoints: `POST /rubrics/:id/revisions`, `POST /assignments/:id/rubric-bindings`, `POST /submissions/:id/rubric-scorings`. Portal: MUI criterion/level editor; Flutter: criterion cards. Offline: allowlisted version-bound assessment drafts, not rubric edits or final approval. Tests: wrong rubric/criterion, changed revision, incomplete criteria, level consistency and aggregate-grade agreement.
 
 5. **Priority/size.** P1/M for TVET; P2 otherwise.
 

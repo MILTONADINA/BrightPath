@@ -1,8 +1,17 @@
 # Canvas -> BrightPath parity plan (clean-room)
 
-Status: proposal. Not approved scope, not a release profile, not an implementation claim.
+Status: proposal and INPUT TO RECONCILIATION ONLY. Not approved scope, not a release profile,
+not an implementation claim, and not a schedule. Nothing in this file selects, orders or
+authorises work. Work is selected by the engineering graph
+(docs/architecture/ENGINEERING_GRAPH.md) from requirements that exist in
+docs/product/PRODUCT_REQUIREMENT_REGISTER.csv after disposition through
+docs/architecture/BLUEPRINT_RECONCILIATION.md. A "work package" (WP) below is a candidate
+requirement bundle for that reconciliation; it becomes work only when a requirement id,
+acceptance criterion and decision exist for it. "P0..P3" and "Depends on" are the studies'
+relative value judgments carried into the candidate bundles, not a sequence anyone has agreed to.
 Branch: feature/canvas-parity-study-20261029.
 Inputs: A-grading, B-communication, C-people, D-content, E-mobile, F-closed (this directory);
+PROVENANCE.md and CLEAN_ROOM.md (this directory);
 docs/product/LMS_LESSONS_CANVAS_BLACKBOARD_2026-10-09.md (the "lessons doc"); CLAUDE.md; AGENTS.md;
 backend/AGENTS.md; apps/flutter/AGENTS.md; ADR-006.
 
@@ -25,10 +34,23 @@ Line numbers drift; re-anchor them when a WP starts.
   migrations, UI strings, translations, icons or other assets.
 - The Canvas paths in the six studies (for example app/models/...) are evidence that a behaviour
   exists. They are not templates. Do not open them while implementing; implement from the
-  BrightPath requirement written in the WP.
+  BrightPath requirement written in the WP. Canvas paths are relative to the checkouts recorded
+  in PROVENANCE.md (`../BrightPath-runtime/ext/canvas-lms` and
+  `../BrightPath-runtime/ext/canvas-android`, siblings of this clone). The commits on disk on
+  2026-10-31 are recorded there and are NOT confirmed to be the commits the studies read.
+- Who read Canvas, who may implement, and the attestation each WP carries are in CLEAN_ROOM.md.
+  Today the only recorded person is exposed (reader and committer), so no WP can yet claim a
+  clean implementer.
 - Table, column, endpoint and state names in this plan are BrightPath proposals taken from the
-  studies' clean-room designs. They are not Canvas identifiers. If a name here happens to
-  coincide with a Canvas name, rename it at implementation time.
+  studies' clean-room designs. They are not Canvas identifiers. On 2026-10-31 the five proposals
+  that coincided exactly with Canvas names were renamed here and in the studies: submission
+  comments -> `feedback_notes`, submission drafts -> `attempt_drafts`, rubric assessment ->
+  `rubric_scorings`, learning outcomes -> `curriculum_outcomes`, discussion topics/posts ->
+  `class_discussions` / `class_discussion_posts`. Check every further name against the studied
+  product before it reaches a migration; the detector in gate [61] does not check names.
+- Evidence receipts (the fenced JSON blocks) carry `path:line` only. Source statements, grep
+  output and UI strings were removed on 2026-10-29 and are now refused by gate [61]
+  (INV-STRUCT-011).
 - Behaviour of closed services (Roll Call, New Quizzes, Studio, Data 2, the notification service,
   AI) is not in any source. See section 5. It may be learned only by authorised passive
   observation, and the notes written from it follow the same rule: requirements, not copy.
@@ -108,8 +130,13 @@ F-10 | Fees, M-Pesa, transport, hostel | F | Partial: models exist, completeness
 Row count: 12 (A) + 8 (B) + 9 (C) + 9 (D) + 9 (E) + 10 (F) = 57.
 
 ---------------------------------------------------------------------------------------------------
-## 3. Build sequence
+## 3. Candidate work packages (reconciliation input, not a build sequence)
 ---------------------------------------------------------------------------------------------------
+
+Each WP is a candidate bundle for docs/architecture/BLUEPRINT_RECONCILIATION.md. Until a WP has a
+requirement id in docs/product/PRODUCT_REQUIREMENT_REGISTER.csv, an acceptance criterion and a
+recorded decision, it is text, not work. The grouping into P0..P3 blocks and the "Depends on"
+lists preserve the studies' judgments for the reconciler; they do not order anyone's work.
 
 ### Common contract (applies to every WP; WPs below add only what is specific)
 
@@ -158,8 +185,9 @@ already cut to one vertical slice; if it overruns, split at the line named in "S
 Backend + portal + Flutter slices of one capability may be separate PRs, each independently
 shippable behind the profile; WPs say so.
 
-Order: P0 block (WP-1 to WP-12), then P1 (WP-13 to WP-33), then P2 (WP-34 to WP-46, WP-51), then
-P3 (WP-47 to WP-50). Inside a block follow "Depends on". Owner decisions gate some WPs (section 6).
+Grouping (a proposal for the reconciler, not an order of work): P0 block (WP-1 to WP-12), P1
+(WP-13 to WP-33), P2 (WP-34 to WP-46, WP-51), P3 (WP-47 to WP-50). "Depends on" records
+technical prerequisites between candidates. Owner decisions gate some WPs (section 4).
 
 ---------------------------------------------------------------------------------------------------
 ### P0 block
@@ -647,8 +675,8 @@ Depends on WP-6.
 Depends on WP-2, WP-6, WP-13.
 - Goal: numbered immutable attempts, versioned drafts, grades bound to an attempt; text-first, with
   attachment bytes only through reserve -> transfer -> confirm.
-- Backend: `submission_attempts`, `submission_drafts` (base_version). POST
-  /assignments/:id/submission-attempts, POST /submission-drafts/:id/revisions,
+- Backend: `submission_attempts`, `attempt_drafts` (base_version). POST
+  /assignments/:id/submission-attempts, POST /attempt-drafts/:id/revisions,
   GET /submissions/:id/attempts. Submission types a closed enum (lessons doc 4.2).
 - Portal: attempt timeline. Flutter: recoverable editor and receipts.
 - Offline: allowlisted draft/submit intents.
@@ -660,9 +688,10 @@ Depends on WP-2, WP-6, WP-13.
 #### WP-29  Rubric revisions and TVET practical assessment   [A-8, P1 TVET / P2 otherwise, M]
 Depends on WP-6.
 - Goal: immutable rubric revisions, assignment-rubric binding (use_for_grading, aggregation), per-
-  attempt rubric assessments; criterion evidence kept distinct from an overall pass rule.
+  attempt rubric scorings (`rubric_scorings`); criterion evidence kept distinct from an overall
+  pass rule.
 - Backend: POST /rubrics/:id/revisions, POST /assignments/:id/rubric-bindings,
-  POST /submissions/:id/rubric-assessments.
+  POST /submissions/:id/rubric-scorings.
 - Portal: criterion/level editor. Flutter: criterion cards. Offline: version-bound assessment drafts.
 - Tests: wrong rubric/criterion; changed revision; incomplete criteria; aggregate agreement.
 - Extends: backend/prisma/schema.prisma:7680-7737; grades/rubrics-scoring-write.helper.ts:65-104;
@@ -673,10 +702,11 @@ Depends on WP-6.
 Depends on WP-5.
 - Goal: curriculum outcomes and evidence modelled independently of numeric averages; school-approved
   scales and rollup rules only (no Canvas mastery threshold or calculation defaults).
-- Backend: `curriculum_versions`, `outcome_groups`, `learning_outcomes`, immutable
+- Backend: `curriculum_versions`, `outcome_groups`, `curriculum_outcomes`, immutable
   `proficiency_scale_versions` and levels, `assessment_outcome_alignments`, `mastery_rollups`
-  (policy_version, evidence_revision). Endpoints under /learning/outcome-groups, /outcomes,
-  /proficiency-scales; GET /learning/students/:id/mastery; explicit recalculation/publication.
+  (policy_version, evidence_revision). Endpoints under /learning/outcome-groups,
+  /learning/curriculum-outcomes, /proficiency-scales; GET /learning/students/:id/mastery;
+  explicit recalculation/publication.
 - Portal: curriculum/scale editor, evidence matrix, explainable rollup report.
 - Tests: missing vs below-standard evidence; repeated observations; corrections; policy-version
   change; deterministic rollups.
@@ -738,8 +768,8 @@ WP-34  Late and missing-work policy   [A-4, P2, M]. Depends on WP-6, WP-28.
   174-202; assignment-submissions.service.ts:121-145; schema.prisma:3169-3171.
 
 WP-35  Submission comments   [A-7, P2, M]. Depends on WP-7, WP-28.
-  Goal: draft/published comments with explicit audience. Backend: `submission_comments`; GET/POST
-  /submissions/:id/comments, POST .../publish, .../retractions. Portal thread; Flutter feedback
+  Goal: draft/published feedback notes with explicit audience. Backend: `feedback_notes`; GET/POST
+  /submissions/:id/feedback-notes, POST .../publish, .../retractions. Portal thread; Flutter feedback
   inbox. Offline: private draft save only; publication online. Tests: private draft leakage,
   guardian visibility, sanitisation, hidden-grade notifications. Extends: schema.prisma:739-746;
   assignment-submissions.service.ts:142-145.
@@ -803,7 +833,8 @@ WP-45  Quiz marking and review   [D-5, P2, L; advanced statistics P3]. Depends o
 WP-46  Discussion with truthful reads   [D-8, P2, M]. Depends on WP-2.
   Start by fixing the portal read helper that turns failures into empty lists
   (apps/portal/src/lib/api/lms/materials.ts:128-139) with distinct empty/failed/pending/removed
-  states; then scoped models, moderation and lock/enrolment recheck at commit
+  states; then scoped models (`class_discussions`, `class_discussion_posts`), moderation and
+  lock/enrolment recheck at commit
   (lms/lms-forums.service.ts:119-131,153-188). Offline: post drafts revalidated on reconnect; no
   automatic publish after rejection.
 

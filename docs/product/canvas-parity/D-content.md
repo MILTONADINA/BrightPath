@@ -153,8 +153,8 @@ These apply to every proposed capability below.
 3. **Fit — ADAPT.** Model curriculum outcomes and evidence independently of numeric grade averages. For a Kenya CBC profile, require reviewed curriculum identifiers, descriptors and school-approved reporting rules. Do not import Canvas’s mastery threshold or calculation defaults.
 
 4. **Proposed clean-room design.**
-   - Prisma: `curriculum_versions`, `outcome_groups(parent_id, code, title)`, `learning_outcomes(group_id, code, descriptor)`, immutable `proficiency_scale_versions` and `proficiency_levels`, `assessment_outcome_alignments`, `outcome_evidence(student_id, assessor_id, observed_at, level_id, evidence_ref)` and `mastery_rollups(policy_version, evidence_revision, calculated_at)`.
-   - NestJS: GET/POST `/learning/outcome-groups`, `/learning/outcomes`, `/learning/proficiency-scales`; POST `/learning/outcome-evidence`; GET `/learning/students/:id/mastery`; POST explicit recalculation/publication operations.
+   - Prisma: `curriculum_versions`, `outcome_groups(parent_id, code, title)`, `curriculum_outcomes(group_id, code, descriptor)`, immutable `proficiency_scale_versions` and `proficiency_levels`, `assessment_outcome_alignments`, `outcome_evidence(student_id, assessor_id, observed_at, level_id, evidence_ref)` and `mastery_rollups(policy_version, evidence_revision, calculated_at)`.
+   - NestJS: GET/POST `/learning/outcome-groups`, `/learning/curriculum-outcomes`, `/learning/proficiency-scales`; POST `/learning/outcome-evidence`; GET `/learning/students/:id/mastery`; POST explicit recalculation/publication operations.
    - DTO rules: valid curriculum version, acyclic groups, ordered unique scale levels, explicit missing-evidence semantics and approved calculation parameters.
    - Portal MUI: curriculum/scale editor, evidence matrix and explainable rollup report. Flutter: teacher observation capture and approved learner/guardian progress summaries.
    - Offline: allowlist `RecordOutcomeObservationDraft`, tied to cached curriculum and scale versions. Final moderation, mastery calculation and report publication remain online.
@@ -173,7 +173,7 @@ These apply to every proposed capability below.
 3. **Fit — ADAPT.** Prefer moderated, class-scoped text discussion. Keep learner discussion separate from guardian messaging and safeguarding workflows. Portal owns setup/moderation; Flutter owns daily reading and participation.
 
 4. **Proposed clean-room design.**
-   - Prisma: bring `discussion_topics` and `discussion_posts` under explicit scoped models, including audience, publication/lock state, opening/closing dates, parent post, moderation state, revision and client intent identity.
+   - Prisma: introduce explicit scoped `class_discussions` and `class_discussion_posts` models (names chosen not to coincide with the studied product's), including audience, publication/lock state, opening/closing dates, parent post, moderation state, revision and client intent identity.
    - NestJS: paginated GET topics/posts; POST topics/posts; POST explicit lock, moderation and publication transitions.
    - DTO rules: bounded content, same-topic parent, authorized audience and attachment reservations. Recheck locks and enrollment at commit time.
    - Portal MUI: moderation queue and availability settings. Flutter: text-first thread with distinct empty, failed, pending and removed states.
@@ -208,7 +208,7 @@ These apply to every proposed capability below.
 
 `D-EVIDENCE`, `D-SUPPLEMENT` and `D-GAPS` below name the correspondingly commented terminal commands in this session. The first two performed read-only source-anchor assertions and printed clean-room observations; D-GAPS performed scoped regex content searches. They did not execute Canvas or demonstrate production behaviour.
 
-Canvas paths are relative to `/Users/milto/Projects/BrightPath-runtime/ext/canvas-lms`. BrightPath paths are relative to this clone.
+Canvas paths are relative to `../BrightPath-runtime/ext/canvas-lms` (a sibling of this clone; checkout identity in `PROVENANCE.md`). BrightPath paths are relative to this clone.
 
 ## Top 5 to build next
 

@@ -4,6 +4,8 @@
 
 import { backendApi } from '../backendApi';
 import { fetchAllTransportRouteRows } from '../transport-route-pages';
+import { fetchAllTransportAssignmentRows } from '../transport-assignment-pages';
+import { fetchAllTransportVehicleRows } from '../transport-vehicle-pages';
 import { fetchAllBoardingRows } from '../boarding-pagination-helper';
 import type {
   TimetableEntry,
@@ -209,13 +211,11 @@ export async function updateTransportRoute(
 }
 
 export async function fetchTransportVehicles(): Promise<TransportVehicle[]> {
-  const { data } = await backendApi.get<TransportVehicle[]>('/transport/vehicles');
-  return data;
+  return fetchAllTransportVehicleRows<TransportVehicle>();
 }
 
 export async function fetchTransportAssignments(): Promise<TransportAssignment[]> {
-  const { data } = await backendApi.get<TransportAssignment[]>('/transport/assignments');
-  return data;
+  return fetchAllTransportAssignmentRows<TransportAssignment>();
 }
 
 // ============================================================================

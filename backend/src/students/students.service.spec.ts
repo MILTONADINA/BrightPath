@@ -64,6 +64,10 @@ describe('StudentsService', () => {
     student_house_assignments: {
       updateMany: jest.fn().mockResolvedValue({ count: 0 }),
     },
+    transport_trip_assignments: {
+      updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+    },
+    $queryRaw: jest.fn().mockResolvedValue([{ present: true }]),
     $executeRaw: jest.fn().mockResolvedValue(0),
     $transaction: jest.fn((cb: (tx: unknown) => unknown) =>
       cb(mockPrismaService),
@@ -1398,6 +1402,21 @@ describe('StudentsService', () => {
         data: expect.objectContaining({
           is_active: false,
           end_date: expect.anything(),
+        }),
+      });
+      // BPA-TRANSPORT: the seat the learner holds on a trip ends with them
+      // (history is retained: a status, not a delete).
+      expect(
+        mockPrismaService.transport_trip_assignments.updateMany,
+      ).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 'tenant-1',
+          student_id: 's-1',
+          status: 'assigned',
+        },
+        data: expect.objectContaining({
+          status: 'ended',
+          ended_at: expect.any(Date),
         }),
       });
     });

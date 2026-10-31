@@ -22,7 +22,7 @@ abstract class StopOrderItemDto
 
   /// New order
   @BuiltValueField(wireName: r'order')
-  num get order;
+  int get order;
 
   StopOrderItemDto._();
 
@@ -58,7 +58,7 @@ class _$StopOrderItemDtoSerializer
     yield r'order';
     yield serializers.serialize(
       object.order,
-      specifiedType: const FullType(num),
+      specifiedType: const FullType(int),
     );
   }
 
@@ -97,8 +97,8 @@ class _$StopOrderItemDtoSerializer
         case r'order':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.order = valueDes;
           break;
         default:

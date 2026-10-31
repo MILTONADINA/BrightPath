@@ -1,5 +1,7 @@
 import { ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { requireAppliedSchema } from '../common/pending-schema.helper';
+import { TRANSPORT_SCHEMA } from './transport-core.helper';
 
 /** Delegate surface the driver guard needs — satisfied by PrismaService or a tx. */
 type TransportGuardClient = Pick<
@@ -52,7 +54,8 @@ type TransportGuardClient = Pick<
  */
 
 /**
- * Vehicle hard-delete guard: refuse while fuel spend or trip history exists.
+ * Vehicle hard-delete guard: refuse while fuel spend, trip history or safety
+ * evidence exists.
  *
  * `transport_vehicles` has NO deleted_at column (schema.prisma:5457-5487) so a
  * soft delete is not available. It does carry `status VARCHAR(50) DEFAULT
@@ -77,7 +80,7 @@ export async function assertVehicleHasNoHistory(
   vehicleId: string,
   tenantId: string,
 ): Promise<void> {
-  const [fuelLogs, trips] = await Promise.all([
+  const [fuelLogs, trips, evidence, writeIntents] = await Promise.all([
     // Both children carry a NOT NULL tenant_id that is always the vehicle's own
     // tenant (transport-fuel.service.ts:68-72 and transport-trips.service.ts
     // assertVehicleInTenant reject a cross-tenant vehicle_id at write time), so
@@ -90,13 +93,33 @@ export async function assertVehicleHasNoHistory(
     prisma.transport_trips.count({
       where: { vehicle_id: vehicleId, tenant_id: tenantId },
     }),
+    // Safety evidence (insurance, inspection, ...). Its FK is NO ACTION
+    // (20261023000100_transport_evidence_history_and_guards.sql), so an
+    // uncounted row would surface as a raw FK error instead of this typed 409.
+    // The table exists only after the transport migration: 503, not 500.
+    requireAppliedSchema(...TRANSPORT_SCHEMA, () =>
+      prisma.transport_vehicle_evidence.count({
+        where: { vehicle_id: vehicleId, tenant_id: tenantId },
+      }),
+    ),
+    // Append-only write-intent ledger: one row per vehicle create/update
+    // (transport-vehicle-records.helper.ts recordVehicleWrite), FK ON DELETE
+    // NO ACTION and immutable by trigger, so every API-touched vehicle has
+    // rows here.
+    requireAppliedSchema(...TRANSPORT_SCHEMA, () =>
+      prisma.transport_vehicle_write_intents.count({
+        where: { vehicle_id: vehicleId, tenant_id: tenantId },
+      }),
+    ),
   ]);
 
-  if (fuelLogs + trips > 0) {
+  if (fuelLogs + trips + evidence + writeIntents > 0) {
     throw new ConflictException(
       `Cannot delete vehicle: ${fuelLogs} fuel log(s) and ${trips} trip ` +
-        `record(s) reference it. Deleting the vehicle cascade-deletes them, ` +
-        `destroying recorded fuel spend and the trip/safety history. Retire ` +
+        `record(s) and ${evidence} safety evidence record(s) and ` +
+        `${writeIntents} vehicle write record(s) reference it. ` +
+        `Deleting the vehicle would destroy recorded fuel spend and the ` +
+        `trip/safety history (trips and fuel logs cascade; evidence blocks). Retire ` +
         `the vehicle instead by setting its status (e.g. "retired"); its ` +
         `history stays intact.`,
     );

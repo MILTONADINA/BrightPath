@@ -3545,6 +3545,7 @@ model organizations {
 
   @@index([created_at(sort: Desc)], map: "idx_organizations_created_at")
   @@index([parent_organization_id], map: "idx_organizations_parent_organization_id_fk")
+  @@unique([tenant_id, id], map: "idx_organizations_tenant_org_identity")
   @@index([tenant_id], map: "idx_organizations_tenant")
   @@schema("public")
 }
@@ -4803,6 +4804,7 @@ model students {
   @@index([created_at(sort: Desc)], map: "idx_students_created_at")
   @@index([first_name, last_name, admission_number], map: "idx_students_search")
   @@index([tenant_id, current_status], map: "idx_students_tenant_status")
+  @@unique([tenant_id, organization_id, id], map: "idx_students_tenant_org_identity")
   @@index([current_status], map: "idx_students_status")
   @@schema("public")
 }
@@ -5476,6 +5478,7 @@ model transport_routes {
   organizations              organizations                @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants                    tenants                      @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
+  @@unique([tenant_id, organization_id, id], map: "idx_transport_routes_tenant_org_identity")
   @@index([is_active], map: "idx_transport_routes_active")
   @@index([created_at(sort: Desc)], map: "idx_transport_routes_created_at")
   @@index([organization_id, is_active], map: "idx_transport_routes_org")
@@ -5524,24 +5527,35 @@ model facilities {
 }
 
 model transport_trips {
-  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenant_id      String   @db.Uuid
-  vehicle_id     String   @db.Uuid
-  route_id       String?  @db.Uuid
-  driver_id      String?  @db.Uuid
-  trip_date      DateTime @db.Date
-  departure_time String?
-  arrival_time   String?
-  purpose        String?
-  status         String   @default("scheduled")
-  passengers     Int?
-  notes          String?
-  created_at     DateTime @default(now()) @db.Timestamptz(6)
-  updated_at     DateTime @default(now()) @db.Timestamptz(6)
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String   @db.Uuid
+  vehicle_id       String   @db.Uuid
+  route_id         String?  @db.Uuid
+  driver_id        String?  @db.Uuid
+  trip_date        DateTime @db.Date
+  departure_time   String?
+  arrival_time     String?
+  purpose          String?
+  status           String   @default("scheduled")
+  passengers       Int?
+  notes            String?
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime @default(now()) @db.Timestamptz(6)
+  /// BPA-TRANSPORT: the leaf school, derived from the vehicle by a trigger.
+  organization_id  String?  @db.Uuid
+  /// BPA-TRANSPORT: the immutable route version this trip was scheduled on.
+  route_version_id String?  @db.Uuid
+  /// BPA-TRANSPORT: the client intent id; one trip per (tenant, intent). NULL on legacy rows.
+  intent_id        String?  @db.Uuid
+  /// BPA-TRANSPORT: sha256 of the creation payload this intent was first sent with.
+  intent_digest    String?
 
+  @@unique([tenant_id, intent_id], map: "transport_trips_intent_key")
+  @@unique([tenant_id, organization_id, id], map: "idx_transport_trips_tenant_org_identity")
   @@index([tenant_id], map: "idx_transport_trips_tenant")
   @@index([tenant_id, trip_date], map: "idx_transport_trips_date")
   @@index([vehicle_id], map: "idx_transport_trips_vehicle")
+  @@index([tenant_id, organization_id, route_version_id], map: "transport_trips_route_version_idx")
   @@schema("public")
 }
 
@@ -5627,9 +5641,218 @@ model transport_vehicles {
   tenants                    tenants                      @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([tenant_id, vehicle_registration])
+  @@unique([tenant_id, organization_id, id], map: "idx_transport_vehicles_tenant_org_identity")
   @@index([organization_id], map: "idx_transport_vehicles_org")
   @@index([tenant_id, status], map: "idx_transport_vehicles_status")
   @@index([tenant_id], map: "idx_transport_vehicles_tenant")
+  @@schema("public")
+}
+
+/// BPA-TRANSPORT: immutable published projection of a route (stops and times only).
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model transport_route_versions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  route_id        String   @db.Uuid
+  version         Int
+  stops           Json
+  published_by    String   @db.Uuid
+  published_at    DateTime @default(now()) @db.Timestamptz(6)
+  intent_id       String   @db.Uuid
+
+  @@unique([tenant_id, route_id, version], map: "transport_route_versions_route_version_key")
+  @@unique([tenant_id, intent_id], map: "transport_route_versions_intent_key")
+  @@unique([tenant_id, organization_id, id], map: "transport_route_versions_scope_key")
+  @@index([tenant_id, route_id, version(sort: Desc)], map: "transport_route_versions_route_idx")
+  @@index([tenant_id, organization_id], map: "transport_route_versions_scope_idx")
+  @@schema("public")
+}
+
+/// BPA-TRANSPORT: school-required safety evidence. records_complete is computed, never stored.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model transport_vehicle_evidence {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  vehicle_id      String    @db.Uuid
+  kind            String    @db.VarChar(40)
+  expires_at      DateTime? @db.Timestamptz(6)
+  reference       String    @db.VarChar(255)
+  recorded_by     String    @db.Uuid
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime  @default(now()) @db.Timestamptz(6)
+  intent_id       String    @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+
+  @@unique([tenant_id, vehicle_id, kind], map: "transport_vehicle_evidence_vehicle_kind_key")
+  @@index([tenant_id, organization_id, vehicle_id], map: "transport_vehicle_evidence_vehicle_idx")
+  @@schema("public")
+}
+
+/// BPA-TRANSPORT: append-only record of every evidence write; a reused client intent is refused, so a late replay cannot revert newer evidence.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model transport_vehicle_evidence_history {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  vehicle_id      String    @db.Uuid
+  kind            String    @db.VarChar(40)
+  expires_at      DateTime? @db.Timestamptz(6)
+  reference       String    @db.VarChar(255)
+  recorded_by     String    @db.Uuid
+  intent_id       String    @db.Uuid
+  recorded_at     DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "transport_vehicle_evidence_history_intent_key")
+  @@index([tenant_id, organization_id, vehicle_id, kind, recorded_at(sort: Desc)], map: "transport_vehicle_evidence_history_vehicle_idx")
+  @@schema("public")
+}
+
+/// BPA-TRANSPORT: one row per applied vehicle create/update intent (append-only); a replay of an applied intent changes nothing.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model transport_vehicle_write_intents {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  vehicle_id      String   @db.Uuid
+  intent_id       String   @db.Uuid
+  operation       String   @db.VarChar(10)
+  request_digest  String   @db.VarChar(64)
+  recorded_by     String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "transport_vehicle_write_intents_intent_key")
+  @@index([tenant_id, organization_id, vehicle_id], map: "transport_vehicle_write_intents_vehicle_idx")
+  @@schema("public")
+}
+
+/// BPA-TRANSPORT: one learner on one trip; capacity is enforced serializably against the vehicle.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model transport_trip_assignments {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  trip_id         String    @db.Uuid
+  student_id      String    @db.Uuid
+  consent_ref     String    @db.VarChar(100)
+  status          String    @default("assigned") @db.VarChar(16)
+  intent_id       String    @db.Uuid
+  created_by      String    @db.Uuid
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime  @default(now()) @db.Timestamptz(6)
+  ended_at        DateTime? @db.Timestamptz(6)
+
+  @@unique([tenant_id, trip_id, student_id], map: "transport_trip_assignments_trip_student_key")
+  @@unique([tenant_id, intent_id], map: "transport_trip_assignments_intent_key")
+  @@unique([tenant_id, organization_id, id], map: "transport_trip_assignments_scope_key")
+  @@index([tenant_id, organization_id, trip_id, status], map: "transport_trip_assignments_trip_idx")
+  @@index([tenant_id, organization_id, student_id], map: "transport_trip_assignments_student_idx")
+  @@schema("public")
+}
+
+/// BPA-TRANSPORT: every client intent that created or re-seated an assignment (append-only), so a replay of any earlier intent is recognised.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model transport_trip_assignment_intents {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  assignment_id   String   @db.Uuid
+  intent_id       String   @db.Uuid
+  consent_ref     String?  @db.VarChar(100)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "transport_trip_assignment_intents_intent_key")
+  @@index([tenant_id, assignment_id], map: "transport_trip_assignment_intents_assignment_idx")
+  @@index([tenant_id, organization_id], map: "transport_trip_assignment_intents_scope_idx")
+  @@schema("public")
+}
+
+/// BPA-TRANSPORT: the ONLY source of release authority (a phone number or can_pickup grants nothing).
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model transport_handover_authorities {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  student_id      String    @db.Uuid
+  recipient_ref   String    @db.VarChar(100)
+  valid_from      DateTime  @db.Timestamptz(6)
+  valid_to        DateTime? @db.Timestamptz(6)
+  revoked_at      DateTime? @db.Timestamptz(6)
+  created_by      String    @db.Uuid
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+  intent_id       String    @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+
+  @@unique([tenant_id, intent_id], map: "transport_handover_authorities_intent_key")
+  @@unique([tenant_id, organization_id, student_id, recipient_ref, valid_from], map: "transport_handover_authorities_grant_key")
+  @@index([tenant_id, organization_id, student_id, recipient_ref], map: "transport_handover_authorities_student_idx")
+  @@schema("public")
+}
+
+/// BPA-TRANSPORT: append-only custody transitions. id is the client-generated uuid; uncertain is a state, never deleted.
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model transport_custody_events {
+  id                String   @db.Uuid
+  tenant_id         String   @db.Uuid
+  organization_id   String   @db.Uuid
+  trip_id           String   @db.Uuid
+  student_id        String   @db.Uuid
+  kind              String   @db.VarChar(24)
+  recorded_by       String   @db.Uuid
+  recipient_ref     String?  @db.VarChar(100)
+  verification_ref  String?  @db.VarChar(100)
+  resolves_event_id String?  @db.Uuid
+  reason            String?  @db.VarChar(1000)
+  captured_at       DateTime @db.Timestamptz(6)
+  synced_at         DateTime @default(now()) @db.Timestamptz(6)
+  location_present  Boolean  @default(false)
+  stop_label        String?  @db.VarChar(100)
+
+  @@id([tenant_id, id], map: "transport_custody_events_pkey")
+  @@index([tenant_id, organization_id, trip_id, captured_at], map: "transport_custody_events_trip_idx")
+  @@schema("public")
+}
+
+/// BPA-TRANSPORT: an incident is a report, never a finding; there is no outbound or finding column.
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model transport_incidents {
+  id               String   @db.Uuid
+  tenant_id        String   @db.Uuid
+  organization_id  String   @db.Uuid
+  trip_id          String   @db.Uuid
+  student_id       String?  @db.Uuid
+  kind             String   @db.VarChar(40)
+  summary          String?  @db.VarChar(2000)
+  location_present Boolean  @default(false)
+  stop_label       String?  @db.VarChar(100)
+  escalation_state String   @default("none") @db.VarChar(16)
+  recorded_by      String   @db.Uuid
+  captured_at      DateTime @db.Timestamptz(6)
+  synced_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@id([tenant_id, id], map: "transport_incidents_pkey")
+  @@unique([tenant_id, organization_id, id], map: "transport_incidents_scope_key")
+  @@index([tenant_id, organization_id, captured_at(sort: Desc), id(sort: Desc)], map: "transport_incidents_scope_idx")
+  @@schema("public")
+}
+
+/// BPA-TRANSPORT: the append-only human escalation record; the server makes no outbound call.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model transport_incident_escalations {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  incident_id     String   @db.Uuid
+  escalated_by    String   @db.Uuid
+  authority_class String   @db.VarChar(40)
+  reason          String   @db.VarChar(1000)
+  escalated_at    DateTime @default(now()) @db.Timestamptz(6)
+  intent_id       String   @db.Uuid
+
+  @@unique([tenant_id, intent_id], map: "transport_incident_escalations_intent_key")
+  @@unique([tenant_id, incident_id], map: "transport_incident_escalations_incident_key")
+  @@index([tenant_id, organization_id], map: "transport_incident_escalations_scope_idx")
   @@schema("public")
 }
 

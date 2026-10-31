@@ -17,6 +17,7 @@ readonly POSTGRES_DATABASE="brightpath_r124_lock_proof"
 readonly WRITER_POSTGRES_DATABASE="brightpath_r124_lock_writer_proof"
 readonly SCHOOL_SCOPE_POSTGRES_DATABASE="brightpath_r124_school_scope_proof"
 readonly BULK_IMPORT_POSTGRES_DATABASE="brightpath_r124_bulk_import_proof"
+readonly BPA_TRANSPORT_POSTGRES_DATABASE="brightpath_bpa_transport_proof"
 readonly PASSKEY_POSTGRES_DATABASE="brightpath_r124_passkey_inventory_proof"
 readonly NATURAL_KEY_LOCK_POSTGRES_DATABASE="brightpath_natural_key_lock_proof"
 readonly NATURAL_KEY_LOCK_JEST_TEST_FILE="src/common/natural-key-lock.postgres.integration.spec.ts"
@@ -30,6 +31,8 @@ readonly SCHOOL_SCOPE_POSTGRES_TEST_FILE="supabase/migrations/tests/r124_school_
 readonly SCHOOL_SCOPE_POSTGRES_TEST_FLOOR=9
 readonly BULK_IMPORT_POSTGRES_TEST_FILE="supabase/migrations/tests/r124_bulk_import_jobs.postgres.test.mjs"
 readonly BULK_IMPORT_POSTGRES_TEST_FLOOR=8
+readonly BPA_TRANSPORT_POSTGRES_TEST_FILE="supabase/migrations/tests/bpa_transport.postgres.test.mjs"
+readonly BPA_TRANSPORT_POSTGRES_TEST_FLOOR=17
 readonly IMPORT_RECOVERY_JEST_TEST_FILE="src/import/bulk-import-recovery.postgres.integration.spec.ts"
 readonly IMPORT_RECOVERY_JEST_TEST_FLOOR=26
 readonly PASSKEY_JEST_TEST_FILE="src/auth/passkey-credential-inventory.postgres.integration.spec.ts"
@@ -163,6 +166,18 @@ selftest() {
 # cancelled 0
 # skipped 0
 # todo 0'
+  _transport_tap='# tests 17
+# pass 17
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0'
+  _transport_short_tap='# tests 16
+# pass 16
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0'
 
   require_tap_floor selftest 0 2 "$_good_tap" >/dev/null || {
     echo "FAIL: the PostgreSQL TAP floor rejected a complete passing suite"
@@ -207,6 +222,16 @@ selftest() {
   if require_tap_floor selftest 0 "$BULK_IMPORT_POSTGRES_TEST_FLOOR" \
       "$_bulk_short_tap" >/dev/null; then
     echo "FAIL: the bulk-import TAP floor admitted a shrunken suite"
+    return 1
+  fi
+  require_tap_floor selftest 0 "$BPA_TRANSPORT_POSTGRES_TEST_FLOOR" \
+      "$_transport_tap" >/dev/null || {
+    echo "FAIL: the transport TAP floor rejected the complete suite"
+    return 1
+  }
+  if require_tap_floor selftest 0 "$BPA_TRANSPORT_POSTGRES_TEST_FLOOR" \
+      "$_transport_short_tap" >/dev/null; then
+    echo "FAIL: the transport TAP floor admitted a shrunken suite"
     return 1
   fi
   require_jest_floor selftest 0 2 2 2 >/dev/null || {
@@ -275,6 +300,10 @@ if [ ! -f "$SCHOOL_SCOPE_POSTGRES_TEST_FILE" ]; then
 fi
 if [ ! -f "$BULK_IMPORT_POSTGRES_TEST_FILE" ]; then
   echo "FAIL: required bulk-import PostgreSQL proof is missing: $BULK_IMPORT_POSTGRES_TEST_FILE"
+  exit 1
+fi
+if [ ! -f "$BPA_TRANSPORT_POSTGRES_TEST_FILE" ]; then
+  echo "FAIL: required transport custody PostgreSQL proof is missing: $BPA_TRANSPORT_POSTGRES_TEST_FILE"
   exit 1
 fi
 for _required_file in \
@@ -445,6 +474,33 @@ if ! require_tap_floor \
   exit 1
 fi
 BULK_IMPORT_POSTGRES_TESTS=$(tap_metric "$BULK_IMPORT_POSTGRES_OUT" tests)
+
+# INV-CONC-001 / INV-TENANCY-009 / INV-VERIFY-001/008/014 (BPA-TRANSPORT,
+# feature 38): execute the exact transport migration on PostgreSQL 17 in its
+# own database and prove what PGlite cannot - that two independent sessions
+# writing different custody kinds for one learner and trip are serialised, so
+# a release and an uncertain report never both commit. The TAP floor below is
+# selftested above, and the same clauses are cited by run-migration-regression-
+# gate.sh, which ci-local-gates.sh runs as gate [17] and which runs this runner.
+if ! docker exec "$CONTAINER_NAME" \
+    createdb -U "$POSTGRES_USER" -O "$POSTGRES_USER" \
+      "$BPA_TRANSPORT_POSTGRES_DATABASE" >/dev/null 2>&1; then
+  echo "FAIL: could not create isolated transport custody proof database"
+  exit 1
+fi
+BPA_TRANSPORT_POSTGRES_URL="postgresql://$POSTGRES_USER:$POSTGRES_PASSWORD@127.0.0.1:$HOST_PORT/$BPA_TRANSPORT_POSTGRES_DATABASE"
+BPA_TRANSPORT_POSTGRES_OUT=$(BPA_TRANSPORT_POSTGRES_URL="$BPA_TRANSPORT_POSTGRES_URL" \
+  node --test --test-reporter=tap "$BPA_TRANSPORT_POSTGRES_TEST_FILE" 2>&1)
+BPA_TRANSPORT_POSTGRES_STATUS=$?
+if ! require_tap_floor \
+    "real PostgreSQL 17 transport custody proof" \
+    "$BPA_TRANSPORT_POSTGRES_STATUS" \
+    "$BPA_TRANSPORT_POSTGRES_TEST_FLOOR" \
+    "$BPA_TRANSPORT_POSTGRES_OUT"; then
+  printf '%s\n' "$BPA_TRANSPORT_POSTGRES_OUT"
+  exit 1
+fi
+BPA_TRANSPORT_POSTGRES_TESTS=$(tap_metric "$BPA_TRANSPORT_POSTGRES_OUT" tests)
 
 PRISMA_OUT=$(cd backend && DATABASE_URL="$POSTGRES_URL" \
   DIRECT_URL="$POSTGRES_URL" ./node_modules/.bin/prisma generate 2>&1)
@@ -687,6 +743,7 @@ echo "PASS: durable BFF session PostgreSQL proof ($BFF_JEST_PASSES/$BFF_JEST_TES
 echo "PASS: real PostgreSQL 17 finance-writer lock proof ($POSTGRES_TESTS/$POSTGRES_TESTS tests, floor $POSTGRES_TEST_FLOOR)"
 echo "PASS: real PostgreSQL 17 school-authorization-scope proof ($SCHOOL_SCOPE_POSTGRES_TESTS/$SCHOOL_SCOPE_POSTGRES_TESTS tests, floor $SCHOOL_SCOPE_POSTGRES_TEST_FLOOR)"
 echo "PASS: real PostgreSQL 17 durable bulk-import proof ($BULK_IMPORT_POSTGRES_TESTS/$BULK_IMPORT_POSTGRES_TESTS tests, floor $BULK_IMPORT_POSTGRES_TEST_FLOOR)"
+echo "PASS: real PostgreSQL 17 transport custody proof ($BPA_TRANSPORT_POSTGRES_TESTS/$BPA_TRANSPORT_POSTGRES_TESTS tests, floor $BPA_TRANSPORT_POSTGRES_TEST_FLOOR)"
 echo "PASS: actual production import coordinator/store PostgreSQL proof ($IMPORT_RECOVERY_JEST_PASSES/$IMPORT_RECOVERY_JEST_TESTS tests, floor $IMPORT_RECOVERY_JEST_TEST_FLOOR)"
 echo "PASS: actual passkey PostgreSQL snapshot and authority proof ($PASSKEY_JEST_PASSES/$PASSKEY_JEST_TESTS tests, floor $PASSKEY_JEST_TEST_FLOOR)"
 echo "PASS: actual production-helper PostgreSQL proof ($JEST_PASSES/$JEST_TESTS tests, floor $JEST_TEST_FLOOR)"

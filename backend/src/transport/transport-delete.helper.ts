@@ -1,6 +1,8 @@
-import { NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { requireAppliedSchema } from '../common/pending-schema.helper';
+import { TRANSPORT_SCHEMA } from './transport-core.helper';
 import { deleteParentWithLockedGuard } from '../common/locked-parent-delete.helper';
 import {
   assertVehicleHasNoHistory,
@@ -46,6 +48,7 @@ export function deleteVehicleLocked(
   prisma: PrismaService,
   id: string,
   tenantId: string,
+  organizationId: string,
 ) {
   return deleteParentWithLockedGuard(
     prisma,
@@ -56,10 +59,33 @@ export function deleteVehicleLocked(
     async (tx) => {
       await assertVehicleHasNoHistory(guardClient(tx), id, tenantId);
       return tx.transport_vehicles.deleteMany({
-        where: { id, tenant_id: tenantId },
+        where: { id, tenant_id: tenantId, organization_id: organizationId },
       });
     },
   );
+}
+
+/**
+ * A published version is immutable history (append-only trigger) and its FK to
+ * the route is ON DELETE NO ACTION, so the delete could only end in a
+ * foreign-key violation. Refuse it up front with a typed 409 instead.
+ */
+async function assertRouteHasNoPublishedVersions(
+  tx: Prisma.TransactionClient,
+  routeId: string,
+  tenantId: string,
+): Promise<void> {
+  const versions = await requireAppliedSchema(...TRANSPORT_SCHEMA, () =>
+    tx.transport_route_versions.count({
+      where: { route_id: routeId, tenant_id: tenantId },
+    }),
+  );
+  if (versions > 0) {
+    throw new ConflictException(
+      `Cannot delete route: ${versions} published version(s) are immutable ` +
+        'history that trips may reference.',
+    );
+  }
 }
 
 /** Route delete: transport_assignments.route_id is ON DELETE CASCADE. */
@@ -67,6 +93,7 @@ export function deleteRouteLocked(
   prisma: PrismaService,
   id: string,
   tenantId: string,
+  organizationId: string,
 ) {
   return deleteParentWithLockedGuard(
     prisma,
@@ -76,8 +103,9 @@ export function deleteRouteLocked(
     () => new NotFoundException('Route not found'),
     async (tx) => {
       await assertRouteHasNoAssignments(guardClient(tx), id, tenantId);
+      await assertRouteHasNoPublishedVersions(tx, id, tenantId);
       return tx.transport_routes.deleteMany({
-        where: { id, tenant_id: tenantId },
+        where: { id, tenant_id: tenantId, organization_id: organizationId },
       });
     },
   );
@@ -98,6 +126,7 @@ export function deleteRouteStopLocked(
   prisma: PrismaService,
   id: string,
   tenantId: string,
+  organizationId: string,
 ) {
   return deleteParentWithLockedGuard(
     prisma,
@@ -108,7 +137,11 @@ export function deleteRouteStopLocked(
     async (tx) => {
       await assertStopHasNoAssignments(guardClient(tx), id, tenantId);
       return tx.route_stops.deleteMany({
-        where: { id, tenant_id: tenantId },
+        where: {
+          id,
+          tenant_id: tenantId,
+          transport_routes: { organization_id: organizationId },
+        },
       });
     },
   );
@@ -128,6 +161,7 @@ export function deleteDriverLocked(
   prisma: PrismaService,
   driverId: string,
   tenantId: string,
+  organizationId: string,
 ): Promise<Prisma.BatchPayload> {
   return deleteParentWithLockedGuard(
     prisma,
@@ -138,7 +172,11 @@ export function deleteDriverLocked(
     async (tx) => {
       await assertDriverHasNoHistory(tx, driverId, tenantId);
       return tx.transport_drivers.deleteMany({
-        where: { id: driverId, tenant_id: tenantId },
+        where: {
+          id: driverId,
+          tenant_id: tenantId,
+          organization_id: organizationId,
+        },
       });
     },
   );

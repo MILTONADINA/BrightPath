@@ -30,6 +30,13 @@ describe('SyncHelperService', () => {
       student_house_assignments: {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
+      // The learner's trip seats end with the other memberships (the table is
+      // probed first, then updated).
+      transport_trip_assignments: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      audit_logs: { create: jest.fn().mockResolvedValue({}) },
+      $queryRaw: jest.fn().mockResolvedValue([{ present: true }]),
       // releaseStudentMemberships ends the boarding-HOUSE allocation with raw
       // SQL — that table has no Prisma model.
       $executeRaw: jest.fn().mockResolvedValue(1),

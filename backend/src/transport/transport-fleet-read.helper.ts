@@ -26,14 +26,16 @@ export async function findAllTransportVehicles(
   tenantId: string,
   actorUserId: string,
   filters?: VehicleListFilters,
+  capabilityRoles: readonly string[] = TRANSPORT_VEHICLE_LIST_ROLES,
 ) {
   const organizationWhere = await resolveTransportReadOrganizationWhere(
     prisma,
     tenantId,
     actorUserId,
-    TRANSPORT_VEHICLE_LIST_ROLES,
+    capabilityRoles,
   );
   const cutoff = await resolveServiceDueCutoff(prisma, tenantId);
+  const limit = Math.min(Math.max(filters?.limit ?? 100, 1), 100);
   const vehicles = await prisma.transport_vehicles.findMany({
     where: buildVehicleWhere(tenantId, organizationWhere, cutoff, filters),
     include: {
@@ -42,8 +44,9 @@ export async function findAllTransportVehicles(
         include: { transport_drivers: { select: DRIVER_SUMMARY_SELECT } },
       },
     },
-    orderBy: { vehicle_registration: 'asc' },
-    take: 100,
+    orderBy: [{ vehicle_registration: 'asc' }, { id: 'asc' }],
+    skip: (Math.max(filters?.page ?? 1, 1) - 1) * limit,
+    take: limit,
   });
   return withServiceDueList(vehicles, cutoff);
 }
@@ -73,8 +76,8 @@ export async function findAllTransportDrivers(
       { license_number: { contains: filters.search, mode: 'insensitive' } },
     ];
   }
-  const page = filters?.page ?? 1;
-  const limit = filters?.limit ?? 50;
+  const page = Math.max(filters?.page ?? 1, 1);
+  const limit = Math.min(Math.max(filters?.limit ?? 50, 1), 100);
   const [items, total] = await Promise.all([
     prisma.transport_drivers.findMany({
       where,

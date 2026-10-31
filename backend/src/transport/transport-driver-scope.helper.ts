@@ -1,4 +1,5 @@
 import { ForbiddenException } from '@nestjs/common';
+import type { Request } from 'express';
 import { PrismaService } from '../prisma/prisma.service';
 import { APP_ROLES } from '../auth/app-roles';
 import {
@@ -8,8 +9,19 @@ import {
   type CreatedAtCursor,
 } from '../common/keyset-pagination.helper';
 import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
+import { scopeCoversRecordOrganization } from '../common/organization-scope.helper';
+import {
+  TRANSPORT_ROUTE_LIST_ROLES,
+  TRANSPORT_VEHICLE_LIST_ROLES,
+  resolveTransportOrganizationScope,
+} from './transport-read-organization-scope.helper';
+import { requireActorId } from '../common/require-actor-id';
+import { requireTenantId } from '../common/require-tenant-id';
 
 const ASSIGNMENT_PAGE_SIZE = 100;
+
+export const holdsDriverAuthority = (authorizedRoles?: string[]): boolean =>
+  !!authorizedRoles?.includes(APP_ROLES.DRIVER);
 
 export function requiresDriverAssignment(authorizedRoles?: string[]): boolean {
   return (
@@ -96,4 +108,58 @@ export async function assertAssignedTransportId(
   if (!allowed.includes(id)) {
     throw new ForbiddenException(`Driver is not assigned to this ${kind}`);
   }
+}
+
+/**
+ * Detail access for a caller whose authorizing roles include DRIVER.
+ *
+ * The assigned-only gate used to apply only when EVERY authorizing role was
+ * DRIVER, so a user who is a driver at school B and a teacher at school A
+ * skipped it and read unassigned detail at B through the combined school
+ * scope. Authority is per school: a record in a school that only a DRIVER row
+ * covers needs the driver's open assignment, whatever other rows the user
+ * holds elsewhere.
+ */
+export async function assertDriverScopedDetail(
+  prisma: PrismaService,
+  req: Request,
+  kind: 'vehicle' | 'route',
+  id: string,
+): Promise<void> {
+  const authorized = (req as Request & { authorizedRoles?: string[] })
+    .authorizedRoles;
+  if (!authorized || !holdsDriverAuthority(authorized)) return;
+  const tenantId = requireTenantId(req.user?.tenant_id);
+  const actorId = requireActorId(req.user?.sub);
+  const others = authorized.filter((role) => role !== APP_ROLES.DRIVER);
+  if (others.length > 0) {
+    const scope = await resolveTransportOrganizationScope(
+      prisma,
+      tenantId,
+      actorId,
+      kind === 'vehicle'
+        ? TRANSPORT_VEHICLE_LIST_ROLES
+        : TRANSPORT_ROUTE_LIST_ROLES,
+    ).catch((error: unknown) => {
+      if (error instanceof ForbiddenException) return null;
+      throw error;
+    });
+    if (scope) {
+      const row =
+        kind === 'vehicle'
+          ? await prisma.transport_vehicles.findFirst({
+              where: { id, tenant_id: tenantId },
+              select: { organization_id: true },
+            })
+          : await prisma.transport_routes.findFirst({
+              where: { id, tenant_id: tenantId },
+              select: { organization_id: true },
+            });
+      // Unknown here: the scoped lookup that follows answers 404.
+      if (!row || scopeCoversRecordOrganization(scope, row.organization_id)) {
+        return;
+      }
+    }
+  }
+  await assertAssignedTransportId(prisma, actorId, tenantId, kind, id);
 }

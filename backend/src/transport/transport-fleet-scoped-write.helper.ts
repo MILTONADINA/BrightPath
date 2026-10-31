@@ -7,6 +7,10 @@ import {
 } from './transport-delete.helper';
 import { DRIVER_SUMMARY_SELECT } from './transport-fleet-read.helper';
 import {
+  updateVehicleWithEvidence,
+  type VehicleEvidenceWrite,
+} from './transport.helper';
+import {
   TRANSPORT_DRIVER_LIST_ROLES,
   TRANSPORT_VEHICLE_DETAIL_ROLES,
   TRANSPORT_WRITE_ROLES,
@@ -34,7 +38,9 @@ export async function findTransportVehicleForActor(
   const vehicle = await prisma.transport_vehicles.findFirst({
     where: { id, tenant_id: tenantId, ...transportOrganizationWhere(scope) },
     include: {
+      // The detail shares the list's DTO, so it carries open assignments only.
       driver_vehicle_assignments: {
+        where: { end_date: null },
         include: { transport_drivers: { select: DRIVER_SUMMARY_SELECT } },
       },
     },
@@ -50,26 +56,22 @@ export async function updateTransportVehicleForActor(
   prisma: PrismaService,
   id: string,
   tenantId: string,
-  data: Prisma.transport_vehiclesUncheckedUpdateInput,
+  data: Prisma.transport_vehiclesUncheckedUpdateInput & VehicleEvidenceWrite,
   actorUserId: string,
 ) {
-  await findTransportVehicleForActor(
+  const vehicle = await findTransportVehicleForActor(
     prisma,
     id,
     tenantId,
     actorUserId,
     TRANSPORT_WRITE_ROLES,
   );
-  return prisma.transport_vehicles.update({
-    where: { id, tenant_id: tenantId },
-    data: {
-      ...data,
-      insurance_expiry: data.insurance_expiry
-        ? new Date(data.insurance_expiry as string)
-        : undefined,
-      updated_at: new Date(),
-    },
-  });
+  return updateVehicleWithEvidence(
+    prisma,
+    { tenantId, userId: actorUserId },
+    { id: vehicle.id, organization_id: vehicle.organization_id },
+    data,
+  );
 }
 
 export async function deleteTransportVehicleForActor(
@@ -78,14 +80,14 @@ export async function deleteTransportVehicleForActor(
   tenantId: string,
   actorUserId: string,
 ) {
-  await findTransportVehicleForActor(
+  const vehicle = await findTransportVehicleForActor(
     prisma,
     id,
     tenantId,
     actorUserId,
     TRANSPORT_WRITE_ROLES,
   );
-  return deleteVehicleLocked(prisma, id, tenantId);
+  return deleteVehicleLocked(prisma, id, tenantId, vehicle.organization_id);
 }
 
 export async function findTransportDriverForActor(
@@ -118,7 +120,7 @@ export async function updateTransportDriverForActor(
   data: Prisma.transport_driversUncheckedUpdateInput,
   actorUserId: string,
 ) {
-  await findTransportDriverForActor(
+  const driver = await findTransportDriverForActor(
     prisma,
     id,
     tenantId,
@@ -126,7 +128,7 @@ export async function updateTransportDriverForActor(
     TRANSPORT_WRITE_ROLES,
   );
   return prisma.transport_drivers.update({
-    where: { id, tenant_id: tenantId },
+    where: { id, tenant_id: tenantId, organization_id: driver.organization_id },
     data: {
       ...data,
       ...(data.license_expiry !== undefined && {
@@ -143,12 +145,12 @@ export async function deleteTransportDriverForActor(
   tenantId: string,
   actorUserId: string,
 ) {
-  await findTransportDriverForActor(
+  const driver = await findTransportDriverForActor(
     prisma,
     id,
     tenantId,
     actorUserId,
     TRANSPORT_WRITE_ROLES,
   );
-  return deleteDriverLocked(prisma, id, tenantId);
+  return deleteDriverLocked(prisma, id, tenantId, driver.organization_id);
 }

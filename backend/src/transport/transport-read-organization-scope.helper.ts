@@ -64,8 +64,6 @@ export type TransportOrganizationWhere = {
   organization_id?: { in: string[] };
 };
 
-export const MISSING_TRANSPORT_ACTOR = '00000000-0000-0000-0000-000000000000';
-
 export async function resolveTransportOrganizationScope(
   prisma: PrismaService,
   tenantId: string,

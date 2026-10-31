@@ -8,6 +8,7 @@
 import { backendApi } from './backendApi';
 import { toExactMoneyString } from '@/lib/exact-money';
 import { fetchAllTransportRouteRows } from './transport-route-pages';
+import { fetchAllTransportAssignmentRows } from './transport-assignment-pages';
 
 export interface TransportRoute {
   id: string;
@@ -139,8 +140,7 @@ export async function assignStudentToRoute(
  * Fetch route assignments
  */
 export async function fetchRouteAssignments(routeId: string) {
-  const { data } = await backendApi.get(`/transport/assignments?routeId=${routeId}`);
-  return data;
+  return fetchAllTransportAssignmentRows<Record<string, unknown>>({ routeId });
 }
 
 /**

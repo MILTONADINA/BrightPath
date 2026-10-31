@@ -548,9 +548,10 @@ test('a diagnostic exit without a parsed diagnostic still fails closed', () => {
 });
 
 test('an omitted E2E source fails exact membership', () => {
-  const result = runRatchet('2499\n', 100, [], { e2eFiles: 26 });
+  const expected = ALL_E2E_SOURCES.length;
+  const result = runRatchet('2499\n', 100, [], { e2eFiles: expected - 2 });
   assert.notEqual(result.status, 0, result.out);
-  assert.match(result.out, /portal E2E membership is 27\/28 expected/);
+  assert.match(result.out, new RegExp(`portal E2E membership is ${expected - 1}/${expected} expected`));
   assert.match(result.out, /omitted 1 eligible E2E\/config file/);
 });
 

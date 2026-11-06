@@ -10497,7 +10497,7 @@ installed Vitest workspace).
 (`Run unit tests with coverage`) and every backend `*.spec.ts` that reads or asserts
 on process environment
 
-**Normative:** No CI unit-test step MUST inject application environment: the step's
+**Normative:** A CI unit-test step MUST NOT inject application environment: the step's
 `env:` block MUST NOT name `SUPABASE_*`, `DATABASE_URL`, `ENCRYPTION_KEY`, JWT secrets
 (any name containing `JWT`) or `FRONTEND_URL`. A backend unit spec that asserts an
 application env name is absent MUST clear that name itself, snapshot the prior value,

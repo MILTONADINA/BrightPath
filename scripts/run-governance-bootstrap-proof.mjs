@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const PROOFS = [
-  ['scripts/check-governance-bootstrap-source.test.mjs', 6],
+  ['scripts/check-governance-bootstrap-source.test.mjs', 29],
   ['scripts/check-pr-spec-contract.test.mjs', 99],
   ['scripts/branch-governance-maintenance.test.mjs', 10],
 ];

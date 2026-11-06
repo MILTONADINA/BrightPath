@@ -21,7 +21,10 @@ concurrency:
 jobs:
   build-android:
     name: Build Android APKs (split-per-ABI)
-    # Stays GitHub-hosted: Android SDK build-tools (aapt2) have no linux-arm64 build.
+    # Stays GitHub-hosted for two reasons: it is privileged (the build step reads
+    # three repository secrets, secrets.SUPABASE_URL, secrets.SUPABASE_ANON_KEY and
+    # secrets.API_BASE_URL, each with a literal fallback, so the shared self-hosted
+    # runner is forbidden), and Android SDK build-tools (aapt2) have no linux-arm64 build.
     runs-on: ubuntu-latest
 
     defaults:

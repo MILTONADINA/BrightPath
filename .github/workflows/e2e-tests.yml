@@ -27,7 +27,13 @@ concurrency:
 jobs:
   e2e-backend:
     name: Backend E2E Tests
-    # Stays GitHub-hosted: secret-bearing/privileged job; never runs on the shared self-hosted runner.
+    # Secret-free (no repository secret reaches this job: the database is the
+    # postgres service container and every provider value is a test literal), but
+    # stays GitHub-hosted. `services:` containers and the seed step were never
+    # proven on a bp-local runner (colima bp-ci), and the seed step fails on the
+    # prisma/migrations-only schema (subjects.department_id), so a local run
+    # would only move that failure. CTO ruling R-CILA-1; see
+    # docs/ops/LOCAL_ACTIONS_RUNNER.md.
     runs-on: ubuntu-latest
 
     services:
@@ -47,11 +53,11 @@ jobs:
 
     env:
       DATABASE_URL: postgresql://brightpath_test:brightpath_test_pw@localhost:5432/brightpath_test?schema=public
-      SUPABASE_URL: ${{ secrets.SUPABASE_URL || 'https://placeholder.supabase.co' }}
-      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY || 'placeholder-anon-key' }}
-      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY || 'placeholder-service-role-key' }}
-      SUPABASE_JWT_SECRET: ${{ secrets.SUPABASE_JWT_SECRET || 'super-secret-jwt-token-for-e2e-testing-only-min-32-chars' }}
-      ENCRYPTION_KEY: ${{ secrets.ENCRYPTION_KEY || 'e2e-test-encryption-key-32chars!' }}
+      SUPABASE_URL: https://placeholder.supabase.co
+      SUPABASE_ANON_KEY: placeholder-anon-key
+      SUPABASE_SERVICE_ROLE_KEY: placeholder-service-role-key
+      SUPABASE_JWT_SECRET: super-secret-jwt-token-for-e2e-testing-only-min-32-chars
+      ENCRYPTION_KEY: 'e2e-test-encryption-key-32chars!'
       FRONTEND_URL: http://localhost:8080
 
     steps:

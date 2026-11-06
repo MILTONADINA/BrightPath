@@ -4,7 +4,7 @@
  *
  * Metrics tracked:
  * - LCP (Largest Contentful Paint) - Loading performance
- * - FID (First Input Delay) - Interactivity
+ * - INP (Interaction to Next Paint) - Interactivity (replaces FID)
  * - CLS (Cumulative Layout Shift) - Visual stability
  * - FCP (First Contentful Paint) - Initial render
  * - TTFB (Time to First Byte) - Server response time
@@ -92,8 +92,8 @@ function getRating(name: string, value: number): 'good' | 'needs-improvement' | 
   switch (name) {
     case 'LCP':
       return value <= 2500 ? 'good' : value <= 4000 ? 'needs-improvement' : 'poor';
-    case 'FID':
-      return value <= 100 ? 'good' : value <= 300 ? 'needs-improvement' : 'poor';
+    case 'INP':
+      return value <= 200 ? 'good' : value <= 500 ? 'needs-improvement' : 'poor';
     case 'CLS':
       return value <= 0.1 ? 'good' : value <= 0.25 ? 'needs-improvement' : 'poor';
     case 'FCP':
@@ -116,7 +116,7 @@ export async function initWebVitals() {
     // Dynamically import web-vitals library
     // Using dynamic import to avoid bundling issues and reduce initial bundle size
     const webVitalsModule = await import('web-vitals');
-    const { onCLS, onFID, onLCP, onFCP, onTTFB } = webVitalsModule;
+    const { onCLS, onINP, onLCP, onFCP, onTTFB } = webVitalsModule;
 
     // Track Cumulative Layout Shift
     onCLS((metric) => {
@@ -130,12 +130,12 @@ export async function initWebVitals() {
       });
     });
 
-    // Track First Input Delay
-    onFID((metric) => {
+    // Track Interaction to Next Paint (web-vitals v5 removed onFID; INP replaces it)
+    onINP((metric) => {
       sendToAnalytics({
-        name: 'FID',
+        name: 'INP',
         value: metric.value,
-        rating: getRating('FID', metric.value),
+        rating: getRating('INP', metric.value),
         delta: metric.delta,
         id: metric.id,
         navigationType: metric.navigationType,

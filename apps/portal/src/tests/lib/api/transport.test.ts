@@ -51,6 +51,11 @@ const mockPatch = vi.mocked(backendApi.patch);
 const mockDelete = vi.mocked(backendApi.delete);
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
+// The patch body is typed `unknown` by the mock; narrow it before reading intent_id.
+function intentIdOf(body: unknown): unknown {
+  return typeof body === 'object' && body !== null && 'intent_id' in body ? body.intent_id : undefined;
+}
+
 describe('Transport API', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -450,7 +455,7 @@ describe('Transport API', () => {
       mockPatch.mockResolvedValue({ data: { id: 'v1', status: 'maintenance' } });
       await updateVehicle('v1', { status: 'maintenance' });
       await updateVehicle('v1', { status: 'maintenance' });
-      const [first, second] = mockPatch.mock.calls.map(([, body]) => body.intent_id);
+      const [first, second] = mockPatch.mock.calls.map(([, body]) => intentIdOf(body));
       expect(first).toMatch(UUID_V4);
       expect(second).toMatch(UUID_V4);
       expect(first).not.toBe(second);

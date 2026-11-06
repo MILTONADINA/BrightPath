@@ -22,6 +22,8 @@ test('assessments soft-delete migration sorts after every migration already at t
   const dir = new URL('../supabase/migrations/', import.meta.url);
   const baseLatest = '20261018010000_restore_prisma_introspected_indexes.sql';
   const names = readdirSync(dir).filter((n) => /^\d{14}_.*\.sql$/.test(n));
+  // Floor: the walk must see the base and the new migration, or an empty/renamed dir would pass.
+  assert.ok(names.length > 1, 'supabase/migrations must hold the base and the new migration');
   assert.ok(names.includes(baseLatest));
   const mine = names.find((n) => n.endsWith('_assessment_soft_delete.sql'));
   assert.ok(mine, 'assessment soft-delete migration must exist');

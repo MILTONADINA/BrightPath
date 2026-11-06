@@ -24,6 +24,10 @@ from typing import Any
 LEDGER_STATUSES = frozenset({"HYPOTHESIS", "BINDING", "CLOSED", "REFUTED", "RESIDUAL"})
 LEDGER_SEVERITIES = frozenset({"critical", "high", "medium", "low"})
 BLOCKING_SEVERITIES = frozenset({"critical", "high"})  # INV-VERIFY-068 categories
+# INV-VERIFY-067/068: the closed ledger category vocabulary. The four categorical
+# paths are never rated below high and their hypotheses block convergence.
+CRITICAL_CATEGORIES = frozenset({"tenant-isolation", "money", "auth-session", "official-record"})
+LEDGER_CATEGORIES = CRITICAL_CATEGORIES | {"general"}
 RESIDUAL_LIMIT = 3  # INV-VERIFY-074: <= 3 enumerated residual mediums per module
 REDESIGN_LIMIT = 1  # INV-VERIFY-073: one redesign per module per release
 CYCLE_LIMIT = 3  # INV-VERIFY-069: M = 3 full cycles per module per release
@@ -68,6 +72,11 @@ def _check_entry(index: int, entry: Any, root: Path | None) -> list[str]:
         reasons.append(f"{label} status {status!r} is not allowed")
     if entry["severity"] not in LEDGER_SEVERITIES:
         reasons.append(f"{label} severity {entry['severity']!r} is not allowed")
+    if entry["category"] not in LEDGER_CATEGORIES:
+        reasons.append(f"{label} category {entry['category']!r} is not allowed")
+    elif entry["category"] in CRITICAL_CATEGORIES and entry["severity"] not in BLOCKING_SEVERITIES:
+        # INV-VERIFY-068: a categorical-path finding is critical or high; no downgrade.
+        reasons.append(f"{label} category {entry['category']!r} cannot be rated {entry['severity']!r}")
     if status == "RESIDUAL" and not _nonempty(entry["owner_decision_id"]):
         # INV-VERIFY-074: every residual medium names its owner decision.
         reasons.append(f"{label} is RESIDUAL without owner_decision_id")

@@ -79,7 +79,7 @@ class ConvergenceDecisionTests(unittest.TestCase):
     def test_ledger_binding_critical_fails(self):  # ledger fail
         state = clean_state()
         state["ledger"] = [{
-            "id": "F-1", "module": "auth", "category": "critical", "severity": "critical",
+            "id": "F-1", "module": "auth", "category": "auth-session", "severity": "critical",
             "status": "BINDING", "artifact": "x", "regression_test": None,
             "owner_decision_id": None,
         }]
@@ -107,13 +107,35 @@ class ConvergenceDecisionTests(unittest.TestCase):
     def test_open_critical_hypothesis_in_ledger_fails(self):  # open critical hypothesis
         state = clean_state()
         state["ledger"] = [{
-            "id": "H-1", "module": "auth", "category": "critical", "severity": "medium",
+            "id": "H-1", "module": "auth", "category": "auth-session", "severity": "high",
             "status": "HYPOTHESIS", "artifact": None, "regression_test": None,
             "owner_decision_id": None,
         }]
         result = self.decide(state, tier_a=fully_mechanized_tier_a)
         self.assertEqual(result["decision"], cd.NOT_COMPLETE, result)
         self.assertIn("critical hypothesis 'H-1' is open", " ".join(result["reasons"]))
+
+    def test_tenant_isolation_hypothesis_rated_high_blocks(self):  # INV-VERIFY-067
+        # A categorical-path hypothesis blocks whatever its severity label says.
+        state = clean_state()
+        state["ledger"] = [{
+            "id": "H-2", "module": "attendance", "category": "tenant-isolation", "severity": "high",
+            "status": "HYPOTHESIS", "artifact": None, "regression_test": None,
+            "owner_decision_id": None,
+        }]
+        result = self.decide(state, tier_a=fully_mechanized_tier_a)
+        self.assertEqual(result["decision"], cd.NOT_COMPLETE, result)
+        self.assertIn("critical hypothesis 'H-2' is open", " ".join(result["reasons"]))
+
+    def test_general_medium_hypothesis_does_not_block(self):
+        state = clean_state()
+        state["ledger"] = [{
+            "id": "H-3", "module": "attendance", "category": "general", "severity": "medium",
+            "status": "HYPOTHESIS", "artifact": None, "regression_test": None,
+            "owner_decision_id": None,
+        }]
+        result = self.decide(state, tier_a=fully_mechanized_tier_a)
+        self.assertEqual(result["decision"], cd.COMPLETE, result)
 
     def test_unresolvable_head_fails_closed(self):
         result = cd.module_convergence(clean_state(), self.root, tier_a=fully_mechanized_tier_a)

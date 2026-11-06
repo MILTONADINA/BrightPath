@@ -10477,7 +10477,10 @@ confirmation or other evidence lowers it. A finding outside those four
 categories that is rated below high on a change touching tenant predicates,
 money fields, auth or session code, or an official-record write path MUST carry
 second-family confirmation of the downgrade. The rubric is closed; adding to the
-high list requires a change to this clause.
+high list requires a change to this clause. The ledger `category` field uses the closed
+vocabulary `tenant-isolation`, `money`, `auth-session`, `official-record` and
+`general`; any other value fails ledger integrity, and an entry in one of the
+first four categories rated below high also fails it.
 
 **Falsified by:** a reviewer-rated severity that differs from the family's
 category without second-family confirmation; a tenant, money, auth or

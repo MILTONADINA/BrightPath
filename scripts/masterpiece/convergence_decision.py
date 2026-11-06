@@ -83,7 +83,11 @@ def _open_critical_hypotheses(state: dict[str, Any]) -> list[str]:
         for entry in ledger:
             if not isinstance(entry, dict) or entry.get("status") != "HYPOTHESIS":
                 continue
-            if "critical" in (entry.get("category"), entry.get("severity")):
+            # INV-VERIFY-067: a hypothesis on any of the four categorical paths blocks.
+            if (
+                entry.get("category") in ledger_integrity.CRITICAL_CATEGORIES
+                or entry.get("severity") == "critical"
+            ):
                 reasons.append(
                     f"critical hypothesis {entry.get('id')!r} is open in module {entry.get('module')!r}"
                 )

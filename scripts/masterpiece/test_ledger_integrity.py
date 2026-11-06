@@ -88,25 +88,34 @@ class LedgerIntegrityTests(unittest.TestCase):
         self.assertReason(state([entry(severity="critical")]), "open BINDING critical")
 
     def test_open_binding_medium_does_not_block_this_derivation(self):
-        self.assertEqual(self.reasons(state([entry(severity="medium")])), [])
+        self.assertEqual(self.reasons(state([entry(category="general", severity="medium")])), [])
+
+    def test_unknown_category_rejected(self):  # INV-VERIFY-067/068 closed vocabulary
+        self.assertReason(state([entry(category="tenant")]), "category 'tenant' is not allowed")
+
+    def test_categorical_path_cannot_be_downgraded(self):  # INV-VERIFY-068
+        self.assertReason(
+            state([entry(category="tenant-isolation", severity="medium")]),
+            "category 'tenant-isolation' cannot be rated 'medium'",
+        )
 
     def test_residual_over_limit_blocks(self):  # INV-VERIFY-074
         ledger = [
-            entry(id=f"R-{i}", severity="medium", status="RESIDUAL", owner_decision_id="D-1")
+            entry(id=f"R-{i}", category="general", severity="medium", status="RESIDUAL", owner_decision_id="D-1")
             for i in range(4)
         ]
         self.assertReason(state(ledger), "module 'finance' has 4 residuals (limit 3)")
 
     def test_residual_at_limit_passes(self):  # INV-VERIFY-074
         ledger = [
-            entry(id=f"R-{i}", severity="medium", status="RESIDUAL", owner_decision_id="D-1")
+            entry(id=f"R-{i}", category="general", severity="medium", status="RESIDUAL", owner_decision_id="D-1")
             for i in range(3)
         ]
         self.assertEqual(self.reasons(state(ledger)), [])
 
     def test_residual_without_owner_decision_blocks(self):  # INV-VERIFY-074
         self.assertReason(
-            state([entry(severity="medium", status="RESIDUAL")]),
+            state([entry(category="general", severity="medium", status="RESIDUAL")]),
             "RESIDUAL without owner_decision_id",
         )
 

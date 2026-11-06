@@ -225,9 +225,9 @@ All 72 controllers use SupabaseGuard + RolesGuard. Public endpoints explicitly d
 - Username lookup: constant response (no enumeration)
 - Sensitive endpoints: explicit rate limits (3/min)
 
-#### A08 — Software & Data Integrity: PASS
+#### A08 — Software & Data Integrity: OPEN for M-Pesa (branch work undeployed); Stripe/Airtel/MTN as listed
 - Stripe: HMAC signature validation via SDK
-- M-Pesa: IP allowlist validation (Safaricom IPs)
+- M-Pesa: historical audit text — the hard-coded IP allowlist was NOT authentication (see F-012 and INV-SEC-036); replaced on a branch (undeployed) by a Daraja status re-query + stored-payment binding
 - Airtel/MTN: pre-shared token validation
 - All lock files committed
 
@@ -248,7 +248,7 @@ All 72 controllers use SupabaseGuard + RolesGuard. Public endpoints explicitly d
 ### End state:
 - Backend: 742/742 tests passing
 - Prisma schema: valid
-- 4 OWASP findings fixed, 0 remaining actionable items
+- 4 OWASP findings fixed; the M-Pesa A08 item (F-012) is OPEN, see the A08 heading above
 
 ## Loop 5 — DIMENSION E: BACKEND API COMPLETE ENDPOINT INVENTORY — 2026-04-04T08:00:00Z
 
@@ -545,7 +545,7 @@ Complete audit of all payment flows: M-Pesa, Stripe, Airtel, MTN, fee structures
 ### PASS findings:
 - Transaction-wrapped payment creation with overpayment guard
 - Soft deletes on all financial models (payments, invoices, credit_notes, refunds)
-- M-Pesa webhook: IP allowlist + idempotency guard
+- M-Pesa webhook: idempotency guard (the IP allowlist is defence in depth only, not authentication; see INV-SEC-036)
 - Stripe webhook: constructEventAsync() HMAC validation
 - Credit notes for overpayments with balance tracking
 - Payment plans with installment scheduling
@@ -558,7 +558,7 @@ Complete audit of all payment flows: M-Pesa, Stripe, Airtel, MTN, fee structures
 
 ### End state:
 - Backend: 742/742 tests passing
-- 8 payment security fixes applied, 0 remaining actionable items
+- 8 payment security fixes applied; the M-Pesa webhook authenticity item (F-012) is OPEN, see INV-SEC-036 and the A08 heading
 
 ## Loop 11 — DIMENSION K: NOTIFICATIONS ALL CHANNELS ALL FLOWS — 2026-04-05T02:00:00Z
 
@@ -970,7 +970,7 @@ Trace 4 critical user journeys end-to-end through actual code: School Admin Sign
 | 10 | Rate limit bypass on financial endpoints | **VULNERABLE → FIXED** |
 | 11 | Payment amount manipulation | DEFENDED — DTO validation Min(1)/Max(10M) + tenant scope |
 | 12 | Double-spend race condition | DEFENDED — Prisma $transaction + idempotency keys |
-| 13 | Fake M-Pesa callback | DEFENDED — IP whitelist (12 Safaricom IPs) |
+| 13 | Fake M-Pesa callback | NOT DEFENDED by the historical IP whitelist (spoofable header; see F-012). Branch work (undeployed) adds a Daraja status re-query + stored-payment binding, INV-SEC-036 |
 | 14 | Session fixation/hijacking | DEFENDED — Supabase managed storage, JWT per-request |
 | 15 | Impersonation abuse | **VULNERABLE → FIXED** |
 

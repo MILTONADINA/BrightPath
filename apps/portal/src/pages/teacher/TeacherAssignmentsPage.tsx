@@ -210,7 +210,7 @@ export default function TeacherAssignments() {
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDelete}
-              sx={{ bgcolor: 'error.main', color: 'error.contrastText' }}
+              color="error"
             >
               Delete
             </AlertDialogAction>

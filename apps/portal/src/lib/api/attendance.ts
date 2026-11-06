@@ -19,7 +19,8 @@ export interface AttendanceRecord {
   date: string; // ISO date
   marked_by: string;
   marked_at: string;
-  status: 'draft' | 'submitted' | 'approved';
+  // 'completed' is set by the backend's bulk-mark path, never by the portal.
+  status: 'draft' | 'completed' | 'submitted' | 'approved';
   notes?: string | null;
   created_at: string;
   updated_at: string;

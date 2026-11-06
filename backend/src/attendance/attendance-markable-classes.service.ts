@@ -16,8 +16,9 @@ interface MarkableClassesPage {
  * Lists only class ids accepted by the canonical attendance write guard.
  *
  * The candidate scan is tenant-bounded and authorization is not reimplemented
- * here: every returned id has passed `assertCanMarkClass`, the exact predicate
- * used by online marking and offline replay. Raw candidates are scanned in
+ * here: every returned id has passed the same predicate as `assertCanMarkClass`
+ * (used by online marking and offline replay), evaluated against one per-request
+ * snapshot of the caller's role rows instead of one lookup per class. Raw candidates are scanned in
  * batches until the requested authorized page (plus one look-ahead row) is
  * filled. Slicing a raw page before authorization makes page 1 hide valid
  * classes behind unauthorized rows and reports a false `hasMore` value.

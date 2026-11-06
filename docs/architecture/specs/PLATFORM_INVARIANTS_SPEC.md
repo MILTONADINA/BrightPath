@@ -10692,9 +10692,10 @@ Express derives under the single `trust proxy` hop configured in
 raw `X-Forwarded-For` or `X-Real-IP` header value, because the client types the
 leftmost entry and any `X-Real-IP` it likes.
 
-**Falsified by:** a non-spec file under `backend/src` that reads
-`headers['x-forwarded-for']`, `headers['x-real-ip']`, or the same names through
-`get()`/`header()`, while the Semgrep invariant ratchet passes; or a recorded
+**Falsified by:** a non-spec file under `backend/src` that names either header
+in quotes in any letter case (an index, `get()`/`header()` call, aliased or
+destructured header object, or `rawHeaders` lookup), while the Semgrep invariant
+ratchet passes; or a recorded
 login address equal to a client-typed leftmost hop while
 `backend/src/auth/auth-session.controller.spec.ts` passes.
 

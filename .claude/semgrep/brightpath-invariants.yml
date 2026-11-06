@@ -839,12 +839,8 @@ rules:
     paths:
       include: ["backend/src"]
       exclude: ["**/*.spec.ts", "**/*.test.ts"]
-    pattern-either:
-      - pattern: $REQ.headers['x-forwarded-for']
-      - pattern: $REQ.headers['x-real-ip']
-      - pattern: $REQ.headers["x-forwarded-for"]
-      - pattern: $REQ.headers["x-real-ip"]
-      - pattern: $REQ.get('x-forwarded-for')
-      - pattern: $REQ.get('x-real-ip')
-      - pattern: $REQ.header('x-forwarded-for')
-      - pattern: $REQ.header('x-real-ip')
+    # Any quoted spelling of either header name is a read of the client-typed
+    # value: Express header lookups are case-insensitive, and an aliased,
+    # destructured or rawHeaders lookup still needs the quoted name. A regex
+    # (not an AST pattern) is used so destructured object keys are covered too.
+    pattern-regex: (?i)['"`]x-(forwarded-for|real-ip)['"`]

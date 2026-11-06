@@ -81,7 +81,14 @@ describe('ActivitiesHousePointsService — idempotency guard', () => {
     mockPrisma.house_points.findFirst.mockResolvedValue(null);
     mockPrisma.house_points.create.mockResolvedValue({ id: 'y', ...baseAward });
 
-    await service.awardHousePoints({ ...baseAward });
+    // Pin the clock: a wall-clock delta flaked under CI load.
+    const fixedNow = Date.parse('2026-10-30T12:00:00.000Z');
+    const nowSpy = jest.spyOn(Date, 'now').mockReturnValue(fixedNow);
+    try {
+      await service.awardHousePoints({ ...baseAward });
+    } finally {
+      nowSpy.mockRestore();
+    }
 
     const where = mockPrisma.house_points.findFirst.mock.calls[0][0].where;
     expect(where).toMatchObject({
@@ -94,9 +101,7 @@ describe('ActivitiesHousePointsService — idempotency guard', () => {
       awarded_by: 'u1',
     });
     expect(where.created_at.gte).toBeInstanceOf(Date);
-    expect(Date.now() - where.created_at.gte.getTime()).toBeLessThanOrEqual(
-      3500,
-    );
+    expect(fixedNow - where.created_at.gte.getTime()).toBe(3000);
   });
 
   it('collapses a replayed deduct on the negated points value', async () => {

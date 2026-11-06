@@ -1,5 +1,8 @@
 import { ForbiddenException } from '@nestjs/common';
-import { resolveAttendanceTeacherSchools } from './attendance-teacher-scope.helper';
+import {
+  resolveAttendanceTeacherSchools,
+  TEACHER_STAFF_MATCH_LIMIT,
+} from './attendance-teacher-scope.helper';
 
 /**
  * INV-TENANCY-021 — the cross-teacher target resolves to EVERY staff row that
@@ -101,6 +104,20 @@ describe('attendance teacher scope — two staff rows for one target (INV-TENANC
         TARGET,
       ),
     ).rejects.toThrow(ForbiddenException);
+  });
+
+  it('refuses (fail closed) when more staff rows match than can be checked', async () => {
+    const many: Row[] = Array.from({ length: TEACHER_STAFF_MATCH_LIMIT + 1 }, (_, i) => ({
+      ...rowA,
+      id: `staff-a-${i}`,
+    }));
+    const prisma = makePrisma(many);
+    await expect(
+      resolveAttendanceTeacherSchools(prisma as never, TENANT, CALLER, TARGET),
+    ).rejects.toThrow(ForbiddenException);
+    expect(prisma.staff.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ take: TEACHER_STAFF_MATCH_LIMIT + 1 }),
+    );
   });
 
   it('still allows the read when every matching row is in the caller school', async () => {

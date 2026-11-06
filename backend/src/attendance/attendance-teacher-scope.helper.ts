@@ -7,6 +7,9 @@ import {
 } from '../common/organization-scope.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 
+/** Most staff rows one teacher id may match before the scope check fails closed. */
+export const TEACHER_STAFF_MATCH_LIMIT = 10;
+
 /**
  * Roles that legitimately need a cross-teacher view of attendance.
  *
@@ -99,7 +102,13 @@ export async function resolveAttendanceTeacherSchools(
       OR: [{ user_id: teacherId }, { profile_id: teacherId }],
     },
     select: { organization_id: true },
+    // Bounded, and still fail closed: more matches than the limit means the
+    // set cannot be checked in full, so the read is refused.
+    take: TEACHER_STAFF_MATCH_LIMIT + 1,
   });
+  if (targets.length > TEACHER_STAFF_MATCH_LIMIT) {
+    throw new ForbiddenException('Teacher is outside the caller scope');
+  }
   if (targets.length === 0) {
     throw new ForbiddenException('Teacher is outside the caller scope');
   }

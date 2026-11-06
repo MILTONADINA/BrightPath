@@ -88,7 +88,9 @@ function strictDate(value: unknown): string | null {
   const candidate = text(value);
   const match = candidate && STRICT_DATE.exec(candidate);
   if (!candidate || !match) return null;
-  const parsed = new Date(Date.UTC(+match[1], +match[2] - 1, +match[3]));
+  const parsed = new Date(0);
+  // setUTCFullYear, not Date.UTC: Date.UTC maps years 0-99 to 1900-1999.
+  parsed.setUTCFullYear(+match[1], +match[2] - 1, +match[3]);
   return parsed.getUTCFullYear() === +match[1] &&
     parsed.getUTCMonth() === +match[2] - 1 &&
     parsed.getUTCDate() === +match[3]

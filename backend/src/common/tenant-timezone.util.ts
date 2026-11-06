@@ -44,7 +44,7 @@ export function tenantDayStartUtc(tz: string, now: Date = new Date()): Date {
     const { y, mo, d, offsetMs } = tenantWallClock(tz, now);
     // Local midnight (same Y-M-D, 00:00:00) as a UTC instant, then shift back
     // by the offset to land on the true UTC moment of tenant-local midnight.
-    return new Date(Date.UTC(y, mo - 1, d, 0, 0, 0) - offsetMs);
+    return new Date(utcMillis(y, mo - 1, d, 0, 0, 0) - offsetMs);
   } catch {
     const fallback = new Date(now);
     fallback.setUTCHours(0, 0, 0, 0);
@@ -94,7 +94,7 @@ function tenantWallClock(tz: string, at: Date): TenantWallClock {
   if (h === 24) h = 0; // some engines emit '24' for midnight
   const mi = get('minute');
   const s = get('second');
-  const asUtc = Date.UTC(y, mo - 1, d, h, mi, s);
+  const asUtc = utcMillis(y, mo - 1, d, h, mi, s);
   return { y, mo, d, h, mi, s, asUtc, offsetMs: asUtc - at.getTime() };
 }
 
@@ -130,7 +130,7 @@ const OFFSETLESS_LOCAL_DATETIME =
 export function tenantWallClockToUtc(tz: string, value: string): Date {
   const m = OFFSETLESS_LOCAL_DATETIME.exec(value.trim());
   if (!m) return new Date(value);
-  const asUtc = Date.UTC(
+  const asUtc = utcMillis(
     Number(m[1]),
     Number(m[2]) - 1,
     Number(m[3]),
@@ -148,6 +148,18 @@ export function tenantWallClockToUtc(tz: string, value: string): Date {
   }
 }
 
+/**
+ * Epoch ms of a UTC wall-clock instant; `mo0` is zero-based like Date.UTC.
+ * setUTCFullYear, not Date.UTC: Date.UTC maps years 0-99 to 1900-1999, which
+ * shifted every tenant calendar bound in those years by 1900 years.
+ */
+function utcMillis(y: number, mo0: number, d: number, h = 0, mi = 0, s = 0): number {
+  const date = new Date(0);
+  date.setUTCFullYear(y, mo0, d);
+  date.setUTCHours(h, mi, s, 0);
+  return date.getTime();
+}
+
 function parseCalendarDay(
   value: string,
   label: string,
@@ -161,7 +173,9 @@ function parseCalendarDay(
   const year = Number(match[1]);
   const month = Number(match[2]);
   const day = Number(match[3]);
-  const parsed = new Date(Date.UTC(year, month - 1, day));
+  const parsed = new Date(0);
+  // setUTCFullYear, not Date.UTC: Date.UTC maps years 0-99 to 1900-1999.
+  parsed.setUTCFullYear(year, month - 1, day);
   if (
     parsed.getUTCFullYear() !== year ||
     parsed.getUTCMonth() !== month - 1 ||
@@ -174,9 +188,10 @@ function parseCalendarDay(
 
 function nextCalendarDay(value: string): string {
   const { year, month, day } = parseCalendarDay(value, 'end_date');
-  const next = new Date(Date.UTC(year, month - 1, day + 1));
+  const next = new Date(0);
+  next.setUTCFullYear(year, month - 1, day + 1);
   return [
-    next.getUTCFullYear(),
+    String(next.getUTCFullYear()).padStart(4, '0'),
     String(next.getUTCMonth() + 1).padStart(2, '0'),
     String(next.getUTCDate()).padStart(2, '0'),
   ].join('-');
@@ -330,10 +345,10 @@ export async function tenantLocalMonthBounds(
   const localToday = await resolveTenantLocalDate(prisma, tenantId, at);
   const [y, m] = localToday.split('-').map(Number);
   return {
-    monthStart: new Date(Date.UTC(y, m - 1, 1)),
-    monthEnd: new Date(Date.UTC(y, m, 0)),
-    nextMonthStart: new Date(Date.UTC(y, m, 1)),
-    prevMonthStart: new Date(Date.UTC(y, m - 2, 1)),
+    monthStart: new Date(utcMillis(y, m - 1, 1)),
+    monthEnd: new Date(utcMillis(y, m, 0)),
+    nextMonthStart: new Date(utcMillis(y, m, 1)),
+    prevMonthStart: new Date(utcMillis(y, m - 2, 1)),
   };
 }
 

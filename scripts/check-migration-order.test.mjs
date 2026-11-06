@@ -84,6 +84,7 @@ test('an unresolvable base revision fails closed with exit 2', () => {
   const { repo } = history(BASE, ['20260102000000_next.sql']);
   const r = runGate(repo, 'refs/heads/no-such-base');
   assert.equal(r.status, 2, r.stdout + r.stderr);
+  assert.match(r.stderr, /cannot resolve base refs\/heads\/no-such-base/);
 });
 
 test('a HEAD with no migrations directory fails closed with exit 2', () => {
@@ -92,6 +93,15 @@ test('a HEAD with no migrations directory fails closed with exit 2', () => {
   const baseSha = commitMigrations(repo, [], 'empty');
   const r = runGate(repo, baseSha);
   assert.equal(r.status, 2, r.stdout + r.stderr);
+});
+
+test('a branch that deletes every migration the base had fails closed with exit 2', () => {
+  const { repo, baseSha } = history(BASE, []);
+  git(repo, ['rm', '-q', '-r', DIR]);
+  git(repo, ['commit', '-q', '-m', 'delete all migrations']);
+  const r = runGate(repo, baseSha);
+  assert.equal(r.status, 2, r.stdout + r.stderr);
+  assert.match(r.stderr, /at HEAD has no migrations; refusing to pass/);
 });
 
 test('a merge base with no parseable migration fails closed with exit 2', () => {

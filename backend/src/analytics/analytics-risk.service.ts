@@ -3,14 +3,17 @@ import { PrismaService } from '../prisma/prisma.service';
 import {
   computeRiskScore,
   deriveStatus,
-  statusWhere,
   type RiskFactor,
 } from './analytics-risk.util';
 import {
   type AnalyticsAccessContext,
   assertAnalyticsStudentAccess,
 } from './analytics-access-scope.helper';
-import { scopedRiskStudentNames } from './analytics-risk-scope.helper';
+import {
+  emptyKeysetPage,
+  type KeysetPage,
+} from './analytics-keyset-page.helper';
+import { listScopedRiskAlertWindow } from './analytics-risk-alerts-page.helper';
 
 export interface StudentRiskScore {
   student_id: string;
@@ -58,32 +61,19 @@ export class AnalyticsRiskService {
     status?: string,
     severity?: string,
     context?: AnalyticsAccessContext,
-  ): Promise<RiskAlertItem[]> {
+    paging?: { limit?: number; after?: string },
+  ): Promise<KeysetPage<RiskAlertItem>> {
     const tenantId = context?.tenantId ?? (await this.tenant(userId));
-    if (!tenantId) return [];
-    const rows = await this.prisma.risk_alerts.findMany({
-      where: {
-        tenant_id: tenantId,
-        ...statusWhere(status),
-        ...(severity ? { severity } : {}),
-      },
-      orderBy: { created_at: 'desc' },
-      take: 1000,
-    });
-    const names = await scopedRiskStudentNames(
+    if (!tenantId) return emptyKeysetPage(paging);
+    const { rows, names, meta } = await listScopedRiskAlertWindow(
       this.prisma,
       tenantId,
-      rows.map((r) => r.student_id),
+      { status, severity },
       context,
+      paging,
     );
-    return rows
-      .filter(
-        (row) =>
-          !context ||
-          context.organizationScope.tenantWide ||
-          names.has(row.student_id),
-      )
-      .map((r) => ({
+    return {
+      data: rows.map((r) => ({
         id: r.id,
         student_id: r.student_id,
         student_name: names.get(r.student_id),
@@ -96,7 +86,9 @@ export class AnalyticsRiskService {
           ? { acknowledged_at: iso(r.acknowledged_at) }
           : {}),
         ...(r.resolved_at ? { resolved_at: iso(r.resolved_at) } : {}),
-      }));
+      })),
+      meta,
+    };
   }
 
   private async signals(

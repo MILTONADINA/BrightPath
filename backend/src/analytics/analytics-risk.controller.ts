@@ -57,6 +57,7 @@ export class AnalyticsRiskController {
       query.status,
       query.severity,
       analyticsAccessContext(req),
+      { limit: query.limit, after: query.after },
     );
   }
 

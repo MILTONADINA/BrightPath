@@ -41,14 +41,21 @@ describe('AnalyticsRiskController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('listAlerts delegates with caller sub + filters', async () => {
-    service.listAlerts.mockResolvedValue([]);
-    await controller.listAlerts({ status: 'new', severity: 'high' }, req);
+  it('listAlerts delegates with caller sub, filters and the page window', async () => {
+    service.listAlerts.mockResolvedValue({
+      data: [],
+      meta: { limit: 10, hasMore: false, nextCursor: null },
+    });
+    await controller.listAlerts(
+      { status: 'new', severity: 'high', limit: 10, after: 'c1' },
+      req,
+    );
     expect(service.listAlerts).toHaveBeenCalledWith(
       'u1',
       'new',
       'high',
       context,
+      { limit: 10, after: 'c1' },
     );
   });
 

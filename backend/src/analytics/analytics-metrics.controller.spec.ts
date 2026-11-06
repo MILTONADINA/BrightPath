@@ -122,13 +122,18 @@ describe('AnalyticsMetricsController', () => {
     );
   });
 
-  it('getRecentSignups forwards the pipe-resolved days (default 30)', async () => {
-    // DefaultValuePipe(30) + ParseIntPipe resolve the query param at the HTTP
-    // boundary; a direct unit call receives the already-resolved number, so the
-    // handler just forwards it. Passing 30 here mirrors the absent-param default.
+  it('getRecentSignups forwards the validated days (default 30)', async () => {
+    // SignupsQueryDto validates days at the HTTP boundary (1-366, default 30);
+    // a direct unit call passes the already-validated query and the handler
+    // forwards days, falling back to 30 when the query omits it.
     mockStatsService.getRecentSignups.mockResolvedValue([]);
-    await controller.getRecentSignups(mockUser, 30);
+    await controller.getRecentSignups(mockUser, { days: 30 });
     expect(mockStatsService.getRecentSignups).toHaveBeenCalledWith(
+      'user-1',
+      30,
+    );
+    await controller.getRecentSignups(mockUser, {});
+    expect(mockStatsService.getRecentSignups).toHaveBeenLastCalledWith(
       'user-1',
       30,
     );
@@ -136,7 +141,7 @@ describe('AnalyticsMetricsController', () => {
 
   it('getRecentSignups should pass custom days', async () => {
     mockStatsService.getRecentSignups.mockResolvedValue([]);
-    await controller.getRecentSignups(mockUser, 7);
+    await controller.getRecentSignups(mockUser, { days: 7 });
     expect(mockStatsService.getRecentSignups).toHaveBeenCalledWith('user-1', 7);
   });
 

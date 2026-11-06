@@ -1,5 +1,10 @@
 import { ForbiddenException } from '@nestjs/common';
 import { APP_ROLES, type AppRole } from '../auth/app-roles';
+import {
+  assertScopeCoversOrganization,
+  type ActorOrganizationScope,
+} from '../common/organization-scope.helper';
+import type { PrismaService } from '../prisma/prisma.service';
 
 /**
  * Roles that legitimately need a cross-teacher view of attendance.
@@ -45,4 +50,45 @@ export function assertAttendanceTeacherScope(
   throw new ForbiddenException(
     'You may only view your own teacher attendance dashboard',
   );
+}
+
+/**
+ * School scope for a teacher dashboard read (INV-TENANCY-021).
+ *
+ * Returns `null` for a tenant-wide caller (no school restriction), otherwise
+ * the caller's school ids, which the register aggregate must carry. A
+ * cross-teacher read first proves the target teacher belongs to a school the
+ * caller holds authority in — the same decision as the grades resolver's
+ * assertCrossTeacherScope. A self-read is not school-checked here; the
+ * register aggregate is still confined to the caller's schools.
+ */
+export async function resolveAttendanceTeacherSchools(
+  prisma: PrismaService,
+  tenantId: string,
+  callerUserId: string,
+  teacherId: string,
+  scope?: ActorOrganizationScope,
+): Promise<string[] | null> {
+  if (!scope || scope.tenantWide) return null;
+  if (callerUserId !== teacherId) {
+    // attendance_records.marked_by holds the USER id, so the target is matched
+    // on user_id/profile_id rather than the staff primary key.
+    const target = await prisma.staff.findFirst({
+      where: {
+        tenant_id: tenantId,
+        deleted_at: null,
+        OR: [{ user_id: teacherId }, { profile_id: teacherId }],
+      },
+      select: { organization_id: true },
+    });
+    if (!target) {
+      throw new ForbiddenException('Teacher is outside the caller scope');
+    }
+    assertScopeCoversOrganization(
+      scope,
+      target.organization_id,
+      'the teacher school',
+    );
+  }
+  return scope.organizationIds;
 }

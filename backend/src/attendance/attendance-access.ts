@@ -32,3 +32,17 @@ export const ATTENDANCE_STAFF_READ_ROLES: AppRole[] = [
   APP_ROLES.DEPUTY_PRINCIPAL,
   APP_ROLES.SENIOR_MASTER,
 ];
+
+/**
+ * School-wide figures (GET /attendance/stats/school, GET /attendance/trends)
+ * aggregate every register of the caller's school. They are school-leadership
+ * views; teachers and other staff-read roles get their class/own views instead.
+ * INV-TENANCY-020.
+ */
+export const ATTENDANCE_SCHOOL_WIDE_READ_ROLES: AppRole[] = [
+  APP_ROLES.ADMIN,
+  APP_ROLES.SCHOOL_ADMIN,
+  APP_ROLES.PRINCIPAL,
+  APP_ROLES.DEPUTY_PRINCIPAL,
+  APP_ROLES.SENIOR_MASTER,
+];

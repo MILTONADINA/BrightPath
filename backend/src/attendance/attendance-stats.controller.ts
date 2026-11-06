@@ -20,6 +20,7 @@ import { assertAttendanceTeacherScope } from './attendance-teacher-scope.helper'
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { ATTENDANCE_SCHOOL_WIDE_READ_ROLES } from './attendance-access';
 import { ATTENDANCE_STAFF_READ_ROLES } from './attendance-access';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import {
@@ -88,7 +89,7 @@ export class AttendanceStatsController {
   }
 
   @Get('stats/school')
-  @Roles(...ATTENDANCE_STAFF_READ_ROLES)
+  @Roles(...ATTENDANCE_SCHOOL_WIDE_READ_ROLES)
   @ApiOperation({ summary: 'Get school-wide attendance statistics' })
   @ApiResponse({ status: 200, description: 'School attendance summary' })
   getSchoolStats(
@@ -115,17 +116,21 @@ export class AttendanceStatsController {
     description: 'Teacher attendance stats across their classes',
   })
   getTeacherStats(
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
     @Param('teacherId', ParseUUIDPipe) teacherId: string,
   ) {
     // @Roles says the caller is A teacher; it does not say this is THEIR
     // dashboard. Without this a plain teacher could read any colleague's.
     assertAttendanceTeacherScope(req.userRoles, req.user.sub, teacherId);
-    return this.attendanceService.getTeacherStats(req.user.sub, teacherId);
+    return this.attendanceService.getTeacherStats(
+      req.user.sub,
+      teacherId,
+      req.organizationScope,
+    );
   }
 
   @Get('trends')
-  @Roles(...ATTENDANCE_STAFF_READ_ROLES)
+  @Roles(...ATTENDANCE_SCHOOL_WIDE_READ_ROLES)
   @ApiOperation({ summary: 'Get attendance trends over a period' })
   @ApiResponse({
     status: 200,

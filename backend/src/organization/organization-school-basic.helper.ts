@@ -5,11 +5,60 @@ import {
   type ActorRoleRow,
   requiredOrganizationRecordScopeWhere,
 } from '../common/organization-scope.helper';
-import { getRoleLevel, normalizeRole } from '../auth/app-roles';
+import { APP_ROLES, normalizeRole } from '../auth/app-roles';
 
-/** Governance .. teaching roles (levels 10-49) may hold a tenant-wide grant. */
-const TENANT_WIDE_MIN_LEVEL = 10;
-const TENANT_WIDE_MAX_LEVEL = 49;
+/**
+ * Governance, leadership, management and teaching roles may hold a tenant-wide
+ * grant. Enumerated, not a rank band: a level comparison answers "senior
+ * enough" (gate [37]), and a new role must be decided here explicitly rather
+ * than inherit a grant by its number in ROLE_HIERARCHY.
+ */
+const TENANT_WIDE_ROLES: ReadonlySet<string> = new Set<string>([
+  APP_ROLES.OWNER,
+  APP_ROLES.SCHOOL_OWNER,
+  APP_ROLES.ORG_ADMIN,
+  APP_ROLES.VICE_CHANCELLOR,
+  APP_ROLES.DEPUTY_VICE_CHANCELLOR,
+  APP_ROLES.REGISTRAR,
+  APP_ROLES.UNIVERSITY_BURSAR,
+  APP_ROLES.PRINCIPAL,
+  APP_ROLES.DEPUTY_PRINCIPAL,
+  APP_ROLES.DEPUTY_ACADEMICS,
+  APP_ROLES.DIRECTOR_OF_STUDIES,
+  APP_ROLES.SENIOR_MASTER,
+  APP_ROLES.TVET_PRINCIPAL,
+  APP_ROLES.TVET_DEPUTY,
+  APP_ROLES.TVET_REGISTRAR,
+  APP_ROLES.DEAN,
+  APP_ROLES.ASSOCIATE_DEAN,
+  APP_ROLES.DEPARTMENT_CHAIR,
+  APP_ROLES.PROGRAM_COORDINATOR,
+  APP_ROLES.HOD,
+  APP_ROLES.HOD_TVET,
+  APP_ROLES.GAMES_MASTER,
+  APP_ROLES.DISCIPLINE_MASTER,
+  APP_ROLES.INDUSTRIAL_LIAISON,
+  APP_ROLES.ATTACHMENT_COORDINATOR,
+  APP_ROLES.ADMIN,
+  APP_ROLES.SCHOOL_ADMIN,
+  APP_ROLES.BURSAR,
+  APP_ROLES.FINANCE,
+  APP_ROLES.EXAM_OFFICER,
+  APP_ROLES.PROFESSOR,
+  APP_ROLES.ASSOCIATE_PROFESSOR,
+  APP_ROLES.SENIOR_LECTURER,
+  APP_ROLES.LECTURER,
+  APP_ROLES.ASSISTANT_LECTURER,
+  APP_ROLES.TUTORIAL_ASSISTANT,
+  APP_ROLES.ACADEMIC_ADVISOR,
+  APP_ROLES.RESEARCH_ASSISTANT,
+  APP_ROLES.CLASS_TEACHER,
+  APP_ROLES.TEACHER,
+  APP_ROLES.CHIEF_INSTRUCTOR,
+  APP_ROLES.INSTRUCTOR,
+  APP_ROLES.WORKSHOP_SUPERVISOR,
+  APP_ROLES.TECHNICIAN,
+]);
 
 /**
  * INV-TENANCY-013 — the school-profile route is open to every authenticated
@@ -25,9 +74,8 @@ export function schoolBasicRoleRows(
 ): ActorRoleRow[] {
   return rows.filter((row) => {
     if ((row.organization_id ?? null) !== null) return true;
-    if (normalizeRole(row.role) === null) return false;
-    const level = getRoleLevel(row.role);
-    return level >= TENANT_WIDE_MIN_LEVEL && level <= TENANT_WIDE_MAX_LEVEL;
+    const role = normalizeRole(row.role);
+    return role !== null && TENANT_WIDE_ROLES.has(role);
   });
 }
 

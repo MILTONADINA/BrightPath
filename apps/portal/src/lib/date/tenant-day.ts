@@ -82,11 +82,18 @@ const MILLIS_PER_DAY = 86_400_000;
 export function shiftCalendarDay(day: string, deltaDays: number): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
   if (!match || !Number.isInteger(deltaDays)) throw new Error('Invalid calendar day');
-  const millis = Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  const millis = calendarDayMillis(match[1], match[2], match[3]);
   if (new Date(millis).toISOString().slice(0, 10) !== day) {
     throw new Error('Invalid calendar day');
   }
   return new Date(millis + deltaDays * MILLIS_PER_DAY).toISOString().slice(0, 10);
+}
+
+/** UTC midnight for a calendar day; setUTCFullYear keeps years 0-99 (Date.UTC maps them to 1900s). */
+function calendarDayMillis(year: string, month: string, day: string): number {
+  const date = new Date(0);
+  date.setUTCFullYear(Number(year), Number(month) - 1, Number(day));
+  return date.getTime();
 }
 
 /**
@@ -102,7 +109,7 @@ export function calendarDayDistance(fromDay: unknown, toDay: unknown): number {
     const day = value.slice(0, 10);
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
     if (!match) return null;
-    const millis = Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+    const millis = calendarDayMillis(match[1], match[2], match[3]);
     if (new Date(millis).toISOString().slice(0, 10) !== day) return null;
     return millis / MILLIS_PER_DAY;
   };

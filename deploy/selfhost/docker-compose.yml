@@ -26,7 +26,9 @@ services:
     image: supabase/postgres:17.6.1.136
     restart: unless-stopped
     logging: *default-logging
-    mem_limit: 6g
+    mem_limit: 5g
+    # 12 GB host (Oracle A1 Always Free, 2 OCPU / 12 GB): container caps total
+    # ~10.6 GB so the OS, Docker and page cache keep ~1.4 GB.
     shm_size: 512m
     volumes:
       # Upstream init scripts (volumes/VENDORED.md). Only roles and JWT settings are needed here.

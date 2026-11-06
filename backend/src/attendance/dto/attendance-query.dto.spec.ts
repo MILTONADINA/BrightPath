@@ -64,12 +64,15 @@ describe('attendance query DTOs — date-only filters (C21)', () => {
     },
   );
 
-  it.each(['2023-02-29', '0050-02-30', '2026-13-01', ' 2026-03-20'])(
-    'rejects the non-date %p',
-    async (value) => {
-      expect(
-        (await check(AttendanceStatsQueryDto, 'startDate', value)).length,
-      ).toBeGreaterThan(0);
-    },
-  );
+  it.each([
+    '2023-02-29',
+    '0050-02-30',
+    '2026-13-01',
+    ' 2026-03-20',
+    '0000-01-01',
+  ])('rejects the non-date %p', async (value) => {
+    expect(
+      (await check(AttendanceStatsQueryDto, 'startDate', value)).length,
+    ).toBeGreaterThan(0);
+  });
 });

@@ -11,6 +11,7 @@ import {
   rolesEffectiveInOrganization,
 } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
+import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { assertHodOwnsSubject } from '../grades/hod-department-guard';
 
 export const ASSIGNMENT_READ_CAPABILITY_ROLES = [
@@ -274,4 +275,63 @@ export function scopedAssignmentIdentityWhere(
   tenantId: string,
 ): Prisma.lms_assignmentsWhereInput {
   return { id: target.id, tenant_id: tenantId, class_id: target.class_id };
+}
+
+/** The caller is enrolled (active, not deleted) in a class section of the assignment's class. */
+function enrolledClassBranch(
+  tenantId: string,
+  userId: string,
+): Prisma.lms_assignmentsWhereInput {
+  // AND keeps this apart from organizationBranch's own `classes` key.
+  return {
+    AND: [
+      {
+        classes: {
+          is: {
+            class_sections: {
+              some: {
+                tenant_id: tenantId,
+                student_enrollments: {
+                  some: {
+                    tenant_id: tenantId,
+                    status: { in: ENROLLED_STATUSES },
+                    deleted_at: null,
+                    students: {
+                      is: {
+                        profile_id: userId,
+                        tenant_id: tenantId,
+                        deleted_at: null,
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    ],
+  };
+}
+
+/**
+ * Single-row counterpart of the list's learner branch. Roles that read the
+ * whole school, teach, or lead a department keep the identity-only predicate;
+ * a caller left with only learner roles may read one published assignment of a
+ * class they are enrolled in, so a by-id fetch cannot reach past the list.
+ */
+export function learnerOnlyReadWhere(
+  tenantId: string,
+  userId: string,
+  effectiveRoles: readonly string[],
+): Prisma.lms_assignmentsWhereInput {
+  const roles = normalizedRoles(effectiveRoles);
+  const broader = [...roles].some(
+    (role) =>
+      FULL_SCHOOL_READ_ROLES.has(role) ||
+      TEACHING_ROLES.has(role) ||
+      HOD_ROLES.has(role),
+  );
+  if (broader) return {};
+  return { is_published: true, ...enrolledClassBranch(tenantId, userId) };
 }

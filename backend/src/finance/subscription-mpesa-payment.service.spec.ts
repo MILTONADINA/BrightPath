@@ -39,9 +39,9 @@ describe('SubscriptionMpesaPaymentService', () => {
       MPESA_PASSKEY: 'passkey',
       MPESA_SHORTCODE: '174379',
       MPESA_ENVIRONMENT: 'sandbox',
-      MPESA_WEBHOOK_SECRET: 'webhook-secret',
+      MPESA_WEBHOOK_SECRET: 'webhook-secret-0123456789-abcdefghij',
       MPESA_CALLBACK_URL:
-        'https://project.supabase.co/functions/v1/mpesa-webhook?s=webhook-secret',
+        'https://project.supabase.co/functions/v1/mpesa-webhook?s=webhook-secret-0123456789-abcdefghij',
     });
     updateMany.mockResolvedValue({ count: 1 });
     jest

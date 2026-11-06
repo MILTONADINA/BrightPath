@@ -24,6 +24,9 @@ export type MpesaSubscriptionProviderResponse = {
   CustomerMessage: string;
 };
 
+/** CTO ruling R-M1: mirrors MIN_WEBHOOK_SECRET_LENGTH in the mpesa-webhook edge function. */
+export const MIN_MPESA_WEBHOOK_SECRET_LENGTH = 32;
+
 function secretBearingCallbackUrl(
   configuredUrl: string,
   webhookSecret: string,
@@ -65,6 +68,7 @@ export function resolveMpesaSubscriptionProviderConfig(
     !shortcode ||
     !/^\d{5,10}$/.test(shortcode) ||
     !webhookSecret ||
+    webhookSecret.length < MIN_MPESA_WEBHOOK_SECRET_LENGTH ||
     !rawCallback
   ) {
     return null;

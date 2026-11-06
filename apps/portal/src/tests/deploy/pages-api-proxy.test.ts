@@ -160,6 +160,14 @@ describe('INV-SEC-049 Pages /api BFF proxy', () => {
       ['2001:db8:::1', null],
       ['1:2:3:4:5:6:7:8:9', null],
       ['256.1.1.1', null],
+      // Non-canonical IPv4: a leading zero is octal to inet_aton-style parsers.
+      ['010.1.1.1', null],
+      ['203.0.113.07', null],
+      ['00.0.0.0', null],
+      ['::ffff:010.1.1.1', null],
+      ['0.0.0.0', '0.0.0.0'],
+      ['255.255.255.255', '255.255.255.255'],
+      ['10.0.0.1', '10.0.0.1'],
     ];
     for (const [value, expected] of cases) {
       const fetcher = fakeFetch();

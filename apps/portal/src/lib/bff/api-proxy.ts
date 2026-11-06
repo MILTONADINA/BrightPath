@@ -46,10 +46,14 @@ const CLIENT_FORWARDING_HEADERS = new Set([
   'cf-connecting-ipv6',
 ]);
 
-const IPV4_PATTERN = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
+// Canonical dotted-quad only: each octet 0-255 with no leading zero. A leading
+// zero ("010") is octal to inet_aton-style parsers (ipaddr.js reads 010.1.1.1 as
+// 8.1.1.1), so a non-canonical form would be recorded as a different address.
+const IPV4_OCTET = '(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)';
+const IPV4_PATTERN = new RegExp(`^${IPV4_OCTET}(\\.${IPV4_OCTET}){3}$`);
 
 function isIpAddress(value: string): boolean {
-  if (IPV4_PATTERN.test(value)) return value.split('.').every((octet) => Number(octet) <= 255);
+  if (IPV4_PATTERN.test(value)) return true;
   // IPv6: the WHATWG URL parser (present in workerd and Node) validates a
   // bracketed host strictly, so ':::', a port suffix or a zone id are refused.
   if (!value.includes(':') || !/^[0-9A-Fa-f:.]+$/.test(value)) return false;

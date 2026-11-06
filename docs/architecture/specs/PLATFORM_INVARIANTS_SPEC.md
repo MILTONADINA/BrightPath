@@ -10751,7 +10751,9 @@ client address or forwarding chain supplied by the client, including
 `True-Client-IP`, `X-Vercel-Forwarded-For`, `CF-Connecting-IP` and
 `CF-Connecting-IPv6`. It MUST set `X-Forwarded-For` to exactly one address: the
 value of `CF-Connecting-IP` when that value is a well-formed IPv4 or IPv6
-address, and no `X-Forwarded-For` otherwise. `X-Forwarded-Host` and
+address (IPv4 in canonical dotted-quad form, with no leading-zero octet, which
+octal-reading parsers would map to a different address), and no `X-Forwarded-For`
+otherwise. `X-Forwarded-Host` and
 `X-Forwarded-Proto` are set by the handler from the incoming request only.
 `Cookie`, `Origin`, `Sec-Fetch-*` and the CSRF header are unaffected.
 

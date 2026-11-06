@@ -145,10 +145,15 @@ async function drive(
     payload?: unknown;
     /** Replaces globalThis.fetch for the call: the only transport seam. */
     fetcher?: typeof fetch;
+    /** Database answer for every canonical settlement call (default settled). */
+    settlementOutcome?: "settled" | "quarantined";
   } = {},
 ) {
   const db = createFakeDb(seed);
-  const settlement = createFakeSettlement(db.timeline);
+  const settlement = createFakeSettlement(
+    db.timeline,
+    options.settlementOutcome,
+  );
   const vars = options.vars ?? DEFAULT_VARS;
   const original = globalThis.fetch;
   if (options.fetcher) globalThis.fetch = options.fetcher;
@@ -192,6 +197,30 @@ Deno.test("round 23: a completed genuine payment is replayed on ITSELF, never on
   );
   assertEquals(run.db.writesTo("payments").length, 0);
   assertEquals(run.db.tables.payments[0], planted, "planted row untouched");
+});
+
+Deno.test("F1 round 4: a fee replay whose settlement is quarantined answers the documented 200 Review required body", async () => {
+  const run = await drive(
+    {
+      payments: [feeRow({ status: "completed" })],
+      payment_gateway_settings: await gatewayRows(["tenant-a"]),
+    },
+    {
+      fetcher: confirmingTransport().fetcher,
+      settlementOutcome: "quarantined",
+    },
+  );
+  assertEquals(
+    run.settlement.requests.length,
+    1,
+    "the replay reached settlement",
+  );
+  assertEquals(run.res.status, 200);
+  assertEquals(await run.res.json(), {
+    ResultCode: 0,
+    ResultDesc: "Review required",
+    needs_review: true,
+  });
 });
 
 Deno.test("round 23: a genuine PENDING fee payment settles even when a completed manual row shares the reference", async () => {

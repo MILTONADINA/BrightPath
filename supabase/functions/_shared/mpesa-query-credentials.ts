@@ -26,7 +26,9 @@
  * only select a row whose STORED identity equals it, so a planted row can
  * neither block nor redirect the genuine merchant's verification. With no
  * identified fee row, a subscription row means the platform account (the
- * binding still demands its durable alias before any credit).
+ * binding needs the durable alias only for a shared reference: a single row
+ * is already the only candidate, see mpesa-local-binding.ts:250; compare() at
+ * mpesa-local-binding.ts:286 still checks currency, amount and tenant).
  *
  * Every other ambiguous or unusable case fails closed as MpesaQueryConfigError
  * (a retryable 503 that credits nothing): a shared reference with no single

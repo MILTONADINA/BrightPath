@@ -774,12 +774,22 @@ export const handleMpesaWebhook = async (
           `captured payment ${existingPayment.id} replay has no stored amount`,
         );
       }
-      await confirmMpesaCapturedFeeReplay(
+      const feeReplay = await confirmMpesaCapturedFeeReplay(
         settlementClient,
         existingPayment,
         binding.storedAmount,
         CheckoutRequestID,
       );
+      if (feeReplay === "quarantined") {
+        return new Response(
+          JSON.stringify({
+            ResultCode: 0,
+            ResultDesc: "Review required",
+            needs_review: true,
+          }),
+          { status: 200, headers: JSON_HEADERS },
+        );
+      }
     }
 
     if (existingSub && ResultCode === 0) {

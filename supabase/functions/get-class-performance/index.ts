@@ -9,10 +9,15 @@ import {
 import {
   isPendingSchemaUnavailable,
   pendingSchemaUnavailablePayload,
+  requireAppliedSchema,
 } from "../_shared/pending-schema.ts";
 import { resolveCallerTenant } from "../_shared/supabase-client.ts";
 import { hasReportCardStaffAccess } from "../generate-report-card/report-card-authz.ts";
-import { requireAssessmentSoftDelete } from "./assessment-soft-delete-boundary.ts";
+import {
+  ASSESSMENT_SOFT_DELETE_FEATURE,
+  ASSESSMENT_SOFT_DELETE_MIGRATION,
+  mapAssessmentSoftDeleteColumnError,
+} from "./assessment-soft-delete-boundary.ts";
 import { computeClassStats, toScore } from "./class-performance-helpers.ts";
 
 interface ClassPerformanceDependencies {
@@ -229,24 +234,29 @@ export function createClassPerformanceHandler(
       const grades = studentIds.length > 0 && targetYearTermIds.length > 0
         ? await fetchAllStableKeysetRowsByIdBatches(
           studentIds,
-          (batchIds, afterId, createdAtCutoff, pageSize) => {
-            let query = supabase
-              .from("grades")
-              .select(
-                "id, percentage, marks_obtained, max_marks, student_id, assessment_id, assessments!inner(id)",
-              )
-              .in("student_id", batchIds)
-              .eq("class_section_id", classSectionId)
-              .in("term_id", targetYearTermIds)
-              .eq("tenant_id", tenantId)
-              .is("deleted_at", null)
-              .is("assessments.deleted_at", null)
-              .lte("created_at", createdAtCutoff);
-            if (afterId !== null) query = query.gt("id", afterId);
-            return requireAssessmentSoftDelete(() =>
-              query.order("id", { ascending: true }).limit(pageSize)
-            );
-          },
+          (batchIds, afterId, createdAtCutoff, pageSize) =>
+            requireAppliedSchema(
+              ASSESSMENT_SOFT_DELETE_FEATURE,
+              ASSESSMENT_SOFT_DELETE_MIGRATION,
+              async () => {
+                let query = supabase
+                  .from("grades")
+                  .select(
+                    "id, percentage, marks_obtained, max_marks, student_id, assessment_id, assessments!inner(id)",
+                  )
+                  .in("student_id", batchIds)
+                  .eq("class_section_id", classSectionId)
+                  .in("term_id", targetYearTermIds)
+                  .eq("tenant_id", tenantId)
+                  .is("deleted_at", null)
+                  .is("assessments.deleted_at", null)
+                  .lte("created_at", createdAtCutoff);
+                if (afterId !== null) query = query.gt("id", afterId);
+                return mapAssessmentSoftDeleteColumnError(
+                  await query.order("id", { ascending: true }).limit(pageSize),
+                );
+              },
+            ).then((data) => ({ data, error: null })),
           100,
           { pageSize: 500, context: "Class performance grades" },
         )
@@ -265,19 +275,24 @@ export function createClassPerformanceHandler(
       ];
       const assessments = await fetchAllStableKeysetRowsByIdBatches(
         assessmentIds,
-        (batchIds, afterId, createdAtCutoff, pageSize) => {
-          let query = supabase
-            .from("assessments")
-            .select("id, name, term_id, max_marks")
-            .in("id", batchIds)
-            .eq("tenant_id", tenantId)
-            .is("deleted_at", null)
-            .lte("created_at", createdAtCutoff);
-          if (afterId !== null) query = query.gt("id", afterId);
-          return requireAssessmentSoftDelete(() =>
-            query.order("id", { ascending: true }).limit(pageSize)
-          );
-        },
+        (batchIds, afterId, createdAtCutoff, pageSize) =>
+          requireAppliedSchema(
+            ASSESSMENT_SOFT_DELETE_FEATURE,
+            ASSESSMENT_SOFT_DELETE_MIGRATION,
+            async () => {
+              let query = supabase
+                .from("assessments")
+                .select("id, name, term_id, max_marks")
+                .in("id", batchIds)
+                .eq("tenant_id", tenantId)
+                .is("deleted_at", null)
+                .lte("created_at", createdAtCutoff);
+              if (afterId !== null) query = query.gt("id", afterId);
+              return mapAssessmentSoftDeleteColumnError(
+                await query.order("id", { ascending: true }).limit(pageSize),
+              );
+            },
+          ).then((data) => ({ data, error: null })),
         100,
         { pageSize: 500, context: "Class performance assessment details" },
       );

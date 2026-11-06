@@ -1,7 +1,4 @@
-import {
-  PendingSchemaUnavailableError,
-  requireAppliedSchema,
-} from "../_shared/pending-schema.ts";
+import { PendingSchemaUnavailableError } from "../_shared/pending-schema.ts";
 
 /**
  * assessments.deleted_at ships only in the queued migration below. Until it is
@@ -33,23 +30,24 @@ function isMissingAssessmentSoftDeleteColumn(error: unknown): boolean {
  * itself must be built inside `invoke`, so the fail-closed boundary covers the
  * actual dependency, not a detached probe.
  */
-export async function requireAssessmentSoftDelete<T>(
-  invoke: () => PromiseLike<PageResult<T>>,
-): Promise<PageResult<T>> {
-  const data = await requireAppliedSchema(
-    ASSESSMENT_SOFT_DELETE_FEATURE,
-    ASSESSMENT_SOFT_DELETE_MIGRATION,
-    async () => {
-      const result = await invoke();
-      if (isMissingAssessmentSoftDeleteColumn(result.error)) {
-        throw new PendingSchemaUnavailableError(
-          ASSESSMENT_SOFT_DELETE_FEATURE,
-          ASSESSMENT_SOFT_DELETE_MIGRATION,
-          { cause: result.error },
-        );
-      }
-      return result;
-    },
-  );
-  return { data, error: null };
+/**
+ * Maps the one error that means "the soft-delete migration is not applied" to
+ * the named pending-schema error. Call it INSIDE `requireAppliedSchema(...)` at
+ * the query site, so the schema scanner (gate [52]) sees the boundary around
+ * the dependent chain. Any other error passes through unchanged and is rethrown
+ * by `requireAppliedSchema`.
+ */
+export function mapAssessmentSoftDeleteColumnError<
+  R extends { error: unknown },
+>(
+  result: R,
+): R {
+  if (isMissingAssessmentSoftDeleteColumn(result.error)) {
+    throw new PendingSchemaUnavailableError(
+      ASSESSMENT_SOFT_DELETE_FEATURE,
+      ASSESSMENT_SOFT_DELETE_MIGRATION,
+      { cause: result.error },
+    );
+  }
+  return result;
 }

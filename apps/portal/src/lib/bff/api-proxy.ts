@@ -50,8 +50,22 @@ const IPV4_PATTERN = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
 
 function isIpAddress(value: string): boolean {
   if (IPV4_PATTERN.test(value)) return value.split('.').every((octet) => Number(octet) <= 255);
-  return value.includes(':') && /^[0-9A-Fa-f:.]+$/.test(value);
+  // IPv6: the WHATWG URL parser (present in workerd and Node) validates a
+  // bracketed host strictly, so ':::', a port suffix or a zone id are refused.
+  if (!value.includes(':') || !/^[0-9A-Fa-f:.]+$/.test(value)) return false;
+  try {
+    new URL(`http://[${value}]/`);
+    return true;
+  } catch {
+    return false;
+  }
 }
+
+/**
+ * fetch() hands back a decoded body but keeps the upstream Content-Encoding and
+ * Content-Length, which then describe bytes this response no longer carries.
+ */
+const DECODED_BODY_HEADERS = new Set(['content-encoding', 'content-length']);
 
 const LOCAL_HOSTNAMES = new Set(['localhost', '127.0.0.1']);
 const BODYLESS_METHODS = new Set(['GET', 'HEAD']);
@@ -120,9 +134,19 @@ export async function proxyApiRequest(
 
   const target = new URL(incoming.pathname + incoming.search, backend);
   const upstream = await fetcher(target, init);
+  const responseHeaders = new Headers();
+  upstream.headers.forEach((value, name) => {
+    if (!DECODED_BODY_HEADERS.has(name.toLowerCase())) responseHeaders.append(name, value);
+  });
+  // Headers.forEach joins repeated Set-Cookie values; re-add them one by one.
+  const setCookies = upstream.headers.getSetCookie?.() ?? [];
+  if (setCookies.length > 0) {
+    responseHeaders.delete('set-cookie');
+    for (const cookie of setCookies) responseHeaders.append('set-cookie', cookie);
+  }
   return new Response(upstream.body, {
     status: upstream.status,
     statusText: upstream.statusText,
-    headers: upstream.headers,
+    headers: responseHeaders,
   });
 }

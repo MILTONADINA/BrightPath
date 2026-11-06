@@ -46,7 +46,7 @@ describe('INV-SEC-049 Pages /api BFF proxy', () => {
         Origin: PORTAL,
         'Sec-Fetch-Site': 'same-origin',
         'Sec-Fetch-Mode': 'cors',
-        'X-CSRF-Token': 'csrf-value',
+        'X-BP-CSRF': 'csrf-value',
         'Content-Type': 'application/json',
       },
       body: '{"name":"x"}',
@@ -57,7 +57,7 @@ describe('INV-SEC-049 Pages /api BFF proxy', () => {
     expect(sent.get('cookie')).toBe('__Host-bp_session=opaque-handle');
     expect(sent.get('origin')).toBe(PORTAL);
     expect(sent.get('sec-fetch-site')).toBe('same-origin');
-    expect(sent.get('x-csrf-token')).toBe('csrf-value');
+    expect(sent.get('x-bp-csrf')).toBe('csrf-value');
     expect(sent.get('host')).toBeNull();
     expect(sent.get('x-forwarded-host')).toBe('bright-path.example');
     expect(sent.get('x-forwarded-proto')).toBe('https');
@@ -147,6 +147,47 @@ describe('INV-SEC-049 Pages /api BFF proxy', () => {
     const res = await proxyApiRequest(new Request(`${PORTAL}/api/v1/x`), { BACKEND_ORIGIN: 'http://127.0.0.1:3000' }, fetcher);
     expect(res.status).toBe(200);
     expect(String(fetcher.mock.calls[0][0])).toBe('http://127.0.0.1:3000/api/v1/x');
+  });
+
+  it('INV-SEC-050: forwards X-Forwarded-For only for a well-formed CF-Connecting-IP', async () => {
+    const cases: Array<[string, string | null]> = [
+      ['203.0.113.7', '203.0.113.7'],
+      ['2001:db8::1', '2001:db8::1'],
+      ['::ffff:203.0.113.7', '::ffff:203.0.113.7'],
+      [':::', null],
+      ['999.1.1.1:5', null],
+      ['203.0.113.7:443', null],
+      ['2001:db8:::1', null],
+      ['1:2:3:4:5:6:7:8:9', null],
+      ['256.1.1.1', null],
+    ];
+    for (const [value, expected] of cases) {
+      const fetcher = fakeFetch();
+      const request = new Request(`${PORTAL}/api/v1/x`, { headers: { 'CF-Connecting-IP': value } });
+      await proxyApiRequest(request, { BACKEND_ORIGIN: BACKEND }, fetcher);
+      const sent = new Headers(fetcher.mock.calls[0][1]?.headers);
+      expect(sent.get('x-forwarded-for'), `CF-Connecting-IP ${value}`).toBe(expected);
+    }
+  });
+
+  it('drops upstream Content-Encoding and Content-Length that describe the already-decoded body', async () => {
+    const fetcher = vi.fn<typeof fetch>(async () =>
+      new Response('{"ok":true}', {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/json',
+          'Content-Encoding': 'gzip',
+          'Content-Length': '999',
+          'Set-Cookie': SESSION_COOKIE,
+        },
+      }),
+    );
+    const res = await proxyApiRequest(new Request(`${PORTAL}/api/v1/x`), { BACKEND_ORIGIN: BACKEND }, fetcher);
+    expect(res.headers.get('content-encoding')).toBeNull();
+    expect(res.headers.get('content-length')).toBeNull();
+    expect(res.headers.get('content-type')).toBe('application/json');
+    expect(res.headers.get('set-cookie')).toBe(SESSION_COOKIE);
+    expect(await res.text()).toBe('{"ok":true}');
   });
 
   it('answers 404 for a path outside /api without an upstream call', async () => {

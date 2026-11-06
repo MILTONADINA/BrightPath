@@ -42,14 +42,14 @@ export async function generateReportCard(
   if (sections.attendance) {
     const attendanceUrl = `/attendance/stats/student/${studentId}`;
     // The attendance filters accept calendar days only; a serialised @db.Date
-    // arrives as a UTC-midnight timestamp (INV-TIME-001).
+    // arrives as a UTC-midnight timestamp (INV-TIME-001). Fail closed like the
+    // student report: never fall back to all-time attendance for this term.
     const startDate = dbDateLabel(reportData.term.start_date);
     const endDate = dbDateLabel(reportData.term.end_date);
-    const attendanceResponse = startDate && endDate
-      ? await backendApi.get<AttendanceStats>(attendanceUrl, {
-          params: { startDate, endDate },
-        })
-      : await backendApi.get<AttendanceStats>(attendanceUrl);
+    if (!startDate || !endDate) throw new Error('The term has no calendar start and end date');
+    const attendanceResponse = await backendApi.get<AttendanceStats>(attendanceUrl, {
+      params: { startDate, endDate },
+    });
     attendance = attendanceResponse.data;
   }
 

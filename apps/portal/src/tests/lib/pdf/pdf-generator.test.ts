@@ -81,7 +81,12 @@ describe('PDFGenerator', () => {
         current_class: 'Form 3A',
       },
       organization: { name: 'Brightpath Academy' },
-      term: { name: 'Term 1', academic_year_name: '2024/2025' },
+      term: {
+        name: 'Term 1',
+        academic_year_name: '2024/2025',
+        start_date: '2026-01-05T00:00:00.000Z',
+        end_date: '2026-04-03T00:00:00.000Z',
+      },
       grades: [
         {
           subject_name: 'Mathematics',
@@ -182,7 +187,8 @@ describe('PDFGenerator', () => {
       );
       expect(mockBackendApi.get).toHaveBeenNthCalledWith(
         2,
-        '/attendance/stats/student/stu-all-sections'
+        '/attendance/stats/student/stu-all-sections',
+        { params: { startDate: '2026-01-05', endDate: '2026-04-03' } }
       );
       const renderedText = mockPdfText.mock.calls.flat().join('\n');
       expect(renderedText).toContain('Attendance Records');
@@ -239,6 +245,59 @@ describe('PDFGenerator', () => {
       expect(renderedText).not.toContain('Total Subjects');
       expect(renderedText).not.toContain('Teacher Comments');
       expect(renderedText).not.toContain('Excellent');
+    });
+
+    it('fails closed when the term has no calendar bounds and attendance is requested', async () => {
+      mockBackendApi.get.mockResolvedValueOnce({
+        data: {
+          ...mockReportData,
+          term: { name: 'Term 1', academic_year_name: '2024/2025' },
+        },
+      });
+
+      await expect(
+        new PDFGenerator().generateReportCard('stu-no-bounds', 'term-001', {
+          grades: false,
+          attendance: true,
+          comments: false,
+        })
+      ).rejects.toThrow('The term has no calendar start and end date');
+      expect(mockBackendApi.get).toHaveBeenCalledTimes(1);
+    });
+
+    it('fails closed when a term bound is a non-midnight timestamp instead of all-time attendance', async () => {
+      mockBackendApi.get.mockResolvedValueOnce({
+        data: {
+          ...mockReportData,
+          term: {
+            ...mockReportData.term,
+            start_date: '2026-01-05T10:00:00.000Z',
+            end_date: '2026-04-03T00:00:00.000Z',
+          },
+        },
+      });
+
+      await expect(
+        new PDFGenerator().generateReportCard('stu-instant-bound', 'term-001', {
+          grades: false,
+          attendance: true,
+          comments: false,
+        })
+      ).rejects.toThrow('The term has no calendar start and end date');
+      expect(mockBackendApi.get).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not require term bounds when attendance is not part of the report', async () => {
+      mockBackendApi.get.mockResolvedValueOnce({ data: mockReportData });
+
+      const result = await new PDFGenerator().generateReportCard('stu-grades-only', 'term-001', {
+        grades: true,
+        attendance: false,
+        comments: false,
+      });
+
+      expect(result).toBeInstanceOf(Blob);
+      expect(mockBackendApi.get).toHaveBeenCalledTimes(1);
     });
   });
 

@@ -3083,6 +3083,35 @@ profile activation has been implemented.
 
 ---
 
+### INV-AUTHZ-037 — Approving an attendance register MUST be a school-leadership act
+
+**Applies to:** `PATCH /attendance/records/:id`, the offline sync push of
+`attendance_records` (create and update), and every write that can set an
+attendance register's status to `approved`.
+
+**Normative:** Only a caller holding an approver role (`admin`, `school_admin`,
+`principal`) MAY write status `approved` into an attendance register, on every
+path. The approver role MUST be held in the school that owns the register's class,
+or on a tenant-wide role row; an approver role held only in another school never
+counts. The approver roles MUST be a subset of the attendance write roles, so every
+approver can reach the write routes. A register MUST NOT be created as `approved` by any
+role. In a single sync push that approves a register, its entries MUST be
+written before the status flips, in the same transaction, and an entry push
+into a register that is already approved MUST be refused as a conflict. Write
+roles MAY still create and edit draft or submitted registers.
+
+**Falsified by:** a teacher, class teacher or HOD setting `approved` through
+PATCH or a sync push; a new register created as `approved`; or an approving
+push whose entries land after the register is already approved.
+
+**Why:** an approved register is the official record and is immutable (PR #361
+C5, C16 and F1). Without this gate any write-role holder could approve and lock
+their own register with no amendment flow. The approver set is a CTO default
+(2026-11-06) that the owner may change.
+
+**Enforced by:** `backend/src/attendance/attendance-approval-authz.spec.ts`,
+`backend/src/sync/sync-attendance-approval.spec.ts`.
+
 ## INV-CONTRACT — agreement between two surfaces
 
 ### INV-CONTRACT-001 — The OpenAPI document MUST match the controllers

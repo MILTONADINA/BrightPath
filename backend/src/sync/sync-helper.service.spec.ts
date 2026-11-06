@@ -1,3 +1,4 @@
+import { ConflictException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -55,6 +56,10 @@ describe('SyncHelperService', () => {
       students: { findFirst: jest.fn().mockResolvedValue({ id: 'id-1' }) },
       // same pre-check for the class cascade
       classes: { findFirst: jest.fn().mockResolvedValue({ id: 'id-1' }) },
+      // pre-check for the offline attendance-register delete (status guard)
+      attendance_records: {
+        findFirst: jest.fn().mockResolvedValue({ status: 'draft' }),
+      },
       // startOfTenantLocalDay resolves the tenant timezone
       tenants: {
         findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
@@ -308,6 +313,41 @@ describe('SyncHelperService', () => {
         expect(sql).toMatch(/tenant_id/i);
       },
     );
+
+    // An approved register is the official record: the offline delete refuses
+    // it before any SQL runs, and an approval that lands between the read and
+    // the DELETE (zero rows affected) surfaces as a conflict, not a silent no-op.
+    describe('approved attendance register (official record)', () => {
+      it('refuses to hard-delete an approved register and runs no DELETE', async () => {
+        prisma.attendance_records.findFirst.mockResolvedValueOnce({
+          status: 'approved',
+        });
+        await expect(
+          service.softDeleteSafe('attendance_records', 'id-1', 't-1'),
+        ).rejects.toBeInstanceOf(ConflictException);
+        expect(prisma.$executeRaw).not.toHaveBeenCalled();
+      });
+
+      it('the DELETE itself carries the approved-status predicate', async () => {
+        await service.softDeleteSafe('attendance_records', 'id-1', 't-1');
+        expect(sqlOf(prisma.$executeRaw)).toMatch(/status <> 'approved'/);
+      });
+
+      it('an approval committed after the read conflicts instead of succeeding', async () => {
+        prisma.$executeRaw.mockResolvedValueOnce(0);
+        await expect(
+          service.softDeleteSafe('attendance_records', 'id-1', 't-1'),
+        ).rejects.toBeInstanceOf(ConflictException);
+      });
+
+      it('an unknown or foreign id stays a silent no-op', async () => {
+        prisma.attendance_records.findFirst.mockResolvedValueOnce(null);
+        await expect(
+          service.softDeleteSafe('attendance_records', 'id-1', 't-1'),
+        ).resolves.toBeUndefined();
+        expect(prisma.$executeRaw).not.toHaveBeenCalled();
+      });
+    });
 
     // classes is soft-DEACTIVATED (is_active=false), mirroring the REST path
     // ClassesService.remove() — NEVER a hard DELETE (which would FK-500 on

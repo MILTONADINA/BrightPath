@@ -95,24 +95,28 @@ export async function countOccupiedSeats(
   scope: { tenant_id: string; organization_id: string; trip_id: string },
   requesterId: string,
 ): Promise<number> {
-  const assigned = await tx.transport_trip_assignments.count({
-    where: { ...scope, status: 'assigned' },
-  });
+  const assigned = await requireAppliedSchema(...TRANSPORT_SCHEMA, () =>
+    tx.transport_trip_assignments.count({
+      where: { ...scope, status: 'assigned' },
+    }),
+  );
   // The requester's own ended seat is the one a re-seat reuses, not a second.
   // Both reads are keyset-paged (never a silent truncation of a capacity count).
   const ended: Array<{ id: string; student_id: string }> = [];
   for (let cursor: string | undefined; ;) {
-    const page = await tx.transport_trip_assignments.findMany({
-      where: {
-        ...scope,
-        status: { not: 'assigned' },
-        student_id: { not: requesterId },
-      },
-      select: { id: true, student_id: true },
-      orderBy: { id: 'asc' },
-      take: OCCUPANCY_PAGE,
-      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-    });
+    const page = await requireAppliedSchema(...TRANSPORT_SCHEMA, () =>
+      tx.transport_trip_assignments.findMany({
+        where: {
+          ...scope,
+          status: { not: 'assigned' },
+          student_id: { not: requesterId },
+        },
+        select: { id: true, student_id: true },
+        orderBy: { id: 'asc' },
+        take: OCCUPANCY_PAGE,
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      }),
+    );
     assertMaterializationWithinLimit(ended.length, page.length, 'transport occupancy');
     ended.push(...page);
     if (page.length < OCCUPANCY_PAGE) break;
@@ -122,23 +126,25 @@ export async function countOccupiedSeats(
   const kindsByStudent = new Map<string, Array<{ kind: CustodyEventKind }>>();
   let custodyRows = 0;
   for (let cursor: string | undefined; ;) {
-    const page = await tx.transport_custody_events.findMany({
-      where: {
-        ...scope,
-        student_id: { in: ended.map((seat) => seat.student_id) },
-      },
-      select: { id: true, student_id: true, kind: true },
-      orderBy: { id: 'asc' },
-      take: OCCUPANCY_PAGE,
-      ...(cursor
-        ? {
-            cursor: {
-              tenant_id_id: { tenant_id: scope.tenant_id, id: cursor },
-            },
-            skip: 1,
-          }
-        : {}),
-    });
+    const page = await requireAppliedSchema(...TRANSPORT_SCHEMA, () =>
+      tx.transport_custody_events.findMany({
+        where: {
+          ...scope,
+          student_id: { in: ended.map((seat) => seat.student_id) },
+        },
+        select: { id: true, student_id: true, kind: true },
+        orderBy: { id: 'asc' },
+        take: OCCUPANCY_PAGE,
+        ...(cursor
+          ? {
+              cursor: {
+                tenant_id_id: { tenant_id: scope.tenant_id, id: cursor },
+              },
+              skip: 1,
+            }
+          : {}),
+      }),
+    );
     assertMaterializationWithinLimit(custodyRows, page.length, 'transport custody events');
     custodyRows += page.length;
     for (const event of page) {

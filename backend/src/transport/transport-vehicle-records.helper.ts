@@ -226,10 +226,12 @@ const intentReused = vehicleIntentReused;
 
 /** The history row a (tenant, evidence intent) already holds, if any. */
 function appliedEvidenceIntent(db: Db, tenantId: string, intent: string) {
-  return db.transport_vehicle_evidence_history.findUnique({
-    where: { tenant_id_intent_id: { tenant_id: tenantId, intent_id: intent } },
-    select: { vehicle_id: true, organization_id: true },
-  });
+  return requireAppliedSchema(...TRANSPORT_SCHEMA, () =>
+    db.transport_vehicle_evidence_history.findUnique({
+      where: { tenant_id_intent_id: { tenant_id: tenantId, intent_id: intent } },
+      select: { vehicle_id: true, organization_id: true },
+    }),
+  );
 }
 
 /**

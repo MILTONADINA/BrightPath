@@ -52,6 +52,13 @@ class LoopLearningTests(unittest.TestCase):
             second = loop._test_state(round_number=901)
         self.assertEqual(first["round"], 900)
         self.assertEqual(second["round"], 901)
+        # The consecutive-zero streak is retired (completion rule 2026-11-05):
+        # neither the self-test state nor the defaulted state may carry it.
+        self.assertNotIn("consecutive_zero_rounds", first)
+        self.assertNotIn(
+            "consecutive_zero_rounds",
+            loop.ensure_state_defaults({"round": 902, "history": []}),
+        )
         first["history"].append({"fixture": True})
         self.assertEqual(second["history"], [])
         self.assertEqual(second["calibration_history"], [])

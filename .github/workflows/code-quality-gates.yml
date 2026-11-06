@@ -145,8 +145,10 @@ jobs:
           # green suite; under pipefail + bash -e that would abort silently.
           # A missing "ignored" means 0. A missing "passed" stays fatal: it
           # becomes 0 and trips the floor check below.
-          passed=$(printf '%s\n' "$out" | grep -oE '[0-9]+ passed' | tail -1 | awk '{print $1}' || true)
-          ignored=$(printf '%s\n' "$out" | grep -oE '[0-9]+ ignored' | tail -1 | awk '{print $1}' || true)
+          # awk always exits 0, so no "|| true" is needed and nothing is swallowed:
+          # an absent token yields an empty variable, which the checks below treat as 0.
+          passed=$(printf '%s\n' "$out" | awk 'match($0, /[0-9]+ passed/) { v = substr($0, RSTART, RLENGTH); sub(/ passed/, "", v) } END { print v }')
+          ignored=$(printf '%s\n' "$out" | awk 'match($0, /[0-9]+ ignored/) { v = substr($0, RSTART, RLENGTH); sub(/ ignored/, "", v) } END { print v }')
           floor=$(cat .deno-test-baseline)
           if [ "${passed:-0}" -lt "$floor" ]; then
             echo "FAIL: edge suite shrank — ${passed:-0} passed, floor $floor."

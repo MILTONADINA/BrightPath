@@ -7,6 +7,7 @@ import {
   MaxLength,
 } from 'class-validator';
 import { IsReasonableDate } from './is-reasonable-date.validator';
+import { ATTENDANCE_RECORD_STATUSES } from '../attendance-record-status';
 
 export class UpdateAttendanceRecordDto {
   @ApiPropertyOptional({ description: 'Updated date', example: '2026-03-20' })
@@ -17,10 +18,10 @@ export class UpdateAttendanceRecordDto {
 
   @ApiPropertyOptional({
     description: 'Status of the record',
-    enum: ['draft', 'submitted', 'approved'],
+    enum: [...ATTENDANCE_RECORD_STATUSES],
   })
   @IsOptional()
-  @IsEnum(['draft', 'submitted', 'approved'])
+  @IsEnum([...ATTENDANCE_RECORD_STATUSES])
   status?: string;
 
   @ApiPropertyOptional({ description: 'Notes or comments' })

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { ATTENDANCE_ENTRIES_INCLUDE } from './attendance-entries-include';
@@ -135,6 +135,14 @@ export class AttendanceRecordsService {
     userId: string,
     roles: string[] = [],
   ) {
-    return findAttendanceRecord(this.prisma, id, tenantId, userId, roles);
+    const record = await findAttendanceRecord(
+      this.prisma,
+      id,
+      tenantId,
+      userId,
+      roles,
+    );
+    if (!record) throw new NotFoundException('Attendance record not found');
+    return record;
   }
 }

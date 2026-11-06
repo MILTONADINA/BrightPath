@@ -1,7 +1,11 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import type { AppRole } from '../auth/app-roles';
 import { PrismaService } from '../prisma/prisma.service';
-import { assertCanMarkClass } from './attendance-class-ownership.helper';
+import {
+  resolveActorRoleRows,
+  type ActorRoleRow,
+} from '../common/organization-scope.helper';
+import { resolveAttendanceClassOrganizationFromSnapshot } from './attendance-class-ownership.helper';
 
 interface MarkableClassesPage {
   data: Array<{ id: string }>;
@@ -34,6 +38,13 @@ export class AttendanceMarkableClassesService {
     const targetCount = targetStart + normalizedLimit + 1;
     const batchSize = 100;
     const authorized: Array<{ id: string }> = [];
+    // The caller's role rows are one fact per request: fetch once, then apply
+    // the same class predicate to every candidate (was one query per class).
+    const roleRows: ActorRoleRow[] = await resolveActorRoleRows(
+      this.prisma,
+      tenantId,
+      userId,
+    );
     let offset = 0;
     let exhausted = false;
 
@@ -49,11 +60,12 @@ export class AttendanceMarkableClassesService {
       exhausted = candidates.length < batchSize;
       for (const candidate of candidates) {
         try {
-          await assertCanMarkClass(
+          await resolveAttendanceClassOrganizationFromSnapshot(
             this.prisma,
             userId,
             candidate.id,
             tenantId,
+            roleRows,
             [...roles],
           );
           authorized.push(candidate);

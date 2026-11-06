@@ -94138,7 +94138,8 @@
             "enum": [
               "draft",
               "submitted",
-              "approved"
+              "approved",
+              "completed"
             ]
           },
           "notes": {

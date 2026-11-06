@@ -15,6 +15,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useSchoolAttendanceStats, useAttendanceTrends, type AttendanceStats } from "@/hooks/useAttendanceStats";
+import { useHasSchoolWideAttendanceRole } from "@/hooks/useSchoolWideAttendanceAccess";
+import { SchoolWideAttendanceNotice } from "@/components/attendance/SchoolWideAttendanceNotice";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   LineChart,
@@ -34,6 +36,7 @@ import { tenantToday } from "@/lib/date/tenant-day";
 export default function AttendanceReports() {
   const { locale, isLoading: configLoading } = useTenantConfig();
   const [selectedDate, setSelectedDate] = useState("");
+  const hasSchoolWideRole = useHasSchoolWideAttendanceRole();
   const { data: stats, isLoading, error, } = useSchoolAttendanceStats(selectedDate);
   const { profile, } = useAuth();
 
@@ -62,6 +65,16 @@ export default function AttendanceReports() {
     const sum = validDays.reduce((acc, d) => acc + d.attendanceRate, 0);
     return Math.round((sum / validDays.length) * 10) / 10;
   }, [trendData]);
+
+  // INV-TENANCY-020: school-wide figures are leadership-only; other roles get the notice, no request and no error.
+  if (!hasSchoolWideRole) {
+    return (
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <PageHeader title="Attendance Reports" description="View school-wide attendance statistics" />
+        <SchoolWideAttendanceNotice />
+      </Box>
+    );
+  }
 
   if (isLoading || configLoading || !selectedDate) {
     return (

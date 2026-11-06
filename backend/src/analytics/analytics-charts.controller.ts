@@ -13,6 +13,7 @@ import { CoursePerformanceService } from './course-performance.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { ATTENDANCE_SCHOOL_WIDE_READ_ROLES } from '../attendance/attendance-access';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { analyticsAccessContext } from './analytics-access-scope.helper';
 
@@ -92,7 +93,8 @@ export class AnalyticsChartsController {
   })
   @ApiResponse({ status: 200, description: 'Success' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @Roles(...CHART_ROLES)
+  // INV-TENANCY-020: the school-wide present/absent/late total is leadership-only.
+  @Roles(...ATTENDANCE_SCHOOL_WIDE_READ_ROLES)
   async getAttendanceBreakdown(
     @CurrentUser() user: { userId: string },
     @Req() req: RoleScopedRequest,

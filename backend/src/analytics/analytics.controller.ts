@@ -15,6 +15,7 @@ import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { DASHBOARD_STATS_ROLES } from './dashboard-stats-roles';
+import { ATTENDANCE_SCHOOL_WIDE_READ_ROLES } from '../attendance/attendance-access';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
 import { analyticsAccessContext } from './analytics-access-scope.helper';
 import { DashboardStatsResponse } from './dashboard-stats.swagger';
@@ -89,12 +90,8 @@ export class AnalyticsController {
 
   @Get('attendance/trends')
   @ApiOperation({ summary: 'Get attendance trends' })
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.TEACHER,
-    UserRole.PRINCIPAL,
-    UserRole.SCHOOL_ADMIN,
-  )
+  // INV-TENANCY-020: a school trend line is a school-leadership figure.
+  @Roles(...ATTENDANCE_SCHOOL_WIDE_READ_ROLES)
   async getAttendanceTrends(
     @CurrentUser() user: { userId: string },
     @Req() req: RoleScopedRequest,

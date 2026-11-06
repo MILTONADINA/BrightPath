@@ -41,7 +41,7 @@
 // answered with an unmetered send or a legitimate-looking 404. The controls are
 // covered by resend-limit_test.ts (deno test).
 import { serve } from "../_shared/release-contained-serve.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.7.1";
+import { createClient } from "npm:@supabase/supabase-js@2.7.1";
 
 import { corsHeaders } from "../_shared/cors.ts";
 import {

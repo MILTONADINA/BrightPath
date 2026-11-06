@@ -1,6 +1,6 @@
 // Edge Function: Send Email
 import { serve } from "../_shared/release-contained-serve.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.108.1";
 import { corsHeaders, handleCors } from "../_shared/cors.ts";
 import {
   buildDeliveryReplayIdentity,

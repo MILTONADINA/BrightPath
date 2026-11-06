@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2.108.1";
 
 import { CURRENT_ENROLLMENT_STATUSES } from "../_shared/enrollment-status.ts";
 

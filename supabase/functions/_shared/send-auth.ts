@@ -25,7 +25,7 @@
 // no tenant) is rejected. The tenant is ALWAYS derived from the authenticated
 // identity — never trusted from the request body.
 
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.108.1";
 import { isDisabledProfileStatus } from "./profile-access.ts";
 
 export type SendAuthResult =

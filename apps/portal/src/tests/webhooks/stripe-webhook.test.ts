@@ -27,7 +27,7 @@ import { stripeAmountToDecimal } from '../../../../../supabase/functions/_shared
  * subscription-refund-coverage.ts and _shared/stripe-amount.ts are dependency
  * free TypeScript, so Vitest can run the same code Deno deploys and assert the
  * exact status codes and money values. index.ts itself is not importable here
- * (Deno.serve plus esm.sh Stripe), so end-to-end settlement — the RPC calls,
+ * (Deno.serve plus npm: Stripe), so end-to-end settlement — the RPC calls,
  * receipt and notification — stays owned by the Deno suite that CI runs via
  * `deno test supabase/functions/` in code-quality-gates.yml.
  */

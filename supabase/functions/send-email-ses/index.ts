@@ -1,7 +1,7 @@
 // supabase/functions/send-email-ses/index.ts
 import { serve } from "../_shared/release-contained-serve.ts";
 import { SendEmailCommand, SESClient } from "npm:@aws-sdk/client-ses";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.108.1";
 
 import { corsHeaders } from "../_shared/cors.ts";
 import {

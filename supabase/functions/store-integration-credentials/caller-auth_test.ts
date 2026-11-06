@@ -17,7 +17,7 @@ import {
   assertEquals,
   assertFalse,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.108.1";
 
 import {
   ALL_SESSIONS_REVOKED_TOKEN,

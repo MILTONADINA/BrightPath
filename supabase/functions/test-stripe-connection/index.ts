@@ -1,6 +1,6 @@
 // Edge Function: Test Stripe Connection
 import { serve } from "../_shared/release-contained-serve.ts";
-import Stripe from "https://esm.sh/stripe@14.10.0?target=deno";
+import Stripe from "npm:stripe@14.10.0";
 
 import { corsHeaders } from "../_shared/cors.ts";
 import {

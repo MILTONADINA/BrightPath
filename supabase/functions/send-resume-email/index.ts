@@ -23,7 +23,7 @@
 // fail-closed decisions and reserve-before-deliver ordering are exercised in
 // integrity_test.ts with injected persistence/provider dependencies.
 import { serve } from "../_shared/release-contained-serve.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.108.1";
 
 import { corsHeaders } from "../_shared/cors.ts";
 import {

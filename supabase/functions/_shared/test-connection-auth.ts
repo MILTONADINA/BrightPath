@@ -43,7 +43,7 @@
 import {
   createClient,
   SupabaseClient,
-} from "https://esm.sh/@supabase/supabase-js@2";
+} from "npm:@supabase/supabase-js@2.108.1";
 import { CONNECTION_TEST_REFUSALS as REFUSALS } from "./connection-test-responses.ts";
 import { authFailureStatus, isInactiveTenant } from "./edge-principal.ts";
 import { PLATFORM_ADMIN_ROLE_VALUES } from "./invitation-roles.ts";

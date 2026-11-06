@@ -8,7 +8,7 @@
 // challenge-only check (the previous behaviour) is the same class of bypass as
 // the auth handler: clientDataJSON is attacker-controlled. Fails closed.
 import { serve } from "../_shared/release-contained-serve.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.108.1";
 
 import { corsHeaders } from "../_shared/cors.ts";
 import { resolveCallerTenant } from "../_shared/supabase-client.ts";

@@ -46,6 +46,7 @@ export function isWireCalendarDate(value: unknown): value is string {
   // setUTCFullYear, not Date.UTC: Date.UTC maps years 0-99 to 1900-1999.
   parsed.setUTCFullYear(year, month - 1, day);
   return (
+    year >= 1 &&
     parsed.getUTCFullYear() === year &&
     parsed.getUTCMonth() === month - 1 &&
     parsed.getUTCDate() === day

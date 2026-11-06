@@ -123,34 +123,45 @@ Strategy target: WAL archiving (pgBackRest or WAL-G) or hourly `pg_dump`, encryp
 
 ### 3.1 Hourly dump (minimum viable baseline, `[U]`)
 
-Run as a host cron job, not inside a container. Use a dedicated backup role with read-only rights. Never run the dump as the Postgres superuser through shared secrets.
+Run as a host cron job, not inside a container. The shipped implementation is `deploy/selfhost/backup/pg-dump-hourly.sh` from PR #363. Do not hand-write a replacement: the procedure below is what that script does, with file:line references. The script is not on this branch; it is on `origin/feature/selfhost-infra-20261105`.
 
-A plain `pg_dump | gpg > file` pipe returns gpg's status, so a failed dump (authentication, permissions, connectivity, disk) still produces an "encrypted" empty or partial file that is then shipped as a good backup. Run it as a script that propagates every failure, writes to a temporary file, validates the archive, and only then publishes it (`/usr/local/sbin/brightpath-backup.sh`, mode 700):
+Database role. The script runs `pg_dump` and the row-count query as `BP_DB_ADMIN`, which defaults to `supabase_admin` (`deploy/selfhost/lib-db.sh:13`). That role is the superuser in the supabase/postgres image (`lib-db.sh:11-12`). The script does not create or use a read-only backup role, so the earlier requirement for one is not met by this implementation. Running the dump as a read-only role has not been verified. `[U: owner decision: create a read-only backup role, or accept supabase_admin]`
+
+Prerequisites the script checks: `openssl` (`pg-dump-hourly.sh:57`), `rclone` when `BP_REMOTES` is set (`:62-63`), and docker with the compose project in `deploy/selfhost/` (`lib-db.sh:19`).
+
+Key material. The passphrase is read from `BP_BACKUP_KEY_FILE` (`pg-dump-hourly.sh:8`). The file must exist and must be mode 600 (`:54-56`). It is passed to openssl as `-pass file:` (`:102`, `:105`), so the passphrase never appears on a command line. The script does not generate the key and cannot check where it is stored. Generation command, from `deploy/selfhost/README.md:83` (not from the script): `openssl rand -hex 32 > ~/.config/brightpath/backup.key`, then `chmod 600`. The script header says the file is stored off-box (`pg-dump-hourly.sh:8`), and README.md:84 says to keep a copy outside the VM. Without that copy the backups cannot be decrypted. The same file is required by `restore.sh:23` and `restore-drill.sh:21`. Read access: the script only enforces mode 600, so only the account that runs the cron job can read it. `[U: owner decision: where the off-box copy is kept and who holds it]`
+
+Remotes. Copy `deploy/selfhost/backup/rclone.conf.example` outside the repository (for example `~/.config/brightpath/rclone.conf`), fill the `CHANGE_ME` fields, `chmod 600`, and set `RCLONE_CONFIG` in the cron environment (`rclone.conf.example:1-3`). The example defines `r2` (Cloudflare) and `oracle` (outside Cloudflare). `BP_REMOTES` is a space-separated list such as `"r2:brightpath/hourly oracle:brightpath/hourly"` (`pg-dump-hourly.sh:10`). The script fails unless it names at least two distinct remotes defined in rclone (`:50`) and at least one that is not Cloudflare R2 (`:46-48`, `:51`). An empty `BP_REMOTES` also fails unless `BP_ALLOW_LOCAL_ONLY=1`, which is for tests only (`:12`, `:59-61`).
+
+Crontab entry, the form from `deploy/selfhost/README.md:89-90` (the script's header uses the same schedule, `pg-dump-hourly.sh:5`):
 
 ```
-#!/usr/bin/env bash
-set -euo pipefail
-umask 077
-dir=/var/backups/brightpath
-stamp=$(date -u +%Y%m%dT%H%M%SZ)
-tmp=$(mktemp "$dir/.partial-$stamp.XXXXXX")
-trap 'rm -f -- "$tmp" "$tmp.dump"' EXIT
-pg_dump --format=custom --no-owner --dbname="$BACKUP_DATABASE_URL" --file="$tmp.dump"
-pg_restore --list "$tmp.dump" > /dev/null          # the archive is readable and complete
-[ "$(pg_restore --list "$tmp.dump" | grep -c ' TABLE DATA ')" -gt 0 ]   # it holds table data
-gpg --batch --yes --encrypt --recipient <backup-key-id> --output "$tmp" "$tmp.dump"
-gpg --batch --list-packets "$tmp" > /dev/null       # the ciphertext is well-formed
-mv -- "$tmp" "$dir/$stamp.dump.gpg"
-rclone copy "$dir/$stamp.dump.gpg" r2:brightpath-backups
-rclone copy "$dir/$stamp.dump.gpg" <second-target>:brightpath-backups
-find "$dir" -name '*.dump.gpg' -mmin +2880 -delete   # local retention: 2880 min = 48 h
+17 * * * * BP_BACKUP_KEY_FILE=/home/<user>/.config/brightpath/backup.key BP_REMOTES="r2:brightpath/hourly oracle:brightpath/hourly" RCLONE_CONFIG=/home/<user>/.config/brightpath/rclone.conf /opt/brightpath/deploy/selfhost/backup/pg-dump-hourly.sh >> /var/log/brightpath-backup.log 2>&1
 ```
 
-The final `mv` happens only after every check passes, and only a completed file is uploaded. A non-zero exit must page the owner (section 4); cron mails or logs it. The checks are implemented on PR #363, not in `.github/workflows/backup-database.yml`. `deploy/selfhost/backup/pg-dump-hourly.sh` decrypts the archive and lists `dump.custom` and `manifest.tsv` before it publishes (lines 104-108). It encrypts with openssl, not gpg. `deploy/selfhost/backup/restore-drill.sh` runs `pg_restore` into a throwaway container and checks row counts against the manifest (lines 71-82). `backup-database.yml` is not a reference for these checks: it has no gpg step and no pg_restore step. It only runs `gunzip -t`, a size floor and a header grep. The inline script above and the `gpg` steps in 3.1 and 3.3 differ from the openssl implementation on #363 and are not verified against it.
+Optional variables, with the script defaults: `BP_BACKUP_DIR` defaults to `/var/backups/brightpath` (`pg-dump-hourly.sh:9`, `:24`); `BP_LOCAL_KEEP_DAYS` to 7 (`:13`, `:25`); `BP_REMOTE_KEEP_DAYS` to 30 (`:14`, `:26`). `BP_DB_CONTAINER` is for tests only (`:15`).
+
+What one run does, in order:
+1. Deletes stale `.partial.*` files and `.work.*` directories older than one day (`pg-dump-hourly.sh:72-74`).
+2. Runs `pg_dump --format=custom --no-owner` into a work file and fails if it is empty (`:85-86`).
+3. Writes `manifest.tsv`, a row count for each public base table (`:90-96`).
+4. Packs `dump.custom` and `manifest.tsv` into one tar (`:98`).
+5. Encrypts the tar to a `.partial.*` file with `openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt` (`:101-103`).
+6. Decrypts the partial file again and checks that the listing contains both `dump.custom` and `manifest.tsv` (`:105-108`). Any failure exits before publishing.
+7. Writes the checksum sidecar, then moves the archive into place (`:111-113`). A visible archive always has its sidecar.
+8. Output names: `brightpath-<UTC YYYYMMDDTHHMMSSZ>.tar.enc` and `brightpath-<same>.tar.enc.sha256`, in `BP_BACKUP_DIR` (`:80-82`, `:111`).
+9. Copies the archive and sidecar to each remote with `rclone copyto` (`:117-121`), then deletes remote archives older than `BP_REMOTE_KEEP_DAYS` (`:122`).
+10. Deletes local archives older than `BP_LOCAL_KEEP_DAYS` (`:126`).
+
+Failure handling: the explicit checks log `backup failed: <reason>` and exit 1 (`pg-dump-hourly.sh:29`). Any other failing command ends the script through `set -e` (`:16`) without that message. Either way the exit is non-zero. A non-zero exit must page the owner (section 4); cron mails or logs it.
+
+The script propagates every failure under `set -euo pipefail` (`:16`). It writes to a work file, validates the archive, and publishes only the completed file.
+
+The script's checks are in the script itself (PR #363), not in `.github/workflows/backup-database.yml`. That workflow is a separate GitHub-hosted path: it writes a plain SQL dump through `DATABASE_URL` and checks it with `gunzip -t`, a size floor, a header grep and a `CREATE TABLE` count (`backup-database.yml:57-80`). It does not encrypt the dump, and it is not a verification of the self-host archive.
 
 `[U: rclone remote names and the second target choice (Oracle Object Storage Always Free quota, or Backblaze B2 10 GB, or pull to the owner's Mac) are unconfirmed]`
 
-Local dumps are kept for at most 48 hours by the `find ... -mmin +2880 -delete` line at the end of the script. It is targeted at `*.dump.gpg` files in the backup directory and is not `rm -rf`.
+Local archives are kept for `BP_LOCAL_KEEP_DAYS` days (default 7, `pg-dump-hourly.sh:126`). Remote archives are deleted after `BP_REMOTE_KEEP_DAYS` days (default 30, `:122`). Both deletions match only `brightpath-*.tar.enc*`.
 
 ### 3.2 WAL archiving (target, `[U]`)
 
@@ -160,17 +171,24 @@ Evaluate pgBackRest or WAL-G against the Supabase Postgres image before adopting
 
 Pass criteria per strategy B5: full restore from the off-platform backup into a clean arm64 instance, migrations applied, smoke E2E green, RPO and RTO measured and recorded.
 
-Procedure. Run steps 2 to 7 in one shell session, so that `$d` is set in every step. The scratch directory is the only location for the decrypted dump.
+Procedure. Run steps 1 to 6 in one shell session, so that `$d` is set in every step. The download directory is the only location for the archive, and the drill decrypts into its own temporary directory.
 
-1. Pull the latest backup from the second target, not from R2. This tests the off-Cloudflare copy.
-2. Decrypt into a root-only scratch directory, created once with `umask 077; d=$(mktemp -d)`:
-   `gpg --decrypt <file>.dump.gpg > "$d/restore.dump"`
-3. Start a clean container of the same Postgres major version, bound to loopback. Docker-published ports bypass ufw, so the port must not be published on all interfaces: `docker run --rm -d --name bp-restore -e POSTGRES_PASSWORD=<scratch-only> -p 127.0.0.1:55432:5432 <postgres-image>`. Use a scratch password that is never reused.
-4. Restore from the same path: `pg_restore --no-owner --dbname "postgresql://postgres:<scratch-only>@127.0.0.1:55432/postgres" "$d/restore.dump"`
-5. Apply the migration set from `supabase/migrations/` to confirm it matches. `[U: the replay check is scripts/check-migration-replay.sh; run it per its own documentation]`
-6. Run the smoke E2E against the restored instance. Record RPO (age of the newest backup used) and RTO (wall time from start to green).
-7. Clean up, even if an earlier step failed: `docker rm -f bp-restore`, then remove the scratch directory. The guards ensure that an empty or unset `$d` never reaches `find`:
+1. Pull the newest archive and its `.sha256` sidecar from the second target, not from R2, into an owner-only directory. This tests the off-Cloudflare copy:
+   `umask 077; d=$(mktemp -d)`
+   `rclone copy "<second-target>:brightpath/hourly" "$d" --include 'brightpath-*.tar.enc*'`
+   The sidecar is checked before decryption when present (`deploy/selfhost/lib-db.sh:37-44`).
+2. Rehearse in a throwaway container with `deploy/selfhost/backup/restore-drill.sh` (`restore-drill.sh:6-7`):
+   `BP_BACKUP_KEY_FILE=/home/<user>/.config/brightpath/backup.key ./backup/restore-drill.sh "$d/<brightpath-*.tar.enc>"`
+   The script starts `supabase/postgres:17.6.1.136`, the image pinned in `deploy/selfhost/docker-compose.yml:26`, with `--network none`, no published ports and a random password that is never printed (`restore-drill.sh:2-4`, `:44-51`). It waits for two successful queries (`:54-65`), restores with `pg_restore --clean --if-exists --no-owner` (`:71`), and compares row counts with the manifest (`:76`). On success it prints `drill PASS: ... (<N>s, container removed on exit)` (`:78`). `<N>s` is the wall time of the drill, the RTO input for the restore step. It removes its container and temp files on exit (`:37-41`).
+3. Migration replay: `scripts/check-migration-replay.sh`, run per its own documentation `[U]`. The drill script does not apply migrations.
+4. Smoke E2E: not covered by `restore-drill.sh`. The drill container has no network (`restore-drill.sh:3`), so the application cannot reach it as built. A smoke E2E against the restored data needs its own procedure. `[U: not yet defined; the drill is not complete until it is]`
+5. Record RPO (age of the archive used, from its UTC timestamp in the file name) and RTO (wall time from start to green, including steps 3 and 4 once defined).
+6. Clean up, even if an earlier step failed. Then remove the download directory. The guards ensure that an empty or unset `$d` never reaches `find`:
    `[ -n "$d" ] && [ -d "$d" ] && find "$d" -mindepth 1 -delete && rmdir "$d"`
+
+Live restore (destructive, not a drill). `deploy/selfhost/backup/restore.sh` restores into the running self-hosted database. It requires `--force` and exactly two arguments (`restore.sh:4`, `:19-20`). It runs `pg_restore --clean --if-exists`, which drops and recreates every object in the dump, including the auth and storage schemas (`restore.sh:5-6`, `:32`). Stop the API and Supabase services first (`restore.sh:7-8`):
+   `BP_BACKUP_KEY_FILE=/home/<user>/.config/brightpath/backup.key ./backup/restore.sh <brightpath-*.tar.enc> --force`
+   Afterwards, start the services and compare with the sanity check that `restore.sh` prints (`:37-43`). A restore onto live data needs an owner decision recorded in the ops log (section 6).
 
 A drill is a failure if any step is skipped, or if the restore is not verified against a real application check. Record the result in the owner's ops log.
 
@@ -208,7 +226,7 @@ Automated rebuild is the control for reclamation and capacity risk (ADR-009 "Ris
 
 1. Provision a replacement A1 (section 1). If the home region has no capacity, see ADR-009 owner decision 5.
 2. Install Docker, and restore the compose file and the root-only `.env` from the secret store. `cloudflared` is a compose service, so it needs no host install.
-3. Restore the newest backup (section 3.3, steps 2 to 4).
+3. Restore the newest backup with `restore.sh` (section 3.3, live restore).
 4. Apply migrations from `supabase/migrations/` only if the restored schema is behind. Never edit an existing migration (CLAUDE.md rule 5).
 5. Start `db` and `backend` first (`docker compose up -d db backend` from `deploy/selfhost/`) and confirm the database check in section 4 reads `up`. Then start the connector (`docker compose up -d cloudflared`), so traffic does not reach a half-restored database.
 6. Run the smoke E2E. Only then repoint DNS if the Tunnel identity changed.

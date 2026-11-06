@@ -101,6 +101,19 @@ Marketing is a separate decision (ADR-009 "Architecture", Marketing row). It is 
 
 Build limits: 500 builds per month, 1 concurrent on the free plan `[P: strategy §4.1]`.
 
+#### Same-origin `/api` routing (required before cutover, ADR-005)
+
+The portal calls `/api/v1` on its own origin (`apps/portal/src/lib/api/backend-api-client.ts`), and ADR-005 requires the browser to reach NestJS through that same-origin BFF so the opaque HttpOnly session cookie and the CSRF contract work. Pointing the client at `api.<owner-domain>` does NOT satisfy it. So `app.<owner-domain>/api/*` must be proxied to the backend:
+
+- Add a Pages Function at `apps/portal/functions/api/[[path]].ts` (or a Worker route on `app.<owner-domain>/api/*`) that forwards the method, path, query, body and headers to `https://api.<owner-domain>` and returns the response unchanged. It must pass `Cookie`, `Set-Cookie`, the CSRF header and `Content-Type` through untouched, must not cache, and must not rewrite the cookie domain. The backend's trusted-proxy and allowed-origin settings must accept `app.<owner-domain>`. `[U: written in the parallel self-host Pages branch; not deployed]`
+- `_headers` rules do not apply to Pages Functions (above), so the backend's own Helmet headers cover `/api/*` responses.
+
+Verification before cutover, recorded in a log `[U: not yet run]`:
+1. `curl -si https://app.<owner-domain>/api/v1/health` returns the backend's 200 and its security headers.
+2. A browser login on `app.<owner-domain>` sets the session cookie for `app.<owner-domain>` (HttpOnly, Secure, SameSite as ADR-005 specifies), and an authenticated GET succeeds.
+3. A state-changing request without the CSRF header is refused, and with it succeeds.
+4. No browser request goes to `api.<owner-domain>` directly (check the network panel).
+
 ### 2.4 R2 (uploads)
 
 ```
@@ -119,20 +132,29 @@ Strategy target: WAL archiving (pgBackRest or WAL-G) or hourly `pg_dump`, encryp
 
 ### 3.1 Hourly dump (minimum viable baseline, `[U]`)
 
-Run as a host cron job, not inside a container. Use a dedicated backup role with read-only rights. Never run the dump as the Postgres superuser through shared secrets:
+Run as a host cron job, not inside a container. Use a dedicated backup role with read-only rights. Never run the dump as the Postgres superuser through shared secrets.
+
+A plain `pg_dump | gpg > file` pipe returns gpg's status, so a failed dump (authentication, permissions, connectivity, disk) still produces an "encrypted" empty or partial file that is then shipped as a good backup. Run it as a script that propagates every failure, writes to a temporary file, validates the archive, and only then publishes it (`/usr/local/sbin/brightpath-backup.sh`, mode 700):
 
 ```
-pg_dump --format=custom --no-owner --dbname="$BACKUP_DATABASE_URL" \
-  | gpg --batch --yes --encrypt --recipient <backup-key-id> \
-  > "/var/backups/brightpath/$(date -u +%Y%m%dT%H%M%SZ).dump.gpg"
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+dir=/var/backups/brightpath
+stamp=$(date -u +%Y%m%dT%H%M%SZ)
+tmp=$(mktemp "$dir/.partial-$stamp.XXXXXX")
+trap 'rm -f -- "$tmp" "$tmp.dump"' EXIT
+pg_dump --format=custom --no-owner --dbname="$BACKUP_DATABASE_URL" --file="$tmp.dump"
+pg_restore --list "$tmp.dump" > /dev/null          # the archive is readable and complete
+[ "$(pg_restore --list "$tmp.dump" | grep -c ' TABLE DATA ')" -gt 0 ]   # it holds table data
+gpg --batch --yes --encrypt --recipient <backup-key-id> --output "$tmp" "$tmp.dump"
+gpg --batch --list-packets "$tmp" > /dev/null       # the ciphertext is well-formed
+mv -- "$tmp" "$dir/$stamp.dump.gpg"
+rclone copy "$dir/$stamp.dump.gpg" r2:brightpath-backups
+rclone copy "$dir/$stamp.dump.gpg" <second-target>:brightpath-backups
 ```
 
-Then copy to R2 and to the second target:
-
-```
-rclone copy /var/backups/brightpath r2:brightpath-backups
-rclone copy /var/backups/brightpath <second-target>:brightpath-backups
-```
+The final `mv` happens only after every check passes, and only a completed file is uploaded. A non-zero exit must page the owner (section 4); cron mails or logs it. The repository's `.github/workflows/backup-database.yml` guards the same false-success failure and is the reference for the checks.
 
 `[U: rclone remote names and the second target choice (Oracle Object Storage Always Free quota, or Backblaze B2 10 GB, or pull to the owner's Mac) are unconfirmed]`
 

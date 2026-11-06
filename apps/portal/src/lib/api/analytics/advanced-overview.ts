@@ -144,11 +144,6 @@ export async function fetchFinancialChartData(): Promise<FinancialTrend[]> {
   return decodeFinancialTrends(data);
 }
 
-export async function fetchAttendanceChartData(): Promise<unknown[]> {
-  const { data } = await backendApi.get('/analytics/attendance/by-class');
-  return data;
-}
-
 export async function fetchEnrollmentChartData(): Promise<unknown[]> {
   const { data } = await backendApi.get('/analytics/charts/enrollment');
   return data;

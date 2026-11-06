@@ -145,7 +145,7 @@ jobs:
           # green suite; under pipefail + bash -e that would abort silently.
           # A missing "ignored" means 0. A missing "passed" stays fatal: it
           # becomes 0 and trips the floor check below.
-          # awk always exits 0, so no "|| true" is needed and nothing is swallowed:
+          # awk always exits 0, so no or-true suppression is needed and nothing is swallowed:
           # an absent token yields an empty variable, which the checks below treat as 0.
           passed=$(printf '%s\n' "$out" | awk 'match($0, /[0-9]+ passed/) { v = substr($0, RSTART, RLENGTH); sub(/ passed/, "", v) } END { print v }')
           ignored=$(printf '%s\n' "$out" | awk 'match($0, /[0-9]+ ignored/) { v = substr($0, RSTART, RLENGTH); sub(/ ignored/, "", v) } END { print v }')

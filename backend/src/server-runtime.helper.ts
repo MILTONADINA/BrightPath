@@ -7,8 +7,6 @@
 /** Trusting more hops than this is never a real topology; reject it. */
 const MAX_TRUST_PROXY_HOPS = 10;
 
-export type SchedulerMode = 'vercel' | 'host-cron';
-
 /**
  * Number of reverse-proxy hops that append to X-Forwarded-For between the
  * client and this process (Express `trust proxy` numeric form). Default 1 is
@@ -27,19 +25,4 @@ export function resolveTrustProxyHops(
     );
   }
   return Number(raw);
-}
-
-/**
- * `vercel` (default) keeps the platform-scheduled Vercel Cron shape.
- * `host-cron` declares that scheduled jobs are run by the host crontab through
- * `dist/cli/run-cron.js`. The HTTP cron routes stay CronSecretGuard-protected
- * in both modes; this setting never opens them.
- */
-export function resolveSchedulerMode(
-  environment: Readonly<Record<string, string | undefined>>,
-): SchedulerMode {
-  const raw = environment.SCHEDULER_MODE?.trim();
-  if (raw === undefined || raw === '' || raw === 'vercel') return 'vercel';
-  if (raw === 'host-cron') return 'host-cron';
-  throw new Error('SCHEDULER_MODE must be "vercel" or "host-cron"');
 }

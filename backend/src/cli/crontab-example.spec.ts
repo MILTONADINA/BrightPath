@@ -29,4 +29,8 @@ describe('deploy/selfhost/crontab.example ownership model', () => {
     expect(header).toContain('mode 0600');
     expect(header).not.toContain('root-owned');
   });
+
+  it('does not set SCHEDULER_MODE, which no code reads (scheduling is Vercel Cron or the host crontab itself)', () => {
+    expect(readCrontab()).not.toContain('SCHEDULER_MODE');
+  });
 });

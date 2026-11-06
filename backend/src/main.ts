@@ -5,16 +5,12 @@ import { AppModule } from './app.module';
 import { Logger } from '@nestjs/common';
 import { SentryService } from './common/monitoring/sentry.service';
 import { configureApp } from './app-setup';
-import { resolveSchedulerMode } from './server-runtime.helper';
 
 // Long-running server entry — used for local dev and any container/VM host.
 // The Vercel serverless deployment uses `api/index.ts`, which shares the same
 // `configureApp()` so the two deployment shapes never drift.
 async function bootstrap() {
   const logger = new Logger('Bootstrap');
-
-  // Validate runtime settings before any I/O so a malformed value stops boot.
-  const schedulerMode = resolveSchedulerMode(process.env);
 
   // Initialise Sentry as early as possible so all subsequent errors are captured.
   // SentryService degrades gracefully when @sentry/node is not installed or DSN is absent.
@@ -58,7 +54,6 @@ async function bootstrap() {
   const port = process.env.PORT ?? 3000;
   await app.listen(port, '0.0.0.0');
 
-  logger.log(`Scheduler mode: ${schedulerMode}`);
   logger.log(`Backend server running on http://localhost:${port}`);
 }
 void bootstrap().catch((error: unknown) => {

@@ -15,6 +15,8 @@ interface SubscriptionReferenceRow {
   invoice_id?: string | null;
   payment_reference?: string | null;
   status?: string | null;
+  amount?: unknown;
+  currency?: unknown;
 }
 
 interface HandoffAliasRow {
@@ -70,11 +72,16 @@ function exactMappedRow(
 function aliasPayload(value: unknown): AliasPayload | null {
   if (!value || typeof value !== "object") return null;
   const payload = value as Partial<AliasPayload>;
-  return typeof payload.reservation_id === "string" &&
-      typeof payload.tenant_id === "string" &&
-      typeof payload.invoice_id === "string" &&
-      typeof payload.local_reference === "string" &&
-      typeof payload.checkout_request_id === "string"
+  // Every identity field must be a NON-EMPTY string, the same rule
+  // readMpesaReservationHint applies to the URL hint: an empty alias value is
+  // not an identity and must not be able to match an empty hint.
+  const present = (field: unknown): boolean =>
+    typeof field === "string" && field.length > 0;
+  return present(payload.reservation_id) &&
+      present(payload.tenant_id) &&
+      present(payload.invoice_id) &&
+      present(payload.local_reference) &&
+      present(payload.checkout_request_id)
     ? payload as AliasPayload
     : null;
 }
@@ -225,18 +232,40 @@ export async function persistMpesaReferenceHandoff(options: {
 
 /**
  * Repair a failed initiator handoff before webhook idempotency/settlement.
- * A provider-carried URL hint covers the callback racing the alias insert;
- * the durable alias covers providers that omit callback query parameters.
+ * The durable alias written at initiation is the only authority; a
+ * provider-carried URL hint must agree with it and is never trusted alone.
  */
 export async function repairMpesaReferenceForCallback(options: {
   checkoutRequestId: string;
   reservationHint: MpesaReservationIdentity | null;
+  /**
+   * Called with the exact local reservation row BEFORE the repair write. A
+   * false answer (callback amount/currency disagree with the stored row)
+   * leaves the row untouched and the call returns "rejected".
+   */
+  acceptLocalReservation?: (row: SubscriptionReferenceRow) => boolean;
   readAlias: () => PromiseLike<{
     data: HandoffAliasRow[] | null;
     error: DbError;
   }>;
-  readMappedReservation: () => PromiseLike<{
+  /** Tenant-scoped by the identity: references are unique only per tenant. */
+  readMappedReservation: (
+    identity: MpesaReservationIdentity,
+  ) => PromiseLike<{
     data: SubscriptionReferenceRow[] | null;
+    error: DbError;
+  }>;
+  /**
+   * Read-only check run before the repair write: stored M-Pesa payments of
+   * ANY tenant, in either payment table, already holding the callback's
+   * reference. Any row means the reference is not free to claim, and the
+   * repair write must not happen (a write followed by a refusal would leave
+   * the reservation changed for a callback that is then rejected).
+   */
+  readFeePaymentWithReference: (
+    identity: MpesaReservationIdentity,
+  ) => PromiseLike<{
+    data: Array<{ id?: string }> | null;
     error: DbError;
   }>;
   readLocalReservation: (
@@ -251,7 +280,13 @@ export async function repairMpesaReferenceForCallback(options: {
     data: Array<{ id?: string }> | null;
     error: DbError;
   }>;
-}): Promise<"not-applicable" | "already-mapped" | "repaired"> {
+}): Promise<
+  | "not-applicable"
+  | "already-mapped"
+  | "repaired"
+  | "rejected"
+  | "reference-conflict"
+> {
   const aliasResult = await options.readAlias();
   if (aliasResult.error) {
     throw new MpesaReferenceHandoffError(
@@ -278,7 +313,7 @@ export async function repairMpesaReferenceForCallback(options: {
   const identity = storedIdentity ?? options.reservationHint;
   if (!identity) return "not-applicable";
 
-  const mapped = await options.readMappedReservation();
+  const mapped = await options.readMappedReservation(identity);
   if (mapped.error) {
     throw new MpesaReferenceHandoffError(
       errorText(mapped.error) ?? "M-Pesa mapped reservation read failed",
@@ -293,6 +328,17 @@ export async function repairMpesaReferenceForCallback(options: {
   if (mapped.data?.length) {
     throw new MpesaReferenceHandoffError(
       "M-Pesa provider reference belongs to a different reservation",
+    );
+  }
+
+  // The callback URL is attacker-influenced input. A hint may only be
+  // confirmed by server-side state (the exact mapped row above, or the alias
+  // written at initiation); it never authorizes a repair write by itself. A
+  // hint with neither is the callback racing the alias write, or a forged
+  // hint: fail retryably so the provider redelivers once the alias exists.
+  if (!storedIdentity) {
+    throw new MpesaReferenceHandoffError(
+      "M-Pesa callback hint has no durable alias to authorize a repair",
     );
   }
 
@@ -316,6 +362,21 @@ export async function repairMpesaReferenceForCallback(options: {
     );
   }
 
+  if (
+    options.acceptLocalReservation &&
+    !options.acceptLocalReservation(exactLocal)
+  ) {
+    return "rejected";
+  }
+
+  const feeClash = await options.readFeePaymentWithReference(identity);
+  if (feeClash.error) {
+    throw new MpesaReferenceHandoffError(
+      errorText(feeClash.error) ?? "M-Pesa fee-payment reference read failed",
+    );
+  }
+  if (feeClash.data?.length) return "reference-conflict";
+
   const write = await options.updateLocalReservation(identity);
   if (
     !write.error && write.data?.length === 1 &&
@@ -323,7 +384,7 @@ export async function repairMpesaReferenceForCallback(options: {
   ) {
     return "repaired";
   }
-  const recovery = await options.readMappedReservation();
+  const recovery = await options.readMappedReservation(identity);
   if (
     !recovery.error &&
     exactMappedRow(recovery.data, identity, options.checkoutRequestId)

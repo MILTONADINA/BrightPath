@@ -192,9 +192,16 @@ Deno.test("the mismatch predicate quarantines one-cent differences and unusable 
 
 Deno.test("all provider fee and subscription branches use canonical locked settlement", async () => {
   for (const provider of ["mpesa", "airtel", "mtn"]) {
-    const source = await Deno.readTextFile(
-      new URL(`../${provider}-webhook/index.ts`, import.meta.url),
-    );
+    // The mpesa handler keeps its settlement helpers in settlement.ts beside
+    // index.ts; the check covers both files of the same function.
+    const files = provider === "mpesa"
+      ? ["index.ts", "settlement.ts"]
+      : ["index.ts"];
+    const source = (await Promise.all(files.map((file) =>
+      Deno.readTextFile(
+        new URL(`../${provider}-webhook/${file}`, import.meta.url),
+      )
+    ))).join("\n");
     assertEquals(
       (source.match(/settleMobileMoneyFeePayment\(/g)?.length ?? 0) >= 1,
       true,

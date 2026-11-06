@@ -98,7 +98,8 @@ export async function fetchPolicyTemplates(category?: string): Promise<PolicyTem
 
 export interface AnalyticsOverviewData {
   totalStudents: number;
-  attendanceRate: number;
+  /** null when the caller has no school-leadership attendance read (INV-TENANCY-020). */
+  attendanceRate: number | null;
   averageGPA: number;
   collectionRate: number;
   changeStudents: string;
@@ -111,7 +112,7 @@ export async function fetchAnalyticsOverview(): Promise<AnalyticsOverviewData> {
   const { data } = await backendApi.get<{
     overview: {
       totalStudents: number;
-      attendanceRate: number;
+      attendanceRate: number | null;
       averageGPA: number;
       collectionRate: number;
     };

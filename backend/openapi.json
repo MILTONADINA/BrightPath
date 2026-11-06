@@ -26655,7 +26655,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Weekly attendance summary cards (last 7 days, tenant-wide)",
+        "summary": "Weekly attendance summary cards (last 7 days, within the caller's attendance read scope)",
         "tags": [
           "Attendance"
         ]
@@ -28229,7 +28229,36 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Analytics overview returned"
+            "description": "Analytics overview returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AdvancedAnalyticsOverviewResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -94712,6 +94741,121 @@
             "maxLength": 2000
           }
         }
+      },
+      "AdvancedOverviewScopeDto": {
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "string",
+            "enum": [
+              "organization",
+              "tenant"
+            ]
+          },
+          "organizationId": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "level",
+          "organizationId"
+        ]
+      },
+      "AdvancedOverviewFiguresDto": {
+        "type": "object",
+        "properties": {
+          "totalStudents": {
+            "type": "number"
+          },
+          "newEnrollments": {
+            "type": "number"
+          },
+          "withdrawals": {
+            "type": "number"
+          },
+          "graduationRate": {
+            "type": "number",
+            "nullable": true
+          },
+          "completedCohort": {
+            "type": "number"
+          },
+          "attendanceRate": {
+            "type": "number",
+            "nullable": true,
+            "description": "School attendance rate. null when the caller holds no school-leadership role or the covered scope has no entries (INV-TENANCY-020)."
+          },
+          "averageGPA": {
+            "type": "number"
+          },
+          "collectionRate": {
+            "type": "number"
+          },
+          "topPerformers": {
+            "type": "number"
+          },
+          "passRate": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "totalStudents",
+          "newEnrollments",
+          "withdrawals",
+          "graduationRate",
+          "completedCohort",
+          "attendanceRate",
+          "averageGPA",
+          "collectionRate",
+          "topPerformers",
+          "passRate"
+        ]
+      },
+      "AdvancedStudentRankingDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "score": {
+            "type": "number"
+          },
+          "rank": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "score",
+          "rank"
+        ]
+      },
+      "AdvancedAnalyticsOverviewResponseDto": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "$ref": "#/components/schemas/AdvancedOverviewScopeDto"
+          },
+          "overview": {
+            "$ref": "#/components/schemas/AdvancedOverviewFiguresDto"
+          },
+          "studentRankings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdvancedStudentRankingDto"
+            }
+          }
+        },
+        "required": [
+          "scope",
+          "overview",
+          "studentRankings"
+        ]
       },
       "GradeLevelOverviewRowDto": {
         "type": "object",

@@ -17,6 +17,46 @@ import {
   analyticsOrganizationSql,
 } from './analytics-access-scope.helper';
 import { requireTenantId } from '../common/require-tenant-id';
+import { ATTENDANCE_SCHOOL_WIDE_READ_ROLES } from '../attendance/attendance-access';
+import {
+  roleRowsAuthorizingCapabilities,
+  scopeFromRoleRows,
+} from '../common/organization-scope.helper';
+
+/**
+ * INV-TENANCY-020: the school attendance rate is a school-leadership figure.
+ * With a request context it is computed only from the caller's leadership
+ * rows, and a covered caller with no entries gets null (no data is not 0%).
+ * The legacy no-context path keeps its previous behavior.
+ */
+async function overviewAttendanceRate(
+  prisma: PrismaService,
+  tenantId: string,
+  context: AnalyticsAccessContext | undefined,
+  organizationId: string | null,
+): Promise<number | null> {
+  const attendanceRows = context
+    ? roleRowsAuthorizingCapabilities(
+        context.authorizedRoleRows,
+        ATTENDANCE_SCHOOL_WIDE_READ_ROLES,
+      )
+    : [];
+  if (context && attendanceRows.length === 0) return null;
+  const attendanceWhere = {
+    tenant_id: tenantId,
+    ...(context
+      ? dashboardRoleScopeAttendanceWhere(scopeFromRoleRows(attendanceRows))
+      : dashboardAttendanceOrganizationWhere(organizationId)),
+  };
+  const [presentCount, totalAttendance] = await Promise.all([
+    prisma.attendance_entries.count({
+      where: { ...attendanceWhere, status: 'present' },
+    }),
+    prisma.attendance_entries.count({ where: attendanceWhere }),
+  ]);
+  if (totalAttendance === 0) return context ? null : 0;
+  return (presentCount / totalAttendance) * 100;
+}
 
 /**
  * Build the advanced overview from the authenticated caller's trusted scope.
@@ -54,20 +94,12 @@ export async function getScopedAdvancedAnalyticsOverview(
     studentLifecycleStats(prisma, tenantId, new Date(), lifecycleOrganizations),
   ]);
 
-  const attendanceWhere = {
-    tenant_id: tenantId,
-    ...(context
-      ? dashboardRoleScopeAttendanceWhere(context.organizationScope)
-      : dashboardAttendanceOrganizationWhere(organizationId)),
-  };
-  const [presentCount, totalAttendance] = await Promise.all([
-    prisma.attendance_entries.count({
-      where: { ...attendanceWhere, status: 'present' },
-    }),
-    prisma.attendance_entries.count({ where: attendanceWhere }),
-  ]);
-  const attendanceRate =
-    totalAttendance > 0 ? (presentCount / totalAttendance) * 100 : 0;
+  const attendanceRate = await overviewAttendanceRate(
+    prisma,
+    tenantId,
+    context,
+    organizationId,
+  );
 
   const organizationGradeFilter = context
     ? analyticsOrganizationSql(context.organizationScope, 's.organization_id')
@@ -208,7 +240,8 @@ export async function getScopedAdvancedAnalyticsOverview(
       withdrawals: lifecycle.withdrawals,
       graduationRate: lifecycle.graduationRate,
       completedCohort: lifecycle.completedCohort,
-      attendanceRate: Math.round(attendanceRate * 10) / 10,
+      attendanceRate:
+        attendanceRate === null ? null : Math.round(attendanceRate * 10) / 10,
       averageGPA: Math.round(averageGPA * 100) / 100,
       collectionRate,
       topPerformers,

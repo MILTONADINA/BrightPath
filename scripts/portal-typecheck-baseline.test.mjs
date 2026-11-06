@@ -26,6 +26,7 @@ import {
   copyFileSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
@@ -116,8 +117,25 @@ for arg in "$@"; do
   if [ "$arg" = "--listFiles" ]; then
     is_app_list=1
   fi
+  if [ "$previous" = "--tsBuildInfoFile" ]; then
+    tsbuild="$arg"
+  fi
   previous="$arg"
 done
+if [ "$is_stripe" -eq 0 ] && [ "$is_e2e" -eq 0 ]; then
+  repo=$(cd ../.. && pwd -P)
+  case "$tsbuild" in
+    /*) ;;
+    *) echo "app tsc invocation lacks an absolute --tsBuildInfoFile (got '$tsbuild')" >&2; exit 66 ;;
+  esac
+  case "$tsbuild" in
+    *node_modules*|"$repo"/*)
+      echo "app tsc --tsBuildInfoFile must be outside the repo and node_modules (got '$tsbuild')" >&2
+      exit 66
+      ;;
+  esac
+  printf '%s\\n' "$tsbuild" > "$STUB_BUILDINFO_LOG"
+fi
 if [ "$is_stripe" -eq 1 ]; then
   i=0
   while [ "$i" -lt "\${STUB_STRIPE_ERRORS:-0}" ]; do
@@ -330,6 +348,7 @@ function runRatchet(
         STUB_UNPARSEABLE_ERRORS: String(unparseableErrors),
         STUB_FATAL_AFTER_DIAGNOSTIC: String(fatalAfterDiagnostic),
         STUB_APP_DIAGNOSTIC_EXIT: String(appDiagnosticExit),
+        STUB_BUILDINFO_LOG: join(root, 'buildinfo-path.txt'),
       },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
@@ -488,6 +507,15 @@ test('mts/cts and declaration variants are exact members of the app program', ()
     assert.match(omitted.out, /portal application compilation surface changed/);
     assert.match(omitted.out, new RegExp(`membership-clean.*${extension.replaceAll('.', '\\.')}`));
   }
+});
+
+test('the app tsc compile writes build-info outside apps/portal/node_modules', () => {
+  const result = runRatchet('1\n', 1);
+  assert.equal(result.status, 0, result.out);
+  const logged = readFileSync(join(result.root, 'buildinfo-path.txt'), 'utf8').trim();
+  assert.match(logged, /\.tsbuildinfo$/);
+  assert.ok(!logged.includes('node_modules'), logged);
+  assert.ok(!logged.startsWith(result.root), logged);
 });
 
 test('a fatal compiler termination after one allowed diagnostic cannot borrow a second list run', () => {

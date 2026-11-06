@@ -5784,14 +5784,22 @@ class ControlPlaneTests(unittest.TestCase):
         )
         self.assertEqual(completed["round"], 902)
         self.assertEqual(len(completed["masterpiece_control"]["qualified_repeats"]), 2)
-        self.assertEqual(completed["next_round_plan"]["status"], "COMPLETE")
+        # INV-VERIFY-053: two qualified repeats are evidence, not convergence. The
+        # Tier A ci-local-gates record is unmechanized, so the plan stays READY.
+        self.assertEqual(completed["next_round_plan"]["status"], "READY")
+        self.assertEqual(completed["masterpiece_control"]["status"], "ANCHOR_ACTIVE")
         publish_control_state(fixture.root, "publish complete masterpiece state")
         self.assertEqual(
-            len(control.validate_masterpiece_state(state, fixture.root)[
+            len(control.validate_masterpiece_state(state, fixture.root, require_complete=False)[
                 "masterpiece_control"
             ]["qualified_repeats"]),
             2,
         )
+        with self.assertRaisesRegex(
+            control.ContractError,
+            "masterpiece convergence is NOT_COMPLETE: .*canonical backend receipt is not CURRENT",
+        ):
+            control.require_module_convergence(state, fixture.root)
         first_receipt = json.loads(
             (fixture.round_dir / "_qualification.json").read_text()
         )
@@ -5804,7 +5812,8 @@ class ControlPlaneTests(unittest.TestCase):
         with self.assertRaisesRegex(control.ContractError, "missing"):
             control.validate_masterpiece_state(state, fixture.root)
         with self.assertRaisesRegex(
-            control.ContractError, "already has two|round does not equal|exact READY repeat"
+            control.ContractError,
+            "round does not equal|exact READY repeat|qualification source binding is stale",
         ):
             control.advance_round(
                 state,

@@ -191,17 +191,26 @@ Deno.test("the mismatch predicate quarantines one-cent differences and unusable 
 });
 
 Deno.test("all provider fee and subscription branches use canonical locked settlement", async () => {
-  for (const provider of ["mpesa", "airtel", "mtn"]) {
-    // The mpesa handler keeps its settlement helpers in settlement.ts beside
-    // index.ts; the check covers both files of the same function.
-    const files = provider === "mpesa"
-      ? ["index.ts", "settlement.ts"]
-      : ["index.ts"];
-    const source = (await Promise.all(files.map((file) =>
+  // Each read names its file literally: the behavioural-proof gate resolves
+  // only literal URL spellings, not templates over a computed file list. The
+  // mpesa handler keeps its settlement helpers in settlement.ts beside
+  // index.ts; the check covers both files of the same function.
+  const sources: Record<string, string> = {
+    mpesa: (await Promise.all([
+      Deno.readTextFile(new URL("../mpesa-webhook/index.ts", import.meta.url)),
       Deno.readTextFile(
-        new URL(`../${provider}-webhook/${file}`, import.meta.url),
-      )
-    ))).join("\n");
+        new URL("../mpesa-webhook/settlement.ts", import.meta.url),
+      ),
+    ])).join("\n"),
+    airtel: await Deno.readTextFile(
+      new URL("../airtel-webhook/index.ts", import.meta.url),
+    ),
+    mtn: await Deno.readTextFile(
+      new URL("../mtn-webhook/index.ts", import.meta.url),
+    ),
+  };
+  for (const provider of ["mpesa", "airtel", "mtn"]) {
+    const source = sources[provider];
     assertEquals(
       (source.match(/settleMobileMoneyFeePayment\(/g)?.length ?? 0) >= 1,
       true,

@@ -7,7 +7,7 @@ const state = vi.hoisted(() => ({
     user: { id: 'u1' } as { id: string } | null,
     profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' },
     isLoading: false,
-    hasRole: vi.fn(() => false),
+    hasRole: vi.fn((_role: string) => false),
     hasAnyRole: vi.fn(() => true),
   },
   // Capability routes of these roles omit /profile and /subscription-required.

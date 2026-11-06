@@ -10812,6 +10812,29 @@ or Chromium: `scripts/masterpiece/dashboard/browser.test.mjs` (Playwright Chromi
 `scripts/masterpiece/vitest-proof-reporter.test.mjs` (11 of its 49 tests need the
 installed Vitest workspace).
 
+### INV-VERIFY-079 — The edge-function summary gate MUST treat an absent "N ignored" token as zero and an absent "N passed" token as a failure
+
+**Applies to:** the "Full edge-function suite" step of `.github/workflows/code-quality-gates.yml`
+and the summary parsing it performs on `scripts/test-edge-functions.sh` output
+
+**Normative:** Deno omits the "N ignored" token when N is zero. The gate MUST therefore
+treat a missing "ignored" token as zero and MUST NOT let a non-matching `grep` abort the
+step under `set -o pipefail` and `bash -e`, so a green suite always reaches its verdict.
+A missing "N passed" token MUST still fail loudly through the floor check against
+`.deno-test-baseline`, and ignored > 0 MUST still fail the gate.
+
+**Falsified by:** a green suite whose summary has no "ignored" token exiting non-zero with no
+PASS or FAIL line; a missing "passed" token that does not produce a floor FAIL; or ignored > 0
+no longer failing the gate.
+
+**Why:** The summary `ignored=$(... grep -oE '[0-9]+ ignored' ... )` returned grep's exit 1 on
+every green run, aborting the step silently after the suite passed (PRs #346–#349 and #356).
+
+**Enforced by:** `scripts/code-quality-deno-summary.test.mjs` (extracts the real step body from
+`.github/workflows/code-quality-gates.yml` and executes it under `bash -e` against captured
+summaries), registered as the "Prove edge summary gate fails closed" step of the same workflow
+job.
+
 ### INV-DATA-001 — Committed migrations MUST rebuild the full schema from an empty database and cover the Prisma schema (forward drift)
 
 **Applies to:** `supabase/migrations/`, `supabase/seed.sql`, `backend/prisma/schema.prisma`,

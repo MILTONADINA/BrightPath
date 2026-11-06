@@ -69,7 +69,7 @@ overrides:
   'mysql2@<3.22.0': '3.22.0'
   'mysql2@<=3.23.0': '3.23.1'
   'nanoid@^3.0.0': '3.3.18'
-  'next': '16.4.0'
+  'next': '16.4.1'
   'next>sharp': '-'
   'nodemailer': '10.1.0'
   'path-to-regexp@<1.0.0': '0.1.13'

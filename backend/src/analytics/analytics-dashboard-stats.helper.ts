@@ -16,6 +16,7 @@ import {
   exactCollectionRate,
 } from './analytics-finance-scope.helper';
 import { FINANCE_VIEW_ROLES } from './dashboard-stats-roles';
+import { ATTENDANCE_SCHOOL_WIDE_READ_ROLES } from '../attendance/attendance-access';
 import {
   roleRowsAuthorizingCapabilities,
   scopeFromRoleRows,
@@ -75,26 +76,43 @@ export async function getScopedDashboardStats(
 
   const thirtyDaysAgo = new Date();
   thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-  const attendanceWhere = {
-    tenant_id: tenantId,
-    created_at: { gte: thirtyDaysAgo },
-    ...(context
-      ? dashboardRoleScopeAttendanceWhere(context.organizationScope)
-      : dashboardAttendanceOrganizationWhere(organizationId)),
-  };
-  const [attendanceStats, presentStats] = await Promise.all([
-    prisma.attendance_entries.aggregate({
-      where: attendanceWhere,
-      _count: { id: true },
-    }),
-    prisma.attendance_entries.count({
-      where: { ...attendanceWhere, status: 'present' },
-    }),
-  ]);
-  const attendanceRate =
-    attendanceStats._count.id > 0
-      ? Math.round((presentStats / attendanceStats._count.id) * 100)
-      : null;
+  // INV-TENANCY-020: the school attendance rate is a leadership figure. It is
+  // computed only from the rows of leadership roles, so a teacher row at
+  // another school cannot widen it; every other caller receives null.
+  const attendanceRows = context
+    ? roleRowsAuthorizingCapabilities(
+        context.authorizedRoleRows,
+        ATTENDANCE_SCHOOL_WIDE_READ_ROLES,
+      )
+    : [];
+  const canSeeSchoolAttendance = context
+    ? attendanceRows.length > 0
+    : roles.some((role) =>
+        ATTENDANCE_SCHOOL_WIDE_READ_ROLES.some((allowed) => allowed === role),
+      );
+  let attendanceRate: number | null = null;
+  if (canSeeSchoolAttendance) {
+    const attendanceWhere = {
+      tenant_id: tenantId,
+      created_at: { gte: thirtyDaysAgo },
+      ...(context
+        ? dashboardRoleScopeAttendanceWhere(scopeFromRoleRows(attendanceRows))
+        : dashboardAttendanceOrganizationWhere(organizationId)),
+    };
+    const [attendanceStats, presentStats] = await Promise.all([
+      prisma.attendance_entries.aggregate({
+        where: attendanceWhere,
+        _count: { id: true },
+      }),
+      prisma.attendance_entries.count({
+        where: { ...attendanceWhere, status: 'present' },
+      }),
+    ]);
+    attendanceRate =
+      attendanceStats._count.id > 0
+        ? Math.round((presentStats / attendanceStats._count.id) * 100)
+        : null;
+  }
 
   const { currency, currencyWhere } = await analyticsInvoiceCurrencyScope(
     prisma,

@@ -46,6 +46,7 @@ export default function PrincipalDashboard() {
     attendanceRate,
     attendancePresent,
     attendanceAbsent,
+    attendanceRestricted,
     feeCollectionRate,
     pendingCount,
     assessments,
@@ -103,6 +104,7 @@ export default function PrincipalDashboard() {
         attendanceRate={attendanceRate}
         attendancePresent={attendancePresent}
         attendanceAbsent={attendanceAbsent}
+        attendanceRestricted={attendanceRestricted}
         pendingCount={pendingCount}
         onNavigate={(e) => { void navigate(e); }}
       />

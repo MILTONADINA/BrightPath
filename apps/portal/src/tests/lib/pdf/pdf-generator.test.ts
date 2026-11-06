@@ -192,6 +192,33 @@ describe('PDFGenerator', () => {
       expect(renderedText).toContain('English: Good');
     });
 
+    it('sends term bounds to the attendance stats as calendar days', async () => {
+      mockBackendApi.get.mockImplementation((url: string) => Promise.resolve({
+        data: url.startsWith('/attendance/')
+          ? { present: 1, absent: 0, late: 0, total: 1, attendanceRate: 100 }
+          : {
+              ...mockReportData,
+              term: {
+                ...mockReportData.term,
+                start_date: '2026-01-05T00:00:00.000Z',
+                end_date: '2026-04-03T00:00:00.000Z',
+              },
+            },
+      }));
+
+      await new PDFGenerator().generateReportCard('stu-term-days', 'term-001', {
+        grades: false,
+        attendance: true,
+        comments: false,
+      });
+
+      expect(mockBackendApi.get).toHaveBeenNthCalledWith(
+        2,
+        '/attendance/stats/student/stu-term-days',
+        { params: { startDate: '2026-01-05', endDate: '2026-04-03' } }
+      );
+    });
+
     it('preserves only the requested content for a mixed section selection', async () => {
       mockBackendApi.get.mockImplementation((url: string) => Promise.resolve({
         data: url.startsWith('/attendance/')

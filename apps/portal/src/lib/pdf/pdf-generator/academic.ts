@@ -42,7 +42,12 @@ export async function generateReportCard(
     const attendanceUrl = `/attendance/stats/student/${studentId}`;
     const attendanceResponse = reportData.term.start_date && reportData.term.end_date
       ? await backendApi.get<AttendanceStats>(attendanceUrl, {
-          params: { startDate: reportData.term.start_date, endDate: reportData.term.end_date },
+          // The attendance filters accept calendar days only (YYYY-MM-DD); a
+          // serialised @db.Date arrives as an ISO timestamp at UTC midnight.
+          params: {
+            startDate: reportData.term.start_date.slice(0, 10),
+            endDate: reportData.term.end_date.slice(0, 10),
+          },
         })
       : await backendApi.get<AttendanceStats>(attendanceUrl);
     attendance = attendanceResponse.data;

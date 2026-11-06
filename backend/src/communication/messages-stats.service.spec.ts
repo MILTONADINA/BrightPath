@@ -83,6 +83,7 @@ describe('MessagesStatsService', () => {
 
       // The recipient tenant copy is nullable for legacy rows, but new writes
       // stamp it; the relation checks are the independent ownership proofs.
+      expect(prisma.message_recipients.count.mock.calls.length).toBeGreaterThan(0);
       for (const call of prisma.message_recipients.count.mock.calls) {
         expect(call[0].where).toHaveProperty('users', { tenant_id: 't1' });
         expect(call[0].where.messages).toEqual({ tenant_id: 't1' });

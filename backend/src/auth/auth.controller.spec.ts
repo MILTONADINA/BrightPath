@@ -1455,7 +1455,12 @@ describe('AuthController', () => {
   });
 
   it('checkPermission — error handler non-Error', async () => {
-    // Error handler || branch covered when service throws string/object
+    mockPrisma.$queryRaw.mockRejectedValueOnce('raw string');
+    await expect(
+      controller.checkPermission(mockReq() as any, {
+        action: 'delete.students',
+      }),
+    ).rejects.toBe('raw string');
   });
 
   it('getCurrentUserRoles — falsy tenant/sub', async () => {
@@ -1469,7 +1474,10 @@ describe('AuthController', () => {
   });
 
   it('getCurrentUserRoles — error handler non-Error', async () => {
-    // Error handler || branch covered when service throws string/object
+    mockPrisma.$queryRaw.mockRejectedValueOnce('raw string');
+    await expect(
+      controller.getCurrentUserRoles(mockReq() as any),
+    ).rejects.toBe('raw string');
   });
 
   it('devAssignRole — falsy tenant/sub', async () => {
@@ -1495,7 +1503,10 @@ describe('AuthController', () => {
   });
 
   it('setUsername — error handler non-Error', async () => {
-    // Error handler || branch covered when service throws string/object
+    mockPrisma.$transaction.mockRejectedValueOnce('raw string');
+    await expect(
+      controller.setUsername(mockReq() as any, { username: 'testuser' }),
+    ).rejects.toThrow('Failed to set username');
   });
 
   it('updateSessionSettings — falsy tenant/sub', async () => {
@@ -1509,8 +1520,13 @@ describe('AuthController', () => {
     } catch (_) {}
   });
 
-  it('updateSessionSettings — error handler non-Error', async () => {
-    // Error handler || branch covered when service throws string/object
+  it('updateSessionSettings — tenant-check non-Error failure maps to 500', async () => {
+    mockPrisma.profiles.findUnique.mockRejectedValueOnce('raw string');
+    await expect(
+      controller.updateSessionSettings(mockReq() as any, {
+        sessionDuration: 30,
+      } as any),
+    ).rejects.toThrow('Failed to validate tenant');
   });
 
   it('startImpersonation — falsy tenant/sub', async () => {
@@ -1633,15 +1649,12 @@ describe('AuthController', () => {
         .mockResolvedValueOnce([{ role: 'admin' }])
         .mockRejectedValue('raw string error'); // targetRoles or insert throws
 
-      try {
-        const result = await controller.startImpersonation(
+      await expect(
+        controller.startImpersonation(
           { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any,
           { targetUserId: 'user-2', reason: 'test' } as any,
-        );
-        if (result && 'error' in result) {
-          expect(result.error).toBe('Failed to start impersonation');
-        }
-      } catch (_) {}
+        ),
+      ).rejects.toThrow('Failed to start impersonation');
     });
 
     it('logImpersonationAction: string throw hits || fallback (L519 arm=1)', async () => {

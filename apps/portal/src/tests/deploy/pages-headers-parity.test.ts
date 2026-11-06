@@ -1,12 +1,14 @@
 // INV-SEC-048 — the Cloudflare Pages _headers/_redirects must carry exactly the
-// headers, CSP directives and SPA rewrite declared in apps/portal/vercel.json,
-// so the two hosts cannot drift apart silently.
+// headers, CSP directives and SPA rewrite declared in the repository-root
+// vercel.json, the config production serves (scripts/check-portal-csp.mjs), so
+// the two hosts cannot drift apart silently.
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { describe, it, expect } from 'vitest';
 
 const portalRoot = path.resolve(__dirname, '../../..');
-const vercel = JSON.parse(readFileSync(path.join(portalRoot, 'vercel.json'), 'utf8')) as {
+const productionVercel = path.resolve(portalRoot, '../..', 'vercel.json');
+const vercel = JSON.parse(readFileSync(productionVercel, 'utf8')) as {
   headers: { source: string; headers: { key: string; value: string }[] }[];
   rewrites: { source: string; destination: string }[];
 };
@@ -51,12 +53,17 @@ const expected = new Map<string, Map<string, string>>();
 for (const route of vercel.headers) {
   const path = toPagesPath(route.source);
   const entries = expected.get(path) ?? new Map<string, string>();
-  for (const h of route.headers) entries.set(h.key, h.value);
+  for (const h of route.headers) {
+    // Vercel's empty value removes an upstream header. Pages adds no such header,
+    // so the empty entry is omitted here and the no-extra-header check still applies.
+    if (h.value === '') continue;
+    entries.set(h.key, h.value);
+  }
   expected.set(path, entries);
 }
 const actual = parseHeadersFile(headersFile);
 
-describe('INV-SEC-048 Pages _headers parity with apps/portal/vercel.json', () => {
+describe('INV-SEC-048 Pages _headers parity with the production vercel.json', () => {
   it('declares the same path rules as vercel.json, and no others', () => {
     expect([...actual.keys()].sort()).toEqual([...expected.keys()].sort());
   });

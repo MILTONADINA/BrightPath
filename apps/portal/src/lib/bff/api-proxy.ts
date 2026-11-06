@@ -25,6 +25,34 @@ const HOP_BY_HOP_HEADERS = new Set([
   'host',
 ]);
 
+/**
+ * Client-supplied address and forwarding headers. A browser may send any of
+ * these, so none reaches the upstream: the backend's `trust proxy` hop and its
+ * rate limiter key on the address this Function vouches for, not on input
+ * (INV-SEC-050).
+ */
+const CLIENT_FORWARDING_HEADERS = new Set([
+  'forwarded',
+  'x-forwarded-for',
+  'x-forwarded-host',
+  'x-forwarded-proto',
+  'x-forwarded-port',
+  'x-forwarded-server',
+  'x-real-ip',
+  'x-client-ip',
+  'true-client-ip',
+  'x-vercel-forwarded-for',
+  'cf-connecting-ip',
+  'cf-connecting-ipv6',
+]);
+
+const IPV4_PATTERN = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
+
+function isIpAddress(value: string): boolean {
+  if (IPV4_PATTERN.test(value)) return value.split('.').every((octet) => Number(octet) <= 255);
+  return value.includes(':') && /^[0-9A-Fa-f:.]+$/.test(value);
+}
+
 const LOCAL_HOSTNAMES = new Set(['localhost', '127.0.0.1']);
 const BODYLESS_METHODS = new Set(['GET', 'HEAD']);
 
@@ -69,8 +97,13 @@ export async function proxyApiRequest(
 
   const headers = new Headers();
   request.headers.forEach((value, name) => {
-    if (!HOP_BY_HOP_HEADERS.has(name.toLowerCase())) headers.set(name, value);
+    const lower = name.toLowerCase();
+    if (!HOP_BY_HOP_HEADERS.has(lower) && !CLIENT_FORWARDING_HEADERS.has(lower)) headers.set(name, value);
   });
+  // Cloudflare sets CF-Connecting-IP on the edge-to-Function hop. It is the only
+  // client address this Function vouches for; with no valid value, no XFF is sent.
+  const clientIp = (request.headers.get('cf-connecting-ip') ?? '').trim();
+  if (isIpAddress(clientIp)) headers.set('X-Forwarded-For', clientIp);
   headers.set('X-Forwarded-Host', incoming.host);
   headers.set('X-Forwarded-Proto', incoming.protocol.replace(':', ''));
 

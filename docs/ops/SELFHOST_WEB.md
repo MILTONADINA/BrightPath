@@ -27,9 +27,11 @@ Pages build as it does Vercel. See §5, open item 3.
 
 - `apps/portal/functions/api/[[path]].ts`: Pages Function for `/api/*`. Logic in
   `apps/portal/src/lib/bff/api-proxy.ts`.
-- `apps/portal/cloudflare/_headers`: generated from `apps/portal/vercel.json`
-  (same paths, headers and CSP). Kept outside `public/` because INV-SEC-047
-  forbids `/api` references under `public/`, and the CSP lists API hosts.
+- `apps/portal/cloudflare/_headers`: derived from the repository-root
+  `vercel.json` (the production Vercel config, per `scripts/check-portal-csp.mjs`):
+  same paths, headers and CSP. The parity test reads that file (INV-SEC-048).
+  Kept outside `public/` because INV-SEC-047 forbids `/api` references under
+  `public/`, and the CSP lists API hosts.
 - `apps/portal/cloudflare/_redirects`: `/*  /index.html  200` (SPA fallback).
 - `scripts/cloudflare-pages-assets.mjs`: copies both files into `dist/`.
 
@@ -40,6 +42,14 @@ Pages build as it does Vercel. See §5, open item 3.
   The backend's Origin, Fetch Metadata and CSRF checks depend on them.
 - The portal `Host` is not forwarded. The upstream URL carries the backend host;
   the portal host is sent as `X-Forwarded-Host`.
+- Client-supplied forwarding headers (`X-Forwarded-For`, `X-Real-IP`,
+  `Forwarded`, `CF-Connecting-IP`, and the others listed in INV-SEC-050) are
+  dropped. `X-Forwarded-For` is set once, from `CF-Connecting-IP` when it is a
+  valid address, and is absent otherwise. The backend trusts one hop.
+  Open: whether the Vercel edge in front of the backend appends to or overwrites
+  `X-Forwarded-For` is not verified here. The owner decision record
+  (OWNER_DECISIONS_2026-10-07, D3-SESSION) says Vercel overwrites it, which would
+  make the backend see the Function's egress address instead of the client.
 - Redirects are returned to the browser, not followed.
 - Upstream `Set-Cookie` is returned unchanged. The BFF cookie is `__Host-`
   prefixed with no `Domain`, so it binds to the portal origin.
@@ -100,24 +110,23 @@ Not yet run (needs a Pages preview, owner-authorized):
 4. Rollback: point the domain back to Vercel. The Vercel project was not
    modified. Owner decision needed on the rollback window (§5).
 
-## 2. Header drift between the two Vercel configs (finding, not fixed)
+## 2. Header drift between the two Vercel configs
 
 The repository has two Vercel configs. They differ, and production uses the
-root one:
+root one (`scripts/check-portal-csp.mjs`: the project is linked at the repo root,
+and the root file was verified live). `_headers` now follows the root file.
+Round 2 changed the source: the parity test read `apps/portal/vercel.json`
+before, which is the fallback only. The two files still differ on
+`Cross-Origin-Embedder-Policy` (root only: `credentialless`),
+`Permissions-Policy` (root: `geolocation, microphone, camera` only; portal adds
+`payment, usb, magnetometer, gyroscope, accelerometer`),
+`Cross-Origin-Resource-Policy` (root `same-origin`; portal `cross-origin`), and
+the `/sw.js` rule with `Service-Worker-Allowed` (portal only, so the Pages file
+no longer carries it). Both carry the same CSP string.
 
-- `scripts/check-portal-csp.mjs` names root `vercel.json` the one Vercel
-  applies (the project is linked at the repo root). It also checks
-  `apps/portal/vercel.json`.
-- The two files disagree on: `Cross-Origin-Embedder-Policy` (root only:
-  `credentialless`), `Permissions-Policy` (root: `geolocation, microphone, camera`
-  only; portal: adds `payment, usb, magnetometer, gyroscope, accelerometer`),
-  `Cross-Origin-Resource-Policy` (root `same-origin`; portal `cross-origin`), and
-  the `/sw.js` rule with `Service-Worker-Allowed` (portal only). Both carry the
-  same CSP string.
-
-This change translates `apps/portal/vercel.json` as the task specified. The Pages
-host will therefore not match what production serves today. Which header set is
-authoritative must be decided before cutover (§5, item 1).
+Consequence for cutover: the Pages host now matches production headers, but
+`/sw.js` gets no `no-cache` rule, which matches what production serves today.
+Owner decision needed on whether that rule should exist in production (§5, item 1).
 
 ## 3. Marketing (Next.js): SSR or SSG
 

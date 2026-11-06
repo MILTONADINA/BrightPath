@@ -1,5 +1,7 @@
 // INV-SEC-049 — the Pages same-origin /api proxy forwards credentials and CSRF
 // signals unchanged, never forwards the portal Host, and fails closed.
+// INV-SEC-050 — it strips client-supplied forwarding headers and vouches for one
+// client address (CF-Connecting-IP) only.
 // The Pages Function lives outside src/ (tsconfig.app includes only src), so the
 // wiring is asserted on its source instead of by importing it.
 import { describe, it, expect, vi, afterEach } from 'vitest';
@@ -69,6 +71,57 @@ describe('INV-SEC-049 Pages /api BFF proxy', () => {
     const res = await proxyApiRequest(request, { BACKEND_ORIGIN: BACKEND }, fetcher);
     expect(res.status).toBe(200);
     expect(res.headers.get('set-cookie')).toBe(SESSION_COOKIE);
+  });
+
+  it('passes the backend-issued session cookie through unchanged, host-only with no Domain attribute', async () => {
+    const issued =
+      '__Host-bp_session=opaque-handle; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=3600; Expires=Fri, 06 Nov 2026 13:00:00 GMT';
+    const fetcher = vi.fn<typeof fetch>(
+      async () => new Response('{}', { status: 200, headers: { 'Set-Cookie': issued } }),
+    );
+    const request = new Request(`${PORTAL}/api/v1/auth/session`, { method: 'POST', body: '{}' });
+    const res = await proxyApiRequest(request, { BACKEND_ORIGIN: BACKEND }, fetcher);
+    expect(res.headers.get('set-cookie')).toBe(issued);
+    expect(res.headers.get('set-cookie')).not.toMatch(/;\s*domain=/i);
+  });
+
+  it('drops every client-supplied forwarding header and sends exactly one hop: the Cloudflare client IP', async () => {
+    const fetcher = fakeFetch();
+    // CF-Connecting-IP stands for the value Cloudflare sets on the edge-to-Function hop.
+    const request = new Request(`${PORTAL}/api/v1/profile`, {
+      method: 'GET',
+      headers: {
+        'CF-Connecting-IP': '198.51.100.20',
+        'X-Forwarded-For': '6.6.6.6, 10.0.0.1',
+        'X-Real-IP': '6.6.6.6',
+        'X-Client-IP': '6.6.6.6',
+        'True-Client-IP': '6.6.6.6',
+        Forwarded: 'for=6.6.6.6',
+        'X-Forwarded-Host': 'evil.example',
+        'X-Forwarded-Proto': 'http',
+      },
+    });
+    await proxyApiRequest(request, { BACKEND_ORIGIN: BACKEND }, fetcher);
+    const sent = new Headers(fetcher.mock.calls[0][1]?.headers);
+    expect(sent.get('x-forwarded-for')).toBe('198.51.100.20');
+    expect(sent.get('x-real-ip')).toBeNull();
+    expect(sent.get('x-client-ip')).toBeNull();
+    expect(sent.get('true-client-ip')).toBeNull();
+    expect(sent.get('forwarded')).toBeNull();
+    expect(sent.get('cf-connecting-ip')).toBeNull();
+    expect(sent.get('x-forwarded-host')).toBe('bright-path.example');
+    expect(sent.get('x-forwarded-proto')).toBe('https');
+  });
+
+  it('sends no X-Forwarded-For when the edge address is absent or malformed', async () => {
+    for (const edgeIp of [undefined, '', 'not-an-ip', '6.6.6.6, 10.0.0.1', '999.1.1.1']) {
+      const fetcher = fakeFetch();
+      const headers: Record<string, string> = { 'X-Forwarded-For': '6.6.6.6' };
+      if (edgeIp !== undefined) headers['CF-Connecting-IP'] = edgeIp;
+      await proxyApiRequest(new Request(`${PORTAL}/api/v1/x`, { headers }), { BACKEND_ORIGIN: BACKEND }, fetcher);
+      const sent = new Headers(fetcher.mock.calls[0][1]?.headers);
+      expect(sent.get('x-forwarded-for'), `edge ${String(edgeIp)}`).toBeNull();
+    }
   });
 
   it('wires the Pages onRequest handler to the same proxy', () => {

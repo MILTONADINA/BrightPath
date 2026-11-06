@@ -10661,18 +10661,20 @@ index.html), `sw-guard-vite.ts` (whole-file vite grammar) and
 ### INV-SEC-048 — The Cloudflare Pages headers MUST carry the same headers and CSP as the Vercel portal config
 
 **Applies to:** `apps/portal/cloudflare/_headers`, `apps/portal/cloudflare/_redirects`,
-`apps/portal/vercel.json` and `scripts/cloudflare-pages-assets.mjs`.
+the repository-root `vercel.json` and `scripts/cloudflare-pages-assets.mjs`.
 
-**Normative:** The Pages header file MUST declare, for every route of
-`apps/portal/vercel.json`, the same path (`/(.*)` as `/*`, `/assets/(.*)` as
-`/assets/*`, `/sw.js` as `/sw.js`), the same header names and the same values,
-and no other path or header. The Content-Security-Policy MUST match directive
-for directive. The SPA fallback in `_redirects` MUST be `/* /index.html 200`,
-equal to the `vercel.json` rewrite. The file MUST stay within 100 rules and
-2000 characters per line. The copy step MUST copy exactly the files in
-`apps/portal/cloudflare` into `dist`. This clause binds `apps/portal/vercel.json`
-only; the repository-root `vercel.json` is a different document and is not
-covered (see `docs/ops/SELFHOST_WEB.md`).
+**Normative:** The Pages header file MUST declare, for every route of the
+repository-root `vercel.json` (the production Vercel config, the file
+`scripts/check-portal-csp.mjs` names as applied), the same path (`/(.*)` as
+`/*`, `/assets/(.*)` as `/assets/*`), the same header names and the same values,
+and no other path or header. A Vercel header with an empty value removes that
+header upstream; the Pages file MUST NOT declare it. The Content-Security-Policy
+MUST match directive for directive. The SPA fallback in `_redirects` MUST be
+`/* /index.html 200`, equal to the `vercel.json` rewrite. The file MUST stay
+within 100 rules and 2000 characters per line. The copy step MUST copy exactly
+the files in `apps/portal/cloudflare` into `dist`. `apps/portal/vercel.json` is
+a fallback for a repointed Vercel Root Directory and is not bound by this clause
+(see `docs/ops/SELFHOST_WEB.md` §2).
 
 **Falsified by:** changing one header value, CSP directive, path or rewrite in one
 host without the other, adding a header that exists in only one file, or a copy
@@ -10710,6 +10712,35 @@ green.
 **Why:** the BFF session (ADR-005) and its CSRF/Origin checks run in the backend.
 Any rewrite of those headers either breaks them or lets a cross-site request
 through with a different identity.
+
+**Enforced by:** gate `[21]` of `scripts/ci-local-gates.sh` (the portal Vitest
+shards run) through `apps/portal/src/tests/deploy/pages-api-proxy.test.ts`.
+
+### INV-SEC-050 — The Pages `/api` handler MUST strip client-supplied forwarding headers and MUST vouch for one client address, from the Cloudflare edge header only
+
+**Applies to:** `apps/portal/src/lib/bff/api-proxy.ts` and
+`apps/portal/functions/api/[[path]].ts`.
+
+**Normative:** The handler MUST NOT forward any request header that carries a
+client address or forwarding chain supplied by the client, including
+`Forwarded`, `X-Forwarded-For`, `X-Forwarded-Host`, `X-Forwarded-Proto`,
+`X-Forwarded-Port`, `X-Forwarded-Server`, `X-Real-IP`, `X-Client-IP`,
+`True-Client-IP`, `X-Vercel-Forwarded-For`, `CF-Connecting-IP` and
+`CF-Connecting-IPv6`. It MUST set `X-Forwarded-For` to exactly one address: the
+value of `CF-Connecting-IP` when that value is a well-formed IPv4 or IPv6
+address, and no `X-Forwarded-For` otherwise. `X-Forwarded-Host` and
+`X-Forwarded-Proto` are set by the handler from the incoming request only.
+`Cookie`, `Origin`, `Sec-Fetch-*` and the CSRF header are unaffected.
+
+**Falsified by:** forwarding a client-supplied `X-Forwarded-For`, `X-Real-IP` or
+`Forwarded` value to the backend, sending a comma-separated or malformed
+`X-Forwarded-For`, or taking the client address from any header other than
+`CF-Connecting-IP`, while the portal test run stays green.
+
+**Why:** the backend trusts one proxy hop (`backend/src/app-setup.ts`,
+`trust proxy` = 1) and keys its rate limiter and request log on `req.ip`. A
+client that controls that header chooses its own rate-limit bucket and its own
+logged address.
 
 **Enforced by:** gate `[21]` of `scripts/ci-local-gates.sh` (the portal Vitest
 shards run) through `apps/portal/src/tests/deploy/pages-api-proxy.test.ts`.

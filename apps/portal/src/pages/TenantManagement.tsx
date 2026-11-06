@@ -172,7 +172,7 @@ export default function TenantManagement() {
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel onClick={() => setIsDeleteDialogOpen(false)} sx={{ minHeight: { sm: '44px' } }}>Cancel</AlertDialogCancel>
-              <AlertDialogAction onClick={() => { void handleDelete(); /* handleDelete catches its own errors */ }} sx={{ bgcolor: 'error.main', color: 'error.contrastText', minHeight: { sm: '44px' }, '&:hover': { bgcolor: 'error.dark' } }}>
+              <AlertDialogAction onClick={() => { void handleDelete(); /* handleDelete catches its own errors */ }} color="error" style={{ minHeight: 44 }}>
                 {deleteTenant.isPending && <CircularProgress sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 }, animation: 'spin 1s linear infinite' }} />}
                 Delete
               </AlertDialogAction>

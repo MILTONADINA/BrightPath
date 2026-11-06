@@ -10,6 +10,9 @@ import {
   assert,
   assertEquals,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
+
+// One low-entropy fixture secret (>= MIN_WEBHOOK_SECRET_LENGTH) for both the env and the callback URL.
+const WEBHOOK_SECRET = "w".repeat(32);
 import {
   createFakeDb,
   createFakeSettlement,
@@ -282,7 +285,7 @@ async function handlerOracle(
   const failed: string[] = [];
   const checkout = "ws_CO_1";
   const vars: Record<string, string> = {
-    MPESA_WEBHOOK_SECRET: "w".repeat(32),
+    MPESA_WEBHOOK_SECRET: WEBHOOK_SECRET,
     MPESA_CALLBACK_ALLOWED_CIDRS: "196.201.214.200",
     MPESA_CONSUMER_KEY: "k",
     MPESA_CONSUMER_SECRET: "s",
@@ -343,7 +346,7 @@ async function handlerOracle(
       : { ...vars, MPESA_CALLBACK_ALLOWED_CIDRS: options.cidrs };
     const res = await mod.handleMpesaWebhook(
       new Request(
-        "https://x.test/mpesa-webhook?s=sec-0123456789-0123456789-abcdef",
+        `https://x.test/mpesa-webhook?s=${WEBHOOK_SECRET}`,
         {
           method: "POST",
           headers: { "x-forwarded-for": options.ip ?? "196.201.214.200" },

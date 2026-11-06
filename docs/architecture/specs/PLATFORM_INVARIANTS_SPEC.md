@@ -914,6 +914,18 @@ aria-label, title and placeholder attributes. The gate's floors (26 contract
 and 20 browser tests) and its exact-title check fail when a case is skipped,
 renamed or deleted. Wording outside the vocabulary passes this gate.
 
+### INV-TRUTH-033 — A teacher dashboard's required count MUST use the marking enrolment window
+
+**Applies to:** backend (`GET /attendance/stats/teacher/:teacherId`)
+
+**Normative:** The required-student count for a register on a teacher dashboard MUST be the set the marking guard (`validateStudentEnrollmentsForClass`) would require for that register's class and date: enrolled on or before the register date, not completed before it, and not deleted before it. It MUST NOT depend on the current enrolment status or on the student's current soft-delete state, because a historical register keeps the students it was marked for.
+
+**Falsified by:** a required count filtered by `student_enrollments.status` or `students.deleted_at`; a count for a historical register that is decided by today's roster rather than the register's date.
+
+**Why:** C22. The dashboard's required-count predicate diverged from the marking rule. A register that held entries for a student who later withdrew compared its entry count against a smaller required count and read as not marked.
+
+**Enforced by:** `backend/src/attendance/attendance-teacher-dashboard-scope.spec.ts`
+
 ---
 
 ## INV-MONEY — amounts, currencies, provider units
@@ -2234,6 +2246,30 @@ chain over real routes by
 are collected by the backend jest suite and cover the swept set only: the
 students, enrolments, classes and school-profile reads. A school-owned read in
 another module is not covered until its spec is added to this list.
+
+### INV-TENANCY-020 — School-wide attendance figures are school-leadership figures
+
+**Applies to:** backend (`GET /attendance/stats/school`, `GET /attendance/trends`, `GET /analytics/attendance/trends`, `GET /analytics/attendance/by-class`, `GET /analytics/attendance/summary`, `GET /analytics/charts/attendance-breakdown`, the `attendanceRate` field of `GET /analytics/dashboard/stats`, the `attendanceRate` field of `GET /analytics/advanced/overview`, and the `avgAttendance` field of `GET /analytics/grade-levels/overview`); the role list for every one of them is `ATTENDANCE_SCHOOL_WIDE_READ_ROLES`
+
+**Normative:** A school-wide attendance figure (a school total, a school trend line, or a per-grade school average) MUST be served only to school-leadership roles: admin, school_admin, principal, deputy_principal and senior_master. A staff-read role that is not school leadership, including teacher and class_teacher, MUST NOT receive it. Such a caller uses the class-scoped or own-dashboard reads instead, each confined by INV-TENANCY-013. A grade-level overview MAY be served to every dashboard role for its counts, but its `avgAttendance` MUST be null for any grade whose school no school-leadership role of the caller covers, and no attendance aggregate may read students of a school outside that leadership scope. A covered grade with no attendance entries in the window MUST also return null, never 0: no data is not 0% attendance.
+
+**Falsified by:** a `@Roles` set on either attendance route that admits `teacher` or `class_teacher`; a school total or trend served to a plain teacher; a grade-level `avgAttendance` number served to a caller with no leadership row for that grade's school (including a teacher or FINANCE caller, or a principal's teacher row at another school); a covered grade with no attendance entries served `avgAttendance: 0`; an advanced overview `attendanceRate` computed from a non-leadership role row (an HOD-only caller reading it, or a principal's teacher/HOD row at another school widening it); a covered advanced-overview caller with no entries served `attendanceRate: 0`.
+
+**Why:** The two school-wide routes reused `ATTENDANCE_STAFF_READ_ROLES`, so any teacher read the school's Present/Absent/Rate and the trend line. INV-TENANCY-003 scoped those figures to the school, not to the caller's role. The authoritative role list is `ATTENDANCE_SCHOOL_WIDE_READ_ROLES` (`backend/src/attendance/attendance-access.ts`).
+
+**Enforced by:** `backend/src/attendance/attendance-school-wide-roles.spec.ts` (backend route roles); `backend/src/analytics/analytics-school-wide-attendance.spec.ts` (analytics route roles and the dashboard attendance rate); `backend/src/analytics/stats-grade-levels-attendance-scope.spec.ts` (grade-level `avgAttendance` per leadership scope); `apps/portal/src/tests/pages/attendance/school-wide-attendance-gate.test.tsx` (portal presentation gate, which issues no school-wide request for other roles); `apps/portal/src/tests/hooks/useAttendanceSummary.test.tsx` (the tenant attendance summary request is not issued by hod, teacher, class_teacher or finance); `apps/portal/src/tests/pages/primary/PrimaryDashboard.test.tsx` (grade-level `avgAttendance` placeholder, never 0%); `backend/src/analytics/advanced-analytics-overview-attendance-scope.spec.ts` (advanced overview `attendanceRate` per leadership-row scope, null never 0%); `apps/portal/src/tests/components/analytics/AnalyticsOverview.test.tsx` (advanced overview attendance placeholder, never 0%)
+
+### INV-TENANCY-021 — A cross-teacher dashboard read MUST be confined to the caller's schools
+
+**Applies to:** backend (`GET /attendance/stats/teacher/:teacherId`)
+
+**Normative:** A read of another teacher's dashboard MUST be refused unless the caller's school scope covers the target teacher's school (`staff.organization_id`). The register aggregate MUST carry the caller's school predicate on the class of every register it counts. A tenant-wide caller is not school-confined. A self-read is decided by the self check and is confined to the caller's own schools.
+
+**Falsified by:** a school-scoped principal receiving register counts for a teacher whose school is outside the caller's scope; a school-scoped teacher-dashboard aggregate with no class `organization_id` predicate.
+
+**Why:** C12. The privileged branch of `assertAttendanceTeacherScope` returned before any school check, and `computeAttendanceTeacherStats` counted every register of the tenant. A school-A principal therefore read a school-B teacher's session and attendance-rate figures.
+
+**Enforced by:** `backend/src/attendance/attendance-teacher-dashboard-scope.spec.ts`
 
 ## INV-AUTHZ — who may do what
 

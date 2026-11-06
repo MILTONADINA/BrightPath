@@ -52,7 +52,8 @@ export default function AnalyticsStats() {
     },
     {
       title: "Attendance Rate",
-      value: `${stats?.attendanceRate ?? 0}%`,
+      // null = not a school-leadership caller (INV-TENANCY-020): never show 0%.
+      value: stats?.attendanceRate == null ? 'Not available' : `${stats.attendanceRate}%`,
       icon: TrendingUpIcon,
       color: "secondary.main",
     },

@@ -8,7 +8,7 @@ export interface GradeLevelOverviewRow {
   level: number;
   students: number;
   classes: number;
-  avgAttendance: number;
+  avgAttendance: number | null;
 }
 
 /**
@@ -16,6 +16,8 @@ export interface GradeLevelOverviewRow {
  * headteacher dashboard. Backed by GET /analytics/grade-levels/overview, which
  * derives the tenant from the JWT and returns [] when no grade levels exist —
  * so the dashboard renders an honest empty state instead of fabricated figures.
+ * avgAttendance is null when the caller has no school-leadership role for that
+ * grade's school (INV-TENANCY-020); render a placeholder, never 0%.
  */
 export function useGradeLevelOverview() {
   const { profile } = useAuth();

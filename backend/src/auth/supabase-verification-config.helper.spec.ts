@@ -7,6 +7,19 @@ import { supabaseVerificationConfig } from './supabase-verification-config.helpe
 
 const schema = Joi.object(supabaseVerificationConfig);
 describe('Supabase verification startup configuration', () => {
+  // INV-VERIFY-081 (hermetic env): ConfigService falls back to process.env, so ambient cursor
+  // key material would mask the JWKS-only (no legacy secret) case.
+  const ISOLATED = ['SUPABASE_JWT_SECRET', 'EVENT_FEED_CURSOR_SECRET'] as const;
+  const saved = ISOLATED.map((key) => [key, process.env[key]] as const);
+  beforeEach(() => {
+    for (const key of ISOLATED) delete process.env[key];
+  });
+  afterEach(() => {
+    for (const [key, value] of saved) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
   it('admits legacy settings and JWKS-only settings with independent cursor custody', () => {
     expect(
       schema.validate({

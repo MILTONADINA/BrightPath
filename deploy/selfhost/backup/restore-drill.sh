@@ -41,7 +41,7 @@ cleanup() {
     log "drill container $cid was not removed; remove it with: docker rm -f $cid"
     if [ "$rc" -eq 0 ]; then rc=1; fi
   fi
-  rm -f "$envf" "$work"/dump.custom "$work"/manifest.tsv
+  rm -f "$envf" "$work"/dump.custom "$work"/manifest.tsv "$work"/storage.tar
   if [ -d "$work" ] && [ -z "$(ls -A "$work")" ]; then rmdir "$work"; fi
   exit "$rc"
 }

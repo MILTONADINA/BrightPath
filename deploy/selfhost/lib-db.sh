@@ -32,7 +32,8 @@ sha256_file() {
   if command -v sha256sum >/dev/null 2>&1; then sha256sum "$@"; else shasum -a 256 "$@"; fi
 }
 
-# Verifies the sidecar checksum, then decrypts and extracts dump.custom and manifest.tsv.
+# Verifies the sidecar checksum, then decrypts and extracts the payload: dump.custom, manifest.tsv and, when the
+# archive carries local Storage objects, storage.tar.
 # $1 = archive path, $2 = output directory, BP_BACKUP_KEY_FILE must be set.
 unpack_archive() {
   local archive="$1" outdir="$2"
@@ -43,7 +44,7 @@ unpack_archive() {
     log "warning: no checksum sidecar for $(basename "$archive")"
   fi
   openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass "file:$BP_BACKUP_KEY_FILE" -in "$archive" \
-    | tar -C "$outdir" -xf - dump.custom manifest.tsv
+    | tar -C "$outdir" -xf -
 }
 
 # Compares row counts in the manifest (table<TAB>count) with the database.

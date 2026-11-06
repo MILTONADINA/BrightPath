@@ -78,8 +78,16 @@ to Supabase go out through Cloudflare and back in. That is a hairpin, not a bypa
 ## Backup [U]
 
 - backup/pg-dump-hourly.sh runs from host cron. It dumps the database in custom format, writes a
-  row-count manifest, packs both into one archive, encrypts it with AES-256-CBC and PBKDF2
-  (600k iterations), and copies it to two targets.
+  row-count manifest, archives the local Storage directory (volumes/storage, STORAGE_BACKEND=file),
+  packs them into one archive, encrypts it with AES-256-CBC and PBKDF2 (600k iterations), and copies it
+  to two targets.
+- Consistency: pg_dump and the row counts run in one exported REPEATABLE READ snapshot, so the manifest
+  matches the dump even while writes continue. Storage bytes are copied after the snapshot ends, so an
+  object uploaded or deleted during the run can differ from the database; the restored metadata decides
+  which objects are referenced.
+- Storage: with BP_STORAGE_BACKEND=file (default) the Storage directory is archived as storage.tar, and
+  restore.sh unpacks it into BP_STORAGE_DIR (default volumes/storage). With s3 the bytes live in the
+  external backend and are not in the archive; protect that backend separately.
 - Key: openssl rand -hex 32 > ~/.config/brightpath/backup.key, then chmod 600. Keep a copy outside
   the VM. Without it the backups cannot be decrypted.
 - Targets: rclone.conf.example has Cloudflare R2 and Oracle Object Storage. Set RCLONE_CONFIG in
@@ -97,7 +105,8 @@ to Supabase go out through Cloudflare and back in. That is a hairpin, not a bypa
 ## Restore drill [U]
 
 Run monthly. It restores the newest archive into a throwaway container on no network, with a
-random password, then compares row counts with the manifest. The container is removed on exit.
+random password, then compares row counts with the manifest. The container is removed on exit. It checks
+the database only; it does not restore Storage objects.
 
   BP_BACKUP_KEY_FILE=... BP_BACKUP_DIR=... ./backup/restore-drill.sh [archive]
 
@@ -116,7 +125,7 @@ supabase/postgres:17.6.1.136 containers, removed afterwards.
 - shellcheck -x on all shell scripts: exit 0. bash -n under /bin/bash 3.2: ok.
 - caddy validate (caddy:2.10.2-alpine): Valid configuration. caddy adapt shows the request>uri
   regexp filter on the default logger and on log0, so query strings (tokens) are not logged.
-- tests/regression.sh all: 12 passed, 0 failed (needs docker). It covers the binding and hardening
+- tests/regression.sh all: 20 passed, 0 failed (needs docker). It covers the binding and hardening
   fixes, including token redaction at runtime, offsite validation, atomic backup publish, and that the
   JWT secret is not on an openssl command line.
 - generate-secrets.sh: writes mode 600; a second run refuses; no secret values in stdout or stderr;

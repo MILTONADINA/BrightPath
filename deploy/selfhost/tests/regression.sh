@@ -20,7 +20,7 @@ cleanup() { find "$WORK" -depth -delete; }
 trap cleanup EXIT
 
 BINDING_TESTS="test_b1_access_log_drops_query test_b1_runtime_log_has_no_token test_b1_runtime_headers_have_no_token test_b2_filled_templates_ignored test_b3_postgrest_not_public test_b4_offsite_targets_enforced test_b5_images_pinned"
-HARDENING_TESTS="test_l1_failed_encryption_publishes_nothing test_l1_success_publishes_verified_archive test_l2_signup_disabled_by_default test_l3_db_isolated_from_edge test_l4_secrets_not_on_argv test_drill_removal_failure_surfaces test_cleanup_rmdir_guarded test_caddy_postgrest_comment_matches_gap test_static_shell"
+HARDENING_TESTS="test_l1_failed_encryption_publishes_nothing test_l1_success_publishes_verified_archive test_l2_signup_disabled_by_default test_l3_db_isolated_from_edge test_l4_secrets_not_on_argv test_drill_removal_failure_surfaces test_cleanup_rmdir_guarded test_caddy_postgrest_comment_matches_gap test_static_shell test_gotrue_issuer_matches_backend test_storage_bytes_round_trip test_snapshot_failure_publishes_nothing test_manifest_matches_dump_snapshot"
 
 # ---- helpers -------------------------------------------------------------
 
@@ -55,7 +55,15 @@ shift
 shift
 case "${1:-}" in
   pg_dump) cat >/dev/null; [ "${STUB_PGDUMP_FAIL:-0}" = 1 ] && exit 1; echo "FAKE-PG-DUMP" ;;
-  psql) cat >/dev/null; [ "${STUB_PSQL_FAIL:-0}" = 1 ] && exit 1; printf 'alpha\t2\nbeta\t0\n' ;;
+  psql)
+    # Snapshot session: answers the export line at once, then the count line; ends at EOF.
+    [ "${STUB_PSQL_FAIL:-0}" = 1 ] && { cat >/dev/null; exit 1; }
+    while IFS= read -r line; do
+      case "$line" in
+        *pg_export_snapshot*) echo "00000003-0000001B-1" ;;
+        *count*) printf 'alpha\t2\nbeta\t0\n' ;;
+      esac
+    done ;;
   *) echo "docker stub: unexpected command ${1:-}" >&2; exit 3 ;;
 esac
 SH
@@ -89,7 +97,8 @@ CONF
   chmod +x "$WORK/bin/rclone" "$WORK/bin/docker" "$WORK/bin/openssl"
   printf 'test-only-passphrase\n' > "$WORK/backup.key"
   chmod 600 "$WORK/backup.key"
-  mkdir -p "$WORK/backups"
+  mkdir -p "$WORK/backups" "$WORK/storage"
+  printf 'stub-object\n' > "$WORK/storage/stub.obj"
 }
 
 backup_run() { # $1 = BP_REMOTES, $2 = BP_ALLOW_LOCAL_ONLY; runs the script with a clean environment
@@ -98,6 +107,7 @@ backup_run() { # $1 = BP_REMOTES, $2 = BP_ALLOW_LOCAL_ONLY; runs the script with
     STUB_PGDUMP_FAIL="${STUB_PGDUMP_FAIL:-0}" STUB_PSQL_FAIL="${STUB_PSQL_FAIL:-0}" \
     STUB_ENC_FAIL="${STUB_ENC_FAIL:-0}" \
     BP_BACKUP_KEY_FILE="$WORK/backup.key" BP_BACKUP_DIR="$WORK/backups" BP_DB_CONTAINER=test-db \
+    BP_STORAGE_DIR="$WORK/storage" \
     BP_REMOTES="$1" BP_ALLOW_LOCAL_ONLY="$2" \
     bash "$SELFHOST_DIR/backup/pg-dump-hourly.sh"
 }
@@ -434,6 +444,134 @@ test_static_shell() {
     echo "shellcheck not installed: static shell check cannot run" >&2
     return 1
   fi
+}
+
+# ---- PR #363 review threads ------------------------------------------------
+# Real Postgres in a throwaway container (no network). Needs docker and the image below.
+
+PG_TEST_IMAGE="${BP_TEST_PG_IMAGE:-postgres:16-alpine}"
+
+real_env() { # clean environment with the real docker on PATH; BP_* values come in as arguments
+  env -i PATH="$(dirname "$(command -v docker)"):/usr/bin:/bin:/usr/sbin:/sbin" HOME="$WORK" TMPDIR="$WORK" \
+    BP_BACKUP_KEY_FILE="$WORK/backup.key" BP_BACKUP_DIR="$WORK/pg-backups" BP_DB_ADMIN=postgres \
+    BP_DRILL_IMAGE="$PG_TEST_IMAGE" "$@"
+}
+
+make_key() {
+  printf 'test-only-passphrase\n' > "$WORK/backup.key"
+  chmod 600 "$WORK/backup.key"
+}
+
+pg_test_start() { # sets PG_CID; the password lives in a mode-600 env file and is never printed
+  local envf="$WORK/pg-test.env" ready=0
+  printf 'POSTGRES_PASSWORD=%s\n' "$(openssl rand -hex 16)" > "$envf"
+  chmod 600 "$envf"
+  PG_CID="$(docker run -d --network none --env-file "$envf" "$PG_TEST_IMAGE")" || return 1
+  for _ in $(seq 1 90); do
+    if docker exec "$PG_CID" psql -X -A -t -U postgres -d postgres -c 'SELECT 1' >/dev/null 2>&1; then
+      ready=$((ready + 1))
+      [ "$ready" -ge 2 ] && return 0
+    else
+      ready=0
+    fi
+    sleep 2
+  done
+  return 1
+}
+
+pg_test_stop() { # removes the container this test started, by ID
+  [ -n "${PG_CID:-}" ] && docker rm -f "$PG_CID" >/dev/null 2>&1
+  PG_CID=""
+}
+
+pg_test_writer_start() { # single-row inserts into public.ledger until the flag file is removed
+  PG_WRITER_FLAG="$WORK/writer.on"
+  : > "$PG_WRITER_FLAG"
+  (
+    while [ -f "$PG_WRITER_FLAG" ]; do
+      docker exec "$PG_CID" psql -X -q -U postgres -d postgres \
+        -c "INSERT INTO public.ledger (note) VALUES ('live')" >/dev/null 2>&1 || true
+    done
+  ) &
+  PG_WRITER_PID=$!
+}
+
+pg_test_writer_stop() {
+  rm -f "$PG_WRITER_FLAG"
+  wait "$PG_WRITER_PID" 2>/dev/null || true
+}
+
+test_gotrue_issuer_matches_backend() {
+  # backend/src/auth/supabase-token-verification.helper.ts requires iss = SUPABASE_URL + /auth/v1.
+  # GoTrue must issue exactly that value from GOTRUE_JWT_ISSUER (PRRT_kwDOP5l1Ds60ZLuN).
+  compose_json > "$WORK/compose-iss.json"
+  python3 - "$WORK/compose-iss.json" <<'PY'
+import json, sys
+svc = json.load(open(sys.argv[1]))["services"]
+supabase_url = svc["backend"]["environment"]["SUPABASE_URL"]
+assert supabase_url.startswith("https://") and supabase_url.rstrip("/") == supabase_url, supabase_url
+want = supabase_url + "/auth/v1"
+got = svc["auth"]["environment"]["GOTRUE_JWT_ISSUER"]
+assert got == want, f"GOTRUE_JWT_ISSUER={got!r}, backend expects {want!r}"
+PY
+}
+
+test_storage_bytes_round_trip() {
+  # Storage objects live in volumes/storage (STORAGE_BACKEND=file), outside the database. The archive must
+  # carry them and restore.sh must put them back (PRRT_kwDOP5l1Ds60ZLuR).
+  make_key
+  pg_test_start || { echo "postgres test container did not become ready" >&2; return 1; }
+  trap pg_test_stop EXIT
+  docker exec "$PG_CID" psql -X -q -U postgres -d postgres -c \
+    "CREATE TABLE public.objects_meta (name text); INSERT INTO public.objects_meta VALUES ('bucket/obj/doc.pdf');"
+  mkdir -p "$WORK/storage-src/bucket/obj"
+  printf 'OBJECT-PAYLOAD-7f3a\n' > "$WORK/storage-src/bucket/obj/doc.pdf"
+  real_env BP_DB_CONTAINER="$PG_CID" BP_STORAGE_DIR="$WORK/storage-src" BP_REMOTES="" BP_ALLOW_LOCAL_ONLY=1 \
+    bash "$SELFHOST_DIR/backup/pg-dump-hourly.sh" > "$WORK/rt-backup.out" 2>&1 || { cat "$WORK/rt-backup.out" >&2; return 1; }
+  set -- "$WORK/pg-backups"/brightpath-*.tar.enc
+  [ -f "$1" ]
+  real_env BP_DB_CONTAINER="$PG_CID" BP_STORAGE_DIR="$WORK/storage-restored" \
+    bash "$SELFHOST_DIR/backup/restore.sh" "$1" --force > "$WORK/rt-restore.out" 2>&1 || { cat "$WORK/rt-restore.out" >&2; return 1; }
+  grep -q 'restore ok' "$WORK/rt-restore.out"
+  [ "$(cat "$WORK/storage-restored/bucket/obj/doc.pdf")" = 'OBJECT-PAYLOAD-7f3a' ]
+}
+
+test_snapshot_failure_publishes_nothing() {
+  # If the snapshot session cannot export, the backup must fail before anything is published.
+  write_stubs
+  rm -f "$WORK/backups"/brightpath-*
+  if STUB_PSQL_FAIL=1 backup_run "" 1 > "$WORK/snapfail.out" 2>&1; then
+    echo "backup succeeded although the snapshot session failed" >&2
+    return 1
+  fi
+  grep -q 'snapshot' "$WORK/snapfail.out"
+  set -- "$WORK/backups"/brightpath-*
+  if [ -e "$1" ]; then
+    echo "archive published after snapshot failure: $1" >&2
+    return 1
+  fi
+}
+
+test_manifest_matches_dump_snapshot() {
+  # Writes committed while the hourly backup runs must not reach the manifest but miss the dump
+  # (PRRT_kwDOP5l1Ds60ZLuU). The restore drill compares the two exactly.
+  make_key
+  pg_test_start || { echo "postgres test container did not become ready" >&2; return 1; }
+  trap 'pg_test_writer_stop; pg_test_stop' EXIT
+  docker exec "$PG_CID" psql -X -q -U postgres -d postgres -c \
+    "CREATE TABLE public.ledger (id bigserial PRIMARY KEY, note text); INSERT INTO public.ledger (note) SELECT 'seed' FROM generate_series(1, 1000000);"
+  pg_test_writer_start
+  real_env BP_DB_CONTAINER="$PG_CID" BP_BACKUP_DIR="$WORK/snap-backups" BP_STORAGE_BACKEND=s3 BP_REMOTES="" BP_ALLOW_LOCAL_ONLY=1 \
+    bash "$SELFHOST_DIR/backup/pg-dump-hourly.sh" > "$WORK/snap-backup.out" 2>&1 || { cat "$WORK/snap-backup.out" >&2; return 1; }
+  pg_test_writer_stop
+  live="$(docker exec "$PG_CID" psql -X -A -t -U postgres -d postgres -c "SELECT count(*) FROM public.ledger WHERE note = 'live'")"
+  [ "$live" -gt 0 ] || { echo "writer committed no rows during the test" >&2; return 1; }
+  set -- "$WORK/snap-backups"/brightpath-*.tar.enc
+  [ -f "$1" ]
+  real_env BP_BACKUP_DIR="$WORK/snap-backups" BP_DRILL_IMAGE="$PG_TEST_IMAGE" \
+    bash "$SELFHOST_DIR/backup/restore-drill.sh" "$1" < /dev/null > "$WORK/snap-drill.out" 2>&1 \
+    || { cat "$WORK/snap-drill.out" >&2; return 1; }
+  grep -q 'drill PASS' "$WORK/snap-drill.out"
 }
 
 # ---- runner --------------------------------------------------------------

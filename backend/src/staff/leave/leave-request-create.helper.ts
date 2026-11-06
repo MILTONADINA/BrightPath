@@ -19,7 +19,12 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
 export function deriveLeaveDays(start: string, end: string): number {
   const startDate = new Date(start);
   const endDate = new Date(end);
-  if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) {
+  if (
+    Number.isNaN(startDate.getTime()) ||
+    Number.isNaN(endDate.getTime()) ||
+    startDate.getUTCFullYear() < 1 ||
+    endDate.getUTCFullYear() < 1
+  ) {
     throw new BadRequestException('Invalid leave dates');
   }
   if (endDate < startDate) {

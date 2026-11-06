@@ -29,6 +29,7 @@ export function parseCalendarDate(value?: string | null): Date | null {
     local.setFullYear(year, month - 1, day);
     // Reject impossible calendar dates ("2026-02-31" rolls over into March).
     const roundTrips =
+      year >= 1 &&
       local.getFullYear() === year &&
       local.getMonth() === month - 1 &&
       local.getDate() === day;

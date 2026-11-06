@@ -153,7 +153,14 @@ export function tenantWallClockToUtc(tz: string, value: string): Date {
  * setUTCFullYear, not Date.UTC: Date.UTC maps years 0-99 to 1900-1999, which
  * shifted every tenant calendar bound in those years by 1900 years.
  */
-function utcMillis(y: number, mo0: number, d: number, h = 0, mi = 0, s = 0): number {
+function utcMillis(
+  y: number,
+  mo0: number,
+  d: number,
+  h = 0,
+  mi = 0,
+  s = 0,
+): number {
   const date = new Date(0);
   date.setUTCFullYear(y, mo0, d);
   date.setUTCHours(h, mi, s, 0);
@@ -177,6 +184,7 @@ function parseCalendarDay(
   // setUTCFullYear, not Date.UTC: Date.UTC maps years 0-99 to 1900-1999.
   parsed.setUTCFullYear(year, month - 1, day);
   if (
+    year < 1 ||
     parsed.getUTCFullYear() !== year ||
     parsed.getUTCMonth() !== month - 1 ||
     parsed.getUTCDate() !== day

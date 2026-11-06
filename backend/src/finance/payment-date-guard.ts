@@ -108,6 +108,10 @@ function assertValidCalendarPrefix(value: string): void {
     throw new BadRequestException('payment_date must be a valid ISO date');
   }
   const [, year, month, day] = match;
+  // Postgres has no year 0; setUTCFullYear would otherwise accept 0000-01-01.
+  if (year === '0000') {
+    throw new BadRequestException('payment_date must be a valid calendar date');
+  }
   const roundTrip = new Date(0);
   // setUTCFullYear, not Date.UTC: Date.UTC maps years 0-99 to 1900-1999.
   roundTrip.setUTCFullYear(Number(year), Number(month) - 1, Number(day)); // justified: ISO calendar components after a strict digit grammar, not money.

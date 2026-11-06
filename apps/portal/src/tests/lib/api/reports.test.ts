@@ -266,6 +266,31 @@ describe('api/reports', () => {
     expect(mockGet).toHaveBeenCalledTimes(0);
   });
 
+  it.each([
+    ['a missing start date', { start_date: null, end_date: '2026-04-02T00:00:00.000Z' }],
+    ['a missing end date', { start_date: '2026-01-05T00:00:00.000Z', end_date: null }],
+    ['a non-midnight end timestamp', { start_date: '2026-01-05T00:00:00.000Z', end_date: '2026-04-02T12:00:00.000Z' }],
+  ])(
+    'generateStudentReport fails closed on %s and never fetches all-time attendance',
+    async (_label, bounds) => {
+      mockGet.mockImplementation((url: string) => {
+        if (url === '/grades/report-card/s1') return Promise.resolve({ data: {
+          student: { first_name: 'Alice', last_name: 'M', admission_number: 'A001', student_enrollments: [] },
+          term: { id: 'term-unbounded', name: 'Term One', ...bounds },
+          generatedAt: '2026-04-03T08:30:00.000Z', subjects: [],
+          summary: { average: 0, subjectsCount: 0 },
+        } });
+        return Promise.resolve({ data: { present: 1, absent: 0, total: 1 } });
+      });
+
+      await expect(generateStudentReport('s1', 'term-unbounded')).rejects.toThrow(
+        'The term has no calendar start and end date'
+      );
+      expect(mockGet).toHaveBeenCalledTimes(1);
+      expect(mockGet).not.toHaveBeenCalledWith('/attendance/stats/student/s1', expect.anything());
+    }
+  );
+
   // ---- Report Templates ----
 
   it('fetchReportTemplates calls GET /reports/templates', async () => {

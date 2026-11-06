@@ -2336,7 +2336,7 @@ def _legacy_expected_afterimage(record, before, stage, candidate, *, current=Tru
             round_dir, anchor_path, inputs['reconciliation']['path'])
         number = original['round']; repeats = control['qualified_repeats']
         if (receipt['round'] != number or original['next_round_plan']['status'] != 'READY'
-                or len(repeats) >= 2 or (repeats and repeats[-1]['round'] != number - 1)):
+                or (repeats and repeats[-1]['round'] != number - 1)):
             fail('repeat recovery does not append exactly the pending actual qualification')
         repeats.append({'round': number, 'round_dir': str(round_dir.resolve()),
             'question_fingerprint': anchor['question_fingerprint'],
@@ -2344,11 +2344,13 @@ def _legacy_expected_afterimage(record, before, stage, candidate, *, current=Tru
             'source_fingerprint': receipt['source']['pre_fingerprint'], 'qualification_sha256': proof['sha256']})
         for retired in canonical.RETIRED_STATE_FIELDS: expected.pop(retired, None)
         expected['round'] = number + 1
-        state = 'COMPLETE' if len(repeats) >= 2 else 'READY'
+        # INV-VERIFY-053: COMPLETE comes only from the module convergence decision, never from the repeat count.
+        complete = canonical.convergence_decision.module_convergence(expected, root)['decision'] == canonical.convergence_decision.COMPLETE
+        state = 'COMPLETE' if complete else 'READY'
         expected['next_round_plan'] = {'round': number + 1, 'mode': 'repeat_sweep',
             'anchor_path': str(anchor_path.resolve()), 'anchor_id': anchor['anchor_id'],
             'question_fingerprint': anchor['question_fingerprint'], 'status': state}
-        control['status'] = 'COMPLETE' if len(repeats) >= 2 else 'ANCHOR_ACTIVE'
+        control['status'] = 'COMPLETE' if complete else 'ANCHOR_ACTIVE'
     if candidate != expected:
         fail('canonical recovery is not the exact original before-to-after transition')
     canonical._validate_masterpiece_aggregate(expected, root, require_complete=False, historical=True)

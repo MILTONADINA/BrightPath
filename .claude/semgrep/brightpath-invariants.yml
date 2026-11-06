@@ -834,7 +834,8 @@ rules:
     languages: [ts]
     severity: ERROR
     message: >
-      INV-SEC-051: a raw X-Forwarded-For / X-Real-IP header value is client-typed.
+      INV-SEC-051: a raw client-address header (Forwarded, X-Forwarded-For, X-Real-IP,
+      X-Client-IP, True-Client-IP, CF-Connecting-IP, X-Vercel-Forwarded-For, …) is client-typed.
       Use req.ip, which Express derives under the configured `trust proxy` hop.
     paths:
       include: ["backend/src"]
@@ -843,4 +844,4 @@ rules:
     # value: Express header lookups are case-insensitive, and an aliased,
     # destructured or rawHeaders lookup still needs the quoted name. A regex
     # (not an AST pattern) is used so destructured object keys are covered too.
-    pattern-regex: (?i)['"`]x-(forwarded-for|real-ip)['"`]
+    pattern-regex: (?i)['"`](forwarded|x-forwarded-for|x-original-forwarded-for|x-real-ip|x-client-ip|true-client-ip|cf-connecting-ip|cf-connecting-ipv6|x-vercel-forwarded-for|x-cluster-client-ip|fastly-client-ip)['"`]

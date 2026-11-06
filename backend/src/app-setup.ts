@@ -1,3 +1,4 @@
+import { trustSingleProxyHop } from './app-trust-proxy.helper';
 import {
   INestApplication,
   ValidationPipe,
@@ -31,14 +32,8 @@ export function configureApp(
   // Structured logging interceptor — every request logged with tenantId, userId, duration
   app.useGlobalInterceptors(new LoggingInterceptor());
 
-  // Behind one proxy (Vercel), trust exactly that hop: req.ip is then the address
-  // the proxy appended (the RIGHTMOST X-Forwarded-For entry), never a value the
-  // client typed into the header (INV-SEC-051). Without this the rate limiter (ThrottlerGuard) and request
-  // logging key on the proxy IP, so every client shares one bucket — making
-  // per-IP limits either useless or accidentally global. Trust exactly one hop.
-  const expressInstance = app.getHttpAdapter?.()?.getInstance?.() as
-    { set?: (k: string, v: unknown) => void } | undefined;
-  expressInstance?.set?.('trust proxy', 1);
+  // INV-SEC-051: trust exactly the one proxy hop (see app-trust-proxy.helper.ts).
+  trustSingleProxyHop(app);
 
   // HTTP security headers (Batch 1.1)
   app.use(

@@ -53,9 +53,9 @@ function fakeStaff(rows: Row[]) {
 function makePrisma(rows: Row[]) {
   return {
     user_roles: {
-      findMany: jest.fn().mockResolvedValue([
-        { role: 'principal', organization_id: SCHOOL_A },
-      ]),
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'principal', organization_id: SCHOOL_A }]),
     },
     staff: fakeStaff(rows),
   };
@@ -84,12 +84,7 @@ describe('attendance teacher scope — two staff rows for one target (INV-TENANC
     const prisma = makePrisma([rowA, rowB]);
 
     await expect(
-      resolveAttendanceTeacherSchools(
-        prisma as never,
-        TENANT,
-        CALLER,
-        TARGET,
-      ),
+      resolveAttendanceTeacherSchools(prisma as never, TENANT, CALLER, TARGET),
     ).rejects.toThrow(ForbiddenException);
   });
 
@@ -97,20 +92,18 @@ describe('attendance teacher scope — two staff rows for one target (INV-TENANC
     const prisma = makePrisma([rowB, rowA]);
 
     await expect(
-      resolveAttendanceTeacherSchools(
-        prisma as never,
-        TENANT,
-        CALLER,
-        TARGET,
-      ),
+      resolveAttendanceTeacherSchools(prisma as never, TENANT, CALLER, TARGET),
     ).rejects.toThrow(ForbiddenException);
   });
 
   it('refuses (fail closed) when more staff rows match than can be checked', async () => {
-    const many: Row[] = Array.from({ length: TEACHER_STAFF_MATCH_LIMIT + 1 }, (_, i) => ({
-      ...rowA,
-      id: `staff-a-${i}`,
-    }));
+    const many: Row[] = Array.from(
+      { length: TEACHER_STAFF_MATCH_LIMIT + 1 },
+      (_, i) => ({
+        ...rowA,
+        id: `staff-a-${i}`,
+      }),
+    );
     const prisma = makePrisma(many);
     await expect(
       resolveAttendanceTeacherSchools(prisma as never, TENANT, CALLER, TARGET),
@@ -124,12 +117,7 @@ describe('attendance teacher scope — two staff rows for one target (INV-TENANC
     const prisma = makePrisma([rowA]);
 
     await expect(
-      resolveAttendanceTeacherSchools(
-        prisma as never,
-        TENANT,
-        CALLER,
-        TARGET,
-      ),
+      resolveAttendanceTeacherSchools(prisma as never, TENANT, CALLER, TARGET),
     ).resolves.toEqual([SCHOOL_A]);
   });
 });

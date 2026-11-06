@@ -1,6 +1,7 @@
 import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { toTimeOfDay } from '../common/time-of-day.helper';
+import { assertParentRegistersNotApproved } from './attendance-approved-register-guard';
 
 /**
  * Advance the version of every attendance aggregate whose entries changed.
@@ -50,12 +51,18 @@ export async function upsertSingleAttendanceEntryWithVersion(
   data: Prisma.attendance_entriesUncheckedCreateInput,
   tenantId: string,
 ) {
+  await assertParentRegistersNotApproved(
+    tx,
+    [data.attendance_record_id],
+    tenantId,
+  );
   const saved = await tx.attendance_entries.upsert({
     where: {
       attendance_record_id_student_id: {
         attendance_record_id: data.attendance_record_id,
         student_id: data.student_id,
       },
+      tenant_id: tenantId,
     },
     create: {
       ...data,

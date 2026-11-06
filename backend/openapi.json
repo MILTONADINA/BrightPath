@@ -28507,7 +28507,39 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/GradeLevelOverviewRowDto"
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -94680,6 +94712,41 @@
             "maxLength": 2000
           }
         }
+      },
+      "GradeLevelOverviewRowDto": {
+        "type": "object",
+        "properties": {
+          "gradeLevelId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Grade 1"
+          },
+          "level": {
+            "type": "number"
+          },
+          "students": {
+            "type": "number"
+          },
+          "classes": {
+            "type": "number"
+          },
+          "avgAttendance": {
+            "type": "number",
+            "nullable": true,
+            "description": "Present percentage over the last 30 days. Null when the caller holds no school-leadership role for this grade school (INV-TENANCY-020)."
+          }
+        },
+        "required": [
+          "gradeLevelId",
+          "name",
+          "level",
+          "students",
+          "classes",
+          "avgAttendance"
+        ]
       },
       "BulkRiskScoreDto": {
         "type": "object",

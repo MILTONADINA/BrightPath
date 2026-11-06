@@ -63,13 +63,14 @@ describe('analytics school-wide attendance — leadership-only role gate', () =>
     expect([...rolesOf(proto, method)].sort()).toEqual(schoolWide);
   });
 
-  it('GET analytics/grade-levels/overview (avgAttendance per grade) refuses plain teachers', () => {
+  it('GET analytics/grade-levels/overview admits the dashboard roles; avgAttendance is gated in the service', () => {
     const roles = rolesOf(
       AnalyticsGradeLevelsController.prototype,
       'getGradeLevelOverview',
     );
-    expect(roles).not.toContain('teacher');
-    expect(roles).not.toContain('class_teacher');
+    // Counts are legitimately needed by teachers; the school-wide avgAttendance
+    // is withheld per grade by stats-grade-levels-attendance-scope.spec (INV-TENANCY-020).
+    expect(roles).toContain('teacher');
     expect(roles).toContain('principal');
   });
 });

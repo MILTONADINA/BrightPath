@@ -2249,15 +2249,15 @@ another module is not covered until its spec is added to this list.
 
 ### INV-TENANCY-020 — School-wide attendance figures are school-leadership figures
 
-**Applies to:** backend (`GET /attendance/stats/school`, `GET /attendance/trends`)
+**Applies to:** backend (`GET /attendance/stats/school`, `GET /attendance/trends`, and the `avgAttendance` field of `GET /analytics/grade-levels/overview`)
 
-**Normative:** A school-wide attendance figure (a school total, or a school trend line) MUST be served only to school-leadership roles: admin, school_admin, principal, deputy_principal and senior_master. A staff-read role that is not school leadership, including teacher and class_teacher, MUST NOT receive it. Such a caller uses the class-scoped or own-dashboard reads instead, each confined by INV-TENANCY-013.
+**Normative:** A school-wide attendance figure (a school total, a school trend line, or a per-grade school average) MUST be served only to school-leadership roles: admin, school_admin, principal, deputy_principal and senior_master. A staff-read role that is not school leadership, including teacher and class_teacher, MUST NOT receive it. Such a caller uses the class-scoped or own-dashboard reads instead, each confined by INV-TENANCY-013. A grade-level overview MAY be served to every dashboard role for its counts, but its `avgAttendance` MUST be null for any grade whose school no school-leadership role of the caller covers, and no attendance aggregate may read students of a school outside that leadership scope.
 
-**Falsified by:** a `@Roles` set on either route that admits `teacher` or `class_teacher`; a school total or trend served to a plain teacher.
+**Falsified by:** a `@Roles` set on either attendance route that admits `teacher` or `class_teacher`; a school total or trend served to a plain teacher; a grade-level `avgAttendance` number served to a caller with no leadership row for that grade's school (including a teacher or FINANCE caller, or a principal's teacher row at another school).
 
 **Why:** The two school-wide routes reused `ATTENDANCE_STAFF_READ_ROLES`, so any teacher read the school's Present/Absent/Rate and the trend line. INV-TENANCY-003 scoped those figures to the school, not to the caller's role. The authoritative role list is `ATTENDANCE_SCHOOL_WIDE_READ_ROLES` (`backend/src/attendance/attendance-access.ts`).
 
-**Enforced by:** `backend/src/attendance/attendance-school-wide-roles.spec.ts` (backend route roles); `apps/portal/src/tests/pages/attendance/school-wide-attendance-gate.test.tsx` (portal presentation gate, which issues no school-wide request for other roles)
+**Enforced by:** `backend/src/attendance/attendance-school-wide-roles.spec.ts` (backend route roles); `backend/src/analytics/analytics-school-wide-attendance.spec.ts` (analytics route roles and the dashboard attendance rate); `backend/src/analytics/stats-grade-levels-attendance-scope.spec.ts` (grade-level `avgAttendance` per leadership scope); `apps/portal/src/tests/pages/attendance/school-wide-attendance-gate.test.tsx` (portal presentation gate, which issues no school-wide request for other roles); `apps/portal/src/tests/pages/primary/PrimaryDashboard.test.tsx` (grade-level `avgAttendance` placeholder, never 0%)
 
 ### INV-TENANCY-021 — A cross-teacher dashboard read MUST be confined to the caller's schools
 

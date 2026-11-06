@@ -2,11 +2,16 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
   AnalyticsAccessContext,
   analyticsOrganizationSql,
   analyticsOrganizationWhere,
 } from './analytics-access-scope.helper';
+import {
+  gradeAttendanceCovered,
+  gradeAttendanceScope,
+} from './stats-grade-levels-attendance.helper';
 
 export interface GradeLevelOverviewRow {
   gradeLevelId: string;
@@ -14,7 +19,8 @@ export interface GradeLevelOverviewRow {
   level: number;
   students: number;
   classes: number;
-  avgAttendance: number;
+  /** Null when the caller holds no school-leadership role for this grade's school. INV-TENANCY-020. */
+  avgAttendance: number | null;
 }
 
 @Injectable()
@@ -49,13 +55,19 @@ export class StatsGradeLevelsService {
           ? analyticsOrganizationWhere(context.organizationScope, true)
           : {}),
       },
-      select: { id: true, name: true, level: true },
+      select: { id: true, name: true, level: true, organization_id: true },
       orderBy: { level: 'asc' },
       take: 100,
     });
     if (gradeLevels.length === 0) return [];
 
     const gradeIds = gradeLevels.map((g) => g.id);
+    // INV-TENANCY-020: only grades whose school a leadership row covers are
+    // aggregated; every other grade is returned with avgAttendance null.
+    const attendanceScope = gradeAttendanceScope(context);
+    const attendedGradeIds = gradeLevels
+      .filter((g) => gradeAttendanceCovered(attendanceScope, g.organization_id))
+      .map((g) => g.id);
 
     const [enrollGroups, classGroups, attendanceByGrade] = await Promise.all([
       this.prisma.student_enrollments.groupBy({
@@ -85,7 +97,11 @@ export class StatsGradeLevelsService {
         },
         _count: { _all: true },
       }),
-      this.computeAttendanceByGrade(tenantId, gradeIds, context),
+      this.computeAttendanceByGrade(
+        tenantId,
+        attendedGradeIds,
+        attendanceScope,
+      ),
     ]);
 
     const studentCountByGrade = new Map<string, number>();
@@ -103,7 +119,9 @@ export class StatsGradeLevelsService {
       level: gl.level,
       students: studentCountByGrade.get(gl.id) || 0,
       classes: classCountByGrade.get(gl.id) || 0,
-      avgAttendance: attendanceByGrade.get(gl.id) ?? 0,
+      avgAttendance: gradeAttendanceCovered(attendanceScope, gl.organization_id)
+        ? (attendanceByGrade.get(gl.id) ?? 0)
+        : null,
     }));
   }
 
@@ -122,15 +140,16 @@ export class StatsGradeLevelsService {
   private async computeAttendanceByGrade(
     tenantId: string,
     gradeIds: string[],
-    context?: AnalyticsAccessContext,
+    attendanceScope: ActorOrganizationScope | null = null,
   ): Promise<Map<string, number>> {
     const result = new Map<string, number>();
     if (gradeIds.length === 0) return result;
 
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-    const organizationFilter = context
-      ? analyticsOrganizationSql(context.organizationScope, 's.organization_id')
+    // Students of schools outside the leadership scope never contribute.
+    const organizationFilter = attendanceScope
+      ? analyticsOrganizationSql(attendanceScope, 's.organization_id')
       : Prisma.empty;
 
     const rows = await this.prisma.$queryRaw<

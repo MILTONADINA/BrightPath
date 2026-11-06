@@ -4,6 +4,8 @@ Status: draft. Not executed. Every command here is a standard command for the na
 
 Authority: `docs/architecture/ADR/ADR-009-SELF-HOSTED-FREE-TARGET.md`. Cutover is blocked until ADR-009's two preconditions (Oracle and Cloudflare commercial-use terms; Kenya Reg 26(2) counsel answer) are recorded. Nothing in this runbook authorises a production change on its own.
 
+Scope of the `deploy/selfhost/` paths. The `deploy/selfhost/` paths this runbook names (`docker-compose.yml`, `Caddyfile`, `.env.example`, `backup/pg-dump-hourly.sh`, `backup/restore-drill.sh`) are added by PR #363 (`feature/selfhost-infra-20261105`, open). None of them is on `dev` or on this branch. They were checked against `origin/feature/selfhost-infra-20261105` at `80dcc5d5c`. This runbook applies once #363 is merged. `deploy/selfhost/.env` is not committed; `deploy/selfhost/generate-secrets.sh` creates it on the VM from `.env.example`.
+
 Secrets rule: never write keys, JWT secrets, database passwords, SMTP credentials or Cloudflare/Oracle API tokens into this repository, a shell history, or a compose file committed to git. Keep them in a root-only `.env` on the VM (mode 600, not committed) or in a secret store the owner controls. `[U: owner chooses the secret store]`
 
 ## 1. Provision the Oracle Always Free A1 instance
@@ -59,7 +61,7 @@ Preconditions: the owner has read the Cloudflare Self-Serve Subscription Agreeme
 
 ### 2.1 Tunnel (no open inbound ports)
 
-Install `cloudflared` on the VM (`[U]`, check the Cloudflare package page for the arm64 Debian/Ubuntu package):
+Install nothing for the tunnel on the host. `cloudflared` runs only as the compose service `cloudflared` in `deploy/selfhost/docker-compose.yml` (PR #363; image `cloudflare/cloudflared:2026.2.0`, `command: tunnel run`, `TUNNEL_TOKEN` from `.env`). The stack is started with `docker compose up -d` from `deploy/selfhost/`. Do not install a host `cloudflared` or a systemd unit: a second connector for the same tunnel would split traffic between two origins.
 
 The tunnel connector runs inside the compose stack (`deploy/selfhost/docker-compose.yml`, service `cloudflared`, pinned image) with a remotely managed tunnel token, so there is no `config.yml` on the host:
 
@@ -68,8 +70,6 @@ The tunnel connector runs inside the compose stack (`deploy/selfhost/docker-comp
 3. Leave every other hostname unrouted. The tunnel's default rule returns 404.
 
 Caddy is the only service the tunnel reaches. It routes `/auth/v1/*` and `/storage/v1/*` to the Supabase API gateway and everything else to `backend:3000` (the backend's `PORT`, `backend/src/main.ts:52`). No container publishes a host port, so nothing is reachable except through the tunnel. Check that with `docker compose ps`, which must show no `0.0.0.0:` or `[::]:` mapping. The development `docker-compose.yml` at the repository root publishes `"3000:3000"` and is not used on the server.
-
-Run it as a service: `sudo cloudflared service install`, then `sudo systemctl enable --now cloudflared`. `[U]`
 
 Known limits to confirm before cutover `[U]`: the Cloudflare proxy origin timeout (about 100 s per the strategy; confirm on the developers.cloudflare.com status-code page). Any request expected to exceed about 60 s must go through `job_queue` (ADR-009 "Architecture").
 
@@ -113,7 +113,7 @@ npx wrangler r2 bucket create brightpath-uploads
 
 Create an R2 API token scoped to that bucket only, and store it in the VM secret store, not in git. `[U: token scope UI]`
 
-storage-api points at R2 with `STORAGE_BACKEND=s3` plus the endpoint and path-style settings. The strategy cites `.env.sample` for these variables, but that file is not present in this checkout. `[U: confirm the variable names against the current storage-api documentation]`
+storage-api points at R2 with `STORAGE_BACKEND=s3` plus the endpoint and path-style settings. #363 ships `deploy/selfhost/.env.example` (not `.env.sample`), and its compose file sets `STORAGE_BACKEND`, `GLOBAL_S3_ENDPOINT` and `GLOBAL_S3_FORCE_PATH_STYLE`. `[U: confirm the variable names against the current storage-api documentation]`
 
 Acceptance run before cutover (strategy §5 Track D): upload, sign and download, 3 of 3 operations pass, recorded in a log. `[U: not yet run]`
 
@@ -146,7 +146,7 @@ rclone copy "$dir/$stamp.dump.gpg" <second-target>:brightpath-backups
 find "$dir" -name '*.dump.gpg' -mmin +2880 -delete   # local retention: 2880 min = 48 h
 ```
 
-The final `mv` happens only after every check passes, and only a completed file is uploaded. A non-zero exit must page the owner (section 4); cron mails or logs it. The repository's `.github/workflows/backup-database.yml` guards the same false-success failure and is the reference for the checks.
+The final `mv` happens only after every check passes, and only a completed file is uploaded. A non-zero exit must page the owner (section 4); cron mails or logs it. The checks are implemented on PR #363, not in `.github/workflows/backup-database.yml`. `deploy/selfhost/backup/pg-dump-hourly.sh` decrypts the archive and lists `dump.custom` and `manifest.tsv` before it publishes (lines 104-108). It encrypts with openssl, not gpg. `deploy/selfhost/backup/restore-drill.sh` runs `pg_restore` into a throwaway container and checks row counts against the manifest (lines 71-82). `backup-database.yml` is not a reference for these checks: it has no gpg step and no pg_restore step. It only runs `gunzip -t`, a size floor and a header grep. The inline script above and the `gpg` steps in 3.1 and 3.3 differ from the openssl implementation on #363 and are not verified against it.
 
 `[U: rclone remote names and the second target choice (Oracle Object Storage Always Free quota, or Backblaze B2 10 GB, or pull to the owner's Mac) are unconfirmed]`
 
@@ -190,7 +190,15 @@ Container health: run Prometheus, with node_exporter and cAdvisor, from the opti
 - memory above 90% for 10 minutes
 - the backup job's last success older than 2 hours (hourly baseline) or 26 hours (daily)
 
-Application health: `GET /api/v1/health` through the Tunnel URL (the global prefix is `api/v1`, `backend/src/app-setup.ts:151`; the health controller is `backend/src/common/health.controller.ts`), checked by an external uptime probe. A bare `/health` is not routed. A 200 alone is not enough: the probe must also verify a dependency check that names the dependency it probes (ADR-002 HOST-AC-003, the requirement that ADR-002 states; ADR-009 does not restate it). `[U: probe provider]`
+Application health. `GET /api/v1/health` (through the Tunnel URL; the global prefix is `api/v1`, `backend/src/app-setup.ts:151`) is a static liveness check. It returns `{status:'ok'}` without touching the database (`backend/src/common/health.controller.ts:57-60`), so it is not a readiness probe, and a bare `/health` is not routed.
+
+The readiness probe is `GET /api/v1/health/detailed` (`health.controller.ts:66-67`). It runs `SELECT 1` and reports `checks.database` (`health.controller.ts:76-79`). Its `cache` check is process-local and does not verify Redis or any shared state (`health.controller.ts:82-88`). It returns 503 unless `status` is `healthy` (`health.controller.ts:106`).
+
+Two limits to resolve before cutover:
+- On this target `NODE_ENV=production`, so `checks.releaseAuthority` is `down` (`health.controller.ts:98-100`, `backend/src/common/guards/release-admission.guard.ts:48-56`). The endpoint then returns 503 `degraded` even when the database is up, by design under INV-AUTHZ-028. The external probe must read `checks.database.status` from the body and alert on it being not `up`. A status-code-only monitor will report the service as down while the restriction is in place.
+- No check covers Supabase Auth, Storage or R2. That dependency gap is open. ADR-002 HOST-AC-003 requires each named check to probe the dependency it names (`docs/architecture/ADR/ADR-002-BACKEND-HOSTING-VERCEL.md:75`).
+
+`[U: probe provider]`
 
 Absence alerts (email budget decision, ADR-009 owner decision 3): push and SMS only if the owner caps email at 100 per day.
 
@@ -199,10 +207,10 @@ Absence alerts (email budget decision, ADR-009 owner decision 3): push and SMS o
 Automated rebuild is the control for reclamation and capacity risk (ADR-009 "Risks and controls"). The RTO is the value measured in drill 3.3, not a platform SLA.
 
 1. Provision a replacement A1 (section 1). If the home region has no capacity, see ADR-009 owner decision 5.
-2. Install Docker and cloudflared, and restore the compose file and the root-only `.env` from the secret store.
+2. Install Docker, and restore the compose file and the root-only `.env` from the secret store. `cloudflared` is a compose service, so it needs no host install.
 3. Restore the newest backup (section 3.3, steps 2 to 4).
 4. Apply migrations from `supabase/migrations/` only if the restored schema is behind. Never edit an existing migration (CLAUDE.md rule 5).
-5. Start the stack. Bring cloudflared up last, so traffic does not reach a half-restored database.
+5. Start `db` and `backend` first (`docker compose up -d db backend` from `deploy/selfhost/`) and confirm the database check in section 4 reads `up`. Then start the connector (`docker compose up -d cloudflared`), so traffic does not reach a half-restored database.
 6. Run the smoke E2E. Only then repoint DNS if the Tunnel identity changed.
 
 ## 6. Rollback and recovery

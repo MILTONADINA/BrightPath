@@ -170,4 +170,16 @@ describe('AnalyticsOverview', () => {
     expect(await screen.findByText('137')).toBeInTheDocument();
     expect(screen.getAllByTestId('metric-card')).toHaveLength(4);
   });
+
+  it('shows "Not available" for a null attendance rate, never 0% or null%', async () => {
+    mockFetchAnalyticsOverview.mockResolvedValue({
+      ...analyticsFixture,
+      attendanceRate: null,
+    });
+    renderOverview();
+
+    expect(await screen.findByText('Not available')).toBeInTheDocument();
+    expect(screen.queryByText('0%')).not.toBeInTheDocument();
+    expect(screen.queryByText(/null%/)).not.toBeInTheDocument();
+  });
 });

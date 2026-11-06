@@ -80,8 +80,8 @@
 | `/attendance/records/bulk` | POST | admin, teacher |
 | `/attendance/stats/student/:id` | GET | * |
 | `/attendance/stats/class/:id` | GET | admin, teacher, principal |
-| `/attendance/stats/school` | GET | admin, principal |
-| `/attendance/trends` | GET | admin, principal |
+| `/attendance/stats/school` | GET | admin, school_admin, principal, deputy_principal, senior_master (INV-TENANCY-020) |
+| `/attendance/trends` | GET | admin, school_admin, principal, deputy_principal, senior_master (INV-TENANCY-020) |
 
 ---
 

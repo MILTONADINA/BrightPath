@@ -3,11 +3,13 @@
  * Ensures only one axe run happens at a time
  */
 
-import { axe as jestAxe, AxeOptions } from 'jest-axe';
+import { axe as jestAxe } from 'jest-axe';
 
 let axeRunning = false;
 
-async function runAxeSafely(container: HTMLElement, options?: AxeOptions) {
+// jest-axe is declared untyped (src/types/jest-axe.d.ts), so its AxeOptions
+// cannot be imported as a type; describe the options object directly.
+async function runAxeSafely(container: HTMLElement, options?: Record<string, unknown>) {
   // Wait for any running axe instance to complete
   while (axeRunning) {
     await new Promise(resolve => setTimeout(resolve, 100));

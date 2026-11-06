@@ -503,6 +503,8 @@ echo "     renamed migration. An unrun test suite is worse than no suite: it"
 echo "     reads as coverage while protecting nothing."
 echo "     --no-check is required: 'deno check' fails on a pre-existing"
 echo "     npm:@types/node resolution issue unrelated to any change."
+# INV-SEC-036 (M-Pesa callback authenticity) is enforced by this gate: the
+# mpesa-webhook and _shared/mpesa-* Deno suites run in the full-suite call below.
 if command -v deno >/dev/null 2>&1; then
   node --test scripts/test-edge-functions.test.mjs
   [ $? -ne 0 ] && fail=1
@@ -574,6 +576,35 @@ if command -v deno >/dev/null 2>&1; then
       echo "     (floor can tighten: $DENO_FLOOR -> $DENO_PASSES in .deno-test-baseline)"
     fi
     echo "PASS ($DENO_PASSES passed, floor $DENO_FLOOR)"
+  fi
+
+  # INV-SEC-036 offline allowlist validator wrapper: one ACCEPT (exit 0) and one
+  # REJECT (exit 1) through the real locked-Deno wrapper, not just its _test.ts.
+  if bash scripts/validate-mpesa-allowlist.sh '196.201.214.200' >/dev/null 2>&1 \
+      && ! bash scripts/validate-mpesa-allowlist.sh '10.0.0.0/8' >/dev/null 2>&1; then
+    bash scripts/validate-mpesa-allowlist.sh '10.0.0.0/8' >/dev/null 2>&1
+    [ $? -eq 1 ] && echo "PASS: validate-mpesa-allowlist.sh ACCEPT exit 0 / REJECT exit 1" \
+      || { echo "FAIL: validate-mpesa-allowlist.sh REJECT did not exit 1"; fail=1; }
+  else
+    echo "FAIL: validate-mpesa-allowlist.sh wrapper ACCEPT/REJECT cases"
+    fail=1
+  fi
+
+  # INV-SEC-036 mutation proof: every M-Pesa control mutant must be killed by
+  # an assertion failure (a crash or a surviving mutant fails the gate).
+  if command -v python3 >/dev/null 2>&1; then
+    MPESA_MUT_OUT=$(python3 scripts/mpesa-mutation-proof.py 2>&1)
+    MPESA_MUT_STATUS=$?
+    if [ "$MPESA_MUT_STATUS" -ne 0 ]; then
+      echo "FAIL: M-Pesa mutation proof (exit $MPESA_MUT_STATUS):"
+      printf '%s\n' "$MPESA_MUT_OUT" | grep -E "SURVIVED|CRASHED|INVALID|RESULT|baseline" | head -20
+      fail=1
+    else
+      printf '%s\n' "$MPESA_MUT_OUT" | tail -1 | sed 's/^/PASS: M-Pesa mutation proof — /'
+    fi
+  else
+    echo "FAIL: python3 is not installed — the M-Pesa mutation proof cannot run."
+    fail=1
   fi
 else
   echo "FAIL: deno is not installed — the edge suite cannot run."

@@ -2259,7 +2259,7 @@ another module is not covered until its spec is added to this list.
 
 **Why:** The two school-wide routes reused `ATTENDANCE_STAFF_READ_ROLES`, so any teacher read the school's Present/Absent/Rate and the trend line. INV-TENANCY-003 scoped those figures to the school, not to the caller's role. The portal already documents `/attendance/stats/school` as ADMIN/PRINCIPAL-only (`apps/portal/src/lib/api/preprimary.ts`).
 
-**Enforced by:** `backend/src/attendance/attendance-school-wide-roles.spec.ts`
+**Enforced by:** `backend/src/attendance/attendance-school-wide-roles.spec.ts` (backend route roles); `apps/portal/src/tests/pages/attendance/school-wide-attendance-gate.test.tsx` (portal presentation gate, which issues no school-wide request for other roles)
 
 ### INV-TENANCY-021 — A cross-teacher dashboard read MUST be confined to the caller's schools
 

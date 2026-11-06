@@ -27,6 +27,10 @@ vi.mock('@/hooks/useAttendanceStats', () => ({
   },
 }));
 
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', school_id: 's1' }, user: { id: 'u1' }, roles: [{ role: 'principal' }], hasRole: () => true }),
+}));
+
 const tenant = vi.hoisted(() => ({ timezone: 'Africa/Nairobi' }));
 vi.mock('@/hooks/useTenantConfig', () => ({
   useTenantConfig: () => ({ locale: { timezone: tenant.timezone }, isLoading: false }),

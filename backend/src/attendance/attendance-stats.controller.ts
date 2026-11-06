@@ -20,8 +20,10 @@ import { assertAttendanceTeacherScope } from './attendance-teacher-scope.helper'
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { ATTENDANCE_SCHOOL_WIDE_READ_ROLES } from './attendance-access';
-import { ATTENDANCE_STAFF_READ_ROLES } from './attendance-access';
+import {
+  ATTENDANCE_SCHOOL_WIDE_READ_ROLES,
+  ATTENDANCE_STAFF_READ_ROLES,
+} from './attendance-access';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import {
   AttendanceStatsQueryDto,

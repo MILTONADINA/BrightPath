@@ -277,7 +277,8 @@ export async function fetchECDAttendanceToday(
   date: string
 ): Promise<ECDAttendanceStats> {
   // Build-decision (GUARD): no teacher-callable ECD attendance-summary route
-  // (the school-wide /attendance/stats/school is ADMIN/PRINCIPAL-only → 403).
+  // (the school-wide /attendance/stats/school is school-leadership-only, see
+  // ATTENDANCE_SCHOOL_WIDE_READ_ROLES in backend/src/attendance/attendance-access.ts → 403).
   // Return an honest empty summary; ECDDashboard falls back to children.length.
   return { total: 0, present: 0, absent: 0, date };
 }

@@ -914,10 +914,6 @@ aria-label, title and placeholder attributes. The gate's floors (26 contract
 and 20 browser tests) and its exact-title check fail when a case is skipped,
 renamed or deleted. Wording outside the vocabulary passes this gate.
 
----
-
-## INV-MONEY — amounts, currencies, provider units
-
 ### INV-TRUTH-033 — A teacher dashboard's required count MUST use the marking enrolment window
 
 **Applies to:** backend (`GET /attendance/stats/teacher/:teacherId`)
@@ -929,6 +925,10 @@ renamed or deleted. Wording outside the vocabulary passes this gate.
 **Why:** C22. The dashboard's required-count predicate diverged from the marking rule. A register that held entries for a student who later withdrew compared its entry count against a smaller required count and read as not marked.
 
 **Enforced by:** `backend/src/attendance/attendance-teacher-dashboard-scope.spec.ts`
+
+---
+
+## INV-MONEY — amounts, currencies, provider units
 
 ### INV-MONEY-001 — Money MUST be rendered with the currency it is in
 
@@ -2247,8 +2247,6 @@ are collected by the backend jest suite and cover the swept set only: the
 students, enrolments, classes and school-profile reads. A school-owned read in
 another module is not covered until its spec is added to this list.
 
-## INV-AUTHZ — who may do what
-
 ### INV-TENANCY-020 — School-wide attendance figures are school-leadership figures
 
 **Applies to:** backend (`GET /attendance/stats/school`, `GET /attendance/trends`)
@@ -2272,6 +2270,8 @@ another module is not covered until its spec is added to this list.
 **Why:** C12. The privileged branch of `assertAttendanceTeacherScope` returned before any school check, and `computeAttendanceTeacherStats` counted every register of the tenant. A school-A principal therefore read a school-B teacher's session and attendance-rate figures.
 
 **Enforced by:** `backend/src/attendance/attendance-teacher-dashboard-scope.spec.ts`
+
+## INV-AUTHZ — who may do what
 
 ### INV-AUTHZ-001 — A role LEVEL is a ranking, never a capability
 

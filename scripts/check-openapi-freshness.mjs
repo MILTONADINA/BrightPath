@@ -84,11 +84,23 @@ export async function checkOpenapiFreshness(repoRoot = scriptRoot) {
       )}\n`,
     );
 
+    // The full-program build exhausts Node's default old-space heap (~2 GB)
+    // on the self-hosted runner. Raise it for this child process only; the
+    // parent gate and the emitted-graph export keep their own limits.
     run(
       nestExecutable,
       ['build', '--path', relative(backendRoot, temporaryTsconfig)],
       {
         cwd: backendRoot,
+        env: {
+          ...process.env,
+          NODE_OPTIONS: [
+            '--max-old-space-size=6144',
+            process.env.NODE_OPTIONS,
+          ]
+            .filter(Boolean)
+            .join(' '),
+        },
       },
     );
     await access(compiledEntry, constants.R_OK);

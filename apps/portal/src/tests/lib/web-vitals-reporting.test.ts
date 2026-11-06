@@ -139,12 +139,12 @@ describe('web-vitals-reporting', () => {
   describe('logWebVitals', () => {
     it('logs metric info in dev mode', () => {
       const metric = {
-        name: 'CLS',
+        name: 'CLS' as const,
         value: 0.05,
         rating: 'good' as const,
         delta: 0.01,
         id: 'v1-123',
-        navigationType: 'navigate',
+        navigationType: 'navigate' as const,
         entries: [],
       };
       logWebVitals(metric);
@@ -167,12 +167,12 @@ describe('web-vitals-reporting', () => {
 
       // It should not throw when called
       const metric = {
-        name: 'CLS',
+        name: 'CLS' as const,
         value: 0.05,
         rating: 'good' as const,
         delta: 0.01,
         id: 'v1-123',
-        navigationType: 'navigate',
+        navigationType: 'navigate' as const,
         entries: [],
       };
       expect(() => sendToAnalytics(metric)).not.toThrow();

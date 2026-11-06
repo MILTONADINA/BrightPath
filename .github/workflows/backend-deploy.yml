@@ -71,16 +71,15 @@ jobs:
         # coverage-summary.json from coverage-final.json to work around
         # a json-summary reporter quirk that drops files (see
         # backend/scripts/test-with-coverage.js).
+        #
+        # No application env is injected here: the canonical runner
+        # (scripts/canonical-backend-verification.mjs, profile
+        # backend-clean-no-app-env-v1) admits none, and unit specs must be
+        # hermetic. Injected SUPABASE_*/FRONTEND_URL values leaked into specs
+        # via ConfigService/process.env and failed 3 specs that the masked canonical battery passed.
         run: npm run test:cov -- --passWithNoTests --maxWorkers=2
         env:
-          NODE_ENV: test
           NODE_OPTIONS: '--max-old-space-size=8192'
-          DATABASE_URL: 'postgresql://test:test@localhost:5432/test'
-          SUPABASE_URL: 'https://test.supabase.co'
-          SUPABASE_SERVICE_ROLE_KEY: 'test-key'
-          SUPABASE_JWT_SECRET: 'test-jwt-secret-at-least-32-characters-long'
-          ENCRYPTION_KEY: 'test-encryption-key-32-chars-min'
-          FRONTEND_URL: 'http://localhost:8080'
 
       - name: Upload backend coverage report
         if: always()

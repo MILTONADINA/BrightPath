@@ -6,6 +6,10 @@ import { PaymentProviderQueryService } from './payment-provider-query.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { markCleanupPaymentNeedsReview } from './payment-cleanup-resolution.helper';
 import type { CompletedProviderObservation } from './payment-provider-query-http.helper';
+import {
+  isAirtelPaymentMethod,
+  isMtnPaymentMethod,
+} from './payment-method-aliases';
 
 export type StaleFeePayment = {
   id: string;
@@ -25,8 +29,8 @@ export type StaleFeePayment = {
 function gatewayName(method: string | null): string | null {
   const value = (method ?? '').toLowerCase();
   if (value === 'mpesa') return 'mpesa';
-  if (value === 'mtn' || value === 'mtn_mobile_money') return 'mtn';
-  if (value === 'airtel' || value === 'airtel_money') return 'airtel';
+  if (isMtnPaymentMethod(value)) return 'mtn';
+  if (isAirtelPaymentMethod(value)) return 'airtel';
   if (value === 'stripe') return 'stripe';
   return null;
 }

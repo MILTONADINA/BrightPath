@@ -236,6 +236,9 @@
     "INV-AUTHZ-028": [
       "c2"
     ],
+    "INV-AUTHZ-037": [
+      "c2"
+    ],
     "INV-CONC-001": [
       "c3"
     ],
@@ -557,6 +560,9 @@
     "INV-SEC-035": [
       "c2"
     ],
+    "INV-SEC-036": [
+      "c2"
+    ],
     "INV-SEC-037": [
       "c2"
     ],
@@ -662,6 +668,12 @@
     "INV-TENANCY-013": [
       "c2"
     ],
+    "INV-TENANCY-020": [
+      "c2"
+    ],
+    "INV-TENANCY-021": [
+      "c2"
+    ],
     "INV-TIME-001": [
       "c6"
     ],
@@ -765,6 +777,9 @@
       "c9"
     ],
     "INV-TRUTH-028": [
+      "c9"
+    ],
+    "INV-TRUTH-033": [
       "c9"
     ],
     "INV-VERIFY-001": [
@@ -952,9 +967,12 @@
     ],
     "INV-VERIFY-079": [
       "c9"
+    ],
+    "INV-VERIFY-081": [
+      "c9"
     ]
   },
-  "contract_id": "20aa0dc11e38f47992ba47160cc0956e72772b69ae39098d1211c44f5a88afdb",
+  "contract_id": "19624bf06ec6864be703525635232a2d36aa75b92ea8a6bed4adfdc31a359a01",
   "historical_entries": [
     {
       "authoritative_successors": [
@@ -1047,7 +1065,7 @@
       "non_normative_proof": "HISTORICAL_BANNER_WITH_SUCCESSOR_V1",
       "path": "docs/LAUNCH_STATUS.md",
       "retention_reason": "Retained as a dated launch snapshot; it is not a current readiness claim.",
-      "sha256": "0fdce51ae3d5b1a32e8265dcbc96148b3be8cf487102c031576174b3c9775c19",
+      "sha256": "ca58bf4a25a90f9e0b9b3e5ebe276b437ca93d5ad1f9236b7a1876ecdc6c3bde",
       "status": "superseded"
     },
     {
@@ -1289,25 +1307,25 @@
       "historical-control": 9,
       "mechanically-derived": 6,
       "opaque": 42,
-      "semantic": 15097
+      "semantic": 15147
     },
-    "classified_sha256": "8569ae22c4c3bb5b7df03f44a65f477f091924b3d9c08d636647a71645aa50dd",
-    "count": 15154,
+    "classified_sha256": "8dd5a65338a3933904678659f2323e6c0dd255b43e3fbbba76f9f1ee0278fef6",
+    "count": 15204,
     "lens_counts": {
-      "c1": 1456,
-      "c2": 517,
+      "c1": 1458,
+      "c2": 518,
       "c3": 173,
-      "c4": 436,
-      "c5": 5129,
-      "c6": 3852,
+      "c4": 457,
+      "c5": 5134,
+      "c6": 3869,
       "c7": 1742,
       "c8": 629,
-      "c9": 1163
+      "c9": 1167
     },
-    "paths_sha256": "a139cc042746825c9e2fd8b63b27e3037399073d44fe2376dcfebf48d2cfe844"
+    "paths_sha256": "d9bdf162e4de6468c62874bdcea3b3610ddc4533419f3f59419545493c8329b2"
   },
   "specification": {
     "path": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
-    "sha256": "83201d6115f3503ea93682dfedc855c536ef9ff37238bc4e266aa8f5410f90db"
+    "sha256": "375e24ccf5b64fd5d0ee39c67205233bb57caacf8478693f6c8d6828c95df7ba"
   }
 }

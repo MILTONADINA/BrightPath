@@ -379,13 +379,18 @@ describe('AttendanceController', () => {
       mockAttendanceService.getTeacherStats = jest
         .fn()
         .mockResolvedValue({ classes: 3 });
+      const organizationScope = {
+        tenantWide: false,
+        organizationIds: ['school-a'],
+      };
       await controller.getTeacherStats(
-        { ...req, userRoles: ['principal'] } as never,
+        { ...req, userRoles: ['principal'], organizationScope } as never,
         'teacher-1',
       );
       expect(mockAttendanceService.getTeacherStats).toHaveBeenCalledWith(
         'u1',
         'teacher-1',
+        organizationScope,
       );
     });
 
@@ -395,13 +400,18 @@ describe('AttendanceController', () => {
         .mockResolvedValue({ classes: 3 });
       // attendance_records.marked_by holds the USER id, so self-scope compares
       // against req.user.sub rather than a staff id.
+      const organizationScope = {
+        tenantWide: false,
+        organizationIds: ['school-a'],
+      };
       await controller.getTeacherStats(
-        { ...req, userRoles: ['teacher'] } as never,
+        { ...req, userRoles: ['teacher'], organizationScope } as never,
         'u1',
       );
       expect(mockAttendanceService.getTeacherStats).toHaveBeenCalledWith(
         'u1',
         'u1',
+        organizationScope,
       );
     });
 

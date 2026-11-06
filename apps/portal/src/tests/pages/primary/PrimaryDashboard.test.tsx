@@ -166,6 +166,20 @@ describe('PrimaryDashboard', () => {
     expect(queryByText(/45 students/)).toBeNull();
   });
 
+  it('shows an honest placeholder, not 0%, when avgAttendance is withheld (INV-TENANCY-020)', () => {
+    gradeLevelOverviewMock.mockReturnValue({
+      data: [
+        { gradeLevelId: 'g1', name: 'Standard 3', level: 3, students: 31, classes: 1, avgAttendance: null },
+      ],
+      isLoading: false,
+    });
+    const { getByText, queryByText } = wrap(<PrimaryDashboard />);
+    expect(getByText('Standard 3')).toBeTruthy();
+    expect(getByText(/31 students/)).toBeTruthy();
+    expect(getByText('Not available')).toBeTruthy();
+    expect(queryByText('0%')).toBeNull();
+  });
+
   it('shows an empty state for grades/announcements/events instead of fabricated data when the backend returns nothing', () => {
     const { getByText, queryByText } = wrap(<PrimaryDashboard />);
     expect(getByText('No grade levels configured yet.')).toBeTruthy();

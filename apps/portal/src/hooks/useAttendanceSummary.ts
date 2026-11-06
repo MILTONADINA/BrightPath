@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { backendApi } from '@/lib/backend-api';
 import { useAuth } from '@/contexts/AuthContext';
+import { useHasSchoolWideAttendanceRole } from '@/hooks/useSchoolWideAttendanceAccess';
 import type { AttendanceSummary } from '@/types/analytics';
 
 export const EMPTY_ATTENDANCE_SUMMARY: AttendanceSummary = {
@@ -21,6 +22,8 @@ export const EMPTY_ATTENDANCE_SUMMARY: AttendanceSummary = {
  */
 export function useAttendanceSummary() {
   const { profile } = useAuth();
+  // School-wide figures: other roles never issue the request (INV-TENANCY-020).
+  const hasSchoolWideRole = useHasSchoolWideAttendanceRole();
 
   return useQuery<AttendanceSummary>({
     queryKey: ['attendance-summary', profile?.tenant_id],
@@ -29,6 +32,6 @@ export function useAttendanceSummary() {
       const response = await backendApi.get('/analytics/attendance/summary');
       return response.data as AttendanceSummary;
     },
-    enabled: !!profile?.tenant_id,
+    enabled: !!profile?.tenant_id && hasSchoolWideRole,
   });
 }

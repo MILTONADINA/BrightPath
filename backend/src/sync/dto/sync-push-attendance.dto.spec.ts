@@ -21,9 +21,23 @@ const dateErrors = async (date: unknown) => {
 };
 
 describe('SyncPushAttendanceDto.date (attendance_records @db.Date)', () => {
+  // Relative to now: the sanity window (IsReasonableDate) is the last 2 years.
+  const yesterday = new Date(Date.now() - 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+
   it('accepts a plain calendar day', async () => {
-    expect(await dateErrors('2026-03-20')).toBeUndefined();
+    expect(await dateErrors(yesterday)).toBeUndefined();
   });
+
+  it.each(['0000-01-01', '9999-12-31'])(
+    'rejects %s outside the REST sanity window',
+    async (date) => {
+      expect((await dateErrors(date))?.constraints).toHaveProperty(
+        'isReasonableDate',
+      );
+    },
+  );
 
   // Regression: @IsDateString accepted any ISO-8601 instant. The runner then
   // persisted new Date(dto.date), so 2026-03-20T23:00:00-05:00 landed on

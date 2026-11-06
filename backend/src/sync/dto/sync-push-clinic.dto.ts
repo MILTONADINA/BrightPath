@@ -6,13 +6,13 @@ import {
   IsBoolean,
   IsIn,
   IsISO8601,
-  IsDateString,
   Matches,
   MaxLength,
   Min,
   Max,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsCalendarDate } from '../../attendance/dto/is-calendar-date.validator';
 
 /**
  * Field-whitelisted sync-push payload for `clinic_visits`. tenant_id and
@@ -41,7 +41,9 @@ export class SyncPushClinicVisitDto {
       'session date, which may differ from the tenant-local calendar day.',
     example: '2026-06-10',
   })
-  @IsDateString()
+  // clinic_visits.visit_date is @db.Date: a calendar day only. An instant made
+  // parseVisitDate build an Invalid Date (a 500 at Prisma instead of a 400).
+  @IsCalendarDate()
   visit_date!: string;
 
   @ApiPropertyOptional({

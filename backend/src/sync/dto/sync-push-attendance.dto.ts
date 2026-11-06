@@ -11,6 +11,7 @@ import {
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsReasonableDate } from '../../attendance/dto/is-reasonable-date.validator';
 import { IsCalendarDate } from '../../attendance/dto/is-calendar-date.validator';
 
 /** One student's mark within an offline attendance submission. */
@@ -41,8 +42,10 @@ export class SyncPushAttendanceDto {
   class_id!: string;
 
   @ApiProperty({ description: 'Attendance date (YYYY-MM-DD)' })
-  // @db.Date column: only a calendar day, never an instant with an offset.
+  // @db.Date column: only a calendar day, never an instant with an offset,
+  // inside the same sanity window as the REST write DTOs (IsReasonableDate).
   @IsCalendarDate()
+  @IsReasonableDate()
   date!: string;
 
   @ApiPropertyOptional({ enum: ['draft', 'submitted', 'approved'] })

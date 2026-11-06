@@ -5445,7 +5445,6 @@ class ControlPlaneTests(unittest.TestCase):
             state,
             {
                 "round": 123,
-                "consecutive_zero_rounds": 1,
                 "next_round_plan": {
                     "round": 124,
                     "mode": "clause_complete_sweep",
@@ -5460,7 +5459,7 @@ class ControlPlaneTests(unittest.TestCase):
             {"round": 124, "mode": "fresh_sweep", "status": "READY"},
         )
         self.assertEqual(prepared["round"], 123)
-        self.assertEqual(prepared["consecutive_zero_rounds"], 0)
+        self.assertFalse(set(control.RETIRED_STATE_FIELDS) & set(prepared))
         self.assertEqual(stat.S_IMODE(state.stat().st_mode), 0o644)
 
     def test_prepare_fresh_rejects_arbitrary_mutable_output(self) -> None:
@@ -5486,7 +5485,7 @@ class ControlPlaneTests(unittest.TestCase):
         # Rebind reconciliation provenance to the qualification repo is not
         # required: it is an immutable reducer receipt with its own source.
         state = partition.root / "scripts" / "masterpiece" / "state.json"
-        write_json(state, {"round": 900, "consecutive_zero_rounds": 0, "known_open": []})
+        write_json(state, {"round": 900, "known_open": []})
         publish_control_state(partition.root, "prepare qualification state")
         control.prepare_fresh_state(state, partition.root)
         publish_control_state(partition.root, "publish fresh state")
@@ -5751,7 +5750,7 @@ class ControlPlaneTests(unittest.TestCase):
             lock,
         )
         self.assertEqual(advanced["round"], 901)
-        self.assertEqual(advanced["consecutive_zero_rounds"], 1)
+        self.assertEqual(len(advanced["masterpiece_control"]["qualified_repeats"]), 1)
         self.assertEqual(advanced["next_round_plan"]["mode"], "repeat_sweep")
         self.assertEqual(
             advanced["next_round_plan"]["question_fingerprint"],
@@ -5784,13 +5783,13 @@ class ControlPlaneTests(unittest.TestCase):
             lock,
         )
         self.assertEqual(completed["round"], 902)
-        self.assertEqual(completed["consecutive_zero_rounds"], 2)
+        self.assertEqual(len(completed["masterpiece_control"]["qualified_repeats"]), 2)
         self.assertEqual(completed["next_round_plan"]["status"], "COMPLETE")
         publish_control_state(fixture.root, "publish complete masterpiece state")
         self.assertEqual(
-            control.validate_masterpiece_state(state, fixture.root)[
-                "consecutive_zero_rounds"
-            ],
+            len(control.validate_masterpiece_state(state, fixture.root)[
+                "masterpiece_control"
+            ]["qualified_repeats"]),
             2,
         )
         first_receipt = json.loads(

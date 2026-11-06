@@ -289,13 +289,6 @@
     "owner_actions_excluded": "Production migrations and edge deploys, credentials and release signing, billing/account changes, and App Store or Play Store actions require separate owner authorization and are not executed to earn the code-convergence streak.",
     "status_rule": "A source repair that still needs an owner action remains FIXED-NOT-LIVE and is surfaced in the owner-gated backlog; it is never mislabeled deployed or CLOSED."
   },
-  "consecutive_zero_rounds": 0,
-  "false_zeros": [
-    {
-      "reason": "first launch returned confirmed_count 0 with agents_done 0 / agents_error 7 (computer slept mid-response, stalls). Rejected; caffeinate -dimsu and relaunched.",
-      "round": 114
-    }
-  ],
   "fixed_titles": [
     "/finance/students/:studentId/invoices",
     "/finance/students/:studentId/statement",
@@ -677,7 +670,7 @@
     "R122 L19:9 \u2014 A failed or null version check is reported as the affirmative fact 'this build is up to date', collapsing the force-update gate.",
     "R122 L20:0 \u2014 The LEARN phase's mutation-proof evidence is read from a fixed round-101 scratch directory outside the repo; absence yields an empty list with no error, so the loop records that it learned while the preservation-requirement list can never grow again. (Worse on this machine, where r101 exists with 27 w_*.json: every round \u2265102 re-learns round 101's stale reports.)",
     "R122 L20:1 \u2014 The loop's bookkeeping and clean-round accounting are read from and written back to one fixed host checkout rather than the tree under audit.",
-    "R122 L20:2 \u2014 Completion is measured, written to state, and then ignored by the only gate guarding the clean-round streak. `learn_round` folds the round and, if the calibration and coverage legs are satisfied, executes `state[\"consecutive_zero_rounds\"] += 1` at line 766 regardless of how many angles produced nothing.",
+    "R122 L20:2 \u2014 Completion is measured, written to state, and then ignored by the only gate guarding the clean-round streak. `learn_round` folds the round and, if the calibration and coverage legs are satisfied, executes `state[\"retired zero-streak counter\"] += 1` at line 766 regardless of how many angles produced nothing.",
     "R122 L20:3 \u2014 A truncated artifact left by an agent killed mid-write is indistinguishable from an angle that thoroughly found nothing: both contribute 0 findings. The same None is recorded in `learn()` at 557 as `count = len(data.get(\"findings\", [])) if data else None`, so the only trace is a null in `angle_yield_by_round` that nothing reads back as a refusal.",
     "R122 L20:4 \u2014 The 'fully-covered round' leg of the zero gate (invoked at 755-758) is a comparison of two frozen committed lists. It cannot rise because this round audited something, and cannot fall because this round audited nothing \u2014 so it carries no information about the completion of the round being judged.",
     "R122 L20:5 \u2014 Two consecutive zero yields permanently delete an angle from every future round. Nothing distinguishes an angle that swept its whole budget and genuinely found nothing from one that emitted `[]` early \u2014 the recorded value is `len(findings)` either way (557) \u2014 and with the budget at its floor an angle samples ~15 of 4,246 reachable files before its `[]` counts as a permanent verdict. Every later round then reports its finding count over 9 angles while state.json still says `stop_after_consecutive_zeros: 2`.",
@@ -743,7 +736,7 @@
     "R122 L27:4 \u2014 Sub-gate headers are a formatting variant the boundary parser rejects, so their bodies are merged into the preceding gate's block and ONE floor anywhere in the merged region satisfies all of them. That is the aggregate-floor shape the file's own header forbids (INV-VERIFY-002: 'a healthy root conceals a missing sibling'), and the AST aggregate detector cannot catch it because it only walks `scripts/**/*.{mjs,js,cjs}` (GATE_SOURCE_DIR), never the shell gate script (SCRIPT is a separate, string-parsed input).",
     "R122 L27:5 \u2014 The assignment sigil is a formatting variant, not a semantic one. `=` is the .env spelling; the same secret in TS/JSON/YAML is written with a colon (`SUPABASE_SERVICE_ROLE_KEY: \"eyJ\u2026\"`, `\"serviceRoleKey\": \"eyJ\u2026\"`), and a leaked JWT frequently carries no key name at all. Requiring `=` makes the commit-time scan strictly weaker than the edit-time hook it is supposed to backstop.",
     "R122 L27:6 \u2014 Same non-emptiness-as-completion shape as coverage-sweep.sh, on the fix stage. Any non-empty file \u2014 including prose \u2014 permanently marks a wave done, and the campaign announces COMPLETE regardless.",
-    "R122 L27:7 \u2014 The only mechanical false-zero refusal in the loop has never executed against a real round. `consecutive_zero_rounds` is a hand-maintained number, so INV-VERIFY-015's sibling guards (calibration + coverage) are decorative in practice \u2014 nothing has ever forced them.",
+    "R122 L27:7 \u2014 The only mechanical false-zero refusal in the loop has never executed against a real round. `retired zero-streak counter` is a hand-maintained number, so INV-VERIFY-015's sibling guards (calibration + coverage) are decorative in practice \u2014 nothing has ever forced them.",
     "R122 L27:8 \u2014 The crashed/timed-out/killed arms of the clause are handled well; the 'hit a limit' arm is uncovered because the schema has no field the orchestrator could compare against the scope's file count. A detector that exhausted (or simply never spent) its context and emits a schema-valid empty artifact exits 0, the node is SUCCEEDED, `classifyRound` returns ZERO, and the node log holding codex's own usage lines is never inspected.",
     "R122 L27:9 \u2014 Gate [38] proves the regexes can match money as this repo spells it, and stops there. It never compares the rule's `paths.include` against the clause's `Applies to:` line, so scope blindness is out of its field of view by construction \u2014 the exact class of hole it was written to close, one level up.",
     "R122 L28:0 \u2014 The comment claims a DB arbiter that was never created, so the application read is the whole guard. No transaction, no lock.",
@@ -1185,8 +1178,7 @@
       "outcome": "RECOVERY_RECONCILED",
       "owner_action": 0,
       "refuted": 3,
-      "round": 122,
-      "zero_streak_counted": false
+      "round": 122
     },
     {
       "findings": 0,
@@ -2038,8 +2030,7 @@
       "completed_outputs": 21,
       "raw_candidates": 66,
       "status": "all terminal findings fully adjudicated and sealed"
-    },
-    "zero_streak": 0
+    }
   },
   "round_122_result": {
     "candidates": 535,
@@ -3739,8 +3730,7 @@
       "authoritative_central": "PENDING before anchor activation",
       "post_seal_harness": "24/24 control-plane tests PASS at aeca1ced4b22e90d6a2ef76b46f165370ceffed4",
       "pre_seal_local_ci": "56/56 gates ALL PASS at 0986c7172d47d922095a2bd559e7e217d038d390"
-    },
-    "zero_streak_counted": false
+    }
   },
   "round_123_result": {
     "backend_failures_repaired": 142,
@@ -3758,8 +3748,7 @@
       "flutter": "2882 tests, analyze 0/0",
       "gates": "49 ALL PASS",
       "portal": "2351 files / 22183 tests"
-    },
-    "zero_streak_counted": false
+    }
   },
   "round_mode_policy": {
     "counter_rule": "zero_streak increments ONLY when an exact repeat_sweep returns zero after complete, calibrated detection and central verification bound to one unchanged source tree. Any actionable finding from ANY mode, or any incomplete, killed, timed-out, uncalibrated, uncovered, artifact-less, or otherwise INDETERMINATE run resets it to 0.",
@@ -3801,5 +3790,59 @@
   },
   "stop_after_consecutive_zeros": 2,
   "retire_cooldown_rounds": 3,
-  "angle_retirement": {}
+  "angle_retirement": {},
+  "detector_precision": [
+    {
+      "source": "calibration_history",
+      "index": 0,
+      "round": "cov2",
+      "n": 20,
+      "confirm_rate": 1.0,
+      "passed": true
+    },
+    {
+      "source": "calibration_history",
+      "index": 1,
+      "round": 124,
+      "n": 16,
+      "confirm_rate": 0.4375,
+      "passed": false
+    },
+    {
+      "source": "calibration_history",
+      "index": 2,
+      "round": 124,
+      "n": 16,
+      "confirm_rate": 0.5,
+      "passed": false
+    },
+    {
+      "source": "calibration_history",
+      "index": 3,
+      "round": 124,
+      "n": 16,
+      "confirm_rate": 0.6875,
+      "passed": false
+    },
+    {
+      "source": "calibration_history",
+      "index": 4,
+      "round": 124,
+      "n": 16,
+      "confirm_rate": 0.625,
+      "passed": false
+    },
+    {
+      "source": "legacy_false_zero",
+      "index": 5,
+      "round": 114,
+      "reason": "first launch returned confirmed_count 0 with agents_done 0 / agents_error 7 (computer slept mid-response, stalls). Rejected; caffeinate -dimsu and relaunched."
+    }
+  ],
+  "ledger": [],
+  "cycles": {},
+  "detector_config_hash": null,
+  "residual_estimate": null,
+  "redesigns": {},
+  "unadjudicated_critical_category_hypotheses": 0
 }

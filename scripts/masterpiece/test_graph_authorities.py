@@ -687,7 +687,7 @@ def _prove_ledger_generation_recovery(case):
         case.assertEqual(cp.validate_current_audit_coverage(root)['ledger'], initial)
         # A genuinely changed committed source invalidates old current coverage.
         (root / 'src/file-0.txt').write_text('changed source for next generation\n')
-        fixture.write_json(state_path, {'round': 900, 'known_open': [], 'consecutive_zero_rounds': 0})
+        fixture.write_json(state_path, {'round': 900, 'known_open': []})
         fixture.write_fixture_corpus_contract(root)
         fixture.git(root, 'add', '.')
         fixture.git(root, '-c', 'user.name=Control Test', '-c', 'user.email=control@example.invalid',
@@ -838,7 +838,7 @@ def _prove_ledger_generation_recovery(case):
             replays[str(round_dir)] = {'round': number, 'dispatch': {'matrix_fingerprint': 'old-matrix'},
                 'source': {'pre_fingerprint': 'old-source'}, 'reconciliation': {'receipts_fingerprint': 'old-receipts'},
                 'finalization_lock': {'path': '/synthetic/lock'}}
-        prior = {'round': 902, 'consecutive_zero_rounds': 2,
+        prior = {'round': 902,
             'next_round_plan': {'round': 902, 'mode': 'repeat_sweep', 'anchor_path': str(old_anchor),
                 **anchor, 'status': 'COMPLETE'},
             'masterpiece_control': {

@@ -1,0 +1,190 @@
+#!/usr/bin/env python3
+"""Ledger-integrity derivation for the masterpiece convergence rule.
+
+Replaces the consecutive-zero-round streak. The derivation is a pure function
+of ``state.json`` plus the regression-test files the ledger names; no detector
+result (zero or otherwise) enters it. Clauses: INV-VERIFY-066 (artifact
+binding), -067 (critical-category hypotheses), -068 (categorical severity),
+-069 (cycle cap), -070 (fix-PR cap), -071 (detector config hash), -072 (module
+freeze), -073 (one redesign), -074 (residual cap), -075 (test-hash pinning),
+-076 (Semgrep corpus), -077 (import invalidation), -078 (wire round trip).
+Only the clauses cited next to a check are enforced here.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import re
+from pathlib import Path, PurePosixPath
+from typing import Any
+
+LEDGER_STATUSES = frozenset({"HYPOTHESIS", "BINDING", "CLOSED", "REFUTED", "RESIDUAL"})
+LEDGER_SEVERITIES = frozenset({"critical", "high", "medium", "low"})
+BLOCKING_SEVERITIES = frozenset({"critical", "high"})  # INV-VERIFY-068 categories
+RESIDUAL_LIMIT = 3  # INV-VERIFY-074: <= 3 enumerated residual mediums per module
+REDESIGN_LIMIT = 1  # INV-VERIFY-073: one redesign per module per release
+CYCLE_LIMIT = 3  # INV-VERIFY-069: M = 3 full cycles per module per release
+ENTRY_KEYS = frozenset({
+    "id", "module", "category", "severity", "status", "artifact",
+    "regression_test", "owner_decision_id",
+})
+REGRESSION_TEST_KEYS = frozenset({"path", "body_sha256", "revert_proof"})
+CYCLE_KEYS = frozenset({
+    "count", "K", "detector_config_hash", "per_run_counts", "union", "chapman",
+})
+_SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+
+
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(65536), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _is_int(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _nonempty(value: Any) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
+def _check_entry(index: int, entry: Any, root: Path | None) -> list[str]:
+    label = f"ledger[{index}]"
+    if not isinstance(entry, dict):
+        return [f"{label} is not an object"]
+    reasons: list[str] = []
+    if set(entry) != ENTRY_KEYS:
+        reasons.append(f"{label} keys differ from the ledger schema")
+        return reasons
+    status = entry["status"]
+    if status not in LEDGER_STATUSES:
+        reasons.append(f"{label} status {status!r} is not allowed")
+    if entry["severity"] not in LEDGER_SEVERITIES:
+        reasons.append(f"{label} severity {entry['severity']!r} is not allowed")
+    if status == "RESIDUAL" and not _nonempty(entry["owner_decision_id"]):
+        # INV-VERIFY-074: every residual medium names its owner decision.
+        reasons.append(f"{label} is RESIDUAL without owner_decision_id")
+    if status == "CLOSED":
+        # INV-VERIFY-075: a CLOSED finding keeps its regression test present
+        # and hash-pinned. The revert proof is checked by the test runner.
+        reasons.extend(_check_regression_test(label, entry["regression_test"], root))
+    return reasons
+
+
+def _check_regression_test(label: str, test: Any, root: Path | None) -> list[str]:
+    if not isinstance(test, dict) or set(test) != REGRESSION_TEST_KEYS:
+        return [f"{label} is CLOSED without a regression_test binding"]
+    reasons: list[str] = []
+    path_text = test["path"]
+    if not _nonempty(path_text) or not _is_relative_path(path_text):
+        return [f"{label} regression_test path is not a relative path"]
+    if not isinstance(test["body_sha256"], str) or not _SHA256_RE.match(test["body_sha256"]):
+        reasons.append(f"{label} regression_test body_sha256 is malformed")
+    if not _nonempty(test["revert_proof"]):
+        reasons.append(f"{label} CLOSED without a revert_proof")
+    if root is None:
+        reasons.append(f"{label} regression_test cannot be checked without a root")
+        return reasons
+    target = Path(root) / path_text
+    if not target.is_file():
+        reasons.append(f"{label} regression_test {path_text} is missing")
+    elif _sha256_file(target) != test["body_sha256"]:
+        reasons.append(f"{label} regression_test {path_text} changed since CLOSE")
+    return reasons
+
+
+def _is_relative_path(text: str) -> bool:
+    path = PurePosixPath(text)
+    return not path.is_absolute() and ".." not in path.parts
+
+
+def ledger_integrity(state: dict[str, Any], root: Path | str | None) -> dict[str, Any]:
+    """Return ``{"passed": bool, "reasons": [...]}`` for the ledger in ``state``.
+
+    Passes only when every reason list is empty: no open BINDING finding at
+    high or above (INV-VERIFY-066/068), no unadjudicated critical-category
+    hypothesis (INV-VERIFY-067), at most RESIDUAL_LIMIT residuals per module
+    each with an owner decision (INV-VERIFY-074), at most REDESIGN_LIMIT
+    redesigns per module (INV-VERIFY-073), at most CYCLE_LIMIT cycles per
+    module (INV-VERIFY-069), and every CLOSED regression test present and
+    hash-pinned (INV-VERIFY-075).
+    """
+    reasons: list[str] = []
+    ledger = state.get("ledger")
+    cycles = state.get("cycles")
+    redesigns = state.get("redesigns")
+    hypotheses = state.get("unadjudicated_critical_category_hypotheses")
+    if not isinstance(ledger, list):
+        reasons.append("state.ledger must be an array")
+        ledger = []
+    if not isinstance(cycles, dict):
+        reasons.append("state.cycles must be an object")
+        cycles = {}
+    if not isinstance(redesigns, dict):
+        reasons.append("state.redesigns must be an object")
+        redesigns = {}
+    if not _is_int(hypotheses):
+        reasons.append("state.unadjudicated_critical_category_hypotheses must be an integer")
+    elif hypotheses != 0:
+        # INV-VERIFY-067: critical-category hypotheses block until adjudicated.
+        reasons.append(f"{hypotheses} unadjudicated critical-category hypotheses")
+
+    residual_by_module: dict[str, int] = {}
+    for index, entry in enumerate(ledger):
+        reasons.extend(_check_entry(index, entry, Path(root) if root else None))
+        if not isinstance(entry, dict):
+            continue
+        if entry.get("status") == "BINDING" and entry.get("severity") in BLOCKING_SEVERITIES:
+            # INV-VERIFY-066 / -068: a binding high or critical blocks convergence.
+            reasons.append(
+                f"open BINDING {entry.get('severity')} finding {entry.get('id')!r} "
+                f"in module {entry.get('module')!r}"
+            )
+        if entry.get("status") == "RESIDUAL":
+            module = str(entry.get("module"))
+            residual_by_module[module] = residual_by_module.get(module, 0) + 1
+    for module, count in sorted(residual_by_module.items()):
+        if count > RESIDUAL_LIMIT:
+            # INV-VERIFY-074
+            reasons.append(f"module {module!r} has {count} residuals (limit {RESIDUAL_LIMIT})")
+
+    for module, count in sorted(redesigns.items()):
+        if not _is_int(count) or count > REDESIGN_LIMIT:
+            # INV-VERIFY-073
+            reasons.append(f"module {module!r} has {count} redesigns (limit {REDESIGN_LIMIT})")
+
+    for module, cycle in sorted(cycles.items()):
+        if not isinstance(cycle, dict) or set(cycle) != CYCLE_KEYS:
+            reasons.append(f"cycles[{module!r}] keys differ from the cycle schema")
+            continue
+        if not _is_int(cycle["count"]) or cycle["count"] > CYCLE_LIMIT:
+            # INV-VERIFY-069
+            reasons.append(f"module {module!r} has {cycle['count']} cycles (limit {CYCLE_LIMIT})")
+    return {"passed": not reasons, "reasons": reasons}
+
+
+def detector_precision_from_calibration(history: Any) -> list[dict[str, Any]]:
+    """Map retired calibration_history rows to detector-precision records.
+
+    Each legacy row becomes one record that keeps its round, sample size and
+    confirm rate. The rows are the first precision evidence, so nothing
+    is dropped and no verdict is recomputed.
+    """
+    if not isinstance(history, list):
+        raise ValueError("calibration_history must be an array")
+    records: list[dict[str, Any]] = []
+    for index, row in enumerate(history):
+        if not isinstance(row, dict):
+            raise ValueError(f"calibration_history[{index}] must be an object")
+        records.append({
+            "source": "calibration_history",
+            "index": index,
+            "round": row.get("round"),
+            "n": row.get("n"),
+            "confirm_rate": row.get("confirm_rate"),
+            "passed": row.get("passed"),
+        })
+    return records

@@ -2307,7 +2307,7 @@ def _legacy_expected_afterimage(record, before, stage, candidate, *, current=Tru
                 'first_repeat_round': number},
             'r122_reconciliation': {k: inputs['reconciliation'][k] for k in ('path', 'sha256')},
             'qualified_repeats': [], 'status': 'ANCHOR_ACTIVE'}
-        expected['consecutive_zero_rounds'] = 0
+        for retired in canonical.RETIRED_STATE_FIELDS: expected.pop(retired, None)
         expected['round'] = number
         expected['next_round_plan'] = {'round': number, 'mode': 'repeat_sweep',
             'anchor_path': str(anchor_path.resolve()), 'anchor_id': anchor['anchor_id'],
@@ -2330,7 +2330,7 @@ def _legacy_expected_afterimage(record, before, stage, candidate, *, current=Tru
             'question_fingerprint': anchor['question_fingerprint'],
             'matrix_fingerprint': receipt['dispatch']['matrix_fingerprint'],
             'source_fingerprint': receipt['source']['pre_fingerprint'], 'qualification_sha256': proof['sha256']})
-        expected['consecutive_zero_rounds'] = len(repeats)
+        for retired in canonical.RETIRED_STATE_FIELDS: expected.pop(retired, None)
         expected['round'] = number + 1
         state = 'COMPLETE' if len(repeats) >= 2 else 'READY'
         expected['next_round_plan'] = {'round': number + 1, 'mode': 'repeat_sweep',

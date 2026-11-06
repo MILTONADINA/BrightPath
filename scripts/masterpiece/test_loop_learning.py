@@ -48,12 +48,10 @@ def complete_collection():
 class LoopLearningTests(unittest.TestCase):
     def test_selftest_state_is_independent_of_the_real_project_state(self):
         with mock.patch.object(loop, "load", side_effect=AssertionError("read live state")):
-            first = loop._test_state(round_number=900, streak=1)
-            second = loop._test_state(round_number=901, streak=0)
+            first = loop._test_state(round_number=900)
+            second = loop._test_state(round_number=901)
         self.assertEqual(first["round"], 900)
-        self.assertEqual(first["consecutive_zero_rounds"], 1)
         self.assertEqual(second["round"], 901)
-        self.assertEqual(second["consecutive_zero_rounds"], 0)
         first["history"].append({"fixture": True})
         self.assertEqual(second["history"], [])
         self.assertEqual(second["calibration_history"], [])
@@ -136,7 +134,6 @@ class LoopLearningTests(unittest.TestCase):
             learned = loop.ensure_state_defaults(
                 {
                     "round": 900,
-                    "consecutive_zero_rounds": 1,
                     "history": [],
                     "calibration_history": [],
                 }
@@ -238,7 +235,6 @@ class LoopLearningTests(unittest.TestCase):
                 state_value = state()
                 state_value.update({
                     "round": round_number,
-                    "consecutive_zero_rounds": 0,
                     "history": [],
                     "calibration_history": [
                         {
@@ -309,7 +305,6 @@ class LoopLearningTests(unittest.TestCase):
                     {
                         "round": 900,
                         "retired_angles": [],
-                        "consecutive_zero_rounds": 0,
                         "history": [],
                         "calibration_history": [],
                     }
@@ -558,7 +553,6 @@ class LoopLearningTests(unittest.TestCase):
                 state_value = state()
                 state_value.update({
                     "round": round_number,
-                    "consecutive_zero_rounds": 0,
                     "history": [],
                     "calibration_history": [
                         {
@@ -665,7 +659,6 @@ class LoopLearningTests(unittest.TestCase):
             status_state = loop.ensure_state_defaults(
                 {
                     "round": 1,
-                    "consecutive_zero_rounds": 0,
                     "next_round_plan": {"round": 1, "mode": "fresh_sweep"},
                 }
             )
@@ -710,7 +703,6 @@ class LoopLearningTests(unittest.TestCase):
             })
             status_state = loop.ensure_state_defaults({
                 "round": 123,
-                "consecutive_zero_rounds": 0,
                 "next_round_plan": {
                     "round": 124,
                     "mode": "fresh_sweep",
@@ -959,7 +951,6 @@ printf '%s' "$prompt" > "$CAPTURE"
         learned = state()
         learned.update({
             "round": 124,
-            "consecutive_zero_rounds": 0,
             "stop_after_consecutive_zeros": 2,
             "fixed_titles": ["Regression that must still be detected"],
             "learned_failure_classes": [],
@@ -1009,7 +1000,6 @@ printf '%s' "$prompt" > "$CAPTURE"
 
         lifecycle_only_change = json.loads(json.dumps(learned))
         lifecycle_only_change["round"] = 999
-        lifecycle_only_change["consecutive_zero_rounds"] = 1
         lifecycle_only_change["next_round_plan"]["mode"] = "repeat_sweep"
         self.assertEqual(
             rendered,

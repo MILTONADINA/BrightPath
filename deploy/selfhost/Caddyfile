@@ -60,7 +60,8 @@
 	# (trust proxy 1) sees the real client rather than the tunnel connector's address.
 	# Only reachable through the tunnel, because no host ports are published.
 	# /rest/v1 (PostgREST) is deliberately not routed here: business data goes through NestJS only.
-	# PostgREST stays on the compose network for storage and the backend's internal data calls.
+	# PostgREST stays on the compose network for storage. The backend does not call it yet: its REST
+	# data path is the blocking gap in README.md (Requirements), so backend data calls fail until it is fixed.
 	@supabase path /auth/v1/* /storage/v1/*
 	handle @supabase {
 		reverse_proxy api-gw:8000 {

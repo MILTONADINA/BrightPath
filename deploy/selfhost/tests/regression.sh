@@ -20,7 +20,7 @@ cleanup() { find "$WORK" -depth -delete; }
 trap cleanup EXIT
 
 BINDING_TESTS="test_b1_access_log_drops_query test_b1_runtime_log_has_no_token test_b1_runtime_headers_have_no_token test_b2_filled_templates_ignored test_b3_postgrest_not_public test_b4_offsite_targets_enforced test_b5_images_pinned"
-HARDENING_TESTS="test_l1_failed_encryption_publishes_nothing test_l1_success_publishes_verified_archive test_l2_signup_disabled_by_default test_l3_db_isolated_from_edge test_l4_secrets_not_on_argv test_static_shell"
+HARDENING_TESTS="test_l1_failed_encryption_publishes_nothing test_l1_success_publishes_verified_archive test_l2_signup_disabled_by_default test_l3_db_isolated_from_edge test_l4_secrets_not_on_argv test_drill_removal_failure_surfaces test_cleanup_rmdir_guarded test_caddy_postgrest_comment_matches_gap test_static_shell"
 
 # ---- helpers -------------------------------------------------------------
 
@@ -347,6 +347,80 @@ for key, role in (("ANON_KEY", "anon"), ("SERVICE_ROLE_KEY", "service_role")):
     assert want == s, f"{key}: signature does not verify"
     assert json.loads(base64.urlsafe_b64decode(pad(p)))["role"] == role, f"{key}: wrong role"
 PY
+}
+
+write_drill_stubs() { # docker stub for restore-drill.sh: fake container, test data only
+  mkdir -p "$WORK/drill-bin"
+  cat > "$WORK/drill-bin/docker" <<'SH'
+#!/usr/bin/env bash
+# Test stub for restore-drill.sh. STUB_RM_FAIL=1 makes `docker rm -f` fail.
+case "${1:-}" in
+  info) exit 0 ;;
+  run) echo "fakecid0000000000000000" ;;
+  exec)
+    shift; [ "${1:-}" = -i ] && shift; shift
+    case "${1:-}" in
+      pg_restore) cat >/dev/null; exit 0 ;;
+      psql)
+        cat >/dev/null
+        case "$*" in *"SELECT 1"*) exit 0 ;; esac
+        awk 'BEGIN { printf "alpha%c2%cbeta%c0%c", 9, 10, 9, 10 }' ;;
+      *) echo "drill stub: unexpected command ${1:-}" >&2; exit 3 ;;
+    esac ;;
+  rm)
+    if [ "${STUB_RM_FAIL:-0}" = 1 ]; then echo "drill stub: rm refused" >&2; exit 1; fi
+    exit 0 ;;
+  *) echo "drill stub: unexpected $*" >&2; exit 3 ;;
+esac
+SH
+  chmod +x "$WORK/drill-bin/docker"
+}
+
+drill_run() { # $1 = archive, $2 = STUB_RM_FAIL; restore-drill.sh with a clean environment and closed stdin
+  env -i PATH="$WORK/drill-bin:$WORK/bin:/usr/bin:/bin:/usr/sbin:/sbin" HOME="$WORK" TMPDIR="$WORK" STUB_REAL_OPENSSL="$REAL_OPENSSL" STUB_RM_FAIL="$2" BP_BACKUP_KEY_FILE="$WORK/backup.key" bash "$SELFHOST_DIR/backup/restore-drill.sh" "$1" < /dev/null
+}
+
+test_drill_removal_failure_surfaces() {
+  write_stubs
+  write_drill_stubs
+  backup_run "" 1 > "$WORK/drill-backup.out" 2>&1
+  set -- "$WORK/backups"/brightpath-*.tar.enc
+  [ -f "$1" ]
+  archive="$1"
+  # Removal works: the drill passes and exits 0.
+  drill_run "$archive" 0 > "$WORK/drill-ok.out" 2>&1
+  grep -q 'drill PASS' "$WORK/drill-ok.out"
+  # Removal fails: the drill's own checks still pass, but the run must exit non-zero and say why on stderr.
+  if drill_run "$archive" 1 > "$WORK/drill-rm.out" 2>&1; then
+    echo "drill exited 0 although its container was not removed" >&2
+    return 1
+  fi
+  grep -q 'drill PASS' "$WORK/drill-rm.out"
+  grep -q 'was not removed' "$WORK/drill-rm.out"
+}
+
+test_cleanup_rmdir_guarded() {
+  local f guard
+  guard="$(cat <<'GUARD'
+if [ -d "$work" ] && [ -z "$(ls -A "$work")" ]; then rmdir "$work"; fi
+GUARD
+)"
+  for f in "$SELFHOST_DIR/backup/restore.sh" "$SELFHOST_DIR/backup/restore-drill.sh"; do
+    if grep -q 'rmdir.*|| true' "$f"; then
+      echo "$f still swallows rmdir failures" >&2
+      return 1
+    fi
+    grep -qF -- "$guard" "$f"
+  done
+}
+
+test_caddy_postgrest_comment_matches_gap() {
+  # README.md lists the backend's REST data path as an open gap, so the Caddyfile must not say it is in use.
+  grep -qF 'PostgREST stays on the compose network for storage.' "$SELFHOST_DIR/Caddyfile"
+  if grep -qF 'internal data calls' "$SELFHOST_DIR/Caddyfile"; then
+    echo "Caddyfile still says the backend uses PostgREST" >&2
+    return 1
+  fi
 }
 
 test_static_shell() {

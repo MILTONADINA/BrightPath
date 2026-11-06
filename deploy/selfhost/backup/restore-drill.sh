@@ -35,9 +35,15 @@ work="$(mktemp -d "${TMPDIR:-/tmp}/bp-drill.XXXXXX")"
 envf="$(mktemp "${TMPDIR:-/tmp}/bp-drill-env.XXXXXX")"
 cid=""
 cleanup() {
-  if [ -n "$cid" ]; then docker rm -f "$cid" >/dev/null 2>&1 || true; fi
+  local rc=$?
+  # A failed removal is reported and fails the run, but never replaces the drill's own status.
+  if [ -n "$cid" ] && ! docker rm -f "$cid" >/dev/null 2>&1; then
+    log "drill container $cid was not removed; remove it with: docker rm -f $cid"
+    if [ "$rc" -eq 0 ]; then rc=1; fi
+  fi
   rm -f "$envf" "$work"/dump.custom "$work"/manifest.tsv
-  rmdir "$work" 2>/dev/null || true
+  if [ -d "$work" ] && [ -z "$(ls -A "$work")" ]; then rmdir "$work"; fi
+  exit "$rc"
 }
 trap cleanup EXIT
 

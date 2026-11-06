@@ -160,12 +160,18 @@ def ledger_integrity(state: dict[str, Any], root: Path | str | None) -> dict[str
     if open_hypotheses:
         # INV-VERIFY-067: the entries block even when the counter says zero.
         reasons.append(f"open critical-category HYPOTHESIS entries {open_hypotheses!r}")
-    if isinstance(cycles, dict) and not cycles:
-        # INV-VERIFY-069 / -053(3): an empty budget is not evidence of a bounded cycle state.
-        reasons.append("state.cycles records no cycle budget")
-    if isinstance(redesigns, dict) and not redesigns:
-        # INV-VERIFY-073: every module's redesign count must be recorded.
-        reasons.append("state.redesigns records no redesign budget")
+    ledger_modules = sorted(
+        {str(entry.get("module")) for entry in ledger if isinstance(entry, dict)}
+    )
+    for module in ledger_modules:
+        # INV-VERIFY-069 / -073: a module that carries ledger entries must record its
+        # cycle and redesign budget; an absent record is not evidence of a bounded state.
+        # An empty ledger with empty budgets is valid (nothing has been detected yet);
+        # convergence_decision separately refuses COMPLETE without a recorded cycle.
+        if module not in cycles:
+            reasons.append(f"module {module!r} has ledger entries but no recorded cycle budget")
+        if module not in redesigns:
+            reasons.append(f"module {module!r} has ledger entries but no recorded redesign budget")
 
     residual_by_module: dict[str, int] = {}
     for index, entry in enumerate(ledger):

@@ -10,6 +10,7 @@ from __future__ import annotations
 import copy
 import subprocess
 import sys
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -72,6 +73,19 @@ class ConvergenceDecisionTests(unittest.TestCase):
         result = self.decide(clean_state(), tier_a=fully_mechanized_tier_a)
         self.assertEqual(result["decision"], cd.COMPLETE, result)
         self.assertEqual(result["reasons"], [])
+
+    def test_empty_budgets_never_complete(self):  # INV-VERIFY-053(3): vacuous state
+        state = clean_state()
+        state["cycles"], state["redesigns"] = {}, {}
+        result = self.decide(state, tier_a=fully_mechanized_tier_a)
+        self.assertEqual(result["decision"], cd.NOT_COMPLETE)
+        self.assertIn("no detector cycle is recorded (state.cycles is empty)", result["reasons"])
+        self.assertIn("no redesign budget is recorded (state.redesigns is empty)", result["reasons"])
+
+    def test_real_state_is_not_complete(self):  # committed state.json records no cycle
+        real = json.loads((Path(__file__).resolve().parent / "state.json").read_text())
+        result = self.decide(real, tier_a=fully_mechanized_tier_a)
+        self.assertEqual(result["decision"], cd.NOT_COMPLETE)
 
     def test_unmechanized_tier_a_row_is_pending_gate_never_complete(self):  # fail closed
         result = self.decide(clean_state())

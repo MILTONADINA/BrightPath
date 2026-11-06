@@ -169,11 +169,20 @@ class LedgerIntegrityTests(unittest.TestCase):
         self.assertReason(state(redesigns={"finance": -1}), "module 'finance' has -1 redesigns")
         self.assertReason(state(redesigns={"finance": True}), "module 'finance' has True redesigns")
 
-    def test_empty_redesign_budget_blocks(self):  # INV-VERIFY-073
-        self.assertReason(state(redesigns={}), "state.redesigns records no redesign budget")
+    def test_module_with_entries_but_no_redesign_record_blocks(self):  # INV-VERIFY-073
+        self.assertReason(
+            state(ledger=[entry()], redesigns={}),
+            "module 'finance' has ledger entries but no recorded redesign budget",
+        )
 
-    def test_empty_cycle_budget_blocks(self):  # INV-VERIFY-069
-        self.assertReason(state(cycles={}), "state.cycles records no cycle budget")
+    def test_module_with_entries_but_no_cycle_record_blocks(self):  # INV-VERIFY-069
+        self.assertReason(
+            state(ledger=[entry()], cycles={}),
+            "module 'finance' has ledger entries but no recorded cycle budget",
+        )
+
+    def test_empty_ledger_with_empty_budgets_is_valid(self):  # nothing detected yet
+        self.assertEqual(li.ledger_integrity(state(cycles={}, redesigns={}), None)["reasons"], [])
 
     def test_cycle_over_limit_blocks(self):  # INV-VERIFY-069
         self.assertReason(
@@ -277,15 +286,11 @@ class LedgerIntegrityTests(unittest.TestCase):
         del value["cycles"]
         self.assertReason(value, "state.cycles must be an object")
 
-    def test_real_state_ledger_is_clean_and_budget_is_unrecorded(self):  # INV-VERIFY-069/073
-        # The committed state.json has an empty ledger; its cycle and redesign budgets are
-        # not recorded, so the derivation refuses it. That is the fail-closed outcome.
+    def test_real_state_ledger_passes_integrity(self):  # gate [66] runs on this file
+        # The committed state.json has an empty ledger and no budgets: valid for the
+        # derivation; convergence_decision refuses COMPLETE on it (no recorded cycle).
         real = json.loads((HERE / "state.json").read_text())
-        reasons = li.ledger_integrity(real, HERE.parents[1])["reasons"]
-        self.assertEqual(
-            reasons,
-            ["state.cycles records no cycle budget", "state.redesigns records no redesign budget"],
-        )
+        self.assertEqual(li.ledger_integrity(real, HERE.parents[1])["reasons"], [])
 
     def test_calibration_history_becomes_detector_precision_records(self):
         real = json.loads((HERE / "state.json").read_text())

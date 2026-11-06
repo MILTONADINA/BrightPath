@@ -104,6 +104,20 @@ def _open_binding_mediums(state: dict[str, Any]) -> list[str]:
     return reasons
 
 
+def _unrecorded_budgets(state: dict[str, Any]) -> list[str]:
+    """INV-VERIFY-053(3) / -069 / -073: COMPLETE needs a recorded cycle and redesign budget.
+
+    The ledger derivation accepts an empty budget for an empty ledger; a
+    convergence claim may not rest on that vacuous state.
+    """
+    reasons = []
+    if not state.get("cycles"):
+        reasons.append("no detector cycle is recorded (state.cycles is empty)")
+    if not isinstance(state.get("redesigns"), dict) or not state.get("redesigns"):
+        reasons.append("no redesign budget is recorded (state.redesigns is empty)")
+    return reasons
+
+
 def module_convergence(
     state: dict[str, Any],
     root: Path | str,
@@ -119,6 +133,7 @@ def module_convergence(
     ]
     blocking.extend(_open_critical_hypotheses(state))
     blocking.extend(_open_binding_mediums(state))
+    blocking.extend(_unrecorded_budgets(state))
     pending: list[str] = []
     try:
         head = head or _git_head(root)

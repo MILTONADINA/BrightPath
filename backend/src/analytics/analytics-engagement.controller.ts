@@ -6,6 +6,7 @@ import { TrackOnboardingEventDto } from '../organization/dto/track-onboarding-ev
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { ATTENDANCE_SCHOOL_WIDE_READ_ROLES } from '../attendance/attendance-access';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { AuthUser } from '../auth/authenticated-request.interface';
@@ -32,12 +33,7 @@ export class AnalyticsEngagementController {
   @ApiOperation({ summary: 'Tenant attendance summary cards + weekly trend' })
   @ApiResponse({ status: 200, description: 'Success' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.SCHOOL_ADMIN,
-    UserRole.HOD,
-  )
+  @Roles(...ATTENDANCE_SCHOOL_WIDE_READ_ROLES)
   async getAttendanceSummary(
     @CurrentUser() user: { userId: string },
     @Req() req: RoleScopedRequest,
@@ -51,7 +47,8 @@ export class AnalyticsEngagementController {
   @ApiOperation({ summary: 'Get attendance by class' })
   @ApiResponse({ status: 200, description: 'Success' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  // INV-TENANCY-020: per-class counts across the whole school are leadership-only.
+  @Roles(...ATTENDANCE_SCHOOL_WIDE_READ_ROLES)
   async getAttendanceByClass(
     @CurrentUser() user: { userId: string; tenant_id?: string },
     @Req() req: RoleScopedRequest,

@@ -6,6 +6,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
+import { useHasSchoolWideAttendanceRole } from '@/hooks/useSchoolWideAttendanceAccess';
 import { backendApi } from '@/lib/backend-api';
 import { fetchAllNumberedRows } from '@/lib/api/pagination';
 import { toast } from 'sonner';
@@ -127,6 +128,8 @@ export function useClassAttendanceStats(classId: string, date?: string) {
 }
 
 export function useSchoolAttendanceStats(date?: string) {
+    // INV-TENANCY-020: the school total is leadership-only; other roles never issue the read.
+    const hasSchoolWideRole = useHasSchoolWideAttendanceRole();
     return useQuery({
         queryKey: attendanceKeys.schoolStats(date),
         queryFn: async () => {
@@ -137,6 +140,7 @@ export function useSchoolAttendanceStats(date?: string) {
             );
             return data;
         },
+        enabled: hasSchoolWideRole,
     });
 }
 

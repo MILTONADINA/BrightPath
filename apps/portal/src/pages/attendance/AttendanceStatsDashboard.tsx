@@ -13,12 +13,25 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { useSchoolAttendanceStats } from "@/hooks/useAttendanceStats";
+import { useHasSchoolWideAttendanceRole } from "@/hooks/useSchoolWideAttendanceAccess";
+import { SchoolWideAttendanceNotice } from "@/components/attendance/SchoolWideAttendanceNotice";
 
 import Box from "@mui/material/Box";
 
 export default function AttendanceStatsDashboard() {
 
+  // INV-TENANCY-020: the school total is leadership-only; other roles get the notice, not an error.
+  const hasSchoolWideRole = useHasSchoolWideAttendanceRole();
   const { data: stats, isLoading, error, } = useSchoolAttendanceStats();
+
+  if (!hasSchoolWideRole) {
+    return (
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <PageHeader title="Attendance Statistics" description="View attendance statistics across the school" />
+        <SchoolWideAttendanceNotice />
+      </Box>
+    );
+  }
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;

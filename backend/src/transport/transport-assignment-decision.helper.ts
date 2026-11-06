@@ -2,6 +2,7 @@ import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { readAssignmentIntent } from './transport-assignment-receipt.helper';
 import { requireAppliedSchema } from '../common/pending-schema.helper';
+import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
 import { UserRole } from '../auth/roles.decorator';
 import {
   resolveActorRoleRows,
@@ -112,12 +113,14 @@ export async function countOccupiedSeats(
       take: OCCUPANCY_PAGE,
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
     });
+    assertMaterializationWithinLimit(ended.length, page.length, 'transport occupancy');
     ended.push(...page);
     if (page.length < OCCUPANCY_PAGE) break;
     cursor = page[page.length - 1].id;
   }
   if (ended.length === 0) return assigned;
   const kindsByStudent = new Map<string, Array<{ kind: CustodyEventKind }>>();
+  let custodyRows = 0;
   for (let cursor: string | undefined; ;) {
     const page = await tx.transport_custody_events.findMany({
       where: {
@@ -136,6 +139,8 @@ export async function countOccupiedSeats(
           }
         : {}),
     });
+    assertMaterializationWithinLimit(custodyRows, page.length, 'transport custody events');
+    custodyRows += page.length;
     for (const event of page) {
       const kinds = kindsByStudent.get(event.student_id) ?? [];
       kinds.push({ kind: custodyEventKind(event.kind) });

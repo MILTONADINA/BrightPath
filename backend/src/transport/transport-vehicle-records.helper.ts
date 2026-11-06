@@ -3,6 +3,7 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { requireAppliedSchema } from '../common/pending-schema.helper';
+import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
 import {
   type VehicleEvidenceItem,
   type VehicleRecordsVerdict,
@@ -134,6 +135,7 @@ export function loadVehicleEvidence(
         orderBy: { kind: 'asc' },
         take: EVIDENCE_PAGE,
       });
+      assertMaterializationWithinLimit(rows.length, page.length, 'transport vehicle evidence');
       rows.push(...page);
       if (page.length < EVIDENCE_PAGE) break;
       after = page[page.length - 1].kind;

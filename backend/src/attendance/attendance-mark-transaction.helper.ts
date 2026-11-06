@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { upsertAttendanceEntriesInTransaction } from './attendance-entry-transaction.helper';
 import { resolveAttendanceClassOrganizationFromSnapshot } from './attendance-class-ownership.helper';
+import { ATTENDANCE_RECORD_STATUS } from './attendance-record-status';
 import type { AttendanceMarkAuthorization } from './attendance-mark-authorization.helper';
 import { validateStudentEnrollmentsForClass } from './attendance-entries-enrollment.helper';
 import { runAttendanceSerializableTransaction } from './attendance-serializable-transaction.helper';
@@ -65,13 +66,13 @@ export async function commitBulkAttendance(
         date: args.date,
         marked_by: userId,
         marked_at: new Date(),
-        status: 'draft',
+        status: ATTENDANCE_RECORD_STATUS.DRAFT,
       },
       update: {},
     });
     // An approved register is the official record. Re-marking it would
     // silently reset it to 'completed', so the mark is refused instead.
-    if (record.status === 'approved') {
+    if (record.status === ATTENDANCE_RECORD_STATUS.APPROVED) {
       throw new ConflictException(
         'Attendance register is approved and cannot be re-marked',
       );
@@ -110,7 +111,7 @@ export async function commitBulkAttendance(
     const completed = await tx.attendance_records.updateMany({
       where: { id: record.id, tenant_id: tenantId },
       data: {
-        status: 'completed',
+        status: ATTENDANCE_RECORD_STATUS.COMPLETED,
         marked_by: userId,
         marked_at: new Date(),
         updated_at: new Date(),

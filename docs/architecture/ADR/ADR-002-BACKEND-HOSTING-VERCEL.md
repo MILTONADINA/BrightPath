@@ -1,5 +1,7 @@
 # ADR-002: Host the NestJS API on Vercel Serverless
 
+> **Superseded for production by ADR-009** ([ADR-009-SELF-HOSTED-FREE-TARGET.md](ADR-009-SELF-HOSTED-FREE-TARGET.md), 2026-11-05). This body is retained as history. Cutover to the self-hosted target is blocked until ADR-009's two owner preconditions are recorded.
+
 - **Status:** Accepted
 - **Decision owner:** BrightPath product owner
 - **Confirmed:** 2026-09-04

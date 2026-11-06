@@ -34,7 +34,7 @@ export function useAttendanceTrends(days = 30) {
     return useQuery({
         queryKey: ['attendance-trends', days],
         queryFn: async () => {
-            return analyticsApi.getAttendanceTrendsData(days);
+            return analyticsApi.getAttendanceTrends(days);
         },
         enabled: hasSchoolWideRole,
     });

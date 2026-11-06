@@ -11,14 +11,14 @@ vi.mock('@/lib/production-logger', () => ({
 
 // Mock the web-vitals library
 const mockOnCLS = vi.fn();
-const mockOnFID = vi.fn();
+const mockOnINP = vi.fn();
 const mockOnLCP = vi.fn();
 const mockOnFCP = vi.fn();
 const mockOnTTFB = vi.fn();
 
 vi.mock('web-vitals', () => ({
   onCLS: mockOnCLS,
-  onFID: mockOnFID,
+  onINP: mockOnINP,
   onLCP: mockOnLCP,
   onFCP: mockOnFCP,
   onTTFB: mockOnTTFB,
@@ -42,7 +42,7 @@ describe('initWebVitals()', () => {
   it('registers handlers for all 5 core web vitals', async () => {
     await initWebVitals();
     expect(mockOnCLS).toHaveBeenCalledOnce();
-    expect(mockOnFID).toHaveBeenCalledOnce();
+    expect(mockOnINP).toHaveBeenCalledOnce();
     expect(mockOnLCP).toHaveBeenCalledOnce();
     expect(mockOnFCP).toHaveBeenCalledOnce();
     expect(mockOnTTFB).toHaveBeenCalledOnce();
@@ -50,7 +50,7 @@ describe('initWebVitals()', () => {
 
   it('each vital handler receives a callback function', async () => {
     await initWebVitals();
-    [mockOnCLS, mockOnFID, mockOnLCP, mockOnFCP, mockOnTTFB].forEach((mock) => {
+    [mockOnCLS, mockOnINP, mockOnLCP, mockOnFCP, mockOnTTFB].forEach((mock) => {
       const [callback] = mock.mock.calls[0];
       expect(typeof callback).toBe('function');
     });
@@ -148,11 +148,11 @@ describe('rating thresholds (via CLS callback)', () => {
     );
   });
 
-  it('rates FID 100-300ms as "needs-improvement"', async () => {
+  it('rates INP 200-500ms as "needs-improvement"', async () => {
     const { logger } = await import('@/lib/logger');
     await initWebVitals();
-    const fidCb = mockOnFID.mock.calls[0][0];
-    fidCb({ name: 'FID', value: 200, delta: 200, id: 'fid-1', navigationType: 'navigate' });
+    const inpCb = mockOnINP.mock.calls[0][0];
+    inpCb({ name: 'INP', value: 300, delta: 300, id: 'inp-1', navigationType: 'navigate' });
     expect(logger.info).toHaveBeenCalledWith(
       expect.stringContaining('needs-improvement'),
       expect.anything()

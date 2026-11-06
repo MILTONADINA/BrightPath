@@ -51,8 +51,8 @@ export function useOfflineSync() {
         ...operation,
         metadata: {
           ...operation.metadata,
-          tenant_id: profile?.tenant_id,
-          school_id: profile?.school_id,
+          tenant_id: profile?.tenant_id ?? undefined,
+          school_id: profile?.school_id ?? undefined,
           user_id: profile?.id,
           description: options?.description,
         },
@@ -259,8 +259,8 @@ export function useOfflineSync() {
     conflictDialog: conflictDialog,
     resolveConflict: handleConflictResolution,
     clearConflictDialog: () => setConflictDialog(null),
-    retryFailed: () => retryFailedOperations({ tenantId: profile?.tenant_id, reload: loadQueuedOperations, sync: syncQueue, report: reportOfflineError }),
-    clearQueue: () => clearQueuedOperations({ tenantId: profile?.tenant_id, reload: loadQueuedOperations, report: reportOfflineError }),
+    retryFailed: () => retryFailedOperations({ tenantId: profile?.tenant_id ?? undefined, reload: loadQueuedOperations, sync: syncQueue, report: reportOfflineError }),
+    clearQueue: () => clearQueuedOperations({ tenantId: profile?.tenant_id ?? undefined, reload: loadQueuedOperations, report: reportOfflineError }),
     resolveConflictManually: async (operationId: string, resolution: "server-wins" | "client-wins") => {
       try {
         const operation = queuedOperations.find(op => op.id === operationId);

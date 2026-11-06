@@ -69,9 +69,25 @@ function makeRes() {
   };
 }
 
-const ORIGINAL_ENV = process.env.NODE_ENV;
+// INV-VERIFY-081 (hermetic env): serverless.ts reads these at module load, so the ambient
+// runner environment (e.g. FRONTEND_URL=http://localhost:8080) must not leak in.
+const ISOLATED_ENV = [
+  'NODE_ENV',
+  'FRONTEND_URL',
+  'MARKETING_URL',
+  'VERCEL_PREVIEW_SCOPE',
+] as const;
+const SAVED_ENV: Record<string, string | undefined> = {};
+for (const key of ISOLATED_ENV) SAVED_ENV[key] = process.env[key];
+beforeEach(() => {
+  for (const key of ISOLATED_ENV) delete process.env[key];
+});
 afterEach(() => {
-  process.env.NODE_ENV = ORIGINAL_ENV;
+  for (const key of ISOLATED_ENV) {
+    const saved = SAVED_ENV[key];
+    if (saved === undefined) delete process.env[key];
+    else process.env[key] = saved;
+  }
 });
 
 describe('serverless handler — CORS', () => {

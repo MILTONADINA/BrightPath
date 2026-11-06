@@ -101,7 +101,9 @@ export function loadCompleteReportCardGrades(
         where,
         include: {
           subjects: { select: SUBJECT_APPLIED_SELECT },
-          assessments: true,
+          // assessments.deleted_at ships only in the unapplied
+          // 20261018020000_assessment_soft_delete.sql; project it out until then.
+          assessments: { omit: { deleted_at: true } },
         },
         ...page,
       }),

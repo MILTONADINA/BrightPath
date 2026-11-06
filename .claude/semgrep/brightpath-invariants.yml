@@ -829,3 +829,22 @@ rules:
       # plain shorthand property.
       - pattern-regex: |-
           [{,]\s*([tT]enant_?[iI]d|[a-zA-Z]*[uU]ser_?[iI]d|[aA]ctor[a-zA-Z_]*|sender_?[iI]d|creator_?[iI]d|uploaded_?[bB]y|created_?[bB]y|author_?[iI]d|(initiated|sent|updated|marked|approved|recorded|assigned|issued|reviewed|processed|deleted|performed)_?[bB]y|profile_?[iI]d|owner_?[iI]d|sub)\s*(:\s*[\w$]+\s*)?=\s*(''|""|``)\s*[,}]
+
+  - id: brightpath-no-raw-forwarded-client-ip
+    languages: [ts]
+    severity: ERROR
+    message: >
+      INV-SEC-051: a raw X-Forwarded-For / X-Real-IP header value is client-typed.
+      Use req.ip, which Express derives under the configured `trust proxy` hop.
+    paths:
+      include: ["backend/src"]
+      exclude: ["**/*.spec.ts", "**/*.test.ts"]
+    pattern-either:
+      - pattern: $REQ.headers['x-forwarded-for']
+      - pattern: $REQ.headers['x-real-ip']
+      - pattern: $REQ.headers["x-forwarded-for"]
+      - pattern: $REQ.headers["x-real-ip"]
+      - pattern: $REQ.get('x-forwarded-for')
+      - pattern: $REQ.get('x-real-ip')
+      - pattern: $REQ.header('x-forwarded-for')
+      - pattern: $REQ.header('x-real-ip')

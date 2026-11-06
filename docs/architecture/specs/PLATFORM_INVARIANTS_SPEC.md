@@ -10681,6 +10681,34 @@ scanners are `sw-guard-scan.ts` (public/), `sw-guard-src.ts` (src/ and
 index.html), `sw-guard-vite.ts` (whole-file vite grammar) and
 `sw-guard-config.ts` (VitePWA config and the matcher probes).
 
+### INV-SEC-051 — A recorded client address MUST come from the trusted proxy hop, never a raw forwarding header
+
+**Applies to:** every backend read of a client address under `backend/src`
+(login records, security events, rate-limit and audit keys).
+
+**Normative:** Backend code MUST take the client address from `req.ip`, which
+Express derives under the single `trust proxy` hop configured in
+`backend/src/app-setup.ts`, falling back to the socket peer. It MUST NOT read a
+raw `X-Forwarded-For` or `X-Real-IP` header value, because the client types the
+leftmost entry and any `X-Real-IP` it likes.
+
+**Falsified by:** a non-spec file under `backend/src` that reads
+`headers['x-forwarded-for']`, `headers['x-real-ip']`, or the same names through
+`get()`/`header()`, while the Semgrep invariant ratchet passes; or a recorded
+login address equal to a client-typed leftmost hop while
+`backend/src/auth/auth-session.controller.spec.ts` passes.
+
+**Why:** 2026-11-06 detector finding on #368: `recordLogin` stored the first
+`X-Forwarded-For` value in `login_attempts` and the login security event, so any
+caller could forge the address in the security log while `trust proxy` = 1 had
+already computed the real one into `req.ip`.
+
+**Enforced by:** Semgrep rule `brightpath-no-raw-forwarded-client-ip` in
+`.claude/semgrep/brightpath-invariants.yml`, run by
+`scripts/semgrep-invariants-ratchet.sh` (gate `[8]` of `scripts/ci-local-gates.sh`)
+against a baseline of zero; and `backend/src/auth/auth-session.controller.spec.ts`,
+which proves a spoofed leftmost hop and `X-Real-IP` are never recorded.
+
 ## Enforcement debt
 
 Clauses marked `UNENFORCED` are found by detection agents each round rather than

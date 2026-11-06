@@ -57,9 +57,7 @@ describe('RoomDto', () => {
     const { plainToInstance } = require('class-transformer');
     const { validate } = require('class-validator');
     const { CreateExamSessionDto } = require('./exams.dto');
-    const errors = await validate(
-      plainToInstance(CreateExamSessionDto, {}),
-    );
+    const errors = await validate(plainToInstance(CreateExamSessionDto, {}));
     expect(errors.length).toBeGreaterThan(0);
   });
 

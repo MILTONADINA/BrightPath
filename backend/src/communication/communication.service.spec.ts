@@ -577,7 +577,11 @@ describe('CommunicationService', () => {
     it('should delegate', async () => {
       mockAnnouncementsService.remove = jest.fn().mockResolvedValue({});
       await service.deleteAnnouncement('a1', 't1');
-      expect(mockAnnouncementsService.remove).toHaveBeenCalledWith('a1', 't1', []);
+      expect(mockAnnouncementsService.remove).toHaveBeenCalledWith(
+        'a1',
+        't1',
+        [],
+      );
     });
   });
 

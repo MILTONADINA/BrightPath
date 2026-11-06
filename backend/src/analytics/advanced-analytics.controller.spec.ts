@@ -161,7 +161,9 @@ describe('AdvancedAnalyticsController', () => {
   });
   describe('predictive analysis', () => {
     it('exposes no predictive-analysis handler (no such route on the controller)', () => {
-      expect(typeof (controller as any).getPredictiveAnalysis).toBe('undefined');
+      expect(typeof (controller as any).getPredictiveAnalysis).toBe(
+        'undefined',
+      );
     });
   });
 

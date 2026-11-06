@@ -1475,9 +1475,9 @@ describe('AuthController', () => {
 
   it('getCurrentUserRoles — error handler non-Error', async () => {
     mockPrisma.$queryRaw.mockRejectedValueOnce('raw string');
-    await expect(
-      controller.getCurrentUserRoles(mockReq() as any),
-    ).rejects.toBe('raw string');
+    await expect(controller.getCurrentUserRoles(mockReq() as any)).rejects.toBe(
+      'raw string',
+    );
   });
 
   it('devAssignRole — falsy tenant/sub', async () => {
@@ -1523,9 +1523,12 @@ describe('AuthController', () => {
   it('updateSessionSettings — tenant-check non-Error failure maps to 500', async () => {
     mockPrisma.profiles.findUnique.mockRejectedValueOnce('raw string');
     await expect(
-      controller.updateSessionSettings(mockReq() as any, {
-        sessionDuration: 30,
-      } as any),
+      controller.updateSessionSettings(
+        mockReq() as any,
+        {
+          sessionDuration: 30,
+        } as any,
+      ),
     ).rejects.toThrow('Failed to validate tenant');
   });
 

@@ -1118,7 +1118,9 @@ describe('assertNoLiveCascadeChildren', () => {
 
 describe('assertSafeIdentifier', () => {
   it('passes the lower-snake identifiers the map is built from', () => {
-    expect(Object.values(LIVE_CASCADE_CHILDREN).flat().length).toBeGreaterThan(0);
+    expect(Object.values(LIVE_CASCADE_CHILDREN).flat().length).toBeGreaterThan(
+      0,
+    );
     for (const children of Object.values(LIVE_CASCADE_CHILDREN)) {
       for (const child of children) {
         expect(assertSafeIdentifier(child.table, 'table')).toBe(child.table);

@@ -129,7 +129,9 @@ describe('subject delete guard — cascade child enumeration', () => {
       });
 
       it('every DDL cascade child is guarded', () => {
-        expect(rules.filter((x) => x.onDelete === 'CASCADE').length).toBeGreaterThan(0);
+        expect(
+          rules.filter((x) => x.onDelete === 'CASCADE').length,
+        ).toBeGreaterThan(0);
         for (const r of rules.filter((x) => x.onDelete === 'CASCADE'))
           expect(SUBJECT_DELETE_GUARD_TABLES).toContain(r.table);
       });

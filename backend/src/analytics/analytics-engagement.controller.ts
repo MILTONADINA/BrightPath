@@ -33,12 +33,7 @@ export class AnalyticsEngagementController {
   @ApiOperation({ summary: 'Tenant attendance summary cards + weekly trend' })
   @ApiResponse({ status: 200, description: 'Success' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.SCHOOL_ADMIN,
-    UserRole.HOD,
-  )
+  @Roles(...ATTENDANCE_SCHOOL_WIDE_READ_ROLES)
   async getAttendanceSummary(
     @CurrentUser() user: { userId: string },
     @Req() req: RoleScopedRequest,

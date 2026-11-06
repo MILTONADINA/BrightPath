@@ -55,6 +55,11 @@ describe('analytics school-wide attendance — leadership-only role gate', () =>
       'getAttendanceBreakdown',
     ],
     [
+      'AnalyticsEngagementController.getAttendanceSummary',
+      AnalyticsEngagementController.prototype,
+      'getAttendanceSummary',
+    ],
+    [
       'AnalyticsEngagementController.getAttendanceByClass',
       AnalyticsEngagementController.prototype,
       'getAttendanceByClass',

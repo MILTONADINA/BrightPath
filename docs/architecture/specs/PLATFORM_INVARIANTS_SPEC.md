@@ -10658,6 +10658,62 @@ scanners are `sw-guard-scan.ts` (public/), `sw-guard-src.ts` (src/ and
 index.html), `sw-guard-vite.ts` (whole-file vite grammar) and
 `sw-guard-config.ts` (VitePWA config and the matcher probes).
 
+### INV-SEC-048 — The Cloudflare Pages headers MUST carry the same headers and CSP as the Vercel portal config
+
+**Applies to:** `apps/portal/cloudflare/_headers`, `apps/portal/cloudflare/_redirects`,
+`apps/portal/vercel.json` and `scripts/cloudflare-pages-assets.mjs`.
+
+**Normative:** The Pages header file MUST declare, for every route of
+`apps/portal/vercel.json`, the same path (`/(.*)` as `/*`, `/assets/(.*)` as
+`/assets/*`, `/sw.js` as `/sw.js`), the same header names and the same values,
+and no other path or header. The Content-Security-Policy MUST match directive
+for directive. The SPA fallback in `_redirects` MUST be `/* /index.html 200`,
+equal to the `vercel.json` rewrite. The file MUST stay within 100 rules and
+2000 characters per line. The copy step MUST copy exactly the files in
+`apps/portal/cloudflare` into `dist`. This clause binds `apps/portal/vercel.json`
+only; the repository-root `vercel.json` is a different document and is not
+covered (see `docs/ops/SELFHOST_WEB.md`).
+
+**Falsified by:** changing one header value, CSP directive, path or rewrite in one
+host without the other, adding a header that exists in only one file, or a copy
+step that drops or adds a routing file, while the portal test run stays green.
+
+**Why:** the self-hosted Pages deployment and the Vercel deployment must not
+silently serve different security headers. A dropped CSP directive or an
+unexpected `frame-ancestors` change is a security regression with no visible
+symptom.
+
+**Enforced by:** gate `[21]` of `scripts/ci-local-gates.sh` (the portal Vitest
+shards run) through
+`apps/portal/src/tests/deploy/pages-headers-parity.test.ts`.
+
+### INV-SEC-049 — The Pages `/api` handler MUST forward credentials and CSRF signals unchanged and MUST NOT forward the portal Host
+
+**Applies to:** `apps/portal/functions/api/[[path]].ts` and
+`apps/portal/src/lib/bff/api-proxy.ts`.
+
+**Normative:** The same-origin `/api` handler MUST forward the path and query
+unchanged to `BACKEND_ORIGIN`, which MUST be an `https` origin with no path (or
+plain `http` to loopback for local development). It MUST forward `Cookie`,
+`Origin`, the `Sec-Fetch-*` headers and the CSRF header unchanged, MUST NOT
+forward the portal `Host` (the upstream URL carries the backend host and the
+portal host travels in `X-Forwarded-Host`), MUST NOT follow redirects, and MUST
+return the upstream `Set-Cookie` headers unchanged. When `BACKEND_ORIGIN` is
+missing or unsafe it MUST answer `503` without an upstream call, and a path
+outside `/api` MUST answer `404` without an upstream call.
+
+**Falsified by:** forwarding the portal `Host`, dropping `Cookie`, `Origin` or the
+CSRF header, following redirects, falling back to a default backend when the
+origin is unset, or stripping the `/api` prefix, while the portal test run stays
+green.
+
+**Why:** the BFF session (ADR-005) and its CSRF/Origin checks run in the backend.
+Any rewrite of those headers either breaks them or lets a cross-site request
+through with a different identity.
+
+**Enforced by:** gate `[21]` of `scripts/ci-local-gates.sh` (the portal Vitest
+shards run) through `apps/portal/src/tests/deploy/pages-api-proxy.test.ts`.
+
 ## Enforcement debt
 
 Clauses marked `UNENFORCED` are found by detection agents each round rather than

@@ -641,7 +641,7 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
 |---|---|
 | IMPLEMENTED | Indicator, cue and recognition services and tables merged; legacy automatic labels removed or relabelled. |
 | VERIFIED | 15 anchors pass with mutation proofs (forbidden field, auto-confirmed cue, flag-based publish). |
-| CODE-CONVERGED | Two fresh-process exact-repeat zeros against the unchanged anchor. |
+| CODE-CONVERGED | The INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H. |
 | RELEASE-READY | Learner access and consent decisions exist and the profile that enables these rows is approved after independent review. |
 | PRODUCTION-COMPLETE | A term of live use where all cues were human-reviewed, zero forbidden fields appeared in responses and every contest was answered. |
 

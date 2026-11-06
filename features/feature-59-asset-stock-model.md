@@ -762,7 +762,7 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
 |---|---|
 | IMPLEMENTED | Policy, identity, custody, valuation, maintenance and ledger tables and services merged; legacy columns read-only. |
 | VERIFIED | 40 anchors pass with recorded mutation proofs and the worked stock example under concurrency. |
-| CODE-CONVERGED | Two fresh-process exact-repeat zeros against the unchanged anchor. |
+| CODE-CONVERGED | The INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H. |
 | RELEASE-READY | A profile enables the ordinary furniture class after accounting policy values (LB-07-FINANCE) and approvals exist. |
 | PRODUCTION-COMPLETE | A term of live use with zero projection-vs-ledger mismatches and every valuation either derived or explicitly unknown. |
 

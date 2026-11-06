@@ -160,8 +160,9 @@ its phase-specific evidence requirements. It owns the specification-integrity
 and implementation-conformance questions, traceability chain, audit-round
 procedure and completion states. Local implementation completion does not
 establish graph admission, code convergence, release readiness or live status.
-Code convergence requires two fresh-process exact-repeat zeros against the
-unchanged, content-addressed anchor.
+Code convergence is the stopping condition in docs/architecture/MASTERPIECE_WORKFLOW.md:
+Tier A deterministic gates plus the binding-finding ledger, never an LLM verdict
+(INV-VERIFY-053).
 
 ### Graph-driven work selection
 

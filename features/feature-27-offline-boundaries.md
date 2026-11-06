@@ -567,7 +567,7 @@ Detection: `authenticated_cacheable_response_total` and `service_worker_registra
 |---|---|
 | IMPLEMENTED | Retirement worker, purge routine, no-store headers, allowlist rejection and the four inventory tests are merged; stale worker file removed. |
 | VERIFIED | All 16 anchors (4 requirements x D2-D5, incl. Playwright, Vitest, Dart and device cases) pass with revert/restore proofs and the Flutter lane run with FLUTTER_SUPPRESS_ANALYTICS=true on a low-end Android device. |
-| CODE-CONVERGED | Engineering-graph `next` reports no open node for the feature. Two fresh-process exact-repeat zeros against the unchanged anchor set `features/anchors/BPA-OFFLINE-BOUNDARIES.json`; no weakened or deleted anchor. |
+| CODE-CONVERGED | Engineering-graph `next` reports no open node for the feature. The INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H; anchor set `features/anchors/BPA-OFFLINE-BOUNDARIES.json`; no weakened or deleted anchor. |
 | RELEASE-READY | LB-18 evidence attached to the release receipt (fresh profile registers no worker; old registration removed within one visit; no business data in IndexedDB or localStorage). |
 | PRODUCTION-COMPLETE | Through the controlled-release observation window (S3 to S3+28 days, OWNER_DECISIONS_2026-10-07 schedule) the deployed first-school artifact shows zero service-worker registrations and zero cacheable authenticated responses; support has handled "my draft disappeared" with the documented answer. |
 

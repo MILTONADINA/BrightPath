@@ -4,6 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from scripts.masterpiece import control_plane as canonical
+from scripts.masterpiece import convergence_decision
 from scripts.masterpiece import engineering_graph as graph
 
 
@@ -63,9 +64,20 @@ def convergence(root, evidence_dir=None):
             "anchor_id": anchor["anchor_id"], "source_fingerprint": snapshot["fingerprint"],
             "_source_paths": [item["path"] for item in snapshot["manifest"]]}
     evidence = {"ZERO": dict(base)}
-    for index, repeat in enumerate(repeats, 1):
-        evidence[f"REPEAT-{index}"] = {**base, "round": repeat["round"],
-                                       "qualification_sha256": repeat["qualification_sha256"]}
+    if repeats:
+        first = repeats[0]
+        evidence["REPEAT-1"] = {**base, "round": first["round"],
+                                "qualification_sha256": first["qualification_sha256"]}
+        # INV-VERIFY-053: REPEAT-2 is a convergence gate, never a repeat count.
+        # It exists only when the module decision is COMPLETE; the latest qualified
+        # repeat is the evidence it cites.
+        decision = convergence_decision.module_convergence(state, root)
+        if decision["decision"] == convergence_decision.COMPLETE:
+            latest = repeats[-1]
+            evidence["REPEAT-2"] = {**base, "round": latest["round"],
+                                    "qualification_sha256": latest["qualification_sha256"],
+                                    "convergence_decision": decision["decision"],
+                                    "convergence_head": decision["head"]}
     return evidence
 
 

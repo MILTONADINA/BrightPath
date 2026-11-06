@@ -514,7 +514,7 @@ Trace per requirement (approved outcome -> reviewed requirement -> acceptance cr
 |-------|--------------------------------------|
 | IMPLEMENTED | D2-D5 code and migrations written on `feature/95-workflow-files-offline-jobs`; every anchor exists at its named path and full name |
 | VERIFIED | all anchors green on the exact tree under the canonical backend battery (and portal/Flutter suites where named); mutation drills recorded; coverage gate unchanged |
-| CODE-CONVERGED | the content-addressed zero anchor plus two fresh-process exact-repeat zeros against the unchanged anchor (`MASTERPIECE_WORKFLOW.md`); learning may change the contract only before the zero anchor |
+| CODE-CONVERGED | the content-addressed zero anchor and the INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H (`MASTERPIECE_WORKFLOW.md`); learning may change the contract only before the zero anchor |
 | RELEASE-READY | expand-only migrations applied and backfilled on staging, lease-fenced workers deployed, DST/calendar rehearsal evidenced, disabled-row cron routes denied, recovery rehearsal (worker crash, trigger loss) evidenced |
 | PRODUCTION-COMPLETE | the jobs behind the enabled rows run through the observation window with no duplicate effects, bounded job age and owned follow-ups; file and offline job families are production-complete only under their own profiles |
 

@@ -814,7 +814,7 @@ Detection: missing-metadata (CI zero), `authz_denied_total`, revocation propagat
 |---|---|
 | IMPLEMENTED | Grant model, ceiling derivation, transitions, per-path re-checks, metadata registry, portal Access/Exit pages and the label-to-grant migration (dual-write) are merged. |
 | VERIFIED | All 18 acceptance entries x D2-D5 anchors pass with independent fixtures and a mutation proof per live check; cross-instance revocation test passes; LB-21 isolation proof (two tenants, two sibling leaves) passes. |
-| CODE-CONVERGED | Engineering-graph `next` reports no open node; no label/rank authorization remains in enabled operations (semgrep ratchet). Two fresh-process exact-repeat zeros against the unchanged anchor set `features/anchors/BPA-PRINCIPAL-CAPABILITIES.json`; no weakened or deleted anchor. |
+| CODE-CONVERGED | Engineering-graph `next` reports no open node; no label/rank authorization remains in enabled operations (semgrep ratchet). The INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H; anchor set `features/anchors/BPA-PRINCIPAL-CAPABILITIES.json`; no weakened or deleted anchor. |
 | RELEASE-READY | OWNER-GRANT-001 catalogue mapped to the operation catalogue (LB-09); PROFILE-R1/R2 and TRUST-R1/R2 receipts signed; ADR-007 envelope accepted; LB-21 evidence retained. |
 | PRODUCTION-COMPLETE | During the controlled-release observation window: zero unauthorized successes, every revocation effective at the next protected boundary, staff exit rehearsed end to end, no grant-store outage with stale-allow. |
 

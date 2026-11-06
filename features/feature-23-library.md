@@ -817,7 +817,7 @@ A check counts as evidence only if it exercises the authoritative NestJS boundar
 
 - **IMPLEMENTED**: code written for D2 to D4; verification may still be open.
 - **VERIFIED**: every anchor in the Test Coverage Map is green on the exact tree through the canonical backend battery.
-- **CODE-CONVERGED**: the frozen zero anchor plus two qualifying unchanged fresh-process repeats; this proves repository convergence only.
+- **CODE-CONVERGED**: the frozen zero anchor and the INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H; this proves repository convergence only.
 - **RELEASE-READY**: exact artifact, migration, configuration, recovery, security and operational evidence ready for promotion under a named profile.
 - **PRODUCTION-COMPLETE**: deployed, the critical journeys below and their SLO signals healthy through the observation window, follow-ups owned.
 - **FIXED-NOT-LIVE**: repository work verified but a declared owner action (profile approval, counsel matrix, provider decision, deployment) remains; it is never called deployed or closed, and each such item has a named owner in Open Questions.

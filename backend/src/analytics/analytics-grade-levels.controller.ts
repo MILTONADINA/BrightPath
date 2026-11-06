@@ -7,7 +7,7 @@ import {
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
-import { Roles } from '../auth/roles.decorator';
+import { Roles, UserRole } from '../auth/roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { DASHBOARD_STATS_ROLES } from './dashboard-stats-roles';
 import { StatsGradeLevelsService } from './stats-grade-levels.service';
@@ -27,7 +27,9 @@ export class AnalyticsGradeLevelsController {
   })
   @ApiResponse({ status: 200, description: 'Success' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @Roles(...DASHBOARD_STATS_ROLES)
+  // INV-TENANCY-020: avgAttendance per grade level is a school-wide figure, so
+  // TEACHER (admitted to DASHBOARD_STATS_ROLES for the home dashboard) is excluded here.
+  @Roles(...DASHBOARD_STATS_ROLES.filter((role) => role !== UserRole.TEACHER))
   async getGradeLevelOverview(
     @CurrentUser() user: { userId: string },
     @Req() req: RoleScopedRequest,

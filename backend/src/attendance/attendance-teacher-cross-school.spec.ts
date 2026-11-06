@@ -20,9 +20,9 @@ describe('attendance teacher dashboard — leadership-only cross-school scope', 
     profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }) },
     user_roles: { findMany: jest.fn().mockResolvedValue(userRoles) },
     staff: {
-      findFirst: jest.fn().mockResolvedValue({
-        organization_id: targetOrganizationId,
-      }),
+      findMany: jest.fn().mockResolvedValue([
+        { organization_id: targetOrganizationId },
+      ]),
     },
     tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
     $queryRaw: jest.fn().mockResolvedValue([

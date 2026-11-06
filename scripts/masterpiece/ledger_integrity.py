@@ -223,6 +223,12 @@ def _check_cycle(module: Any, cycle: dict[str, Any]) -> list[str]:
     per_run = cycle["per_run_counts"]
     if not isinstance(per_run, list) or not all(_is_int(value) and value >= 0 for value in per_run):
         reasons.append(f"module {module!r} per_run_counts must be a list of non-negative integers")
+    elif _is_int(cycle["K"]) and len(per_run) != cycle["K"]:
+        # INV-VERIFY-069(raw counts): one raw count per detector run of the recorded cycle;
+        # an empty or short vector is a cycle recorded without its raw counts.
+        reasons.append(
+            f"module {module!r} per_run_counts has {len(per_run)} entries for K = {cycle['K']} runs"
+        )
     if not _nonempty(cycle["detector_config_hash"]):
         reasons.append(f"module {module!r} detector_config_hash must be recorded")
     chapman = cycle["chapman"]

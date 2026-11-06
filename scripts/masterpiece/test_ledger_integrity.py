@@ -204,6 +204,11 @@ class LedgerIntegrityTests(unittest.TestCase):
         self.assertReason(state(cycles={"finance": {**cycle(), "per_run_counts": None}}), "per_run_counts must be")
         self.assertReason(state(cycles={"finance": {**cycle(), "per_run_counts": [1, True]}}), "per_run_counts must be")
 
+    def test_cycle_per_run_counts_must_hold_one_count_per_run(self):  # INV-VERIFY-069(raw counts)
+        self.assertReason(state(cycles={"finance": {**cycle(), "per_run_counts": []}}), "per_run_counts has 0 entries for K = 4")
+        self.assertReason(state(cycles={"finance": {**cycle(), "per_run_counts": [3]}}), "per_run_counts has 1 entries for K = 4")
+        self.assertReason(state(cycles={"finance": {**cycle(), "K": 5}}), "per_run_counts has 4 entries for K = 5")
+
     def test_cycle_config_hash_and_chapman_must_be_recorded(self):  # INV-VERIFY-069
         self.assertReason(state(cycles={"finance": {**cycle(), "detector_config_hash": ""}}), "detector_config_hash must be recorded")
         self.assertReason(state(cycles={"finance": {**cycle(), "chapman": None}}), "chapman residual None must be a number")

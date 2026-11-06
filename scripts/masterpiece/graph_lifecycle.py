@@ -725,7 +725,7 @@ def producer(directory, record, path, lease_fd):
         if stage == 'SETTLE_LEDGER':
             canonical.validate_canonical_audit_ledger(root)
         elif request['operation'] in {'ZERO', 'REPEAT-1', 'REPEAT-2'}:
-            canonical.validate_masterpiece_state(state_path, root, require_complete=request['operation'] == 'REPEAT-2')
+            validate_repeat_state(request['operation'], state_path, root)
         else:
             canonical.validate_canonical_state(root)
         branch=canonical.git_output(root,'symbolic-ref','--short','HEAD').decode().strip()
@@ -1301,6 +1301,18 @@ def reconcile(directory, owner, identifier, reason):
     return observe(directory)
 
 
+def validate_repeat_state(operation, state_path, root):
+    """ZERO and REPEAT-1 validate recorded evidence; REPEAT-2 also needs INV-VERIFY-053 convergence.
+
+    REPEAT-2 no longer closes on a second qualified repeat: the repeat count is not
+    a convergence input. It fails closed (PENDING-GATE / NOT_COMPLETE) until the
+    module decision is COMPLETE.
+    """
+    canonical.validate_masterpiece_state(state_path, root, require_complete=False)
+    if operation == 'REPEAT-2':
+        canonical.require_module_convergence(state_path, root)
+
+
 def close(directory, owner, identifier):
     directory = runtime.safe_directory(directory)
     with runtime.lease(directory, lifecycle_operation=identifier):
@@ -1315,7 +1327,7 @@ def close(directory, owner, identifier):
             replay_stage(directory, request, index, result, require_current=index == len(results) - 1)
         operation = request['operation']
         if operation in {'ZERO', 'REPEAT-1', 'REPEAT-2'}:
-            canonical.validate_masterpiece_state(graph.ROOT / STATE_PATH, graph.ROOT, require_complete=operation == 'REPEAT-2')
+            validate_repeat_state(operation, graph.ROOT / STATE_PATH, graph.ROOT)
         elif operation in {'LEDGER_RENEWAL', 'BOOTSTRAP_LEDGER'}:
             canonical.validate_canonical_audit_ledger(graph.ROOT)
             canonical.validate_current_audit_coverage(graph.ROOT)

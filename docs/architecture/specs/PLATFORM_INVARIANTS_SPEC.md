@@ -2255,7 +2255,7 @@ another module is not covered until its spec is added to this list.
 
 **Falsified by:** a `@Roles` set on either route that admits `teacher` or `class_teacher`; a school total or trend served to a plain teacher.
 
-**Why:** The two school-wide routes reused `ATTENDANCE_STAFF_READ_ROLES`, so any teacher read the school's Present/Absent/Rate and the trend line. INV-TENANCY-003 scoped those figures to the school, not to the caller's role. The portal already documents `/attendance/stats/school` as ADMIN/PRINCIPAL-only (`apps/portal/src/lib/api/preprimary.ts`).
+**Why:** The two school-wide routes reused `ATTENDANCE_STAFF_READ_ROLES`, so any teacher read the school's Present/Absent/Rate and the trend line. INV-TENANCY-003 scoped those figures to the school, not to the caller's role. The authoritative role list is `ATTENDANCE_SCHOOL_WIDE_READ_ROLES` (`backend/src/attendance/attendance-access.ts`).
 
 **Enforced by:** `backend/src/attendance/attendance-school-wide-roles.spec.ts` (backend route roles); `apps/portal/src/tests/pages/attendance/school-wide-attendance-gate.test.tsx` (portal presentation gate, which issues no school-wide request for other roles)
 

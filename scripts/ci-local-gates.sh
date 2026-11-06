@@ -2043,5 +2043,12 @@ node_test_floor 'governance bootstrap source and required-context hostile cases'
 node scripts/check-governance-bootstrap-source.mjs
 [ $? -ne 0 ] && fail=1
 
+hr; echo "[66] Migration versions are unique, names are YYYYMMDDHHMMSS_snake.sql, and new migrations sort after the merge base (INV-DATA-005)."
+node_test_floor 'migration-order gate rules and fail-closed fixtures' \
+  scripts/check-migration-order.test.mjs 12
+[ $? -ne 0 ] && fail=1
+node scripts/check-migration-order.mjs
+[ $? -ne 0 ] && fail=1
+
 hr
 if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

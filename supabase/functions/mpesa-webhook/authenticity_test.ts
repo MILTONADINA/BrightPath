@@ -31,6 +31,10 @@ const CHECKOUT = "ws_CO_260720261200001234567890";
 const TENANT = "tenant-a";
 const ALLOWED_IP = "196.201.214.200";
 const RECEIPT = "TGP7ABC123";
+// The receipt a real M-Pesa fee row carries from initiation: the backend mints
+// it with createPaymentWithReceiptRetry("MPE", ...) (financial-receipt-number
+// .helper.ts). payments.receipt_number is NOT NULL, so no fixture seeds null.
+const FEE_RECEIPT = "MPE-MKX7Q9Z0-4F2A9C1B7D3E";
 const VARS: Record<string, string> = {
   MPESA_WEBHOOK_SECRET: SECRET,
   MPESA_CALLBACK_ALLOWED_CIDRS: ALLOWED_IP,
@@ -76,7 +80,7 @@ const feeRow = (overrides: Row = {}): Row => ({
   status: "pending",
   amount: "150.50",
   currency: "KES",
-  receipt_number: null,
+  receipt_number: FEE_RECEIPT,
   metadata: {},
   ...overrides,
 });
@@ -252,7 +256,7 @@ Deno.test("forged callback the provider contradicts => 403, row untouched, tenan
   assertEquals(run.timeline[0], "verify", "verification precedes every DB op");
   assertNoStateChange(run, "contradicted");
   assertEquals(run.db.tables.payments[0].status, "pending");
-  assertEquals(run.db.tables.payments[0].receipt_number, null);
+  assertEquals(run.db.tables.payments[0].receipt_number, FEE_RECEIPT);
   assertOneScopedRecord(run, null, "verification_rejected");
   // R-M2: the refused callback leaves the row exactly as seeded, in the shape
   // the backend reconcile spec starts from
@@ -262,7 +266,7 @@ Deno.test("forged callback the provider contradicts => 403, row untouched, tenan
     status: "pending",
     payment_method: "mpesa",
     payment_reference: CHECKOUT,
-    receipt_number: null,
+    receipt_number: FEE_RECEIPT,
   }, "REFUSED_CALLBACK_ROW_PROJECTION");
 });
 
@@ -280,7 +284,7 @@ Deno.test("forged callback for a different checkout/merchant reference => 403, n
     );
     assertEquals(run.res.status, 403);
     assertNoStateChange(run, "reference mismatch");
-    assertEquals(run.db.tables.payments[0].receipt_number, null);
+    assertEquals(run.db.tables.payments[0].receipt_number, FEE_RECEIPT);
   }
 });
 
@@ -293,7 +297,7 @@ Deno.test("provider confirms but callback amount differs from the STORED fee pay
   assertEquals(run.res.status, 403);
   assertNoStateChange(run, "fee amount mismatch");
   assertEquals(run.db.tables.payments[0].status, "pending");
-  assertEquals(run.db.tables.payments[0].receipt_number, null);
+  assertEquals(run.db.tables.payments[0].receipt_number, FEE_RECEIPT);
   assertOneScopedRecord(run, TENANT, "local_binding_mismatch");
 });
 
@@ -317,7 +321,7 @@ Deno.test("a stored non-KES payment or a stored row without a tenant is never cr
     const run = await drive(body(0), confirms(), { payments: [row] });
     assertEquals(run.res.status, 403);
     assertNoStateChange(run, "currency/tenant");
-    assertEquals(run.db.tables.payments[0].receipt_number, null);
+    assertEquals(run.db.tables.payments[0].receipt_number, FEE_RECEIPT);
   }
 });
 
@@ -345,7 +349,7 @@ Deno.test("confirmed callback matching the stored amount is credited only after 
   );
   // This fake settlement does not complete the row, so the guarded
   // (status = completed) reference write stores nothing here.
-  assertEquals(run.db.tables.payments[0].receipt_number, null);
+  assertEquals(run.db.tables.payments[0].receipt_number, FEE_RECEIPT);
 });
 
 Deno.test("replay of a settled payment: a wrong callback amount is rejected, the stored amount re-settles", async () => {
@@ -403,7 +407,7 @@ Deno.test("re-query outage, config error or unusable answer => retryable 503, ro
     assertEquals((await run.res.json()).ResultCode, 1, "non-ACK: retry");
     assertNoStateChange(run, "outage");
     assertEquals(run.db.tables.payments[0].status, "pending");
-    assertEquals(run.db.tables.payments[0].receipt_number, null);
+    assertEquals(run.db.tables.payments[0].receipt_number, FEE_RECEIPT);
     assertEquals(
       run.db.events.filter((e) => e.kind === "select").length,
       0,
@@ -1087,7 +1091,7 @@ Deno.test("round 24: the refused-callback row projection pinned here is the one 
     status: "pending",
     payment_method: "mpesa",
     payment_reference: CHECKOUT,
-    receipt_number: null,
+    receipt_number: FEE_RECEIPT,
   });
   for (const [key, value] of Object.entries(projection)) {
     if (key === "payment_reference") continue; // backend uses its own checkout id
@@ -1097,4 +1101,21 @@ Deno.test("round 24: the refused-callback row projection pinned here is the one 
       `backend reconcile spec no longer seeds ${key}: ${literal}`,
     );
   }
+});
+
+// L1/L2: the settlement.ts comments must match the code (no behaviour change).
+// (The docs/ prose for M2 is outside the edge runner's read grant; see report.)
+Deno.test("L1/L2: settlement.ts comments describe the code (no receipt pre-write; missing metadata is answered 500, not ACKed)", async () => {
+  const src = await Deno.readTextFile(new URL("./settlement.ts", import.meta.url));
+  const header = src.slice(0, src.indexOf("/** Minimal pending-payment shape"));
+  assert(!header.includes("pre-write"), "header still describes a receipt pre-write");
+  assert(
+    header.includes("the receipt is stored only after that claim"),
+    "header no longer states the post-claim receipt write",
+  );
+  assert(!src.includes("still ACKing Daraja"), "settlement comment still says the caller ACKs");
+  assert(
+    /caller \(index\.ts\)[\s\S]{0,200}answers 500/.test(src),
+    "settlement comment does not state the caller answers 500",
+  );
 });

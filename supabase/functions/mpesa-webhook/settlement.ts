@@ -14,10 +14,11 @@ import type { DecimalMoneyString } from "../_shared/exact-money.ts";
 // Testable settlement seam (R8-14)
 // ---------------------------------------------------------------------------
 // The student-fee settlement must apply cash EXACTLY ONCE per real payment even
-// when Safaricom retries / concurrently delivers the same STK callback. A
-// tenant-scoped receipt pre-write leaves the row pending; the canonical backend
-// transaction then claims it, locks the invoice, and either credits it or quarantines late
-// cash in one transaction. Replays cannot repeat either outcome. This mirrors
+// when Safaricom retries / concurrently delivers the same STK callback. The
+// row stays pending until the canonical backend transaction claims it, locks
+// the invoice, and either credits it or quarantines late cash in one
+// transaction; the receipt is stored only after that claim. Replays cannot
+// repeat either outcome. This mirrors
 // MTN/Airtel/Stripe and is extracted for focused unit tests.
 
 /** Minimal pending-payment shape needed to claim + credit. */
@@ -218,8 +219,9 @@ export async function settleFeePayment(
   // provider amount to validate and therefore no invoice credit can
   // follow. Crucially, do this BEFORE the pending->completed compare-and-set.
   // Leaving the row pending keeps it visible to stale-payment reconciliation;
-  // the caller also writes a checked, durable webhook_logs anomaly while
-  // still ACKing Daraja (an ACK may end delivery; the retry schedule is not documented here).
+  // the caller (index.ts) writes a checked, durable webhook_logs anomaly and
+  // then answers 500 ("Retry settlement"), never an ACK, because an ACK may end
+  // delivery and the retry schedule is not documented here.
   if (
     status === "completed" &&
     (!isCreditableCompletion || !providerAmount)

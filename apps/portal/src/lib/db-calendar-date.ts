@@ -52,7 +52,11 @@ function dbDateParts(value: string | Date | null | undefined): CalendarParts | n
   const match = CALENDAR_DAY.exec(value);
   if (!match) return null;
   const parts = [Number(match[1]), Number(match[2]), Number(match[3])] as const;
-  const probe = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+  // Year 0000 is not a Postgres date (matches backend IsCalendarDate: first year is 0001).
+  if (parts[0] < 1) return null;
+  // setUTCFullYear, not Date.UTC: Date.UTC maps years 0-99 to 1900-1999.
+  const probe = new Date(0);
+  probe.setUTCFullYear(parts[0], parts[1] - 1, parts[2]);
   return probe.toISOString().slice(0, 10) === value.slice(0, 10) ? parts : null;
 }
 
@@ -75,7 +79,10 @@ export function dbDateToLocalDate(value: string | Date | null | undefined): Date
   const parts = dbDateParts(value);
   if (!parts) return null;
   const [year, month, day] = parts;
-  return new Date(year, month - 1, day);
+  // setFullYear, not the Date(y, m, d) constructor: that also maps years 0-99 to 1900-1999.
+  const local = new Date(2000, 0, 1);
+  local.setFullYear(year, month - 1, day);
+  return local;
 }
 
 /**

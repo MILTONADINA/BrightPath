@@ -1,0 +1,35 @@
+# BrightPath self-host: host-cron schedule for the backend jobs.
+#
+# Each line runs the same handler its Vercel Cron HTTP route runs, via
+# dist/cli/run-cron.js. Install as the service user with `crontab -e`.
+#
+# Environment comes from a root-owned file (shell syntax, KEY=value lines),
+# never from this file. Keep it mode 0600. This example does not read or
+# print any secret.
+#
+# Docker alternative: replace the command after `set -a ... set +a` with
+#   docker run --rm --env-file /etc/brightpath/backend.env brightpath-backend \
+#     node dist/cli/run-cron.js <job>
+#
+# flock(1) stops a slow run from overlapping its next tick (Linux util-linux).
+
+SHELL=/bin/sh
+PATH=/usr/local/bin:/usr/bin:/bin
+BP_BACKEND=/opt/brightpath/backend
+BP_ENV=/etc/brightpath/backend.env
+BP_LOG=/var/log/brightpath
+
+# Vercel: "* * * * *"  — drain the durable job queue
+* * * * * flock -n /var/lock/bp-drain.lock sh -c 'cd "$BP_BACKEND" && set -a && . "$BP_ENV" && set +a && SCHEDULER_MODE=host-cron node dist/cli/run-cron.js drain' >>"$BP_LOG/drain.log" 2>&1
+
+# Vercel: "*/5 * * * *" — stale PENDING payment cleanup
+*/5 * * * * flock -n /var/lock/bp-payment-cleanup.lock sh -c 'cd "$BP_BACKEND" && set -a && . "$BP_ENV" && set +a && SCHEDULER_MODE=host-cron node dist/cli/run-cron.js payment-cleanup' >>"$BP_LOG/payment-cleanup.log" 2>&1
+
+# Vercel: "0 * * * *" — subscription expiry and dunning
+0 * * * * flock -n /var/lock/bp-subscription-lifecycle.lock sh -c 'cd "$BP_BACKEND" && set -a && . "$BP_ENV" && set +a && SCHEDULER_MODE=host-cron node dist/cli/run-cron.js subscription-lifecycle' >>"$BP_LOG/subscription-lifecycle.log" 2>&1
+
+# Vercel: "30 3 * * *" — purge storage objects past the retention window
+30 3 * * * flock -n /var/lock/bp-file-purge.lock sh -c 'cd "$BP_BACKEND" && set -a && . "$BP_ENV" && set +a && SCHEDULER_MODE=host-cron node dist/cli/run-cron.js file-purge' >>"$BP_LOG/file-purge.log" 2>&1
+
+# Vercel: "15 * * * *" — event feed retention
+15 * * * * flock -n /var/lock/bp-event-feed-retention.lock sh -c 'cd "$BP_BACKEND" && set -a && . "$BP_ENV" && set +a && SCHEDULER_MODE=host-cron node dist/cli/run-cron.js event-feed-retention' >>"$BP_LOG/event-feed-retention.log" 2>&1

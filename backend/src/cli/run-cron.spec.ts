@@ -1,0 +1,114 @@
+import type { INestApplicationContext } from '@nestjs/common';
+import { runCronCli } from './run-cron';
+import { CRON_JOBS } from './cron-jobs';
+
+// Keep the CLI spec off the full Nest module graph; dispatch is what's under test.
+jest.mock('../app.module', () => ({ AppModule: class MockAppModule {} }));
+jest.mock('../common/monitoring/sentry.service', () => ({
+  SentryService: jest.fn().mockImplementation(() => ({
+    init: jest.fn().mockResolvedValue(undefined),
+  })),
+}));
+
+function makeDeps(context: INestApplicationContext) {
+  const out: string[] = [];
+  const err: string[] = [];
+  const createContext = jest.fn().mockResolvedValue(context);
+  const close = jest.fn().mockResolvedValue(undefined);
+  return {
+    deps: {
+      createContext,
+      out: (line: string) => out.push(line),
+      err: (line: string) => err.push(line),
+    },
+    out,
+    err,
+    createContext,
+    close,
+  };
+}
+
+function contextWith(
+  get: (token: unknown) => unknown,
+  close: jest.Mock,
+): INestApplicationContext {
+  return { get, close } as unknown as INestApplicationContext;
+}
+
+describe('runCronCli — usage errors exit non-zero before bootstrapping', () => {
+  it('rejects an unknown job with exit 2 and never creates the Nest context', async () => {
+    const close = jest.fn();
+    const harness = makeDeps(contextWith(jest.fn(), close));
+
+    const code = await runCronCli(['not-a-job'], harness.deps);
+
+    expect(code).toBe(2);
+    expect(harness.createContext).not.toHaveBeenCalled();
+    expect(harness.err[0]).toContain('known jobs: drain, payment-cleanup');
+    expect(harness.out).toEqual([]);
+  });
+
+  it('rejects a missing job name with exit 2', async () => {
+    const harness = makeDeps(contextWith(jest.fn(), jest.fn()));
+    expect(await runCronCli([], harness.deps)).toBe(2);
+    expect(harness.createContext).not.toHaveBeenCalled();
+  });
+});
+
+describe('runCronCli — each known job reaches its handler', () => {
+  it.each(CRON_JOBS.map((job) => [job.name]))(
+    'runs %s, prints its JSON result and exits 0',
+    async (name) => {
+      const close = jest.fn().mockResolvedValue(undefined);
+      const get = jest.fn().mockImplementation(() => ({
+        drain: jest.fn().mockResolvedValue({ processed: 0 }),
+        run: jest.fn().mockResolvedValue({ ok: true, deleted: 0 }),
+      }));
+      const harness = makeDeps(contextWith(get, close));
+
+      const code = await runCronCli([name], harness.deps);
+
+      expect(code).toBe(0);
+      expect(get).toHaveBeenCalledTimes(1);
+      expect(harness.out).toHaveLength(1);
+      expect(JSON.parse(harness.out[0])).toEqual(expect.any(Object));
+      expect(close).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('prints { ok: true } when a handler returns nothing', async () => {
+    const close = jest.fn().mockResolvedValue(undefined);
+    const get = jest.fn().mockImplementation(() => ({
+      run: jest.fn().mockResolvedValue(undefined),
+    }));
+    const harness = makeDeps(contextWith(get, close));
+    expect(await runCronCli(['payment-cleanup'], harness.deps)).toBe(0);
+    expect(harness.out).toEqual(['{"ok":true}']);
+  });
+});
+
+describe('runCronCli — failures', () => {
+  it('exits 1, reports the job name and still closes the context', async () => {
+    const close = jest.fn().mockResolvedValue(undefined);
+    const get = jest.fn().mockImplementation(() => ({
+      run: jest.fn().mockRejectedValue(new Error('db unreachable')),
+    }));
+    const harness = makeDeps(contextWith(get, close));
+
+    const code = await runCronCli(['file-purge'], harness.deps);
+
+    expect(code).toBe(1);
+    expect(harness.err).toEqual(['cron job file-purge failed: db unreachable']);
+    expect(close).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports non-Error throws as strings and still exits 1', async () => {
+    const close = jest.fn().mockResolvedValue(undefined);
+    const get = jest.fn().mockImplementation(() => ({
+      run: jest.fn().mockRejectedValue('boom'),
+    }));
+    const harness = makeDeps(contextWith(get, close));
+    expect(await runCronCli(['file-purge'], harness.deps)).toBe(1);
+    expect(harness.err).toEqual(['cron job file-purge failed: boom']);
+  });
+});

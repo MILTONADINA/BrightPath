@@ -5,6 +5,10 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import {
+  IMPORT_AUDIT_ACTION_PREFIX,
+  IMPORT_AUDIT_RESOURCE_TYPE,
+} from './import-audit.constants';
 
 export interface AuditLogParams {
   /** audit_logs.tenant_id is NOT NULL + FK (20260324000001); never null. */
@@ -126,6 +130,36 @@ export class AuditService {
         ip_address: params.ipAddress,
         user_agent: params.userAgent,
         status: 'client_reported',
+      },
+    });
+  }
+
+  /**
+   * Server-authoritative outcome of a completed import job. Called only by
+   * DataImportLogController after it derives the counts from the durable job
+   * result, never from a client body. Writes the import-history discriminant
+   * so GET /admin/import-history lists it.
+   */
+  async recordImportOutcome(params: {
+    tenantId: string;
+    userId: string;
+    importType: string;
+    resourceId: string;
+    changes: Record<string, unknown>;
+    ipAddress?: string;
+    userAgent?: string;
+  }) {
+    return this.prisma.audit_logs.create({
+      data: {
+        tenant_id: params.tenantId,
+        user_id: params.userId,
+        action: `${IMPORT_AUDIT_ACTION_PREFIX}${params.importType}`,
+        resource_type: IMPORT_AUDIT_RESOURCE_TYPE,
+        resource_id: params.resourceId,
+        changes: params.changes as Prisma.InputJsonValue,
+        ip_address: params.ipAddress,
+        user_agent: params.userAgent,
+        status: 'success',
       },
     });
   }

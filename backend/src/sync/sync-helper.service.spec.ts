@@ -1,3 +1,4 @@
+// PENDING-MIGRATION-COVERAGE: transport_trip_assignments @ 20261020000100_bpa_transport.sql
 import { ConflictException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PrismaService } from '../prisma/prisma.service';
@@ -7,7 +8,7 @@ import {
   SyncableTable,
 } from './sync-helper.service';
 
-describe('SyncHelperService', () => {
+describe('SyncHelperService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments]', () => {
   let service: SyncHelperService;
   let prisma: any;
   let tx: any;

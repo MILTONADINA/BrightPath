@@ -1,3 +1,4 @@
+// PENDING-MIGRATION-COVERAGE: transport_handover_authorities @ 20261020000100_bpa_transport.sql
 // Clause: INV-CONC-001 - the custody decision is re-taken at the instant the
 // authority lock is granted, not at the pre-lock instant.
 import { HttpException } from '@nestjs/common';
@@ -71,7 +72,7 @@ function appendUnderLock(waitMs: number) {
   return tx;
 }
 
-describe('custody decisions use the instant the authority lock is granted', () => {
+describe('custody decisions use the instant the authority lock is granted [PENDING MIGRATION — NOT DEPLOYED: transport_handover_authorities]', () => {
   beforeEach(() => {
     jest.useFakeTimers().setSystemTime(T0);
     jest.resetAllMocks();

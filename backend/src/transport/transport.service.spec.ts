@@ -1,3 +1,6 @@
+// PENDING-MIGRATION-COVERAGE: transport_route_versions @ 20261020000100_bpa_transport.sql
+// PENDING-MIGRATION-COVERAGE: transport_vehicle_evidence @ 20261020000100_bpa_transport.sql
+// PENDING-MIGRATION-COVERAGE: transport_vehicle_write_intents @ 20261023000100_transport_evidence_history_and_guards.sql
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { TransportService } from './transport.service';
@@ -13,7 +16,7 @@ const VEHICLE_INTENT = 'a1b2c3d4-e5f6-4890-abcd-ef1234567891';
 type VehicleCreate = Prisma.transport_vehiclesUncheckedCreateInput &
   VehicleEvidenceWrite;
 
-describe('TransportService', () => {
+describe('TransportService [PENDING MIGRATION — NOT DEPLOYED: transport_route_versions] [PENDING MIGRATION — NOT DEPLOYED: transport_vehicle_evidence] [PENDING MIGRATION — NOT DEPLOYED: transport_vehicle_write_intents]', () => {
   let service: TransportService;
 
   const mockPrismaService = {

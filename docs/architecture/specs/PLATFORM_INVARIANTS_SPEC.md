@@ -11125,11 +11125,11 @@ with `unresolved source/input`, far from the cause. On `dev` at the time, the pa
 `apps/portal/src/pages/analytics/AnalyticsDashboard.tsx` was still declared by 30
 entries; PR #376 removes it.
 
-**Enforced by:** gate `[66]`, `scripts/check-declared-paths-exist.py` (exit 1 names each
+**Enforced by:** gate `[67]`, `scripts/check-declared-paths-exist.py` (exit 1 names each
 missing path with its task or package id; exit 2 when an input cannot be trusted), and
 `scripts/test_declared_paths_exist.py`, whose fourteen fixture proofs run the gate's own
 `check()` and `main()` against real temporary git repositories. That suite is wired in
-gate `[66]` with a floor of 14.
+gate `[67]` with a floor of 14.
 
 ## Enforcement debt
 

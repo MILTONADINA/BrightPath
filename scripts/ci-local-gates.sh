@@ -2043,7 +2043,7 @@ node_test_floor 'governance bootstrap source and required-context hostile cases'
 node scripts/check-governance-bootstrap-source.mjs
 [ $? -ne 0 ] && fail=1
 
-hr; echo "[66] Every path a product declaration names resolves at HEAD (INV-VERIFY-083)."
+hr; echo "[67] Every path a product declaration names resolves at HEAD (INV-VERIFY-083)."
 echo "     A PR that deletes or renames a file must not leave a product task or"
 echo "     boundary naming it: the engineering graph would refuse later, far from"
 echo "     the cause. Read paths must be tracked at HEAD; write paths need a HEAD"

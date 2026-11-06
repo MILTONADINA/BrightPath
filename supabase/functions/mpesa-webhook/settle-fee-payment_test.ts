@@ -37,6 +37,7 @@ import {
   RetryableMpesaSettlementError,
   revertClaimedFeePayment,
   settleFeePayment,
+  storeProviderReceiptReference,
 } from "./index.ts";
 
 type SettlementCall = Record<string, unknown>;
@@ -94,6 +95,10 @@ function fakeClient(
           const query = {
             eq(column: string, value: unknown) {
               call.filters.push([column, value]);
+              return query;
+            },
+            is(column: string, value: null) {
+              call.filters.push([`${column} is`, value]);
               return query;
             },
             select(_columns: string) {
@@ -154,18 +159,9 @@ Deno.test("R8-14: winning claim settles through the tenant-scoped transaction", 
   );
 
   assertEquals(result, "claimed-and-credited");
-  // The receipt pre-write must be tenant-scoped and leave status pending for
-  // the transaction to claim.
-  assertEquals(updates.length, 1);
-  assertEquals(updates[0].filters, [
-    ["id", "pay-1"],
-    ["tenant_id", TENANT],
-    ["payment_reference", "ws_CO_fee_1"],
-    ["payment_method", "mpesa"],
-    ["status", "pending"],
-  ]);
-  assertEquals(updates[0].values.status, undefined);
-  assertEquals(updates[0].values.receipt_number, "QGR7ABCXYZ");
+  // INV-SEC-036: the unauthenticated callback receipt is NOT written to the
+  // pending row; the only write is the canonical settlement transaction.
+  assertEquals(updates.length, 0);
   // The database reads the canonical stored amount; no callback/client amount
   // crosses the canonical settlement boundary.
   assertEquals(rpcCalls.length, 1);
@@ -215,18 +211,23 @@ Deno.test("R8-14: concurrent replay requires canonical exact-settlement proof", 
   assertEquals(rpcCalls.length, 1);
 });
 
-Deno.test("resolved fee claim errors request a provider retry instead of posing as a replay", async () => {
-  const { client, rpcCalls } = fakeClient(false, {
+Deno.test("a completed callback never writes its receipt to the payments row, even when that table is failing", async () => {
+  const { client, rpcCalls, updates } = fakeClient(false, {
     message: "database unavailable",
   });
 
-  await assertRejects(
-    () =>
-      settleFeePayment(client, pending(), "completed", "R1", true, "150.50"),
-    RetryableMpesaSettlementError,
-    "payments receipt write failed",
+  const result = await settleFeePayment(
+    client,
+    pending(),
+    "completed",
+    "FORGED-RECEIPT",
+    true,
+    "150.50",
   );
-  assertEquals(rpcCalls.length, 0);
+  assertEquals(result, "claimed-and-credited");
+  assertEquals(updates.length, 0, "no pre-settlement payments write");
+  assertEquals(rpcCalls.length, 1);
+  assertEquals(JSON.stringify(rpcCalls[0]).includes("FORGED-RECEIPT"), false);
 });
 
 Deno.test("R8-14: two callbacks for the same payment credit the invoice exactly once", async () => {
@@ -259,7 +260,7 @@ Deno.test("R8-14: two callbacks for the same payment credit the invoice exactly 
 });
 
 Deno.test("R8-14: a failed/cancelled status claims the row but never credits", async () => {
-  const { client, rpcCalls } = fakeClient(true);
+  const { client, rpcCalls, updates } = fakeClient(true);
 
   const result = await settleFeePayment(
     client,
@@ -272,6 +273,16 @@ Deno.test("R8-14: a failed/cancelled status claims the row but never credits", a
 
   assertEquals(result, "claimed");
   assertEquals(rpcCalls.length, 0);
+  // The only claim left in the handler: it must be tenant-scoped and guarded
+  // by status='pending', or a failure callback could overwrite a settled row.
+  assertEquals(updates.length, 1);
+  assertEquals(updates[0].filters, [
+    ["id", "pay-1"],
+    ["tenant_id", TENANT],
+    ["payment_reference", "ws_CO_fee_1"],
+    ["payment_method", "mpesa"],
+    ["status", "pending"],
+  ]);
 });
 
 Deno.test("R8-14: an unlinked payment settles without direct invoice credit", async () => {
@@ -312,8 +323,8 @@ Deno.test("R8-14: a missing tenant fails closed before every write", async () =>
   assertEquals(rpcCalls.length, 0);
 });
 
-Deno.test("R8-14: a success without receipt remains pending", async () => {
-  const { client, updates } = fakeClient(true);
+Deno.test("round 13: a success without a receipt still settles; the receipt is reference data, never an authority", async () => {
+  const { client, rpcCalls, updates } = fakeClient(true);
 
   const result = await settleFeePayment(
     client,
@@ -322,6 +333,23 @@ Deno.test("R8-14: a success without receipt remains pending", async () => {
     undefined,
     true,
     "150.50",
+  );
+
+  assertEquals(result, "claimed-and-credited");
+  assertEquals(rpcCalls.length, 1, "the canonical settlement ran");
+  assertEquals(updates.length, 0, "no receipt write precedes settlement");
+});
+
+Deno.test("R8-14: a success without a provider amount remains pending", async () => {
+  const { client, updates } = fakeClient(true);
+
+  const result = await settleFeePayment(
+    client,
+    pending(),
+    "completed",
+    "R4",
+    true,
+    null,
   );
 
   assertEquals(result, "deferred-non-creditable");
@@ -357,7 +385,7 @@ Deno.test("a resolved atomic-settlement error leaves the fee pending for retry",
     "atomic fee settlement failed",
   );
   assertEquals(rpcCalls.length, 1);
-  assertEquals(updates[0].values.status, undefined);
+  assertEquals(updates.length, 0);
 });
 
 Deno.test("an unchanged atomic result never infers a completed concurrent winner", async () => {
@@ -400,6 +428,7 @@ Deno.test("a superficial completed M-Pesa row cannot bypass canonical replay pro
       confirmMpesaCapturedFeeReplay(client, {
         id: "pay-superficial",
         tenant_id: TENANT,
+        payment_reference: "ws_CO_fee_1",
         metadata: { status_read: "completed" },
       }, "150.50"),
     RetryableMpesaSettlementError,
@@ -416,8 +445,38 @@ Deno.test("a quarantined M-Pesa replay is terminal without invoice credit", asyn
     await confirmMpesaCapturedFeeReplay(client, {
       id: "pay-quarantined",
       tenant_id: TENANT,
+      payment_reference: "ws_CO_fee_1",
     }, "150.50"),
     "quarantined",
+  );
+});
+
+Deno.test("a replay or settlement with no provider reference is retryable, never coerced to an empty reference", async () => {
+  const client = {
+    settleMobileMoney: () => Promise.resolve({ data: "settled", error: null }),
+  };
+  await assertRejects(
+    () =>
+      confirmMpesaCapturedFeeReplay(client, {
+        id: "pay-no-ref",
+        tenant_id: TENANT,
+      }, "150.50"),
+    RetryableMpesaSettlementError,
+    "no provider reference",
+  );
+  const { client: fee } = fakeClient(true);
+  await assertRejects(
+    () =>
+      settleFeePayment(
+        fee,
+        pending({ payment_reference: null }),
+        "completed",
+        "R1",
+        true,
+        "150.50",
+      ),
+    RetryableMpesaSettlementError,
+    "no provider reference",
   );
 });
 
@@ -435,7 +494,12 @@ function fakeRevertClient(error: unknown) {
               return {
                 eq(secondColumn: string, secondValue: unknown) {
                   call.filters.push([secondColumn, secondValue]);
-                  return Promise.resolve({ error });
+                  return {
+                    eq(thirdColumn: string, thirdValue: unknown) {
+                      call.filters.push([thirdColumn, thirdValue]);
+                      return Promise.resolve({ error });
+                    },
+                  };
                 },
               };
             },
@@ -450,7 +514,7 @@ function fakeRevertClient(error: unknown) {
 Deno.test("failed-credit recovery reverts only its completed payment claim", async () => {
   const { client, calls } = fakeRevertClient(null);
 
-  await revertClaimedFeePayment(client, "pay-1");
+  await revertClaimedFeePayment(client, "pay-1", "tenant-1");
 
   assertEquals(calls.length, 1);
   assertEquals(calls[0].table, "payments");
@@ -458,6 +522,7 @@ Deno.test("failed-credit recovery reverts only its completed payment claim", asy
   assertEquals(typeof calls[0].values.updated_at, "string");
   assertEquals(calls[0].filters, [
     ["id", "pay-1"],
+    ["tenant_id", "tenant-1"],
     ["status", "completed"],
   ]);
 });
@@ -466,8 +531,81 @@ Deno.test("failed-credit recovery rejects a supabase-js resolved revert error", 
   const { client } = fakeRevertClient({ message: "database unavailable" });
 
   await assertRejects(
-    () => revertClaimedFeePayment(client, "pay-1"),
+    () => revertClaimedFeePayment(client, "pay-1", "tenant-1"),
     Error,
     "Payment claim revert failed for pay-1",
   );
+});
+
+Deno.test("round 5: the provider receipt is stored as reference data only on a completed, tenant-scoped row", async () => {
+  const { client, updates } = fakeClient(true);
+  const stored = await storeProviderReceiptReference(
+    client,
+    { id: "pay-1", tenant_id: TENANT },
+    "QGR7ABCXYZ",
+  );
+  assertEquals(stored, true);
+  assertEquals(updates.length, 1);
+  assertEquals(Object.keys(updates[0].values).sort(), [
+    "receipt_number",
+    "updated_at",
+  ]);
+  assertEquals(updates[0].filters, [
+    ["id", "pay-1"],
+    ["tenant_id", TENANT],
+    ["status", "completed"],
+  ]);
+  // No receipt or no tenant: nothing is written.
+  const none = fakeClient(true);
+  assertEquals(
+    await storeProviderReceiptReference(none.client, {
+      id: "p",
+      tenant_id: TENANT,
+    }, undefined),
+    false,
+  );
+  assertEquals(
+    await storeProviderReceiptReference(none.client, {
+      id: "p",
+      tenant_id: null,
+    }, "R"),
+    false,
+  );
+  assertEquals(none.updates.length, 0);
+});
+
+Deno.test("round 5: a failing or colliding receipt reference write never throws and never changes settlement", async () => {
+  const failing = fakeClient(true, {
+    message: "duplicate key (tenant_id, receipt_number)",
+  });
+  assertEquals(
+    await storeProviderReceiptReference(failing.client, {
+      id: "pay-1",
+      tenant_id: TENANT,
+    }, "R1"),
+    false,
+  );
+  const missing = fakeClient(false);
+  assertEquals(
+    await storeProviderReceiptReference(missing.client, {
+      id: "pay-1",
+      tenant_id: TENANT,
+    }, "R1"),
+    false,
+  );
+});
+
+Deno.test("round 24: the receipt write is compare-and-set on the receipt read at claim time (first writer wins)", async () => {
+  const { client, updates } = fakeClient(true);
+  await storeProviderReceiptReference(
+    client,
+    { id: "pay-1", tenant_id: TENANT, receipt_number: "PLACEHOLDER" },
+    "QGR7ABCXYZ",
+  );
+  assertEquals(updates[0].filters, [
+    ["id", "pay-1"],
+    ["tenant_id", TENANT],
+    ["status", "completed"],
+    ["receipt_number", "PLACEHOLDER"],
+  ]);
 });

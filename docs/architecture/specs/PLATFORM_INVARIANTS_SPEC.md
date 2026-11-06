@@ -10077,7 +10077,7 @@ sceptic can re-run.
 **Enforced by:** `scripts/masterpiece/test_control_plane.py` (gate `[48]`,
 to be redefined as the CODE-CONVERGED receipt) and
 `scripts/check-masterpiece-lifecycle.mjs` (gate `[41]`). Gate `[66]` runs the ledger integrity derivation for INV-VERIFY-067, -069,
--073, -074 and -075. INV-VERIFY-066, -068, -070, -071, -072, -076, -077 and -078
+-073, -074 and -075, and runs `scripts/masterpiece/test_convergence_decision.py` and `scripts/masterpiece/test_graph_lifecycle_convergence.py`, which pin the condition (2) open-binding-medium rule and the REPEAT-2 close-on-COMPLETE refusal. INV-VERIFY-066, -068, -070, -071, -072, -076, -077 and -078
 are PROCESS controls under `.claude/agents/verification-gatekeeper.md`; the Tier A
 receipt is not yet a gate.
 
@@ -10453,7 +10453,7 @@ hypothesis that expires without a reason.
 or official records. A parked hypothesis is a silent miss.
 
 **Enforced by:** gate `[66]` (`scripts/masterpiece/ledger_integrity.py`, `scripts/masterpiece/test_ledger_integrity.py`): the
-`unadjudicated_critical_category_hypotheses` count must be zero. The second-family
+`unadjudicated_critical_category_hypotheses` count must be zero, and no HYPOTHESIS entry on a categorical path (or rated critical) may remain open, whatever the count says. The second-family
 refutation confirmation is PROCESS under `.claude/agents/verification-gatekeeper.md`.
 
 ### INV-VERIFY-068 — Severity MUST be categorical and derived from the artifact
@@ -10639,7 +10639,7 @@ enumerated.
 makes the residual honest and visible rather than a hidden backlog.
 
 **Enforced by:** gate `[66]` (`scripts/masterpiece/ledger_integrity.py`, `scripts/masterpiece/test_ledger_integrity.py`): at most three RESIDUAL entries per
-module, each with a non-empty owner decision identifier. The Tier C hook and the
+module, each at severity medium with a non-empty owner decision identifier. The Tier C hook and the
 post-cap fix-or-enumerate rule are PROCESS under
 `.claude/agents/verification-gatekeeper.md`.
 

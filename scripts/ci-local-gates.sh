@@ -2017,8 +2017,12 @@ echo "     INV-VERIFY-067/069/073/074/075: critical-category hypotheses, cycle b
 echo "     (K >= 4, M <= 3), redesign and residual caps, and CLOSED regression-test"
 echo "     hash pins are derived from state.json by ledger_integrity.py. Clauses"
 echo "     INV-VERIFY-066/068/070/071/072/076/077/078 are PROCESS, not checked here."
-python_test_floor 'ledger-integrity derivation proofs' 24 \
-  scripts/masterpiece/test_ledger_integrity.py
+echo "     INV-VERIFY-053(2): the module-convergence decision and the REPEAT-2 close-on-COMPLETE"
+echo "     refusal are proven by test_convergence_decision.py and test_graph_lifecycle_convergence.py."
+python_test_floor 'ledger-integrity derivation and convergence decision proofs' 64 \
+  scripts/masterpiece/test_ledger_integrity.py \
+  scripts/masterpiece/test_convergence_decision.py \
+  scripts/masterpiece/test_graph_lifecycle_convergence.py
 [ $? -ne 0 ] && fail=1
 python3 -B scripts/masterpiece/ledger_integrity.py --state scripts/masterpiece/state.json --root .
 [ $? -ne 0 ] && fail=1

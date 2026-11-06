@@ -24,6 +24,14 @@ import { createTokenCache, verifyMpesaCallback } from "./mpesa-stk-query.ts";
 
 const FUNCTIONS = new URL("../", import.meta.url);
 
+// Every file any mutant targets (see MUTANTS below), spelled literally.
+const MUTABLE_SOURCES = [
+  "_shared/source-ip-allowlist.ts",
+  "_shared/mpesa-stk-query.ts",
+  "_shared/mpesa-local-binding.ts",
+  "mpesa-webhook/index.ts",
+];
+
 async function copyDir(from: URL, to: string): Promise<void> {
   await Deno.mkdir(to, { recursive: true });
   for await (const entry of Deno.readDir(from)) {
@@ -64,14 +72,25 @@ async function loadFrom<T>(
   await copyDir(new URL("_shared/", FUNCTIONS), `${dir}/_shared`);
   await copyDir(new URL("mpesa-webhook/", FUNCTIONS), `${dir}/mpesa-webhook`);
   if (mutant) {
-    const path = `${dir}/${mutant.file}`;
-    const source = await Deno.readTextFile(path);
-    assertEquals(
-      source.split(mutant.from).length - 1,
-      1,
-      `${mutant.id}: the mutated text must occur exactly once`,
-    );
-    await Deno.writeTextFile(path, source.replace(mutant.from, mutant.to));
+    // Each mutated file is read from its literal original URL, then the
+    // mutation is written into the temp copy only. The literal list lets the
+    // behavioural-proof gate resolve every read to its real source file.
+    let applied = 0;
+    for (const file of MUTABLE_SOURCES) {
+      if (file !== mutant.file) continue;
+      const source = await Deno.readTextFile(new URL(file, FUNCTIONS));
+      assertEquals(
+        source.split(mutant.from).length - 1,
+        1,
+        `${mutant.id}: the mutated text must occur exactly once`,
+      );
+      await Deno.writeTextFile(
+        `${dir}/${file}`,
+        source.replace(mutant.from, mutant.to),
+      );
+      applied += 1;
+    }
+    assertEquals(applied, 1, `${mutant.id}: mutant file must be mutable`);
   }
   return await import(`file://${dir}/${file}`);
 }

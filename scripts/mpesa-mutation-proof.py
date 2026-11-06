@@ -89,8 +89,8 @@ MUTANTS = [
     ("requery-outage-acked", H,
      '{ status: 503, headers: JSON_HEADERS },\n      );\n    }\n    if (verification.kind !== "confirmed") {',
      '{ status: 200, headers: JSON_HEADERS },\n      );\n    }\n    if (verification.kind !== "confirmed") {', 1),
-    ("settled-replay-writes-payments", H, "binding.storedAmount,\n        CheckoutRequestID,\n      );\n    }\n\n    if (existingSub && ResultCode === 0) {",
-     "binding.storedAmount,\n        CheckoutRequestID,\n      );\n      await supabase.from(\"payments\").update({ receipt_number: \"x\" }).eq(\"id\", existingPayment.id);\n    }\n\n    if (existingSub && ResultCode === 0) {", 1),
+    ("settled-replay-writes-payments", H, "binding.storedAmount,\n        CheckoutRequestID,\n      );\n      if (feeReplay === \"quarantined\") {",
+     "binding.storedAmount,\n        CheckoutRequestID,\n      );\n      await supabase.from(\"payments\").update({ receipt_number: \"x\" }).eq(\"id\", existingPayment.id);\n      if (feeReplay === \"quarantined\") {", 1),
     # Round 23: the idempotency lookups are keyed on the bound row id (see
     # bound-payment-id-lookup-dropped), so removing their tenant predicate alone is
     # behaviourally equivalent and was dropped; the pending lookups keep a tenant mutant.

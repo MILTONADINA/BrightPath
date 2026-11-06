@@ -5,6 +5,7 @@ import { assertClassInTenant } from './attendance-record-fk-guard';
 import { mapAttendanceSessionView } from './attendance-session-mapper';
 import { assertCanMarkClass } from './attendance-class-ownership.helper';
 import { assertNotFutureTenantDay } from './attendance-tenant-day.helper';
+import { ATTENDANCE_RECORD_STATUS } from './attendance-record-status';
 import {
   AttendanceWeeklySummary,
   computeWeeklySummary,
@@ -147,6 +148,7 @@ export class AttendanceSessionsService {
           tenant_id: tenantId,
           marked_by: userId,
           marked_at: new Date(),
+          status: ATTENDANCE_RECORD_STATUS.DRAFT,
         },
       });
       const markerNames = await this.loadMarkerNames(tenantId, [userId]);

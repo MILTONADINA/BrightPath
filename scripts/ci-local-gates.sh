@@ -991,6 +991,12 @@ else
   echo "PASS ($OFFLINE_POLICY_PASSES/$OFFLINE_POLICY_TESTS)"
 fi
 
+hr; echo "[19b] Supabase target guard: local tooling and E2E refuse a hosted or production project by default (INV-SEC-053)."
+node_test_floor 'supabase target guard (tooling)' scripts/supabase-target-guard.test.mjs 13
+[ $? -ne 0 ] && fail=1
+node_test_floor 'supabase target guard (E2E resolver and config)' apps/portal/e2e/supabase-target.check.ts 9
+[ $? -ne 0 ] && fail=1
+
 hr; echo "[20] Loop-graph orchestrator regression suite."
 # The loop runner's resume, scope, evidence, and exclusive-lock behavior had 23
 # tests but nothing required them. Gate the file and its minimum count so an

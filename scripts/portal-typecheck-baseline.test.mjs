@@ -65,7 +65,7 @@ const ALL_E2E_SOURCES = [...portalE2eInventory(REPO_ROOT)].sort();
 /**
  * A stub `pnpm`: it accepts only the exact `pnpm exec tsc` shape used by the
  * gate. App list mode prints a surface above the fixed 5,000-file floor; E2E
- * mode proves all 28 checked files and no errors. Other app invocations print
+ * mode proves every inventory file is checked and has no errors. Other app invocations print
  * ERRORS semantic diagnostics and model the pinned compiler's warm exit 1 or
  * cold composite/build-info exit 2.
  */
@@ -548,9 +548,12 @@ test('a diagnostic exit without a parsed diagnostic still fails closed', () => {
 });
 
 test('an omitted E2E source fails exact membership', () => {
-  const result = runRatchet('2499\n', 100, [], { e2eFiles: 26 });
+  // Omit exactly one non-config E2E source from the live inventory (which also
+  // holds playwright.config.ts), so the count follows every added E2E file.
+  const total = ALL_E2E_SOURCES.length;
+  const result = runRatchet('2499\n', 100, [], { e2eFiles: total - 2 });
   assert.notEqual(result.status, 0, result.out);
-  assert.match(result.out, /portal E2E membership is 27\/28 expected/);
+  assert.match(result.out, new RegExp(`portal E2E membership is ${total - 1}/${total} expected`));
   assert.match(result.out, /omitted 1 eligible E2E\/config file/);
 });
 

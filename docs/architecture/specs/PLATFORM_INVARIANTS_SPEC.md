@@ -11103,6 +11103,40 @@ scanners are `sw-guard-scan.ts` (public/), `sw-guard-src.ts` (src/ and
 index.html), `sw-guard-vite.ts` (whole-file vite grammar) and
 `sw-guard-config.ts` (VitePWA config and the matcher probes).
 
+### INV-SEC-053 — Local tooling and E2E MUST NOT target a hosted or production Supabase project unless the owner opts in
+
+**Applies to:** `apps/portal/playwright.config.ts`, `apps/portal/e2e/supabase-target.ts`,
+`scripts/supabase-target-guard.mjs`, and the tools that call Supabase with a
+service-role key: `scripts/verify_rpc.mjs`, `scripts/setup_admin_dashboard.mjs`
+and `scripts/check_db_config.cjs`.
+
+**Normative:**
+
+1. No hosted default. With no Supabase URL, the E2E run and each tool MUST use the
+   local stack (`http://127.0.0.1:54321`). No listed file MUST name a hosted project
+   URL, a project reference or a publishable key as a fallback value.
+2. Loopback only without the opt-in. A URL MUST be accepted without the opt-in only
+   when its host is `127.0.0.1`, `localhost` or `[::1]`. Any other host MUST be
+   refused unless `ALLOW_HOSTED_SUPABASE_TARGET` is exactly `true`.
+3. Production is never a target. A URL whose host contains the production project
+   reference MUST be refused whatever the opt-in says; there is no override.
+4. Refuse, do not invent. A missing or unparseable URL, and an E2E run without a
+   publishable key, MUST be refused with a `REFUSED:` message. No key is generated.
+5. Guard before network. A tool MUST run the guard before it imports a client library
+   or creates a client, so a refused run sends no request.
+
+**Falsified by:** a hosted URL, project reference or key literal as a default in
+any file listed under Applies to; a hosted URL accepted without
+`ALLOW_HOSTED_SUPABASE_TARGET=true`; the production reference accepted with the
+opt-in; a listed tool that creates a client before the guard runs.
+
+**Why:** the Supabase service-role tools write tenants and change user roles, and
+the E2E run signs in as test users. The old defaults pointed a bare command at the
+production project, so a non-local target must be an explicit, owner-approved choice.
+
+**Enforced by:** gate `[19b]` of `scripts/ci-local-gates.sh`, which runs
+`scripts/supabase-target-guard.test.mjs` and `apps/portal/e2e/supabase-target.check.ts`.
+
 ## Enforcement debt
 
 Clauses marked `UNENFORCED` are found by detection agents each round rather than

@@ -94,9 +94,9 @@ describe('assessment-ownership', () => {
 
   it('R76: a plain HOD may edit an assessment in their department', async () => {
     const prisma = mockPrisma();
-    await assertCanMutateAssessment(prisma, assessment, 't-1', 'sci-hod', [
-      'hod',
-    ]);
+    await expect(
+      assertCanMutateAssessment(prisma, assessment, 't-1', 'sci-hod', ['hod']),
+    ).resolves.toBeUndefined();
   });
 
   it('R76: FORBIDS a plain HOD editing an assessment in another department', async () => {

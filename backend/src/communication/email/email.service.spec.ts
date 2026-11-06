@@ -596,15 +596,20 @@ describe('EmailService', () => {
 
   describe('sendBulk failed (line 165)', () => {
     it('should count', async () => {
-      if (typeof service.sendBulk === 'function') {
-        mockTransporter.sendMail = jest
-          .fn()
-          .mockRejectedValue(new Error('fail'));
-        const r = await service.sendBulk([
-          { to: 'f@t.com', subject: 'T', html: '<p>F</p>' },
-        ]);
-        expect(r).toBeDefined();
-      }
+      const mockBatchSend = jest.fn().mockRejectedValue(new Error('fail'));
+      (service as any).senderService.resend = {
+        emails: { send: jest.fn() },
+        batch: { send: mockBatchSend },
+      };
+      mockPrismaService.broadcast_logs.create.mockResolvedValue({});
+      const r = await service.sendBulkEmail(
+        [{ email: 'f@t.com' }],
+        'T',
+        '<p>F</p>',
+        'tenant-1',
+      );
+      expect(mockBatchSend).toHaveBeenCalledTimes(1);
+      expect(r).toEqual({ sent: 0, failed: 1 });
     });
   });
 

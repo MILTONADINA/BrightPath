@@ -869,13 +869,22 @@ describe('InsightsService', () => {
   // L166 arm=1 — parsed.insights is falsy (null/undefined)
   describe('generateAIInsights — null insights in response', () => {
     it('should return empty array when parsed.insights is falsy', async () => {
-      try {
-        // Access the private method directly
-        const result = (service as any).parseInsightsResponse?.(
-          '{"insights": null}',
-        );
-        if (result !== undefined) expect(Array.isArray(result)).toBe(true);
-      } catch (_) {}
+      jest.resetModules();
+      jest.doMock('@google/generative-ai', () => ({
+        GoogleGenerativeAI: jest.fn().mockImplementation(() => ({
+          getGenerativeModel: jest.fn().mockReturnValue({
+            generateContent: jest.fn().mockResolvedValue({
+              response: { text: () => '{"insights": null}' },
+            }),
+          }),
+        })),
+      }));
+      mockConfigService.get.mockImplementation((key: string) =>
+        key === 'GEMINI_API_KEY' ? 'test-key' : null,
+      );
+      const geminiSvc = (service as any).geminiService;
+      const result = await geminiSvc.callGemini({ attendanceRate: 95 });
+      expect(result).toEqual([]);
     });
   });
 

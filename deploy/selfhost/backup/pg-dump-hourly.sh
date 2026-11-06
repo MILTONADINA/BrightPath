@@ -71,11 +71,11 @@ mkdir -p "$BP_BACKUP_DIR"
 # after its old files are gone and it is empty, so a concurrent run's fresh files are never touched.
 find "$BP_BACKUP_DIR" -mindepth 1 -maxdepth 1 -name '.partial.*' -type f -mtime +1 -delete
 find "$BP_BACKUP_DIR" -mindepth 1 -maxdepth 1 -name '.work.*' -type d -mtime +1 \
-  -exec sh -c 'find "$1" -mindepth 1 -type f -mtime +1 -delete; rmdir "$1" 2>/dev/null || true' _ {} \;
+  -exec sh -c 'find "$1" -mindepth 1 -type f -mtime +1 -delete; if [ -z "$(ls -A "$1")" ]; then rmdir "$1"; fi' _ {} \;
 
 work="$(mktemp -d "$BP_BACKUP_DIR/.work.XXXXXX")"
 partial=""
-trap 'rm -f "$work"/dump.custom "$work"/manifest.tsv "$work"/payload.tar "$work"/listing.txt; rmdir "$work" 2>/dev/null || true; [ -z "$partial" ] || rm -f "$partial" "$partial.sha256"' EXIT
+trap 'rm -f "$work"/dump.custom "$work"/manifest.tsv "$work"/payload.tar "$work"/listing.txt; if [ -d "$work" ] && [ -z "$(ls -A "$work")" ]; then rmdir "$work"; fi; [ -z "$partial" ] || rm -f "$partial" "$partial.sha256"' EXIT
 
 ts="$(date -u +%Y%m%dT%H%M%SZ)"
 name="brightpath-$ts.tar.enc"

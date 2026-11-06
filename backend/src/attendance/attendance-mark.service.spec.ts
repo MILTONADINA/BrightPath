@@ -749,6 +749,7 @@ describe('AttendanceMarkService', () => {
               attendance_record_id: 'rec-1',
               student_id: 's1',
             },
+            tenant_id: 'tenant-1',
           },
           create: expect.objectContaining({
             tenant_id: 'tenant-1',

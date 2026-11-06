@@ -734,6 +734,7 @@ describe('AttendanceService', () => {
               attendance_record_id: 'rec-1',
               student_id: 's2',
             },
+            tenant_id: 'tenant-1',
           },
           create: expect.objectContaining({
             student_id: 's2',
@@ -940,12 +941,13 @@ describe('AttendanceService', () => {
 
   describe('updateRecord', () => {
     it('should update an attendance record', async () => {
-      mockPrismaService.attendance_records.findFirst.mockResolvedValue({
-        id: 'rec-1',
-      });
-      mockPrismaService.attendance_records.update.mockResolvedValue({
-        id: 'rec-1',
-        notes: 'Updated',
+      // First read: the mutability gate. Second read: the re-read after the
+      // guarded UPDATE, which returns the record with its includes.
+      mockPrismaService.attendance_records.findFirst
+        .mockResolvedValueOnce({ id: 'rec-1' })
+        .mockResolvedValueOnce({ id: 'rec-1', notes: 'Updated' });
+      mockPrismaService.attendance_records.updateMany.mockResolvedValue({
+        count: 1,
       });
 
       const result = await service.updateRecord(

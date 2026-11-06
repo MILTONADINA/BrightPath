@@ -318,6 +318,7 @@ describe('AttendanceBulkService', () => {
               attendance_record_id: 'r1',
               student_id: 's1',
             },
+            tenant_id: 'tenant-1',
           },
         }),
       );

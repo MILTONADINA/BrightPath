@@ -114,7 +114,7 @@ export async function upsertSyncedAttendanceEntries(
     await Promise.all(
       toUpdate.map((u) =>
         tx.attendance_entries.update({
-          where: { id: u.id },
+          where: { id: u.id, tenant_id: tenantId },
           data: { status: u.status, updated_at: new Date() },
         }),
       ),

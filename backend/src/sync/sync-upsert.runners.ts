@@ -184,6 +184,9 @@ export async function upsertAttendance(
         const nextVersion = new Date(
           Math.max(Date.now(), expectedVersion.getTime() + 1),
         );
+        // An approved register is the official record: the status predicate
+        // sits in the UPDATE, so an approval committed after the read (or an
+        // approved register the client tries to change) fails with a conflict.
         const [u] = await tx.attendance_records.updateManyAndReturn({
           where: {
             id: existing.id,
@@ -191,6 +194,7 @@ export async function upsertAttendance(
             class_id: authorizedClassId,
             date: existing.date,
             updated_at: expectedVersion,
+            status: { not: 'approved' },
           },
           data: {
             status: dto.status ?? existing.status,

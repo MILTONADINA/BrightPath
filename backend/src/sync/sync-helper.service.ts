@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { softDeleteClassCascade } from '../classes/class-soft-delete.helper';
 import { pullOfflineTable, pullOfflineTombstones } from './sync-pull.util';
 import { softDeleteStudentCascade } from '../students/student-soft-delete.helper';
+import { deleteUnapprovedAttendanceRecord } from './sync-attendance-record-delete.helper';
 
 const ALLOWED_SYNC_TABLES = [
   'attendance_records',
@@ -95,8 +96,8 @@ export class SyncHelperService {
         break;
       }
       case 'attendance_records':
-        await this.prisma
-          .$executeRaw`DELETE FROM attendance_records WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid`;
+        // Approved registers are official records: never hard-deleted offline.
+        await deleteUnapprovedAttendanceRecord(this.prisma, id, tenantId);
         break;
       case 'clinic_visits':
         // BDB-5: medical record — soft delete (tenant-scoped), never hard

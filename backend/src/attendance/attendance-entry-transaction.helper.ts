@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { toTimeOfDay } from '../common/time-of-day.helper';
 import { advanceAttendanceRecordVersions } from './attendance-record-version.helper';
+import { assertParentRegistersNotApproved } from './attendance-approved-register-guard';
 
 /** Upsert a complete entry batch on the caller-owned transaction client. */
 export async function upsertAttendanceEntriesInTransaction(
@@ -13,6 +14,8 @@ export async function upsertAttendanceEntriesInTransaction(
   const recordIds = [
     ...new Set(data.map((entry) => entry.attendance_record_id)),
   ];
+  // Refuse before any entry write: every distinct parent register is checked.
+  await assertParentRegistersNotApproved(tx, recordIds, tenantId);
   const existingEntries = await tx.attendance_entries.findMany({
     where: {
       attendance_record_id: { in: recordIds },
@@ -72,6 +75,7 @@ export async function upsertAttendanceEntriesInTransaction(
             attendance_record_id: entry.attendance_record_id,
             student_id: entry.student_id,
           },
+          tenant_id: tenantId,
         },
         create: entry,
         update: {

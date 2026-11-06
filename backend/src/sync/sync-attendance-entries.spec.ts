@@ -88,7 +88,9 @@ describe('upsertSyncedAttendanceEntries INV-TRUTH-004 completeness', () => {
     );
 
     expect(tx.attendance_entries.update).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: 'existing-late' } }),
+      expect.objectContaining({
+        where: { id: 'existing-late', tenant_id: 'tenant-1' },
+      }),
     );
     expect(tx.attendance_entries.createMany).not.toHaveBeenCalled();
     expect(tx.attendance_entries.findMany).toHaveBeenCalledWith({

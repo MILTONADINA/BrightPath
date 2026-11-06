@@ -99,18 +99,34 @@ export class AttendanceRecordsService {
   ) {
     // Mutability AND the tenant-calendar day bound (INV-VERIFY-013).
     await assertAttendanceRecordUpdatable(this.prisma, id, tenantId, data, userId, roles); // prettier-ignore
-    return this.prisma.attendance_records.update({
-      where: { id, tenant_id: tenantId },
+    // An approved register is the official record and is never edited. The
+    // status predicate sits in the UPDATE itself, so an approval committed
+    // after the mutability check still blocks the write. The predicate reads
+    // the pre-update status, so the transition INTO approved stays allowed.
+    const updated = await this.prisma.attendance_records.updateMany({
+      where: { id, tenant_id: tenantId, status: { not: 'approved' } },
       data: {
         ...(data.date !== undefined ? { date: new Date(data.date) } : {}),
         ...(data.status !== undefined ? { status: data.status } : {}),
         ...(data.notes !== undefined ? { notes: data.notes } : {}),
       },
+    });
+    if (updated.count === 0) {
+      throw new ConflictException(
+        'Attendance register is approved or changed concurrently and cannot be changed',
+      );
+    }
+    const record = await this.prisma.attendance_records.findFirst({
+      where: { id, tenant_id: tenantId },
       include: {
         classes: true,
         attendance_entries: ATTENDANCE_ENTRIES_INCLUDE,
       },
     });
+    if (!record) {
+      throw new ConflictException('Attendance register changed concurrently');
+    }
+    return record;
   }
   async removeRecord(
     id: string,

@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
+import io
 import json
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import ledger_integrity as li
 
@@ -124,6 +129,22 @@ class LedgerIntegrityTests(unittest.TestCase):
         broken = cycle()
         del broken["chapman"]
         self.assertReason(state(cycles={"finance": broken}), "cycles['finance'] keys differ")
+
+    def test_cycle_with_fewer_than_four_detectors_blocks(self):  # INV-VERIFY-069
+        self.assertReason(
+            state(cycles={"finance": {**cycle(), "K": 3}}),
+            "runs 3 detectors per cycle (minimum 4)",
+        )
+
+    def test_cli_exit_status_follows_the_derivation(self):  # INV-VERIFY-069/075
+        path = self.root / "state.json"
+        path.write_text(json.dumps(state(hypotheses=1)), encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()):
+            failing = li.main(["--state", str(path), "--root", str(self.root)])
+        path.write_text(json.dumps(state()), encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()):
+            passing = li.main(["--state", str(path), "--root", str(self.root)])
+        self.assertEqual((failing, passing), (1, 0))
 
     def test_closed_regression_test_present_and_pinned_passes(self):  # INV-VERIFY-075
         body = b"it('fails before the fix', () => {});\n"

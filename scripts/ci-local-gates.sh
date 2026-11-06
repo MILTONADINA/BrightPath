@@ -2012,5 +2012,16 @@ node_test_floor 'governance bootstrap source and required-context hostile cases'
 node scripts/check-governance-bootstrap-source.mjs
 [ $? -ne 0 ] && fail=1
 
+hr; echo "[66] Ledger-integrity derivation for the masterpiece convergence rule."
+echo "     INV-VERIFY-067/069/073/074/075: critical-category hypotheses, cycle budget"
+echo "     (K >= 4, M <= 3), redesign and residual caps, and CLOSED regression-test"
+echo "     hash pins are derived from state.json by ledger_integrity.py. Clauses"
+echo "     INV-VERIFY-066/068/070/071/072/076/077/078 are PROCESS, not checked here."
+python_test_floor 'ledger-integrity derivation proofs' 24 \
+  scripts/masterpiece/test_ledger_integrity.py
+[ $? -ne 0 ] && fail=1
+python3 -B scripts/masterpiece/ledger_integrity.py --state scripts/masterpiece/state.json --root .
+[ $? -ne 0 ] && fail=1
+
 hr
 if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

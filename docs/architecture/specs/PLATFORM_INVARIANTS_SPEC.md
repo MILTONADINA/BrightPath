@@ -10072,10 +10072,10 @@ sceptic can re-run.
 
 **Enforced by:** `scripts/masterpiece/test_control_plane.py` (gate `[48]`,
 to be redefined as the CODE-CONVERGED receipt) and
-`scripts/check-masterpiece-lifecycle.mjs` (gate `[41]`). Planned gates for the
-ledger integrity rules, the Tier A receipt, the fix-PR cap, the detector
-configuration hash, and the Semgrep corpus check (INV-VERIFY-066 through
-INV-VERIFY-078) are not yet defined and are not counted until they land.
+`scripts/check-masterpiece-lifecycle.mjs` (gate `[41]`). Gate `[66]` runs the ledger integrity derivation for INV-VERIFY-067, -069,
+-073, -074 and -075. INV-VERIFY-066, -068, -070, -071, -072, -076, -077 and -078
+are PROCESS controls under `.claude/agents/verification-gatekeeper.md`; the Tier A
+receipt is not yet a gate.
 
 ### INV-VERIFY-054 — Agent adapters MUST share one authority and decision boundary
 
@@ -10421,9 +10421,11 @@ ACCEPT recorded as the artifact; a finding recorded from prose alone.
 varies by module, prompt and model. Only a re-runnable artifact decides without
 trusting the detector.
 
-**Enforced by:** `scripts/check-masterpiece-lifecycle.mjs` (gate `[41]`) for the
-current lifecycle states. The per-finding artifact-hash check
-is a planned gate that is not yet defined and is not counted.
+**Enforced by:** `PROCESS` —
+`.claude/agents/verification-gatekeeper.md` requires every binding finding to cite its reproducing
+artifact (failing test, Semgrep match or non-zero script) with path and hash on
+commit H before it enters the ledger. The ledger schema does not yet record an
+artifact hash, so no mechanical check counts this clause.
 
 ### INV-VERIFY-067 — Critical-category hypotheses MUST block their module until adjudicated
 
@@ -10446,9 +10448,9 @@ hypothesis that expires without a reason.
 **Why:** These four categories are where a silent miss costs tenant data, money
 or official records. A parked hypothesis is a silent miss.
 
-**Enforced by:** `scripts/masterpiece/test_control_plane.py` (gate `[48]`) for
-the existing state machine. The `unadjudicated_critical_category_hypotheses`
-field check is a planned gate that is not yet defined and is not counted.
+**Enforced by:** gate `[66]` (`scripts/masterpiece/ledger_integrity.py`, `scripts/masterpiece/test_ledger_integrity.py`): the
+`unadjudicated_critical_category_hypotheses` count must be zero. The second-family
+refutation confirmation is PROCESS under `.claude/agents/verification-gatekeeper.md`.
 
 ### INV-VERIFY-068 — Severity MUST be categorical and derived from the artifact
 
@@ -10481,9 +10483,11 @@ second-family confirmation; a high-category item moved to medium by prose.
 **Why:** Reviewers rated one critical defect as low. A severity chosen by prose
 lets the blocking set shrink without evidence.
 
-**Enforced by:** `scripts/check-masterpiece-lifecycle.mjs` (gate `[41]`) for the
-lifecycle states. The category-to-family derivation is a planned gate that
-is not yet defined and is not counted.
+**Enforced by:** `PROCESS` —
+`.claude/agents/verification-gatekeeper.md` requires each binding finding's severity to be derived from its
+category under the closed rubric and rejects any tenant, money, auth or session,
+or official-record finding rated below high. The category-to-family derivation has
+no mechanical check and is not counted.
 
 ### INV-VERIFY-069 — Full detection cycles MUST be capped, with residuals reported and not gated
 
@@ -10506,9 +10510,10 @@ to pass; or reporting recall for a module as if it applied to another module.
 cap bounds the work, and the recorded raw counts let a sceptic see a suspiciously
 quiet run.
 
-**Enforced by:** `scripts/masterpiece/test_control_plane.py` (gate `[48]`) for the
-existing cycle and state machine. The cycle-budget receipt check is a planned gate
-that is not yet defined and is not counted.
+**Enforced by:** gate `[66]` (`scripts/masterpiece/ledger_integrity.py`, `scripts/masterpiece/test_ledger_integrity.py`): at most three full cycles per module
+and at least K = 4 detector runs per cycle. The raw per-run counts, the union, the
+configuration hashes and the Chapman residual are required by key set and are
+reported, never gated.
 
 ### INV-VERIFY-070 — A fix PR MUST be bounded, revert-proven and path-scoped
 
@@ -10532,10 +10537,11 @@ same module in one release.
 recorded 142 failing tests across 49 suites. Small, proven PRs keep each change's
 regressions small enough to see.
 
-**Enforced by:** `scripts/check-masterpiece-lifecycle.mjs` (gate `[41]`) for the
-lifecycle states. The
-PR-size and K-by-path check is a planned gate that is not yet defined and is not
-counted.
+**Enforced by:** `PROCESS` —
+`.claude/agents/verification-gatekeeper.md` requires each fix PR to cover at most five findings in one
+module, carry a revert-proven test for each, and run diff-scoped detection with K = 4
+on categorical-high paths and K = 2 otherwise, before it merges. The PR-size and
+K-by-path check has no mechanical gate and is not counted.
 
 ### INV-VERIFY-071 — Detector configuration MUST be content-addressed
 
@@ -10555,10 +10561,11 @@ embeds historical dispositions; or a run recorded without a configuration hash.
 a silently changed prompt can make a detector look quieter without any change in
 the code it reviews.
 
-**Enforced by:** `scripts/masterpiece/test_control_plane.py` (gate `[48]`) for the
-existing run-binding state, and `scripts/masterpiece/test_loop_learning.py` (gate
-`[48]`) for the INV-VERIFY-055 prompt-neutrality cases. The configuration-hash
-check on the ledger is a planned gate that is not yet defined and is not counted.
+**Enforced by:** `PROCESS` —
+`.claude/agents/verification-gatekeeper.md` requires every detector run to record its content-addressed
+configuration and prompt hash, and a configuration change to create new runs
+without rewriting prior ledger entries. The ledger-level configuration-hash check
+has no mechanical gate and is not counted.
 
 ### INV-VERIFY-072 — Module sets and profiles MUST be frozen by hash
 
@@ -10578,9 +10585,10 @@ the module still has open binding findings.
 **Why:** Re-cutting a module after its findings are counted changes what the
 count means and hides the findings that move across the cut.
 
-**Enforced by:** `scripts/masterpiece/test_control_plane.py` (gate `[48]`) for the
-existing graph and profile state. The module-hash check is a planned gate that is
-not yet defined and is not counted.
+**Enforced by:** `PROCESS` —
+`.claude/agents/verification-gatekeeper.md` requires the module set and release profile to be frozen by hash
+in the receipt, with any re-cut or profile shrink carried by a new receipt or an
+ADR. The module-hash check has no mechanical gate and is not counted.
 
 ### INV-VERIFY-073 — A module MUST receive at most one redesign per release
 
@@ -10601,9 +10609,10 @@ recorded without an enumerated ledger.
 decision, not another fix PR. The one-redesign cap stops redesign from becoming
 an escape from convergence.
 
-**Enforced by:** `scripts/masterpiece/test_control_plane.py` (gate `[48]`) for the
-existing state. The `redesigns{module}` check is a planned gate that is not
-yet defined and is not counted.
+**Enforced by:** gate `[66]` (`scripts/masterpiece/ledger_integrity.py`, `scripts/masterpiece/test_ledger_integrity.py`): `redesigns{module}` must be
+present and each count at most one. The escalation of two consecutive new binding
+highs to a human ADR is PROCESS under `.claude/agents/verification-gatekeeper.md`
+and is not checked here.
 
 ### INV-VERIFY-074 — Residual mediums MUST be enumerated and capped
 
@@ -10622,9 +10631,10 @@ enumerated.
 **Why:** Mediums are the category that can accumulate invisibly. A fixed cap
 makes the residual honest and visible rather than a hidden backlog.
 
-**Enforced by:** `scripts/check-masterpiece-lifecycle.mjs` (gate `[41]`). The
-residual-count check on the ledger is a planned gate that is not yet defined and
-is not counted.
+**Enforced by:** gate `[66]` (`scripts/masterpiece/ledger_integrity.py`, `scripts/masterpiece/test_ledger_integrity.py`): at most three RESIDUAL entries per
+module, each with a non-empty owner decision identifier. The Tier C hook and the
+post-cap fix-or-enumerate rule are PROCESS under
+`.claude/agents/verification-gatekeeper.md`.
 
 ### INV-VERIFY-075 — Closed-finding tests MUST be hash-pinned, and skips MUST ratchet down
 
@@ -10643,9 +10653,10 @@ added `.skip` or `.only`; a skip with no ledger identifier; a skip count that ri
 **Why:** A test that is edited or skipped after its finding is closed silently
 re-opens the finding without anyone seeing it.
 
-**Enforced by:** gate `[57]` (ratchet maintenance can only tighten reviewed debt) for the
-ratchet mechanism. The test-hash and skip-count checks are planned gates that are
-not yet defined and are not counted.
+**Enforced by:** gate `[66]` (`scripts/masterpiece/ledger_integrity.py`, `scripts/masterpiece/test_ledger_integrity.py`): every CLOSED finding names a regression test that is
+present and whose body hash is unchanged since CLOSE. The three fresh-process passes,
+the revert proof and the skip count are PROCESS under
+`.claude/agents/verification-gatekeeper.md`; the skip count is not checked here.
 
 ### INV-VERIFY-076 — Semgrep rule edits MUST keep the fingerprint corpus
 
@@ -10663,9 +10674,11 @@ baseline; editing the baseline file to make a fingerprint disappear.
 **Why:** A rule quietly narrowed to fit new code stops catching the defect it was
 written for, and the count still reads as green.
 
-**Enforced by:** gate `[8]` (Semgrep invariant ratchet), which counts findings
-against `.semgrep-baseline`. The fingerprint-corpus match is a planned gate that is
-not yet defined and is not counted.
+**Enforced by:** `PROCESS` —
+`.claude/agents/verification-gatekeeper.md` requires each Semgrep rule edit to keep every recorded fingerprint
+unless the clause it enforces changes in the same commit. The Semgrep count ratchet
+does not check fingerprints, so it does not satisfy this clause, and the
+fingerprint-corpus match is not counted.
 
 ### INV-VERIFY-077 — Changes to shared contracts MUST invalidate the modules that import them
 
@@ -10685,10 +10698,12 @@ invalidate the modules that consume it.
 run. Invalidating only the modules that were edited misses the consumers that
 break.
 
-**Enforced by:** `scripts/check-openapi-freshness.mjs` (gate `[25]` family, the
-OpenAPI and Dart SDK freshness gates) for the generated contracts. The
-import-graph invalidation is a planned gate that is not yet defined and is not
-counted.
+**Enforced by:** `PROCESS` —
+`.claude/agents/verification-gatekeeper.md` requires a change to a shared contract (packages/shared, DTOs,
+the Prisma schema, the OpenAPI document or packages/dart-sdk) to re-run Tier A and
+the ledger check for every importing module. Freshness of the generated OpenAPI and
+Dart SDK outputs is a separate check and does not cover import-graph invalidation,
+so the import-graph invalidation is not counted.
 
 ### INV-VERIFY-078 — The wire contract MUST round-trip the declared serialized type
 
@@ -10708,10 +10723,11 @@ without a corresponding clause change; a field missing from the round-trip sampl
 string breaks every client that parses it. The R123 run found 44 such fields in
 one change.
 
-**Enforced by:** `backend/openapi.json` freshness through `scripts/check-openapi-freshness.mjs`
-(gate `[25]` family) and gate `[56]` (structured success responses publish concrete
-OpenAPI schemas). The per-field round-trip test is a planned gate that is not yet
-defined and is not counted.
+**Enforced by:** `PROCESS` —
+`.claude/agents/verification-gatekeeper.md` requires a round-trip sample of every `@db.Decimal` and `@db.Date`
+field, serialized and compared with its declared OpenAPI type, before a contract
+change merges. The per-field round trip has no mechanical gate and is not counted;
+OpenAPI freshness and response-schema checks are separate clauses.
 
 ### INV-VERIFY-059 — Merge-conflict markers MUST NOT be committed or left in the working tree
 

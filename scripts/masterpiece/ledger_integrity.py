@@ -13,8 +13,11 @@ Only the clauses cited next to a check are enforced here.
 
 from __future__ import annotations
 
+import argparse
 import hashlib
+import json
 import re
+import sys
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -24,6 +27,7 @@ BLOCKING_SEVERITIES = frozenset({"critical", "high"})  # INV-VERIFY-068 categori
 RESIDUAL_LIMIT = 3  # INV-VERIFY-074: <= 3 enumerated residual mediums per module
 REDESIGN_LIMIT = 1  # INV-VERIFY-073: one redesign per module per release
 CYCLE_LIMIT = 3  # INV-VERIFY-069: M = 3 full cycles per module per release
+CYCLE_RUNS = 4  # INV-VERIFY-069: K = 4 fresh-process detector runs per cycle (moves up only)
 ENTRY_KEYS = frozenset({
     "id", "module", "category", "severity", "status", "artifact",
     "regression_test", "owner_decision_id",
@@ -163,7 +167,25 @@ def ledger_integrity(state: dict[str, Any], root: Path | str | None) -> dict[str
         if not _is_int(cycle["count"]) or cycle["count"] > CYCLE_LIMIT:
             # INV-VERIFY-069
             reasons.append(f"module {module!r} has {cycle['count']} cycles (limit {CYCLE_LIMIT})")
+        if not _is_int(cycle["K"]) or cycle["K"] < CYCLE_RUNS:
+            # INV-VERIFY-069: K may only move up from the recorded minimum.
+            reasons.append(f"module {module!r} runs {cycle['K']} detectors per cycle (minimum {CYCLE_RUNS})")
     return {"passed": not reasons, "reasons": reasons}
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Gate entry point: exit 0 only when the state file passes the derivation."""
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--state", required=True, help="path to a masterpiece state.json")
+    parser.add_argument("--root", default=".", help="repository root for regression-test hashes")
+    args = parser.parse_args(argv)
+    state = json.loads(Path(args.state).read_text(encoding="utf-8"))
+    verdict = ledger_integrity(state, Path(args.root))
+    for reason in verdict["reasons"]:
+        print(f"FAIL: {reason}")
+    if verdict["passed"]:
+        print("PASS: ledger integrity derivation holds (INV-VERIFY-066..075 ledger rules)")
+    return 0 if verdict["passed"] else 1
 
 
 def detector_precision_from_calibration(history: Any) -> list[dict[str, Any]]:
@@ -188,3 +210,7 @@ def detector_precision_from_calibration(history: Any) -> list[dict[str, Any]]:
             "passed": row.get("passed"),
         })
     return records
+
+
+if __name__ == "__main__":
+    sys.exit(main())

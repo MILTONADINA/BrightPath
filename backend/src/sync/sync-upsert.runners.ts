@@ -27,6 +27,7 @@ import {
 } from './sync-grade-revival';
 import { assertAssessmentsAcceptGradeWrites } from '../grades/grades-assessment-write-lock.helper';
 import { gradeReplayEffectMatches } from './sync-grade-replay-equality';
+import { ATTENDANCE_RECORD_STATUS } from '../attendance/attendance-record-status';
 
 export interface SyncUpsertResult {
   success: true;
@@ -265,7 +266,7 @@ export async function upsertAttendance(
             id: dto.id,
             class_id: dto.class_id,
             date: new Date(dto.date),
-            status: dto.status ?? 'draft',
+            status: dto.status ?? ATTENDANCE_RECORD_STATUS.DRAFT,
             notes: dto.notes ?? null,
             tenant_id: tenantId,
             marked_by: userId,

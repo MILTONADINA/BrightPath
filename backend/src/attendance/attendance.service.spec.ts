@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { AttendanceService } from './attendance.service';
 import { AttendanceRecordsService } from './attendance-records.service';
@@ -1261,9 +1261,12 @@ describe('AttendanceService', () => {
       });
       const sql = mockPrismaService.$queryRaw.mock.calls[0][0] as {
         strings: string[];
+        values: unknown[];
       };
       const query = sql.strings.join('?');
-      expect(query).toContain("sc.status = 'completed'");
+      // The completed-status literal is bound from ATTENDANCE_RECORD_STATUS.
+      expect(query).toContain('sc.status = ?');
+      expect(sql.values).toContain('completed');
       expect(query).toContain('sc.entry_count = sc.required_count');
     });
   });
@@ -1288,12 +1291,12 @@ describe('AttendanceService', () => {
       });
     });
 
-    it('should return null when record not found', async () => {
+    it('should throw NotFound when record not found', async () => {
       mockPrismaService.attendance_records.findFirst.mockResolvedValue(null);
 
-      const result = await service.findOneRecord('nonexistent', 'tenant-1');
-
-      expect(result).toBeNull();
+      await expect(
+        service.findOneRecord('nonexistent', 'tenant-1'),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 

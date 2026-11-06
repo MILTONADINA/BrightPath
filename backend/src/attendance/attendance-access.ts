@@ -32,13 +32,13 @@ export const ATTENDANCE_WRITE_ROLES: AppRole[] = [
  * approved register is the official record, so approval is a school-leadership
  * act, not a teaching one. INV-AUTHZ-037; CTO default 2026-11-06, owner may
  * change this set later. Only the approval transition is gated by it; any
- * write-role may still create and edit a draft.
+ * write-role may still create and edit a draft. It MUST stay a subset of
+ * ATTENDANCE_WRITE_ROLES: an approver outside the write routes could never act.
  */
 export const ATTENDANCE_APPROVER_ROLES: AppRole[] = [
   APP_ROLES.ADMIN,
   APP_ROLES.SCHOOL_ADMIN,
   APP_ROLES.PRINCIPAL,
-  APP_ROLES.DEPUTY_PRINCIPAL,
 ];
 
 export const ATTENDANCE_STAFF_READ_ROLES: AppRole[] = [

@@ -3054,8 +3054,9 @@ profile activation has been implemented.
 attendance register's status to `approved`.
 
 **Normative:** Only a caller holding an approver role (`admin`, `school_admin`,
-`principal`, `deputy_principal`) MAY write status `approved` into an attendance
-register, on every path. A register MUST NOT be created as `approved` by any
+`principal`) MAY write status `approved` into an attendance register, on every
+path. The approver roles MUST be a subset of the attendance write roles, so every
+approver can reach the write routes. A register MUST NOT be created as `approved` by any
 role. In a single sync push that approves a register, its entries MUST be
 written before the status flips, in the same transaction, and an entry push
 into a register that is already approved MUST be refused as a conflict. Write

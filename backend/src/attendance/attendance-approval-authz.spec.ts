@@ -1,6 +1,10 @@
 import { ForbiddenException } from '@nestjs/common';
 import { AttendanceRecordsService } from './attendance-records.service';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  ATTENDANCE_APPROVER_ROLES,
+  ATTENDANCE_WRITE_ROLES,
+} from './attendance-access';
 
 // INV-AUTHZ-037: approving a register is a school-leadership act. These tests
 // go through the public service only, so they describe behaviour, not helpers.
@@ -62,7 +66,7 @@ describe('F1 (INV-AUTHZ-037): PATCH may set status approved only for an approver
     },
   );
 
-  it.each([['admin'], ['school_admin'], ['principal'], ['deputy_principal']])(
+  it.each([['admin'], ['school_admin'], ['principal']])(
     'approver role %s may approve a draft register',
     async (role) => {
       const { prisma, row } = makeRegister('draft');
@@ -89,5 +93,16 @@ describe('F1 (INV-AUTHZ-037): PATCH may set status approved only for an approver
       ['teacher'],
     );
     expect(row).toMatchObject({ status: 'submitted', notes: 'checked' });
+  });
+});
+
+describe('INV-AUTHZ-037 approver roles reach the write routes', () => {
+  it('every approver role is also an attendance write role', () => {
+    // PATCH and the sync push are gated by ATTENDANCE_WRITE_ROLES, so an
+    // approver outside that set could never approve (detector #361 run 3, D1-1).
+    const outside = ATTENDANCE_APPROVER_ROLES.filter(
+      (role) => !ATTENDANCE_WRITE_ROLES.includes(role),
+    );
+    expect(outside).toEqual([]);
   });
 });

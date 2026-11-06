@@ -1,7 +1,11 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import type { AppRole } from '../auth/app-roles';
 import { PrismaService } from '../prisma/prisma.service';
-import { assertCanMarkClass } from './attendance-class-ownership.helper';
+import {
+  resolveActorRoleRows,
+  type ActorRoleRow,
+} from '../common/organization-scope.helper';
+import { resolveAttendanceClassOrganizationFromSnapshot } from './attendance-class-ownership.helper';
 
 interface MarkableClassesPage {
   data: Array<{ id: string }>;
@@ -12,8 +16,9 @@ interface MarkableClassesPage {
  * Lists only class ids accepted by the canonical attendance write guard.
  *
  * The candidate scan is tenant-bounded and authorization is not reimplemented
- * here: every returned id has passed `assertCanMarkClass`, the exact predicate
- * used by online marking and offline replay. Raw candidates are scanned in
+ * here: every returned id has passed the same predicate as `assertCanMarkClass`
+ * (used by online marking and offline replay), evaluated against one per-request
+ * snapshot of the caller's role rows instead of one lookup per class. Raw candidates are scanned in
  * batches until the requested authorized page (plus one look-ahead row) is
  * filled. Slicing a raw page before authorization makes page 1 hide valid
  * classes behind unauthorized rows and reports a false `hasMore` value.
@@ -34,6 +39,13 @@ export class AttendanceMarkableClassesService {
     const targetCount = targetStart + normalizedLimit + 1;
     const batchSize = 100;
     const authorized: Array<{ id: string }> = [];
+    // The caller's role rows are one fact per request: fetch once, then apply
+    // the same class predicate to every candidate (was one query per class).
+    const roleRows: ActorRoleRow[] = await resolveActorRoleRows(
+      this.prisma,
+      tenantId,
+      userId,
+    );
     let offset = 0;
     let exhausted = false;
 
@@ -49,11 +61,12 @@ export class AttendanceMarkableClassesService {
       exhausted = candidates.length < batchSize;
       for (const candidate of candidates) {
         try {
-          await assertCanMarkClass(
+          await resolveAttendanceClassOrganizationFromSnapshot(
             this.prisma,
             userId,
             candidate.id,
             tenantId,
+            roleRows,
             [...roles],
           );
           authorized.push(candidate);

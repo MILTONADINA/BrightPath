@@ -181,6 +181,30 @@ describe('AttendanceSessionsService', () => {
   });
 
   describe('createSession', () => {
+    // C10: the new row's status must come from the shared record-status
+    // vocabulary, not from the database default.
+    it('writes the draft record status explicitly', async () => {
+      prisma.class_sections.findFirst.mockResolvedValue({
+        id: 'sec-1',
+        name: 'Stream A',
+        class_id: 'class-1',
+      });
+      prisma.classes.findFirst.mockResolvedValue({ id: 'class-1' });
+      prisma.attendance_records.create.mockResolvedValue({
+        id: 'rec-new',
+        date: new Date('2026-03-20T00:00:00Z'),
+        created_at: new Date('2026-03-20T08:00:00Z'),
+        marked_by: 'admin-a',
+        status: 'draft',
+      });
+
+      await service.createSession('admin-a', 'sec-1', '2026-03-20', ['admin']);
+
+      expect(prisma.attendance_records.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ status: 'draft' }),
+      });
+    });
+
     /**
      * R113-37 (completion): the tenant-calendar day guard was originally wired
      * into the BULK mark path only, leaving POST /attendance/sessions bounded by

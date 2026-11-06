@@ -1,6 +1,7 @@
 import { Transform } from 'class-transformer';
 import { IsInt, IsOptional, Max, Min } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { queryInt } from '../../common/dto/query-int.transform';
 
 /** Bounded scan page for the canonical attendance-authorization feed. */
 export class MarkableAttendanceClassesQueryDto {
@@ -9,7 +10,7 @@ export class MarkableAttendanceClassesQueryDto {
   @IsInt()
   @Min(1)
   @Max(100000)
-  @Transform(({ value }) => Number.parseInt(String(value), 10))
+  @Transform(({ value }) => queryInt(value))
   page = 1;
 
   @ApiPropertyOptional({ default: 100, minimum: 1, maximum: 100 })
@@ -17,7 +18,7 @@ export class MarkableAttendanceClassesQueryDto {
   @IsInt()
   @Min(1)
   @Max(100)
-  @Transform(({ value }) => Number.parseInt(String(value), 10))
+  @Transform(({ value }) => queryInt(value))
   limit = 100;
 }
 

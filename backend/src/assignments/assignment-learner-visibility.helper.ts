@@ -25,31 +25,3 @@ export async function learnerReadableAssignmentIds(
   });
   return new Set(rows.map((row) => row.id));
 }
-
-/**
- * For a learner caller, withhold the embedded assignment on each submission
- * row whose assignment the learner cannot read now. The submission row itself
- * (the learner's own work, score and feedback) is kept; only the assignment
- * metadata is blanked. Staff callers (no callerStudentId) are returned as-is.
- */
-export async function maskUnreadableLearnerAssignments<
-  T extends { lms_assignments: { id: string } | null },
->(
-  prisma: PrismaService,
-  params: { tenantId: string; userId: string; callerStudentId: string | null },
-  rows: T[],
-): Promise<T[]> {
-  if (!params.callerStudentId) return rows;
-  const readable = await learnerReadableAssignmentIds(prisma, {
-    tenantId: params.tenantId,
-    userId: params.userId,
-    assignmentIds: rows.flatMap((row) =>
-      row.lms_assignments ? [row.lms_assignments.id] : [],
-    ),
-  });
-  return rows.map((row) =>
-    row.lms_assignments && !readable.has(row.lms_assignments.id)
-      ? { ...row, lms_assignments: null }
-      : row,
-  );
-}

@@ -22,9 +22,11 @@ Three things that matter more than anything else you will read:
 
 3. **A round where an agent died, a gate did not run, or no build artifact was produced is
    INDETERMINATE — not clean.** A moving-tree verification is equally invalid.
-   The loop stops only at two consecutive qualifying **exact-repeat** zeros. A
-   fresh zero never advances the streak; any finding or INDETERMINATE run resets
-   it. Mislabelling a round is the most damaging thing you can do here.
+   The loop stops only at the stopping condition in
+   docs/architecture/MASTERPIECE_WORKFLOW.md (INV-VERIFY-053): ledger CLOSE
+   conditions plus a fresh-process Tier A receipt on the same commit. A detector
+   zero is not a stopping signal, and an INDETERMINATE run blocks the receipt for
+   its module. Mislabelling a round is the most damaging thing you can do here.
 
 Campaign status is read only from `scripts/masterpiece/state.json`; static
 handoff prose is not a counter. R121's originally reported verification totals

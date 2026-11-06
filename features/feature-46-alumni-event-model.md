@@ -737,7 +737,7 @@ Chain per requirement: requirement -> AC -> decision -> implementation boundary 
 |-------|----------------------------------|
 | IMPLEMENTED | Version, policy, reservation, guest, check-in and attendance services, migration and portal pages written; anchors authored for all 8 `ac_map` entries. |
 | VERIFIED | All anchors green on the exact tree, including the 50-parallel-request capacity suite, partial-unique-index proof and DST fixtures, each mutation-proved; isolation negatives pass. |
-| CODE-CONVERGED | Frozen zero anchor plus two fresh-process exact-repeat zeros against the unchanged anchor. |
+| CODE-CONVERGED | Frozen zero anchor and the INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H. |
 | RELEASE-READY | Exact artifact and reversible migration ready; policy values and guest rules supplied; profile row admitted; finance obligation linkage proven; recovery runbook rehearsed. |
 | PRODUCTION-COMPLETE | Deployed for a school that enabled alumni events; a real event completes registration, check-in and attendance with healthy signals through the observation window; follow-ups owned. Not reachable in FIRST_SCHOOL_PORTAL_V1. |
 

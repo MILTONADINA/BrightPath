@@ -1437,7 +1437,7 @@ Requirement to recovery chain (decision ids from `BLUEPRINT_REQUIREMENT_DECISION
 |-------|--------------------------------------|
 | IMPLEMENTED | D2 helpers, D3 primitives, D4 journeys merged with declared files; migrations applied to staging; role matrix and `read_at` mapping retired in the contract step. |
 | VERIFIED | All 270 anchors green on the exact tree through the canonical backend battery; state-machine and callback-ordering suites pass; mutation proofs recorded. |
-| CODE-CONVERGED | Frozen zero anchor plus two fresh-process repeats with no finding in communication, messages and notifications code. |
+| CODE-CONVERGED | Frozen zero anchor and the INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H with no finding in communication, messages and notifications code. |
 | RELEASE-READY | For a communication profile only: provider contracts and sandbox isolation, counsel consent basis, moderation policy and emergency authority named, signed profile listing the admitted operations, accessibility evidence for each enabled language. Not achievable under FIRST_SCHOOL_PORTAL_V1. |
 | PRODUCTION-COMPLETE | Deployed under a communication profile; send, delivery-state, moderation and emergency journeys healthy through an observation window of at least 28 days from that profile's activation (the OWNER-OPS-001 convention) with zero read states set without acknowledgement, zero blind resends and every `PENDING` cell of FR-026 settled; outbox age, indeterminate age and cost signals owned by the on-call role. Not applicable to the first profile. |
 

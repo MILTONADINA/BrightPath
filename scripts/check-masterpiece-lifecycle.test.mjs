@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import {
   loadLifecycleInputs,
@@ -338,6 +341,20 @@ test('INV-VERIFY-077 invalidates a module when its own files change', () => {
       ),
     );
   }, /PLATFORM_INVARIANTS_SPEC\.md omits required text: or when any file the module itself/);
+});
+
+test('no CODE-CONVERGED feature row states the retired two-zero rule', () => {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  const featuresDir = path.join(root, 'features');
+  const offenders = [];
+  for (const name of fs.readdirSync(featuresDir).filter((item) => /^feature-.*\.md$/u.test(item))) {
+    fs.readFileSync(path.join(featuresDir, name), 'utf8').split('\n').forEach((line, index) => {
+      if (line.includes('CODE-CONVERGED') && /two (qualifying )?(unchanged )?(fresh-process|exact)/iu.test(line)) {
+        offenders.push(`${name}:${index + 1}`);
+      }
+    });
+  }
+  assert.deepEqual(offenders, []);
 });
 
 test('the machine contract remains governed by all four normative lifecycle clauses', () => {

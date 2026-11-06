@@ -1534,7 +1534,7 @@ Detection: missing-audit-fact alert (zero), orphaned/duplicate job alerts, curso
 |---|---|
 | IMPLEMENTED | Atomic audit/outbox helper, lease/CAS jobs, identifier binding, predicates, cursor/event, device-token binding, file state machine, legal/readiness gating and the consolidated native session authority are merged (native behind the disabled flag). |
 | VERIFIED | All 60 acceptance entries x D2-D5 anchors pass (two-instance integration, Flutter unit/widget, device storage-inspection lane when native is approved) with revert/restore proofs. |
-| CODE-CONVERGED | Engineering-graph `next` reports no open node for the feature; semgrep ratchet shows no token-at-rest or unscoped-query regressions. Two fresh-process exact-repeat zeros against the unchanged anchor set `features/anchors/BPA-NATIVE-SESSION-CUSTODY.json`; no weakened or deleted anchor. |
+| CODE-CONVERGED | Engineering-graph `next` reports no open node for the feature; semgrep ratchet shows no token-at-rest or unscoped-query regressions. The INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H; anchor set `features/anchors/BPA-NATIVE-SESSION-CUSTODY.json`; no weakened or deleted anchor. |
 | RELEASE-READY | Native at-rest ADR accepted; legal matrix and operations evidence accepted; PROFILE-R1/R2 and TRUST-R1/R2 receipts signed; hosting/domain receipts (LB-28/LB-29) in place; signing receipts for the artifact. |
 | PRODUCTION-COMPLETE | Observation window on the deployed artifact: zero missing audit facts, zero lost events, revocation effective at the next protected boundary across instances, restore drill passed, no readiness claim without receipts; native: device-lane evidence on the first approved profile. |
 

@@ -746,7 +746,7 @@ Requirement to recovery chain (decision ids from `BLUEPRINT_REQUIREMENT_DECISION
 |-------|--------------------------------------|
 | IMPLEMENTED | All D2 to D5 tasks merged with their declared files; migrations applied to staging; OpenAPI and generated clients regenerated. |
 | VERIFIED | All 30 anchors green on the exact tree through the canonical backend battery; mutation proofs recorded; negative tests for every projection and denial path. |
-| CODE-CONVERGED | Frozen zero anchor plus two fresh-process exact repeats with no new finding in the counseling module. |
+| CODE-CONVERGED | Frozen zero anchor and the INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H with no new finding in the counseling module. |
 | RELEASE-READY | Counsel policy values present, accountable professional owner named, exact artifact, migration, configuration, recovery and security evidence ready, and a signed profile that lists the six operations. Not achievable under FIRST_SCHOOL_PORTAL_V1. |
 | PRODUCTION-COMPLETE | Deployed under an enabling profile; referral and case-access journeys healthy through the observation window (OWNER-OPS-001-ONCALL); denial and case-age signals owned. Not applicable to the first profile. |
 

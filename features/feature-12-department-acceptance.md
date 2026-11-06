@@ -543,7 +543,7 @@ Requirement to recovery chain (decision ids from `BLUEPRINT_REQUIREMENT_DECISION
 |-------|--------------------------------------|
 | IMPLEMENTED | D2 validator and D3/D4 exemplar tests merged; report format fixed. |
 | VERIFIED | All 5 anchors green; denial-only, stale, self-authored and wildcard fixtures rejected; complete fixture accepted; byte-identical across two fresh processes. |
-| CODE-CONVERGED | Frozen zero anchor plus two fresh-process repeats with no finding in the validator. |
+| CODE-CONVERGED | Frozen zero anchor and the INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H with no finding in the validator. |
 | RELEASE-READY | Gate blocking in CI; clause cited; no department row yet admitted, so nothing else to ready. |
 | PRODUCTION-COMPLETE | Not applicable as a runtime behavior: this is a development-time control; it is complete when it has gated at least one real family admission with retained evidence. |
 

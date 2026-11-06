@@ -510,7 +510,7 @@ Detection: admission-denied and manifest/profile-generation-mismatch metrics, th
 |---|---|
 | IMPLEMENTED | All 6 D2/D3/D4/D5 anchor groups exist in the named files, profile-stamped offline/sync primitives and the helper are merged, and migrations are applied. |
 | VERIFIED | Every anchor passes in its canonical check (canonical backend verification `run` then `check`, ci-local gates incl. tsc, generated-client diff) with a revert/restore mutation proof per anchor. |
-| CODE-CONVERGED | All graph nodes for this feature are IMPLEMENTED/VERIFIED and the engineering-graph `next` reports no open node for it. Two fresh-process exact-repeat zeros against the unchanged anchor set `features/anchors/BPA-OFFLINE-RECOVERY.json`; no weakened or deleted anchor. |
+| CODE-CONVERGED | All graph nodes for this feature are IMPLEMENTED/VERIFIED and the engineering-graph `next` reports no open node for it. The INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H; anchor set `features/anchors/BPA-OFFLINE-RECOVERY.json`; no weakened or deleted anchor. |
 | RELEASE-READY | Signed profile receipts (PROFILE-R1/R2, TRUST-R1/R2) list the admitted tuples; the profile names this feature's offline operations as disabled; ADR-007 runtime envelope accepted. |
 | PRODUCTION-COMPLETE | Critical journeys for the profile pass on the deployed artifact; SLO signals show 0 cross-profile successes and 0 successful offline-recovery operations without an admission tuple during the 28-day observation window counted from S3 (OWNER_DECISIONS_2026-10-07); the first production school's country is recorded as the only supported cohort. |
 

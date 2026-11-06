@@ -813,7 +813,7 @@ Chain per requirement: requirement -> AC -> decision -> implementation boundary 
 |-------|----------------------------------|
 | IMPLEMENTED | Term/schedule/time/timesheet/leave/assessment/payroll-input services, ledger migration, portal pages and capability settings written; anchors authored for all 13 `ac_map` entries; hard-coded defaults and URL column removed. |
 | VERIFIED | All anchors green on the exact tree (Docker battery `run` then `check`, coverage 99/99/99/81, Vitest for portal rows) with mutation proof of ledger guard, exclusion constraint, capability CHECKs and capture-failure handling; isolation negatives pass. |
-| CODE-CONVERGED | Frozen zero anchor plus two fresh-process exact-repeat zeros against the unchanged anchor. |
+| CODE-CONVERGED | Frozen zero anchor and the INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H. |
 | RELEASE-READY | Exact artifact and reversible migration ready; employer policy values, labour/privacy authority, accepted architecture and threat model (BLUEPRINT.md 8.6) and impact assessments (if monitoring) in place; profile row admitted through the signed manifest. |
 | PRODUCTION-COMPLETE | Deployed for a school that enabled HR; a pay period completes from approved time and leave with healthy signals through the observation window; manual emergency procedure rehearsed; follow-ups owned. Not reachable in FIRST_SCHOOL_PORTAL_V1. |
 

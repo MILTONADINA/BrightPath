@@ -784,7 +784,7 @@ Requirement to recovery chain (decision ids from `BLUEPRINT_REQUIREMENT_DECISION
 |-------|--------------------------------------|
 | IMPLEMENTED | D2 validators, D3 catalogue/selection/locale services, D4 settings journeys merged; national patterns removed in the contract step. |
 | VERIFIED | All 60 anchors green on the exact tree; multi-country contact and name fixtures round-trip; weak research fixtures rejected; recovery fixtures expose no operation. |
-| CODE-CONVERGED | Frozen zero anchor plus two fresh-process repeats with no finding in settings and institution locale code. |
+| CODE-CONVERGED | Frozen zero anchor and the INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H with no finding in settings and institution locale code. |
 | RELEASE-READY | Selected phone measured, budgets frozen (LB-24), staging recovery exercise receipts, counsel matrix, signed profile for the one enabled country, accessibility evidence for English. |
 | PRODUCTION-COMPLETE | Deployed for the first school; locale validation and profile signals healthy through the 28-day observation window; rejection-rate and profile-validity signals owned by the on-call role. |
 

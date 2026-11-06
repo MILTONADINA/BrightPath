@@ -949,9 +949,48 @@
     ],
     "INV-VERIFY-062": [
       "c9"
+    ],
+    "INV-VERIFY-066": [
+      "c9"
+    ],
+    "INV-VERIFY-067": [
+      "c9"
+    ],
+    "INV-VERIFY-068": [
+      "c9"
+    ],
+    "INV-VERIFY-069": [
+      "c9"
+    ],
+    "INV-VERIFY-070": [
+      "c9"
+    ],
+    "INV-VERIFY-071": [
+      "c9"
+    ],
+    "INV-VERIFY-072": [
+      "c9"
+    ],
+    "INV-VERIFY-073": [
+      "c9"
+    ],
+    "INV-VERIFY-074": [
+      "c9"
+    ],
+    "INV-VERIFY-075": [
+      "c9"
+    ],
+    "INV-VERIFY-076": [
+      "c9"
+    ],
+    "INV-VERIFY-077": [
+      "c9"
+    ],
+    "INV-VERIFY-078": [
+      "c9"
     ]
   },
-  "contract_id": "76ea99d1b94749ef13f13d50ad0ddc0e15a94dbf7142ee49e6695645704781a3",
+  "contract_id": "717007151a54f55699a5c1a6a8c7b981e941325d331b6bac107d717211893f91",
   "historical_entries": [
     {
       "authoritative_successors": [
@@ -1107,7 +1146,7 @@
   "kind": "MASTERPIECE_CORPUS_CONTRACT",
   "lifecycle": {
     "path": "docs/architecture/MASTERPIECE_WORKFLOW.md",
-    "sha256": "de23ff46d7ae878e27a91b4d2934aaacfb06ded8945eda041585961931b89450"
+    "sha256": "3ffeb8f3d88d9143b7afc91229bba077a0fe79c7062c8bd1a94c5b234fcbaf74"
   },
   "replay_controls": {
     "historical-control": {
@@ -1288,7 +1327,7 @@
       "opaque": 42,
       "semantic": 15092
     },
-    "classified_sha256": "f7b40b33bae63ed9526aadef03eb1fff64593aeee721f3004a4fe1e398e284fc",
+    "classified_sha256": "2ec9131e42f607fbacc7e127dea4b375ca8cfe929cd6b0383fbca5288f2b795e",
     "count": 15149,
     "lens_counts": {
       "c1": 1456,
@@ -1305,6 +1344,6 @@
   },
   "specification": {
     "path": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
-    "sha256": "c6723588858839f777fad55358a674b2413ac3ba34c059f87ec17c9a6be371ca"
+    "sha256": "2f7279e6f5b796a03b9696d887b905e4eb8d09985e6df75833c41cffb3c72485"
   }
 }

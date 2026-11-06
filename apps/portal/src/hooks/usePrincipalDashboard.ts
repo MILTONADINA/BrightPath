@@ -9,12 +9,15 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useSchoolStats } from '@/hooks/useSchoolStats';
 import { useStaffStats } from '@/hooks/useStaff';
 import { useSchoolAttendanceStats } from '@/hooks/useAttendanceStats';
+import { useHasSchoolWideAttendanceRole } from '@/hooks/useSchoolWideAttendanceAccess';
 import { useFeeStats } from '@/hooks/useFees';
 import { useAssessments } from '@/hooks/useGrades';
 import { principalPortalService } from '@/lib/api/principal-portal';
 
 export function usePrincipalDashboard() {
   const { profile } = useAuth();
+  // INV-TENANCY-020: deputy_academics reaches this page but not the school total.
+  const attendanceRestricted = !useHasSchoolWideAttendanceRole();
 
   const { data: studentStats, isLoading: studentsLoading, error: studentsError } = useSchoolStats();
 
@@ -125,6 +128,7 @@ export function usePrincipalDashboard() {
     attendanceRate,
     attendancePresent,
     attendanceAbsent,
+    attendanceRestricted,
     attendanceStats,
     attendanceError,
     feeCollectionRate,

@@ -23,6 +23,7 @@ import {
 } from '../entitlements/feature-entitlement.guard';
 import { analyticsAccessContext } from './analytics-access-scope.helper';
 import { ApiAssessmentUnavailable } from '../assessments/assessment-delete-responses.decorator';
+import { AdvancedAnalyticsOverviewResponse } from './advanced-analytics-overview.swagger';
 
 interface AuthenticatedUser {
   sub: string;
@@ -98,7 +99,7 @@ export class AdvancedAnalyticsController {
 
   @Get('overview')
   @ApiOperation({ summary: 'Get advanced analytics overview' })
-  @ApiResponse({ status: 200, description: 'Analytics overview returned' })
+  @AdvancedAnalyticsOverviewResponse()
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
   async getAdvancedAnalytics(

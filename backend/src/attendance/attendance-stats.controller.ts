@@ -17,10 +17,14 @@ import {
 import { AttendanceService } from './attendance.service';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { assertAttendanceTeacherScope } from './attendance-teacher-scope.helper';
+import { dateOnlyAtUtcMidnight } from './attendance-stats-date.helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { ATTENDANCE_STAFF_READ_ROLES } from './attendance-access';
+import {
+  ATTENDANCE_SCHOOL_WIDE_READ_ROLES,
+  ATTENDANCE_STAFF_READ_ROLES,
+} from './attendance-access';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import {
   AttendanceStatsQueryDto,
@@ -79,16 +83,13 @@ export class AttendanceStatsController {
     return this.attendanceService.getClassStats(
       req.user.sub,
       classId,
-      // @db.Date exact-equality: pin to UTC midnight so a date-only string
-      // (no time component) matches; a server-local Date with a time part
-      // would equal ZERO rows in the date column filter.
-      query.date ? new Date(`${query.date.slice(0, 10)}T00:00:00Z`) : undefined,
+      dateOnlyAtUtcMidnight(query.date),
       req.authorizedRoles ?? req.userRoles ?? [],
     );
   }
 
   @Get('stats/school')
-  @Roles(...ATTENDANCE_STAFF_READ_ROLES)
+  @Roles(...ATTENDANCE_SCHOOL_WIDE_READ_ROLES)
   @ApiOperation({ summary: 'Get school-wide attendance statistics' })
   @ApiResponse({ status: 200, description: 'School attendance summary' })
   getSchoolStats(
@@ -97,9 +98,7 @@ export class AttendanceStatsController {
   ) {
     return this.attendanceService.getSchoolStats(
       req.user.sub,
-      // @db.Date exact-equality: pin to UTC midnight so a date-only string
-      // matches the date column filter (see getClassStats).
-      query.date ? new Date(`${query.date.slice(0, 10)}T00:00:00Z`) : undefined,
+      dateOnlyAtUtcMidnight(query.date),
       req.organizationScope,
     );
   }
@@ -115,17 +114,21 @@ export class AttendanceStatsController {
     description: 'Teacher attendance stats across their classes',
   })
   getTeacherStats(
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
     @Param('teacherId', ParseUUIDPipe) teacherId: string,
   ) {
     // @Roles says the caller is A teacher; it does not say this is THEIR
     // dashboard. Without this a plain teacher could read any colleague's.
     assertAttendanceTeacherScope(req.userRoles, req.user.sub, teacherId);
-    return this.attendanceService.getTeacherStats(req.user.sub, teacherId);
+    return this.attendanceService.getTeacherStats(
+      req.user.sub,
+      teacherId,
+      req.organizationScope,
+    );
   }
 
   @Get('trends')
-  @Roles(...ATTENDANCE_STAFF_READ_ROLES)
+  @Roles(...ATTENDANCE_SCHOOL_WIDE_READ_ROLES)
   @ApiOperation({ summary: 'Get attendance trends over a period' })
   @ApiResponse({
     status: 200,

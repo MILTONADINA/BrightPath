@@ -5,7 +5,8 @@ CTO decision (2026-11-05). A module is COMPLETE / code-converged only when ALL h
   (a) the ledger_integrity derivation passes for the module;
   (b) a CURRENT Tier A receipt is bound to the same HEAD: the canonical backend
       check reports CURRENT and a ci-local-gates PASS is recorded for that HEAD;
-  (c) zero open critical-category hypotheses.
+  (c) zero open critical-category hypotheses and zero open binding medium findings
+      that are not enumerated residuals (INV-VERIFY-053(2)).
 
 No LLM verdict and no repeat count is an input. Where a Tier A row is not yet
 mechanized the decision is PENDING-GATE, never COMPLETE (fail closed). Stale or
@@ -81,15 +82,24 @@ def _open_critical_hypotheses(state: dict[str, Any]) -> list[str]:
     ledger = state.get("ledger")
     if isinstance(ledger, list):
         for entry in ledger:
-            if not isinstance(entry, dict) or entry.get("status") != "HYPOTHESIS":
-                continue
             # INV-VERIFY-067: a hypothesis on any of the four categorical paths blocks.
-            if (
-                entry.get("category") in ledger_integrity.CRITICAL_CATEGORIES
-                or entry.get("severity") == "critical"
-            ):
+            if ledger_integrity.is_open_critical_hypothesis(entry):
                 reasons.append(
                     f"critical hypothesis {entry.get('id')!r} is open in module {entry.get('module')!r}"
+                )
+    return reasons
+
+
+def _open_binding_mediums(state: dict[str, Any]) -> list[str]:
+    """INV-VERIFY-053(2): an open binding medium blocks unless it is an enumerated residual."""
+    reasons: list[str] = []
+    ledger = state.get("ledger")
+    if isinstance(ledger, list):
+        for entry in ledger:
+            if isinstance(entry, dict) and entry.get("status") == "BINDING" and entry.get("severity") == "medium":
+                reasons.append(
+                    f"open BINDING medium finding {entry.get('id')!r} in module {entry.get('module')!r} "
+                    "is not an enumerated residual"
                 )
     return reasons
 
@@ -108,6 +118,7 @@ def module_convergence(
         for reason in ledger_integrity.ledger_integrity(state, root)["reasons"]
     ]
     blocking.extend(_open_critical_hypotheses(state))
+    blocking.extend(_open_binding_mediums(state))
     pending: list[str] = []
     try:
         head = head or _git_head(root)

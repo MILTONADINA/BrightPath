@@ -89,6 +89,8 @@ class LedgerIntegrityTests(unittest.TestCase):
         self.assertReason(state([entry(severity="critical")]), "open BINDING critical")
 
     def test_open_binding_medium_does_not_block_this_derivation(self):
+        # Scope: the derivation stays silent here; module_convergence blocks it
+        # (test_convergence_decision.test_open_binding_medium_blocks_completion, INV-VERIFY-053(2)).
         self.assertEqual(self.reasons(state([entry(category="general", severity="medium")])), [])
 
     def test_unknown_category_rejected(self):  # INV-VERIFY-067/068 closed vocabulary

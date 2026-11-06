@@ -1,4 +1,4 @@
-// Run: node --test backend/test/import-audit-outcome.migration.test.mjs
+// Run: node --test supabase/migrations/tests/import_audit_outcome_unique.test.mjs (also run by scripts/run-migration-regression-gate.sh)
 // Applies the real migration to in-process Postgres (PGlite) and checks the
 // import-outcome natural key it installs.
 import assert from 'node:assert/strict';
@@ -9,14 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const migrationPath = join(
-  here,
-  '..',
-  '..',
-  'supabase',
-  'migrations',
-  '20261106130000_import_audit_outcome_unique.sql',
-);
+const migrationPath = join(here, '..', '20261106130000_import_audit_outcome_unique.sql');
 
 const TENANT = '10000000-0000-4000-8000-000000000001';
 const OTHER_TENANT = '10000000-0000-4000-8000-000000000002';

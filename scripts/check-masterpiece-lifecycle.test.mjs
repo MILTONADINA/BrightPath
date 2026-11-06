@@ -96,16 +96,26 @@ test('the fresh zero anchor cannot count as repeat one', () => {
   }, /fresh zero anchor must not count/);
 });
 
-test('the finish line remains exactly two fresh-process unchanged repeats', () => {
+test('the finish line is the INV-VERIFY-053 ledger stopping condition, not a repeat count', () => {
   rejects(({ contract }) => {
-    contract.convergence.required_repeat_zeros = 1;
-  }, /exactly two fresh-process zeros/);
+    contract.convergence.stopping_condition = 'two fresh-process zeros on one unchanged anchor';
+  }, /convergence\.stopping_condition omits required text/);
   rejects(({ contract }) => {
-    contract.convergence.fresh_process_each_repeat = false;
-  }, /exactly two fresh-process zeros/);
-  rejects(({ contract }) => {
-    contract.convergence.unchanged_anchor_required = false;
-  }, /exactly two fresh-process zeros/);
+    contract.convergence.ledger_rule = 'zero open binding findings at high or critical';
+  }, /convergence\.ledger_rule omits required text: zero unadjudicated critical-category hypotheses/);
+});
+
+test('deleting the workflow stopping-condition paragraph fails the gate', () => {
+  rejects(({ documents }) => {
+    const relative = 'docs/architecture/MASTERPIECE_WORKFLOW.md';
+    documents.set(
+      relative,
+      documents.get(relative).replace(
+        /### Stopping condition \(INV-VERIFY-053, INV-VERIFY-056\)[\s\S]*?(?=\n### )/u,
+        '',
+      ),
+    );
+  }, /MASTERPIECE_WORKFLOW\.md omits required text: ### Stopping condition/);
 });
 
 test('corpus, detector, TCB, and owner boundaries must be frozen', () => {

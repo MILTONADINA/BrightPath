@@ -205,9 +205,8 @@
       "required_result": "ZERO_ACTIONABLE_FINDINGS",
       "counts_as_repeat": false
     },
-    "required_repeat_zeros": 2,
-    "fresh_process_each_repeat": true,
-    "unchanged_anchor_required": true,
+    "stopping_condition": "INV-VERIFY-053 ledger integrity on the frozen commit H; a detector zero never stops the loop",
+    "ledger_rule": "zero open binding findings at high or critical; zero open binding medium findings from full cycles; at most three enumerated residual mediums; zero unadjudicated critical-category hypotheses; at most one redesign; every CLOSED regression test unchanged since CLOSE and revert-proven",
     "frozen_inputs": [
       "source tree and target environment",
       "approved clauses and acceptance criteria",

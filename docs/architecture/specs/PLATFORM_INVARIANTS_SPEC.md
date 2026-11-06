@@ -10514,29 +10514,28 @@ every green run, aborting the step silently after the suite passed (PRs #346–#
 summaries), registered as the "Prove edge summary gate fails closed" step of the same workflow
 job.
 
-### INV-VERIFY-081 — Backend unit specs MUST be hermetic against the ambient application environment
+### INV-VERIFY-081 — The backend CI unit-test step MUST NOT inject application environment
 
 **Applies to:** the backend unit-test step of `.github/workflows/backend-deploy.yml`
-(`Run unit tests with coverage`) and every backend `*.spec.ts` that reads or asserts
-on process environment
+(`Run unit tests with coverage`)
 
 **Normative:** A CI unit-test step MUST NOT inject application environment: the
 step's `env:` block MAY name only the runtime-tuning variables `NODE_OPTIONS`, `TZ`,
 `CI` and `FORCE_COLOR`. Every other name (`SUPABASE_*`, `DATABASE_URL`,
 `ENCRYPTION_KEY`, any JWT or cursor secret, `FRONTEND_URL`, `VITE_*`, `NODE_ENV`)
-counts as application environment. A backend unit spec that asserts an
-application env name is absent MUST clear that name itself, snapshot the prior value,
-and restore it afterwards, so its result does not depend on the job environment.
+counts as application environment.
 
 **Falsified by:** a `Run unit tests with coverage` step whose `env:` names a variable
 outside that allowlist while `node --test scripts/backend-unit-env-hermetic.test.mjs`
-passes; or an absent-key assertion that passes only because the CI job happens to
-omit the variable.
+passes.
 
 **Why:** 2026-11-06 finding: the unit step injected `SUPABASE_*`, `DATABASE_URL`,
 `ENCRYPTION_KEY` and `FRONTEND_URL`. A real `ConfigService` falls back to
 `process.env`, so three specs asserting absent keys failed on every PR's CI, while the
-masked canonical battery (no application env) passed them.
+masked canonical battery (no application env) passed them. The four specs that
+asserted absent keys now also clear, snapshot and restore those names themselves,
+so a developer shell that exports them cannot flip the result. That per-spec
+practice is guidance, not part of this clause: no gate reads spec bodies for it.
 
 **Enforced by:** `scripts/backend-unit-env-hermetic.test.mjs`, which parses
 `.github/workflows/backend-deploy.yml` as text, fails if the unit step is missing or

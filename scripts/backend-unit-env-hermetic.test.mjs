@@ -1,0 +1,106 @@
+// Spec clause: INV-VERIFY-081 (backend unit specs are hermetic against the ambient application env).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const WORKFLOW = join(root, '.github', 'workflows', 'backend-deploy.yml');
+const STEP_NAME = 'Run unit tests with coverage';
+const STEP_RE = /^\s*-\s+name:\s*Run unit tests with coverage\s*$/;
+// Application variables that MUST NOT reach the backend unit step (INV-VERIFY-081).
+const APPLICATION_ENV = /^SUPABASE_|JWT|^DATABASE_URL$|^ENCRYPTION_KEY$|^FRONTEND_URL$/;
+
+const indentOf = (line) => line.match(/^ */)[0].length;
+const isBlankOrComment = (line) => line.trim() === '' || line.trim().startsWith('#');
+
+// Returns the env variable names of the unit-test step. Fails closed: a missing or
+// duplicated step, or an env form this parser cannot read, throws instead of passing.
+export function unitStepEnvNames(yaml) {
+  const lines = yaml.split(/\r?\n/);
+  const starts = lines.flatMap((line, i) => (STEP_RE.test(line) ? [i] : []));
+  if (starts.length !== 1) {
+    throw new Error(`expected exactly one "${STEP_NAME}" step, found ${starts.length}`);
+  }
+  const start = starts[0];
+  const dashIndent = indentOf(lines[start]);
+  const keyIndent = lines[start].indexOf('name:');
+  let end = lines.length;
+  for (let i = start + 1; i < lines.length; i += 1) {
+    if (!isBlankOrComment(lines[i]) && indentOf(lines[i]) <= dashIndent && /^\s*-\s/.test(lines[i])) {
+      end = i;
+      break;
+    }
+  }
+  const names = [];
+  for (let i = start + 1; i < end; i += 1) {
+    const line = lines[i];
+    if (isBlankOrComment(line) || indentOf(line) !== keyIndent) continue;
+    const envHeader = line.match(/^ *env:\s*(.*)$/);
+    if (!envHeader) continue;
+    if (envHeader[1].trim() !== '') {
+      throw new Error(`unsupported inline env form in "${STEP_NAME}" step: ${line.trim()}`);
+    }
+    for (let j = i + 1; j < end; j += 1) {
+      const entry = lines[j];
+      if (isBlankOrComment(entry)) continue;
+      if (indentOf(entry) <= keyIndent) break;
+      const key = entry.match(/^ *([A-Za-z_][A-Za-z0-9_]*)\s*:/);
+      if (!key) throw new Error(`unsupported env entry in "${STEP_NAME}" step: ${entry.trim()}`);
+      names.push(key[1]);
+    }
+  }
+  return names;
+}
+
+export function applicationEnvViolations(yaml) {
+  return unitStepEnvNames(yaml).filter((name) => APPLICATION_ENV.test(name));
+}
+
+const unitStep = (envLines) => `jobs:
+  build:
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run unit tests with coverage
+        run: npm run test:cov -- --passWithNoTests --maxWorkers=2
+        env:
+${envLines.map((l) => `          ${l}`).join('\n')}
+      - name: Upload backend coverage report
+        run: echo done
+`;
+
+test('backend-deploy.yml unit step is found and its env is actually read', () => {
+  const names = unitStepEnvNames(readFileSync(WORKFLOW, 'utf8'));
+  assert.ok(names.includes('NODE_OPTIONS'), `parser read no env from the step: ${names}`);
+});
+
+test('backend-deploy.yml unit step injects no application env', () => {
+  assert.deepEqual(applicationEnvViolations(readFileSync(WORKFLOW, 'utf8')), []);
+});
+
+test('negative: an injected SUPABASE_JWT_SECRET in the unit step is rejected', () => {
+  const yaml = unitStep(["NODE_OPTIONS: '--max-old-space-size=8192'", "SUPABASE_JWT_SECRET: 'x'"]);
+  assert.deepEqual(applicationEnvViolations(yaml), ['SUPABASE_JWT_SECRET']);
+});
+
+for (const name of ['DATABASE_URL', 'ENCRYPTION_KEY', 'FRONTEND_URL', 'SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY']) {
+  test(`negative: an injected ${name} in the unit step is rejected`, () => {
+    const yaml = unitStep([`${name}: 'value'`]);
+    assert.deepEqual(applicationEnvViolations(yaml), [name]);
+  });
+}
+
+test('negative: a missing unit-test step throws instead of passing', () => {
+  const yaml = unitStep(["NODE_OPTIONS: '1'"]).replace(`name: ${STEP_NAME}`, 'name: Something else');
+  assert.throws(() => applicationEnvViolations(yaml), /expected exactly one/);
+});
+
+test('negative: an inline env map the parser cannot read throws instead of passing', () => {
+  const yaml = unitStep([]).replace('        env:\n', '        env: { SUPABASE_JWT_SECRET: x }\n');
+  assert.throws(() => applicationEnvViolations(yaml), /unsupported inline env form/);
+});
+
+test('positive: a unit step with only NODE_OPTIONS is accepted', () => {
+  assert.deepEqual(applicationEnvViolations(unitStep(["NODE_OPTIONS: '1'"])), []);
+});

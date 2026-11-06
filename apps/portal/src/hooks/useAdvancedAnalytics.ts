@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { backendApi } from '@/lib/backend-api';
 import { useAuth } from '@/contexts/AuthContext';
+import { useHasSchoolWideAttendanceRole } from '@/hooks/useSchoolWideAttendanceAccess';
 import {
   fetchAdvancedAnalytics,
   fetchCoursePerformanceData,
@@ -56,6 +57,8 @@ export function useAttendancePatterns(
   endDate?: string,
 ) {
   const { profile } = useAuth();
+  // INV-TENANCY-020: GET /analytics/attendance/by-class is leadership-only.
+  const hasSchoolWideRole = useHasSchoolWideAttendanceRole();
 
   return useQuery({
     queryKey: [
@@ -78,7 +81,7 @@ export function useAttendancePatterns(
       );
       return response.data;
     },
-    enabled: !!profile?.tenant_id,
+    enabled: !!profile?.tenant_id && hasSchoolWideRole,
   });
 }
 

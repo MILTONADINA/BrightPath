@@ -58,7 +58,11 @@ export function AnalyticsOverview() {
     return {
       overview: [
         { metric: "Total Students", value: totalStudents, change: changeStudents },
-        { metric: "Attendance Rate", value: `${Math.round(attendanceRate * 10) / 10}%`, change: changeAttendance },
+        {
+          metric: "Attendance Rate",
+          value: attendanceRate === null ? "Not available" : `${Math.round(attendanceRate * 10) / 10}%`,
+          change: changeAttendance,
+        },
         { metric: "Average GPA", value: Math.round(averageGPA * 100) / 100, change: changeGPA },
         { metric: "Collection Rate", value: `${Math.round(collectionRate * 10) / 10}%`, change: changeCollection },
       ],

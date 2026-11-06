@@ -9,7 +9,8 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
+const hasRole = vi.fn((_role: string) => true);
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: (role: string) => hasRole(role), isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -68,6 +69,14 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('AttendanceAnalytics', () => {
+  it('shows the leadership notice, not figures, to a role outside INV-TENANCY-020 (e.g. hod)', () => {
+    hasRole.mockImplementation((role: string) => role === 'hod');
+    const { getByRole, queryByText } = wrap(<AttendanceAnalytics />);
+    expect(getByRole('status').textContent).toContain('school leadership only');
+    expect(queryByText('88.4%')).toBeNull();
+    hasRole.mockImplementation(() => true);
+  });
+
   it('renders real fetched attendance metrics, not fabricated constants', () => {
     const { getByText, queryByText, getByTestId } = wrap(<AttendanceAnalytics />);
 

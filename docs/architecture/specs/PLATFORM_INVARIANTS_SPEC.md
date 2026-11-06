@@ -3305,6 +3305,9 @@ canonical `requireAppliedSchema(feature, migration, callback)` boundary: every
 entry point to that operation MUST propagate its named fail-closed 503 and MUST
 perform no success side effect when the object is absent. A same-named local
 wrapper, a catch-all fallback, or an unguarded sibling call does not qualify.
+The canonical boundary is the export of `backend/src/**/pending-schema.helper`
+for backend code and of `supabase/functions/_shared/pending-schema.ts` for edge
+code; the dependent query chain itself must sit lexically inside the call.
 
 Tests that exercise a table absent from the applied catalog MUST identify the
 exact queued migration in a `PENDING-MIGRATION-COVERAGE` source marker and

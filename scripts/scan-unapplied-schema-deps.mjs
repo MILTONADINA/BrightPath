@@ -794,10 +794,13 @@ export function prismaIncludeRefsIn(src, models, relations, prismaTableRefsIn) {
  * canonical fail-closed boundary for a feature that genuinely needs a queued
  * migration. A missing object becomes a named 503, not an opaque 500. Only
  * honor the real helper import; a coincidentally named local function must not
- * create a detector escape hatch.
+ * create a detector escape hatch. The edge counterpart in
+ * supabase/functions/_shared/pending-schema.ts has the same contract (the call
+ * runs inside the callback; an unmapped error is rethrown, never swallowed), so
+ * its import is honoured for supabase column references too.
  */
 export function appliedSchemaGuardRanges(source) {
-  const imported = /import\s*{[^}]*\brequireAppliedSchema\b[^}]*}\s*from\s*['"][^'"]*pending-schema\.helper['"]\s*;?/s.test(
+  const imported = /import\s*{[^}]*\brequireAppliedSchema\b[^}]*}\s*from\s*['"][^'"]*(?:pending-schema\.helper|_shared\/pending-schema(?:\.ts)?)['"]\s*;?/s.test(
     source,
   );
   if (!imported) return [];
@@ -1112,6 +1115,42 @@ const SELFTEST = [
     expect: ['invoices.ghost_column'],
   },
   {
+    name: 'B/NO: the edge pending-schema boundary fails closed on a pending supabase column',
+    run: () => classify({
+      sources: [{ file: 'f.ts', source: `import { requireAppliedSchema } from '../_shared/pending-schema.ts';\n` +
+        `await requireAppliedSchema('f', 'pending.sql', () => db.from('invoices').select('ghost_column'));` }],
+      models: FIXTURE_MODELS,
+      relations: FIXTURE_RELATIONS,
+      applied: { tables: FIXTURE_APPLIED, columns: new Set(['invoices.id']) },
+      prismaTableRefsIn: fixturePrismaTableRefs,
+    }).names.supabase_columns,
+    expect: [],
+  },
+  {
+    name: 'B/YES: a same-named local wrapper cannot suppress a pending supabase column',
+    run: () => classify({
+      sources: [{ file: 'f.ts', source: `const requireAppliedSchema = (_a, _b, run) => run();\n` +
+        `await requireAppliedSchema('f', 'pending.sql', () => db.from('invoices').select('ghost_column'));` }],
+      models: FIXTURE_MODELS,
+      relations: FIXTURE_RELATIONS,
+      applied: { tables: FIXTURE_APPLIED, columns: new Set(['invoices.id']) },
+      prismaTableRefsIn: fixturePrismaTableRefs,
+    }).names.supabase_columns,
+    expect: ['invoices.ghost_column'],
+  },
+  {
+    name: 'B/YES: the edge import does not hide a supabase column outside its boundary',
+    run: () => classify({
+      sources: [{ file: 'f.ts', source: `import { requireAppliedSchema } from '../_shared/pending-schema.ts';\n` +
+        `await db.from('invoices').select('ghost_column');` }],
+      models: FIXTURE_MODELS,
+      relations: FIXTURE_RELATIONS,
+      applied: { tables: FIXTURE_APPLIED, columns: new Set(['invoices.id']) },
+      prismaTableRefsIn: fixturePrismaTableRefs,
+    }).names.supabase_columns,
+    expect: ['invoices.ghost_column'],
+  },
+  {
     name: 'WIRING: the include resolver reaches the reported column set',
     run: () => classify({
       sources: [
@@ -1259,6 +1298,7 @@ export function classify({ sources, models, relations, applied, prismaTableRefsI
     delegates: 0,
     includeProjections: 0,
     guardedIncludeProjections: 0,
+    guardedSupabaseColumns: 0,
     verdicts: new Map(),
     samples: new Map(),
   };
@@ -1288,7 +1328,12 @@ export function classify({ sources, models, relations, applied, prismaTableRefsI
         stats.supabaseColumnRefs += 1;
         if (!applied.tables.has(ref.table)) continue;
         const name = `${ref.table}.${ref.column}`;
-        if (!applied.columns.has(name)) record('supabase_columns', name, file, source, ref.index);
+        if (applied.columns.has(name)) continue;
+        if (indexInRanges(ref.index, schemaGuardRanges)) {
+          stats.guardedSupabaseColumns += 1;
+          continue;
+        }
+        record('supabase_columns', name, file, source, ref.index);
       }
     }
     const includes = prismaIncludeRefsIn(source, models, relations, prismaTableRefsIn);

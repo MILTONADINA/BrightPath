@@ -61,24 +61,13 @@ Preconditions: the owner has read the Cloudflare Self-Serve Subscription Agreeme
 
 Install `cloudflared` on the VM (`[U]`, check the Cloudflare package page for the arm64 Debian/Ubuntu package):
 
-```
-cloudflared tunnel login
-cloudflared tunnel create brightpath-api
-cloudflared tunnel route dns brightpath-api api.<owner-domain>
-```
+The tunnel connector runs inside the compose stack (`deploy/selfhost/docker-compose.yml`, service `cloudflared`, pinned image) with a remotely managed tunnel token, so there is no `config.yml` on the host:
 
-Create `/etc/cloudflared/config.yml` (root-only) with ingress to the local proxy. Replace `<tunnel-uuid>` with the value printed by `tunnel create`:
+1. In the Cloudflare Zero Trust dashboard, create a tunnel named `brightpath-api` and copy its token into `CLOUDFLARE_TUNNEL_TOKEN` in the root-only `deploy/selfhost/.env`.
+2. Add one public hostname, `api.<owner-domain>`, with service `http://caddy:8080`. That is the Caddy site address in `deploy/selfhost/Caddyfile`, reached over the compose network by service name.
+3. Leave every other hostname unrouted. The tunnel's default rule returns 404.
 
-```
-tunnel: <tunnel-uuid>
-credentials-file: /etc/cloudflared/<tunnel-uuid>.json
-ingress:
-  - hostname: api.<owner-domain>
-    service: http://localhost:3000
-  - service: http_status:404
-```
-
-The backend listens on `PORT` (default 3000; `backend/src/main.ts:52`) and the compose service is `backend` (`docker-compose.yml`). No 8080 service exists. The compose port must be published on loopback only, `127.0.0.1:3000:3000`, so that cloudflared reaches it and no other host can. The repository's `docker-compose.yml` currently publishes `"3000:3000"` on all interfaces; the production compose file must change that `[U: owner review]`.
+Caddy is the only service the tunnel reaches. It routes `/auth/v1/*` and `/storage/v1/*` to the Supabase API gateway and everything else to `backend:3000` (the backend's `PORT`, `backend/src/main.ts:52`). No container publishes a host port, so nothing is reachable except through the tunnel. Check that with `docker compose ps`, which must show no `0.0.0.0:` or `[::]:` mapping. The development `docker-compose.yml` at the repository root publishes `"3000:3000"` and is not used on the server.
 
 Run it as a service: `sudo cloudflared service install`, then `sudo systemctl enable --now cloudflared`. `[U]`
 

@@ -496,6 +496,7 @@ describe('live-cascade-children.helper — the map describes the live tables hon
   });
 
   it('invents no table: every entry is a live DDL table or a Prisma model', () => {
+    expect(allEntries.length).toBeGreaterThan(0);
     for (const { parent, child } of allEntries) {
       const known =
         LIVE_COLUMNS.has(child.table) || PRISMA_TABLES.has(child.table);
@@ -509,6 +510,7 @@ describe('live-cascade-children.helper — the map describes the live tables hon
     // This flag is the point of the file: a `false` is a table no
     // tx.<table>.count() can reach. Getting it wrong in either direction
     // misleads whoever adopts this next.
+    expect(allEntries.length).toBeGreaterThan(0);
     for (const { child } of allEntries) {
       expect(`${child.table}=${child.hasPrismaModel}`).toBe(
         `${child.table}=${PRISMA_TABLES.has(child.table)}`,
@@ -564,6 +566,7 @@ describe('live-cascade-children.helper — the map describes the live tables hon
    * safe and meaningful.
    */
   it('matches hasTenantId to the live DDL in BOTH directions', () => {
+    expect(allEntries.length).toBeGreaterThan(0);
     for (const { child } of allEntries) {
       const columns = LIVE_COLUMNS.get(child.table);
       if (!columns) continue; // table post-dates the sources in scope
@@ -1115,6 +1118,7 @@ describe('assertNoLiveCascadeChildren', () => {
 
 describe('assertSafeIdentifier', () => {
   it('passes the lower-snake identifiers the map is built from', () => {
+    expect(Object.values(LIVE_CASCADE_CHILDREN).flat().length).toBeGreaterThan(0);
     for (const children of Object.values(LIVE_CASCADE_CHILDREN)) {
       for (const child of children) {
         expect(assertSafeIdentifier(child.table, 'table')).toBe(child.table);

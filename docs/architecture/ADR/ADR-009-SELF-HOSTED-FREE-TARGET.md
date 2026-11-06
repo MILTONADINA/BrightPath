@@ -11,6 +11,7 @@
 
 - `[P: source]`: proven from a cited source or verified in this checkout. The strategy's tag is carried over; this ADR did not re-fetch external sources.
 - `[N]`: novel synthesis or estimate by the author of the strategy. Not a fact.
+- `[D]`: a sizing or design decision recorded by this ADR. It is neither a provenance fact nor a measurement.
 - `[U: what resolves it]`: unverified. It must not be read as a fact. Each one names the step that resolves it.
 
 ## Preconditions to production cutover (open)
@@ -60,7 +61,7 @@ At cutover the three Vercel projects are deleted (migration step 5). Rollback an
 | Edge, DNS, TLS | Cloudflare free DNS and proxy. Tunnel, so no inbound ports are open. | $0 | Tunnel free status `[U: Zero Trust plan page in dashboard]`. Africa PoP `[U]` |
 | Email | SMTP relay over 587 (Oracle blocks outbound 25 `[P: Oracle KB via search]`). Resend Free 3,000 per month and 100 per day; Pro $20 per month for 50,000. | $0 only under 100 per day | A 500-student school exceeds 100 per day on invites alone `[N]`. Owner decision (§6). |
 | Push | FCM | No cost `[P: Firebase Spark]` | |
-| Build | arm64 images built on the owner's Mac, pushed to a registry, pulled on the VM. Never built on the VM. | $0 | Heap 4096/3072 MB `[P: backend/Dockerfile]`. Registry `[U: free private-registry choice]`. Prisma arm64 engine `[U: build, prisma generate and one query on Apple Silicon; add binaryTargets or a Debian base if needed]`. `backend/prisma/schema.prisma` has no `binaryTargets` `[P: verified in this checkout]`. |
+| Build | arm64 images built on the owner's Mac, pushed to a registry, pulled on the VM. Never built on the VM. | $0 | Heap: `backend/package.json` `lint:ci` sets `--max-old-space-size=4096` `[P]`. `backend/Dockerfile` sets no heap, and 3072 MB appears in no backend source. The 4096 MB and 3072 MB container heap figures are a sizing decision of this ADR `[D]`, not a provenance fact. Registry `[U: free private-registry choice]`. Prisma arm64 engine `[U: build, prisma generate and one query on Apple Silicon; add binaryTargets or a Debian base if needed]`. `backend/prisma/schema.prisma` has no `binaryTargets` `[P: verified in this checkout]`. |
 | Observability | Self-hosted Grafana, Loki and Prometheus, optional | $0 | RAM cost `[N]`. Sentry and PostHog free tiers `[U]` |
 
 ## Must leave or unsuitable (strategy §4.2)

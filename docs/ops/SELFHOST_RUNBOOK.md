@@ -74,9 +74,11 @@ tunnel: <tunnel-uuid>
 credentials-file: /etc/cloudflared/<tunnel-uuid>.json
 ingress:
   - hostname: api.<owner-domain>
-    service: http://localhost:8080
+    service: http://localhost:3000
   - service: http_status:404
 ```
+
+The backend listens on `PORT` (default 3000; `backend/src/main.ts:52`) and the compose service is `backend` (`docker-compose.yml`). No 8080 service exists. The compose port must be published on loopback only, `127.0.0.1:3000:3000`, so that cloudflared reaches it and no other host can. The repository's `docker-compose.yml` currently publishes `"3000:3000"` on all interfaces; the production compose file must change that `[U: owner review]`.
 
 Run it as a service: `sudo cloudflared service install`, then `sudo systemctl enable --now cloudflared`. `[U]`
 
@@ -152,13 +154,14 @@ gpg --batch --list-packets "$tmp" > /dev/null       # the ciphertext is well-for
 mv -- "$tmp" "$dir/$stamp.dump.gpg"
 rclone copy "$dir/$stamp.dump.gpg" r2:brightpath-backups
 rclone copy "$dir/$stamp.dump.gpg" <second-target>:brightpath-backups
+find "$dir" -name '*.dump.gpg' -mmin +2880 -delete   # local retention: 2880 min = 48 h
 ```
 
 The final `mv` happens only after every check passes, and only a completed file is uploaded. A non-zero exit must page the owner (section 4); cron mails or logs it. The repository's `.github/workflows/backup-database.yml` guards the same false-success failure and is the reference for the checks.
 
 `[U: rclone remote names and the second target choice (Oracle Object Storage Always Free quota, or Backblaze B2 10 GB, or pull to the owner's Mac) are unconfirmed]`
 
-Keep local dumps for at most 48 hours. Delete old local files with a targeted `find -mtime` command, not `rm -rf`.
+Local dumps are kept for at most 48 hours by the `find ... -mmin +2880 -delete` line at the end of the script. It is targeted at `*.dump.gpg` files in the backup directory and is not `rm -rf`.
 
 ### 3.2 WAL archiving (target, `[U]`)
 
@@ -168,15 +171,17 @@ Evaluate pgBackRest or WAL-G against the Supabase Postgres image before adopting
 
 Pass criteria per strategy B5: full restore from the off-platform backup into a clean arm64 instance, migrations applied, smoke E2E green, RPO and RTO measured and recorded.
 
-Procedure:
+Procedure. Run steps 2 to 7 in one shell session, so that `$d` is set in every step. The scratch directory is the only location for the decrypted dump.
 
 1. Pull the latest backup from the second target, not from R2. This tests the off-Cloudflare copy.
-2. Decrypt: `gpg --decrypt <file>.dump.gpg > /tmp/restore.dump` into a root-only scratch directory created with `mktemp -d`.
-3. Start a clean container of the same Postgres major version: `docker run --rm -d --name bp-restore -e POSTGRES_PASSWORD=<scratch-only> -p 55432:5432 <postgres-image>`. Use a scratch password that is never reused.
-4. Restore: `pg_restore --no-owner --dbname "postgresql://postgres:<scratch-only>@localhost:55432/postgres" /path/to/restore.dump`
+2. Decrypt into a root-only scratch directory, created once with `umask 077; d=$(mktemp -d)`:
+   `gpg --decrypt <file>.dump.gpg > "$d/restore.dump"`
+3. Start a clean container of the same Postgres major version, bound to loopback. Docker-published ports bypass ufw, so the port must not be published on all interfaces: `docker run --rm -d --name bp-restore -e POSTGRES_PASSWORD=<scratch-only> -p 127.0.0.1:55432:5432 <postgres-image>`. Use a scratch password that is never reused.
+4. Restore from the same path: `pg_restore --no-owner --dbname "postgresql://postgres:<scratch-only>@127.0.0.1:55432/postgres" "$d/restore.dump"`
 5. Apply the migration set from `supabase/migrations/` to confirm it matches. `[U: the replay check is scripts/check-migration-replay.sh; run it per its own documentation]`
 6. Run the smoke E2E against the restored instance. Record RPO (age of the newest backup used) and RTO (wall time from start to green).
-7. Remove the scratch container and the decrypted dump: `docker rm -f bp-restore`, then delete the temporary directory.
+7. Clean up, even if an earlier step failed: `docker rm -f bp-restore`, then remove the scratch directory. The guards ensure that an empty or unset `$d` never reaches `find`:
+   `[ -n "$d" ] && [ -d "$d" ] && find "$d" -mindepth 1 -delete && rmdir "$d"`
 
 A drill is a failure if any step is skipped, or if the restore is not verified against a real application check. Record the result in the owner's ops log.
 
@@ -196,7 +201,7 @@ Container health: run Prometheus, with node_exporter and cAdvisor, from the opti
 - memory above 90% for 10 minutes
 - the backup job's last success older than 2 hours (hourly baseline) or 26 hours (daily)
 
-Application health: `GET /health` through the Tunnel URL, checked by an external uptime probe. A 200 alone is not enough: the probe must also verify a dependency check that names the dependency it probes (ADR-002 HOST-AC-003, carried into ADR-009). `[U: probe provider]`
+Application health: `GET /api/v1/health` through the Tunnel URL (the global prefix is `api/v1`, `backend/src/app-setup.ts:151`; the health controller is `backend/src/common/health.controller.ts`), checked by an external uptime probe. A bare `/health` is not routed. A 200 alone is not enough: the probe must also verify a dependency check that names the dependency it probes (ADR-002 HOST-AC-003, the requirement that ADR-002 states; ADR-009 does not restate it). `[U: probe provider]`
 
 Absence alerts (email budget decision, ADR-009 owner decision 3): push and SMS only if the owner caps email at 100 per day.
 

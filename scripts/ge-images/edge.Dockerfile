@@ -13,12 +13,12 @@ RUN test "$(deno --version | awk 'NR == 1 {print $2}')" = "$(tr -d '[:space:]' <
 # These are the five locked remote roots reached by the current Edge test import closure.
 # Do NOT cache every production .ts file: three unrelated production imports are not locked.
 RUN DENO_DIR=/opt/brightpath-edge/cache /opt/brightpath-edge/libexec/deno cache \
- --frozen --no-check --lock=/build/deno.lock \
+ --frozen --no-check --node-modules-dir=none --lock=/build/deno.lock \
  https://deno.land/std@0.220.0/assert/mod.ts \
  https://deno.land/std@0.220.0/http/server.ts \
  https://deno.land/std@0.224.0/assert/mod.ts \
- https://esm.sh/@supabase/supabase-js@2 \
- 'https://esm.sh/stripe@14.10.0?target=deno' \
+ npm:@supabase/supabase-js@2.108.1 \
+ 'npm:stripe@14.10.0' \
  && sha256sum package.json deno.lock .deno-version > /opt/brightpath-edge/inputs.sha256 \
  && chmod -R a+rX /opt/brightpath-edge
 COPY <<'SH' /usr/local/bin/deno

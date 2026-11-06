@@ -21,7 +21,7 @@
 //      embedded in the email body, and the invitation_url is validated to be an
 //      http(s) URL (rejecting `javascript:` / `data:` and markup injection).
 import { serve } from "../_shared/release-contained-serve.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.108.1";
 
 import { corsHeaders, handleCors } from "../_shared/cors.ts";
 import {

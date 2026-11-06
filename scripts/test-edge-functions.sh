@@ -131,6 +131,9 @@ env_permission=$(
 )
 
 cd "$repo_root"
+# --node-modules-dir=none: npm: specifiers resolve through the frozen lock into
+# Deno's runner-owned cache. With the root package.json and a pnpm node_modules,
+# Deno would otherwise use manual (BYONM) resolution and cannot find them.
 env -i \
   NO_COLOR=1 \
   PATH="$(dirname "$deno_bin"):/usr/bin:/bin" \
@@ -141,6 +144,7 @@ env -i \
   --lock="$repo_root/deno.lock" \
   --no-check \
   --no-prompt \
+  --node-modules-dir=none \
   --allow-read="$read_permission" \
   --allow-write="$test_tmp" \
   --allow-env="$env_permission" \

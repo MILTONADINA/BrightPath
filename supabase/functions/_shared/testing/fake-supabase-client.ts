@@ -1,4 +1,4 @@
-// Test double for `https://esm.sh/@supabase/supabase-js`.
+// Test double for `npm:@supabase/supabase-js`.
 //
 // `loadEdgeHandler` rewrites an entrypoint's supabase-js import to this module,
 // so the REAL handler runs against an in-memory PostgREST instead of the

@@ -26,7 +26,7 @@
 // (read-merge-write); the top-level whatsapp_sent/_at/_message_id columns do
 // not exist on user_invitations, so the pre-fix write was a permanent no-op.
 import { serve } from "../_shared/release-contained-serve.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.108.1";
 
 import { corsHeaders } from "../_shared/cors.ts";
 import { authorizeServiceSendCaller } from "../_shared/send-auth.ts";

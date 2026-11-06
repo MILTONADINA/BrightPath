@@ -28,7 +28,7 @@
 // Platform/owner-billing operation: requires a valid JWT AND a finance/admin
 // or platform_admin role (fail-closed allowlist).
 import { serve } from "../_shared/release-contained-serve.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.108.1";
 
 import { corsHeaders } from "../_shared/cors.ts";
 import {

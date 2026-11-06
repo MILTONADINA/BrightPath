@@ -2,7 +2,7 @@ import {
   assertEquals,
   assertStringIncludes,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
-import type { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import type { createClient } from "npm:@supabase/supabase-js@2.108.1";
 
 import { createBulkCreateUsersHandler } from "../bulk-create-users/index.ts";
 import { createBulkImportExecuteHandler } from "../bulk-import-execute/index.ts";

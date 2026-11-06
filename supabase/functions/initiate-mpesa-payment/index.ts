@@ -1,7 +1,7 @@
 // Edge Function: Initiate M-Pesa Payment
 // Integrates with Safaricom Daraja API for STK Push
 import { serve } from "../_shared/release-contained-serve.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.108.1";
 import { createSupabaseIdentifierLockStore } from "../_shared/identifier-rate-limit.ts";
 import { paymentPrecheckUnavailable } from "../_shared/payment-precheck.ts";
 import {

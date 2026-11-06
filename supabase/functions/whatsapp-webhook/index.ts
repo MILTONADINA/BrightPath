@@ -10,7 +10,7 @@
  */
 
 import { serve } from "../_shared/release-contained-serve.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
+import { createClient } from "npm:@supabase/supabase-js@2.39.3";
 import { verifyGetSubscription, verifyPostSignature } from "./verify.ts";
 import { resolveInboundTenant } from "./tenant-resolution.ts";
 import { buildIncomingLogRow } from "./incoming-log.ts";

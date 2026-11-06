@@ -270,7 +270,7 @@ const loaded = await loadEdgeHandler(ENTRYPOINT, {
     "../_shared/testing/serve-capture.ts",
     import.meta.url,
   ).href,
-  "https://esm.sh/@supabase/supabase-js@2.7.1": new URL(
+  "npm:@supabase/supabase-js@2.7.1": new URL(
     "../_shared/testing/fake-supabase-client.ts",
     import.meta.url,
   ).href,

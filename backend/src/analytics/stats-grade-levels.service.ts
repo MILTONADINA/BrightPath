@@ -120,7 +120,7 @@ export class StatsGradeLevelsService {
       students: studentCountByGrade.get(gl.id) || 0,
       classes: classCountByGrade.get(gl.id) || 0,
       avgAttendance: gradeAttendanceCovered(attendanceScope, gl.organization_id)
-        ? (attendanceByGrade.get(gl.id) ?? 0)
+        ? (attendanceByGrade.get(gl.id) ?? null)
         : null,
     }));
   }

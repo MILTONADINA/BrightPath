@@ -10,7 +10,7 @@ import type { PrismaService } from '../prisma/prisma.service';
 /**
  * Roles that legitimately need a cross-teacher view of attendance.
  *
- * This is NOT the same list as GradesTeacherStatsController.CROSS_TEACHER_ROLES
+ * This is NOT the same list as CROSS_TEACHER_DASHBOARD_ROLES (grades-teacher-resolver.service.ts)
  * (grades: admin, school_admin, principal, hod). The attendance list also
  * admits the school-leadership roles of INV-TENANCY-020 (deputy_principal,
  * senior_master) and hod_tvet, so a leadership row for those roles reads a

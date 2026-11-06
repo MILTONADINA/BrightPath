@@ -122,6 +122,18 @@ describe('StatsGradeLevelsService — avgAttendance is leadership-scoped (INV-TE
     expect(sql.values).not.toContain(SCHOOL_B);
   });
 
+  it('a covered grade with no attendance rows in the window gets null, never 0', async () => {
+    prisma.$queryRaw.mockResolvedValueOnce([]);
+    const rows = await service.getGradeLevelOverview(
+      'user-1',
+      context([{ role: 'principal', organization_id: SCHOOL_A }]),
+    );
+
+    // No data is not 0% attendance: the portal renders a placeholder for null.
+    expect(rows[0]).toMatchObject({ gradeLevelId: 'g1', avgAttendance: null });
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+  });
+
   it('a principal at A who also teaches at B gets null for school B figures, not the number', async () => {
     const rows = await service.getGradeLevelOverview(
       'user-1',

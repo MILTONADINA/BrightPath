@@ -118,6 +118,9 @@ export const DropdownMenuItem = ({
   onSelect?: () => void;
   onClick?: () => void;
   className?: string;
+  sx?: SxProps<Theme>;
+  disabled?: boolean;
+  title?: string;
 }) => {
   const { onClose } = React.useContext(DropdownMenuContext);
 

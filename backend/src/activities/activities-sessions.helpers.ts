@@ -34,6 +34,43 @@ export function toSessionDate(value: string): Date {
   return new Date(`${value.slice(0, 10)}T00:00:00Z`);
 }
 
+/** Allowlisted create map (never spread the wire DTO into Prisma). */
+export function toSessionCreateData(
+  input: SessionCreateInput,
+): Prisma.activity_sessionsUncheckedCreateInput {
+  return {
+    tenant_id: input.tenant_id,
+    activity_id: input.activity_id,
+    session_date: toSessionDate(input.session_date),
+    ...(input.start_time
+      ? { session_time: toSessionTime(input.start_time) }
+      : {}),
+    duration_minutes: durationMinutes(input.start_time, input.end_time),
+    location: input.location ?? null,
+    description: input.notes ?? null,
+    status: input.status ?? 'scheduled',
+  };
+}
+
+/** Wire list query → service filters (dual-vocabulary, as the portal sends it). */
+export function sessionsListFilters(query: {
+  activityId?: string;
+  fromDate?: string;
+  toDate?: string;
+  upcoming?: string;
+  page?: number;
+  limit?: number;
+}) {
+  return {
+    activityId: query.activityId,
+    fromDate: query.fromDate ? new Date(query.fromDate) : undefined,
+    toDate: query.toDate ? new Date(query.toDate) : undefined,
+    upcoming: query.upcoming === 'true',
+    page: query.page ?? 1,
+    limit: query.limit ?? 25,
+  };
+}
+
 /** Parse HH:mm or HH:mm:ss into a 1970-epoch Date for the @db.Time column. */
 export function toSessionTime(value: string): Date {
   const full = /^\d{2}:\d{2}$/.test(value) ? `${value}:00` : value;

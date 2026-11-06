@@ -493,6 +493,10 @@ PROTOCOL_DISPATCH_OPTIONAL_SCALAR_OPTIONS = (
 )
 PLATFORM_INVARIANTS_PATH = "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md"
 CANONICAL_REACHABLE_PATH = "scripts/masterpiece/reachable_files.json"
+# INV-VERIFY-066: the consecutive-zero streak and its refusal bookkeeping are
+# retired. Carrying them forward is an error, so they are popped from every
+# derived state rather than re-derived.
+RETIRED_STATE_FIELDS = ("consecutive_zero_rounds", "false_zeros")
 CANONICAL_ANGLES_MANIFEST_PATH = "scripts/masterpiece/angles/manifest.json"
 
 PARTITION_TASK_KEYS = {
@@ -25757,7 +25761,8 @@ def prepare_fresh_state(
     ):
         raise ContractError("fresh round must be state.round or its immediate successor")
     state.pop("masterpiece_control", None)
-    state["consecutive_zero_rounds"] = 0
+    for retired in RETIRED_STATE_FIELDS:
+        state.pop(retired, None)
     state["next_round_plan"] = {
         "round": round_number,
         "mode": "fresh_sweep",
@@ -25831,7 +25836,8 @@ def activate_anchor(
     }
     control["qualified_repeats"] = []
     control["status"] = "ANCHOR_ACTIVE"
-    state["consecutive_zero_rounds"] = 0
+    for retired in RETIRED_STATE_FIELDS:
+        state.pop(retired, None)
     state["round"] = round_number
     state["next_round_plan"] = {
         "round": round_number,
@@ -25944,7 +25950,6 @@ def advance_round(
                 "qualification_sha256": sha256_file(round_dir / "_qualification.json"),
             }
         )
-        state["consecutive_zero_rounds"] = len(repeats)
         state["round"] = current_round + 1
         state["next_round_plan"] = {
             "round": current_round + 1,
@@ -26099,8 +26104,9 @@ def _validate_masterpiece_aggregate(state, root, *, require_complete=True, histo
             != reconciliation.get("receipts_fingerprint")
         ):
             raise ContractError("masterpiece repeat history is nonconsecutive or stale")
-    if state.get("consecutive_zero_rounds") != len(repeats):
-        raise ContractError("masterpiece zero streak is not derived from repeat evidence")
+    if not historical and any(field in state for field in RETIRED_STATE_FIELDS):
+        # INV-VERIFY-066: the streak is retired; current state must not carry it.
+        raise ContractError("retired streak fields are present in current state")
     if state.get("round") != first_round + len(repeats):
         raise ContractError("masterpiece round is not derived from repeat evidence")
     plan = require_object(state.get("next_round_plan"), "state.next_round_plan")

@@ -13,7 +13,7 @@ part 'update_attendance_record_dto.g.dart';
 ///
 /// Properties:
 /// * [date] - Updated date
-/// * [status] - Status of the record
+/// * [status] - Requested status. 'completed' is set only by the bulk-mark path once every entry is written.
 /// * [notes] - Notes or comments
 @BuiltValue()
 abstract class UpdateAttendanceRecordDto
@@ -23,7 +23,7 @@ abstract class UpdateAttendanceRecordDto
   @BuiltValueField(wireName: r'date')
   String? get date;
 
-  /// Status of the record
+  /// Requested status. 'completed' is set only by the bulk-mark path once every entry is written.
   @BuiltValueField(wireName: r'status')
   UpdateAttendanceRecordDtoStatusEnum? get status;
   // enum statusEnum {  draft,  submitted,  approved,  };
@@ -161,17 +161,17 @@ class _$UpdateAttendanceRecordDtoSerializer
 }
 
 class UpdateAttendanceRecordDtoStatusEnum extends EnumClass {
-  /// Status of the record
+  /// Requested status. 'completed' is set only by the bulk-mark path once every entry is written.
   @BuiltValueEnumConst(wireName: r'draft')
   static const UpdateAttendanceRecordDtoStatusEnum draft =
       _$updateAttendanceRecordDtoStatusEnum_draft;
 
-  /// Status of the record
+  /// Requested status. 'completed' is set only by the bulk-mark path once every entry is written.
   @BuiltValueEnumConst(wireName: r'submitted')
   static const UpdateAttendanceRecordDtoStatusEnum submitted =
       _$updateAttendanceRecordDtoStatusEnum_submitted;
 
-  /// Status of the record
+  /// Requested status. 'completed' is set only by the bulk-mark path once every entry is written.
   @BuiltValueEnumConst(wireName: r'approved')
   static const UpdateAttendanceRecordDtoStatusEnum approved =
       _$updateAttendanceRecordDtoStatusEnum_approved;

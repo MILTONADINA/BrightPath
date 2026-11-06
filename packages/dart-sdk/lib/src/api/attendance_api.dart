@@ -645,7 +645,7 @@ class AttendanceApi {
     return _response;
   }
 
-  /// Weekly attendance summary cards (last 7 days, tenant-wide)
+  /// Weekly attendance summary cards (last 7 days, within the caller&#39;s attendance read scope)
   ///
   ///
   /// Parameters:

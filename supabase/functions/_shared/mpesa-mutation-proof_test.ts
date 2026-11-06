@@ -282,7 +282,7 @@ async function handlerOracle(
   const failed: string[] = [];
   const checkout = "ws_CO_1";
   const vars: Record<string, string> = {
-    MPESA_WEBHOOK_SECRET: "sec-0123456789-0123456789-abcdef",
+    MPESA_WEBHOOK_SECRET: "w".repeat(32),
     MPESA_CALLBACK_ALLOWED_CIDRS: "196.201.214.200",
     MPESA_CONSUMER_KEY: "k",
     MPESA_CONSUMER_SECRET: "s",

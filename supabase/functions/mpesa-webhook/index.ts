@@ -546,8 +546,9 @@ export const handleMpesaWebhook = async (
               .eq("payment_reference", identity.localReference)
               .eq("status", "pending")
               .limit(2),
-          updateLocalReservation: (identity) =>
-            supabase
+          updateLocalReservation: (identity) => {
+            // The caller (repairMpesaReferenceForCallback) checks error and the returned id.
+            return supabase
               .from("subscription_payments")
               .update({ payment_reference: CheckoutRequestID })
               .eq("id", identity.reservationId)
@@ -556,7 +557,8 @@ export const handleMpesaWebhook = async (
               .eq("payment_method", "mpesa")
               .eq("payment_reference", identity.localReference)
               .eq("status", "pending")
-              .select("id"),
+              .select("id");
+          },
         });
       if (repair === "rejected" || repair === "reference-conflict") {
         const reason = repair === "rejected"

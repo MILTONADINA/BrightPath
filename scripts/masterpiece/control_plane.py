@@ -40,6 +40,7 @@ from typing import Any, Callable, Iterable
 try:  # package import in unittest; direct import when invoked as a script
     from . import blueprint_reconciliation as blueprint
     from . import blueprint_review
+    from . import convergence_decision
     from . import corpus_contract as corpus
     from . import detector_profiles
 except ImportError:  # pragma: no cover - exercised by CLI subprocess tests
@@ -52,6 +53,7 @@ except ImportError:  # pragma: no cover - exercised by CLI subprocess tests
         _sys.path.insert(0, str(Path(_this_file).parent))
     import blueprint_reconciliation as blueprint
     import blueprint_review
+    import convergence_decision
     import corpus_contract as corpus
     import detector_profiles
 
@@ -493,6 +495,10 @@ PROTOCOL_DISPATCH_OPTIONAL_SCALAR_OPTIONS = (
 )
 PLATFORM_INVARIANTS_PATH = "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md"
 CANONICAL_REACHABLE_PATH = "scripts/masterpiece/reachable_files.json"
+# INV-VERIFY-066: the consecutive-zero streak and its refusal bookkeeping are
+# retired. Carrying them forward is an error, so they are popped from every
+# derived state rather than re-derived.
+RETIRED_STATE_FIELDS = ("consecutive_zero_rounds", "false_zeros")
 CANONICAL_ANGLES_MANIFEST_PATH = "scripts/masterpiece/angles/manifest.json"
 
 PARTITION_TASK_KEYS = {
@@ -25757,7 +25763,8 @@ def prepare_fresh_state(
     ):
         raise ContractError("fresh round must be state.round or its immediate successor")
     state.pop("masterpiece_control", None)
-    state["consecutive_zero_rounds"] = 0
+    for retired in RETIRED_STATE_FIELDS:
+        state.pop(retired, None)
     state["next_round_plan"] = {
         "round": round_number,
         "mode": "fresh_sweep",
@@ -25831,7 +25838,8 @@ def activate_anchor(
     }
     control["qualified_repeats"] = []
     control["status"] = "ANCHOR_ACTIVE"
-    state["consecutive_zero_rounds"] = 0
+    for retired in RETIRED_STATE_FIELDS:
+        state.pop(retired, None)
     state["round"] = round_number
     state["next_round_plan"] = {
         "round": round_number,
@@ -25898,8 +25906,6 @@ def advance_round(
         first_round = active.get("first_repeat_round")
         if isinstance(first_round, bool) or not isinstance(first_round, int):
             raise ContractError("active anchor lacks its first repeat round")
-        if len(repeats) >= 2:
-            raise ContractError("the active anchor already has two qualified repeats")
         expected_previous = list(range(first_round, current_round))
         if len(repeats) != len(expected_previous):
             raise ContractError("qualified repeat history length is not derived from the anchor")
@@ -25944,7 +25950,7 @@ def advance_round(
                 "qualification_sha256": sha256_file(round_dir / "_qualification.json"),
             }
         )
-        state["consecutive_zero_rounds"] = len(repeats)
+        converged = _module_converged(state, root)
         state["round"] = current_round + 1
         state["next_round_plan"] = {
             "round": current_round + 1,
@@ -25952,11 +25958,31 @@ def advance_round(
             "anchor_path": str(anchor_path.resolve()),
             "anchor_id": anchor["anchor_id"],
             "question_fingerprint": anchor["question_fingerprint"],
-            "status": "COMPLETE" if len(repeats) >= 2 else "READY",
+            "status": "COMPLETE" if converged else "READY",
         }
-        control["status"] = "COMPLETE" if len(repeats) >= 2 else "ANCHOR_ACTIVE"
+        control["status"] = "COMPLETE" if converged else "ANCHOR_ACTIVE"
         atomic_json(state_path, state)
         return state
+
+
+def _module_converged(state: dict[str, Any], root: Path | str) -> bool:
+    """INV-VERIFY-053 decision; repeat count is never an input."""
+    decision = convergence_decision.module_convergence(state, root)
+    return decision["decision"] == convergence_decision.COMPLETE
+
+
+def _convergence_refusal(decision: dict[str, Any]) -> str:
+    return f"masterpiece convergence is {decision['decision']}: " + "; ".join(decision["reasons"])
+
+
+def require_module_convergence(state_path: Path | str, root: Path | str) -> dict[str, Any]:
+    """Fail closed unless the INV-VERIFY-053 module convergence decision is COMPLETE."""
+    root = _require_repository_root(root)
+    state = validate_masterpiece_state(state_path, root, require_complete=False)
+    decision = convergence_decision.module_convergence(state, root)
+    if decision["decision"] != convergence_decision.COMPLETE:
+        raise ContractError(_convergence_refusal(decision))
+    return decision
 
 
 def validate_masterpiece_state(
@@ -26038,7 +26064,7 @@ def _validate_masterpiece_aggregate(state, root, *, require_complete=True, histo
     if isinstance(first_round, bool) or not isinstance(first_round, int):
         raise ContractError("masterpiece active anchor lacks first_repeat_round")
     repeats = control.get("qualified_repeats")
-    if not isinstance(repeats, list) or len(repeats) > 2:
+    if not isinstance(repeats, list):
         raise ContractError("masterpiece qualified repeat inventory is invalid")
     repeat_matrix_fingerprint: str | None = None
     seen_task_nonces: dict[str, set[str]] = {}
@@ -26099,8 +26125,9 @@ def _validate_masterpiece_aggregate(state, root, *, require_complete=True, histo
             != reconciliation.get("receipts_fingerprint")
         ):
             raise ContractError("masterpiece repeat history is nonconsecutive or stale")
-    if state.get("consecutive_zero_rounds") != len(repeats):
-        raise ContractError("masterpiece zero streak is not derived from repeat evidence")
+    if not historical and any(field in state for field in RETIRED_STATE_FIELDS):
+        # INV-VERIFY-066: the streak is retired; current state must not carry it.
+        raise ContractError("retired streak fields are present in current state")
     if state.get("round") != first_round + len(repeats):
         raise ContractError("masterpiece round is not derived from repeat evidence")
     plan = require_object(state.get("next_round_plan"), "state.next_round_plan")
@@ -26116,19 +26143,30 @@ def _validate_masterpiece_aggregate(state, root, *, require_complete=True, histo
         },
         "state.next_round_plan",
     )
+    plan_status = "COMPLETE" if control.get("status") == "COMPLETE" else "READY"
     if (
         plan.get("round") != state["round"]
         or plan.get("mode") != "repeat_sweep"
         or plan.get("anchor_path") != str(anchor_path)
         or plan.get("anchor_id") != anchor["anchor_id"]
         or plan.get("question_fingerprint") != anchor["question_fingerprint"]
-        or plan.get("status") != ("COMPLETE" if len(repeats) == 2 else "READY")
+        or plan.get("status") != plan_status
     ):
         raise ContractError("masterpiece next plan is not derived from repeat evidence")
-    if require_complete and len(repeats) != 2:
-        raise ContractError("masterpiece requires two consecutive qualified repeats")
-    if control.get("status") != ("COMPLETE" if len(repeats) == 2 else "ANCHOR_ACTIVE"):
-        raise ContractError("masterpiece control status is not derived from repeat evidence")
+    if control.get("status") not in {"ANCHOR_ACTIVE", "COMPLETE"}:
+        raise ContractError("masterpiece control status is not derived from convergence evidence")
+    claimed_complete = control.get("status") == "COMPLETE"
+    # Historical generations are replayed as recorded; only current state
+    # may claim COMPLETE, and only with a current convergence decision.
+    if require_complete or (claimed_complete and not historical):
+        decision = convergence_decision.module_convergence(state, root)
+        if require_complete and decision["decision"] != convergence_decision.COMPLETE:
+            raise ContractError(_convergence_refusal(decision))
+        if claimed_complete and decision["decision"] != convergence_decision.COMPLETE:
+            raise ContractError(
+                "masterpiece control status COMPLETE lacks convergence evidence: "
+                + "; ".join(decision["reasons"])
+            )
     if (
         reconciliation.get("kind") == RECONCILIATION_ROLL_FORWARD_KIND
         and repeats

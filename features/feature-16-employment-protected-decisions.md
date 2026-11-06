@@ -1006,7 +1006,7 @@ Requirement to recovery chain (decision ids from `BLUEPRINT_REQUIREMENT_DECISION
 - **Contain**: per-operation profile gate; capability and case-role revocation effective on the next request; emergency disable stops new transitions; access revocation at the next protected boundary.
 - **Reverse**: appeal and restoration create new linked transitions (never deletion); roll back the artifact if a defect is in the code; wage and record access is never held by case state.
 - Mutation proof per guard (revert, watch the anchor fail, restore, watch it pass) is recorded in the round entry of `scripts/masterpiece/state.json` with its `spec_clauses`; a superset check never clears an adverse module on its own.
-- Convergence follows the workflow: a frozen zero anchor plus two fresh-process exact repeats against the unchanged content-addressed anchor; learning may change this contract only before the zero anchor.
+- Convergence follows the workflow: the INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H: ledger integrity, a current Tier A receipt bound to H, and zero open critical-category hypotheses. Repeat counts and zero-finding sweeps are not stopping conditions; learning may change this contract only before the frozen zero anchor.
 
 ### 3. Completion path
 
@@ -1014,7 +1014,7 @@ Requirement to recovery chain (decision ids from `BLUEPRINT_REQUIREMENT_DECISION
 |-------|--------------------------------------|
 | IMPLEMENTED | D2 gate-schema/state-machine helper, D3 services in `backend/src/staff`, D4 controller and portal journeys merged; legacy status write path closed. |
 | VERIFIED | All 95 anchors green on the exact tree; forbidden shortcut matrix leaves state unchanged; log scan clean; mutation proofs recorded. |
-| CODE-CONVERGED | Frozen zero anchor plus two fresh-process repeats with no finding in staff employment code. |
+| CODE-CONVERGED | Frozen zero anchor and the INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H with no finding in staff employment code. |
 | RELEASE-READY | Counsel policy values present, accountable owner named, payroll and employment-relationship features verified, signed profile listing the operations. Not achievable under FIRST_SCHOOL_PORTAL_V1. |
 | PRODUCTION-COMPLETE | Deployed under an enabling HR profile; intake, decision and exit journeys healthy through the observation window; reconciliation-age signals owned. Not applicable to the first profile. |
 

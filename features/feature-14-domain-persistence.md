@@ -1041,7 +1041,7 @@ Requirement to recovery chain (decision ids from `BLUEPRINT_REQUIREMENT_DECISION
 - **Contain**: profile gate for provisioning/withdraw; emergency disable; archive suspends new effects; backend predicates remain even when RLS drifts.
 - **Reverse**: forward-recovery or documented restore per migration; withdrawal corrections append linked facts; roll back the artifact; tables additive.
 - Mutation proof per guard (revert, watch the anchor fail, restore, watch it pass) is recorded in the round entry of `scripts/masterpiece/state.json` with its `spec_clauses`; a superset check never clears an adverse module on its own.
-- Convergence follows the workflow: a frozen zero anchor plus two fresh-process exact repeats against the unchanged content-addressed anchor; learning may change this contract only before the zero anchor.
+- Convergence follows the workflow: the INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H: ledger integrity, a current Tier A receipt bound to H, and zero open critical-category hypotheses. Repeat counts and zero-finding sweeps are not stopping conditions; learning may change this contract only before the frozen zero anchor.
 
 ### 3. Completion path
 
@@ -1049,7 +1049,7 @@ Requirement to recovery chain (decision ids from `BLUEPRINT_REQUIREMENT_DECISION
 |-------|--------------------------------------|
 | IMPLEMENTED | D2 to D5 merged; migrations applied to staging; constraints validated after backfill reconciliation. |
 | VERIFIED | All 140 anchors green on the exact tree through the canonical backend battery; RLS tests under the non-bypass role; mutation proofs recorded. |
-| CODE-CONVERGED | Frozen zero anchor plus two fresh-process repeats with no finding in common persistence code. |
+| CODE-CONVERGED | Frozen zero anchor and the INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H with no finding in common persistence code. |
 | RELEASE-READY | Exact artifact and migrations ready, restore drill passed on staging, receipts for list A rows 1 and 22, LB-31 Supabase cutover plan, LB-32 backup/restore evidence. |
 | PRODUCTION-COMPLETE | Deployed for the first school; provisioning and withdrawal journeys healthy through the 28-day observation window; isolation and orphan-tenant signals owned by the on-call role. |
 

@@ -563,7 +563,7 @@ Detected by the signals and gates above; contained by flags (`encryption.envelop
 
 - **IMPLEMENTED**: every D2 to D5 anchor exists as code in the declared files; OPEN write-path items are decided.
 - **VERIFIED**: anchors pass in the canonical Docker-backed battery on the exact tree with mutation proofs; existing script gates are green on the same tree.
-- **CODE-CONVERGED**: frozen zero anchor plus two unchanged fresh-process repeats; the semgrep ratchet baseline did not rise.
+- **CODE-CONVERGED**: frozen zero anchor and the INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H; the semgrep ratchet baseline did not rise.
 - **RELEASE-READY**: the exact artifact, migrations (envelope, backfill status), configuration and escrow verification, recovery runbooks, scan evidence for the tree hash and catalogue digest, and provenance record are ready.
 - **PRODUCTION-COMPLETE**: deployed; post-activation verification matches the artifact digest; `decrypt_failed_total` zero outside declared backfill windows, no secret-age breaches, no expired exceptions, no scan population of zero through the observation window; follow-ups owned.
 - **FIXED-NOT-LIVE** owner actions to name: generating and pasting production session keys and `ENCRYPTION_KEY` with the password-manager copy and the sealed offline copy (by 2026-12-05 for production); the 90-day rotation calendar entry; Supabase signing-key settings change; pausing the legacy backend project and deleting pre-guard builds (OPS-ROLLBACK-001, by 2026-10-16 and 2026-11-09); dispatching the scan set on the dev candidate (LB-34-SCANS, by 2026-11-18); enabling MFA on the trust-path accounts. None may be reported closed until the owner records it.

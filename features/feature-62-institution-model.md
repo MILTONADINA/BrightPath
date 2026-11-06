@@ -1006,7 +1006,7 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
 |---|---|
 | IMPLEMENTED | Version tables, assignment/appointment/binding/composition/registration services and controllers merged; legacy role-title authorization removed from decisions. |
 | VERIFIED | 95 anchors pass with recorded mutation proofs (taxonomy enable, leaf CHECK, office recheck, default regulator, recipient list). |
-| CODE-CONVERGED | Two fresh-process exact-repeat zeros against the unchanged anchor. |
+| CODE-CONVERGED | The INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H. |
 | RELEASE-READY | A profile enabling a non-school institution type is approved after the independent review, with regulator facts, topology and consent decisions supplied. |
 | PRODUCTION-COMPLETE | A term of live use of the first non-school profile (or, for release 1, the leaf pairing only) with zero cross-school projections and every authority resolved from versions. |
 

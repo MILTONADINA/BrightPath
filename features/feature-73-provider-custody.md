@@ -655,7 +655,7 @@ Detected by the named signals and CI gates; contained by the release-profile gat
 
 - **IMPLEMENTED**: every D2 to D5 anchor exists as code in its declared file.
 - **VERIFIED**: every anchor passes in the canonical Docker-backed battery on the exact tree (run then check), with mutation proofs retained.
-- **CODE-CONVERGED**: the frozen zero anchor plus two qualifying unchanged fresh-process repeats; the semgrep ratchet is not loosened.
+- **CODE-CONVERGED**: the frozen zero anchor and the INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H; the semgrep ratchet is not loosened.
 - **RELEASE-READY**: the exact artifact, migrations (including the previously pending `file_upload_intents`), configuration, recovery runbooks and security evidence are ready; the release profile lists all rows of this feature as disabled.
 - **PRODUCTION-COMPLETE**: deployed; the integrations screen and routes are verified denied in production; no unexpected token, provider or upload traffic over the observation window; follow-ups owned.
 - **FIXED-NOT-LIVE** owner actions that must be named before any closure claim: deployment of security-fixed Edge Functions (operations owner); applying the file lifecycle migration to the target database (owner, LB-31); OWNER-PROVIDER-001 and OWNER-FILE-001 answers. None of these may be reported as closed until the owner records them.

@@ -2019,7 +2019,7 @@ echo "     hash pins are derived from state.json by ledger_integrity.py. Clauses
 echo "     INV-VERIFY-066/068/070/071/072/076/077/078 are PROCESS, not checked here."
 echo "     INV-VERIFY-053(2): the module-convergence decision and the REPEAT-2 close-on-COMPLETE"
 echo "     refusal are proven by test_convergence_decision.py and test_graph_lifecycle_convergence.py."
-python_test_floor 'ledger-integrity derivation and convergence decision proofs' 64 \
+python_test_floor 'ledger-integrity derivation and convergence decision proofs' 67 \
   scripts/masterpiece/test_ledger_integrity.py \
   scripts/masterpiece/test_convergence_decision.py \
   scripts/masterpiece/test_graph_lifecycle_convergence.py

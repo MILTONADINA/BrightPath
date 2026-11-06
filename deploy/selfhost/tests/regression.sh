@@ -348,7 +348,9 @@ test_static_shell() {
   if command -v shellcheck >/dev/null 2>&1; then
     shellcheck -x "$SELFHOST_DIR"/*.sh "$SELFHOST_DIR"/backup/*.sh "$TESTS_DIR"/*.sh
   else
-    echo "shellcheck not installed; bash -n only" >&2
+    # A missing linter is a failed check, not a pass: install shellcheck to run this test.
+    echo "shellcheck not installed: static shell check cannot run" >&2
+    return 1
   fi
 }
 

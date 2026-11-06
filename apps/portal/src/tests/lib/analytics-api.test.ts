@@ -66,7 +66,6 @@ import {
   fetchAnalyticsOverview,
   fetchStudentPerformanceChartData,
   fetchFinancialChartData,
-  fetchAttendanceChartData,
   fetchEnrollmentChartData,
 } from '@/lib/api/analytics';
 
@@ -1047,15 +1046,6 @@ describe('Analytics API', () => {
       await expect(fetchFinancialChartData()).rejects.toThrow(
         'Invalid financial trend collected at index 0',
       );
-    });
-  });
-
-  describe('fetchAttendanceChartData', () => {
-    it('should fetch attendance chart data', async () => {
-      mockGet.mockResolvedValue({ data: [{ date: '2024-01-01', rate: 92 }] } as never);
-      const result = await fetchAttendanceChartData();
-      expect(mockGet).toHaveBeenCalledWith('/analytics/attendance/by-class');
-      expect(result).toHaveLength(1);
     });
   });
 

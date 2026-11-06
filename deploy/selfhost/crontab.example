@@ -8,6 +8,12 @@
 # crontab, with mode 0600, so the job can source it and no other user can read
 # it. This example does not read or print any secret.
 #
+# Create the file as the service user, never as root. A file owned by root
+# with mode 0600 is unreadable by the service user, so every job below would
+# fail before Node starts. Replace bpsvc with the service user:
+#   sudo install -d -o bpsvc -g bpsvc -m 0700 /etc/brightpath
+#   sudo install -o bpsvc -g bpsvc -m 0600 /secure/source/backend.env /etc/brightpath/backend.env
+#
 # Docker alternative: replace the command after `set -a ... set +a` with
 #   docker run --rm --env-file /etc/brightpath/backend.env brightpath-backend \
 #     node dist/cli/run-cron.js <job>

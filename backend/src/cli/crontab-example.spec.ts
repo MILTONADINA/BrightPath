@@ -30,6 +30,17 @@ describe('deploy/selfhost/crontab.example ownership model', () => {
     expect(header).not.toContain('root-owned');
   });
 
+  it('gives an install step that creates the env file owned by the service user with mode 0600', () => {
+    const header = readCrontab()
+      .split('\n')
+      .filter((line) => line.startsWith('#'))
+      .join('\n');
+
+    expect(header).toMatch(
+      /install -o \S+ -g \S+ -m 0600 \S+ \/etc\/brightpath\/backend\.env/,
+    );
+  });
+
   it('does not set SCHEDULER_MODE, which no code reads (scheduling is Vercel Cron or the host crontab itself)', () => {
     expect(readCrontab()).not.toContain('SCHEDULER_MODE');
   });

@@ -148,3 +148,48 @@ describe('runCronCli — context close failures', () => {
     expect(close).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('runCronCli — release admission (RELEASE-AUTH-AC-006)', () => {
+  it.each([
+    ['NODE_ENV=production', { NODE_ENV: 'production' }],
+    ['VERCEL=1', { VERCEL: '1' }],
+    ['VERCEL_ENV set', { VERCEL_ENV: 'preview' }],
+  ])(
+    'refuses every job with exit 1 before creating the context (%s)',
+    async (_label, environment) => {
+      const close = jest.fn();
+      const get = jest.fn();
+      const harness = makeDeps(contextWith(get, close));
+
+      const code = await runCronCli(['drain'], {
+        ...harness.deps,
+        environment,
+      });
+
+      expect(code).toBe(1);
+      expect(harness.createContext).not.toHaveBeenCalled();
+      expect(get).not.toHaveBeenCalled();
+      expect(close).not.toHaveBeenCalled();
+      expect(harness.out).toEqual([]);
+      expect(harness.err).toEqual([
+        'cron job drain refused: this BrightPath release is not authorized to run jobs in a restricted runtime',
+      ]);
+    },
+  );
+
+  it('still runs a job in an unrestricted runtime', async () => {
+    const close = jest.fn().mockResolvedValue(undefined);
+    const get = jest.fn().mockImplementation(() => ({
+      run: jest.fn().mockResolvedValue({ ok: true }),
+    }));
+    const harness = makeDeps(contextWith(get, close));
+
+    const code = await runCronCli(['file-purge'], {
+      ...harness.deps,
+      environment: { NODE_ENV: 'development' },
+    });
+
+    expect(code).toBe(0);
+    expect(harness.createContext).toHaveBeenCalledTimes(1);
+  });
+});

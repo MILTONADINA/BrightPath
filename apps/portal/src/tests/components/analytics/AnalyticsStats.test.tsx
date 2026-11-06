@@ -41,6 +41,14 @@ describe('AnalyticsStats', () => {
     expect(container).toBeTruthy();
   });
 
+  it('shows Not available, never 0%, when attendanceRate is withheld (INV-TENANCY-020)', async () => {
+    getDashboardStatsMock.mockResolvedValue({ totalStudents: 4, attendanceRate: null, passRate: 60 });
+    const { findByText, queryByText } = wrap(<AnalyticsStats />);
+    expect(await findByText('60%')).toBeTruthy(); // payload loaded
+    expect(queryByText('Not available')).toBeTruthy();
+    expect(queryByText('0%')).toBeNull();
+  });
+
   it('formats revenue from the backend payload without crashing', async () => {
     getDashboardStatsMock.mockResolvedValue({
       totalStudents: 100,

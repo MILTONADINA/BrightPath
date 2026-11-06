@@ -1,6 +1,7 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { backendApi } from '@/lib/api/backendApi';
+import { dbDateLabel } from '@/lib/db-calendar-date';
 import { addHeader, addFooter } from './layout';
 import { ALL_REPORT_CARD_SECTIONS, type ReportCardSections } from './report-card-sections';
 
@@ -40,11 +41,15 @@ export async function generateReportCard(
   let attendance: AttendanceStats | undefined;
   if (sections.attendance) {
     const attendanceUrl = `/attendance/stats/student/${studentId}`;
-    const attendanceResponse = reportData.term.start_date && reportData.term.end_date
-      ? await backendApi.get<AttendanceStats>(attendanceUrl, {
-          params: { startDate: reportData.term.start_date, endDate: reportData.term.end_date },
-        })
-      : await backendApi.get<AttendanceStats>(attendanceUrl);
+    // The attendance filters accept calendar days only; a serialised @db.Date
+    // arrives as a UTC-midnight timestamp (INV-TIME-001). Fail closed like the
+    // student report: never fall back to all-time attendance for this term.
+    const startDate = dbDateLabel(reportData.term.start_date);
+    const endDate = dbDateLabel(reportData.term.end_date);
+    if (!startDate || !endDate) throw new Error('The term has no calendar start and end date');
+    const attendanceResponse = await backendApi.get<AttendanceStats>(attendanceUrl, {
+      params: { startDate, endDate },
+    });
     attendance = attendanceResponse.data;
   }
 

@@ -150,6 +150,13 @@ supabase functions list
    result. Callback configuration, provenance controls and any provider network
    policy are future profile evidence, not a troubleshooting bypass.
 
+### Issue 3b: 503 MPESA_ALLOWLIST_NOT_CONFIGURED
+
+**Cause**: a different condition from the release-containment 503 above: bad
+`MPESA_CALLBACK_ALLOWED_CIDRS` or `MPESA_CALLBACK_TRUSTED_HOPS`. It is reached
+only by requests that passed the `MPESA_WEBHOOK_SECRET` gate, so the handler is
+running. See `docs/ops/RUNBOOKS/MPESA_ALLOWLIST_ROTATION.md`.
+
 ### Issue 4: OAuth Token Expired
 
 **Cause**: Access token caching issue

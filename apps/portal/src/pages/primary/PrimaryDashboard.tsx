@@ -175,8 +175,8 @@ const PrimaryDashboard: React.FC = () => {
                     </Box>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                       <Box component="span" sx={{ fontSize: '0.875rem' }}>Attendance:</Box>
-                      <Badge variant={level.avgAttendance >= 95 ? 'default' : 'secondary'}>
-                        {level.avgAttendance}%
+                      <Badge variant={level.avgAttendance !== null && level.avgAttendance >= 95 ? 'default' : 'secondary'}>
+                        {level.avgAttendance === null ? 'Not available' : `${level.avgAttendance}%`}
                       </Badge>
                     </Box>
                   </Box>

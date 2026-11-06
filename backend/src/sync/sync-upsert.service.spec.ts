@@ -387,6 +387,29 @@ describe('SyncUpsertService', () => {
     );
   });
 
+  // An approved register is the official record: an offline update must be
+  // refused by the status predicate in the UPDATE, and its entries not written.
+  it('an approved register is never overwritten by an offline update', async () => {
+    tx.attendance_records.findFirst.mockResolvedValue({
+      id: U.id,
+      class_id: U.class,
+      date: new Date('2026-06-02T00:00:00.000Z'),
+      status: 'approved',
+      notes: 'official',
+      updated_at: new Date(PAST),
+    });
+    tx.attendance_records.updateManyAndReturn.mockResolvedValueOnce([]);
+    await expect(
+      service.upsert('attendance_records', attRaw(), USER, TENANT, TEACHER),
+    ).rejects.toMatchObject({ code: ErrorCode.SYNC_CONFLICT });
+    expect(tx.attendance_records.updateManyAndReturn).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ status: { not: 'approved' } }),
+      }),
+    );
+    expect(tx.attendance_entries.createMany).not.toHaveBeenCalled();
+  });
+
   // ---- per-student attendance entries (offline marks must round-trip) ----
   it('writes per-student present/absent entries on an offline submission', async () => {
     const res = await service.upsert(
@@ -498,7 +521,7 @@ describe('SyncUpsertService', () => {
     );
     expect(tx.attendance_entries.update).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: 'entry-1' },
+        where: { id: 'entry-1', tenant_id: 'tenant-1' },
         data: expect.objectContaining({ status: 'late' }),
       }),
     );

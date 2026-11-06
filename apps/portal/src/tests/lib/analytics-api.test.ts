@@ -935,6 +935,13 @@ describe('Analytics API', () => {
       expect(result.collection_rate).toBe(80);
       expect(result.pending_enrollments).toBe(5);
       expect(result.recent_activity).toEqual([]);
+      expect(result.attendance_rate).toBe(92);
+    });
+
+    it('keeps a withheld (null) attendanceRate null, never 0 (INV-TENANCY-020)', async () => {
+      mockGet.mockResolvedValue({ data: { totalStudents: 3, attendanceRate: null } } as never);
+      const result = await fetchDashboardOverview();
+      expect(result.attendance_rate).toBeNull();
     });
   });
 

@@ -348,7 +348,7 @@
     {
       "id": "MP-AC-017",
       "phase": "MP-PHASE-11",
-      "criterion": "Claims use the exact completion state: two repeats prove CODE_CONVERGED only; PRODUCTION_COMPLETE additionally requires deployment, production signals, recovery readiness, observation-window evidence, documentation, and ownership; unresolved owner-gated work remains FIXED_NOT_LIVE.",
+      "criterion": "Claims use the exact completion state: the INV-VERIFY-053 decision proves CODE_CONVERGED only; PRODUCTION_COMPLETE additionally requires deployment, production signals, recovery readiness, observation-window evidence, documentation, and ownership; unresolved owner-gated work remains FIXED_NOT_LIVE.",
       "failure_action": "Downgrade the claim to the last evidenced state and surface every owner-gated action as FIXED_NOT_LIVE."
     }
   ]

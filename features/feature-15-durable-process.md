@@ -1684,7 +1684,7 @@ Requirement to recovery chain (decision ids from `BLUEPRINT_REQUIREMENT_DECISION
 - **Contain**: per-operation profile gate (disabled operations absent); file ingestion and activation kill switches; emergency disable narrower than promotion; lease expiry bounds stuck jobs.
 - **Reverse**: roll back the artifact; audit chain continues from the last verified checkpoint; files remain readable only under current authority; activation falls back to the last committed state.
 - Mutation proof per guard (revert, watch the anchor fail, restore, watch it pass) is recorded in the round entry of `scripts/masterpiece/state.json` with its `spec_clauses`; a superset check never clears an adverse module on its own.
-- Convergence follows the workflow: a frozen zero anchor plus two fresh-process exact repeats against the unchanged content-addressed anchor; learning may change this contract only before the zero anchor.
+- Convergence follows the workflow: the INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H: ledger integrity, a current Tier A receipt bound to H, and zero open critical-category hypotheses. Repeat counts and zero-finding sweeps are not stopping conditions; learning may change this contract only before the frozen zero anchor.
 
 ### 3. Completion path
 

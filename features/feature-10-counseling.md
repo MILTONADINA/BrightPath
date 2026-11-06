@@ -738,7 +738,7 @@ Requirement to recovery chain (decision ids from `BLUEPRINT_REQUIREMENT_DECISION
 - **Contain**: per-operation release-profile gate (operations absent from the artifact until admitted); platform emergency disable (`BP-RELEASE-RECOVERY-001`); revoking a capability or assignment takes effect on the next request and suppresses queued shares.
 - **Reverse**: roll back to the prior compatible artifact; tables are additive; wrong disclosure is handled by revoking recipient access at the next boundary and recording non-recallable exposure honestly.
 - Mutation proof per guard (revert, watch the anchor fail, restore, watch it pass) is recorded in the round entry of `scripts/masterpiece/state.json` with its `spec_clauses`; a superset check never clears an adverse module on its own.
-- Convergence follows the workflow: a frozen zero anchor plus two fresh-process exact repeats against the unchanged content-addressed anchor; learning may change this contract only before the zero anchor.
+- Convergence follows the workflow: the INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H: ledger integrity, a current Tier A receipt bound to H, and zero open critical-category hypotheses. Repeat counts and zero-finding sweeps are not stopping conditions; learning may change this contract only before the frozen zero anchor.
 
 ### 3. Completion path
 

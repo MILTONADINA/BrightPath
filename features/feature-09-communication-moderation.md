@@ -1429,7 +1429,7 @@ Requirement to recovery chain (decision ids from `BLUEPRINT_REQUIREMENT_DECISION
 - **Contain**: per-channel and per-operation profile flags; per-provider disable honored before effect; emergency disable (`BP-RELEASE-RECOVERY-001`); relationship revocation and opt-out suppress queued sends at effect time.
 - **Reverse**: roll back to the prior compatible artifact; additive tables remain; indeterminate operations reconcile by authenticated status; a wrong broadcast is followed by a correction message through the same audience contract; evidence holds are never released by rollback.
 - Mutation proof per guard (revert, watch the anchor fail, restore, watch it pass) is recorded in the round entry of `scripts/masterpiece/state.json` with its `spec_clauses`; a superset check never clears an adverse module on its own.
-- Convergence follows the workflow: a frozen zero anchor plus two fresh-process exact repeats against the unchanged content-addressed anchor; learning may change this contract only before the zero anchor.
+- Convergence follows the workflow: the INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H: ledger integrity, a current Tier A receipt bound to H, and zero open critical-category hypotheses. Repeat counts and zero-finding sweeps are not stopping conditions; learning may change this contract only before the frozen zero anchor.
 
 ### 3. Completion path
 

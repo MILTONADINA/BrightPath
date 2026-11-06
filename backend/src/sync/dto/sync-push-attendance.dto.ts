@@ -1,6 +1,5 @@
 import {
   IsUUID,
-  IsDateString,
   IsString,
   IsOptional,
   IsISO8601,
@@ -12,6 +11,7 @@ import {
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsCalendarDate } from '../../attendance/dto/is-calendar-date.validator';
 
 /** One student's mark within an offline attendance submission. */
 export class SyncAttendanceEntryDto {
@@ -41,7 +41,8 @@ export class SyncPushAttendanceDto {
   class_id!: string;
 
   @ApiProperty({ description: 'Attendance date (YYYY-MM-DD)' })
-  @IsDateString()
+  // @db.Date column: only a calendar day, never an instant with an offset.
+  @IsCalendarDate()
   date!: string;
 
   @ApiPropertyOptional({ enum: ['draft', 'submitted', 'approved'] })

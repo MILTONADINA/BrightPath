@@ -16,10 +16,15 @@ vi.mock('@/lib/api/analytics', () => ({
   getRecentSignups: vi.fn().mockResolvedValue([]),
 }));
 
+const authState = vi.hoisted(() => ({
+  hasRole: (_role: string): boolean => true,
+}));
+
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
     profile: { id: 'u1', tenant_id: 't1' },
     user: { id: 'u1' },
+    hasRole: (role: string) => authState.hasRole(role),
   }),
 }));
 
@@ -98,6 +103,18 @@ describe('useSchoolStats hooks', () => {
       const { result } = renderHook(() => useAttendanceTrends(14), { wrapper });
       await waitFor(() => expect(result.current.isLoading).toBe(false));
       expect(analyticsApi.getAttendanceTrendsData).toHaveBeenCalledWith(14);
+    });
+
+    it('never issues the school trend read for a non-leadership caller (INV-TENANCY-020)', async () => {
+      authState.hasRole = () => false;
+      try {
+        const { result } = renderHook(() => useAttendanceTrends(), { wrapper });
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(result.current.fetchStatus).toBe('idle');
+        expect(analyticsApi.getAttendanceTrendsData).not.toHaveBeenCalled();
+      } finally {
+        authState.hasRole = () => true;
+      }
     });
   });
 });

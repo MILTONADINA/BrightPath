@@ -175,8 +175,12 @@ export class AttendanceServiceDelegates {
     return this.statsSvc.getSchoolStats(userId, date, scope);
   }
 
-  getTeacherStats(userId: string, teacherId: string) {
-    return this.statsSvc.getTeacherStats(userId, teacherId);
+  getTeacherStats(
+    userId: string,
+    teacherId: string,
+    scope?: ActorOrganizationScope,
+  ) {
+    return this.statsSvc.getTeacherStats(userId, teacherId, scope);
   }
 
   getTrends(userId: string, days = 7, scope?: ActorOrganizationScope) {

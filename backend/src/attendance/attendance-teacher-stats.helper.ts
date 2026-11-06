@@ -2,16 +2,32 @@ import { Prisma } from '@prisma/client';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import { PrismaService } from '../prisma/prisma.service';
 
-/** Complete thirty-day teacher register aggregate executed inside PostgreSQL. */
+/**
+ * Complete thirty-day teacher register aggregate executed inside PostgreSQL.
+ *
+ * `organizationIds` confines the registers to the caller's schools
+ * (INV-TENANCY-021); `null` means a tenant-wide caller. A session's required
+ * students use the SAME enrolment window as the marking guard
+ * (validateStudentEnrollmentsForClass), evaluated on the register's own date
+ * (INV-TRUTH-033).
+ */
 export async function computeAttendanceTeacherStats(
   prisma: PrismaService,
   tenantId: string,
   teacherId: string,
+  organizationIds: string[] | null = null,
 ) {
   const endDay = await resolveTenantLocalDate(prisma, tenantId);
   const start = new Date(`${endDay}T00:00:00.000Z`);
   start.setUTCDate(start.getUTCDate() - 29);
   const startDay = start.toISOString().slice(0, 10);
+  const schoolFilter = organizationIds
+    ? Prisma.sql`AND EXISTS (
+        SELECT 1 FROM public.classes c
+        WHERE c.id = ar.class_id
+          AND c.organization_id = ANY(${organizationIds}::uuid[])
+      )`
+    : Prisma.sql``;
   const [stats] = await prisma.$queryRaw<
     Array<{
       total_sessions: bigint | number;
@@ -21,12 +37,13 @@ export async function computeAttendanceTeacherStats(
     }>
   >(Prisma.sql`
     WITH teacher_records AS (
-      SELECT ar.id, ar.status, ar.class_id
+      SELECT ar.id, ar.status, ar.class_id, ar.date
       FROM public.attendance_records ar
       WHERE ar.tenant_id = ${tenantId}::uuid
         AND ar.marked_by = ${teacherId}::uuid
         AND ar.date >= ${startDay}::date
         AND ar.date <= ${endDay}::date
+        ${schoolFilter}
     ), session_counts AS (
       SELECT tr.id, tr.status,
         (SELECT COUNT(*) FROM public.attendance_entries ae
@@ -37,14 +54,11 @@ export async function computeAttendanceTeacherStats(
          JOIN public.student_enrollments se
            ON se.class_section_id = cs.id
           AND se.tenant_id = ${tenantId}::uuid
-          AND se.deleted_at IS NULL
-          AND se.status IN ('active', 'enrolled')
-         JOIN public.students s
-           ON s.id = se.student_id
-          AND s.tenant_id = ${tenantId}::uuid
-          AND s.deleted_at IS NULL
+          AND se.enrollment_date <= tr.date
+          AND (se.completion_date IS NULL OR se.completion_date >= tr.date)
+          AND (se.deleted_at IS NULL OR se.deleted_at >= (tr.date::timestamp AT TIME ZONE 'UTC'))
          WHERE cs.tenant_id = ${tenantId}::uuid
-           AND (cs.class_id = tr.class_id OR cs.id = tr.class_id)
+           AND cs.class_id = tr.class_id
         ) AS required_count
       FROM teacher_records tr
     )

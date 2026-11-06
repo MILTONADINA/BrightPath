@@ -20,6 +20,7 @@ import {
 import {
   createFakeDb,
   createFakeSettlement,
+  encryptGatewaySettingsForTest,
   type Row,
   scriptedDaraja,
 } from "./test-support.ts";
@@ -28,9 +29,17 @@ const SECRET = "s3cret-value-0123456789-abcdefghij";
 const CHECKOUT = "ws_CO_260720261200001234567890";
 const MERCHANT = "merchant-1";
 const ALLOWED_IP = "196.201.214.200";
+const GATEWAY_KEY = "payment-identity-gateway-key-32-chars";
+const TENANT_CREDS = {
+  consumer_key: "tenant-key",
+  consumer_secret: "tenant-secret",
+  passkey: "tenant-passkey",
+  business_shortcode: "600777",
+};
 const DEFAULT_VARS: Record<string, string> = {
   MPESA_WEBHOOK_SECRET: SECRET,
   MPESA_CALLBACK_ALLOWED_CIDRS: ALLOWED_IP,
+  ENCRYPTION_KEY: GATEWAY_KEY,
   MPESA_CONSUMER_KEY: "k",
   MPESA_CONSUMER_SECRET: "s",
   MPESA_PASSKEY: "p",
@@ -106,9 +115,25 @@ const answer = (code: string | number = "0") => ({
   ResultDesc: "x",
 });
 
+/** Active mpesa gateway rows, one per tenant, encrypted as the backend writes them. */
+async function gatewayRows(
+  tenants: readonly string[],
+  creds: Record<string, unknown> = TENANT_CREDS,
+): Promise<Row[]> {
+  const encrypted = await encryptGatewaySettingsForTest(creds, GATEWAY_KEY);
+  return tenants.map((tenant_id) => ({
+    tenant_id,
+    gateway: "mpesa",
+    settings: { _enc: encrypted },
+    is_active: true,
+    test_mode: true,
+  }));
+}
+
 interface Seed {
   payments?: Row[];
   subscription_payments?: Row[];
+  payment_gateway_settings?: Row[];
   webhook_logs?: Row[];
 }
 
@@ -154,7 +179,10 @@ Deno.test("round 23: a completed genuine payment is replayed on ITSELF, never on
     metadata: {},
   });
   const run = await drive(
-    { payments: [planted, feeRow({ status: "completed" })] },
+    {
+      payments: [planted, feeRow({ status: "completed" })],
+      payment_gateway_settings: await gatewayRows(["tenant-a", "tenant-b"]),
+    },
     { fetcher: confirmingTransport().fetcher },
   );
   assertEquals(run.res.status, 200);
@@ -173,7 +201,10 @@ Deno.test("round 23: a genuine PENDING fee payment settles even when a completed
     metadata: {},
   });
   const run = await drive(
-    { payments: [manual, feeRow()] },
+    {
+      payments: [manual, feeRow()],
+      payment_gateway_settings: await gatewayRows(["tenant-a"]),
+    },
     { fetcher: confirmingTransport().fetcher },
   );
   assertEquals(run.res.status, 200);
@@ -251,6 +282,7 @@ Deno.test("round 23: a foreign pending match blocks the reference repair BEFORE 
           ...(foreign.subscription_payments ?? []),
         ],
         payments: foreign.payments ?? [],
+        payment_gateway_settings: await gatewayRows(["tenant-a", "tenant-b"]),
         webhook_logs: [aliasLog("reservation", identity.localReference)],
       },
       { url, fetcher: confirmingTransport().fetcher },
@@ -267,22 +299,36 @@ Deno.test("round 23: a foreign pending match blocks the reference repair BEFORE 
   }
 });
 
-Deno.test("round 23: production wiring forwards the platform credentials to the Daraja query (verifier not injected)", async () => {
-  const vars = {
-    ...DEFAULT_VARS,
-    // Unique values: the module token cache must not hide the token call.
-    MPESA_CONSUMER_KEY: "wiring-key",
-    MPESA_CONSUMER_SECRET: "wiring-secret",
-    MPESA_SHORTCODE: "600999",
-    MPESA_ENVIRONMENT: "production",
-  };
+const WIRING_TENANT = {
+  consumer_key: "wiring-tenant-key",
+  consumer_secret: "wiring-tenant-secret",
+  passkey: "wiring-tenant-passkey",
+  business_shortcode: "600888",
+};
+const wiringVars = (platformKey: string) => ({
+  ...DEFAULT_VARS,
+  // Unique values: the module token cache must not hide the token call.
+  MPESA_CONSUMER_KEY: platformKey,
+  MPESA_CONSUMER_SECRET: "wiring-platform-secret",
+  MPESA_PASSKEY: "wiring-platform-passkey",
+  MPESA_SHORTCODE: "600999",
+  MPESA_ENVIRONMENT: "production",
+});
+const PRODUCTION_QUERY = "https://api.safaricom.co.ke/mpesa/stkpushquery/v1/query";
+
+Deno.test("round 23: a fee row forwards THAT TENANT's credentials, shortcode and host, never the platform env", async () => {
   const daraja = confirmingTransport();
-  const run = await drive({ payments: [feeRow()] }, {
-    vars,
-    fetcher: daraja.fetcher,
-  });
+  const run = await drive(
+    {
+      payments: [feeRow()],
+      // test_mode false: the query must go to the production host.
+      payment_gateway_settings: (await gatewayRows(["tenant-a"], WIRING_TENANT))
+        .map((row) => ({ ...row, test_mode: false })),
+    },
+    { vars: wiringVars("wiring-platform-key-fee"), fetcher: daraja.fetcher },
+  );
   assertEquals(run.res.status, 200);
-  assertEquals(run.settlement.requests.length, 1);
+  assertEquals(run.settlement.requests.map((r) => r.kind), ["fee"]);
   const [token, query] = daraja.calls;
   assertEquals(
     token.url,
@@ -290,29 +336,96 @@ Deno.test("round 23: production wiring forwards the platform credentials to the 
   );
   assertEquals(
     new Headers(token.init?.headers).get("Authorization"),
-    `Basic ${btoa("wiring-key:wiring-secret")}`,
+    `Basic ${btoa("wiring-tenant-key:wiring-tenant-secret")}`,
+  );
+  assertEquals(query.url, PRODUCTION_QUERY);
+  const sent = JSON.parse(String(query.init?.body));
+  assertEquals(sent.BusinessShortCode, "600888");
+  assertEquals(sent.CheckoutRequestID, CHECKOUT);
+  assertEquals(
+    atob(sent.Password),
+    `600888wiring-tenant-passkey${sent.Timestamp}`,
+    "password is built from the tenant's shortcode and passkey",
+  );
+  // The platform env appears nowhere in the Daraja exchange.
+  const exchange = JSON.stringify(
+    daraja.calls.map((c) => [c.url, c.init?.body, c.init?.headers]),
+  );
+  assert(!exchange.includes(btoa("wiring-platform-key-fee:wiring-platform-secret")));
+  assert(!exchange.includes("wiring-platform-passkey"));
+  assert(!exchange.includes("600999"));
+});
+
+Deno.test("round 23: a subscription row or an unknown reference forwards the platform env, never a tenant row", async () => {
+  const sub = confirmingTransport();
+  const subRun = await drive(
+    {
+      subscription_payments: [subRow()],
+      payment_gateway_settings: await gatewayRows(["tenant-a"], WIRING_TENANT),
+    },
+    { vars: wiringVars("wiring-platform-key-sub"), fetcher: sub.fetcher },
+  );
+  assertEquals(subRun.res.status, 200);
+  assertEquals(subRun.settlement.requests.map((r) => r.kind), ["subscription"]);
+  const [subToken, subQuery] = sub.calls;
+  assertEquals(
+    new Headers(subToken.init?.headers).get("Authorization"),
+    `Basic ${btoa("wiring-platform-key-sub:wiring-platform-secret")}`,
+  );
+  assertEquals(subQuery.url, PRODUCTION_QUERY);
+  const subSent = JSON.parse(String(subQuery.init?.body));
+  assertEquals(subSent.BusinessShortCode, "600999");
+  assertEquals(
+    atob(subSent.Password),
+    `600999wiring-platform-passkey${subSent.Timestamp}`,
+  );
+
+  // No stored row at all: the platform env is used and the confirmed success
+  // with no target keeps its existing retryable 500.
+  const none = confirmingTransport();
+  const noneRun = await drive(
+    { payment_gateway_settings: await gatewayRows(["tenant-a"], WIRING_TENANT) },
+    { vars: wiringVars("wiring-platform-key-none"), fetcher: none.fetcher },
+  );
+  assertEquals(noneRun.res.status, 500);
+  assertEquals(noneRun.settlement.requests.length, 0);
+  const [noneToken, noneQuery] = none.calls;
+  assertEquals(
+    new Headers(noneToken.init?.headers).get("Authorization"),
+    `Basic ${btoa("wiring-platform-key-none:wiring-platform-secret")}`,
   );
   assertEquals(
-    query.url,
-    "https://api.safaricom.co.ke/mpesa/stkpushquery/v1/query",
+    JSON.parse(String(noneQuery.init?.body)).BusinessShortCode,
+    "600999",
   );
-  const sent = JSON.parse(String(query.init?.body));
-  assertEquals(sent.BusinessShortCode, "600999");
-  assertEquals(sent.CheckoutRequestID, CHECKOUT);
 });
 
 Deno.test("round 23: with the real verifier, missing credentials or a transport outage is a retryable 503 and credits nothing", async () => {
-  const noKey = await drive({ payments: [feeRow()] }, {
-    vars: { ...DEFAULT_VARS, MPESA_PASSKEY: "" },
-    fetcher: confirmingTransport().fetcher,
-  });
+  // Fee callbacks use the tenant's credentials, so the defect is in the
+  // tenant row: an incomplete row (no passkey) and an unreachable Daraja.
+  const noKey = await drive(
+    {
+      payments: [feeRow()],
+      payment_gateway_settings: await gatewayRows(["tenant-a"], {
+        ...TENANT_CREDS,
+        passkey: "",
+      }),
+    },
+    { fetcher: confirmingTransport().fetcher },
+  );
   assertEquals(noKey.res.status, 503);
   assertEquals(noKey.settlement.requests.length, 0);
 
-  const outage = await drive({ payments: [feeRow()] }, {
-    vars: { ...DEFAULT_VARS, MPESA_CONSUMER_KEY: "outage-key" },
-    fetcher: () => Promise.reject(new TypeError("network down")),
-  });
+  const outage = await drive(
+    {
+      payments: [feeRow()],
+      payment_gateway_settings: await gatewayRows(["tenant-a"], {
+        ...TENANT_CREDS,
+        consumer_key: "outage-tenant-key",
+      }),
+    },
+    { fetcher: () => Promise.reject(new TypeError("network down")) },
+  );
   assertEquals(outage.res.status, 503);
   assertEquals(outage.settlement.requests.length, 0);
   assertEquals(outage.db.writesTo("payments").length, 0);
@@ -336,7 +449,10 @@ Deno.test("round 23: an empty, whitespace, null or missing MpesaReceiptNumber Va
       { Name: "MpesaReceiptNumber", Value: { nested: true } },
     ]
   ) {
-    const run = await drive({ payments: [feeRow()] }, {
+    const run = await drive({
+      payments: [feeRow()],
+      payment_gateway_settings: await gatewayRows(["tenant-a"]),
+    }, {
       payload: withReceipt(item),
       fetcher: confirmingTransport().fetcher,
     });
@@ -350,7 +466,10 @@ Deno.test("round 23: an empty, whitespace, null or missing MpesaReceiptNumber Va
     Name: "Amount",
     Value: "",
   };
-  const run = await drive({ payments: [feeRow()] }, {
+  const run = await drive({
+    payments: [feeRow()],
+    payment_gateway_settings: await gatewayRows(["tenant-a"]),
+  }, {
     payload: badAmount,
     fetcher: confirmingTransport().fetcher,
   });
@@ -359,8 +478,13 @@ Deno.test("round 23: an empty, whitespace, null or missing MpesaReceiptNumber Va
 });
 
 Deno.test("round 23: a fractional ResultCode in the provider answer is a retryable 503 through the handler, not a permanent 403", async () => {
-  const run = await drive({ payments: [feeRow()] }, {
-    vars: { ...DEFAULT_VARS, MPESA_CONSUMER_KEY: "fractional-key" },
+  const run = await drive({
+    payments: [feeRow()],
+    payment_gateway_settings: await gatewayRows(["tenant-a"], {
+      ...TENANT_CREDS,
+      consumer_key: "fractional-tenant-key",
+    }),
+  }, {
     fetcher: scriptedDaraja(() => Response.json(answer(0.5))).fetcher,
   });
   assertEquals(run.res.status, 503);

@@ -6391,8 +6391,10 @@ provider callback (currently `mpesa-webhook`, Daraja STK Push).
 2. Authenticity is established in two steps, both BEFORE any state change
    (reference repair, receipt write, failure flip, credit, or replay
    re-settlement):
-   a. Re-query the transaction server-side (Daraja STK Push Query with
-      server-held credentials). The provider's answer must agree on
+   a. Re-query the transaction server-side (Daraja STK Push Query) with the
+      credentials of the merchant that initiated the checkout, resolved
+      server-side from the stored payment by its CheckoutRequestID (see the
+      provider account scope paragraph below). The provider's answer must agree on
       CheckoutRequestID, MerchantRequestID (when returned) and ResultCode.
       Daraja's documented answer carries no amount, account or receipt, so
       this step cannot bind them. Only if an answer ever carries an `Amount`
@@ -6477,16 +6479,31 @@ provider callback (currently `mpesa-webhook`, Daraja STK Push).
    alias-scoped mapped-reservation read is keyed on the reservation id, so a
    foreign or duplicate row can neither cause a repair followed by a 403 nor a
    permanent retry.
-   Provider account scope, stated honestly: the Daraja re-query always uses
-   the PLATFORM credentials, shortcode and `MPESA_ENVIRONMENT`, whereas a fee
-   collection may have been initiated with a tenant's own stored gateway
-   credentials, which are encrypted with a backend-held key the Edge Function
-   does not have. A collection initiated under a different provider account
-   is therefore not confirmable here: the query is refused or unanswered, the
-   answer is a retryable non-credit (503), and nothing is ever credited wrongly. Resolving the initiating account needs a
-   product/architecture decision (OWNER): either per-account Daraja
-   credentials resolved from an authoritative stored identity, or a single
-   platform account.
+   Provider account scope: the Daraja re-query uses the credentials of the
+   merchant that initiated the checkout, never a value from the callback body.
+   `_shared/mpesa-query-credentials.ts` resolves them read-only from the stored
+   payment whose `payment_reference` equals the confirmed CheckoutRequestID. A
+   `subscription_payments` row, and no stored row at all, use the PLATFORM
+   `MPESA_*` credentials (unchanged). A `payments` (student fee) row uses the
+   credentials of that row's tenant: its active `payment_gateway_settings` row
+   with gateway `mpesa` (the backend's canonical row), decrypted with
+   ENCRYPTION_KEY through the envelope decryption shared with the Stripe
+   verifier, mapped to the consumer key and secret, passkey and business
+   shortcode, with `MPESA_ENVIRONMENT` set to `production` only when
+   `test_mode` is false. A reference SHARED by fee rows of more than one tenant,
+   or by fee and subscription rows, is resolved by the same server-authored
+   initiation identity the settlement binding uses (the provider-accepted
+   MerchantRequestID stored on the fee row at initiation, equal to the
+   callback's): exactly one identified fee row uses its tenant's credentials; no
+   identified fee row beside a subscription row uses the platform env (the
+   binding still requires the subscription's durable alias before any credit);
+   anything else is refused. A planted row can therefore neither block nor
+   redirect the genuine merchant's verification. A shared reference with no
+   single identified row, a fee row with no tenant, and a tenant with no,
+   several, or an inactive M-Pesa row, an incomplete or undecryptable row, or no
+   ENCRYPTION_KEY, are retryable configuration errors (503, nothing credited); a
+   failed read is a retryable outage. No tenant's credentials are ever used for
+   another tenant's checkout.
    `settleSubscriptionPayment` refuses a row with no tenant (retryable, no
    write), as the fee path does. Enforced by `mpesa-local-binding_test.ts` and
    `subscription-settlement_test.ts`.
@@ -6506,9 +6523,9 @@ provider callback (currently `mpesa-webhook`, Daraja STK Push).
    the record cannot be written); after a logged recovery record an error is
    answered 200 `Accepted`; the provider receipt is written compare-and-set
    against the value read at claim time, so concurrent redeliveries cannot
-   overwrite one another. Provider-account scope limit: the re-query uses the
-   platform `MPESA_*` credentials only, so a payment initiated with a tenant's
-   own gateway credentials cannot be confirmed by this function.
+   overwrite one another. Provider-account scope: the re-query uses the
+   initiating merchant's credentials, resolved as described in the provider
+   account scope paragraph above.
    UNMET REQUIREMENT, stated honestly: R-M2 also requires that a genuine
    payment whose callback was refused settles through an STK-query
    reconciliation path. That path does NOT exist. What exists is the finance
@@ -6629,7 +6646,12 @@ input; a non-constant-time secret comparison, or the secret treated as
 optional; a secret shorter than 32 characters being accepted; a Daraja answer
 that contradicts the callback being answered with a retryable status instead of
 the permanent 403; a rejection record written with a null tenant when the
-durable alias already supplied the reservation's tenant.
+durable alias already supplied the reservation's tenant; a fee callback re-queried
+with the platform credentials or with another tenant's credentials; a fee
+callback credited when its tenant has no active, complete or decryptable M-Pesa
+row or when ENCRYPTION_KEY is missing; a planted row in another tenant blocking or
+redirecting the verification of the row that carries the stored initiation identity; a query credential chosen from a field of the callback
+body; a credential or tenant id written to a log row.
 
 **Why:** Hard-coded provider IPs go stale, forcing an emergency deploy or
 dropping real payments, and `X-Forwarded-For` is attacker-influenced, so the
@@ -6641,6 +6663,13 @@ STK Push Query response carries no amount, so binding the callback amount to
 the stored payment is done locally, not by the provider.
 
 **Enforced by:** `supabase/functions/mpesa-webhook/authenticity_test.ts`,
+`supabase/functions/mpesa-webhook/tenant-credentials_test.ts` (a fee callback is
+verified with the initiating tenant's credentials, host and shortcode; a
+subscription or unknown reference keeps the platform env; fail-closed 503s with
+nothing credited; a failed read is retryable), `supabase/functions/_shared/mpesa-query-credentials_test.ts`
+(credential selection and tenant isolation of the resolver),
+`supabase/functions/stripe-webhook/tenant-signing-secret_test.ts` (the shared
+envelope decryption, unchanged for Stripe),
 `supabase/functions/mpesa-webhook/payment-identity_test.ts` (complete-handler
 payment identity, repair ordering and production verifier wiring with only the
 outbound transport intercepted),

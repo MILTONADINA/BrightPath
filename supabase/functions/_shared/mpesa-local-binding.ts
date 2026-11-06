@@ -169,8 +169,12 @@ async function aliasedReservation(
     : null;
 }
 
-/** The provider-accepted MerchantRequestID the initiator stored on a fee row. */
-function feeInitiationIdentityMatches(
+/**
+ * The provider-accepted MerchantRequestID the initiator stored on a fee row.
+ * Shared with the Daraja credential resolver (mpesa-query-credentials.ts), so
+ * both pick the genuine row of a shared reference by the same rule.
+ */
+export function feeInitiationIdentityMatches(
   row: PaymentRow,
   merchantRequestId: string | undefined,
 ): boolean {

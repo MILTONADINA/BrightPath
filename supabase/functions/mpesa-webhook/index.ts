@@ -12,11 +12,14 @@ import {
 } from "../_shared/source-ip-allowlist.ts";
 import {
   type CallbackFacts,
+  type Fetcher,
   MpesaQueryConfigError,
   MpesaStatusUnavailableError,
   type MpesaVerification,
+  type TokenCache,
   verifyMpesaCallback,
 } from "../_shared/mpesa-stk-query.ts";
+import { resolveMpesaQueryEnv } from "../_shared/mpesa-query-credentials.ts";
 import {
   bindCallbackToLocalPayment,
   MpesaLocalLookupError,
@@ -141,9 +144,16 @@ export interface MpesaWebhookDependencies {
   settlementClient?: MobileMoneySettlementClient;
   /** Constant-time secret comparison; tests inject a spy. */
   secretEquals?: (presented: string, expected: string) => boolean;
+  /**
+   * Replaces the whole verification, including credential resolution; when
+   * set, the resolver is not consulted.
+   */
   verify?: (
     facts: Parameters<typeof verifyMpesaCallback>[0],
   ) => Promise<MpesaVerification>;
+  /** Outbound transport and token cache for the Daraja re-query; tests inject. */
+  queryFetcher?: Fetcher;
+  queryTokenCache?: TokenCache;
 }
 
 /**
@@ -407,9 +417,17 @@ export const handleMpesaWebhook = async (
         ? dependencies.verify(facts)
         : verifyMpesaCallback(
           facts,
-          Object.fromEntries(
-            QUERY_ENV_NAMES.map((name) => [name, readEnv(name)]),
-          ),
+          await resolveMpesaQueryEnv({
+            db: supabase,
+            checkoutRequestId: CheckoutRequestID,
+            merchantRequestId: MerchantRequestID,
+            platformEnv: Object.fromEntries(
+              QUERY_ENV_NAMES.map((name) => [name, readEnv(name)]),
+            ),
+            encryptionKey: readEnv("ENCRYPTION_KEY"),
+          }),
+          dependencies.queryFetcher,
+          { tokenCache: dependencies.queryTokenCache },
         ));
     } catch (error) {
       if (!(error instanceof MpesaStatusUnavailableError)) throw error;

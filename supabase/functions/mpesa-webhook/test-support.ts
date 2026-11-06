@@ -7,7 +7,11 @@ import type {
 } from "../_shared/mobile-money-settlement.ts";
 
 export type Row = Record<string, unknown>;
-type TableName = "payments" | "subscription_payments" | "webhook_logs";
+type TableName =
+  | "payments"
+  | "subscription_payments"
+  | "webhook_logs"
+  | "payment_gateway_settings";
 type Filter = readonly ["eq" | "neq" | "is", string, unknown];
 
 export interface DbEvent {
@@ -22,6 +26,10 @@ export type Timeline = string[];
 export function createFakeDb(
   seed: Partial<Record<TableName, Row[]>>,
   timeline: Timeline = [],
+  options: {
+    /** Tables whose reads resolve with { error }, as supabase-js does. */
+    readonly failReads?: readonly string[];
+  } = {},
 ) {
   const tables: Record<TableName, Row[]> = {
     payments: (seed.payments ?? []).map((row) => ({ ...row })),
@@ -29,6 +37,9 @@ export function createFakeDb(
       ...row,
     })),
     webhook_logs: (seed.webhook_logs ?? []).map((row) => ({ ...row })),
+    payment_gateway_settings: (seed.payment_gateway_settings ?? []).map(
+      (row) => ({ ...row }),
+    ),
   };
   const events: DbEvent[] = [];
 
@@ -48,6 +59,9 @@ export function createFakeDb(
       );
 
     function run(single: boolean) {
+      if (mode === "select" && options.failReads?.includes(table)) {
+        return { data: null, error: { message: "read down" } };
+      }
       if (mode === "insert") {
         tables[table].push({ ...values });
         events.push({ kind: "insert", table, values });
@@ -186,4 +200,50 @@ export function secretComparisonProblems(source: string): string[] {
     /[!=]==?\s*(webhookSecret|presentedSecret)/.test(source)
   ) problems.push("secret compared with an equality operator");
   return problems;
+}
+
+/**
+ * Encrypt tenant gateway settings exactly as backend EncryptionService does
+ * (PBKDF2-derived AES-256-GCM, stored as base64(IV + tag + ciphertext)), so the
+ * edge decryption under test reads a real envelope. Test-only.
+ */
+export async function encryptGatewaySettingsForTest(
+  settings: Record<string, unknown>,
+  encryptionKey: string,
+): Promise<string> {
+  const encoder = new TextEncoder();
+  const material = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(encryptionKey),
+    "PBKDF2",
+    false,
+    ["deriveKey"],
+  );
+  const key = await crypto.subtle.deriveKey(
+    {
+      name: "PBKDF2",
+      salt: encoder.encode("brightpath-aes256-salt"),
+      iterations: 100_000,
+      hash: "SHA-256",
+    },
+    material,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt"],
+  );
+  const iv = Uint8Array.from({ length: 16 }, (_, index) => index + 1);
+  const sealed = new Uint8Array(
+    await crypto.subtle.encrypt(
+      { name: "AES-GCM", iv, tagLength: 128 },
+      key,
+      encoder.encode(JSON.stringify(settings)),
+    ),
+  );
+  const ciphertext = sealed.slice(0, -16);
+  const tag = sealed.slice(-16);
+  const packed = new Uint8Array(iv.length + tag.length + ciphertext.length);
+  packed.set(iv);
+  packed.set(tag, iv.length);
+  packed.set(ciphertext, iv.length + tag.length);
+  return btoa(String.fromCharCode(...packed));
 }

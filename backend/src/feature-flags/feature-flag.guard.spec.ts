@@ -157,19 +157,17 @@ describe('FeatureFlagGuard', () => {
   // L53 arm=1 — tenantId is null, falls back to ?? 'unknown'
   describe('canActivate — disabled feature with null tenantId', () => {
     it('should log unknown tenant when tenantId is null', async () => {
-      try {
-        jest
-          .spyOn(reflector, 'getAllAndOverride')
-          .mockReturnValue('my-feature');
-        featureFlagsService.isEnabled.mockResolvedValue(false);
-        const ctx = mockExecutionContext({
-          sub: 'user-1',
-          tenant_id: undefined as any,
-        });
-        await guard.canActivate(ctx);
-      } catch (e: any) {
-        expect(e).toBeInstanceOf(ForbiddenException);
-      }
+      jest
+        .spyOn(reflector, 'getAllAndOverride')
+        .mockReturnValue('my-feature');
+      featureFlagsService.isEnabled.mockResolvedValue(false);
+      const ctx = mockExecutionContext({
+        sub: 'user-1',
+        tenant_id: undefined as any,
+      });
+      await expect(guard.canActivate(ctx)).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
     });
   });
 });

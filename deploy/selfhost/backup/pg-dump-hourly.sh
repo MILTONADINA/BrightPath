@@ -28,6 +28,29 @@ BP_REMOTES="${BP_REMOTES:-}"
 
 die() { log "backup failed: $*"; exit 1; }
 
+# Offsite targets: at least two distinct rclone remotes, and at least one outside Cloudflare R2 (a local
+# path is not offsite either). Reads rclone's config; prints no credentials.
+check_remotes() {
+  local remote name names="" count=0 offsite=0 listed conf kind provider endpoint
+  listed="$(rclone listremotes)" || die "rclone listremotes failed"
+  for remote in $BP_REMOTES; do
+    name="${remote%%:*}"
+    case " $names " in *" $name "*) continue ;; esac
+    names="$names $name"
+    count=$((count + 1))
+    grep -qx "$name:" <<<"$listed" || die "BP_REMOTES names '$name', which is not defined in the rclone config"
+    conf="$(rclone config show "$name")" || die "rclone config show failed for '$name'"
+    kind="$(sed -n 's/^type = //p' <<<"$conf")"
+    provider="$(sed -n 's/^provider = //p' <<<"$conf")"
+    endpoint="$(sed -n 's/^endpoint = //p' <<<"$conf")"
+    if [ "$kind" != "local" ] && [ "$provider" != "Cloudflare" ] && ! grep -q 'r2\.cloudflarestorage\.com' <<<"$endpoint"; then
+      offsite=$((offsite + 1))
+    fi
+  done
+  [ "$count" -ge 2 ] || die "BP_REMOTES must name at least two targets (got $count)"
+  [ "$offsite" -ge 1 ] || die "BP_REMOTES must include at least one target outside Cloudflare R2 (a local path does not count)"
+}
+
 [ -n "${BP_BACKUP_KEY_FILE:-}" ] && [ -f "$BP_BACKUP_KEY_FILE" ] || die "BP_BACKUP_KEY_FILE is not set or not a file"
 key_mode="$( (stat -c '%a' "$BP_BACKUP_KEY_FILE" 2>/dev/null) || stat -f '%Lp' "$BP_BACKUP_KEY_FILE")"
 [ "$key_mode" = "600" ] || die "key file must be mode 600 (is $key_mode)"
@@ -38,6 +61,7 @@ if [ -z "$BP_REMOTES" ] && [ "${BP_ALLOW_LOCAL_ONLY:-0}" != "1" ]; then
 fi
 if [ -n "$BP_REMOTES" ]; then
   command -v rclone >/dev/null 2>&1 || die "rclone not found but BP_REMOTES is set"
+  check_remotes
 fi
 
 umask 077

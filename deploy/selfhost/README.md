@@ -19,8 +19,9 @@ Status labels: [V] = run locally in this repository state (see Verified below). 
 - migrate.sh: applies supabase/migrations in filename order. It refuses a non-empty target.
 - backup/: hourly pg_dump, offsite copy, restore, restore drill, and WAL-G template (not wired in).
 
-Routing: /auth/v1, /rest/v1 and /storage/v1 go to the Supabase gateway. Everything else goes to the
-BrightPath API. Both are on one public origin, API_EXTERNAL_URL.
+Routing: /auth/v1 and /storage/v1 go to the Supabase gateway. Everything else goes to the BrightPath API.
+Both are on one public origin, API_EXTERNAL_URL. PostgREST (/rest/v1) is not on the public origin: it is
+reachable only on the compose network, by storage and by any internal caller. Business data goes through NestJS.
 
 ## Requirements
 
@@ -28,6 +29,11 @@ BrightPath API. Both are on one public origin, API_EXTERNAL_URL.
   capacity and the commercial-use terms first (final-strategy §4.1). [U]
 - Images are built on a Mac and pulled on the VM. The VM never builds. [U] The registry choice is open.
 - backend/Dockerfile.selfhost must exist. Another change adds it. It is not in this directory yet.
+- Blocking gap for business data: backend/src/supabase/supabase.service.ts builds its REST client from
+  SUPABASE_URL, which is the public origin. With /rest/v1 off the public origin, the backend's table
+  reads and writes fail until the backend takes a separate internal REST URL (for example
+  http://api-gw:8000/rest/v1 or http://rest:3000 on the compose network). That change is in backend/,
+  not in this directory, and is not made here.
 
 ## Bring-up [U]
 
@@ -74,8 +80,9 @@ to Supabase go out through Cloudflare and back in. That is a hairpin, not a bypa
 - Key: openssl rand -hex 32 > ~/.config/brightpath/backup.key, then chmod 600. Keep a copy outside
   the VM. Without it the backups cannot be decrypted.
 - Targets: rclone.conf.example has Cloudflare R2 and Oracle Object Storage. Set RCLONE_CONFIG in
-  the cron environment and BP_REMOTES="r2:bucket/path oracle:bucket/path". The script fails when
-  BP_REMOTES is empty, so an offsite copy is required.
+  the cron environment and BP_REMOTES="r2:bucket/path oracle:bucket/path". The script refuses to run
+  unless BP_REMOTES names at least two distinct remotes defined in rclone, and at least one of them is
+  outside Cloudflare R2 (a local path does not count). Filled copies of the templates are git-ignored.
 - Example crontab line:
   17 * * * * BP_BACKUP_KEY_FILE=... BP_REMOTES="..." RCLONE_CONFIG=... /opt/brightpath/deploy/selfhost/backup/pg-dump-hourly.sh >> /var/log/brightpath-backup.log 2>&1
 - RPO is at most one hour (pg_dump). WAL-G would reduce it to minutes, but it is not wired in.

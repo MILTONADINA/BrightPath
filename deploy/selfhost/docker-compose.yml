@@ -251,7 +251,8 @@ services:
 
   caddy:
     # Reverse proxy and security headers. The header set mirrors backend/src/app-setup.ts (Helmet).
-    image: caddy:2.10-alpine
+    # Exact patch tag, linux/arm64 manifest checked with `docker manifest inspect`.
+    image: caddy:2.10.2-alpine
     restart: unless-stopped
     logging: *default-logging
     mem_limit: 128m

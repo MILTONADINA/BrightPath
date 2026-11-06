@@ -7,9 +7,29 @@
 #   crossOriginResourcePolicy cross-origin, CSP off (JSON API), COEP off (native clients).
 # Helmet defaults also apply (Origin-Agent-Cluster, X-XSS-Protection 0, X-Permitted-Cross-Domain-Policies none).
 # "header ?Name" sets a value only when the upstream did not set one, so the backend's own value wins.
+
+# Redaction shared by the default logger and the access log. Cookies and Authorization headers are
+# not logged. Query strings are not logged: GoTrue verify, recovery and magic-link tokens travel there.
+(log_redaction) {
+	format filter {
+		wrap json
+		fields {
+			request>headers>Authorization delete
+			request>headers>Cookie delete
+			request>headers>Apikey delete
+			request>uri regexp "\?.*" ""
+		}
+	}
+}
+
 {
 	auto_https off
 	admin off
+	# The default logger receives error entries too, and those carry request.uri and headers.
+	log default {
+		output stdout
+		import log_redaction
+	}
 }
 
 :8080 {
@@ -32,7 +52,9 @@
 	# Client IP for rate limits and logs: Cloudflare overwrites CF-Connecting-IP, so the backend
 	# (trust proxy 1) sees the real client rather than the tunnel connector's address.
 	# Only reachable through the tunnel, because no host ports are published.
-	@supabase path /auth/v1/* /rest/v1/* /storage/v1/*
+	# /rest/v1 (PostgREST) is deliberately not routed here: business data goes through NestJS only.
+	# PostgREST stays on the compose network for storage and the backend's internal data calls.
+	@supabase path /auth/v1/* /storage/v1/*
 	handle @supabase {
 		reverse_proxy api-gw:8000 {
 			header_up X-Forwarded-For {header.CF-Connecting-IP}
@@ -47,15 +69,6 @@
 
 	log {
 		output stdout
-		format json
-		# Do not log cookies or Authorization headers.
-		format filter {
-			wrap json
-			fields {
-				request>headers>Authorization delete
-				request>headers>Cookie delete
-				request>headers>Apikey delete
-			}
-		}
+		import log_redaction
 	}
 }

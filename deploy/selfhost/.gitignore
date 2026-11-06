@@ -10,3 +10,7 @@ backups/
 *.key
 *.tar.enc
 *.tar.enc.sha256
+
+# Filled copies of the backup templates (backup/walg.env.example, backup/rclone.conf.example).
+backup/walg.env
+backup/rclone.conf

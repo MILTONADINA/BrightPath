@@ -99,6 +99,7 @@ allowed_reads=(
   "$repo_root/backend/src/auth/app-roles.ts"
   "$repo_root/backend/src/common/provisioning-saga.helper.ts"
   "$repo_root/backend/src/finance/finance.module.ts"
+  "$repo_root/backend/src/finance/payments-write.service.spec.ts"
   "$repo_root/backend/src/finance/stripe-settlement.controller.ts"
   "$repo_root/backend/src/finance/stripe-settlement.queries.ts"
   "$repo_root/backend/src/financial/financial-child-scope.helper.ts"

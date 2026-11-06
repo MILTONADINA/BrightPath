@@ -48,9 +48,38 @@ retryable failure when durable truth is unavailable.
 **Events**:
 - STK Push result (success/failure)
 
-**Security**:
-- IP whitelist (Safaricom IPs)
-- Request signature verification
+**Security** (INV-SEC-036):
+- Mandatory shared secret (`MPESA_WEBHOOK_SECRET`, at least 32 characters), compared in constant time, checked first. It is read from the first non-empty of `?s=`, `?secret=` and the last URL path segment (only when the path has two or more segments).
+- Authentication: before any state change the function re-queries Daraja's STK Push Query with server-held credentials and acts only if the answer matches the callback (CheckoutRequestID, MerchantRequestID when returned, ResultCode). The documented query response carries no amount, receipt or phone (the code compares an `Amount` only if Daraja ever returns one), so the callback is then bound to the stored payment (tenant, currency KES, and for a success callback the exact stored amount). A reference found in both `payments` and `subscription_payments`, or matching more than one stored payment, is a permanent 403 mismatch (`mpesa-local-binding.ts`), not a retry, UNLESS exactly one matching row carries the server-authored initiation identity (a fee row whose `metadata` holds the provider-accepted `merchant_request_id` equal to the callback's, or a subscription row named by the durable handoff alias in `webhook_logs`); status never selects the row, because a manual payment may be created `pending` with any reference. The bound row's id is carried through settlement, so no other row sharing the reference is read or settled. A 500 is answered only for a retryable failure in the responses table below (a failed database lookup or write, a confirmed success with no usable `CallbackMetadata` or no owned local settlement target, or a failed durable recovery record); nothing is ACKed. The callback's `MpesaReceiptNumber` is written to the payment row (`receipt_number`) only AFTER the claim, which follows the re-query and local binding. It is reference data for reconciliation and display, never an authority: no credit or idempotency decision depends on it. A replay of an already settled payment writes nothing to `payments`, including the receipt (`receipt_number` is `NOT NULL` and minted at creation, so there is no unset value to heal). The confirmed body is also kept in `webhook_logs`.
+- Defence in depth only, not authentication: config-driven source IP allowlist (`MPESA_CALLBACK_ALLOWED_CIDRS`, read from `x-forwarded-for`, optional `MPESA_CALLBACK_TRUSTED_HOPS`). IPv4 only: an IPv6 or IPv4-mapped IPv6 client is denied (403). The list itself is refused (503) if it has a prefix shorter than /16, touches non-public space (0/8, 10/8, 172.16/12, 192.168/16, 100.64/10, loopback, link-local, 192.0.0/24, 192.0.2/24, 192.88.99/24 (6to4 relay), 198.51.100/24, 203.0.113/24, 198.18/15, multicast and reserved 224/3), or covers more than 2^17 addresses. A request is denied (403) when `x-forwarded-for` is absent, the chain is shorter than the hop count, any chain entry is empty, or the selected entry is not a bare IPv4 address (an entry with a port is denied). Daraja callbacks carry no signature, so none is verified.
+
+**Responses**, in the order the gates run:
+
+| Status | Body | Meaning |
+|---|---|---|
+| 503 | `{"error":"Webhook secret not configured"}` | `MPESA_WEBHOOK_SECRET` unset or shorter than 32 characters |
+| 403 | `{"error":"Forbidden"}` | secret missing or wrong |
+| 503 | `{"error":"Source allowlist not configured","code":"MPESA_ALLOWLIST_NOT_CONFIGURED"}` | allowlist or hop count unusable (unset, empty, malformed, allow-all) |
+| 403 | `{"error":"Forbidden"}` | source IP not in the allowlist |
+| 405 | `{"error":"Method Not Allowed"}` | not POST |
+| 503 | `{"ResultCode":1,"ResultDesc":"Server not configured"}` | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` or `BACKEND_URL` missing |
+| 400 | `{"error":"Bad Request"}` | invalid JSON or payload shape |
+| 503 | `{"ResultCode":1,"ResultDesc":"Payment status could not be verified; retry"}` | Daraja re-query outage, credential refusal (401/403), any other 4xx except 408 and 429 (which are retryable outages in their own right; a 4xx may be our own shortcode/passkey/base URL), an unset or unrecognised `MPESA_ENVIRONMENT`, unusable answer, "still processing" (4999), or an unexpected error before the provider confirmed the callback; nothing credited, nothing ACKed |
+| 403 | `{"error":"Callback not confirmed by provider"}` | Daraja answered and contradicted the callback; permanent (CTO ruling R-M2: never retryable, so a forged callback cannot be retried; a genuine student-fee payment whose callback was refused is recovered by manual reconcile, see INV-SEC-036; `payments/:id/reconcile` cannot see `subscription_payments`, so a refused subscription payment needs the separate owner-subscription procedure in `docs/ops/RUNBOOKS/MPESA_ALLOWLIST_ROTATION.md`); no state change. A durable record is written first; if it cannot be written the answer is the 503 below instead |
+| 403 | `{"error":"Callback does not match the stored payment"}` | callback amount or currency differs from the stored payment, the stored currency is NULL or missing (only exactly `KES` passes), or the stored payment has no tenant; no state change. Same durable-record-first rule. The `webhook_logs` row (`local_binding_mismatch`) is the only trace: there is no automatic quarantine, so reconcile these by hand (owner decision pending). The two causes "reference matches more than one stored payment" and "reference matches both payments and subscription_payments" (and a stored payment with no tenant) log that row with `tenantId: null`, so a tenant-scoped reconcile cannot find it; look it up by `provider` and `event_id` instead |
+| 503 | `{"ResultCode":1,"ResultDesc":"Rejection could not be recorded; retry"}` | a 403 above could not be recorded durably; retry so the callback is not lost |
+| 500 | `{"ResultCode":1,"ResultDesc":"Retry settlement"}` or `"Server error"` | settlement or recovery write failed, a confirmed SUCCESS callback without usable `CallbackMetadata` (left pending for reconciliation; the anomaly is logged first) or matching no stored payment (`has no owned local settlement target`; retryable, never dropped), reference-handoff repair failed, the local binding database lookup failed, or an idempotency lookup failed; retryable, nothing is ACKed |
+| 200 | `{"ResultCode":0,"ResultDesc":"Success"}` | processed, OR a confirmed NON-success callback (failure/cancel) that matches no stored payment (recorded as unowned in `webhook_logs`, nothing credited) |
+| 200 | `{"ResultCode":0,"ResultDesc":"Already processed"}` | idempotent duplicate or settled replay; nothing changed |
+| 200 | `{"ResultCode":0,"ResultDesc":"Review required","needs_review":true}` | replay of a payment whose settlement is quarantined for manual review |
+| 200 | `{"ResultCode":0,"ResultDesc":"Review required","needs_review":true}` | a re-query-confirmed SUCCESS callback for a stored fee payment already closed as `failed` or `cancelled`: the row is left untouched, a `webhook_logs` recovery record is written (if it cannot be, the answer is a retryable 500) and the callback is ACKed instead of looping; reconcile by hand |
+| 200 | `{"ResultCode":0,"ResultDesc":"Accepted"}` | an error after the provider confirmed the callback, answered 200 because a durable `webhook_logs` recovery record was written; reconcile from that row |
+
+Status mapping of a confirmed callback: ResultCode 0 is `completed`; 1031, 1032 and 1037 are `cancelled`; EVERY other non-zero code (1, 1001, 1019, 1025, 2001, unknown) is `failed`. Daraja sends one final callback per STK push, so no code is left `pending`. Extra `CallbackMetadata` items (for example `Balance`) are ignored, with or without a value; only `Amount`, `TransactionDate` and `PhoneNumber` must be present and valid.
+
+The 503 re-query body and the 500 settlement-retry body both carry `ResultCode` 1 ("retry me"); they differ by HTTP status and `ResultDesc`.
+
+The table describes the handler. For a hosted project the entrypoint wrapper `supabase/functions/_shared/release-contained-serve.ts` answers `EDGE_RELEASE_AUTHORITY_UNAVAILABLE` (503) before the handler runs, so none of these outcomes is reachable there until the release authority admits the function; see the containment runbook.
 
 ---
 
@@ -78,7 +107,7 @@ if (existing) {
 | Provider | Retry Strategy |
 |----------|---------------|
 | Stripe | Exponential backoff, up to 3 days |
-| M-Pesa | 3 retries, 60 second intervals |
+| M-Pesa | Safaricom's redelivery schedule is not documented in this repository; do not rely on it. A callback answered non-2xx may be lost, and there is no automatic STK-query settlement: a manual reconcile is needed for student-fee payments only (`POST payments/:id/reconcile`, supplying the receipt number; it cannot see `subscription_payments`; see `docs/ops/RUNBOOKS/MPESA_ALLOWLIST_ROTATION.md`). |
 
 ### Logging
 

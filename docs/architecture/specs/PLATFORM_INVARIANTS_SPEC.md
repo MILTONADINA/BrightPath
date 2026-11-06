@@ -6442,6 +6442,327 @@ repository documents are available. Canonical backend Jest mounts only the
 backend and retains its schema-name assertions without reading repository docs.
 The local mirror does not run Jest or enforce the remaining runtime behavior.
 
+### INV-SEC-036 — Provider callbacks MUST be authenticated by server-side re-query bound to the stored payment; source networks are config-driven defence in depth only
+
+**Applies to:** every Edge Function or backend route that accepts an unsigned
+provider callback (currently `mpesa-webhook`, Daraja STK Push).
+
+**Normative:**
+
+1. A source-address allowlist is DEFENCE IN DEPTH ONLY. IT IS NOT
+   AUTHENTICATION and MUST NOT be the control that decides whether a callback
+   may change state: no Supabase document guarantees that any client-address
+   header is unforgeable on hosted Edge Functions.
+2. Authenticity is established in two steps, both BEFORE any state change
+   (reference repair, receipt write, failure flip, credit, or replay
+   re-settlement):
+   a. Re-query the transaction server-side (Daraja STK Push Query) with the
+      credentials of the merchant that initiated the checkout, resolved
+      server-side from the stored payment by its CheckoutRequestID (see the
+      provider account scope paragraph below). The provider's answer must agree on
+      CheckoutRequestID, MerchantRequestID (when returned) and ResultCode.
+      Daraja's documented answer carries no amount, account or receipt, so
+      this step cannot bind them. Only if an answer ever carries an `Amount`
+      is it compared: it must equal the callback's amount exactly, and an
+      answer with an `Amount` against a callback with none is a mismatch.
+   b. Bind the callback to the STORED local payment found by the confirmed
+      CheckoutRequestID (`_shared/mpesa-local-binding.ts`): exactly one row,
+      a tenant, currency exactly `KES` (a NULL, missing or any other stored
+      currency is refused: NULL does not pass as "KES by default") and, for a
+      success callback, an amount exactly equal to the stored amount. A reference present in BOTH
+      `payments` and `subscription_payments`, or in several rows, is
+      resolved only by the server-authored initiation identity described
+      below, else it is a permanent tenant-less 403 mismatch (never a retry
+      loop), so the amount is never checked against one row and settled
+      on another; a replay re-settles with the STORED row's amount, never the
+      callback's. A mismatch is rejected (403) with no state change and is
+      never quarantined from the webhook (the callback amount is
+      unauthenticated); the
+      reservation hint in the callback URL is accepted only when it agrees
+      with the durable alias or the exact mapped row written at initiation.
+   Every later lookup of the payment row (idempotency, replay, pending) MUST be
+   scoped to the tenant the binding returned, and a confirmed reference with no
+   stored payment at binding time MUST NOT be settled from any row that
+   appears afterwards. The reference repair write is itself a state change: it
+   runs after the re-query and only for a reservation whose stored amount and
+   currency agree with the callback.
+   The callback `MpesaReceiptNumber` is not part of either step and remains
+   unauthenticated provider-supplied data (CTO ruling 2026-10-19 22:00). It is
+   REFERENCE DATA ONLY: it MUST NOT be written to the payment row before the
+   re-query-gated settlement has completed, it is then stored best effort for
+   reconciliation and display (a failed or colliding write never changes the
+   outcome), and no credit, idempotency or replay decision may depend on it,
+   alone or with other fields. The confirmed body is kept in `webhook_logs`.
+   A replay of an already settled payment writes nothing to `payments`
+   (`payments.receipt_number` is `NOT NULL`, so there is no unset receipt to
+   heal).
+3. Outcomes: a Daraja answer that contradicts the callback, or a
+   stored-payment mismatch: 403, no state change. No non-2xx Daraja status is
+   a verdict. An outage, 408/429/5xx, a missing or refused credential
+   (401/403), ANY other 4xx (it may be our own shortcode, passkey or base URL;
+   reported separately as a configuration error), an `MPESA_ENVIRONMENT` that
+   is not exactly `sandbox` or `production`, a malformed answer, Daraja's
+   "still under processing" ResultCode 4999, or an unexpected error before the
+   provider confirmed the callback: 503 with `ResultCode` 1, never a credit,
+   never an ACK and never a silent drop. A 403 is permanent: this function never
+   asks the sender to retry it, and whether Safaricom retries anyway is not
+   documented in this repository. Its durable `webhook_logs` record MUST be written first and, when it cannot be,
+   the answer is a retryable 503. The two Daraja calls share one total time
+   budget and the OAuth token is cached until shortly before it expires.
+   Rejections and outages are logged with a null tenant and without the
+   callback body, under a deterministic per-(outcome, CheckoutRequestID)
+   `event_id` so provider retries collide on the unique index instead of
+   accumulating rows; only a stored-payment mismatch is logged, with the stored
+   row's tenant. No log row's tenant is ever resolved from the callback's own
+   CheckoutRequestID, and the raw body is retained for the error record only
+   after the provider has confirmed the callback.
+   Local binding by reference: `payment_reference` is not unique across tenants
+   (`subscription_payments` is unique only per tenant, invoice and reference, and
+   a manual payment accepts a caller-chosen reference AND a caller-chosen
+   status, so a planted row may be `pending`, `completed` or anything else),
+   so a reference matching more than one stored row is a tenant-less 403
+   mismatch UNLESS exactly one matching row carries the server-authored
+   initiation identity. STATUS NEVER SELECTS THE ROW. The identity is, for a
+   `payments` row, `metadata.provider_outcome = "accepted"` with
+   `metadata.merchant_request_id` equal to the callback's MerchantRequestID
+   (written by the backend initiator when Daraja accepted the push), and, for
+   a `subscription_payments` row, the durable handoff alias in `webhook_logs`
+   that names that exact reservation id and tenant. The binding returns the
+   chosen row's id and every later read and write (idempotency, replay,
+   pending lookup, settlement) is keyed on that id in its own table, so a
+   second row sharing the reference is never read or settled in its place.
+   A reference held by 50 or more rows is refused rather than scanned.
+   Residual, stated honestly: `subscription_payments` has no column the
+   initiator writes for this purpose, so a subscription callback whose
+   reference is shared with another row resolves only while the handoff alias
+   exists; otherwise it is refused and recorded (OWNER: a schema change that
+   stores the provider identity on the subscription row). A single matching
+   row binds on amount, currency and tenant alone, as before.
+   The reference repair never writes ahead of a refusal: before the repair
+   write a read-only guard checks that NO stored M-Pesa payment of any tenant,
+   in either payment table, already holds the callback's reference, and the
+   alias-scoped mapped-reservation read is keyed on the reservation id, so a
+   foreign or duplicate row can neither cause a repair followed by a 403 nor a
+   permanent retry.
+   Provider account scope: the Daraja re-query uses the credentials of the
+   merchant that initiated the checkout, never a value from the callback body.
+   `_shared/mpesa-query-credentials.ts` resolves them read-only from the stored
+   payment whose `payment_reference` equals the confirmed CheckoutRequestID. A
+   `subscription_payments` row, and no stored row at all, use the PLATFORM
+   `MPESA_*` credentials (unchanged). A `payments` (student fee) row uses the
+   credentials of that row's tenant: its active `payment_gateway_settings` row
+   with gateway `mpesa` (the backend's canonical row), decrypted with
+   ENCRYPTION_KEY through the envelope decryption shared with the Stripe
+   verifier, mapped to the consumer key and secret, passkey and business
+   shortcode, with `MPESA_ENVIRONMENT` set to `production` only when
+   `test_mode` is false. A reference SHARED by fee rows of more than one tenant,
+   or by fee and subscription rows, is resolved by the same server-authored
+   initiation identity the settlement binding uses (the provider-accepted
+   MerchantRequestID stored on the fee row at initiation, equal to the
+   callback's): exactly one identified fee row uses its tenant's credentials; no
+   identified fee row beside a subscription row uses the platform env (the
+   binding still requires the subscription's durable alias before any credit);
+   anything else is refused. A planted row can therefore neither block nor
+   redirect the genuine merchant's verification. A shared reference with no
+   single identified row, a fee row with no tenant, and a tenant with no,
+   several, or an inactive M-Pesa row, an incomplete or undecryptable row, or no
+   ENCRYPTION_KEY, are retryable configuration errors (503, nothing credited); a
+   failed read is a retryable outage. No tenant's credentials are ever used for
+   another tenant's checkout.
+   `settleSubscriptionPayment` refuses a row with no tenant (retryable, no
+   write), as the fee path does. Enforced by `mpesa-local-binding_test.ts` and
+   `subscription-settlement_test.ts`.
+   A Daraja answer that contradicts the callback stays a PERMANENT 403 (CTO
+   ruling R-M2, 2026-10-22): making it retryable would let a forged callback
+   be retried. The webhook answers a permanent 403 and does not settle the callback; the row stays untouched (status `pending`, `receipt_number`
+   null), which the contradiction test in
+   `supabase/functions/mpesa-webhook/authenticity_test.ts` asserts.
+   Terminal outcomes (Enforced by `authenticity_test.ts` and
+   `settle-fee-payment_test.ts`): every non-zero ResultCode is final
+   (1031/1032/1037 `cancelled`, all others `failed`), never left `pending`;
+   extra `CallbackMetadata` items such as `Balance` are ignored and never block
+   a confirmed success; a confirmed success with no stored payment is a
+   retryable 500 (never dropped); a confirmed success for a stored fee row
+   already `failed` or `cancelled` leaves the row untouched, writes a durable
+   `webhook_logs` recovery record and answers 200 `Review required` (500 when
+   the record cannot be written); after a logged recovery record an error is
+   answered 200 `Accepted`; the provider receipt is written compare-and-set
+   against the value read at claim time, so concurrent redeliveries cannot
+   overwrite one another. Provider-account scope: the re-query uses the
+   initiating merchant's credentials, resolved as described in the provider
+   account scope paragraph above.
+   UNMET REQUIREMENT, stated honestly: R-M2 also requires that a genuine
+   payment whose callback was refused settles through an STK-query
+   reconciliation path. That path does NOT exist. What exists is the finance
+   user's manual reconcile (`POST payments/:id/reconcile`), which takes the
+   receipt the finance user supplies, reads `payments` only (never
+   `subscription_payments`) and does not query Daraja; it is proven for a
+   pending M-Pesa fee payment with no receipt by
+   `backend/src/finance/payments-write.service.spec.ts` ("R-M2: settles an
+   M-Pesa payment whose webhook callback was refused"), and that proves
+   manual reconciliation, not STK-query settlement. The backend STK status
+   path (`FinancialMpesaStatusService.checkMpesaStatus`) deliberately treats
+   a status-only success as an observation (the query carries no amount) and
+   does not credit it. Closing the gap would reverse that guard by crediting
+   the STORED amount on a status-only Daraja success, a money-crediting
+   decision this branch does not take on its own; it is recorded as a
+   CTO-filed follow-up branch (automatic STK-query settlement and
+   subscription_payments recovery), not something this clause claims;
+   manual `POST payments/:id/reconcile` is the recovery path for fee rows (R-24.2).
+   `MpesaReceiptNumber` is reference data and gates nothing: a success with an
+   absent, null, empty, whitespace-only or otherwise malformed receipt (its
+   item `Value` is exempt from payload validation; the authoritative money
+   items keep the strict rule) is settled on amount and CheckoutRequestID
+   after the re-query, and the receipt is stored only when present and only
+   after settlement. A `webhook_logs` row with no tenant is keyed
+   `unowned:<CheckoutRequestID>` so it never occupies the bare
+   `CheckoutRequestID` key of the tenant-attributed row, and the durable error
+   record of a failed reference repair is attributed to the alias-proven
+   reservation's tenant. Untrusted text in logs (including operator config
+   entries in refusal reasons) is rendered by `safeLogValue`, which also
+   neutralises the double quote that frames the denied-IP log field.
+4. `MPESA_WEBHOOK_SECRET` is MANDATORY and MUST be at least 32 characters
+   (measured AFTER trimming surrounding whitespace, and compared trimmed, the
+   same as the backend initiator, so a padded value never passes one floor
+   and fails the other)
+   (CTO ruling R-M1, 2026-10-22): an unset secret or one shorter than 32
+   characters answers 503 before any other processing, and a missing or wrong
+   presented value answers 403, before the allowlist and before any other
+   work. It is compared with the shared constant-time helper, never with an
+   equality operator. The first NON-EMPTY of `?s=`, `?secret=` and, when the
+   path has two or more segments, the LAST path segment is the presented
+   value (a single-segment path never supplies one).
+   Both initiators (`initiate-mpesa-payment` and the backend subscription
+   M-Pesa provider) apply the same 32-character floor and register no
+   callback URL carrying a shorter secret, so a registered URL is never one
+   the webhook answers with 503 on every delivery.
+5. The permitted source ranges MUST come from operator configuration in CIDR
+   syntax (`MPESA_CALLBACK_ALLOWED_CIDRS`), never from a literal in source.
+   Validation is REPORT-ONLY at startup (the function logs the reason and
+   keeps serving, because a boot crash cannot answer callers) and is
+   re-enforced on every request, where an unusable value answers 503. Unset,
+   empty or any malformed entry (including a non-canonical prefix such as
+   `/08`), an IPv6 entry, or an IPv4 network address with host bits set
+   (`1.2.3.4/24`) MUST reject all requests (no partial list). Any list whose ranges
+   together cover all addresses (`0.0.0.0/0`, `::/0`, any `/0`, or split
+   ranges such as `0.0.0.0/1,128.0.0.0/1`) MUST be refused as allow-all.
+   Independently of that, the list MUST be refused when any prefix is shorter
+   than /16, any range touches non-public space (this-network, private,
+   CGNAT, loopback, link-local, IETF assignments, documentation ranges
+   192.0.2.0/24, 6to4 relay 192.88.99.0/24, 198.51.100.0/24 and 203.0.113.0/24, benchmarking, multicast
+   and reserved) or the union exceeds 2^17 addresses. The list is IPv4 only: an
+   IPv6 or IPv4-mapped IPv6 client is denied.
+6. The client address is read from `x-forwarded-for` (the only pattern
+   Supabase documents) under these rules: join all header values, split on
+   commas, trim; every proxy hop appends its TCP peer on the right, so entries
+   left of the trusted hops are client-supplied and MUST NOT be consulted; with
+   H trusted hops (`MPESA_CALLBACK_TRUSTED_HOPS`, integer 1..8, default 1) the
+   client is the entry at index (length - H); a chain shorter than H, an empty
+   token, or a non-IPv4 selected entry denies. An unset, empty or
+   whitespace-only H defaults to 1; any other invalid H is a
+   misconfiguration (503). The raw header MUST be bounded and free of C0/C1
+   controls, line and paragraph separators, bidi and zero-width controls when
+   logged.
+7. Missing platform configuration (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`,
+   `BACKEND_URL`) answers a retryable 503 rather than building a client on an
+   empty value. A `CheckoutRequestID` or `MerchantRequestID` longer than 128
+   characters is not a Daraja id and answers 400 before any verification.
+
+**Falsified by:** a hard-coded address set; a bad entry being skipped while
+others stay active; an empty list allowing or being treated as "no check"; the
+first (client-supplied) token of a forwarded chain granting access; an IPv6 or
+other non-IPv4 selected entry granting access; a `0.0.0.0/0`, `::/0`, other
+`/0` range or a split list covering every address being accepted; a
+non-canonical prefix being accepted; an invalid hop count being defaulted or
+accepted; an unusable allowlist or hop count at startup not being reported or
+not failing closed per request; unbounded or control-bearing header text in a
+log line (including U+00AD, U+061C and U+2060-U+2064); a state change (write
+or settlement call) before the provider re-query confirms; an allowlist
+decision, or any other source-address decision, permitting a state change
+without the re-query; an empty `?s=` shadowing a later secret source; a client
+built on an empty or missing platform config value; a hop count outside 1..8
+(or non-integer) not answering 503; a reference matching more than one stored payment (two tenants, or both
+payment tables) being settled unless exactly one row carries the
+server-authored initiation identity, or answered with a retryable 500 instead
+of the durable tenant-less 403; a shared reference resolved by row status; a
+settlement, replay or pending lookup keyed on the reference instead of the
+bound row id; a reference repair written before a conflicting row's refusal; a
+fractional or unsafe Daraja `ResultCode` treated as a verdict instead of a
+malformed (retryable) answer; an unusable receipt `Value` refusing a confirmed
+payment; the allowlist configuration read before the secret decision; a raw callback body stored on a tenant-less error row; a replay settled with the callback's amount instead of the
+stored row's; an `MPESA_ENVIRONMENT` other than exactly `sandbox` or
+`production` being accepted, or defaulted to the sandbox; a 403 returned when
+its durable record did not land; a log tenant looked up from the callback's
+CheckoutRequestID; a forged, amount-mismatched, currency-mismatched (including a stored NULL
+or missing currency accepted as KES) or
+reference-mismatched callback being credited, or its callback receipt being
+written to the payment row before the re-query-gated settlement, or any
+credit, idempotency or replay decision reading the receipt; a payment lookup
+after the binding that is not scoped to the bound tenant, or an unbound row
+settled; a reference repair written for a callback whose amount or currency
+differs from the reservation; an alias with an empty identity field accepted;
+unverified records accumulating one row per retry; a URL hint with no durable alias
+authorizing a reference repair; a re-query outage, credential refusal or
+"still processing" answer being ACKed as success or turned into a permanent
+403; a Daraja 4xx other than 401/403 being treated as a permanent
+non-confirmation; a rejection or outage
+record carrying the callback body or a tenant derived from unauthenticated
+input; a non-constant-time secret comparison, or the secret treated as
+optional; a secret shorter than 32 characters being accepted; a Daraja answer
+that contradicts the callback being answered with a retryable status instead of
+the permanent 403; a rejection record written with a null tenant when the
+durable alias already supplied the reservation's tenant; a fee callback re-queried
+with the platform credentials or with another tenant's credentials; a fee
+callback credited when its tenant has no active, complete or decryptable M-Pesa
+row or when ENCRYPTION_KEY is missing; a planted row in another tenant blocking or
+redirecting the verification of the row that carries the stored initiation identity; a query credential chosen from a field of the callback
+body; a credential or tenant id written to a log row.
+
+**Why:** Hard-coded provider IPs go stale, forcing an emergency deploy or
+dropping real payments, and `X-Forwarded-For` is attacker-influenced, so the
+allowlist can narrow noise but cannot prove who sent a request. The provider's
+own answer, fetched with credentials only we hold, proves the transaction
+exists and its result; the stored payment, written by this system at
+initiation, is the only authority for amount, currency and tenant. The Daraja
+STK Push Query response carries no amount, so binding the callback amount to
+the stored payment is done locally, not by the provider.
+
+**Enforced by:** `supabase/functions/mpesa-webhook/authenticity_test.ts`,
+`supabase/functions/mpesa-webhook/tenant-credentials_test.ts` (a fee callback is
+verified with the initiating tenant's credentials, host and shortcode; a
+subscription or unknown reference keeps the platform env; fail-closed 503s with
+nothing credited; a failed read is retryable), `supabase/functions/_shared/mpesa-query-credentials_test.ts`
+(credential selection and tenant isolation of the resolver),
+`supabase/functions/stripe-webhook/tenant-signing-secret_test.ts` (the shared
+envelope decryption, unchanged for Stripe),
+`supabase/functions/mpesa-webhook/payment-identity_test.ts` (complete-handler
+payment identity, repair ordering and production verifier wiring with only the
+outbound transport intercepted),
+`supabase/functions/_shared/mpesa-stk-query_test.ts`,
+`supabase/functions/_shared/mpesa-local-binding_test.ts`,
+`supabase/functions/_shared/mpesa-reference-handoff_test.ts`,
+`supabase/functions/_shared/source-ip-allowlist_test.ts`,
+`supabase/functions/_shared/validate-mpesa-allowlist_test.ts` (the offline
+validator for a proposed allowlist value, which calls the webhook's own parser and
+guards; mutant `validator-startup-guard-skipped`), the wrapper `scripts/validate-mpesa-allowlist.sh`
+(one ACCEPT exit 0 and one REJECT exit 1 case run in gate `[12]`) and the mutation proof
+`supabase/functions/_shared/mpesa-mutation-proof_test.ts` (each mutant of a
+control must fail an oracle), all run by `scripts/test-edge-functions.sh`, which is registered as gate
+`[12]` ("Edge-function (Deno) test suite") in `scripts/ci-local-gates.sh`;
+that step carries a comment naming INV-SEC-036. The backend initiator's
+secret floor and trim are pinned by
+`backend/src/finance/subscription-mpesa-provider.helper.spec.ts`. `scripts/mpesa-mutation-proof.py` runs the REAL
+suites against one defect per scratch copy and fails on a surviving mutant; it
+is run by gate `[12]` in `scripts/ci-local-gates.sh`. R-24.5: a confirmed success
+on a failed or cancelled fee OR subscription row is logged to `webhook_logs`
+and answered 200 "Review required" with no settlement replay, pinned by
+`authenticity_test.ts` (mutant `closed-subscription-row-review-removed`).
+Constant-time comparison cannot be observed from a pure test: `authenticity_test.ts`
+proves behaviourally that the secret decision is exactly the injected
+comparator's answer, and structurally (source text) that the default
+comparator is the shared `timingSafeEqual` with no equality operator on the
+secret.
+
 ### INV-SEC-037 — Destructive development utilities MUST fail closed outside an explicit non-production flag
 
 **Applies to:** every Edge Function (and any other service-role entrypoint)

@@ -560,6 +560,9 @@
     "INV-SEC-035": [
       "c2"
     ],
+    "INV-SEC-036": [
+      "c2"
+    ],
     "INV-SEC-037": [
       "c2"
     ],
@@ -972,7 +975,7 @@
       "c9"
     ]
   },
-  "contract_id": "1dbbfc0a37cde2badf11f0b800eda1a7b0eb90e050b85f77e4e9c5da2e31a5a6",
+  "contract_id": "35b6622eb9463003dd4d1ac5ad32bd215a96cc02f291893270d4fc2f79c6dc26",
   "historical_entries": [
     {
       "authoritative_successors": [
@@ -1065,7 +1068,7 @@
       "non_normative_proof": "HISTORICAL_BANNER_WITH_SUCCESSOR_V1",
       "path": "docs/LAUNCH_STATUS.md",
       "retention_reason": "Retained as a dated launch snapshot; it is not a current readiness claim.",
-      "sha256": "0fdce51ae3d5b1a32e8265dcbc96148b3be8cf487102c031576174b3c9775c19",
+      "sha256": "ca58bf4a25a90f9e0b9b3e5ebe276b437ca93d5ad1f9236b7a1876ecdc6c3bde",
       "status": "superseded"
     },
     {
@@ -1307,25 +1310,25 @@
       "historical-control": 9,
       "mechanically-derived": 6,
       "opaque": 42,
-      "semantic": 15118
+      "semantic": 15144
     },
-    "classified_sha256": "afdc3703d42018ba49a4e8f804c2733c7f77b966e4e292e340e12113eed98200",
-    "count": 15175,
+    "classified_sha256": "60b0d38fc9eae273e26076be1cad553d0a79dfe3b00ab6f43a2b5b1b4e6e5011",
+    "count": 15201,
     "lens_counts": {
-      "c1": 1456,
+      "c1": 1458,
       "c2": 518,
       "c3": 173,
-      "c4": 436,
+      "c4": 457,
       "c5": 5133,
       "c6": 3866,
       "c7": 1742,
       "c8": 629,
-      "c9": 1165
+      "c9": 1168
     },
-    "paths_sha256": "35be16e069d8c23861be46f4856842d40b5788734c7c38086b4aae45b71447c5"
+    "paths_sha256": "c720a53cc1c5958154b005e39a5231329a39cc04a1d4b18aba881eafb49c46f0"
   },
   "specification": {
     "path": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
-    "sha256": "6401f8017ae2c070163e8049f71d3298897c332e6242abc8a0933238f5b2c112"
+    "sha256": "bc332fef331bec98329740c0e0176710c18e84d05ffd81d9e859d880dfbff2ed"
   }
 }

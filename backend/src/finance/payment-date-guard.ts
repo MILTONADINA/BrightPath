@@ -110,7 +110,7 @@ function assertValidCalendarPrefix(value: string): void {
   const [, year, month, day] = match;
   const roundTrip = new Date(0);
   // setUTCFullYear, not Date.UTC: Date.UTC maps years 0-99 to 1900-1999.
-  roundTrip.setUTCFullYear(Number(year), Number(month) - 1, Number(day));
+  roundTrip.setUTCFullYear(Number(year), Number(month) - 1, Number(day)); // justified: ISO calendar components after a strict digit grammar, not money.
   const roundTripDay = roundTrip.toISOString().slice(0, 10);
   if (roundTripDay !== `${year}-${month}-${day}`) {
     throw new BadRequestException('payment_date must be a valid calendar date');

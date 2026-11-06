@@ -9,7 +9,9 @@ import { CRON_JOBS, findCronJob } from './cron-jobs';
 /**
  * Host-cron CLI: `node dist/cli/run-cron.js <job>`.
  *
- * Exit codes: 0 success, 1 job failed, 2 usage (unknown or missing job name).
+ * Exit codes: 0 the job succeeded, 1 the job failed, 2 usage (unknown or missing
+ * job name). A failure to close the context is a `warning:` line naming the job
+ * and never changes the exit code; a job failure is always logged first.
  * An unknown job is rejected BEFORE the application context is created, so a
  * typo never boots the database pool. The CLI opens no network listener; the
  * HTTP routes keep their CronSecretGuard.
@@ -42,7 +44,14 @@ export async function runCronCli(
     deps.err(`cron job ${job.name} failed: ${message}`);
     return 1;
   } finally {
-    await context.close();
+    try {
+      await context.close();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      deps.err(
+        `warning: cron job ${job.name} context close failed: ${message}`,
+      );
+    }
   }
 }
 

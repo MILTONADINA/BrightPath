@@ -749,6 +749,7 @@ describe('AttendanceMarkService', () => {
               attendance_record_id: 'rec-1',
               student_id: 's1',
             },
+            tenant_id: 'tenant-1',
           },
           create: expect.objectContaining({
             tenant_id: 'tenant-1',
@@ -792,7 +793,7 @@ describe('AttendanceMarkService', () => {
       // The existing entry is updated in place; no new upsert/create is issued.
       expect(prisma.attendance_entries.update).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'existing-e1' },
+          where: { id: 'existing-e1', tenant_id: 'tenant-1' },
           data: expect.objectContaining({ status: 'late' }),
         }),
       );

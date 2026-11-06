@@ -130,4 +130,21 @@ describe('runCronCli — context close failures', () => {
     ]);
     expect(close).toHaveBeenCalledTimes(1);
   });
+
+  it('logs the job failure first, exits 1 with it, and logs the close error separately', async () => {
+    const close = jest.fn().mockRejectedValue(new Error('close boom'));
+    const get = jest.fn().mockImplementation(() => ({
+      run: jest.fn().mockRejectedValue(new Error('job boom')),
+    }));
+    const harness = makeDeps(contextWith(get, close));
+
+    const code = await runCronCli(['file-purge'], harness.deps);
+
+    expect(code).toBe(1);
+    expect(harness.err).toEqual([
+      'cron job file-purge failed: job boom',
+      'warning: cron job file-purge context close failed: close boom',
+    ]);
+    expect(close).toHaveBeenCalledTimes(1);
+  });
 });

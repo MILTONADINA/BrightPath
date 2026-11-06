@@ -59,6 +59,15 @@ def _nonempty(value: Any) -> bool:
     return isinstance(value, str) and bool(value.strip())
 
 
+def is_open_critical_hypothesis(entry: Any) -> bool:
+    """INV-VERIFY-067: a HYPOTHESIS on a categorical path, or rated critical, blocks."""
+    return (
+        isinstance(entry, dict)
+        and entry.get("status") == "HYPOTHESIS"
+        and (entry.get("category") in CRITICAL_CATEGORIES or entry.get("severity") == "critical")
+    )
+
+
 def _check_entry(index: int, entry: Any, root: Path | None) -> list[str]:
     label = f"ledger[{index}]"
     if not isinstance(entry, dict):
@@ -80,6 +89,9 @@ def _check_entry(index: int, entry: Any, root: Path | None) -> list[str]:
     if status == "RESIDUAL" and not _nonempty(entry["owner_decision_id"]):
         # INV-VERIFY-074: every residual medium names its owner decision.
         reasons.append(f"{label} is RESIDUAL without owner_decision_id")
+    if status == "RESIDUAL" and entry["severity"] != "medium":
+        # INV-VERIFY-074 / INV-VERIFY-053(2): only a medium may be carried as a residual.
+        reasons.append(f"{label} is RESIDUAL at {entry['severity']!r}; residuals must be medium")
     if status == "CLOSED":
         # INV-VERIFY-075: a CLOSED finding keeps its regression test present
         # and hash-pinned. The revert proof is checked by the test runner.
@@ -144,6 +156,16 @@ def ledger_integrity(state: dict[str, Any], root: Path | str | None) -> dict[str
     elif hypotheses != 0:
         # INV-VERIFY-067: critical-category hypotheses block until adjudicated.
         reasons.append(f"{hypotheses} unadjudicated critical-category hypotheses")
+    open_hypotheses = [entry.get("id") for entry in ledger if is_open_critical_hypothesis(entry)]
+    if open_hypotheses:
+        # INV-VERIFY-067: the entries block even when the counter says zero.
+        reasons.append(f"open critical-category HYPOTHESIS entries {open_hypotheses!r}")
+    if isinstance(cycles, dict) and not cycles:
+        # INV-VERIFY-069 / -053(3): an empty budget is not evidence of a bounded cycle state.
+        reasons.append("state.cycles records no cycle budget")
+    if isinstance(redesigns, dict) and not redesigns:
+        # INV-VERIFY-073: every module's redesign count must be recorded.
+        reasons.append("state.redesigns records no redesign budget")
 
     residual_by_module: dict[str, int] = {}
     for index, entry in enumerate(ledger):
@@ -165,7 +187,7 @@ def ledger_integrity(state: dict[str, Any], root: Path | str | None) -> dict[str
             reasons.append(f"module {module!r} has {count} residuals (limit {RESIDUAL_LIMIT})")
 
     for module, count in sorted(redesigns.items()):
-        if not _is_int(count) or count > REDESIGN_LIMIT:
+        if not _is_int(count) or not 0 <= count <= REDESIGN_LIMIT:
             # INV-VERIFY-073
             reasons.append(f"module {module!r} has {count} redesigns (limit {REDESIGN_LIMIT})")
 
@@ -173,13 +195,34 @@ def ledger_integrity(state: dict[str, Any], root: Path | str | None) -> dict[str
         if not isinstance(cycle, dict) or set(cycle) != CYCLE_KEYS:
             reasons.append(f"cycles[{module!r}] keys differ from the cycle schema")
             continue
-        if not _is_int(cycle["count"]) or cycle["count"] > CYCLE_LIMIT:
-            # INV-VERIFY-069
-            reasons.append(f"module {module!r} has {cycle['count']} cycles (limit {CYCLE_LIMIT})")
-        if not _is_int(cycle["K"]) or cycle["K"] < CYCLE_RUNS:
-            # INV-VERIFY-069: K may only move up from the recorded minimum.
-            reasons.append(f"module {module!r} runs {cycle['K']} detectors per cycle (minimum {CYCLE_RUNS})")
+        reasons.extend(_check_cycle(module, cycle))
     return {"passed": not reasons, "reasons": reasons}
+
+
+def _check_cycle(module: Any, cycle: dict[str, Any]) -> list[str]:
+    """INV-VERIFY-069: a recorded cycle budget is complete, typed and within caps."""
+    reasons: list[str] = []
+    count = cycle["count"]
+    if not _is_int(count) or count < 1:
+        reasons.append(f"module {module!r} cycle count {count!r} must be an integer of at least 1")
+    elif count > CYCLE_LIMIT:
+        # INV-VERIFY-069: M = 3 full cycles per module per release.
+        reasons.append(f"module {module!r} has {count} cycles (limit {CYCLE_LIMIT})")
+    if not _is_int(cycle["K"]) or cycle["K"] < CYCLE_RUNS:
+        # INV-VERIFY-069: K may only move up from the recorded minimum.
+        reasons.append(f"module {module!r} runs {cycle['K']} detectors per cycle (minimum {CYCLE_RUNS})")
+    union = cycle["union"]
+    if not _is_int(union) or union < 0:
+        reasons.append(f"module {module!r} union {union!r} must be a non-negative integer")
+    per_run = cycle["per_run_counts"]
+    if not isinstance(per_run, list) or not all(_is_int(value) and value >= 0 for value in per_run):
+        reasons.append(f"module {module!r} per_run_counts must be a list of non-negative integers")
+    if not _nonempty(cycle["detector_config_hash"]):
+        reasons.append(f"module {module!r} detector_config_hash must be recorded")
+    chapman = cycle["chapman"]
+    if isinstance(chapman, bool) or not isinstance(chapman, (int, float)):
+        reasons.append(f"module {module!r} chapman residual {chapman!r} must be a number")
+    return reasons
 
 
 def main(argv: list[str] | None = None) -> int:

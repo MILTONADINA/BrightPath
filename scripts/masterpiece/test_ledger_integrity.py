@@ -29,10 +29,11 @@ def entry(**overrides):
 
 
 def state(ledger=(), cycles=None, redesigns=None, hypotheses=0):
+    # A default budget is recorded for one module; an empty budget is refused separately.
     return {
         "ledger": list(ledger),
-        "cycles": cycles or {},
-        "redesigns": redesigns or {},
+        "cycles": cycles if cycles is not None else {"finance": cycle()},
+        "redesigns": redesigns if redesigns is not None else {"finance": 0},
         "unadjudicated_critical_category_hypotheses": hypotheses,
     }
 
@@ -119,8 +120,42 @@ class LedgerIntegrityTests(unittest.TestCase):
             "RESIDUAL without owner_decision_id",
         )
 
+    def test_residual_at_high_or_critical_is_refused(self):  # INV-VERIFY-053(2) / -074
+        for severity in ("high", "critical"):
+            with self.subTest(severity=severity):
+                self.assertReason(
+                    state([entry(category="general", severity=severity, status="RESIDUAL", owner_decision_id="D-1")]),
+                    f"is RESIDUAL at {severity!r}; residuals must be medium",
+                )
+
+    def test_residual_in_categorical_path_is_refused(self):  # INV-VERIFY-068 / -074
+        self.assertReason(
+            state([entry(category="money", severity="medium", status="RESIDUAL", owner_decision_id="D-1")]),
+            "category 'money' cannot be rated 'medium'",
+        )
+
     def test_unadjudicated_critical_hypothesis_blocks(self):  # INV-VERIFY-067
         self.assertReason(state(hypotheses=1), "1 unadjudicated critical-category hypotheses")
+
+    def test_critical_hypothesis_entry_blocks_with_zero_counter(self):  # INV-VERIFY-067
+        hypothesis = entry(id="H-9", category="money", severity="high", status="HYPOTHESIS")
+        self.assertReason(state([hypothesis], hypotheses=0), "open critical-category HYPOTHESIS entries ['H-9']")
+
+    def test_critical_hypothesis_rated_critical_in_general_blocks(self):  # INV-VERIFY-067
+        hypothesis = entry(id="H-10", category="general", severity="critical", status="HYPOTHESIS")
+        self.assertReason(state([hypothesis]), "open critical-category HYPOTHESIS entries ['H-10']")
+
+    def test_general_medium_hypothesis_does_not_block(self):  # INV-VERIFY-067 scope
+        hypothesis = entry(id="H-11", category="general", severity="medium", status="HYPOTHESIS")
+        self.assertEqual(self.reasons(state([hypothesis])), [])
+
+    def test_bool_hypothesis_counter_is_not_an_integer(self):  # INV-VERIFY-067 bool-as-int
+        for value in (False, True):
+            with self.subTest(value=value):
+                self.assertReason(
+                    state(hypotheses=value),
+                    "unadjudicated_critical_category_hypotheses must be an integer",
+                )
 
     def test_redesign_over_limit_blocks(self):  # INV-VERIFY-073
         self.assertReason(
@@ -128,11 +163,40 @@ class LedgerIntegrityTests(unittest.TestCase):
             "module 'finance' has 2 redesigns (limit 1)",
         )
 
+    def test_redesign_negative_or_bool_blocks(self):  # INV-VERIFY-073
+        self.assertReason(state(redesigns={"finance": -1}), "module 'finance' has -1 redesigns")
+        self.assertReason(state(redesigns={"finance": True}), "module 'finance' has True redesigns")
+
+    def test_empty_redesign_budget_blocks(self):  # INV-VERIFY-073
+        self.assertReason(state(redesigns={}), "state.redesigns records no redesign budget")
+
+    def test_empty_cycle_budget_blocks(self):  # INV-VERIFY-069
+        self.assertReason(state(cycles={}), "state.cycles records no cycle budget")
+
     def test_cycle_over_limit_blocks(self):  # INV-VERIFY-069
         self.assertReason(
             state(cycles={"finance": cycle(count=4)}),
             "module 'finance' has 4 cycles (limit 3)",
         )
+
+    def test_cycle_count_zero_negative_bool_or_null_blocks(self):  # INV-VERIFY-069
+        for value in (0, -1, True, None):
+            with self.subTest(count=value):
+                self.assertReason(
+                    state(cycles={"finance": {**cycle(), "count": value}}),
+                    "cycle count",
+                )
+
+    def test_cycle_union_and_per_run_counts_must_be_recorded(self):  # INV-VERIFY-069(raw counts)
+        self.assertReason(state(cycles={"finance": {**cycle(), "union": None}}), "union None must be")
+        self.assertReason(state(cycles={"finance": {**cycle(), "union": True}}), "union True must be")
+        self.assertReason(state(cycles={"finance": {**cycle(), "per_run_counts": None}}), "per_run_counts must be")
+        self.assertReason(state(cycles={"finance": {**cycle(), "per_run_counts": [1, True]}}), "per_run_counts must be")
+
+    def test_cycle_config_hash_and_chapman_must_be_recorded(self):  # INV-VERIFY-069
+        self.assertReason(state(cycles={"finance": {**cycle(), "detector_config_hash": ""}}), "detector_config_hash must be recorded")
+        self.assertReason(state(cycles={"finance": {**cycle(), "chapman": None}}), "chapman residual None must be a number")
+        self.assertReason(state(cycles={"finance": {**cycle(), "chapman": True}}), "chapman residual True must be a number")
 
     def test_cycle_with_missing_field_is_refused(self):  # INV-VERIFY-069
         broken = cycle()
@@ -183,6 +247,26 @@ class LedgerIntegrityTests(unittest.TestCase):
         value = closed_with_test(self.root, b"body\n", path="../outside.spec.ts")
         self.assertReason(state([value]), "regression_test path is not a relative path")
 
+    def test_regression_test_absolute_path_is_refused(self):  # INV-VERIFY-075 confinement
+        value = closed_with_test(self.root, b"body\n", path="/abs/money.spec.ts")
+        self.assertReason(state([value]), "regression_test path is not a relative path")
+
+    def test_closed_entry_without_root_is_refused(self):  # INV-VERIFY-075 root=None
+        value = closed_with_test(self.root, b"body\n")
+        result = li.ledger_integrity(state([value]), None)
+        self.assertFalse(result["passed"])
+        self.assertTrue(any("cannot be checked without a root" in reason for reason in result["reasons"]))
+
+    def test_unknown_severity_is_refused(self):  # INV-VERIFY-068 closed severity vocabulary
+        self.assertReason(
+            state([entry(category="general", severity="urgent", status="HYPOTHESIS")]),
+            "severity 'urgent' is not allowed",
+        )
+
+    def test_entry_with_extra_key_is_refused(self):  # INV-VERIFY-066 exact schema
+        extra = {**entry(), "notes": "not in the ledger schema"}
+        self.assertReason(state([extra]), "keys differ from the ledger schema")
+
     def test_unknown_status_blocks(self):  # INV-VERIFY-066
         self.assertReason(state([entry(status="OPEN")]), "status 'OPEN' is not allowed")
 
@@ -191,9 +275,15 @@ class LedgerIntegrityTests(unittest.TestCase):
         del value["cycles"]
         self.assertReason(value, "state.cycles must be an object")
 
-    def test_real_state_passes_with_empty_ledger(self):
+    def test_real_state_ledger_is_clean_and_budget_is_unrecorded(self):  # INV-VERIFY-069/073
+        # The committed state.json has an empty ledger; its cycle and redesign budgets are
+        # not recorded, so the derivation refuses it. That is the fail-closed outcome.
         real = json.loads((HERE / "state.json").read_text())
-        self.assertEqual(li.ledger_integrity(real, HERE.parents[1]), {"passed": True, "reasons": []})
+        reasons = li.ledger_integrity(real, HERE.parents[1])["reasons"]
+        self.assertEqual(
+            reasons,
+            ["state.cycles records no cycle budget", "state.redesigns records no redesign budget"],
+        )
 
     def test_calibration_history_becomes_detector_precision_records(self):
         real = json.loads((HERE / "state.json").read_text())

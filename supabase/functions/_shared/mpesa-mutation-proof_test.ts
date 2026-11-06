@@ -293,7 +293,7 @@ async function handlerOracle(
     MPESA_SHORTCODE: "174379",
     MPESA_ENVIRONMENT: "sandbox",
   };
-  const callback = (amount: number) => ({
+  const callback = (amount: string) => ({
     Body: {
       stkCallback: {
         MerchantRequestID: "m-1",
@@ -302,7 +302,7 @@ async function handlerOracle(
         ResultDesc: "x",
         CallbackMetadata: {
           Item: [
-            { Name: "Amount", Value: amount },
+            { Name: "Amount", Value: Number(amount) }, // justified: provider wire format is a JSON number; test double only, production stays exact strings.
             { Name: "MpesaReceiptNumber", Value: "TGP7ABC123" },
             { Name: "TransactionDate", Value: 20260726120000 },
             { Name: "PhoneNumber", Value: 254700000001 },
@@ -312,7 +312,7 @@ async function handlerOracle(
     },
   });
   async function run(
-    amount: number,
+    amount: string,
     providerCode: number,
     options: {
       ip?: string;
@@ -367,12 +367,12 @@ async function handlerOracle(
     );
     return { res, db, settlement };
   }
-  const forged = await run(150.5, 1032);
+  const forged = await run("150.50", 1032);
   if (
     forged.res.status !== 403 || forged.settlement.requests.length !== 0 ||
     forged.db.writesTo("payments").length !== 0
   ) failed.push("callback the provider contradicts is not credited");
-  const wrongAmount = await run(999, 0);
+  const wrongAmount = await run("999.00", 0);
   if (
     wrongAmount.res.status !== 403 ||
     wrongAmount.settlement.requests.length !== 0 ||
@@ -382,23 +382,23 @@ async function handlerOracle(
       "callback amount differing from the stored payment is not credited",
     );
   }
-  const outsider = await run(150.5, 0, { ip: "203.0.113.9" });
+  const outsider = await run("150.50", 0, { ip: "203.0.113.9" });
   if (
     outsider.res.status !== 403 || outsider.settlement.requests.length !== 0
   ) {
     failed.push("disallowed source IP answers 403 and credits nothing");
   }
-  const malformed = await run(150.5, 0, { cidrs: "not-a-cidr" });
+  const malformed = await run("150.50", 0, { cidrs: "not-a-cidr" });
   if (
     malformed.res.status !== 503 || malformed.settlement.requests.length !== 0
   ) {
     failed.push("malformed allowlist config answers 503 and credits nothing");
   }
-  const outage = await run(150.5, 0, { darajaStatus: 500 });
+  const outage = await run("150.50", 0, { darajaStatus: 500 });
   if (outage.res.status !== 503 || outage.settlement.requests.length !== 0) {
     failed.push("re-query outage answers a retryable 503 and credits nothing");
   }
-  const genuine = await run(150.5, 0);
+  const genuine = await run("150.50", 0);
   if (genuine.res.status !== 200 || genuine.settlement.requests.length !== 1) {
     failed.push("genuine callback is credited");
   }

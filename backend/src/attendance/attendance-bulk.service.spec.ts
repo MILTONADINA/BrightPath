@@ -65,12 +65,20 @@ describe('AttendanceBulkService', () => {
       },
       $transaction: jest.fn().mockImplementation(async (cb: any) =>
         cb({
+          // Same simulated database as the root client: the enrolment gate now
+          // runs inside the transaction, so tx reads must see the same fakes.
+          student_enrollments: prisma.student_enrollments,
           attendance_records: {
-            findMany: jest.fn().mockImplementation(({ where }: any) =>
-              (where.id?.in ?? []).map((id: string) => ({
-                id,
-                updated_at: new Date('2026-08-24T07:00:00.000Z'),
-              })),
+            // Shared rows, with the version column defaulted: per-test overrides
+            // supply class_id/date for the enrolment gate, and the version
+            // advance in the same transaction still needs updated_at.
+            findMany: jest.fn(async (args: any) =>
+              (await prisma.attendance_records.findMany(args)).map(
+                (row: any) => ({
+                  updated_at: new Date('2026-08-24T07:00:00.000Z'),
+                  ...row,
+                }),
+              ),
             ),
             updateMany: prisma.attendance_records.updateMany,
           },
@@ -310,6 +318,7 @@ describe('AttendanceBulkService', () => {
               attendance_record_id: 'r1',
               student_id: 's1',
             },
+            tenant_id: 'tenant-1',
           },
         }),
       );
@@ -376,7 +385,7 @@ describe('AttendanceBulkService', () => {
       await service.bulkUpsertEntries(data, 'tenant-1');
 
       expect(prisma.attendance_entries.update).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { id: 'e1' } }),
+        expect.objectContaining({ where: { id: 'e1', tenant_id: 'tenant-1' } }),
       );
       expect(prisma.attendance_entries.createMany).not.toHaveBeenCalled();
     });
@@ -587,7 +596,10 @@ describe('AttendanceBulkService', () => {
       await expect(
         service.bulkUpsertEntries([entry], 'tenant-1', 'admin-1', ['admin']),
       ).rejects.toThrow(DomainException);
-      expect(prisma.$transaction).not.toHaveBeenCalled();
+      // Rolled back before any entry write (the check now runs in the tx).
+      expect(prisma.attendance_entries.upsert).not.toHaveBeenCalled();
+      expect(prisma.attendance_entries.createMany).not.toHaveBeenCalled();
+      expect(prisma.attendance_entries.update).not.toHaveBeenCalled();
     });
 
     it('resolves the record class and scopes the enrolment lookup to it', async () => {

@@ -56,14 +56,11 @@ describe('RoomDto', () => {
   it('should validate nested fields', async () => {
     const { plainToInstance } = require('class-transformer');
     const { validate } = require('class-validator');
-    const dtos = require('./exams.dto');
-    for (const [n, C] of Object.entries(dtos)) {
-      if (typeof C === 'function' && n.includes('Dto')) {
-        const dto = plainToInstance(C as any, {});
-        await validate(dto);
-        break;
-      }
-    }
+    const { CreateExamSessionDto } = require('./exams.dto');
+    const errors = await validate(
+      plainToInstance(CreateExamSessionDto, {}),
+    );
+    expect(errors.length).toBeGreaterThan(0);
   });
 
   it('plain instantiation does not throw', () => {

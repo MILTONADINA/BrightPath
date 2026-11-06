@@ -19,7 +19,7 @@ type Row = {
 
 /**
  * In-memory audit_logs delegate that enforces the same natural key as the
- * migration 20261106120000 partial unique index: (tenant_id, resource_id) for
+ * migration 20261106130000 partial unique index: (tenant_id, resource_id) for
  * resource_type 'import'. A violation surfaces as Prisma's P2002. The SQL
  * predicate itself is proven in backend/test/import-audit-outcome.migration.test.mjs.
  */

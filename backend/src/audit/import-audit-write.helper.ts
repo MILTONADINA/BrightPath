@@ -26,7 +26,7 @@ function isUniqueViolation(error: unknown): boolean {
 
 /**
  * Writes one import outcome, idempotent on (tenant_id, resource_id) for
- * resource_type 'import' (unique index 20261106120000_import_audit_outcome_unique).
+ * resource_type 'import' (unique index 20261106130000_import_audit_outcome_unique).
  * A retry hits the index, so the already-committed row is returned instead of
  * a second history entry.
  */

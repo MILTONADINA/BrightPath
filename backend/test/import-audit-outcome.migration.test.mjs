@@ -15,7 +15,7 @@ const migrationPath = join(
   '..',
   'supabase',
   'migrations',
-  '20261106120000_import_audit_outcome_unique.sql',
+  '20261106130000_import_audit_outcome_unique.sql',
 );
 
 const TENANT = '10000000-0000-4000-8000-000000000001';

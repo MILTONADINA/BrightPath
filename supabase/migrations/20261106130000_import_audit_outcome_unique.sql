@@ -19,4 +19,4 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_audit_logs_import_outcome_key
   ON public.audit_logs (tenant_id, resource_id)
   WHERE resource_type = 'import'
     AND resource_id IS NOT NULL
-    AND created_at >= TIMESTAMPTZ '2026-11-06 12:00:00+00';
+    AND created_at >= TIMESTAMPTZ '2026-11-06 13:00:00+00';

@@ -40,7 +40,8 @@ export interface DashboardOverview {
   total_students: number;
   total_staff: number;
   total_classes: number;
-  attendance_rate: number;
+  /** null for callers outside school leadership (INV-TENANCY-020). */
+  attendance_rate: number | null;
   collection_rate: number;
   pending_enrollments: number;
   recent_activity: Array<{ type: string; description: string; timestamp: string }>;
@@ -73,7 +74,7 @@ export async function fetchDashboardOverview(): Promise<DashboardOverview> {
     total_students: numberOrZero(dashboard.totalStudents),
     total_staff: numberOrZero(dashboard.totalStaff),
     total_classes: numberOrZero(dashboard.totalClasses),
-    attendance_rate: numberOrZero(dashboard.attendanceRate),
+    attendance_rate: dashboard.attendanceRate == null ? null : numberOrZero(dashboard.attendanceRate),
     collection_rate: numberOrZero(dashboard.collectionRate),
     pending_enrollments: numberOrZero(dashboard.pendingInvites),
     recent_activity: Array.isArray(dashboard.recent_activity)

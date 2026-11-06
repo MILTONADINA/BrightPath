@@ -168,7 +168,7 @@ describe('AssignmentRemindersService', () => {
       expect(prisma.assignment_reminders.create).not.toHaveBeenCalled();
     });
 
-    // INV-TRUTH-031: listReminders returns one capped page, so the rule count
+    // INV-TRUTH-004: listReminders returns one capped page, so the rule count
     // must be bounded at write time. Without a cap the list silently truncates.
     it('refuses a create that would exceed the 100-rule cap, before any insert', async () => {
       prisma.lms_assignments.findFirst.mockResolvedValue({

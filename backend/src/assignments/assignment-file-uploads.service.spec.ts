@@ -33,7 +33,10 @@ describe('AssignmentFileUploadsService', () => {
   beforeEach(async () => {
     prisma = {
       profiles: { findUnique: jest.fn() },
-      lms_assignments: { findFirst: jest.fn() },
+      lms_assignments: {
+        findFirst: jest.fn(),
+        findMany: jest.fn().mockResolvedValue([{ id: 'a1' }]),
+      },
       assignment_submissions: { findFirst: jest.fn() },
       students: { findFirst: jest.fn() },
       class_subjects: { findFirst: jest.fn() },
@@ -488,6 +491,7 @@ describe('AssignmentFileUploadsService', () => {
     it('allows a student to attach to their own submission', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
       prisma.assignment_submissions.findFirst.mockResolvedValue({
+        assignment_id: 'a1',
         student_id: 's1',
         status: 'submitted',
       });
@@ -504,6 +508,30 @@ describe('AssignmentFileUploadsService', () => {
         makeFile(),
       );
       expect(result.id).toBe('sf1');
+    });
+
+    it('rejects a student attaching to a submission once they are no longer enrolled in its class', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.assignment_submissions.findFirst.mockResolvedValue({
+        assignment_id: 'a1',
+        student_id: 's1',
+        status: 'submitted',
+      });
+      prisma.students.findFirst.mockResolvedValue({ id: 's1' });
+      prisma.lms_assignments.findMany.mockResolvedValue([]);
+      prisma.submission_files.create.mockResolvedValue({
+        id: 'sf-late',
+        file_name: 'late.pdf',
+        file_size: 11,
+        mime_type: 'application/pdf',
+      });
+
+      await expect(
+        service.uploadSubmissionFile('u1', 'sub1', makeFile(), ['student']),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+
+      expect(upload).toHaveBeenCalledTimes(0);
+      expect(prisma.submission_files.create).toHaveBeenCalledTimes(0);
     });
 
     it('rejects a student upload after the submission is graded', async () => {
@@ -538,6 +566,7 @@ describe('AssignmentFileUploadsService', () => {
     it('preserves a student upload after staff returns work for revision', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
       prisma.assignment_submissions.findFirst.mockResolvedValue({
+        assignment_id: 'a1',
         student_id: 'student-revising',
         status: 'returned',
       });

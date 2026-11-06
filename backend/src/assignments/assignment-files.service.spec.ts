@@ -45,7 +45,10 @@ describe('AssignmentFilesService', () => {
           ),
       },
       assignment_reminders: { findFirst: jest.fn(), updateMany: jest.fn() },
-      lms_assignments: { findFirst: jest.fn() },
+      lms_assignments: {
+        findFirst: jest.fn(),
+        findMany: jest.fn().mockResolvedValue([{ id: 'a1' }]),
+      },
     };
     remove = jest.fn().mockResolvedValue({ error: null });
     storageFrom = jest.fn().mockReturnValue({ remove });
@@ -269,6 +272,7 @@ describe('AssignmentFilesService', () => {
       expect(prisma.assignment_submissions.findFirst).toHaveBeenCalledWith({
         where: { id: 'sub1', tenant_id: 't1' },
         select: {
+          assignment_id: true,
           student_id: true,
           status: true,
           lms_assignments: {
@@ -282,6 +286,28 @@ describe('AssignmentFilesService', () => {
       expect(result).toEqual({ id: 's1', deleted: true });
     });
 
+    it('rejects a student deleting a file once no longer enrolled in the assignment class', async () => {
+      prisma.submission_files.findFirst.mockResolvedValue({
+        id: 's1',
+        submission_id: 'sub1',
+        file_path: SUBMISSION_OBJECT,
+      });
+      prisma.students.findFirst.mockResolvedValue({ id: 'stu1' });
+      prisma.assignment_submissions.findFirst.mockResolvedValue({
+        assignment_id: 'a1',
+        student_id: 'stu1',
+        status: 'submitted',
+      });
+      prisma.lms_assignments.findMany.mockResolvedValue([]);
+
+      await expect(
+        service.removeSubmissionFile('s1', 'u1', ['student']),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+
+      expect(remove).toHaveBeenCalledTimes(0);
+      expect(prisma.submission_files.deleteMany).toHaveBeenCalledTimes(0);
+    });
+
     it('lets a STUDENT delete their OWN submission file', async () => {
       prisma.submission_files.findFirst.mockResolvedValue({
         id: 's1',
@@ -290,6 +316,7 @@ describe('AssignmentFilesService', () => {
       });
       prisma.students.findFirst.mockResolvedValue({ id: 'stu1' });
       prisma.assignment_submissions.findFirst.mockResolvedValue({
+        assignment_id: 'a1',
         student_id: 'stu1',
         status: 'submitted',
       });
@@ -300,6 +327,7 @@ describe('AssignmentFilesService', () => {
       expect(prisma.assignment_submissions.findFirst).toHaveBeenCalledWith({
         where: { id: 'sub1', tenant_id: 't1' },
         select: {
+          assignment_id: true,
           student_id: true,
           status: true,
           lms_assignments: {
@@ -378,6 +406,7 @@ describe('AssignmentFilesService', () => {
       });
       prisma.students.findFirst.mockResolvedValue({ id: 'student-revising' });
       prisma.assignment_submissions.findFirst.mockResolvedValue({
+        assignment_id: 'a1',
         student_id: 'student-revising',
         status: 'returned',
       });
@@ -466,6 +495,7 @@ describe('AssignmentFilesService', () => {
       });
       prisma.students.findFirst.mockResolvedValue({ id: 'stu1' });
       prisma.assignment_submissions.findFirst.mockResolvedValue({
+        assignment_id: 'a1',
         student_id: 'stu1',
         status: 'submitted',
       });
@@ -489,6 +519,7 @@ describe('AssignmentFilesService', () => {
       });
       prisma.students.findFirst.mockResolvedValue({ id: 'stu1' });
       prisma.assignment_submissions.findFirst.mockResolvedValue({
+        assignment_id: 'a1',
         student_id: 'stu1',
         status: 'submitted',
       });

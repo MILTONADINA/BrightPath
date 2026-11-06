@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import { PrismaService } from '../prisma/prisma.service';
+import { ATTENDANCE_RECORD_STATUS } from './attendance-record-status';
 
 /**
  * Complete thirty-day teacher register aggregate executed inside PostgreSQL.
@@ -63,15 +64,15 @@ export async function computeAttendanceTeacherStats(
       FROM teacher_records tr
     )
     SELECT COUNT(*) AS total_sessions,
-      COUNT(*) FILTER (WHERE sc.status = 'completed'
+      COUNT(*) FILTER (WHERE sc.status = ${ATTENDANCE_RECORD_STATUS.COMPLETED}
         AND sc.required_count > 0 AND sc.entry_count = sc.required_count) AS marked_sessions,
-      COALESCE(SUM(CASE WHEN sc.status = 'completed'
+      COALESCE(SUM(CASE WHEN sc.status = ${ATTENDANCE_RECORD_STATUS.COMPLETED}
         AND sc.required_count > 0 AND sc.entry_count = sc.required_count
         THEN (SELECT COUNT(*) FROM public.attendance_entries ae
               WHERE ae.tenant_id = ${tenantId}::uuid
                 AND ae.attendance_record_id = sc.id
                 AND ae.status = 'present') ELSE 0 END), 0) AS present_entries,
-      COALESCE(SUM(CASE WHEN sc.status = 'completed'
+      COALESCE(SUM(CASE WHEN sc.status = ${ATTENDANCE_RECORD_STATUS.COMPLETED}
         AND sc.required_count > 0 AND sc.entry_count = sc.required_count
         THEN sc.entry_count ELSE 0 END), 0) AS total_entries
     FROM session_counts sc

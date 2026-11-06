@@ -1,8 +1,13 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { ATTENDANCE_ENTRIES_INCLUDE } from './attendance-entries-include';
 import { runAttendanceSerializableTransaction } from './attendance-serializable-transaction.helper';
+import { ATTENDANCE_RECORD_STATUS } from './attendance-record-status';
 import {
   assertAttendanceRecordMutable,
   assertAttendanceRecordUpdatable,
@@ -107,7 +112,11 @@ export class AttendanceRecordsService {
     // after the mutability check still blocks the write. The predicate reads
     // the pre-update status, so the transition INTO approved stays allowed.
     const updated = await this.prisma.attendance_records.updateMany({
-      where: { id, tenant_id: tenantId, status: { not: 'approved' } },
+      where: {
+        id,
+        tenant_id: tenantId,
+        status: { not: ATTENDANCE_RECORD_STATUS.APPROVED },
+      },
       data: {
         ...(data.date !== undefined ? { date: new Date(data.date) } : {}),
         ...(data.status !== undefined ? { status: data.status } : {}),
@@ -148,7 +157,11 @@ export class AttendanceRecordsService {
     // The status predicate sits in the DELETE itself, so an approval committed
     // after the mutability check still blocks the delete.
     const removed = await this.prisma.attendance_records.deleteMany({
-      where: { id, tenant_id: tenantId, status: { not: 'approved' } },
+      where: {
+        id,
+        tenant_id: tenantId,
+        status: { not: ATTENDANCE_RECORD_STATUS.APPROVED },
+      },
     });
     if (removed.count === 0) {
       throw new ConflictException(
@@ -163,6 +176,14 @@ export class AttendanceRecordsService {
     userId: string,
     roles: string[] = [],
   ) {
-    return findAttendanceRecord(this.prisma, id, tenantId, userId, roles);
+    const record = await findAttendanceRecord(
+      this.prisma,
+      id,
+      tenantId,
+      userId,
+      roles,
+    );
+    if (!record) throw new NotFoundException('Attendance record not found');
+    return record;
   }
 }

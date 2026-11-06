@@ -61,7 +61,7 @@ Preconditions: the owner has read the Cloudflare Self-Serve Subscription Agreeme
 
 ### 2.1 Tunnel (no open inbound ports)
 
-Install nothing for the tunnel on the host. `cloudflared` runs only as the compose service `cloudflared` in `deploy/selfhost/docker-compose.yml` (PR #363; image `cloudflare/cloudflared:2026.2.0`, `command: tunnel run`, `TUNNEL_TOKEN` from `.env`). The stack is started with `docker compose up -d` from `deploy/selfhost/`. Do not install a host `cloudflared` or a systemd unit: a second connector for the same tunnel would split traffic between two origins.
+Install nothing for the tunnel on the host. `cloudflared` runs only as the compose service `cloudflared` in `deploy/selfhost/docker-compose.yml` (PR #363; image `cloudflare/cloudflared:2026.2.0`, `command: tunnel --no-autoupdate run`, `TUNNEL_TOKEN` from `.env`). The stack is started with `docker compose up -d` from `deploy/selfhost/`. Do not install a host `cloudflared` or a systemd unit: a second connector for the same tunnel would split traffic between two origins.
 
 The tunnel connector runs inside the compose stack (`deploy/selfhost/docker-compose.yml`, service `cloudflared`, pinned image) with a remotely managed tunnel token, so there is no `config.yml` on the host:
 

@@ -7,6 +7,7 @@
  */
 
 import { backendApi } from './backendApi';
+import { dbDateLabel } from '@/lib/db-calendar-date';
 import { SubjectPerformance } from '@/types/common';
 import type { StudentReport, StudentReportData } from './reports-types';
 
@@ -59,9 +60,14 @@ export async function generateStudentReport(
     `/grades/report-card/${studentId}`,
     { params: { termId } }
   );
+  // The attendance filters accept calendar days only; the backend returns the
+  // term's @db.Date bounds as UTC-midnight timestamps (INV-TIME-001).
+  const startDate = dbDateLabel(card.term.start_date);
+  const endDate = dbDateLabel(card.term.end_date);
+  if (!startDate || !endDate) throw new Error('The term has no calendar start and end date');
   const { data: attendance } = await backendApi.get<AttendanceStatsResponse>(
     `/attendance/stats/student/${studentId}`,
-    { params: { startDate: card.term.start_date, endDate: card.term.end_date } }
+    { params: { startDate, endDate } }
   );
 
   const subjectPerformance: SubjectPerformance[] = (card.subjects ?? []).map(

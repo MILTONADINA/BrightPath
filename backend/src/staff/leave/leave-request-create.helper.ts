@@ -19,7 +19,12 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
 export function deriveLeaveDays(start: string, end: string): number {
   const startDate = new Date(start);
   const endDate = new Date(end);
-  if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) {
+  if (
+    Number.isNaN(startDate.getTime()) ||
+    Number.isNaN(endDate.getTime()) ||
+    startDate.getUTCFullYear() < 1 ||
+    endDate.getUTCFullYear() < 1
+  ) {
     throw new BadRequestException('Invalid leave dates');
   }
   if (endDate < startDate) {
@@ -28,17 +33,12 @@ export function deriveLeaveDays(start: string, end: string): number {
     );
   }
   // Normalise to UTC midnight so DST / sub-day offsets cannot skew the count.
-  const startDay = Date.UTC(
-    startDate.getUTCFullYear(),
-    startDate.getUTCMonth(),
-    startDate.getUTCDate(),
-  );
-  const endDay = Date.UTC(
-    endDate.getUTCFullYear(),
-    endDate.getUTCMonth(),
-    endDate.getUTCDate(),
-  );
-  return Math.round((endDay - startDay) / MS_PER_DAY) + 1;
+  // setUTCHours, not Date.UTC(y, m, d): Date.UTC maps years 0-99 to 1900-1999.
+  const startDay = new Date(startDate);
+  startDay.setUTCHours(0, 0, 0, 0);
+  const endDay = new Date(endDate);
+  endDay.setUTCHours(0, 0, 0, 0);
+  return Math.round((endDay.getTime() - startDay.getTime()) / MS_PER_DAY) + 1;
 }
 
 /**

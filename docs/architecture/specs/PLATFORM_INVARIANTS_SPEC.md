@@ -10032,13 +10032,16 @@ deterministic script that exits non-zero. Without an artifact it remains a
 HYPOTHESIS. Mutable learning MAY change any source, specification, detector
 configuration, gate, threshold, tool, or document, but every such change creates
 a new H, and ledger and Tier A state for the affected modules then invalidates
-under INV-VERIFY-077 and MUST NOT be carried forward.
+under INV-VERIFY-077 and MUST NOT be carried forward. The affected modules are the
+module whose own files changed and every module that imports a changed file.
 
 A module is CONVERGED at H only when all three conditions hold. (1) Tier A passes
 on H in a fresh process, with a receipt bound to H and no row PENDING-GATE.
 (2) The ledger satisfies the A10 integrity rules: zero open binding findings at
-high or critical; zero open binding medium findings from full cycles; at most
-three enumerated residual mediums; zero unadjudicated critical-category
+high or critical; zero open binding medium findings from full cycles that are not
+enumerated residuals; up to three enumerated residual mediums, each with an owner
+decision (the zero rule above does not apply to residual mediums); zero
+unadjudicated critical-category
 hypotheses; at most one redesign; and every CLOSED finding's regression test
 present, unchanged since CLOSE, passing three times in fresh processes, and
 revert-proven. (3) The cycle budget state is recorded: cycles run (at most M = 3
@@ -10058,7 +10061,8 @@ per-module recall", never "no defects".
 
 **Falsified by:** a HYPOTHESIS counted as a finding or as convergence evidence;
 a binding finding with no artifact; a CLOSE without a hash-pinned, revert-proven
-test; a changed reviewed input that does not reset the affected module; a
+test; a changed reviewed input or module-own file that does not reset the affected
+module; a
 detector zero used as a stopping condition; exceeding the cycle or PR caps;
 raising the per-PR cap; changing the module set or detector configuration inside
 a release without a new receipt; or a CODE-CONVERGED receipt written while any
@@ -10686,8 +10690,9 @@ fingerprint-corpus match is not counted.
 `backend/openapi.json`, `packages/dart-sdk/`, and every module that imports them
 
 **Normative:** Ledger and Tier A state for a module MUST be invalidated when any
-file the module imports changes, computed from the TypeScript import graph and not
-from the engineering graph alone. Changes to the shared-contract paths listed in
+file the module imports changes, or when any file the module itself contains changes,
+computed from the TypeScript import graph and not from the engineering graph alone.
+Changes to the shared-contract paths listed in
 Applies-to MUST invalidate every importer unconditionally.
 
 **Falsified by:** a shared-contract change that leaves an importer CONVERGED; an

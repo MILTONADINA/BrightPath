@@ -379,6 +379,13 @@ export function validateLifecycleData(contract, documents) {
     'Categorical paths are not subject to reviewer opinion',
     contract.normative_spec,
   );
+  for (const phrase of [
+    'the zero rule above does not apply to residual mediums',
+    'The affected modules are the module whose own files changed',
+    'or when any file the module itself contains changes',
+  ]) {
+    requirePhrase(documents.get(contract.normative_spec), phrase, contract.normative_spec);
+  }
   for (const clause of ['INV-VERIFY-052', 'INV-VERIFY-053', 'INV-VERIFY-054', 'INV-VERIFY-055']) {
     requirePhrase(documents.get(contract.normative_spec), `### ${clause} —`, contract.normative_spec);
   }

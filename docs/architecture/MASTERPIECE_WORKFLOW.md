@@ -298,9 +298,10 @@ Module `m` is CONVERGED at commit H when all three conditions hold:
 1. Tier A passes on H in a fresh process, with a receipt bound to H, and no Tier
    A row is still awaiting its gate.
 2. The ledger for `m` satisfies the integrity rules: zero open binding findings
-   at high or critical; zero open binding medium findings from full cycles; at
-   most three enumerated residual mediums, each with an owner decision and a
-   Tier C hook; zero unadjudicated critical-category hypotheses; at most one
+   at high or critical; zero open binding medium findings from full cycles that
+   are not enumerated residuals; up to three enumerated residual mediums, each
+   with an owner decision and a Tier C hook (the zero rule does not apply to
+   residual mediums); zero unadjudicated critical-category hypotheses; at most one
    redesign; and every CLOSED finding's regression test present, unchanged since
    CLOSE, passing three times in fresh processes, and revert-proven.
 3. The cycle budget state is recorded: cycles run (at most M = 3), K detector

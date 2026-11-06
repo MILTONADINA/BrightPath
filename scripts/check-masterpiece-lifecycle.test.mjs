@@ -304,6 +304,42 @@ test('INV-VERIFY-068 cannot downgrade a categorical finding by reviewer opinion'
   }, /PLATFORM_INVARIANTS_SPEC\.md omits required text: Categorical paths/);
 });
 
+test('INV-VERIFY-053 keeps residual mediums outside the zero rule', () => {
+  const value = fixture();
+  assert.match(
+    value.documents.get(value.contract.normative_spec),
+    /the zero rule above does not apply to residual mediums/u,
+  );
+  rejects(({ contract, documents }) => {
+    const relative = contract.normative_spec;
+    documents.set(
+      relative,
+      documents.get(relative).replace(
+        'the zero rule above does not apply to residual mediums',
+        'residual mediums are counted as open findings',
+      ),
+    );
+  }, /PLATFORM_INVARIANTS_SPEC\.md omits required text: the zero rule above/);
+});
+
+test('INV-VERIFY-077 invalidates a module when its own files change', () => {
+  const value = fixture();
+  assert.match(
+    value.documents.get(value.contract.normative_spec),
+    /or when any file the module itself contains changes/u,
+  );
+  rejects(({ contract, documents }) => {
+    const relative = contract.normative_spec;
+    documents.set(
+      relative,
+      documents.get(relative).replace(
+        'or when any file the module itself contains changes',
+        'and only imported files invalidate it',
+      ),
+    );
+  }, /PLATFORM_INVARIANTS_SPEC\.md omits required text: or when any file the module itself/);
+});
+
 test('the machine contract remains governed by all four normative lifecycle clauses', () => {
   rejects(({ contract, documents }) => {
     const relative = contract.normative_spec;

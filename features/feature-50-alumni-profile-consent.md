@@ -729,7 +729,7 @@ Chain per requirement (requirement, acceptance criterion, decision, implementati
 |-------|-------------------------------------|
 | IMPLEMENTED | Every D2 to D5 anchor in `features/anchors/BPB-ALUMNI-PROFILE-CONSENT.json` is written and the code has landed through short-lived `feature/50-*` branches into `dev` by pull request; D2 first, then D3, D4 and D5, each from current `dev`. |
 | VERIFIED | Every anchor passes in its canonical check on the exact tree: backend battery run then check (Docker daemon verified first), coverage gate 99/99/99/81, `tsc --noEmit`, lint, OpenAPI freshness, the semgrep ratchet, and the retained revert-fail-restore-pass mutation log for each guard named in the Success Criteria. |
-| CODE-CONVERGED | The frozen zero anchor plus two qualifying fresh-process exact repeats against the unchanged, content-addressed anchor are valid (MASTERPIECE_WORKFLOW); the sweep counter proves this state only. |
+| CODE-CONVERGED | The frozen zero anchor and the INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H are valid (MASTERPIECE_WORKFLOW); the sweep counter proves this state only. |
 | RELEASE-READY | Not applicable to release 1 (alumni disabled). For a later alumni profile: LB-08 legal matrix approved, migrations (expand then contract) applied with all existing profiles private and ungranted, the grant matrix and hostile-content tests green on the exact artifact, runbooks present, staging rehearsal. |
 | PRODUCTION-COMPLETE | Not claimable in release 1. For a later profile it is reached when alumni journeys run in production with zero disclosures without a grant, no hostile-content incidents and withdrawal propagation proven through the observation window, with follow-ups owned. |
 

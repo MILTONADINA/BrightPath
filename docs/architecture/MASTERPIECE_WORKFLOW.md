@@ -85,7 +85,7 @@ Examples and technology sketches in the blueprint are not tests. Tests derive
 from the approved acceptance criteria and must prove observable behaviour at
 the relevant boundary. No blueprint segment may disappear because it was
 inconvenient, stale, duplicated, or larger than one model context window.
-Before a complete reconciliation can establish a zero anchor, a dedicated
+Before a complete reconciliation can be CODE-CONVERGED, a dedicated
 bounded fresh-process review matrix—not the general code sweep—must receive the
 exact source spans, candidates, and trace evidence, then pass a separate
 cross-unit synthesis review. The control plane derives approval only from an
@@ -268,33 +268,135 @@ The learning loop and the stop test have different jobs and MUST NOT be mixed.
 Findings may change source, specification, acceptance criteria, architecture,
 corpus classification, semantic lenses, detector contract, gates, canaries,
 toolchain, threat model, or runbooks. Every such change is valuable, but no run
-in this phase counts toward the clean-sweep target.
+in this phase counts toward any convergence claim.
 
 ### Frozen convergence phase
 
-After central verification and a complete fresh zero sweep, freeze and
-content-address:
+Before a module can be CONVERGED, freeze and content-address, for its commit H:
 
 - exact source tree and admitted target environment;
 - approved clauses and acceptance criteria;
 - complete tracked-corpus classification and byte/segment assignments;
 - semantic lens-to-clause map, deterministic gates, canaries, thresholds, and
-  detector executable/model/configuration/prompt contract;
+  detector configuration (model, prompt hash, temperature, angle list);
 - canonical verification commands and artifact identities;
 - declared trusted computing base and independent-review boundary;
 - production-owner exclusions and every justified `N/A`.
 
-The zero sweep creates the anchor; it does not count as a repeat. Run exactly
-two fresh-process, complete, calibrated repeats against the unchanged anchor.
-Repeat zero one produces `1/2`; repeat zero two produces `2/2`. A finding,
-missing byte, stale artifact, changed tree, changed criterion, changed detector,
-failed/partial run, or new material evidence invalidates the anchor and resets
-the count. Correct the system in a new mutable cycle, establish a new zero
-anchor, and repeat. Never move the finish line inside a counted repeat.
+Convergence is decided by the stopping condition below, never by a count of
+detector runs. A change to any frozen input creates a new H, and the affected
+module's ledger and Tier A state are invalidated (INV-VERIFY-077).
 
-The finite claim is precise: two repeats establish convergence to the frozen,
-approved contract within its explicitly admitted environment and trusted
-computing base. They do not establish metaphysical absence of defects.
+The finite claim is precise: convergence to the frozen, approved contract within
+its explicitly admitted environment and trusted computing base. It does not
+establish metaphysical absence of defects.
+
+### Stopping condition (INV-VERIFY-053, INV-VERIFY-056)
+
+Module `m` is CONVERGED at commit H when all three conditions hold:
+
+1. Tier A passes on H in a fresh process, with a receipt bound to H, and no Tier
+   A row is still awaiting its gate.
+2. The ledger for `m` satisfies the integrity rules: zero open binding findings
+   at high or critical; zero open binding medium findings from full cycles that
+   are not enumerated residuals; up to three enumerated residual mediums, each
+   with an owner decision and a Tier C hook (the zero rule does not apply to
+   residual mediums); zero unadjudicated critical-category hypotheses; at most one
+   redesign; and every CLOSED finding's regression test present, unchanged since
+   CLOSE, passing three times in fresh processes, and revert-proven.
+3. The cycle budget state is recorded: cycles run (at most M = 3), K detector
+   runs per cycle, detector configuration hashes, raw per-run counts, the union
+   of findings, the Chapman residual (reported, never gated), and per-module
+   recall.
+
+A detector zero does not stop the loop. A binding finding is recorded only with
+a reproducing artifact: a failing test, a matching Semgrep rule, or a
+deterministic script that exits non-zero. A CLOSE requires a revert-proven test.
+A finding, a changed reviewed input, or a failed proof resets the affected module
+and returns work to the earliest affected phase.
+
+A fix PR covers at most five binding findings in one module, carries a
+revert-proven regression test for each, and merges only with no new binding
+finding at high or above. Diff-scoped detector runs use K = 4 when the diff
+touches a categorical-high path (tenant predicates, money, auth or session,
+official-record writes) and K = 2 otherwise.
+
+The release is CODE-CONVERGED when every module in its profile is CONVERGED at
+the same H. The honest claim is "no open binding findings under detectors with
+the recorded per-module recall", never "no defects".
+
+### Masterpiece scorecard
+
+"Masterpiece" is defined by three tiers. A tier is met only when every row in it
+and below is met on the same commit H. Tier A rows are pure functions of H and
+involve no LLM-dependent row. A row is scored only when a registered gate exists
+for it; a row marked PENDING-GATE blocks CODE-CONVERGED until its gate lands.
+
+Tier A: CODE-CONVERGED (deterministic, repo-local)
+
+- A1 TypeScript compiles on all surfaces with zero errors. The portal check is a
+  real `tsc -b`, not the transpile-only ts-jest run.
+- A2 Backend tests and coverage: zero failures; coverage at least 99/99/99/81,
+  from the canonical runner receipt bound to H.
+- A3 Portal unit tests: zero failures.
+- A4 Flutter analyze and tests: zero errors and zero failures.
+- A5 Backend mutation score, diff-scoped over an allowlisted module set recorded
+  in the receipt. Thresholds ratchet up only, from the first measured run; report
+  Stryker high and low at 80 and 60. PENDING-GATE.
+- A6 Semgrep invariant ratchet: count at most `.semgrep-baseline`, down only. A
+  rule edit keeps every fingerprint in `scripts/semgrep-invariants-baseline.json`
+  unless its clause changes in the same commit.
+- A7 Spec-driven clause coverage: no clause without an enforcing gate beyond the
+  ratcheted UNENFORCED baseline, which may only shrink.
+- A8 OpenAPI and Dart SDK freshness: zero drift.
+- A9 Wire-contract round trip: zero `@db.Decimal` or `@db.Date` fields whose
+  serialized type differs from `backend/openapi.json`. PENDING-GATE.
+- A10 Ledger integrity, as in the stopping condition above. PENDING-GATE.
+- A11 God-file and bounded-query guards: zero violations.
+- A12 Migrations rebuild the schema from empty and match Prisma.
+- A13 Skip ratchet: skipped tests may not rise, and every skip carries a ledger
+  identifier. PENDING-GATE.
+
+Tier B: RELEASE-READY (target environment and human evidence)
+
+- B1 Critical-journey end-to-end tests: zero failures.
+- B2 Lab Core Web Vitals: LCP at most 2.5 s, INP at most 200 ms, CLS at most 0.1.
+- B3 Accessibility: zero automated axe violations on critical journeys, and a
+  manual WCAG 2.2 AA pass on a low-end Android device.
+- B4 OWASP ASVS 5.0 Level 2: every Level 2 requirement mapped to evidence or to
+  N/A with a reason.
+- B5 Restore drill: full restore from the off-platform backup into a clean arm64
+  instance, migrations applied, smoke tests green; RPO and RTO recorded.
+- B6 Low-end Android and adverse-network measurement, versioned, for each enabled
+  journey.
+- B7 Zero direct browser Auth calls in production paths.
+- B8 Security headers, CSP and pins: pass.
+- B9 Release profile approved: journeys, offline portion, languages, providers,
+  module set by hash, and hosting target.
+- B10 Data-protection pack: DPA template, sub-processor list, 72-hour breach
+  runbook, retention schedule for children's data in backups, and registrations
+  per tenant country.
+
+Tier C: PRODUCTION-COMPLETE (28-day observation window)
+
+- C1 Android crash rate at most 1.09% overall and at most 8% per model.
+- C2 Android ANR rate at most 0.47% overall and at most 8% per model.
+- C2b Android memory and bitmap thresholds: tracked now, enforced when Play
+  applies them.
+- C3 Field Core Web Vitals at p75: LCP at most 2.5 s, INP at most 200 ms, CLS at
+  most 0.1.
+- C4 Per-journey SLO of 99.5% by default, with declared maintenance windows,
+  pending owner confirmation; 99.9% once a second node exists. A spent error
+  budget halts releases.
+- C5 DORA: all five metrics tracked; change-failure rate at most 5%.
+- C6 Zero Sev-1 incidents; every Sev-2 has a ledger entry with a regression test.
+- C7 Unknown-unknown intake: a vulnerability disclosure mailbox, scheduled
+  fuzzing of parsers and APIs, canary rollout of the native app, and
+  reclamation and quota alarms.
+
+A production signal enters the ledger exactly like a detector finding: it binds
+only with a reproducing artifact and closes only with a test. It does not reopen
+Tier A.
 
 ## Evidence and independent review
 
@@ -335,7 +437,7 @@ is independently verified, removed from the shipped artifact, or placed out of
 scope by the required authorized disposition. Dead code and safely contained
 product code are therefore different classifications. A clean sweep that asks
 only the first reachability question is incomplete and cannot contribute to the
-zero anchor.
+ledger CLOSE or to Tier A evidence.
 
 ## Cross-tool contract
 
@@ -357,8 +459,8 @@ observability enforce non-negotiable requirements.
 
 - **IMPLEMENTED:** code was written; verification may still be open.
 - **VERIFIED:** the applicable acceptance evidence is green on the exact tree.
-- **CODE-CONVERGED:** the frozen zero anchor plus two qualifying unchanged
-  repeats are valid.
+- **CODE-CONVERGED:** the stopping condition above holds for every module in the
+  release profile at the same commit, recorded in a fresh-process receipt.
 - **RELEASE-READY:** the exact artifact, migration, configuration, recovery,
   security, and operational evidence are ready for promotion.
 - **PRODUCTION-COMPLETE:** the artifact is deployed, critical journeys and SLO
@@ -367,5 +469,5 @@ observability enforce non-negotiable requirements.
   owner action remains. It is never called deployed or closed.
 
 "Masterpiece" without a qualifier means **PRODUCTION-COMPLETE**. The
-masterpiece sweep counter proves **CODE-CONVERGED** only; it cannot manufacture
+convergence receipt proves **CODE-CONVERGED** only; it cannot manufacture
 credentials, approvals, deployments, store submissions, or production evidence.

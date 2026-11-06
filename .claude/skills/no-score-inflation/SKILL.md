@@ -34,5 +34,6 @@ does not itself authorize production actions or evidence-generating side effects
 
 Never estimate upward, copy a historical score, convert containment into
 conformance, or weaken the measurement to justify the desired label. The
-fresh zero anchor plus two exact repeats governs code convergence; prose cannot
+ledger CLOSE conditions and a fresh-process Tier A receipt on the same commit
+govern code convergence (docs/architecture/MASTERPIECE_WORKFLOW.md); prose cannot
 substitute for those machine transitions.

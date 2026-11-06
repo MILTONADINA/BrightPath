@@ -512,7 +512,7 @@ Trace per requirement (approved outcome -> reviewed requirement -> acceptance cr
 |-------|--------------------------------------|
 | IMPLEMENTED | D2-D5 code and migrations written on `feature/94-workflow-contract`; every anchor exists at its named path and full name |
 | VERIFIED | all anchors green on the exact tree under the canonical backend battery (and portal/Flutter suites where named); mutation drills recorded; coverage gate unchanged |
-| CODE-CONVERGED | the content-addressed zero anchor plus two fresh-process exact-repeat zeros against the unchanged anchor (`MASTERPIECE_WORKFLOW.md`); learning may change the contract only before the zero anchor |
+| CODE-CONVERGED | the content-addressed zero anchor and the INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H (`MASTERPIECE_WORKFLOW.md`); learning may change the contract only before the zero anchor |
 | RELEASE-READY | the contract, guard and `transition_records` migration are in the exact artifact; OpenAPI and clients regenerated and fresh; mutation drill recorded; recovery (contract rollback) rehearsed on staging |
 | PRODUCTION-COMPLETE | the contract guard runs in enforcing mode for every aggregate in the active profile through the observation window with zero unexplained unknown-transition spikes and all follow-ups owned |
 

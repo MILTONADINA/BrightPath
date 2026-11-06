@@ -595,7 +595,7 @@ Chain per requirement (requirement, acceptance criterion, decision, implementati
 |-------|-------------------------------------|
 | IMPLEMENTED | Every D2 to D5 anchor in `features/anchors/BPB-API-FILE-ISSUANCE.json` is written and the code has landed through short-lived `feature/54-*` branches into `dev` by pull request; D2 first, then D3, D4 and D5, each from current `dev`. |
 | VERIFIED | Every anchor passes in its canonical check on the exact tree: backend battery run then check (Docker daemon verified first), coverage gate 99/99/99/81, `tsc --noEmit`, lint, OpenAPI freshness, the semgrep ratchet, and the retained revert-fail-restore-pass mutation log for each guard named in the Success Criteria. |
-| CODE-CONVERGED | The frozen zero anchor plus two qualifying fresh-process exact repeats against the unchanged, content-addressed anchor are valid (MASTERPIECE_WORKFLOW); the sweep counter proves this state only. |
+| CODE-CONVERGED | The frozen zero anchor and the INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H are valid (MASTERPIECE_WORKFLOW); the sweep counter proves this state only. |
 | RELEASE-READY | Not applicable to release 1 (files disabled). For a later profile: re-entry gate executed (legacy rows reset to quarantined, sweep drained, backfill reviewed and applied), scanner policy named, provider immutability evidence retained, buckets private, exact artifact smoke-tested in staging. |
 | PRODUCTION-COMPLETE | Not claimable in release 1 because no file row is enabled. For a later profile it is reached when upload and issuance journeys run in production through an observation window with zero legacy-path calls, no promotion conflicts and bounded quarantine and generation age. |
 

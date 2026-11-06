@@ -725,7 +725,7 @@ def producer(directory, record, path, lease_fd):
         if stage == 'SETTLE_LEDGER':
             canonical.validate_canonical_audit_ledger(root)
         elif request['operation'] in {'ZERO', 'REPEAT-1', 'REPEAT-2'}:
-            canonical.validate_masterpiece_state(state_path, root, require_complete=request['operation'] == 'REPEAT-2')
+            validate_repeat_state(request['operation'], state_path, root)
         else:
             canonical.validate_canonical_state(root)
         branch=canonical.git_output(root,'symbolic-ref','--short','HEAD').decode().strip()
@@ -1301,6 +1301,18 @@ def reconcile(directory, owner, identifier, reason):
     return observe(directory)
 
 
+def validate_repeat_state(operation, state_path, root):
+    """ZERO and REPEAT-1 validate recorded evidence; REPEAT-2 also needs INV-VERIFY-053 convergence.
+
+    REPEAT-2 no longer closes on a second qualified repeat: the repeat count is not
+    a convergence input. It fails closed (PENDING-GATE / NOT_COMPLETE) until the
+    module decision is COMPLETE.
+    """
+    canonical.validate_masterpiece_state(state_path, root, require_complete=False)
+    if operation == 'REPEAT-2':
+        canonical.require_module_convergence(state_path, root)
+
+
 def close(directory, owner, identifier):
     directory = runtime.safe_directory(directory)
     with runtime.lease(directory, lifecycle_operation=identifier):
@@ -1315,7 +1327,7 @@ def close(directory, owner, identifier):
             replay_stage(directory, request, index, result, require_current=index == len(results) - 1)
         operation = request['operation']
         if operation in {'ZERO', 'REPEAT-1', 'REPEAT-2'}:
-            canonical.validate_masterpiece_state(graph.ROOT / STATE_PATH, graph.ROOT, require_complete=operation == 'REPEAT-2')
+            validate_repeat_state(operation, graph.ROOT / STATE_PATH, graph.ROOT)
         elif operation in {'LEDGER_RENEWAL', 'BOOTSTRAP_LEDGER'}:
             canonical.validate_canonical_audit_ledger(graph.ROOT)
             canonical.validate_current_audit_coverage(graph.ROOT)
@@ -2307,7 +2319,7 @@ def _legacy_expected_afterimage(record, before, stage, candidate, *, current=Tru
                 'first_repeat_round': number},
             'r122_reconciliation': {k: inputs['reconciliation'][k] for k in ('path', 'sha256')},
             'qualified_repeats': [], 'status': 'ANCHOR_ACTIVE'}
-        expected['consecutive_zero_rounds'] = 0
+        for retired in canonical.RETIRED_STATE_FIELDS: expected.pop(retired, None)
         expected['round'] = number
         expected['next_round_plan'] = {'round': number, 'mode': 'repeat_sweep',
             'anchor_path': str(anchor_path.resolve()), 'anchor_id': anchor['anchor_id'],
@@ -2324,19 +2336,21 @@ def _legacy_expected_afterimage(record, before, stage, candidate, *, current=Tru
             round_dir, anchor_path, inputs['reconciliation']['path'])
         number = original['round']; repeats = control['qualified_repeats']
         if (receipt['round'] != number or original['next_round_plan']['status'] != 'READY'
-                or len(repeats) >= 2 or (repeats and repeats[-1]['round'] != number - 1)):
+                or (repeats and repeats[-1]['round'] != number - 1)):
             fail('repeat recovery does not append exactly the pending actual qualification')
         repeats.append({'round': number, 'round_dir': str(round_dir.resolve()),
             'question_fingerprint': anchor['question_fingerprint'],
             'matrix_fingerprint': receipt['dispatch']['matrix_fingerprint'],
             'source_fingerprint': receipt['source']['pre_fingerprint'], 'qualification_sha256': proof['sha256']})
-        expected['consecutive_zero_rounds'] = len(repeats)
+        for retired in canonical.RETIRED_STATE_FIELDS: expected.pop(retired, None)
         expected['round'] = number + 1
-        state = 'COMPLETE' if len(repeats) >= 2 else 'READY'
+        # INV-VERIFY-053: COMPLETE comes only from the module convergence decision, never from the repeat count.
+        complete = canonical.convergence_decision.module_convergence(expected, root)['decision'] == canonical.convergence_decision.COMPLETE
+        state = 'COMPLETE' if complete else 'READY'
         expected['next_round_plan'] = {'round': number + 1, 'mode': 'repeat_sweep',
             'anchor_path': str(anchor_path.resolve()), 'anchor_id': anchor['anchor_id'],
             'question_fingerprint': anchor['question_fingerprint'], 'status': state}
-        control['status'] = 'COMPLETE' if len(repeats) >= 2 else 'ANCHOR_ACTIVE'
+        control['status'] = 'COMPLETE' if complete else 'ANCHOR_ACTIVE'
     if candidate != expected:
         fail('canonical recovery is not the exact original before-to-after transition')
     canonical._validate_masterpiece_aggregate(expected, root, require_complete=False, historical=True)

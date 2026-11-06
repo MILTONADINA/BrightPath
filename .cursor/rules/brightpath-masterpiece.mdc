@@ -41,8 +41,9 @@ compatibility, destructive, production, or irreversible decisions require the
 responsible engineer.
 
 The self-improving cycle is `DETECT → CLASSIFY → SPECIFY → FIX →
-VERIFY → RECORD`. Learning may change the contract only before a zero anchor;
-any later change invalidates the anchor. Code convergence requires a complete
-fresh zero anchor and two fresh-process exact-repeat zeros on the unchanged,
-content-addressed contract. Use Git branches and commits for recovery; editor
+VERIFY → RECORD`. Learning may change the contract; any such change invalidates the affected Tier A
+receipt and ledger state. Code convergence is governed by the stopping condition
+in docs/architecture/MASTERPIECE_WORKFLOW.md (INV-VERIFY-053): ledger CLOSE
+conditions for every profile module plus a fresh-process Tier A receipt on the
+same commit. Use Git branches and commits for recovery; editor
 checkpoints are not version control.

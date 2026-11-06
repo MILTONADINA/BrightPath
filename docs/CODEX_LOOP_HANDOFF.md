@@ -1,3 +1,7 @@
+> **SUPERSEDED (2026-11-05):** the exact-repeat stopping rule in this handoff is
+> replaced by the stopping condition in `docs/architecture/MASTERPIECE_WORKFLOW.md`
+> (INV-VERIFY-053). The text below is retained as historical record only.
+
 # BrightPath — Masterpiece Loop Handoff for Codex
 
 > **Current-control precedence:** This handoff contains substantial historical

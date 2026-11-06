@@ -473,7 +473,7 @@ Detected by the signals and gates above; contained by the release-profile gate, 
 
 - **IMPLEMENTED**: the three scenarios' D2 to D5 anchors exist as code.
 - **VERIFIED**: anchors pass in the canonical battery on the exact tree; mutation proofs retained.
-- **CODE-CONVERGED**: frozen zero anchor plus two unchanged fresh-process repeats.
+- **CODE-CONVERGED**: frozen zero anchor and the INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H.
 - **RELEASE-READY**: artifact, migrations, configuration (diagnostics DSNs unset or per the LB-26 decision), runbooks and security evidence ready.
 - **PRODUCTION-COMPLETE**: deployed; export routes verified denied or fully gated; KCSE page shows no demo data; diagnostics signals match the approved profile over the observation window; follow-ups owned.
 - **FIXED-NOT-LIVE** owner actions to name: LB-26 telemetry configuration in the hosting environment; subprocessor register entry for any diagnostics provider; OWNER-EXPORT-001 answer. None may be reported closed until recorded.

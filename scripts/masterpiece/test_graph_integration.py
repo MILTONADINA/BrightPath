@@ -770,7 +770,7 @@ class ToolParityTests(unittest.TestCase):
             with self.subTest(adapter=relative):
                 text = (REPOSITORY_ROOT / relative).read_text()
                 self.assertIn('MASTERPIECE_WORKFLOW.md', text)
-                self.assertRegex(text, r'two fresh-process\s+exact-repeat zeros')
+                self.assertRegex(text, r'stopping\s+condition\s+in\s+docs/architecture/MASTERPIECE_WORKFLOW\.md')
                 self.assertRegex(text, r'(?i)local\s+(?:graph-?check(?:\s+receipts)?|checks?)\s+cannot\s+approve\s+product(?:\s+requirements)?\s+or\s+sweeps')
         from scripts.masterpiece import engineering_graph as graph
         from scripts.masterpiece import graph_completion

@@ -175,14 +175,14 @@ export default function ActivitiesManagementPage() {
             <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
                 <AlertDialogContent>
                     <AlertDialogHeader><AlertDialogTitle>Delete Activity</AlertDialogTitle><AlertDialogDescription>Are you sure you want to delete "{activityToDelete?.activity_name}"? This will also remove all participant enrollments. This action cannot be undone.</AlertDialogDescription></AlertDialogHeader>
-                    <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={() => { void confirmDeleteActivity(); /* confirmDeleteActivity catches its own errors */ }} sx={{ bgcolor: 'error.main', color: 'error.contrastText', '&:hover': { bgcolor: 'error.dark' } }}>{deleteActivityMutation.isPending ? 'Deleting...' : 'Delete'}</AlertDialogAction></AlertDialogFooter>
+                    <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={() => { void confirmDeleteActivity(); /* confirmDeleteActivity catches its own errors */ }} color="error">{deleteActivityMutation.isPending ? 'Deleting...' : 'Delete'}</AlertDialogAction></AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
 
             <AlertDialog open={!!participantToRemove} onOpenChange={() => setParticipantToRemove(null)}>
                 <AlertDialogContent>
                     <AlertDialogHeader><AlertDialogTitle>Remove Participant</AlertDialogTitle><AlertDialogDescription>Are you sure you want to remove "{participantToRemove?.name}" from this activity?</AlertDialogDescription></AlertDialogHeader>
-                    <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={() => { void confirmRemoveParticipant(); /* confirmRemoveParticipant catches its own errors */ }} sx={{ bgcolor: 'error.main', color: 'error.contrastText', '&:hover': { bgcolor: 'error.dark' } }}>{unenrollMutation.isPending ? 'Removing...' : 'Remove'}</AlertDialogAction></AlertDialogFooter>
+                    <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={() => { void confirmRemoveParticipant(); /* confirmRemoveParticipant catches its own errors */ }} color="error">{unenrollMutation.isPending ? 'Removing...' : 'Remove'}</AlertDialogAction></AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
         </Box>

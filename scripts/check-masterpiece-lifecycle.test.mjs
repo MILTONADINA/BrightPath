@@ -106,6 +106,9 @@ test('the finish line is the INV-VERIFY-053 ledger stopping condition, not a rep
   rejects(({ contract }) => {
     contract.convergence.ledger_rule = 'zero open binding findings at high or critical';
   }, /convergence\.ledger_rule omits required text: zero unadjudicated critical-category hypotheses/);
+  rejects(({ contract }) => {
+    contract.acceptance_criteria[15].criterion = 'A second complete fresh-process repeat returns zero and records repeat count 2/2.';
+  }, /MP-AC-016/);
 });
 
 test('deleting the workflow stopping-condition paragraph fails the gate', () => {

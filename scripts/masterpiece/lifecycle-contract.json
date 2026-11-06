@@ -336,13 +336,13 @@
     {
       "id": "MP-AC-015",
       "phase": "MP-PHASE-07",
-      "criterion": "A first complete fresh-process repeat returns zero against the byte-identical frozen anchor and records repeat count 1/2.",
+      "criterion": "A complete fresh-process repeat returns zero against the byte-identical frozen anchor; it is recorded as evidence and never stops the loop by its count.",
       "failure_action": "Invalidate the anchor on any finding, change, or indeterminate evidence and return to the mutable improvement phase."
     },
     {
       "id": "MP-AC-016",
       "phase": "MP-PHASE-07",
-      "criterion": "A second complete fresh-process repeat returns zero against the same byte-identical frozen anchor and records repeat count 2/2.",
+      "criterion": "The finish line is the INV-VERIFY-053 module convergence decision (COMPLETE) on the frozen commit; no repeat count is an input.",
       "failure_action": "Invalidate the anchor on any finding, change, or indeterminate evidence and return to the mutable improvement phase."
     },
     {

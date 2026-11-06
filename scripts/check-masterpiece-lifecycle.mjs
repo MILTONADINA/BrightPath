@@ -137,8 +137,8 @@ const ACCEPTANCE_TOKENS = new Map([
   ['MP-AC-012', ['requirement-to-recovery traceability chain', 'every N/A', 'every exception']],
   ['MP-AC-013', ['every admitted source byte', 'NEW-CLAUSE', 'preserves all emitted evidence']],
   ['MP-AC-014', ['fresh zero sweep', 'freezes the exact source', 'without incrementing']],
-  ['MP-AC-015', ['first complete fresh-process repeat', 'byte-identical', '1/2']],
-  ['MP-AC-016', ['second complete fresh-process repeat', 'byte-identical', '2/2']],
+  ['MP-AC-015', ['complete fresh-process repeat', 'byte-identical', 'never stops the loop']],
+  ['MP-AC-016', ['INV-VERIFY-053', 'COMPLETE', 'no repeat count is an input']],
   ['MP-AC-017', ['CODE_CONVERGED only', 'PRODUCTION_COMPLETE', 'FIXED_NOT_LIVE']],
 ]);
 

@@ -24,12 +24,12 @@ describe('attendance teacher dashboard — school scope and enrolment window', (
     profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }) },
     user_roles: { findMany: jest.fn().mockResolvedValue(userRoles) },
     staff: {
-      findFirst: jest
+      findMany: jest
         .fn()
         .mockResolvedValue(
           targetOrganizationId === null
-            ? null
-            : { organization_id: targetOrganizationId },
+            ? []
+            : [{ organization_id: targetOrganizationId }],
         ),
     },
     tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },

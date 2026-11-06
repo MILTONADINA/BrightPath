@@ -7,6 +7,9 @@ import {
 } from '../common/organization-scope.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 
+/** Most staff rows one teacher id may match before the scope check fails closed. */
+export const TEACHER_STAFF_MATCH_LIMIT = 10;
+
 /**
  * Roles that legitimately need a cross-teacher view of attendance.
  *
@@ -89,22 +92,32 @@ export async function resolveAttendanceTeacherSchools(
   );
   if (leadership.tenantWide) return null;
   // attendance_records.marked_by holds the USER id, so the target is matched
-  // on user_id/profile_id rather than the staff primary key.
-  const target = await prisma.staff.findFirst({
+  // on user_id/profile_id rather than the staff primary key. profile_id is not
+  // unique, so every matching row must be inside the caller's leadership
+  // schools (fail closed) rather than whichever row a findFirst returns.
+  const targets = await prisma.staff.findMany({
     where: {
       tenant_id: tenantId,
       deleted_at: null,
       OR: [{ user_id: teacherId }, { profile_id: teacherId }],
     },
     select: { organization_id: true },
+    // Bounded, and still fail closed: more matches than the limit means the
+    // set cannot be checked in full, so the read is refused.
+    take: TEACHER_STAFF_MATCH_LIMIT + 1,
   });
-  if (!target) {
+  if (targets.length > TEACHER_STAFF_MATCH_LIMIT) {
     throw new ForbiddenException('Teacher is outside the caller scope');
   }
-  assertScopeCoversOrganization(
-    leadership,
-    target.organization_id,
-    'the teacher school',
-  );
+  if (targets.length === 0) {
+    throw new ForbiddenException('Teacher is outside the caller scope');
+  }
+  for (const target of targets) {
+    assertScopeCoversOrganization(
+      leadership,
+      target.organization_id,
+      'the teacher school',
+    );
+  }
   return leadership.organizationIds;
 }

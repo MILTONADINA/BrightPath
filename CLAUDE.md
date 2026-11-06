@@ -231,6 +231,7 @@ pnpm --filter backend swagger:export # Generate OpenAPI spec (backend/openapi.js
 | `docs/architecture/ADR/ADR-005-WEB-SESSION-BFF.md` | Accepted portal/PWA production session boundary; current direct browser Auth remains a release blocker |
 | `docs/architecture/ADR/ADR-006-SCHOOL-AUTHORIZATION-SCOPE.md` | Accepted group-root, one-school-per-leaf authorization topology and recovery contract |
 | `docs/architecture/ADR/ADR-007-SIGNED-RELEASE-AUTHORITY.md` | Proposed operation-catalogue and signed release-profile authority; cannot activate before owner decisions and acceptance |
+| `docs/architecture/ADR/ADR-009-SELF-HOSTED-FREE-TARGET.md` | Accepted (conditional) self-hosted free production target on an owned Oracle A1 VM + Cloudflare; supersedes ADR-002 for production; cutover blocked on owner terms/counsel preconditions |
 | `docs/architecture/BLUEPRINT_RECONCILIATION.md` | Required ledger for turning `BLUEPRINT.md` into approved requirements and tests |
 | `docs/architecture/GAP_ANALYSIS.md` | Superseded tombstone; routes current-state questions to canonical requirements, invariants, evidence and state |
 | `docs/architecture/MIGRATION_ROADMAP.md` | Superseded tombstone; old phases, schedules and task instructions are non-normative |

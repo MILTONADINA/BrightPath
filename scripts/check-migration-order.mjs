@@ -78,7 +78,7 @@ function main(argv) {
     return 2;
   }
   const newest = [...baseVersions].sort().at(-1);
-  const baseSet = new Set(baseVersions);
+  const baseFileSet = new Set(baseNames);
 
   const violations = [];
   const byVersion = new Map();
@@ -99,9 +99,10 @@ function main(argv) {
   let added = 0;
   for (const name of headNames) {
     const m = NAME.exec(name);
-    if (!m || baseSet.has(m[1])) continue; // malformed (reported above) or a version the base already has
+    // Added means the file name is absent from the base. A replacement at a base version is added too.
+    if (!m || baseFileSet.has(name)) continue; // malformed (reported above) or a file the base already has
     added += 1;
-    if (m[1] < newest) {
+    if (m[1] <= newest) {
       violations.push(`${name}: added version ${m[1]} does not sort after the base's newest ${newest}`);
     }
   }

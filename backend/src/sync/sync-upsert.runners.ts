@@ -16,6 +16,10 @@ import {
 import { upsertSyncedAttendanceEntries } from './sync-attendance-entries';
 import { assertCanMarkClass } from '../attendance/attendance-class-ownership.helper';
 import {
+  assertCanApproveAttendance,
+  assertNotCreatedApproved,
+} from '../attendance/attendance-approval-authz.helper';
+import {
   createGradeRevivalToken,
   hasValidGradeRevivalToken,
   isStrictGradeReplay,
@@ -123,6 +127,8 @@ export async function upsertAttendance(
   tenantId: string,
   roles?: string[],
 ): Promise<SyncUpsertResult> {
+  // INV-AUTHZ-037: only an approver may push status 'approved' (update or create).
+  assertCanApproveAttendance(dto.status, roles);
   let parentCreateAttempted = false;
   let parentCreateCompleted = false;
   try {
@@ -170,6 +176,19 @@ export async function upsertAttendance(
         roles,
       );
       if (existingById) assertSameAttendanceIdentity(existingById, dto);
+      // The per-student marks of an offline submission, written inside this
+      // same transaction. The update path writes them BEFORE the status UPDATE
+      // (INV-AUTHZ-037): an approving push leaves an approved register holding
+      // exactly the entries it carried, and a rolled-back push leaves neither.
+      const writeEntries = (id: string) =>
+        upsertSyncedAttendanceEntries(
+          tx,
+          dto.entries ?? [],
+          id,
+          tenantId,
+          authorizedClassId,
+          new Date(dto.date),
+        );
       let recordId: string;
       let updatedAt: Date;
       let created: boolean;
@@ -184,6 +203,12 @@ export async function upsertAttendance(
         const nextVersion = new Date(
           Math.max(Date.now(), expectedVersion.getTime() + 1),
         );
+        // An approved register takes no entries. Refused here, as a sync
+        // conflict with the server record, before any entry is written.
+        if (existing.status === 'approved' && (dto.entries ?? []).length > 0) {
+          throwSyncConflict(existing);
+        }
+        await writeEntries(existing.id);
         // An approved register is the official record: the status predicate
         // sits in the UPDATE, so an approval committed after the read (or an
         // approved register the client tries to change) fails with a conflict.
@@ -221,6 +246,7 @@ export async function upsertAttendance(
           'AttendanceRecord',
         );
       } else {
+        assertNotCreatedApproved(dto.status);
         parentCreateAttempted = true;
         const c = await tx.attendance_records.create({
           data: {
@@ -240,17 +266,8 @@ export async function upsertAttendance(
         updatedAt = c.updated_at;
         created = true;
         logSync(audit, tenantId, userId, 'CREATE', c.id, 'AttendanceRecord');
+        await writeEntries(recordId);
       }
-      // Persist the per-student present/absent marks (the whole point of an
-      // offline attendance submission) — not just the parent record.
-      await upsertSyncedAttendanceEntries(
-        tx,
-        dto.entries ?? [],
-        recordId,
-        tenantId,
-        authorizedClassId,
-        new Date(dto.date),
-      );
       return result(recordId, updatedAt, created);
     }, SERIALIZABLE);
   } catch (error) {

@@ -180,12 +180,18 @@ describe('AttendanceService', () => {
     tx.attendance_records ??= {};
     tx.attendance_records.findMany ??= jest
       .fn()
-      .mockImplementation(({ where }: any) =>
-        (where.id?.in ?? []).map((id: string) => ({
-          id,
+      .mockImplementation(async (args: any) => {
+        // Enrolment gate and version advance share one simulated database:
+        // delegate to the shared records fake and default the version column.
+        const shared = mockPrismaService.attendance_records?.findMany;
+        const rows = shared
+          ? await shared(args)
+          : (args.where.id?.in ?? []).map((id: string) => ({ id }));
+        return rows.map((row: any) => ({
           updated_at: new Date('2026-08-24T07:00:00.000Z'),
-        })),
-      );
+          ...row,
+        }));
+      });
     tx.attendance_records.updateMany ??= jest
       .fn()
       .mockImplementation(({ where }: any) => ({

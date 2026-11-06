@@ -1,7 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { ATTENDANCE_ENTRIES_INCLUDE } from './attendance-entries-include';
+import { runAttendanceSerializableTransaction } from './attendance-serializable-transaction.helper';
 import {
   assertAttendanceRecordMutable,
   assertAttendanceRecordUpdatable,
@@ -43,14 +44,13 @@ export class AttendanceRecordsService {
     // ownership). Privileged roles bypass; userId absent = internal no-op. The
     // cross-tenant FK guard already ran in the facade before this call.
     await assertCanMarkEntries(this.prisma, [data], tenantId, userId, roles);
-    // Enrolment check, same as the bulk path. Without it a single-entry write
-    // can record attendance for a student who is not enrolled in the record's
-    // class — the guard was added for the bulk endpoint and named this one in
-    // its own docstring, but was never wired here.
-    await assertSingleEntryEnrolled(this.prisma, data, tenantId);
-    return this.prisma.$transaction((tx) =>
-      upsertSingleAttendanceEntryWithVersion(tx, data, tenantId),
-    );
+    // Enrolment check, same as the bulk path. It runs inside the same
+    // Serializable unit as the write, so a concurrent unenrolment cannot slip
+    // between the check and the entry upsert.
+    return runAttendanceSerializableTransaction(this.prisma, async (tx) => {
+      await assertSingleEntryEnrolled(tx, data, tenantId);
+      return upsertSingleAttendanceEntryWithVersion(tx, data, tenantId);
+    });
   }
   async findAllRecords(
     userId: string,
@@ -100,7 +100,7 @@ export class AttendanceRecordsService {
     // Mutability AND the tenant-calendar day bound (INV-VERIFY-013).
     await assertAttendanceRecordUpdatable(this.prisma, id, tenantId, data, userId, roles); // prettier-ignore
     return this.prisma.attendance_records.update({
-      where: { id },
+      where: { id, tenant_id: tenantId },
       data: {
         ...(data.date !== undefined ? { date: new Date(data.date) } : {}),
         ...(data.status !== undefined ? { status: data.status } : {}),
@@ -125,9 +125,18 @@ export class AttendanceRecordsService {
       userId,
       roles,
     );
-    return this.prisma.attendance_records.deleteMany({
-      where: { id, tenant_id: tenantId },
+    // An approved register is the official record and is never hard-deleted.
+    // The status predicate sits in the DELETE itself, so an approval committed
+    // after the mutability check still blocks the delete.
+    const removed = await this.prisma.attendance_records.deleteMany({
+      where: { id, tenant_id: tenantId, status: { not: 'approved' } },
     });
+    if (removed.count === 0) {
+      throw new ConflictException(
+        'Attendance register is approved or changed concurrently and cannot be deleted',
+      );
+    }
+    return removed;
   }
   async findOneRecord(
     id: string,

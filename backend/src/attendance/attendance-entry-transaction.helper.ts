@@ -55,7 +55,7 @@ export async function upsertAttendanceEntriesInTransaction(
   await Promise.all(
     toUpdate.map((entry) =>
       tx.attendance_entries.update({
-        where: { id: entry.id },
+        where: { id: entry.id, tenant_id: tenantId },
         data: {
           status: entry.status,
           notes: entry.notes as string | undefined,

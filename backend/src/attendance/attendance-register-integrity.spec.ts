@@ -1,0 +1,358 @@
+import { ConflictException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { AttendanceBulkService } from './attendance-bulk.service';
+import { AttendanceRecordsService } from './attendance-records.service';
+import { upsertAttendanceEntriesInTransaction } from './attendance-entry-transaction.helper';
+import { commitBulkAttendance } from './attendance-mark-transaction.helper';
+import { createAttendanceMarkAuthorization } from './attendance-mark-authorization.helper';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+import { PrismaService } from '../prisma/prisma.service';
+
+// Authz gates are exercised by their own specs; these tests isolate the WRITE
+// predicates, the transaction boundary and the replay policy.
+jest.mock('./attendance-record-authz.helper', () => ({
+  assertAttendanceRecordUpdatable: jest.fn().mockResolvedValue(undefined),
+  assertAttendanceRecordMutable: jest.fn().mockResolvedValue(undefined),
+}));
+jest.mock('./attendance-write-authz.helper', () => ({
+  createAttendanceRecord: jest.fn(),
+  assertCanMarkEntries: jest.fn().mockResolvedValue(undefined),
+  checkEntryRefsInTenant: jest.fn().mockResolvedValue(undefined),
+}));
+jest.mock('./attendance-class-ownership.helper', () => ({
+  ...jest.requireActual('./attendance-class-ownership.helper'),
+  resolveAttendanceClassOrganizationFromSnapshot: jest
+    .fn()
+    .mockResolvedValue('66666666-6666-4666-8666-666666666666'),
+}));
+
+const TENANT = '11111111-1111-4111-8111-111111111111';
+const OTHER_TENANT = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const CLASS = '33333333-3333-4333-8333-333333333333';
+const ORG = '66666666-6666-4666-8666-666666666666';
+const RECORD = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+const STUDENT = '44444444-4444-4444-8444-444444444444';
+const DATE = new Date('2026-08-14T00:00:00.000Z');
+
+const knownRequestError = (code: string) =>
+  new Prisma.PrismaClientKnownRequestError(code, {
+    code,
+    clientVersion: 'test',
+  });
+
+// Tx-shaped fake covering every model the mark/entry helpers touch.
+function txFake(recordStatus = 'draft') {
+  return {
+    student_enrollments: {
+      findMany: jest.fn().mockResolvedValue([{ student_id: STUDENT }]),
+    },
+    attendance_records: {
+      findMany: jest.fn().mockResolvedValue([
+        {
+          id: RECORD,
+          tenant_id: TENANT,
+          class_id: CLASS,
+          date: DATE,
+          updated_at: new Date('2026-08-24T07:00:00.000Z'),
+        },
+      ]),
+      upsert: jest.fn().mockResolvedValue({
+        id: RECORD,
+        tenant_id: TENANT,
+        class_id: CLASS,
+        date: DATE,
+        status: recordStatus,
+      }),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
+    attendance_entries: {
+      findMany: jest.fn().mockResolvedValue([]),
+      upsert: jest.fn().mockResolvedValue({}),
+      update: jest.fn().mockResolvedValue({}),
+    },
+  };
+}
+
+describe('C6: attendance register UPDATE carries the tenant predicate', () => {
+  it('updateRecord writes where { id, tenant_id }, not id alone', async () => {
+    const prisma = {
+      attendance_records: {
+        update: jest.fn().mockResolvedValue({ id: RECORD }),
+      },
+    };
+    const svc = new AttendanceRecordsService(
+      prisma as unknown as PrismaService,
+    );
+    await svc.updateRecord(RECORD, { notes: 'x' }, TENANT, 'user-1', ['admin']);
+    expect(prisma.attendance_records.update).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: RECORD, tenant_id: TENANT } }),
+    );
+  });
+
+  it('a foreign-tenant id cannot be written even if the authz read was bypassed', async () => {
+    // Stateful fake: the UPDATE honours its where clause like PostgreSQL does.
+    const rows = [{ id: RECORD, tenant_id: TENANT, notes: 'original' }];
+    const prisma = {
+      attendance_records: {
+        update: jest.fn(async ({ where, data }: any) => {
+          const row = rows.find(
+            (r) =>
+              r.id === where.id &&
+              (!where.tenant_id || r.tenant_id === where.tenant_id),
+          );
+          if (!row) throw knownRequestError('P2025');
+          Object.assign(row, data);
+          return { ...row };
+        }),
+      },
+    };
+    const svc = new AttendanceRecordsService(
+      prisma as unknown as PrismaService,
+    );
+    await expect(
+      svc.updateRecord(RECORD, { notes: 'hijacked' }, OTHER_TENANT, 'user-1', [
+        'admin',
+      ]),
+    ).rejects.toMatchObject({ code: 'P2025' });
+    expect(rows[0].notes).toBe('original');
+  });
+
+  it('sweep: the existing-entry UPDATE in the entry transaction carries tenant_id', async () => {
+    const tx = txFake();
+    tx.attendance_entries.findMany = jest
+      .fn()
+      .mockResolvedValueOnce([
+        {
+          id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+          attendance_record_id: RECORD,
+          student_id: STUDENT,
+        },
+      ])
+      .mockResolvedValueOnce([]);
+    await upsertAttendanceEntriesInTransaction(
+      tx as unknown as Prisma.TransactionClient,
+      [
+        {
+          tenant_id: TENANT,
+          attendance_record_id: RECORD,
+          student_id: STUDENT,
+          status: 'absent',
+        },
+      ],
+      TENANT,
+    );
+    expect(tx.attendance_entries.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+          tenant_id: TENANT,
+        },
+      }),
+    );
+  });
+});
+
+describe('C5: an approved (official) register cannot be hard-deleted', () => {
+  type Row = { id: string; tenant_id: string; status: string };
+  const makePrisma = (rows: Row[]) => ({
+    attendance_records: {
+      deleteMany: jest.fn(async ({ where }: any) => {
+        const doomed = rows.filter(
+          (r) =>
+            r.id === where.id &&
+            r.tenant_id === where.tenant_id &&
+            (where.status?.not === undefined || r.status !== where.status.not),
+        );
+        for (const row of doomed) rows.splice(rows.indexOf(row), 1);
+        return { count: doomed.length };
+      }),
+    },
+  });
+
+  it('refuses to delete an approved register and keeps the row', async () => {
+    const rows: Row[] = [{ id: RECORD, tenant_id: TENANT, status: 'approved' }];
+    const svc = new AttendanceRecordsService(
+      makePrisma(rows) as unknown as PrismaService,
+    );
+    await expect(
+      svc.removeRecord(RECORD, TENANT, 'user-1', ['admin']),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(rows).toHaveLength(1);
+  });
+
+  it('still deletes a non-approved register', async () => {
+    const rows: Row[] = [{ id: RECORD, tenant_id: TENANT, status: 'draft' }];
+    const svc = new AttendanceRecordsService(
+      makePrisma(rows) as unknown as PrismaService,
+    );
+    await expect(
+      svc.removeRecord(RECORD, TENANT, 'user-1', ['admin']),
+    ).resolves.toEqual({ count: 1 });
+    expect(rows).toHaveLength(0);
+  });
+});
+
+describe('C16: re-marking an approved register must not reset its status', () => {
+  const authorization = createAttendanceMarkAuthorization({
+    userId: 'user-1',
+    tenantId: TENANT,
+    authorizedRoleRows: [{ role: 'teacher', organization_id: ORG }],
+    organizationScope: { tenantWide: false, organizationIds: [ORG] },
+  });
+  const args = {
+    authorization,
+    classId: CLASS,
+    organizationId: ORG,
+    date: DATE,
+    studentIds: [STUDENT],
+    status: 'present',
+  };
+
+  it('rejects the mark and writes no completed status when the register is approved', async () => {
+    const tx = txFake('approved');
+    const prisma = {
+      $transaction: jest.fn((cb: any) => cb(tx)),
+    } as unknown as PrismaService;
+    await expect(commitBulkAttendance(prisma, args)).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect(tx.attendance_records.updateMany).not.toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: 'completed' }),
+      }),
+    );
+  });
+
+  it('still completes a draft register (no over-blocking)', async () => {
+    const tx = txFake('draft');
+    const prisma = {
+      $transaction: jest.fn((cb: any) => cb(tx)),
+    } as unknown as PrismaService;
+    await expect(commitBulkAttendance(prisma, args)).resolves.toMatchObject({
+      record: { id: RECORD },
+    });
+    expect(tx.attendance_records.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: 'completed' }),
+      }),
+    );
+  });
+});
+
+describe('C8: direct entry enrolment check runs inside the write transaction', () => {
+  const entry = {
+    tenant_id: TENANT,
+    attendance_record_id: RECORD,
+    student_id: STUDENT,
+    status: 'present',
+  };
+  const makePrisma = (tx: ReturnType<typeof txFake>) => {
+    const root = {
+      attendance_records: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ id: RECORD, class_id: CLASS, date: DATE }]),
+      },
+      student_enrollments: { findMany: jest.fn().mockResolvedValue([]) },
+      $transaction: jest.fn((cb: any) => cb(tx)),
+    };
+    return root;
+  };
+
+  it('single-entry upsert: enrolment is checked on the tx client and rejects unenrolled students', async () => {
+    const tx = txFake();
+    tx.student_enrollments.findMany = jest.fn().mockResolvedValue([]);
+    const prisma = makePrisma(tx);
+    const svc = new AttendanceRecordsService(
+      prisma as unknown as PrismaService,
+    );
+    await expect(
+      svc.upsertEntry(entry, TENANT, 'user-1', ['admin']),
+    ).rejects.toMatchObject({ code: ErrorCode.STUDENT_NOT_ENROLLED });
+    expect(tx.student_enrollments.findMany).toHaveBeenCalledTimes(1);
+    expect(prisma.student_enrollments.findMany).not.toHaveBeenCalled();
+    expect(tx.attendance_entries.upsert).not.toHaveBeenCalled();
+  });
+
+  it('single-entry upsert runs as one Serializable transaction', async () => {
+    const tx = txFake();
+    const prisma = makePrisma(tx);
+    const svc = new AttendanceRecordsService(
+      prisma as unknown as PrismaService,
+    );
+    await svc.upsertEntry(entry, TENANT, 'user-1', ['admin']);
+    expect(prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
+      isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+    });
+    expect(tx.attendance_entries.upsert).toHaveBeenCalledTimes(1);
+  });
+
+  it('sweep: bulk entry enrolment is checked on the tx client, not the root client', async () => {
+    const tx = txFake();
+    tx.student_enrollments.findMany = jest.fn().mockResolvedValue([]);
+    tx.attendance_records.findMany = jest
+      .fn()
+      .mockResolvedValue([{ id: RECORD, class_id: CLASS, date: DATE }]);
+    const prisma = makePrisma(tx);
+    const svc = new AttendanceBulkService(prisma as unknown as PrismaService);
+    await expect(
+      svc.bulkUpsertEntries([entry], TENANT, 'user-1', ['admin']),
+    ).rejects.toBeInstanceOf(DomainException);
+    expect(tx.student_enrollments.findMany).toHaveBeenCalledTimes(1);
+    expect(prisma.student_enrollments.findMany).not.toHaveBeenCalled();
+  });
+});
+
+describe('C17: bulk-mark Serializable transaction replays on P2034', () => {
+  const authorization = createAttendanceMarkAuthorization({
+    userId: 'user-1',
+    tenantId: TENANT,
+    authorizedRoleRows: [{ role: 'teacher', organization_id: ORG }],
+    organizationScope: { tenantWide: false, organizationIds: [ORG] },
+  });
+  const args = {
+    authorization,
+    classId: CLASS,
+    organizationId: ORG,
+    date: DATE,
+    studentIds: [STUDENT],
+    status: 'present',
+  };
+
+  it('replays the rolled-back unit after a serialization abort and commits', async () => {
+    const tx = txFake('draft');
+    const $transaction = jest
+      .fn()
+      .mockRejectedValueOnce(knownRequestError('P2034'))
+      .mockImplementation((cb: any) => cb(tx));
+    const prisma = { $transaction } as unknown as PrismaService;
+    await expect(commitBulkAttendance(prisma, args)).resolves.toMatchObject({
+      record: { id: RECORD },
+    });
+    expect($transaction).toHaveBeenCalledTimes(2);
+    for (const call of $transaction.mock.calls) {
+      expect(call[1]).toEqual({
+        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+      });
+    }
+  });
+
+  it('gives up after a bounded number of attempts with a retryable 409', async () => {
+    const $transaction = jest
+      .fn()
+      .mockRejectedValue(knownRequestError('P2034'));
+    const prisma = { $transaction } as unknown as PrismaService;
+    await expect(commitBulkAttendance(prisma, args)).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect($transaction).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not replay non-serialization errors', async () => {
+    const $transaction = jest.fn().mockRejectedValue(new Error('boom'));
+    const prisma = { $transaction } as unknown as PrismaService;
+    await expect(commitBulkAttendance(prisma, args)).rejects.toThrow('boom');
+    expect($transaction).toHaveBeenCalledTimes(1);
+  });
+});

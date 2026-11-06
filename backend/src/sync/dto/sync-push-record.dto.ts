@@ -3,7 +3,6 @@ import {
   ArrayMaxSize,
   IsArray,
   IsBoolean,
-  IsDateString,
   IsEnum,
   IsISO8601,
   IsIn,
@@ -21,6 +20,8 @@ import {
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { SyncAttendanceEntryDto } from './sync-push-attendance.dto';
 import { SyncGradeClientIntent } from './sync-push-grade.dto';
+import { IsCalendarDate } from '../../attendance/dto/is-calendar-date.validator';
+import { IsReasonableDate } from '../../attendance/dto/is-reasonable-date.validator';
 
 /**
  * Runtime body boundary shared by the dynamic `:table` sync routes.
@@ -68,14 +69,19 @@ export class SyncPushRecordDto {
   @IsUUID()
   term_id?: string;
 
+  // Both are @db.Date columns (attendance_records.date, clinic_visits.visit_date):
+  // a calendar day, never an instant. Mirrors the strict per-table DTOs that
+  // SyncUpsertService applies after this aggregate boundary.
   @ApiPropertyOptional({ format: 'date' })
   @IsOptional()
-  @IsDateString()
+  @IsCalendarDate()
+  @IsReasonableDate()
   date?: string;
 
   @ApiPropertyOptional({ format: 'date' })
   @IsOptional()
-  @IsDateString()
+  @IsCalendarDate()
+  @IsReasonableDate()
   visit_date?: string;
 
   @ApiPropertyOptional({ example: '14:30' })

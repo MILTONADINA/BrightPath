@@ -13,6 +13,7 @@ import {
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsCalendarDate } from '../../attendance/dto/is-calendar-date.validator';
+import { IsReasonableDate } from '../../attendance/dto/is-reasonable-date.validator';
 
 /**
  * Field-whitelisted sync-push payload for `clinic_visits`. tenant_id and
@@ -43,7 +44,9 @@ export class SyncPushClinicVisitDto {
   })
   // clinic_visits.visit_date is @db.Date: a calendar day only. An instant made
   // parseVisitDate build an Invalid Date (a 500 at Prisma instead of a 400).
+  // Same sanity window as the attendance day (IsReasonableDate).
   @IsCalendarDate()
+  @IsReasonableDate()
   visit_date!: string;
 
   @ApiPropertyOptional({

@@ -1,14 +1,8 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import {
-  IsOptional,
-  IsUUID,
-  IsDateString,
-  IsInt,
-  Min,
-  Max,
-} from 'class-validator';
+import { IsOptional, IsUUID, IsInt, Min, Max } from 'class-validator';
 import { Type } from 'class-transformer';
 import { PaginationQueryDto } from '../../common/dto/pagination.dto';
+import { IsCalendarDate } from './is-calendar-date.validator';
 
 // Extends PaginationQueryDto so page/limit are whitelisted on the SAME DTO. The
 // handler must bind a single @Query() — two @Query() DTOs with
@@ -25,7 +19,7 @@ export class AttendanceRecordsQueryDto extends PaginationQueryDto {
     example: '2026-03-20',
   })
   @IsOptional()
-  @IsDateString()
+  @IsCalendarDate()
   date?: string;
 
   @ApiPropertyOptional({
@@ -33,7 +27,7 @@ export class AttendanceRecordsQueryDto extends PaginationQueryDto {
     example: '2026-03-01',
   })
   @IsOptional()
-  @IsDateString()
+  @IsCalendarDate()
   startDate?: string;
 
   @ApiPropertyOptional({
@@ -41,7 +35,7 @@ export class AttendanceRecordsQueryDto extends PaginationQueryDto {
     example: '2026-03-31',
   })
   @IsOptional()
-  @IsDateString()
+  @IsCalendarDate()
   endDate?: string;
 }
 
@@ -51,7 +45,7 @@ export class AttendanceStudentRecordsQueryDto extends PaginationQueryDto {
     example: '2026-03-01',
   })
   @IsOptional()
-  @IsDateString()
+  @IsCalendarDate()
   fromDate?: string;
 
   @ApiPropertyOptional({
@@ -59,7 +53,7 @@ export class AttendanceStudentRecordsQueryDto extends PaginationQueryDto {
     example: '2026-03-31',
   })
   @IsOptional()
-  @IsDateString()
+  @IsCalendarDate()
   toDate?: string;
 }
 
@@ -69,7 +63,7 @@ export class AttendanceStatsQueryDto {
     example: '2026-01-01',
   })
   @IsOptional()
-  @IsDateString()
+  @IsCalendarDate()
   startDate?: string;
 
   @ApiPropertyOptional({
@@ -77,7 +71,7 @@ export class AttendanceStatsQueryDto {
     example: '2026-03-31',
   })
   @IsOptional()
-  @IsDateString()
+  @IsCalendarDate()
   endDate?: string;
 }
 
@@ -102,6 +96,6 @@ export class ClassStatsQueryDto {
     example: '2026-03-20',
   })
   @IsOptional()
-  @IsDateString()
+  @IsCalendarDate()
   date?: string;
 }

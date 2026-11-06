@@ -12,6 +12,7 @@ import {
   type SubmissionRow,
   submissionInclude,
 } from './assignment-complete-read.helper';
+import { maskUnreadableLearnerAssignments } from './assignment-learner-visibility.helper';
 
 /**
  * AssignmentSubmissionsReadService — detail reads of assignment_submissions that
@@ -134,9 +135,14 @@ export class AssignmentSubmissionsReadService {
       { tenantId, userId, roles, callerStudentId: studentId },
       row,
     );
-    const files = await this.loadFiles([row.id], tenantId);
-    const graders = await this.loadGraderNames([row.graded_by], tenantId);
-    return this.mapRow(row, files.get(row.id) ?? [], graders);
+    const [shown] = await maskUnreadableLearnerAssignments(
+      this.prisma,
+      { tenantId, userId, callerStudentId: studentId },
+      [row],
+    );
+    const files = await this.loadFiles([shown.id], tenantId);
+    const graders = await this.loadGraderNames([shown.graded_by], tenantId);
+    return this.mapRow(shown, files.get(shown.id) ?? [], graders);
   }
 
   /** All of one student's submissions across assignments (tenant-scoped). */
@@ -173,15 +179,20 @@ export class AssignmentSubmissionsReadService {
       rows,
     );
     if (!visibleRows.length) return [];
+    const shown = await maskUnreadableLearnerAssignments(
+      this.prisma,
+      { tenantId, userId, callerStudentId: callerStudent },
+      visibleRows,
+    );
     const files = await this.loadFiles(
-      visibleRows.map((r) => r.id),
+      shown.map((r) => r.id),
       tenantId,
     );
     const graders = await this.loadGraderNames(
-      visibleRows.map((r) => r.graded_by),
+      shown.map((r) => r.graded_by),
       tenantId,
     );
-    return visibleRows.map((r) =>
+    return shown.map((r) =>
       this.mapRow(r, files.get(r.id) ?? [], graders),
     );
   }

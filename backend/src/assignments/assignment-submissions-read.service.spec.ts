@@ -12,6 +12,7 @@ interface PrismaMock {
   user_roles: { findMany: Mock };
   submission_files: { findMany: Mock };
   assignment_submissions: { findFirst: Mock; findMany: Mock };
+  lms_assignments: { findMany: Mock };
 }
 
 function buildPrisma(): PrismaMock {
@@ -33,6 +34,9 @@ function buildPrisma(): PrismaMock {
     },
     submission_files: { findMany: jest.fn() },
     assignment_submissions: { findFirst: jest.fn(), findMany: jest.fn() },
+    lms_assignments: {
+      findMany: jest.fn().mockResolvedValue([{ id: 'a1' }]),
+    },
   };
 }
 
@@ -503,4 +507,89 @@ describe('AssignmentSubmissionsReadService', () => {
       );
     });
   });
+
+  describe('learner reads of own submissions (INV-VERIFY-013)', () => {
+    it('withholds the assignment from a learner no longer enrolled in its class', async () => {
+      withTenant('t1');
+      prisma.students.findFirst.mockResolvedValue({ id: 'stu1' });
+      prisma.assignment_submissions.findFirst.mockResolvedValue(fullRow());
+      prisma.lms_assignments.findMany.mockResolvedValue([]);
+      prisma.submission_files.findMany.mockResolvedValue([]);
+      prisma.profiles.findMany.mockResolvedValue([]);
+
+      const result = await service.getOne('u1', 'sub1', ['student']);
+
+      expect(result.assignment).toBeNull();
+      expect(result.id).toBe('sub1');
+      expect(result.score).toBe(90);
+      const call = prisma.lms_assignments.findMany.mock.calls[0][0];
+      expect(call.where).toMatchObject({
+        tenant_id: 't1',
+        id: { in: ['a1'] },
+        is_published: true,
+        AND: [
+          {
+            classes: {
+              is: {
+                class_sections: {
+                  some: {
+                    tenant_id: 't1',
+                    student_enrollments: {
+                      some: {
+                        tenant_id: 't1',
+                        deleted_at: null,
+                        students: {
+                          is: { profile_id: 'u1', deleted_at: null },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      });
+    });
+
+    it('keeps the assignment for a learner enrolled in its class', async () => {
+      withTenant('t1');
+      prisma.students.findFirst.mockResolvedValue({ id: 'stu1' });
+      prisma.assignment_submissions.findFirst.mockResolvedValue(fullRow());
+      prisma.lms_assignments.findMany.mockResolvedValue([{ id: 'a1' }]);
+      prisma.submission_files.findMany.mockResolvedValue([]);
+      prisma.profiles.findMany.mockResolvedValue([]);
+
+      const result = await service.getOne('u1', 'sub1', ['student']);
+
+      expect(result.assignment?.title).toBe('T');
+      expect(result.assignment?.max_score).toBe(100);
+    });
+
+    it('blanks only the unreadable assignment in a learner student list', async () => {
+      withTenant('t1');
+      prisma.students.findFirst.mockResolvedValue({ id: 'stu1' });
+      prisma.assignment_submissions.findMany.mockResolvedValue([
+        fullRow(),
+        {
+          ...fullRow(),
+          id: 'sub2',
+          assignment_id: 'a2',
+          lms_assignments: { ...fullRow().lms_assignments, id: 'a2' },
+        },
+      ]);
+      prisma.lms_assignments.findMany.mockResolvedValue([{ id: 'a1' }]);
+      prisma.submission_files.findMany.mockResolvedValue([]);
+      prisma.profiles.findMany.mockResolvedValue([]);
+
+      const rows = await service.getForStudent('u1', 'stu1', ['student']);
+
+      expect(rows.map((row) => [row.id, row.assignment?.id ?? null])).toEqual([
+        ['sub1', 'a1'],
+        ['sub2', null],
+      ]);
+      expect(rows[1].score).toBe(90);
+    });
+  });
 });
+

@@ -1,3 +1,8 @@
+import {
+  decryptGatewaySettingsForWebhook as decryptSharedGatewaySettings,
+  GatewaySettingsDecryptionError,
+} from "../_shared/gateway-settings-crypto.ts";
+
 // deno-lint-ignore no-explicit-any
 type WebhookDb = { from(table: string): any };
 
@@ -18,108 +23,28 @@ export type StripeAccountProvenance =
   | { source: "platform"; tenantId: null }
   | { source: "tenant"; tenantId: string };
 
-const textEncoder = new TextEncoder();
-
-function decodeBase64(value: string): Uint8Array {
-  try {
-    return Uint8Array.from(atob(value), (character) => character.charCodeAt(0));
-  } catch {
-    throw new StripeWebhookVerificationError(
-      "Stored Stripe webhook credentials could not be decrypted",
-      503,
-    );
-  }
-}
-
-async function deriveGatewayKey(
-  encryptionKey: string,
-  legacy: boolean,
-): Promise<CryptoKey> {
-  if (legacy) {
-    const digest = await crypto.subtle.digest(
-      "SHA-256",
-      textEncoder.encode(encryptionKey),
-    );
-    return await crypto.subtle.importKey(
-      "raw",
-      digest,
-      { name: "AES-GCM" },
-      false,
-      ["decrypt"],
-    );
-  }
-  const material = await crypto.subtle.importKey(
-    "raw",
-    textEncoder.encode(encryptionKey),
-    "PBKDF2",
-    false,
-    ["deriveKey"],
-  );
-  return await crypto.subtle.deriveKey(
-    {
-      name: "PBKDF2",
-      salt: textEncoder.encode("brightpath-aes256-salt"),
-      iterations: 100_000,
-      hash: "SHA-256",
-    },
-    material,
-    { name: "AES-GCM", length: 256 },
-    false,
-    ["decrypt"],
-  );
-}
-
-async function decryptWithKey(
-  packed: Uint8Array,
-  encryptionKey: string,
-  legacy: boolean,
-): Promise<string> {
-  if (packed.length <= 32) throw new Error("ciphertext is truncated");
-  const iv = packed.slice(0, 16);
-  const authTag = packed.slice(16, 32);
-  const ciphertext = packed.slice(32);
-  // WebCrypto expects the GCM tag after the ciphertext, while the NestJS
-  // EncryptionService stores base64(IV + tag + ciphertext).
-  const ciphertextAndTag = new Uint8Array(ciphertext.length + authTag.length);
-  ciphertextAndTag.set(ciphertext);
-  ciphertextAndTag.set(authTag, ciphertext.length);
-  const plaintext = await crypto.subtle.decrypt(
-    { name: "AES-GCM", iv, tagLength: 128 },
-    await deriveGatewayKey(encryptionKey, legacy),
-    ciphertextAndTag,
-  );
-  return new TextDecoder().decode(plaintext);
-}
-
-/** Decrypt the exact envelope written by backend EncryptionService. */
+/**
+ * Decrypt a tenant's stored Stripe settings envelope. The decryption itself is
+ * shared with the M-Pesa verifier (_shared/gateway-settings-crypto.ts); this
+ * wrapper keeps Stripe's own error messages and status exactly as before.
+ */
 export async function decryptGatewaySettingsForWebhook(
   encrypted: string,
   encryptionKey: string,
 ): Promise<Record<string, unknown>> {
-  if (!encryptionKey || encryptionKey.length < 32) {
-    throw new StripeWebhookVerificationError(
-      "ENCRYPTION_KEY is unavailable for tenant Stripe verification",
-      503,
-    );
-  }
-  const packed = decodeBase64(encrypted);
-  for (const legacy of [false, true]) {
-    try {
-      const value = JSON.parse(
-        await decryptWithKey(packed, encryptionKey, legacy),
+  try {
+    return await decryptSharedGatewaySettings(encrypted, encryptionKey);
+  } catch (error) {
+    if (error instanceof GatewaySettingsDecryptionError) {
+      throw new StripeWebhookVerificationError(
+        error.reason === "key-unavailable"
+          ? "ENCRYPTION_KEY is unavailable for tenant Stripe verification"
+          : "Stored Stripe webhook credentials could not be decrypted",
+        503,
       );
-      if (!value || typeof value !== "object" || Array.isArray(value)) {
-        throw new Error("settings are not an object");
-      }
-      return value as Record<string, unknown>;
-    } catch {
-      // Try the legacy SHA-256-derived key after the current PBKDF2 key.
     }
+    throw error;
   }
-  throw new StripeWebhookVerificationError(
-    "Stored Stripe webhook credentials could not be decrypted",
-    503,
-  );
 }
 
 /**

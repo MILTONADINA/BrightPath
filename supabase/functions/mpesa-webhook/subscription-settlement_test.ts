@@ -235,3 +235,62 @@ Deno.test("non-completed callbacks never mutate a subscription invoice", async (
   assertEquals(fake.invoice.status, "open");
   assertEquals(fake.calls.length, 1);
 });
+
+Deno.test("a failure callback cannot overwrite an already settled subscription payment", async () => {
+  const fake = fakeClient();
+  fake.payment.status = "completed";
+  const outcome = await settleSubscriptionPayment(
+    fake.client,
+    PENDING,
+    "failed",
+    null,
+  );
+  assertEquals(outcome === "updated", false, "no row may transition");
+  assertEquals(fake.payment.status, "completed");
+  assertEquals(fake.calls.length, 1);
+  assertEquals(fake.calls[0].filters, [
+    ["id", "sub-pay-1"],
+    ["tenant_id", PENDING.tenant_id],
+    ["payment_reference", "ws_CO_123"],
+    ["payment_method", "mpesa"],
+    ["status", "pending"],
+  ]);
+});
+
+Deno.test("a subscription payment with no provider reference is retryable and settles nothing, never coerced to an empty reference", async () => {
+  const fake = fakeClient();
+  for (const payment_reference of [undefined, null, ""]) {
+    await assertRejects(
+      () =>
+        settleSubscriptionPayment(
+          fake.client,
+          { ...PENDING, payment_reference },
+          "completed",
+          "10.00",
+        ),
+      RetryableMpesaSettlementError,
+      "no provider reference",
+    );
+  }
+  assertEquals(fake.rpcCalls.length, 0);
+  assertEquals(fake.calls.length, 0);
+});
+
+Deno.test("a subscription payment with no tenant is never settled (round 22)", async () => {
+  for (const tenant_id of ["", null]) {
+    const fake = fakeClient();
+    await assertRejects(
+      () =>
+        settleSubscriptionPayment(
+          fake.client,
+          { ...PENDING, tenant_id } as typeof PENDING,
+          "completed",
+          "10.00",
+        ),
+      RetryableMpesaSettlementError,
+      "has no tenant",
+    );
+    assertEquals(fake.rpcCalls.length, 0);
+    assertEquals(fake.calls.length, 0);
+  }
+});

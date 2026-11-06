@@ -89,8 +89,10 @@ export async function resolveAttendanceTeacherSchools(
   );
   if (leadership.tenantWide) return null;
   // attendance_records.marked_by holds the USER id, so the target is matched
-  // on user_id/profile_id rather than the staff primary key.
-  const target = await prisma.staff.findFirst({
+  // on user_id/profile_id rather than the staff primary key. profile_id is not
+  // unique, so every matching row must be inside the caller's leadership
+  // schools (fail closed) rather than whichever row a findFirst returns.
+  const targets = await prisma.staff.findMany({
     where: {
       tenant_id: tenantId,
       deleted_at: null,
@@ -98,13 +100,15 @@ export async function resolveAttendanceTeacherSchools(
     },
     select: { organization_id: true },
   });
-  if (!target) {
+  if (targets.length === 0) {
     throw new ForbiddenException('Teacher is outside the caller scope');
   }
-  assertScopeCoversOrganization(
-    leadership,
-    target.organization_id,
-    'the teacher school',
-  );
+  for (const target of targets) {
+    assertScopeCoversOrganization(
+      leadership,
+      target.organization_id,
+      'the teacher school',
+    );
+  }
   return leadership.organizationIds;
 }

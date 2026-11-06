@@ -56,8 +56,62 @@ export function unitStepEnvNames(yaml) {
   return names;
 }
 
+// Reads the names of a block-form `env:` map whose header sits at exactly
+// `indent` inside lines[from, to). Fails closed on a form it cannot read.
+function envMapNames(lines, from, to, indent, where) {
+  const names = [];
+  for (let i = from; i < to; i += 1) {
+    const line = lines[i];
+    if (isBlankOrComment(line) || indentOf(line) !== indent) continue;
+    const header = line.match(/^ *env:\s*(.*)$/);
+    if (!header) continue;
+    if (header[1].trim() !== '') throw new Error(`unsupported inline env form at ${where}: ${line.trim()}`);
+    for (let j = i + 1; j < to; j += 1) {
+      const entry = lines[j];
+      if (isBlankOrComment(entry)) continue;
+      if (indentOf(entry) <= indent) break;
+      const key = entry.match(/^ *([A-Za-z_][A-Za-z0-9_]*)\s*:/);
+      if (!key) throw new Error(`unsupported env entry at ${where}: ${entry.trim()}`);
+      names.push(key[1]);
+    }
+  }
+  return names;
+}
+
+// Env the unit step inherits: the workflow-level `env:` and the `env:` of the job
+// that contains the step. A step-only scan would pass an application secret set
+// one level up, which reaches the test process just the same.
+export function inheritedEnvNames(yaml) {
+  const lines = yaml.split(/\r?\n/);
+  const start = lines.findIndex((line) => STEP_RE.test(line));
+  if (start < 0) throw new Error(`expected exactly one "${STEP_NAME}" step, found 0`);
+  const firstKey = lines.find((line) => !isBlankOrComment(line));
+  const topIndent = firstKey ? indentOf(firstKey) : 0;
+  const names = envMapNames(lines, 0, lines.length, topIndent, 'workflow level');
+  const jobsAt = lines.findIndex((line) => indentOf(line) === topIndent && /^ *jobs:\s*$/.test(line));
+  if (jobsAt < 0 || jobsAt > start) throw new Error('unit step is not inside a jobs: map');
+  let jobAt = -1;
+  for (let i = start - 1; i > jobsAt; i -= 1) {
+    if (!isBlankOrComment(lines[i]) && indentOf(lines[i]) > topIndent && /^ *[A-Za-z0-9_-]+:\s*$/.test(lines[i])
+      && lines.slice(jobsAt + 1, i).every((l) => isBlankOrComment(l) || indentOf(l) >= indentOf(lines[i]))) {
+      jobAt = i;
+      break;
+    }
+  }
+  if (jobAt < 0) throw new Error('could not find the job that contains the unit step');
+  const jobIndent = indentOf(lines[jobAt]);
+  let jobEnd = lines.length;
+  for (let i = jobAt + 1; i < lines.length; i += 1) {
+    if (!isBlankOrComment(lines[i]) && indentOf(lines[i]) <= jobIndent) { jobEnd = i; break; }
+  }
+  const propLine = lines.slice(jobAt + 1, jobEnd).find((l) => !isBlankOrComment(l));
+  if (propLine) names.push(...envMapNames(lines, jobAt + 1, jobEnd, indentOf(propLine), 'job level'));
+  return names;
+}
+
 export function applicationEnvViolations(yaml) {
-  return unitStepEnvNames(yaml).filter((name) => !ALLOWED_UNIT_ENV.has(name));
+  return [...inheritedEnvNames(yaml), ...unitStepEnvNames(yaml)]
+    .filter((name) => !ALLOWED_UNIT_ENV.has(name));
 }
 
 const unitStep = (envLines) => `jobs:
@@ -106,4 +160,19 @@ test('negative: an inline env map the parser cannot read throws instead of passi
 
 test('positive: a unit step with only NODE_OPTIONS is accepted', () => {
   assert.deepEqual(applicationEnvViolations(unitStep(["NODE_OPTIONS: '1'"])), []);
+});
+
+test('negative: application env set at job level reaches the unit step and is caught', () => {
+  const yaml = unitStep(["NODE_OPTIONS: '1'"]).replace('  build:\n', '  build:\n    env:\n      SUPABASE_JWT_SECRET: x\n');
+  assert.deepEqual(applicationEnvViolations(yaml), ['SUPABASE_JWT_SECRET']);
+});
+
+test('negative: application env set at workflow level reaches the unit step and is caught', () => {
+  const yaml = `env:\n  DATABASE_URL: postgres://x\n${unitStep(["NODE_OPTIONS: '1'"])}`;
+  assert.deepEqual(applicationEnvViolations(yaml), ['DATABASE_URL']);
+});
+
+test('positive: env on a sibling job does not count against the unit step', () => {
+  const yaml = `${unitStep(["NODE_OPTIONS: '1'"])}\n  deploy:\n    env:\n      SUPABASE_JWT_SECRET: x\n    steps:\n      - run: echo deploy\n`;
+  assert.deepEqual(applicationEnvViolations(yaml), []);
 });

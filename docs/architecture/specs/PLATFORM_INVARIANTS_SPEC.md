@@ -10520,28 +10520,29 @@ job.
 (`Run unit tests with coverage`)
 
 **Normative:** A CI unit-test step MUST NOT inject application environment: the
-step's `env:` block MAY name only the runtime-tuning variables `NODE_OPTIONS`, `TZ`,
-`CI` and `FORCE_COLOR`. Every other name (`SUPABASE_*`, `DATABASE_URL`,
+step's `env:` block, its job's `env:` block and the workflow-level `env:` block it
+inherits MAY name only the runtime-tuning variables `NODE_OPTIONS`, `TZ`, `CI` and
+`FORCE_COLOR`. Every other name (`SUPABASE_*`, `DATABASE_URL`,
 `ENCRYPTION_KEY`, any JWT or cursor secret, `FRONTEND_URL`, `VITE_*`, `NODE_ENV`)
 counts as application environment.
 
-**Falsified by:** a `Run unit tests with coverage` step whose `env:` names a variable
-outside that allowlist while `node --test scripts/backend-unit-env-hermetic.test.mjs`
+**Falsified by:** a `Run unit tests with coverage` step whose own, job-level or
+workflow-level `env:` names a variable outside that allowlist while `node --test scripts/backend-unit-env-hermetic.test.mjs`
 passes.
 
 **Why:** 2026-11-06 finding: the unit step injected `SUPABASE_*`, `DATABASE_URL`,
 `ENCRYPTION_KEY` and `FRONTEND_URL`. A real `ConfigService` falls back to
 `process.env`, so three specs asserting absent keys failed on every PR's CI, while the
-masked canonical battery (no application env) passed them. The four specs that
+masked canonical battery (no application env) passed them. The three specs that
 asserted absent keys now also clear, snapshot and restore those names themselves,
 so a developer shell that exports them cannot flip the result. That per-spec
 practice is guidance, not part of this clause: no gate reads spec bodies for it.
 
 **Enforced by:** `scripts/backend-unit-env-hermetic.test.mjs`, which parses
 `.github/workflows/backend-deploy.yml` as text, fails if the unit step is missing or
-its env form is unreadable, fails on any name outside the allowlist in its `env:`
-block, and carries a negative case that injects `SUPABASE_JWT_SECRET` and must be
-rejected; registered by `run_proof scripts/backend-unit-env-hermetic.test.mjs` in
+its env form is unreadable, fails on any name outside the allowlist in the step,
+job or workflow `env:` block, and carries negative cases that inject an application
+secret at each of those three levels and must be rejected; registered by `run_proof scripts/backend-unit-env-hermetic.test.mjs` in
 `.github/workflows/workflow-guard-tests.yml`, which also lists the file in its
 `paths:` filters.
 

@@ -167,7 +167,7 @@ jobs:
           run_proof scripts/check-production-licenses.test.mjs 6
           run_proof scripts/check-react-router-rsc-exposure.test.mjs 3
           run_proof scripts/workflow-concurrency-policy.test.mjs 13
-          run_proof scripts/backend-unit-env-hermetic.test.mjs 15
+          run_proof scripts/backend-unit-env-hermetic.test.mjs 18
           run_proof scripts/workflow-exit-capture.test.mjs 33
           run_proof scripts/workflow-node-pin.test.mjs 15
           run_proof scripts/stdin-read-encoding.test.mjs 5

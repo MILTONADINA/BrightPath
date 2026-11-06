@@ -22,6 +22,7 @@ import { CreatePaymentDto } from './dto/create-payment.dto';
 import { ReconcileWithReceiptDto } from './dto/reconcile-with-receipt.dto';
 import { PaymentsQueryDto } from './dto/payments-query.dto';
 import { ApiFinancePaymentList } from './finance-list-docs.decorator';
+import { ApiReconcilePayment } from './finance-reconcile-docs.decorator';
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
@@ -45,7 +46,7 @@ export class FinancePaymentsController {
   }
 
   @Post('payments/:id/reconcile')
-  @ApiOperation({ summary: 'Reconcile a payment with a receipt' })
+  @ApiReconcilePayment()
   @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR)
   reconcilePayment(
     @Request() req: RoleScopedRequest,

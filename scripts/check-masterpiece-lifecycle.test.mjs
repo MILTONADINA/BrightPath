@@ -286,6 +286,24 @@ test('the executable prompt must keep both named control sections', () => {
   }, /PERMANENT IMPLEMENTATION-CONFORMANCE QUESTION/);
 });
 
+test('INV-VERIFY-068 cannot downgrade a categorical finding by reviewer opinion', () => {
+  const value = fixture();
+  assert.match(
+    value.documents.get(value.contract.normative_spec),
+    /Categorical paths are not subject to reviewer opinion/u,
+  );
+  rejects(({ contract, documents }) => {
+    const relative = contract.normative_spec;
+    documents.set(
+      relative,
+      documents.get(relative).replace(
+        'Categorical paths are not subject to reviewer opinion',
+        'Reviewer opinion may lower a categorical severity',
+      ),
+    );
+  }, /PLATFORM_INVARIANTS_SPEC\.md omits required text: Categorical paths/);
+});
+
 test('the machine contract remains governed by all four normative lifecycle clauses', () => {
   rejects(({ contract, documents }) => {
     const relative = contract.normative_spec;

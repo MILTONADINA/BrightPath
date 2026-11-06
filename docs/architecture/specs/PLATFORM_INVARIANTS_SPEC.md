@@ -10464,15 +10464,19 @@ and missing durable idempotency where the contract declares it applicable.
 Medium: functional incorrectness, missing bounds or pagination, status-machine
 holes on non-official records, date/time type misuse, transaction-boundary gaps,
 and N+1 on a critical journey. Low: style, naming, non-SLO performance, logging.
-A severity below high on a change touching tenant predicates, money fields,
-auth or session code, or an official-record write path MUST carry
-second-family confirmation of the downgrade. The rubric is closed; adding to
-the high list requires a change to this clause.
+Categorical paths are not subject to reviewer opinion. A finding whose category
+is tenant isolation, money, auth or session, or official-record integrity is
+critical or high as the rubric above states; no reviewer rating, second-family
+confirmation or other evidence lowers it. A finding outside those four
+categories that is rated below high on a change touching tenant predicates,
+money fields, auth or session code, or an official-record write path MUST carry
+second-family confirmation of the downgrade. The rubric is closed; adding to the
+high list requires a change to this clause.
 
 **Falsified by:** a reviewer-rated severity that differs from the family's
 category without second-family confirmation; a tenant, money, auth or
-official-record finding downgraded without that confirmation; a high-category
-item moved to medium by prose.
+official-record finding rated below high by any means, with or without
+second-family confirmation; a high-category item moved to medium by prose.
 
 **Why:** Reviewers rated one critical defect as low. A severity chosen by prose
 lets the blocking set shrink without evidence.

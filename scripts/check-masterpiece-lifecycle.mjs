@@ -374,6 +374,11 @@ export function validateLifecycleData(contract, documents) {
     requirePhrase(documents.get(relative), SPECIFICATION_INTEGRITY_QUESTION, relative);
     requirePhrase(documents.get(relative), PERMANENT_QUESTION, relative);
   }
+  requirePhrase(
+    documents.get(contract.normative_spec),
+    'Categorical paths are not subject to reviewer opinion',
+    contract.normative_spec,
+  );
   for (const clause of ['INV-VERIFY-052', 'INV-VERIFY-053', 'INV-VERIFY-054', 'INV-VERIFY-055']) {
     requirePhrase(documents.get(contract.normative_spec), `### ${clause} —`, contract.normative_spec);
   }

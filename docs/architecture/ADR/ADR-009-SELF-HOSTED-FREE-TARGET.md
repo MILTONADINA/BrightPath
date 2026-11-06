@@ -5,7 +5,7 @@
 - **Decision owner:** BrightPath product owner
 - **Supersedes:** ADR-002 (Vercel backend host) for production. ADR-002's body is retained as history.
 - **Unchanged:** ADR-003 (poll-based feed). ADR-005 (web session BFF) and ADR-006 (school scope) are unaffected by the host choice.
-- **Source:** exit strategy, final, section 4 (`final-strategy.md` §4, dated 2026-11-05).
+- **Source:** an internal exit-strategy planning note, section 4, dated 2026-11-05. The note is outside this repository and is not cited by path.
 
 ## Evidence markers
 
@@ -32,7 +32,7 @@ ADR-002 hosts the NestJS API on Vercel serverless. The recurring-cost picture an
 - Backend functions run under a 300 s `maxDuration`. `[P: backend/vercel.json:7]`
 - The Supabase hosted stack is the other recurring cost. Supabase Free pauses after 7 idle days and has no backups. `[P]`
 
-The chosen direction keeps the Supabase software and its identity model, and runs it on infrastructure the owner controls. GoTrue, the `auth.*` schema, the 209 `auth.uid()`/`auth.jwt()` predicates in 41 migrations, the 12 backend files using `auth.admin.*`, and `supabase_flutter` do not change. `[P: deploy-inventory §1]` The Supabase self-hosted stack is Apache 2.0. `[P: github.com/supabase/supabase LICENSE]` Component licences (GoTrue, storage-api) are not yet read. `[U: read their LICENSE files]`
+The chosen direction keeps the Supabase software and its identity model, and runs it on infrastructure the owner controls. GoTrue, the `auth.*` schema, the 223 `auth.uid()`/`auth.jwt()` predicate occurrences in 50 of the 223 migration files, the 13 `backend/src` files using `auth.admin.*`, and `supabase_flutter` do not change. `[P: measured in this checkout: grep -rhoE "auth\.(uid|jwt)\(\)" supabase/migrations | wc -l; grep -rlE the same pattern | wc -l; ls supabase/migrations/*.sql | wc -l; grep -rl "auth\.admin\." backend/src | wc -l. The earlier figures of 209, 41 and 12 did not reproduce.]` The Supabase self-hosted stack is Apache 2.0. `[P: github.com/supabase/supabase LICENSE]` Component licences (GoTrue, storage-api) are not yet read. `[U: read their LICENSE files]`
 
 ## Decision
 
@@ -57,7 +57,7 @@ At cutover the three Vercel projects are deleted (migration step 5). Rollback an
 | Portal SPA | Cloudflare Pages with `_headers` (at most 100 rules, 2,000 characters per line) for CSP and `sw.js` | 500 builds per month, 1 concurrent | `[P: Pages limits and headers docs]`. Commercial use on Free `[U: owner reads Self-Serve Subscription Agreement]` |
 | Marketing | Decision required: (a) hash-CSP and `output: 'export'` on Pages, removing `headers()` in `apps/marketing/src/app/layout.tsx:29` and `apps/marketing/src/proxy.ts`; or (b) OpenNext on Workers under 100K requests per day and 10 ms CPU | $0 either way | Not in the original budget. `[P: verified in this checkout]` |
 | Files | storage-api with `STORAGE_BACKEND=s3` to R2. The `uploads` bucket and signed-URL API are unchanged. | R2 10 GB, free egress | `[P: strategy cites .env.sample; that file is absent in this checkout]`. R2 acceptance run `[U: upload, sign and download test]` |
-| Backups | WAL archiving (pgBackRest or WAL-G) or hourly `pg_dump`, encrypted at rest, to R2 and to a second target outside Cloudflare (Oracle Object Storage Always Free `[U: confirm quota]`, Backblaze B2 `[U: confirm 10 GB]`, or encrypted pull to the owner's Mac). Plus 5 Oracle volume backups. | $0 | `[N]`. RPO minutes instead of 24 h. The GitHub backup workflow is not on hosted runners while Actions minutes are exhausted `[P: owner CI-local-only memory]`. `[U: check its runs-on and last run]` |
+| Backups | WAL archiving (pgBackRest or WAL-G) or hourly `pg_dump`, encrypted at rest, to R2 and to a second target outside Cloudflare (Oracle Object Storage Always Free `[U: confirm quota]`, Backblaze B2 `[U: confirm 10 GB]`, or encrypted pull to the owner's Mac). Plus 5 Oracle volume backups. | $0 | `[N]`. RPO minutes instead of 24 h. The GitHub backup workflow (`.github/workflows/backup-database.yml`) declares `runs-on: ubuntu-latest` `[P: file line 14]`, a GitHub-hosted label. Its last run `[U: check the Actions run history]`. |
 | Edge, DNS, TLS | Cloudflare free DNS and proxy. Tunnel, so no inbound ports are open. | $0 | Tunnel free status `[U: Zero Trust plan page in dashboard]`. Africa PoP `[U]` |
 | Email | SMTP relay over 587 (Oracle blocks outbound 25 `[P: Oracle KB via search]`). Resend Free 3,000 per month and 100 per day; Pro $20 per month for 50,000. | $0 only under 100 per day | A 500-student school exceeds 100 per day on invites alone `[N]`. Owner decision (§6). |
 | Push | FCM | No cost `[P: Firebase Spark]` | |

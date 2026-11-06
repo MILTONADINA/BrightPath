@@ -6,6 +6,16 @@ const config = (secret?: string) =>
   new ConfigService(secret ? { SUPABASE_JWT_SECRET: secret } : {});
 
 describe('EventFeedCursorService', () => {
+  // INV-VERIFY-081 (hermetic env): ConfigService falls back to process.env, so an ambient
+  // SUPABASE_JWT_SECRET would defeat the absent-key assertion.
+  const savedSecret = process.env.SUPABASE_JWT_SECRET;
+  beforeEach(() => {
+    delete process.env.SUPABASE_JWT_SECRET;
+  });
+  afterEach(() => {
+    if (savedSecret === undefined) delete process.env.SUPABASE_JWT_SECRET;
+    else process.env.SUPABASE_JWT_SECRET = savedSecret;
+  });
   const now = Date.parse('2026-09-04T12:00:00.000Z');
 
   it('requires server-only key material', () => {

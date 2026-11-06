@@ -102,7 +102,8 @@ export class AttendanceSessionsController {
   @Get('summary/weekly')
   @Roles(...ATTENDANCE_STAFF_READ_ROLES)
   @ApiOperation({
-    summary: 'Weekly attendance summary cards (last 7 days, tenant-wide)',
+    summary:
+      "Weekly attendance summary cards (last 7 days, within the caller's attendance read scope)",
   })
   @ApiResponse({ status: 200, description: 'Weekly attendance summary' })
   getWeeklySummary(@Req() req: AuthenticatedRequest) {

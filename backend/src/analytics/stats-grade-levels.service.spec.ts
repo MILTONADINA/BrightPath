@@ -99,7 +99,7 @@ describe('StatsGradeLevelsService', () => {
         level: 2,
         students: 0,
         classes: 0,
-        avgAttendance: 0,
+        avgAttendance: null,
       },
     ]);
   });
@@ -117,7 +117,7 @@ describe('StatsGradeLevelsService', () => {
     expect(rows[0].avgAttendance).toBe(75); // round(9 / 12 * 100)
   });
 
-  it('yields 0% attendance when there are enrolled students but no attendance rows', async () => {
+  it('yields null (no data), not 0%, when there are enrolled students but no attendance rows', async () => {
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
     prisma.grade_levels.findMany.mockResolvedValue([
       { id: 'g1', name: 'Grade 1', level: 1 },
@@ -128,7 +128,7 @@ describe('StatsGradeLevelsService', () => {
     prisma.$queryRaw.mockResolvedValue([]);
 
     const rows = await service.getGradeLevelOverview('u-1');
-    expect(rows[0].avgAttendance).toBe(0);
+    expect(rows[0].avgAttendance).toBeNull();
   });
 
   it('aggregates attendance over the FULL population — no capped findMany page', async () => {

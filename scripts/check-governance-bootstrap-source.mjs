@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { privilegedRunnerProblems } from './privileged-runner-rule.mjs';
+import { localRunnerRoutingProblems, privilegedRunnerProblems } from './privileged-runner-rule.mjs';
 import { clauseFieldValues, clauseStructureProblems, parseClauses } from './spec-clause-grammar.mjs';
 
 const GATE_PATH = '.github/workflows/gate-integrity.yml';
@@ -61,7 +61,7 @@ function same(left, right) {
   return JSON.stringify(left) === JSON.stringify(right);
 }
 
-export function sourceProblems({ gate, quality, verifier, prWorkflow, root, spec, workflows = [], exists = existsSync }) {
+export function sourceProblems({ gate, quality, verifier, prWorkflow, root, spec, workflows = [], completeWorkflows = false, exists = existsSync }) {
   const errors = [];
   let workflow;
   let qualityWorkflow;
@@ -84,6 +84,7 @@ export function sourceProblems({ gate, quality, verifier, prWorkflow, root, spec
   for (const [path, document] of parsedWorkflows) {
     errors.push(...privilegedRunnerProblems(path, document, parsedWorkflows));
   }
+  errors.push(...localRunnerRoutingProblems(parsedWorkflows, { complete: completeWorkflows }));
 
   // Psych uses YAML 1.1 and reads unquoted `on` as boolean true; JSON then
   // serializes that mapping key as "true". GitHub Actions reads it as `on`.
@@ -210,6 +211,7 @@ export function checkCurrentSources() {
     prWorkflow: readFileSync(PR_WORKFLOW_PATH, 'utf8'),
     root: readFileSync(ROOT_PATH, 'utf8'),
     spec: readFileSync(SPEC_PATH, 'utf8'),
+    completeWorkflows: true,
     workflows: readdirSync(WORKFLOW_DIR).filter((name) => /\.ya?ml$/.test(name)).sort()
       .map((name) => ({ path: `${WORKFLOW_DIR}/${name}`, source: readFileSync(`${WORKFLOW_DIR}/${name}`, 'utf8') })),
   });

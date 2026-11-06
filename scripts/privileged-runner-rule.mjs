@@ -71,7 +71,7 @@ function readsOutputsOf(text, id) {
   return new RegExp(`\\bneeds\\s*${ref}\\s*(?:\\.\\s*outputs\\b|\\[\\s*\\\\?['"]outputs\\\\?['"])`).test(text);
 }
 
-function walk(path, workflow, inherited, workflows, depth, errors) {
+function walk(path, workflow, inherited, workflows, depth, errors, placements = null) {
   const base = path.split('/').pop().replace(/\.ya?ml$/, '');
   const events = workflow?.on ?? workflow?.true;
   const triggers = Array.isArray(events) ? events
@@ -129,6 +129,9 @@ function walk(path, workflow, inherited, workflows, depth, errors) {
     const carried = carriedById.get(id);
     const reasons = [...carried];
     if (PRIVILEGED_WORKFLOWS.test(base)) reasons.push(`${NAME_REASON} ${base}`);
+    if (placements && ('runs-on' in job || typeof job.uses === 'string')) {
+      placements.push({ id, job, privileged: reasons.length > 0, triggers });
+    }
     if ('runs-on' in job) {
       if (reasons.length && !HOSTED.includes(job['runs-on'])) {
         errors.push(`${path} job ${id} ${reasons[0]} but its runs-on is not GitHub-hosted ` +
@@ -157,5 +160,96 @@ function walk(path, workflow, inherited, workflows, depth, errors) {
 export function privilegedRunnerProblems(path, workflow, workflows = new Map()) {
   const errors = [];
   walk(path, workflow, null, workflows, 0, errors);
+  return errors;
+}
+
+// Routing rule (INV-VERIFY-050): every NON-privileged job that runs on
+// `pull_request` MUST use exactly the BP_LINUX_RUNNER expression, so the free
+// local runners serve it and the hosted fallback applies only when the variable
+// is unset. Privileged jobs stay hosted (rule above). A job that cannot run on
+// the linux-arm64 container is listed here with its reason; the entry is closed
+// (a stale or now-privileged entry fails) and may only shrink.
+export const RUNNER_EXPRESSION = '${{ fromJSON(vars.BP_LINUX_RUNNER || \'"ubuntu-latest"\') }}';
+export const HOSTED_EXEMPTIONS = new Map([
+  ['.github/workflows/ci-comprehensive.yml#test',
+    'each vitest shard peaks at ~7-9 GB, too close to the 10 GB local runner cap'],
+  ['.github/workflows/e2e-tests.yml#e2e-backend',
+    'secret-free (postgres service container, literal test values) but services: containers and the ' +
+    'seed step are unproven on a bp-local runner; kept hosted by CTO ruling R-CILA-1'],
+  ['.github/workflows/flutter-ci.yml#analyze-and-test',
+    'runs flutter build apk/appbundle; Android SDK build-tools (aapt2) have no linux-arm64 build'],
+  ['.github/workflows/schema-validation.yml#generated-types-freshness',
+    '`supabase db start` and `supabase gen types --local` start the full Supabase container set ' +
+    'on linux-arm64 through the colima bp-ci socket; no bp-local run is recorded, so it stays hosted'],
+  ['.github/workflows/performance.yml#lighthouse',
+    'Lighthouse CI needs Google Chrome, which has no linux-arm64 build'],
+]);
+// Exact: the whole `if` is this comparison (optionally wrapped in ${{ }}). A
+// compound such as `... != 'pull_request' || X` still runs on pull requests.
+// The `${{ }}` wrapper is all-or-nothing: a stray `}}` does not count. Expressions
+// only have single-quoted strings, so the double-quoted spelling is not accepted.
+const NOT_ON_PR_TEST = String.raw`github\.event_name\s*!=\s*'pull_request'`;
+const NOT_ON_PR = new RegExp(String.raw`^\s*(?:\$\{\{\s*${NOT_ON_PR_TEST}\s*\}\}|${NOT_ON_PR_TEST})\s*$`);
+
+// A non-privileged pull_request job that only calls a reusable workflow has no
+// runs-on of its own; the callee's jobs are what run, so they are routed too.
+function calledJobProblems(key, uses, workflows, depth = 0) {
+  const callee = uses.startsWith('./') ? uses.slice(2) : null;
+  if (!callee || !workflows.has(callee)) {
+    return [`${key} runs on pull_request and calls ${uses}, which cannot be inspected; ` +
+      'its jobs cannot be proven routed through vars.BP_LINUX_RUNNER'];
+  }
+  if (depth >= MAX_DEPTH) return [`${key} calls reusable workflows nested deeper than ${MAX_DEPTH}`];
+  const errors = [];
+  for (const [id, job] of Object.entries(workflows.get(callee)?.jobs ?? {})) {
+    if (!job || typeof job !== 'object') continue;
+    if (typeof job.uses === 'string') {
+      errors.push(...calledJobProblems(`${callee}#${id}`, job.uses, workflows, depth + 1));
+    } else if (job['runs-on'] !== RUNNER_EXPRESSION && job['runs-on'] !== 'macos-latest') {
+      errors.push(`${callee}#${id} is called by pull_request job ${key} but its runs-on is not ` +
+        `${RUNNER_EXPRESSION}; route it through vars.BP_LINUX_RUNNER`);
+    }
+  }
+  return errors;
+}
+
+// `complete` means `workflows` is every workflow file, so an exemption whose
+// file is absent (deleted or renamed) is stale and rejected too.
+export function localRunnerRoutingProblems(workflows, { complete = false } = {}) {
+  const errors = [];
+  const seen = new Set();
+  for (const [path, workflow] of workflows) {
+    const placements = [];
+    walk(path, workflow, null, workflows, 0, [], placements);
+    for (const { id, job, privileged, triggers } of placements) {
+      const key = `${path}#${id}`;
+      const onPullRequest = triggers.includes('pull_request') &&
+        !(typeof job.if === 'string' && NOT_ON_PR.test(job.if));
+      const exempt = HOSTED_EXEMPTIONS.has(key);
+      if (exempt) seen.add(key);
+      if (exempt && (privileged || !onPullRequest || job['runs-on'] !== 'ubuntu-latest')) {
+        errors.push(`${key} is listed in HOSTED_EXEMPTIONS but is ${privileged ? 'privileged' :
+          !onPullRequest ? 'not a pull_request job' : 'not hosted ubuntu-latest'}; remove the stale exemption`);
+      }
+      if (privileged || !onPullRequest) continue;
+      if (typeof job.uses === 'string') {
+        errors.push(...calledJobProblems(key, job.uses, workflows));
+        continue;
+      }
+      if (exempt || job['runs-on'] === 'macos-latest') continue;
+      if (job['runs-on'] !== RUNNER_EXPRESSION) {
+        errors.push(`${key} is non-privileged and runs on pull_request but its runs-on is not ` +
+          `${RUNNER_EXPRESSION}; route it through vars.BP_LINUX_RUNNER`);
+      }
+    }
+  }
+  for (const key of HOSTED_EXEMPTIONS.keys()) {
+    if (seen.has(key)) continue;
+    if (workflows.has(key.split('#')[0])) {
+      errors.push(`${key} is listed in HOSTED_EXEMPTIONS but no such job exists; remove the stale exemption`);
+    } else if (complete) {
+      errors.push(`${key} is listed in HOSTED_EXEMPTIONS but its workflow file does not exist; remove the stale exemption`);
+    }
+  }
   return errors;
 }

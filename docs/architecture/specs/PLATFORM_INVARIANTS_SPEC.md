@@ -3055,7 +3055,9 @@ attendance register's status to `approved`.
 
 **Normative:** Only a caller holding an approver role (`admin`, `school_admin`,
 `principal`) MAY write status `approved` into an attendance register, on every
-path. The approver roles MUST be a subset of the attendance write roles, so every
+path. The approver role MUST be held in the school that owns the register's class,
+or on a tenant-wide role row; an approver role held only in another school never
+counts. The approver roles MUST be a subset of the attendance write roles, so every
 approver can reach the write routes. A register MUST NOT be created as `approved` by any
 role. In a single sync push that approves a register, its entries MUST be
 written before the status flips, in the same transaction, and an entry push

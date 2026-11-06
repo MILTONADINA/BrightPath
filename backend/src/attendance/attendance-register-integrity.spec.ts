@@ -381,8 +381,18 @@ describe('F1: PATCH cannot change an approved register', () => {
       date: DATE,
     };
     const prisma = {
+      // INV-AUTHZ-037 school scope: the register's class, its school, and a
+      // tenant-wide admin role row for the approving caller.
+      classes: {
+        findFirst: jest.fn(async () => ({ organization_id: 'school-1' })),
+      },
+      user_roles: {
+        findMany: jest.fn(async () => [
+          { role: 'admin', organization_id: null },
+        ]),
+      },
       attendance_records: {
-        findFirst: jest.fn(async () => ({ ...row })),
+        findFirst: jest.fn(async () => ({ ...row, class_id: 'class-1' })),
         updateMany: jest.fn(async ({ where, data }: any) => {
           if (where.id !== row.id || where.tenant_id !== row.tenant_id) {
             return { count: 0 };

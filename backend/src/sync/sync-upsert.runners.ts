@@ -17,6 +17,7 @@ import { upsertSyncedAttendanceEntries } from './sync-attendance-entries';
 import { assertCanMarkClass } from '../attendance/attendance-class-ownership.helper';
 import {
   assertCanApproveAttendance,
+  assertCanApproveAttendanceInSchool,
   assertNotCreatedApproved,
 } from '../attendance/attendance-approval-authz.helper';
 import {
@@ -173,6 +174,15 @@ export async function upsertAttendance(
         userId,
         authorizedClassId,
         tenantId,
+        roles,
+      );
+      // INV-AUTHZ-037: the approver role must be held in THIS class's school.
+      await assertCanApproveAttendanceInSchool(
+        prisma,
+        tenantId,
+        userId,
+        authorizedClassId,
+        dto.status,
         roles,
       );
       if (existingById) assertSameAttendanceIdentity(existingById, dto);

@@ -12,7 +12,7 @@ import {
   assertCanMarkEntries,
 } from './attendance-write-authz.helper';
 import { assertSingleEntryEnrolled } from './attendance-entries-enrollment.helper';
-import { assertCanApproveAttendance } from './attendance-approval-authz.helper';
+import { assertCanApproveAttendanceRecord } from './attendance-approval-authz.helper';
 import { upsertSingleAttendanceEntryWithVersion } from './attendance-record-version.helper';
 import {
   findAttendanceRecord,
@@ -100,8 +100,8 @@ export class AttendanceRecordsService {
   ) {
     // Mutability AND the tenant-calendar day bound (INV-VERIFY-013).
     await assertAttendanceRecordUpdatable(this.prisma, id, tenantId, data, userId, roles); // prettier-ignore
-    // INV-AUTHZ-037: approving a register is a school-leadership act.
-    assertCanApproveAttendance(data.status, roles);
+    // INV-AUTHZ-037: approving is a leadership act in the register's own school.
+    await assertCanApproveAttendanceRecord(this.prisma, id, tenantId, userId, data.status, roles); // prettier-ignore
     // An approved register is the official record and is never edited. The
     // status predicate sits in the UPDATE itself, so an approval committed
     // after the mutability check still blocks the write. The predicate reads

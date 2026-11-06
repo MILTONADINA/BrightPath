@@ -85,10 +85,31 @@ function makeTx(initial: Partial<Row> = {}) {
   return { tx, row };
 }
 
-function makeService(tx: unknown) {
+const SCHOOL_A = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const SCHOOL_B = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+type RoleRow = { role: string; organization_id: string | null };
+const ALL_AT_A: RoleRow[] = [
+  'admin',
+  'school_admin',
+  'principal',
+  'teacher',
+  'class_teacher',
+  'hod',
+].map((role) => ({ role, organization_id: SCHOOL_A }));
+
+function makeService(
+  tx: unknown,
+  scope: { classSchool?: string; actorRows?: RoleRow[] } = {},
+) {
   const prisma = {
     $transaction: jest.fn(async (cb: (c: unknown) => unknown) => cb(tx)),
-    classes: { findFirst: jest.fn(async () => ({ id: U.class })) },
+    classes: {
+      findFirst: jest.fn(async () => ({
+        id: U.class,
+        organization_id: scope.classSchool ?? SCHOOL_A,
+      })),
+    },
+    user_roles: { findMany: jest.fn(async () => scope.actorRows ?? ALL_AT_A) },
   };
   const audit = { log: jest.fn() };
   const svc = new SyncUpsertService(
@@ -228,5 +249,45 @@ describe('F3 (INV-AUTHZ-037): the approving push writes its entries before the s
       writesBefore,
     );
     expect(tx.attendance_entries.update).not.toHaveBeenCalled();
+  });
+});
+
+describe('INV-AUTHZ-037 sync approval is scoped to the register school', () => {
+  it('principal@school-A plus teacher@school-B cannot push approved into a school-B register', async () => {
+    const { tx, row } = makeTx({ status: 'draft' });
+    const { svc } = makeService(tx, {
+      classSchool: SCHOOL_B,
+      actorRows: [
+        { role: 'principal', organization_id: SCHOOL_A },
+        { role: 'teacher', organization_id: SCHOOL_B },
+      ],
+    });
+    await expect(
+      svc.upsert(
+        'attendance_records',
+        attRaw({ status: 'approved' }),
+        USER,
+        TENANT,
+        ['principal', 'teacher'],
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(tx.attendance_records.updateManyAndReturn).not.toHaveBeenCalled();
+    expect(row.status).toBe('draft');
+  });
+
+  it('a tenant-wide principal may push approved into any school register', async () => {
+    const { tx, row } = makeTx({ status: 'draft' });
+    const { svc } = makeService(tx, {
+      classSchool: SCHOOL_B,
+      actorRows: [{ role: 'principal', organization_id: null }],
+    });
+    await svc.upsert(
+      'attendance_records',
+      attRaw({ status: 'approved' }),
+      USER,
+      TENANT,
+      ['principal'],
+    );
+    expect(row.status).toBe('approved');
   });
 });

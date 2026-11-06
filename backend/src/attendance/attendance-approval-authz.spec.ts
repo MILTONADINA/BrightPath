@@ -16,7 +16,24 @@ jest.mock('./attendance-record-authz.helper', () => ({
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const RECORD = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 
-function makeRegister(status = 'draft') {
+const SCHOOL_A = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const SCHOOL_B = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+const ALL_AT_A = [
+  'admin',
+  'school_admin',
+  'principal',
+  'teacher',
+  'class_teacher',
+  'hod',
+].map((role) => ({ role, organization_id: SCHOOL_A }));
+
+function makeRegister(
+  status = 'draft',
+  scope: {
+    classSchool?: string;
+    actorRows?: { role: string; organization_id: string | null }[];
+  } = {},
+) {
   const row = {
     id: RECORD,
     tenant_id: TENANT,
@@ -40,10 +57,17 @@ function makeRegister(status = 'draft') {
       }),
       findFirst: jest.fn(async () => ({
         ...row,
+        class_id: 'class-1',
         classes: null,
         attendance_entries: [],
       })),
     },
+    classes: {
+      findFirst: jest.fn(async () => ({
+        organization_id: scope.classSchool ?? SCHOOL_A,
+      })),
+    },
+    user_roles: { findMany: jest.fn(async () => scope.actorRows ?? ALL_AT_A) },
   };
   return { prisma, row };
 }
@@ -104,5 +128,42 @@ describe('INV-AUTHZ-037 approver roles reach the write routes', () => {
       (role) => !ATTENDANCE_WRITE_ROLES.includes(role),
     );
     expect(outside).toEqual([]);
+  });
+});
+
+describe('INV-AUTHZ-037 PATCH approval is scoped to the register school', () => {
+  it('principal@school-A plus teacher@school-B cannot approve a school-B register', async () => {
+    const { prisma, row } = makeRegister('draft', {
+      classSchool: SCHOOL_B,
+      actorRows: [
+        { role: 'principal', organization_id: SCHOOL_A },
+        { role: 'teacher', organization_id: SCHOOL_B },
+      ],
+    });
+    const svc = new AttendanceRecordsService(
+      prisma as unknown as PrismaService,
+    );
+    await expect(
+      svc.updateRecord(RECORD, { status: 'approved' }, TENANT, 'user-1', [
+        'principal',
+        'teacher',
+      ]),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.attendance_records.updateMany).not.toHaveBeenCalled();
+    expect(row.status).toBe('draft');
+  });
+
+  it('a tenant-wide principal (no school on the role row) may approve any school register', async () => {
+    const { prisma, row } = makeRegister('draft', {
+      classSchool: SCHOOL_B,
+      actorRows: [{ role: 'principal', organization_id: null }],
+    });
+    const svc = new AttendanceRecordsService(
+      prisma as unknown as PrismaService,
+    );
+    await svc.updateRecord(RECORD, { status: 'approved' }, TENANT, 'user-1', [
+      'principal',
+    ]);
+    expect(row.status).toBe('approved');
   });
 });

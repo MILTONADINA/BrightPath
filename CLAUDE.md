@@ -333,8 +333,9 @@ environment—and how will we detect, contain, and reverse it if it is wrong?**
 Preserve the complete approved outcome/evidence → reviewed falsifiable
 requirement → acceptance criterion → decision → task/change → independent
 evidence → production signal → recovery chain. Learning may change the contract
-only before the zero anchor; code convergence requires two fresh-process
-exact-repeat zeros against the unchanged, content-addressed anchor.
+only before the zero anchor; code convergence is the stopping condition in
+docs/architecture/MASTERPIECE_WORKFLOW.md: Tier A deterministic gates plus the
+binding-finding ledger, never an LLM verdict (INV-VERIFY-053).
 
 ### Graph-driven work selection
 

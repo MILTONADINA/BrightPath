@@ -349,7 +349,7 @@ test('no CODE-CONVERGED feature row states the retired two-zero rule', () => {
   const offenders = [];
   for (const name of fs.readdirSync(featuresDir).filter((item) => /^feature-.*\.md$/u.test(item))) {
     fs.readFileSync(path.join(featuresDir, name), 'utf8').split('\n').forEach((line, index) => {
-      if (line.includes('CODE-CONVERGED') && /two (qualifying )?(unchanged )?(fresh-process|exact)/iu.test(line)) {
+      if (line.includes('CODE-CONVERGED') && /two (qualifying )?(unchanged )?(fresh-process|exact|repeats)/iu.test(line)) {
         offenders.push(`${name}:${index + 1}`);
       }
     });

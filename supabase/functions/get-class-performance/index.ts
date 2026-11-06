@@ -6,8 +6,13 @@ import {
   fetchAllStableKeysetRows,
   fetchAllStableKeysetRowsByIdBatches,
 } from "../_shared/paginated-read.ts";
+import {
+  isPendingSchemaUnavailable,
+  pendingSchemaUnavailablePayload,
+} from "../_shared/pending-schema.ts";
 import { resolveCallerTenant } from "../_shared/supabase-client.ts";
 import { hasReportCardStaffAccess } from "../generate-report-card/report-card-authz.ts";
+import { requireAssessmentSoftDelete } from "./assessment-soft-delete-boundary.ts";
 import { computeClassStats, toScore } from "./class-performance-helpers.ts";
 
 interface ClassPerformanceDependencies {
@@ -238,7 +243,9 @@ export function createClassPerformanceHandler(
               .is("assessments.deleted_at", null)
               .lte("created_at", createdAtCutoff);
             if (afterId !== null) query = query.gt("id", afterId);
-            return query.order("id", { ascending: true }).limit(pageSize);
+            return requireAssessmentSoftDelete(() =>
+              query.order("id", { ascending: true }).limit(pageSize)
+            );
           },
           100,
           { pageSize: 500, context: "Class performance grades" },
@@ -267,7 +274,9 @@ export function createClassPerformanceHandler(
             .is("deleted_at", null)
             .lte("created_at", createdAtCutoff);
           if (afterId !== null) query = query.gt("id", afterId);
-          return query.order("id", { ascending: true }).limit(pageSize);
+          return requireAssessmentSoftDelete(() =>
+            query.order("id", { ascending: true }).limit(pageSize)
+          );
         },
         100,
         { pageSize: 500, context: "Class performance assessment details" },
@@ -319,6 +328,18 @@ export function createClassPerformanceHandler(
         },
       );
     } catch (error) {
+      if (isPendingSchemaUnavailable(error)) {
+        return new Response(
+          JSON.stringify(pendingSchemaUnavailablePayload(error)),
+          {
+            status: 503,
+            headers: {
+              ...corsHeaders(req.headers.get("origin")),
+              "Content-Type": "application/json",
+            },
+          },
+        );
+      }
       return new Response(
         JSON.stringify({ success: false, error: "Internal server error" }),
         {

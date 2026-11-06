@@ -10,7 +10,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 vi.mock('@/lib/api/analytics', () => ({
   getSchoolStats: vi.fn().mockResolvedValue({ students: 500, staff: 40, classes: 20 }),
   getStudentEnrollmentStats: vi.fn().mockResolvedValue({ total: 500, active: 480, new: 20 }),
-  getAttendanceTrendsData: vi.fn().mockResolvedValue([{ date: '2026-04-01', rate: 0.92 }]),
+  getAttendanceTrends: vi.fn().mockResolvedValue([{ date: '2026-04-01', rate: 0.92 }]),
   getOnboardingStats: vi.fn().mockResolvedValue({ totalUsers: 100, completed: 75 }),
   getOnboardingProgress: vi.fn().mockResolvedValue({ step: 3, total: 5 }),
   getRecentSignups: vi.fn().mockResolvedValue([]),
@@ -96,13 +96,13 @@ describe('useSchoolStats hooks', () => {
       const { result } = renderHook(() => useAttendanceTrends(), { wrapper });
       await waitFor(() => expect(result.current.isLoading).toBe(false));
       expect(result.current.data).toEqual([{ date: '2026-04-01', rate: 0.92 }]);
-      expect(analyticsApi.getAttendanceTrendsData).toHaveBeenCalledWith(30);
+      expect(analyticsApi.getAttendanceTrends).toHaveBeenCalledWith(30);
     });
 
     it('fetches attendance trends with custom days', async () => {
       const { result } = renderHook(() => useAttendanceTrends(14), { wrapper });
       await waitFor(() => expect(result.current.isLoading).toBe(false));
-      expect(analyticsApi.getAttendanceTrendsData).toHaveBeenCalledWith(14);
+      expect(analyticsApi.getAttendanceTrends).toHaveBeenCalledWith(14);
     });
 
     it('never issues the school trend read for a non-leadership caller (INV-TENANCY-020)', async () => {
@@ -111,7 +111,7 @@ describe('useSchoolStats hooks', () => {
         const { result } = renderHook(() => useAttendanceTrends(), { wrapper });
         await new Promise((resolve) => setTimeout(resolve, 0));
         expect(result.current.fetchStatus).toBe('idle');
-        expect(analyticsApi.getAttendanceTrendsData).not.toHaveBeenCalled();
+        expect(analyticsApi.getAttendanceTrends).not.toHaveBeenCalled();
       } finally {
         authState.hasRole = () => true;
       }

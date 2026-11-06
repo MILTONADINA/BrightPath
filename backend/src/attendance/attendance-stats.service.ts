@@ -7,6 +7,7 @@ import {
 } from './attendance-organization-scope.helper';
 import { attendanceRecordReadWhere } from './attendance-read-scope.helper';
 import { computeAttendanceTeacherStats } from './attendance-teacher-stats.helper';
+import { resolveAttendanceTeacherSchools } from './attendance-teacher-scope.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 
 const NO_TENANT = 'User not found or no tenant associated';
@@ -142,8 +143,24 @@ export class AttendanceStatsService {
     return this.buildStatsFromGroupBy(entries);
   }
 
-  async getTeacherStats(userId: string, teacherId: string) {
+  async getTeacherStats(
+    userId: string,
+    teacherId: string,
+    scope?: ActorOrganizationScope,
+  ) {
     const tenantId = await this.resolveTenant(userId);
-    return computeAttendanceTeacherStats(this.prisma, tenantId, teacherId);
+    const organizationIds = await resolveAttendanceTeacherSchools(
+      this.prisma,
+      tenantId,
+      userId,
+      teacherId,
+      scope,
+    );
+    return computeAttendanceTeacherStats(
+      this.prisma,
+      tenantId,
+      teacherId,
+      organizationIds,
+    );
   }
 }

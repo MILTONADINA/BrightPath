@@ -13,7 +13,14 @@ vi.mock('@/lib/backend-api', () => ({
     delete: vi.fn().mockResolvedValue({ data: undefined }),
   },
 }));
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1' }, user: { id: 'u1' } }) }));
+const authState = vi.hoisted(() => ({ hasRole: (_role: string): boolean => true }));
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({
+    profile: { id: 'u1', tenant_id: 't1' },
+    user: { id: 'u1' },
+    hasRole: (role: string) => authState.hasRole(role),
+  }),
+}));
 vi.mock('@/lib/authorization/checkPermissions', () => ({ requirePermission: vi.fn().mockResolvedValue(true) }));
 vi.mock('@/lib/audit/auditLogger', () => ({ logAuditEvent: vi.fn().mockResolvedValue(undefined) }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -72,6 +79,20 @@ describe('useAttendance hooks', () => {
   it('useSchoolAttendanceStats returns result', () => {
     const { result } = renderHook(() => useSchoolAttendanceStats(), { wrapper });
     expect(result.current).toBeDefined();
+  });
+  it('useSchoolAttendanceStats never issues the school read for a non-leadership caller (INV-TENANCY-020)', async () => {
+    authState.hasRole = () => false;
+    vi.mocked(backendApi.get).mockClear();
+    try {
+      const { result } = renderHook(() => useSchoolAttendanceStats(), { wrapper });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(result.current.fetchStatus).toBe('idle');
+      expect(
+        vi.mocked(backendApi.get).mock.calls.some(([url]) => String(url).includes('/attendance/stats/school')),
+      ).toBe(false);
+    } finally {
+      authState.hasRole = () => true;
+    }
   });
   it('useCreateAttendance returns mutation', () => {
     const { result } = renderHook(() => useCreateAttendance(), { wrapper });

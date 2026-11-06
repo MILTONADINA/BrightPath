@@ -288,6 +288,14 @@ test_l1_success_publishes_verified_archive() {
 
 test_l2_signup_disabled_by_default() {
   grep -qx 'DISABLE_SIGNUP=true' "$EXAMPLE_ENV"
+  # The compose default must fail closed too: resolve the model with DISABLE_SIGNUP unset and no env file.
+  env -u DISABLE_SIGNUP docker compose -f "$SELFHOST_DIR/docker-compose.yml" --env-file /dev/null config --format json \
+    > "$WORK/compose-nosignup.json" 2>/dev/null
+  python3 - "$WORK/compose-nosignup.json" <<'PY'
+import json, sys
+env = json.load(open(sys.argv[1]))["services"]["auth"]["environment"]
+assert env.get("GOTRUE_DISABLE_SIGNUP") == "true", ("compose default allows sign-up", env.get("GOTRUE_DISABLE_SIGNUP"))
+PY
 }
 
 test_l3_db_isolated_from_edge() {

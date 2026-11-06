@@ -24,9 +24,12 @@ export function parseCalendarDate(value?: string | null): Date | null {
     const year = Number(parts[1]);
     const month = Number(parts[2]);
     const day = Number(parts[3]);
-    const local = new Date(year, month - 1, day);
+    // setFullYear, not the Date(y, m, d) constructor: that maps years 0-99 to 1900-1999.
+    const local = new Date(2000, 0, 1);
+    local.setFullYear(year, month - 1, day);
     // Reject impossible calendar dates ("2026-02-31" rolls over into March).
     const roundTrips =
+      year >= 1 &&
       local.getFullYear() === year &&
       local.getMonth() === month - 1 &&
       local.getDate() === day;

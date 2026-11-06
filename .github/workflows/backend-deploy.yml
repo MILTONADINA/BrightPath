@@ -65,7 +65,7 @@ jobs:
 
       - name: Run unit tests with coverage
         # `npm test:cov` excludes `*.integration.spec.ts` (see package.json)
-        # and runs Jest with coverage. The threshold gate is 99/99/99/80
+        # and runs Jest with coverage. The threshold gate is 99/99/99/81
         # (lines/statements/functions/branches); the run fails CI if
         # coverage drops below those numbers. Test wrapper also rebuilds
         # coverage-summary.json from coverage-final.json to work around

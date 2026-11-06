@@ -8,15 +8,22 @@
 # Helmet defaults also apply (Origin-Agent-Cluster, X-XSS-Protection 0, X-Permitted-Cross-Domain-Policies none).
 # "header ?Name" sets a value only when the upstream did not set one, so the backend's own value wins.
 
-# Redaction shared by the default logger and the access log. Cookies and Authorization headers are
-# not logged. Query strings are not logged: GoTrue verify, recovery and magic-link tokens travel there.
+# Redaction shared by the default logger and the access log. No credential-bearing header is logged:
+# request Authorization, Proxy-Authorization, Cookie, Apikey, X-Api-Key and Referer (a Referer can carry a token
+# fragment), and response Set-Cookie and Location (a GoTrue redirect carries #access_token in Location).
+# Query strings are not logged: GoTrue verify, recovery and magic-link tokens travel there.
 (log_redaction) {
 	format filter {
 		wrap json
 		fields {
 			request>headers>Authorization delete
+			request>headers>Proxy-Authorization delete
 			request>headers>Cookie delete
 			request>headers>Apikey delete
+			request>headers>X-Api-Key delete
+			request>headers>Referer delete
+			resp_headers>Set-Cookie delete
+			resp_headers>Location delete
 			request>uri regexp "\?.*" ""
 		}
 	}

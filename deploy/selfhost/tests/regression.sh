@@ -19,7 +19,7 @@ WORK="$(mktemp -d "${TMPDIR:-/tmp}/bp-selfhost-regression.XXXXXX")" || exit 1
 cleanup() { find "$WORK" -depth -delete; }
 trap cleanup EXIT
 
-BINDING_TESTS="test_b1_access_log_drops_query test_b1_runtime_log_has_no_token test_b2_filled_templates_ignored test_b3_postgrest_not_public test_b4_offsite_targets_enforced test_b5_images_pinned"
+BINDING_TESTS="test_b1_access_log_drops_query test_b1_runtime_log_has_no_token test_b1_runtime_headers_have_no_token test_b2_filled_templates_ignored test_b3_postgrest_not_public test_b4_offsite_targets_enforced test_b5_images_pinned"
 HARDENING_TESTS="test_l1_failed_encryption_publishes_nothing test_l1_success_publishes_verified_archive test_l2_signup_disabled_by_default test_l3_db_isolated_from_edge test_l4_secrets_not_on_argv test_static_shell"
 
 # ---- helpers -------------------------------------------------------------
@@ -130,8 +130,8 @@ loggers = {k: v for k, v in cfg["logging"]["logs"].items() if "encoder" in v}
 assert "default" in loggers and "log0" in loggers, sorted(loggers)
 for name, lg in loggers.items():  # error entries reach the default logger, access entries log0
     fields = lg["encoder"]["fields"]
-    for header in ("Authorization", "Cookie", "Apikey"):
-        assert fields.get("request>headers>" + header, {}).get("filter") == "delete", (name, header)
+    for header in ("request>headers>Authorization", "request>headers>Proxy-Authorization", "request>headers>Cookie", "request>headers>Apikey", "request>headers>X-Api-Key", "request>headers>Referer", "resp_headers>Set-Cookie", "resp_headers>Location"):
+        assert fields.get(header, {}).get("filter") == "delete", (name, header)
     f = fields.get("request>uri")
     assert f and f["filter"] == "regexp", (name, fields)
     out = re.sub(f["regexp"], f.get("replace", ""), "/auth/v1/verify?token=SECRET&type=signup")
@@ -155,6 +155,43 @@ test_b1_runtime_log_has_no_token() {
     echo "token reached the access log" >&2
     return 1
   fi
+}
+
+test_b1_runtime_headers_have_no_token() {
+  # Test-only copy of the production Caddyfile plus a probe site on :8081 that answers with tokens in
+  # Location and Set-Cookie. The request carries tokens in Referer and Proxy-Authorization.
+  cp "$SELFHOST_DIR/Caddyfile" "$WORK/Caddyfile.probe"
+  cat >> "$WORK/Caddyfile.probe" <<'CADDY'
+
+:8081 {
+	header Location "https://app.example/cb#access_token=PROBE-LOC-TOKEN&type=recovery"
+	header Set-Cookie "sb-session=PROBE-COOKIE-TOKEN; Path=/"
+	respond 302
+	log {
+		output stdout
+		import log_redaction
+	}
+}
+CADDY
+  PROBE_CID="$(docker run -d --network none --platform linux/arm64 \
+    -v "$WORK/Caddyfile.probe:/etc/caddy/Caddyfile:ro" "$CADDY_IMAGE")"
+  trap 'docker stop "$PROBE_CID" >/dev/null 2>&1; docker rm "$PROBE_CID" >/dev/null 2>&1' EXIT
+  sleep 3
+  # The redirect target is unresolvable without network, so wget exits non-zero; the log line is what matters.
+  docker exec "$PROBE_CID" wget -O /dev/null -T 5 \
+    --header 'Referer: https://app.example/x#access_token=PROBE-REF-TOKEN' \
+    --header 'Proxy-Authorization: Basic PROBE-PROXY-TOKEN' \
+    --header 'X-Api-Key: PROBE-APIKEY-TOKEN' \
+    "http://127.0.0.1:8081/auth/v1/verify" >/dev/null 2>&1 || true
+  sleep 1
+  docker logs "$PROBE_CID" > "$WORK/probe-headers.log" 2>&1
+  grep -q '"uri":"/auth/v1/verify"' "$WORK/probe-headers.log"
+  for secret in PROBE-REF-TOKEN PROBE-PROXY-TOKEN PROBE-APIKEY-TOKEN PROBE-LOC-TOKEN PROBE-COOKIE-TOKEN; do
+    if grep -q "$secret" "$WORK/probe-headers.log"; then
+      echo "$secret reached the access log" >&2
+      return 1
+    fi
+  done
 }
 
 test_b2_filled_templates_ignored() {

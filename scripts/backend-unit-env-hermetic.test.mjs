@@ -9,8 +9,10 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const WORKFLOW = join(root, '.github', 'workflows', 'backend-deploy.yml');
 const STEP_NAME = 'Run unit tests with coverage';
 const STEP_RE = /^\s*-\s+name:\s*Run unit tests with coverage\s*$/;
-// Application variables that MUST NOT reach the backend unit step (INV-VERIFY-081).
-const APPLICATION_ENV = /^SUPABASE_|JWT|^DATABASE_URL$|^ENCRYPTION_KEY$|^FRONTEND_URL$/;
+// The ONLY env names the backend unit step may set (INV-VERIFY-081). An allowlist,
+// not a denylist: any other name (a new secret, a VITE_/MARKETING_ URL, NODE_ENV)
+// is treated as application env, so a new variable cannot slip past the guard.
+const ALLOWED_UNIT_ENV = new Set(['NODE_OPTIONS', 'TZ', 'CI', 'FORCE_COLOR']);
 
 const indentOf = (line) => line.match(/^ */)[0].length;
 const isBlankOrComment = (line) => line.trim() === '' || line.trim().startsWith('#');
@@ -55,7 +57,7 @@ export function unitStepEnvNames(yaml) {
 }
 
 export function applicationEnvViolations(yaml) {
-  return unitStepEnvNames(yaml).filter((name) => APPLICATION_ENV.test(name));
+  return unitStepEnvNames(yaml).filter((name) => !ALLOWED_UNIT_ENV.has(name));
 }
 
 const unitStep = (envLines) => `jobs:
@@ -84,7 +86,8 @@ test('negative: an injected SUPABASE_JWT_SECRET in the unit step is rejected', (
   assert.deepEqual(applicationEnvViolations(yaml), ['SUPABASE_JWT_SECRET']);
 });
 
-for (const name of ['DATABASE_URL', 'ENCRYPTION_KEY', 'FRONTEND_URL', 'SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY']) {
+for (const name of ['DATABASE_URL', 'ENCRYPTION_KEY', 'FRONTEND_URL', 'SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY',
+  'EVENT_FEED_CURSOR_SECRET', 'VITE_SUPABASE_URL', 'MARKETING_URL', 'NODE_ENV']) {
   test(`negative: an injected ${name} in the unit step is rejected`, () => {
     const yaml = unitStep([`${name}: 'value'`]);
     assert.deepEqual(applicationEnvViolations(yaml), [name]);

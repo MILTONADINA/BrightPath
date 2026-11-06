@@ -10497,14 +10497,16 @@ installed Vitest workspace).
 (`Run unit tests with coverage`) and every backend `*.spec.ts` that reads or asserts
 on process environment
 
-**Normative:** A CI unit-test step MUST NOT inject application environment: the step's
-`env:` block MUST NOT name `SUPABASE_*`, `DATABASE_URL`, `ENCRYPTION_KEY`, JWT secrets
-(any name containing `JWT`) or `FRONTEND_URL`. A backend unit spec that asserts an
+**Normative:** A CI unit-test step MUST NOT inject application environment: the
+step's `env:` block MAY name only the runtime-tuning variables `NODE_OPTIONS`, `TZ`,
+`CI` and `FORCE_COLOR`. Every other name (`SUPABASE_*`, `DATABASE_URL`,
+`ENCRYPTION_KEY`, any JWT or cursor secret, `FRONTEND_URL`, `VITE_*`, `NODE_ENV`)
+counts as application environment. A backend unit spec that asserts an
 application env name is absent MUST clear that name itself, snapshot the prior value,
 and restore it afterwards, so its result does not depend on the job environment.
 
-**Falsified by:** a `Run unit tests with coverage` step whose `env:` names an
-application variable listed above while `node --test scripts/backend-unit-env-hermetic.test.mjs`
+**Falsified by:** a `Run unit tests with coverage` step whose `env:` names a variable
+outside that allowlist while `node --test scripts/backend-unit-env-hermetic.test.mjs`
 passes; or an absent-key assertion that passes only because the CI job happens to
 omit the variable.
 
@@ -10515,7 +10517,7 @@ masked canonical battery (no application env) passed them.
 
 **Enforced by:** `scripts/backend-unit-env-hermetic.test.mjs`, which parses
 `.github/workflows/backend-deploy.yml` as text, fails if the unit step is missing or
-its env form is unreadable, fails on any application variable named in its `env:`
+its env form is unreadable, fails on any name outside the allowlist in its `env:`
 block, and carries a negative case that injects `SUPABASE_JWT_SECRET` and must be
 rejected; registered by `run_proof scripts/backend-unit-env-hermetic.test.mjs` in
 `.github/workflows/workflow-guard-tests.yml`, which also lists the file in its

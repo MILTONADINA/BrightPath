@@ -10877,6 +10877,55 @@ or Chromium: `scripts/masterpiece/dashboard/browser.test.mjs` (Playwright Chromi
 `scripts/masterpiece/vitest-proof-reporter.test.mjs` (11 of its 49 tests need the
 installed Vitest workspace).
 
+### INV-VERIFY-082 — A native release publishing workflow MUST be gated fail-closed on an approved release profile
+
+**Applies to:** `.github/workflows/flutter-release.yml`, the native Android release
+publishing path only (the iOS and remaining release-hardening rules are not in this clause)
+
+**Normative:** The native release profile stays disabled until the session-custody ADR
+is accepted and proved (`apps/flutter/AGENTS.md`). The release workflow MUST contain a
+`release-guard` job, with no `if:` or `continue-on-error:` on its steps, on a full-history
+checkout (`fetch-depth: 0`), that runs `scripts/check-native-release-ref.sh` and then
+`scripts/check-native-release-approval.sh` with `NATIVE_RELEASE_PROFILE` set to the
+profile the workflow publishes. Every other job MUST declare `needs: release-guard`.
+The ref check passes only for `refs/heads/main`, or for a tag matching
+`^refs/tags/v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$` (no leading zeros)
+whose full commit id is an ancestor of `origin/main`. The approval check passes only when
+`docs/architecture/native-release-profile-approval.json` is a regular UTF-8 file (no BOM,
+not a symlink, not a directory) that parses without duplicate keys or `NaN`/`Infinity`,
+has `status` exactly `approved`, `session_custody_adr_status` exactly `accepted`, a
+`session_custody_adr` of the form `ADR-NNN`, non-empty `approved_by` and `release_profile`
+strings without edge whitespace or control characters, a `release_profile` equal to
+`NATIVE_RELEASE_PROFILE`, and a `approval_date` (YYYY-MM-DD) from 2026-01-01 to today UTC.
+
+**Falsified by:** a publishing job that does not `needs: release-guard`; a guard job that
+runs the approval check before the ref check, omits the full-history checkout, or has a
+conditional or `continue-on-error` step; the ref script exiting 0 for a branch other than
+`main`, for a tag off `origin/main` history, or for a tag that is not
+`vMAJOR.MINOR.PATCH` (for example `v01.0.0`, `v1.0`, `vfoo`, `v1.0.0-rc1`); the approval
+script exiting 0 for a missing, empty, partial, pending, duplicate-key, `NaN`, BOM,
+non-UTF-8, symlinked, directory or profile-mismatched file.
+
+**Why:** The release workflow built and signed production Android artifacts with no check
+that the native release profile had been approved, and a branch run via
+`workflow_dispatch` could have published them.
+
+**Enforced by:** `scripts/check-native-release-ref.sh` and
+`scripts/check-native-release-approval.sh` (the guard job's checks), and
+`scripts/test-flutter-workflow-guards.sh` (gate `[22]` in `scripts/ci-local-gates.sh`),
+which checks the guard job's shape and `needs:` edges, runs the ref script against a
+temporary git repository (main, feature branch, tags on and off main history, malformed tags),
+and runs the approval script against a fixture matrix of valid and invalid records.
+
+**Limits:** The approval file records a human decision; the guard checks its shape, not
+the truth of the ADR it names. The ADR id is not resolved to an ADR file. The guard does not
+stop a writer from editing the workflow on a branch: `workflow_dispatch` runs the
+branch's own workflow file, so the `refs/heads/main` check holds only for the reviewed
+version on main; branch protection and CODEOWNERS are the control for that path. The clause
+does not cover obfuscation, the release secret preflight, artifact upload rules, CODEOWNERS
+entries, or `workflow-guard-tests.yml` path filters; those are deferred and remain
+unclaimed until a later slice adds them.
+
 ### INV-VERIFY-079 — The edge-function summary gate MUST treat an absent "N ignored" token as zero and an absent "N passed" token as a failure
 
 **Applies to:** the "Full edge-function suite" step of `.github/workflows/code-quality-gates.yml`

@@ -3,6 +3,10 @@
 #
 # Triggers on semantic version tags: v1.0.0, v1.2.3, etc.
 # Builds signed Android AAB + APK and uploads as GitHub release artifacts.
+# Fail-closed: the release-guard job must pass (run from main or a tag on main
+# history, and an approved native release profile) before any job builds or signs
+# (INV-VERIFY-082). Without docs/architecture/native-release-profile-approval.json
+# nothing is signed or uploaded.
 #
 # Required GitHub Secrets:
 #   KEYSTORE_BASE64        — base64-encoded brightpath-release.jks
@@ -23,8 +27,25 @@ on:
   workflow_dispatch:
 
 jobs:
+  release-guard:
+    name: Native release profile approval (fail-closed)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Require release from main history
+        run: bash scripts/check-native-release-ref.sh
+
+      - name: Require approved native release profile
+        env:
+          NATIVE_RELEASE_PROFILE: native-android-production
+        run: bash scripts/check-native-release-approval.sh
+
   build-android:
     name: Build Android AAB + APK
+    needs: release-guard
     # Stays GitHub-hosted: Android SDK build-tools (aapt2) have no linux-arm64 build.
     runs-on: ubuntu-latest
     defaults:

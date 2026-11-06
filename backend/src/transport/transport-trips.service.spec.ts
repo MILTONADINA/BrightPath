@@ -1,3 +1,7 @@
+// PENDING-MIGRATION-COVERAGE: transport_route_versions @ 20261020000100_bpa_transport.sql
+// PENDING-MIGRATION-COVERAGE: transport_trip_assignments @ 20261020000100_bpa_transport.sql
+// PENDING-MIGRATION-COVERAGE: transport_handover_authorities @ 20261020000100_bpa_transport.sql
+// PENDING-MIGRATION-COVERAGE: transport_custody_events @ 20261020000100_bpa_transport.sql
 import { type AlightingInput } from './transport-custody-events.helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
@@ -28,7 +32,7 @@ const INTENT = 'a1b2c3d4-e5f6-4890-abcd-ef1234567890';
 // Tenant and actor come from the request (required-actor API), never a lookup.
 const as = (userId: string) => ({ tenantId: 'tenant-1', userId });
 
-describe('TransportTripsService', () => {
+describe('TransportTripsService [PENDING MIGRATION — NOT DEPLOYED: transport_route_versions] [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] [PENDING MIGRATION — NOT DEPLOYED: transport_handover_authorities] [PENDING MIGRATION — NOT DEPLOYED: transport_custody_events]', () => {
   let service: TransportTripsService;
 
   const prisma = {

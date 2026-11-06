@@ -1,3 +1,4 @@
+// PENDING-MIGRATION-COVERAGE: transport_custody_events @ 20261020000100_bpa_transport.sql
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { findEventReplay } from './transport-custody-events.helper';
 import { findCommittedTrip } from './transport-trip-intent.helper';
@@ -25,7 +26,7 @@ function table(rows: Array<Record<string, unknown>>) {
   };
 }
 
-describe('findEventReplay school scope', () => {
+describe('findEventReplay school scope [PENDING MIGRATION — NOT DEPLOYED: transport_custody_events]', () => {
   const ctx = { tenantId: TENANT, userId: 'u-1' };
   const access = { organizationId: OWN, trip: { id: 'trip-1' } };
   const replay = (db: object, studentId = 'stu-1') =>

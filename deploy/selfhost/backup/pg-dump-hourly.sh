@@ -66,8 +66,16 @@ fi
 
 umask 077
 mkdir -p "$BP_BACKUP_DIR"
+
+# Stale scratch from crashed runs: temp files and work dirs older than a day. A work dir is removed only
+# after its old files are gone and it is empty, so a concurrent run's fresh files are never touched.
+find "$BP_BACKUP_DIR" -mindepth 1 -maxdepth 1 -name '.partial.*' -type f -mtime +1 -delete
+find "$BP_BACKUP_DIR" -mindepth 1 -maxdepth 1 -name '.work.*' -type d -mtime +1 \
+  -exec sh -c 'find "$1" -mindepth 1 -type f -mtime +1 -delete; rmdir "$1" 2>/dev/null || true' _ {} \;
+
 work="$(mktemp -d "$BP_BACKUP_DIR/.work.XXXXXX")"
-trap 'rm -f "$work"/dump.custom "$work"/manifest.tsv "$work"/payload.tar; rmdir "$work" 2>/dev/null || true' EXIT
+partial=""
+trap 'rm -f "$work"/dump.custom "$work"/manifest.tsv "$work"/payload.tar "$work"/listing.txt; rmdir "$work" 2>/dev/null || true; [ -z "$partial" ] || rm -f "$partial" "$partial.sha256"' EXIT
 
 ts="$(date -u +%Y%m%dT%H%M%SZ)"
 name="brightpath-$ts.tar.enc"
@@ -88,10 +96,22 @@ ORDER BY table_name;
 SQL
 
 tar -C "$work" -cf "$work/payload.tar" dump.custom manifest.tsv
-# PBKDF2 with 600k iterations; the passphrase stays in a file, never on the command line.
+# Encrypt to a temp name in the same directory: restore-drill and restore only match brightpath-*.tar.enc,
+# so a partial file is never picked up. PBKDF2 with 600k iterations; the passphrase stays in a file.
+partial="$(mktemp "$BP_BACKUP_DIR/.partial.XXXXXX")"
 openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -pass "file:$BP_BACKUP_KEY_FILE" \
-  -in "$work/payload.tar" -out "$out"
-(cd "$BP_BACKUP_DIR" && sha256_file "$name" > "$name.sha256")
+  -in "$work/payload.tar" -out "$partial"
+# Verify before publishing: the archive must decrypt and list both members.
+openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass "file:$BP_BACKUP_KEY_FILE" -in "$partial" \
+  | tar -tf - > "$work/listing.txt" || die "archive does not decrypt"
+grep -qx dump.custom "$work/listing.txt" || die "archive is missing dump.custom"
+grep -qx manifest.tsv "$work/listing.txt" || die "archive is missing manifest.tsv"
+# Checksum sidecar under the final name, then publish: sidecar first, archive last, so a visible archive
+# always has its sidecar.
+(cd "$BP_BACKUP_DIR" && sha256_file "$(basename "$partial")") | awk -v n="$name" '{ print $1 "  " n }' > "$partial.sha256"
+mv "$partial.sha256" "$out.sha256"
+mv "$partial" "$out"
+partial=""
 log "wrote $out ($(wc -c < "$out" | tr -d ' ') bytes)"
 
 if [ -n "$BP_REMOTES" ]; then

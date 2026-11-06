@@ -24,6 +24,7 @@ services:
   db:
     # supabase/docker docker-compose.yml: image supabase/postgres:17.6.1.136
     image: supabase/postgres:17.6.1.136
+    networks: [data]
     restart: unless-stopped
     logging: *default-logging
     mem_limit: 5g
@@ -60,6 +61,7 @@ services:
   auth:
     # supabase/docker: supabase/gotrue:v2.197.0 (GoTrue owns the auth.* schema; keep it unchanged)
     image: supabase/gotrue:v2.197.0
+    networks: [app, data]
     restart: unless-stopped
     logging: *default-logging
     mem_limit: 512m
@@ -101,6 +103,7 @@ services:
   rest:
     # supabase/docker: postgrest/postgrest:v14.18
     image: postgrest/postgrest:v14.18
+    networks: [app, data]
     restart: unless-stopped
     logging: *default-logging
     mem_limit: 512m
@@ -127,6 +130,7 @@ services:
   storage:
     # supabase/docker: supabase/storage-api:v1.89.12. STORAGE_BACKEND=file by default; set s3 for Cloudflare R2.
     image: supabase/storage-api:v1.89.12
+    networks: [app, data]
     restart: unless-stopped
     logging: *default-logging
     mem_limit: 1g
@@ -172,6 +176,7 @@ services:
     # supabase/docker uses Envoy as the API gateway: envoyproxy/envoy:v1.39.6 (volumes/api/envoy, vendored).
     # Reached only inside the compose network as http://api-gw:8000.
     image: envoyproxy/envoy:v1.39.6
+    networks: [app]
     restart: unless-stopped
     logging: *default-logging
     mem_limit: 256m
@@ -211,6 +216,7 @@ services:
       context: ../../backend
       dockerfile: Dockerfile.selfhost
     image: brightpath-backend:selfhost
+    networks: [app, data]
     restart: unless-stopped
     logging: *default-logging
     # Container cap so an export burst cannot take Postgres down (node heap is set in Dockerfile.selfhost).
@@ -253,6 +259,7 @@ services:
     # Reverse proxy and security headers. The header set mirrors backend/src/app-setup.ts (Helmet).
     # Exact patch tag, linux/arm64 manifest checked with `docker manifest inspect`.
     image: caddy:2.10.2-alpine
+    networks: [app, edge]
     restart: unless-stopped
     logging: *default-logging
     mem_limit: 128m
@@ -267,6 +274,7 @@ services:
   cloudflared:
     # Cloudflare Tunnel connector. The token is issued in the Cloudflare Zero Trust dashboard (owner step).
     image: cloudflare/cloudflared:2026.2.0
+    networks: [edge]
     restart: unless-stopped
     logging: *default-logging
     mem_limit: 256m
@@ -279,3 +287,12 @@ services:
 
 volumes:
   db-config:
+
+networks:
+  # Egress network: services that reach the internet or each other across tiers (SMTP, R2, Cloudflare).
+  app:
+  # Edge network: Caddy and the Cloudflare Tunnel connector only. The database is not on it.
+  edge:
+  # Data network: no route out and not shared with the edge. Only the services that touch Postgres join it.
+  data:
+    internal: true

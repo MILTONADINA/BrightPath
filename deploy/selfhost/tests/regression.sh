@@ -140,17 +140,16 @@ PY
 }
 
 test_b1_runtime_log_has_no_token() {
-  local cid
-  cid="$(docker run -d --network none --platform linux/arm64 \
+  PROBE_CID="$(docker run -d --network none --platform linux/arm64 \
     -v "$SELFHOST_DIR/Caddyfile:/etc/caddy/Caddyfile:ro" "$CADDY_IMAGE")"
   # Stop and remove the container this test started, by ID, whatever happens below.
-  trap "docker stop $cid >/dev/null 2>&1; docker rm $cid >/dev/null 2>&1" EXIT
+  trap 'docker stop "$PROBE_CID" >/dev/null 2>&1; docker rm "$PROBE_CID" >/dev/null 2>&1' EXIT
   sleep 3
   # The upstream is absent, so the request fails with 502; the access log line is what matters.
-  docker exec "$cid" wget -qO- -T 5 \
+  docker exec "$PROBE_CID" wget -qO- -T 5 \
     "http://127.0.0.1:8080/auth/v1/verify?token=PROBE-SECRET-TOKEN&type=signup" >/dev/null 2>&1 || true
   sleep 1
-  docker logs "$cid" > "$WORK/probe.log" 2>&1
+  docker logs "$PROBE_CID" > "$WORK/probe.log" 2>&1
   grep -q '"uri":"/auth/v1/verify"' "$WORK/probe.log"
   if grep -q 'PROBE-SECRET-TOKEN' "$WORK/probe.log"; then
     echo "token reached the access log" >&2

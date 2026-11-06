@@ -22,6 +22,29 @@ umask 077
 # Base64url without padding (JWT encoding).
 b64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
 
+# Hex string -> raw bytes on stdout, using printf escapes only.
+hex_to_bin() {
+  local h="$1" i fmt=""
+  for ((i = 0; i < ${#h}; i += 2)); do fmt="$fmt\\x${h:i:2}"; done
+  printf '%b' "$fmt"
+}
+
+# HMAC-SHA256 of message $2 keyed by string $1, base64url encoded. The key never reaches an external
+# command line: bash builds the padded key blocks with builtins, and openssl reads only stdin.
+# The key must be at most 64 bytes (JWT_SECRET is 64 hex characters).
+hmac_sha256_b64url() {
+  local key="$1" msg="$2" i kb hx ipad="" opad="" inner
+  [ "${#key}" -le 64 ] || return 1
+  for ((i = 0; i < 64; i++)); do
+    if [ "$i" -lt "${#key}" ]; then printf -v kb '%d' "'${key:i:1}"; else kb=0; fi
+    printf -v hx '%02x' $((kb ^ 0x36)); ipad="$ipad\\x$hx"
+    printf -v hx '%02x' $((kb ^ 0x5c)); opad="$opad\\x$hx"
+  done
+  inner="$({ printf '%b' "$ipad"; printf '%s' "$msg"; } | openssl dgst -sha256 -r)"
+  inner="${inner%% *}"
+  { printf '%b' "$opad"; hex_to_bin "$inner"; } | openssl dgst -sha256 -binary | b64url
+}
+
 # HS256 JWT for a Supabase role. $1 = role, $2 = JWT_SECRET.
 make_jwt() {
   local now exp header payload sig
@@ -29,7 +52,7 @@ make_jwt() {
   exp=$((now + 315360000)) # 10 years, matching the upstream self-hosting default
   header="$(printf '%s' '{"alg":"HS256","typ":"JWT"}' | b64url)"
   payload="$(printf '{"iss":"supabase-selfhost","role":"%s","iat":%s,"exp":%s}' "$1" "$now" "$exp" | b64url)"
-  sig="$(printf '%s.%s' "$header" "$payload" | openssl dgst -sha256 -hmac "$2" -binary | b64url)"
+  sig="$(hmac_sha256_b64url "$2" "$header.$payload")"
   printf '%s.%s.%s' "$header" "$payload" "$sig"
 }
 

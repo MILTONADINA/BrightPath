@@ -18,6 +18,8 @@ Status labels: [V] = run locally in this repository state (see Verified below). 
   See volumes/VENDORED.md for source and checksums.
 - migrate.sh: applies supabase/migrations in filename order. It refuses a non-empty target.
 - backup/: hourly pg_dump, offsite copy, restore, restore drill, and WAL-G template (not wired in).
+- tests/regression.sh: regression checks for the config and backup fixes. It runs with docker and stubs
+  rclone and docker for the backup script. Run it as: bash tests/regression.sh all
 
 Routing: /auth/v1 and /storage/v1 go to the Supabase gateway. Everything else goes to the BrightPath API.
 Both are on one public origin, API_EXTERNAL_URL. PostgREST (/rest/v1) is not on the public origin: it is
@@ -40,7 +42,8 @@ reachable only on the compose network, by storage and by any internal caller. Bu
 1. cd deploy/selfhost && ./generate-secrets.sh
 2. Edit .env: set API_EXTERNAL_URL, SUPABASE_PUBLIC_URL, SITE_URL, FRONTEND_URL, MARKETING_URL,
    API_PUBLIC_URL to your domain. Fill CLOUDFLARE_TUNNEL_TOKEN, SMTP_PASS and, if R2 is used,
-   S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY.
+   S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY. Public sign-up is off (DISABLE_SIGNUP=true); see
+   .env.example before enabling it.
 3. Start the core and wait until it is healthy:
    docker compose up -d db auth rest storage api-gw
    docker compose ps
@@ -87,6 +90,9 @@ to Supabase go out through Cloudflare and back in. That is a hairpin, not a bypa
   17 * * * * BP_BACKUP_KEY_FILE=... BP_REMOTES="..." RCLONE_CONFIG=... /opt/brightpath/deploy/selfhost/backup/pg-dump-hourly.sh >> /var/log/brightpath-backup.log 2>&1
 - RPO is at most one hour (pg_dump). WAL-G would reduce it to minutes, but it is not wired in.
   See backup/walg.env.example.
+- Publish order: the archive is written to a .partial.* temp file, decrypted and listed to verify it,
+  then published with its checksum (sidecar first). restore-drill only picks brightpath-*.tar.enc, so a
+  partial file is never restored. Temp files and work dirs older than a day are pruned.
 
 ## Restore drill [U]
 
@@ -106,11 +112,15 @@ Record the elapsed time the drill prints. It is the measured RTO.
 Run on the Mac, with the commands and results below. The database checks used throwaway
 supabase/postgres:17.6.1.136 containers, removed afterwards.
 
-- docker compose -f docker-compose.yml config: exit 0.
+- docker compose -f docker-compose.yml config: exit 0 (with .env.example).
 - shellcheck -x on all shell scripts: exit 0. bash -n under /bin/bash 3.2: ok.
+- caddy validate (caddy:2.10.2-alpine): Valid configuration. caddy adapt shows the request>uri
+  regexp filter on the default logger and on log0, so query strings (tokens) are not logged.
+- tests/regression.sh all: 12 passed, 0 failed (needs docker). It covers the binding and hardening
+  fixes, including token redaction at runtime, offsite validation, atomic backup publish, and that the
+  JWT secret is not on an openssl command line.
 - generate-secrets.sh: writes mode 600; a second run refuses; no secret values in stdout or stderr;
   both generated JWTs verify with the generated JWT_SECRET.
-- caddy validate (caddy:2.10-alpine): Valid configuration.
 - Envoy: the vendored entrypoint generated lds.yaml, and envoy --mode validate printed
   "configuration ... OK". Dynamic cds/lds loading is not exercised in validate mode. [U]
 - migrate.sh: refuses a non-empty target, refuses a bad file name, refuses when GoTrue functions

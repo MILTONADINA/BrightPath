@@ -6,6 +6,7 @@ import {
   validateStudentEnrollmentsForClass,
 } from './attendance-entries-enrollment.helper';
 import { upsertAttendanceEntriesInTransaction } from './attendance-entry-transaction.helper';
+import { runAttendanceSerializableTransaction } from './attendance-serializable-transaction.helper';
 import {
   assertCanMarkEntries,
   checkEntryRefsInTenant,
@@ -46,17 +47,25 @@ export class AttendanceBulkService {
     if (data.length === 0) return [];
     await this.assertEntryRefsInTenant(data, tenantId);
     await assertCanMarkEntries(this.prisma, data, tenantId, userId, roles);
-    if (userId) {
-      await assertEntriesEnrolledInRecordClasses(
-        this.prisma,
-        data,
-        tenantId,
-        (ids, classId, tenant, attendanceDate) =>
-          this.validateStudentEnrollments(ids, classId, tenant, attendanceDate),
-      );
-    }
-    return this.prisma.$transaction((tx) =>
-      upsertAttendanceEntriesInTransaction(tx, data, tenantId),
-    );
+    // Enrolment check runs on the same Serializable transaction client as the
+    // writes, so the check and the upsert are one serial unit.
+    return runAttendanceSerializableTransaction(this.prisma, async (tx) => {
+      if (userId) {
+        await assertEntriesEnrolledInRecordClasses(
+          tx,
+          data,
+          tenantId,
+          (ids, classId, tenant, attendanceDate) =>
+            validateStudentEnrollmentsForClass(
+              tx,
+              ids,
+              classId,
+              tenant,
+              attendanceDate,
+            ),
+        );
+      }
+      return upsertAttendanceEntriesInTransaction(tx, data, tenantId);
+    });
   }
 }

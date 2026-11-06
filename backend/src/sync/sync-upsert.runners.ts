@@ -188,8 +188,10 @@ export async function upsertAttendance(
       if (existingById) assertSameAttendanceIdentity(existingById, dto);
       // The per-student marks of an offline submission, written inside this
       // same transaction. The update path writes them BEFORE the status UPDATE
-      // (INV-AUTHZ-037): an approving push leaves an approved register holding
-      // exactly the entries it carried, and a rolled-back push leaves neither.
+      // (INV-AUTHZ-037): every entry an approving push carries is upserted
+      // before the register locks. Entries are merged, never replaced, so
+      // marks from earlier pushes for students absent from this one remain.
+      // A rolled-back push writes neither the entries nor the status.
       const writeEntries = (id: string) =>
         upsertSyncedAttendanceEntries(
           tx,

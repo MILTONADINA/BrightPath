@@ -123,17 +123,17 @@ jobs:
           bash scripts/test-edge-functions.sh \
             supabase/functions/process-notifications/hmac-auth_test.ts \
             supabase/functions/process-notifications/index-auth_test.ts
+      # INV-VERIFY-079: proves the summary gate below fails closed on the
+      # pipefail/grep edge cases (missing "ignored" is zero; missing "passed"
+      # is fatal).
+      - name: Prove edge summary gate fails closed
+        run: node --test scripts/code-quality-deno-summary.test.mjs
       # --no-check: `deno check` fails on a pre-existing npm:@types/node
       # resolution issue unrelated to any change under test.
       #
       # The count is asserted against .deno-test-baseline, not printed: Deno
       # discovers by the `*_test.ts` suffix, so a rename or deletion shrinks the
       # suite silently and still exits 0.
-      # INV-VERIFY-079: proves the summary gate below fails closed on the
-      # pipefail/grep edge cases (missing "ignored" is zero; missing "passed"
-      # is fatal).
-      - name: Prove edge summary gate fails closed
-        run: node --test scripts/code-quality-deno-summary.test.mjs
       - name: Full edge-function suite
         run: |
           set -o pipefail
@@ -145,8 +145,8 @@ jobs:
           # green suite; under pipefail + bash -e that would abort silently.
           # A missing "ignored" means 0. A missing "passed" stays fatal: it
           # becomes 0 and trips the floor check below.
-          # awk always exits 0, so no or-true suppression is needed and nothing is swallowed:
-          # an absent token yields an empty variable, which the checks below treat as 0.
+          # awk always exits 0, so an absent token yields an empty variable,
+          # which the checks below treat as 0; nothing is swallowed.
           passed=$(printf '%s\n' "$out" | awk 'match($0, /[0-9]+ passed/) { v = substr($0, RSTART, RLENGTH); sub(/ passed/, "", v) } END { print v }')
           ignored=$(printf '%s\n' "$out" | awk 'match($0, /[0-9]+ ignored/) { v = substr($0, RSTART, RLENGTH); sub(/ ignored/, "", v) } END { print v }')
           floor=$(cat .deno-test-baseline)

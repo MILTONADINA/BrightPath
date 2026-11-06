@@ -15,7 +15,7 @@
  */
 import { strict as assert } from 'node:assert';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -47,18 +47,22 @@ function stepBody() {
 /** Runs the real step body against a captured suite output. */
 function runGate(summary) {
   const dir = mkdtempSync(join(tmpdir(), 'bp-deno-summary-'));
-  const fixture = join(dir, 'suite.txt');
-  const script = join(dir, 'step.sh');
-  writeFileSync(fixture, summary);
-  const body = stepBody();
-  assert.equal(body.split(SUITE_CALL).length, 2, 'suite invocation not found exactly once');
-  writeFileSync(script, body.replace(SUITE_CALL, 'cat "$SUITE_FIXTURE" 2>&1'));
-  const result = spawnSync('bash', ['-e', script], {
-    cwd: repoRoot,
-    env: { ...process.env, SUITE_FIXTURE: fixture },
-    encoding: 'utf8',
-  });
-  return { status: result.status, output: `${result.stdout}${result.stderr}` };
+  try {
+    const fixture = join(dir, 'suite.txt');
+    const script = join(dir, 'step.sh');
+    writeFileSync(fixture, summary);
+    const body = stepBody();
+    assert.equal(body.split(SUITE_CALL).length, 2, 'suite invocation not found exactly once');
+    writeFileSync(script, body.replace(SUITE_CALL, 'cat "$SUITE_FIXTURE" 2>&1'));
+    const result = spawnSync('bash', ['-e', script], {
+      cwd: repoRoot,
+      env: { ...process.env, SUITE_FIXTURE: fixture },
+      encoding: 'utf8',
+    });
+    return { status: result.status, output: `${result.stdout}${result.stderr}` };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 test('green suite without an "ignored" token passes (Deno omits zero counts)', () => {

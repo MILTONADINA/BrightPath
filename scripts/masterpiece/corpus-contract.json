@@ -972,13 +972,13 @@
       "c9"
     ]
   },
-  "contract_id": "1a24b2eabb7d83eb977e98886b09a5140643dc00d46088b0c4cb71d2f3f995fb",
+  "contract_id": "09909a8b16ec71ffefa96f1592ce867b93f2c60e76c04c9f6dd94c47fe2a1418",
   "historical_entries": [
     {
       "authoritative_successors": [
         {
           "path": "docs/architecture/ADR/ADR-002-BACKEND-HOSTING-VERCEL.md",
-          "sha256": "e1dd86381efe7e1cc143736aa9bc988269e55fc2c85df5116015b46c3d071759"
+          "sha256": "980d76ca22e7614e1e09042cccddcfa0c4179da76f13611176f0ed6b95773bc6"
         },
         {
           "path": "docs/audit/VERIFICATION.md",
@@ -1000,7 +1000,7 @@
       "authoritative_successors": [
         {
           "path": "docs/architecture/ADR/ADR-002-BACKEND-HOSTING-VERCEL.md",
-          "sha256": "e1dd86381efe7e1cc143736aa9bc988269e55fc2c85df5116015b46c3d071759"
+          "sha256": "980d76ca22e7614e1e09042cccddcfa0c4179da76f13611176f0ed6b95773bc6"
         },
         {
           "path": "docs/audit/VERIFICATION.md",
@@ -1018,7 +1018,7 @@
       "authoritative_successors": [
         {
           "path": "docs/architecture/ADR/ADR-002-BACKEND-HOSTING-VERCEL.md",
-          "sha256": "e1dd86381efe7e1cc143736aa9bc988269e55fc2c85df5116015b46c3d071759"
+          "sha256": "980d76ca22e7614e1e09042cccddcfa0c4179da76f13611176f0ed6b95773bc6"
         },
         {
           "path": "docs/deployment/DEPLOYMENT_GUIDE.md",
@@ -1036,7 +1036,7 @@
       "authoritative_successors": [
         {
           "path": "docs/architecture/ADR/ADR-002-BACKEND-HOSTING-VERCEL.md",
-          "sha256": "e1dd86381efe7e1cc143736aa9bc988269e55fc2c85df5116015b46c3d071759"
+          "sha256": "980d76ca22e7614e1e09042cccddcfa0c4179da76f13611176f0ed6b95773bc6"
         },
         {
           "path": "docs/audit/VERIFICATION.md",
@@ -1054,7 +1054,7 @@
       "authoritative_successors": [
         {
           "path": "docs/architecture/ADR/ADR-002-BACKEND-HOSTING-VERCEL.md",
-          "sha256": "e1dd86381efe7e1cc143736aa9bc988269e55fc2c85df5116015b46c3d071759"
+          "sha256": "980d76ca22e7614e1e09042cccddcfa0c4179da76f13611176f0ed6b95773bc6"
         },
         {
           "path": "docs/audit/VERIFICATION.md",
@@ -1072,7 +1072,7 @@
       "authoritative_successors": [
         {
           "path": "docs/architecture/ADR/ADR-002-BACKEND-HOSTING-VERCEL.md",
-          "sha256": "e1dd86381efe7e1cc143736aa9bc988269e55fc2c85df5116015b46c3d071759"
+          "sha256": "980d76ca22e7614e1e09042cccddcfa0c4179da76f13611176f0ed6b95773bc6"
         }
       ],
       "non_executable_proof": "UNREFERENCED_MARKDOWN_CONTROL_V1",
@@ -1086,7 +1086,7 @@
       "authoritative_successors": [
         {
           "path": "docs/architecture/ADR/ADR-002-BACKEND-HOSTING-VERCEL.md",
-          "sha256": "e1dd86381efe7e1cc143736aa9bc988269e55fc2c85df5116015b46c3d071759"
+          "sha256": "980d76ca22e7614e1e09042cccddcfa0c4179da76f13611176f0ed6b95773bc6"
         }
       ],
       "non_executable_proof": "UNREFERENCED_MARKDOWN_CONTROL_V1",
@@ -1100,7 +1100,7 @@
       "authoritative_successors": [
         {
           "path": "docs/architecture/ADR/ADR-002-BACKEND-HOSTING-VERCEL.md",
-          "sha256": "e1dd86381efe7e1cc143736aa9bc988269e55fc2c85df5116015b46c3d071759"
+          "sha256": "980d76ca22e7614e1e09042cccddcfa0c4179da76f13611176f0ed6b95773bc6"
         }
       ],
       "non_executable_proof": "UNREFERENCED_MARKDOWN_CONTROL_V1",
@@ -1114,7 +1114,7 @@
       "authoritative_successors": [
         {
           "path": "docs/architecture/ADR/ADR-002-BACKEND-HOSTING-VERCEL.md",
-          "sha256": "e1dd86381efe7e1cc143736aa9bc988269e55fc2c85df5116015b46c3d071759"
+          "sha256": "980d76ca22e7614e1e09042cccddcfa0c4179da76f13611176f0ed6b95773bc6"
         }
       ],
       "non_executable_proof": "UNREFERENCED_MARKDOWN_CONTROL_V1",
@@ -1307,10 +1307,10 @@
       "historical-control": 9,
       "mechanically-derived": 6,
       "opaque": 43,
-      "semantic": 15164
+      "semantic": 15166
     },
-    "classified_sha256": "6eff9c3626330e18b0a06fe2e5e03ce14c3d67c60a663c4c75c0b012609c09a6",
-    "count": 15222,
+    "classified_sha256": "04b39c1b3fcbf68131670944f41122667cd9e7d44fab44ee3165f6836b528d75",
+    "count": 15224,
     "lens_counts": {
       "c1": 1458,
       "c2": 518,
@@ -1320,9 +1320,9 @@
       "c6": 3869,
       "c7": 1742,
       "c8": 629,
-      "c9": 1188
+      "c9": 1190
     },
-    "paths_sha256": "d669a8e64a04f4142d411b9234335a40cec6fdaf9f62a956154ade5303d812cc"
+    "paths_sha256": "d72d8118e51a6ad18036c92021feebfe88be3988451cdc04706df8c7544aab5d"
   },
   "specification": {
     "path": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",

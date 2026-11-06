@@ -15,8 +15,14 @@ import { AttendanceStatsService } from './attendance-stats.service';
  * not a current-status filter, and must not drop withdrawn students from history.
  */
 describe('attendance teacher dashboard — school scope and enrolment window', () => {
-  const makePrisma = (targetOrganizationId: string | null) => ({
+  const makePrisma = (
+    targetOrganizationId: string | null,
+    userRoles: { role: string; organization_id: string | null }[] = [
+      { role: 'principal', organization_id: 'school-a' },
+    ],
+  ) => ({
     profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }) },
+    user_roles: { findMany: jest.fn().mockResolvedValue(userRoles) },
     staff: {
       findFirst: jest
         .fn()
@@ -64,7 +70,9 @@ describe('attendance teacher dashboard — school scope and enrolment window', (
   });
 
   it('keeps a tenant-wide caller unconfined by school', async () => {
-    const prisma = makePrisma('school-b');
+    const prisma = makePrisma('school-b', [
+      { role: 'admin', organization_id: null },
+    ]);
     const service = new AttendanceStatsService(prisma as never);
 
     await service.getTeacherStats('admin-1', 'teacher-b', {

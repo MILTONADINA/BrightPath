@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# Hourly logical backup: pg_dump (custom format) -> manifest of row counts -> tar -> AES-256 -> two offsite targets.
+#
+# Run from host cron, for example:
+#   17 * * * * /opt/brightpath/deploy/selfhost/backup/pg-dump-hourly.sh >> /var/log/brightpath-backup.log 2>&1
+#
+# Environment:
+#   BP_BACKUP_KEY_FILE   required. File holding the encryption passphrase (mode 600, stored off-box).
+#   BP_BACKUP_DIR        local staging directory outside the repo (default /var/backups/brightpath).
+#   BP_REMOTES           space-separated rclone destinations, e.g. "r2:brightpath/hourly oracle:brightpath/hourly".
+#                        Must name two targets, one outside Cloudflare. See rclone.conf.example.
+#   BP_ALLOW_LOCAL_ONLY  set to 1 only for tests. Without it an empty BP_REMOTES is a failure.
+#   BP_LOCAL_KEEP_DAYS   default 7.
+#   BP_REMOTE_KEEP_DAYS  default 30.
+#   BP_DB_CONTAINER      optional container name instead of the compose db service (tests).
+set -euo pipefail
+
+BACKUP_DIR_SCRIPT="$(cd "$(dirname "$0")" && pwd)"
+SELFHOST_DIR="$(cd "$BACKUP_DIR_SCRIPT/.." && pwd)"
+# shellcheck source-path=SCRIPTDIR
+# shellcheck source=../lib-db.sh
+. "$SELFHOST_DIR/lib-db.sh"
+
+BP_BACKUP_DIR="${BP_BACKUP_DIR:-/var/backups/brightpath}"
+BP_LOCAL_KEEP_DAYS="${BP_LOCAL_KEEP_DAYS:-7}"
+BP_REMOTE_KEEP_DAYS="${BP_REMOTE_KEEP_DAYS:-30}"
+BP_REMOTES="${BP_REMOTES:-}"
+
+die() { log "backup failed: $*"; exit 1; }
+
+[ -n "${BP_BACKUP_KEY_FILE:-}" ] && [ -f "$BP_BACKUP_KEY_FILE" ] || die "BP_BACKUP_KEY_FILE is not set or not a file"
+key_mode="$( (stat -c '%a' "$BP_BACKUP_KEY_FILE" 2>/dev/null) || stat -f '%Lp' "$BP_BACKUP_KEY_FILE")"
+[ "$key_mode" = "600" ] || die "key file must be mode 600 (is $key_mode)"
+command -v openssl >/dev/null 2>&1 || die "openssl not found"
+
+if [ -z "$BP_REMOTES" ] && [ "${BP_ALLOW_LOCAL_ONLY:-0}" != "1" ]; then
+  die "BP_REMOTES is empty: an offsite copy is required (set BP_ALLOW_LOCAL_ONLY=1 for tests only)"
+fi
+if [ -n "$BP_REMOTES" ]; then
+  command -v rclone >/dev/null 2>&1 || die "rclone not found but BP_REMOTES is set"
+fi
+
+umask 077
+mkdir -p "$BP_BACKUP_DIR"
+work="$(mktemp -d "$BP_BACKUP_DIR/.work.XXXXXX")"
+trap 'rm -f "$work"/dump.custom "$work"/manifest.tsv "$work"/payload.tar; rmdir "$work" 2>/dev/null || true' EXIT
+
+ts="$(date -u +%Y%m%dT%H%M%SZ)"
+name="brightpath-$ts.tar.enc"
+out="$BP_BACKUP_DIR/$name"
+
+log "dumping database"
+db_exec pg_dump -U "$BP_DB_ADMIN" -d postgres --format=custom --no-owner > "$work/dump.custom"
+[ -s "$work/dump.custom" ] || die "pg_dump produced an empty file"
+
+# Row counts per public base table, for the restore drill's sanity check.
+log "counting rows"
+db_exec psql -X -A -t -F $'\t' -U "$BP_DB_ADMIN" -d postgres -v ON_ERROR_STOP=1 > "$work/manifest.tsv" <<'SQL'
+SELECT table_name,
+       (xpath('/row/c/text()', query_to_xml(format('SELECT count(*) AS c FROM public.%I', table_name), false, true, '')))[1]::text::bigint
+FROM information_schema.tables
+WHERE table_schema = 'public' AND table_type = 'BASE TABLE'
+ORDER BY table_name;
+SQL
+
+tar -C "$work" -cf "$work/payload.tar" dump.custom manifest.tsv
+# PBKDF2 with 600k iterations; the passphrase stays in a file, never on the command line.
+openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -pass "file:$BP_BACKUP_KEY_FILE" \
+  -in "$work/payload.tar" -out "$out"
+(cd "$BP_BACKUP_DIR" && sha256_file "$name" > "$name.sha256")
+log "wrote $out ($(wc -c < "$out" | tr -d ' ') bytes)"
+
+if [ -n "$BP_REMOTES" ]; then
+  for remote in $BP_REMOTES; do
+    log "copying to remote ${remote%%:*}"
+    rclone copyto "$out" "$remote/$name"
+    rclone copyto "$out.sha256" "$remote/$name.sha256"
+    rclone delete "$remote" --min-age "${BP_REMOTE_KEEP_DAYS}d" --include 'brightpath-*.tar.enc*'
+  done
+fi
+
+find "$BP_BACKUP_DIR" -maxdepth 1 -name 'brightpath-*.tar.enc*' -mtime +"$BP_LOCAL_KEEP_DAYS" -exec rm -f {} +
+log "backup ok: $name"

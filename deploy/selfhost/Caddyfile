@@ -1,0 +1,61 @@
+# Caddy reverse proxy for the self-hosted stack.
+#
+# TLS terminates at Cloudflare; the tunnel connects to this plain-HTTP listener on the compose network.
+# No host ports are published. Security headers mirror the Helmet 8.3.0 policy in backend/src/app-setup.ts:
+#   frameguard deny, noSniff, dnsPrefetchControl off, ieNoOpen, HSTS 1 year + includeSubDomains + preload,
+#   referrerPolicy strict-origin-when-cross-origin, crossOriginOpenerPolicy same-origin,
+#   crossOriginResourcePolicy cross-origin, CSP off (JSON API), COEP off (native clients).
+# Helmet defaults also apply (Origin-Agent-Cluster, X-XSS-Protection 0, X-Permitted-Cross-Domain-Policies none).
+# "header ?Name" sets a value only when the upstream did not set one, so the backend's own value wins.
+{
+	auto_https off
+	admin off
+}
+
+:8080 {
+	header {
+		?Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		?X-Content-Type-Options "nosniff"
+		?X-Frame-Options "DENY"
+		?X-DNS-Prefetch-Control "off"
+		?X-Download-Options "noopen"
+		?X-Permitted-Cross-Domain-Policies "none"
+		?X-XSS-Protection "0"
+		?Origin-Agent-Cluster "?1"
+		?Referrer-Policy "strict-origin-when-cross-origin"
+		?Cross-Origin-Opener-Policy "same-origin"
+		?Cross-Origin-Resource-Policy "cross-origin"
+		-Server
+		-X-Powered-By
+	}
+
+	# Client IP for rate limits and logs: Cloudflare overwrites CF-Connecting-IP, so the backend
+	# (trust proxy 1) sees the real client rather than the tunnel connector's address.
+	# Only reachable through the tunnel, because no host ports are published.
+	@supabase path /auth/v1/* /rest/v1/* /storage/v1/*
+	handle @supabase {
+		reverse_proxy api-gw:8000 {
+			header_up X-Forwarded-For {header.CF-Connecting-IP}
+		}
+	}
+
+	handle {
+		reverse_proxy backend:3000 {
+			header_up X-Forwarded-For {header.CF-Connecting-IP}
+		}
+	}
+
+	log {
+		output stdout
+		format json
+		# Do not log cookies or Authorization headers.
+		format filter {
+			wrap json
+			fields {
+				request>headers>Authorization delete
+				request>headers>Cookie delete
+				request>headers>Apikey delete
+			}
+		}
+	}
+}

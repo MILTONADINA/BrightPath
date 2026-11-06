@@ -3,9 +3,10 @@
 # Each line runs the same handler its Vercel Cron HTTP route runs, via
 # dist/cli/run-cron.js. Install as the service user with `crontab -e`.
 #
-# Environment comes from a root-owned file (shell syntax, KEY=value lines),
-# never from this file. Keep it mode 0600. This example does not read or
-# print any secret.
+# Environment comes from an env file (shell syntax, KEY=value lines), never
+# from this file. That file is owned by the service user that runs this
+# crontab, with mode 0600, so the job can source it and no other user can read
+# it. This example does not read or print any secret.
 #
 # Docker alternative: replace the command after `set -a ... set +a` with
 #   docker run --rm --env-file /etc/brightpath/backend.env brightpath-backend \

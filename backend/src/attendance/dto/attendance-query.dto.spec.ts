@@ -16,8 +16,16 @@ describe('attendance query DTOs — date-only filters (C21)', () => {
     ['AttendanceRecordsQueryDto', AttendanceRecordsQueryDto, 'date'],
     ['AttendanceRecordsQueryDto', AttendanceRecordsQueryDto, 'startDate'],
     ['AttendanceRecordsQueryDto', AttendanceRecordsQueryDto, 'endDate'],
-    ['AttendanceStudentRecordsQueryDto', AttendanceStudentRecordsQueryDto, 'fromDate'],
-    ['AttendanceStudentRecordsQueryDto', AttendanceStudentRecordsQueryDto, 'toDate'],
+    [
+      'AttendanceStudentRecordsQueryDto',
+      AttendanceStudentRecordsQueryDto,
+      'fromDate',
+    ],
+    [
+      'AttendanceStudentRecordsQueryDto',
+      AttendanceStudentRecordsQueryDto,
+      'toDate',
+    ],
     ['AttendanceStatsQueryDto', AttendanceStatsQueryDto, 'startDate'],
     ['AttendanceStatsQueryDto', AttendanceStatsQueryDto, 'endDate'],
     ['ClassStatsQueryDto', ClassStatsQueryDto, 'date'],
@@ -42,8 +50,25 @@ describe('attendance query DTOs — date-only filters (C21)', () => {
   it.each(cases)(
     '%s.%s rejects an impossible calendar date',
     async (_name, cls, field) => {
+      expect((await check(cls, field, '2026-02-31')).length).toBeGreaterThan(0);
+    },
+  );
+
+  // Date.UTC maps years 0-99 to 1900-1999; the validator must not.
+  it.each(['0050-03-01', '0001-01-01', '2024-02-29'])(
+    'accepts the real calendar date %s',
+    async (value) => {
       expect(
-        (await check(cls, field, '2026-02-31')).length,
+        await check(AttendanceStatsQueryDto, 'startDate', value),
+      ).toHaveLength(0);
+    },
+  );
+
+  it.each(['2023-02-29', '0050-02-30', '2026-13-01', ' 2026-03-20'])(
+    'rejects the non-date %p',
+    async (value) => {
+      expect(
+        (await check(AttendanceStatsQueryDto, 'startDate', value)).length,
       ).toBeGreaterThan(0);
     },
   );

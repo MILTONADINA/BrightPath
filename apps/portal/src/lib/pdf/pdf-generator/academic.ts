@@ -1,6 +1,7 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { backendApi } from '@/lib/api/backendApi';
+import { dbDateLabel } from '@/lib/db-calendar-date';
 import { addHeader, addFooter } from './layout';
 import { ALL_REPORT_CARD_SECTIONS, type ReportCardSections } from './report-card-sections';
 
@@ -40,14 +41,13 @@ export async function generateReportCard(
   let attendance: AttendanceStats | undefined;
   if (sections.attendance) {
     const attendanceUrl = `/attendance/stats/student/${studentId}`;
-    const attendanceResponse = reportData.term.start_date && reportData.term.end_date
+    // The attendance filters accept calendar days only; a serialised @db.Date
+    // arrives as a UTC-midnight timestamp (INV-TIME-001).
+    const startDate = dbDateLabel(reportData.term.start_date);
+    const endDate = dbDateLabel(reportData.term.end_date);
+    const attendanceResponse = startDate && endDate
       ? await backendApi.get<AttendanceStats>(attendanceUrl, {
-          // The attendance filters accept calendar days only (YYYY-MM-DD); a
-          // serialised @db.Date arrives as an ISO timestamp at UTC midnight.
-          params: {
-            startDate: reportData.term.start_date.slice(0, 10),
-            endDate: reportData.term.end_date.slice(0, 10),
-          },
+          params: { startDate, endDate },
         })
       : await backendApi.get<AttendanceStats>(attendanceUrl);
     attendance = attendanceResponse.data;

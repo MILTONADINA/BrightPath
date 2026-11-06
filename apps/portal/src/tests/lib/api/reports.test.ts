@@ -238,7 +238,8 @@ describe('api/reports', () => {
           first_name: 'Zero', last_name: 'Learner', admission_number: 'ZERO-1',
           student_enrollments: [{ class_sections: { id: 'section-zero', name: '3Z' } }],
         },
-        term: { id: 'term-zero', name: 'Empty Term', start_date: '2026-05-01', end_date: '2026-07-31' },
+        // Prisma serialises the @db.Date bounds as UTC-midnight timestamps.
+        term: { id: 'term-zero', name: 'Empty Term', start_date: '2026-05-01T00:00:00.000Z', end_date: '2026-07-31T00:00:00.000Z' },
         generatedAt: '2026-08-01T00:00:00.000Z', subjects: [],
         summary: { average: 0, subjectsCount: 0 },
       } });

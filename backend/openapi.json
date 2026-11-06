@@ -76296,14 +76296,6 @@
               "format": "uuid",
               "type": "string"
             }
-          },
-          {
-            "name": "filePath",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
           }
         ],
         "responses": {

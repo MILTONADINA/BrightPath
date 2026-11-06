@@ -163,7 +163,13 @@ export async function assignmentListScopeWhere(
       }
       continue;
     }
-    branches.push({ ...organization, is_published: true });
+    // Learner-only fall-through: same enrolment predicate as learnerOnlyReadWhere.
+    // enrolledClassBranch uses an AND key, so it cannot overwrite `classes`.
+    branches.push({
+      ...organization,
+      is_published: true,
+      ...enrolledClassBranch(tenantId, userId),
+    });
   }
   return { OR: branches.length ? branches : [{ id: { in: [] } }] };
 }

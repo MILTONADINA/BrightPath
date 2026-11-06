@@ -1,9 +1,42 @@
 import { ForbiddenException } from '@nestjs/common';
+import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import {
   ASSIGNMENT_READ_CAPABILITY_ROLES,
   assignmentListScopeWhere,
   resolveScopedAssignmentTarget,
 } from './assignment-organization-scope.helper';
+
+// Mirrors enrolledClassBranch(tenant-1, user-1): the by-id and list learner
+// paths must require the same class enrolment.
+const ENROLLED_CLASS_BRANCH = {
+  AND: [
+    {
+      classes: {
+        is: {
+          class_sections: {
+            some: {
+              tenant_id: 'tenant-1',
+              student_enrollments: {
+                some: {
+                  tenant_id: 'tenant-1',
+                  status: { in: ENROLLED_STATUSES },
+                  deleted_at: null,
+                  students: {
+                    is: {
+                      profile_id: 'user-1',
+                      tenant_id: 'tenant-1',
+                      deleted_at: null,
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  ],
+};
 
 describe('assignment organization scope', () => {
   it('keeps staff and student visibility paired to each authorizing school row', async () => {
@@ -27,6 +60,29 @@ describe('assignment organization scope', () => {
         {
           classes: { is: { organization_id: 'school-b' } },
           is_published: true,
+          ...ENROLLED_CLASS_BRANCH,
+        },
+      ],
+    });
+  });
+
+  it('lists a learner-only published assignment only for a class they are enrolled in', async () => {
+    const prisma = {
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'student', organization_id: 'school-a' }]),
+      },
+    } as any;
+
+    await expect(
+      assignmentListScopeWhere(prisma, 'tenant-1', 'user-1', ['student']),
+    ).resolves.toEqual({
+      OR: [
+        {
+          classes: { is: { organization_id: 'school-a' } },
+          is_published: true,
+          ...ENROLLED_CLASS_BRANCH,
         },
       ],
     });

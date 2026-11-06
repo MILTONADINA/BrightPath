@@ -10,6 +10,7 @@ import {
 import { AssignmentsService } from './assignments.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
+import { ENROLLED_STATUSES } from '../students/enrollment-status';
 
 describe('AssignmentsService', () => {
   let service: AssignmentsService;
@@ -489,7 +490,38 @@ describe('AssignmentsService', () => {
           where: {
             tenant_id: 'tenant-1',
             is_published: false,
-            OR: [{ is_published: true }],
+            OR: [
+              {
+                is_published: true,
+                AND: [
+                  {
+                    classes: {
+                      is: {
+                        class_sections: {
+                          some: {
+                            tenant_id: 'tenant-1',
+                            student_enrollments: {
+                              some: {
+                                tenant_id: 'tenant-1',
+                                status: { in: ENROLLED_STATUSES },
+                                deleted_at: null,
+                                students: {
+                                  is: {
+                                    profile_id: 'user-1',
+                                    tenant_id: 'tenant-1',
+                                    deleted_at: null,
+                                  },
+                                },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                ],
+              },
+            ],
           },
         }),
       );

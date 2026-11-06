@@ -128,4 +128,13 @@ describe('AttendanceMarkableClassesService', () => {
       take: 100,
     });
   });
+
+  // C2: the actor's role rows are a per-caller fact. Resolving them once per
+  // candidate class made a page of N classes cost N role-row queries.
+  it('resolves the caller role rows once for the whole candidate scan', async () => {
+    await service.findPage('teacher-a', 'tenant-a', ['teacher'], 1, 100);
+
+    expect(prisma.classes.findFirst.mock.calls.length).toBeGreaterThan(1);
+    expect(prisma.user_roles.findMany).toHaveBeenCalledTimes(1);
+  });
 });

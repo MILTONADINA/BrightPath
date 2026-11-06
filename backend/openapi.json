@@ -94204,7 +94204,7 @@
           },
           "status": {
             "type": "string",
-            "description": "Status of the record",
+            "description": "Requested status. 'completed' is set only by the bulk-mark path once every entry is written.",
             "enum": [
               "draft",
               "submitted",

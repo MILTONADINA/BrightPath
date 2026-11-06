@@ -13,6 +13,7 @@ import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsReasonableDate } from '../../attendance/dto/is-reasonable-date.validator';
 import { IsCalendarDate } from '../../attendance/dto/is-calendar-date.validator';
+import { ATTENDANCE_RECORD_CALLER_STATUSES } from '../../attendance/attendance-record-status';
 
 /** One student's mark within an offline attendance submission. */
 export class SyncAttendanceEntryDto {
@@ -48,9 +49,10 @@ export class SyncPushAttendanceDto {
   @IsReasonableDate()
   date!: string;
 
-  @ApiPropertyOptional({ enum: ['draft', 'submitted', 'approved'] })
+  // 'completed' is system-set by the bulk-mark path (attendance-record-status.ts).
+  @ApiPropertyOptional({ enum: [...ATTENDANCE_RECORD_CALLER_STATUSES] })
   @IsOptional()
-  @IsIn(['draft', 'submitted', 'approved'])
+  @IsIn([...ATTENDANCE_RECORD_CALLER_STATUSES])
   status?: string;
 
   @ApiPropertyOptional({ maxLength: 1000 })

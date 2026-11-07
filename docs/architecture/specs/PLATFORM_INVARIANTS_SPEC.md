@@ -11760,6 +11760,41 @@ gate's own `check()` and `main()` against real temporary git repositories. That 
 wired in gate `[67]` with a floor of 14, and it carries the graph-proof marker so the
 PR graph-proof selector discovers it.
 
+### INV-VERIFY-087 — A graph viewer shutdown MUST end within a fixed bound even while it heartbeats
+
+**Applies to:** `scripts/masterpiece/graph_check_worker.py` (`LiveViewer._stop`) and
+`scripts/masterpiece/dashboard/server.mjs` (`stopWithDeadline`, used by the viewer's
+SIGTERM/SIGINT handler)
+
+**Normative:** A heartbeat proves only that the viewer's event loop still runs, not that
+its cleanup progresses. Heartbeats MAY extend a controlled viewer stop, but only up to a
+fixed absolute bound (`VIEWER_STOP_MAX_SECONDS`) measured from `terminate()`. At that
+bound the worker MUST kill the viewer and record both a forced-termination error and an
+absolute-deadline error, so the run fails rather than hangs. The viewer's own stop MUST
+exit nonzero within `SHUTDOWN_DEADLINE_MS` when `close()` does not settle, and MUST stop
+heartbeating when it does. The bound MUST stay above the longest completion-driven stop
+that the existing heartbeat test admits.
+
+**Falsified by:** a viewer that heartbeats forever and keeps `_stop` waiting past
+`VIEWER_STOP_MAX_SECONDS`; a forced stop at the bound that records no error; or a
+`close()` that never settles while the viewer keeps heartbeating past
+`SHUTDOWN_DEADLINE_MS` without exiting nonzero.
+
+**Why:** On 2026-11-07, gate `[41]` on `dev` d7b351c69 hung for hours after all 28
+GRAPH-RUNTIME modules had finished. The check worker stayed in a timed queue wait
+while its dashboard child stayed alive with no listener. A read-only reproduction showed
+both halves: `_stop` reset its idle timer on every heartbeat and had no absolute
+deadline, and `close()` stayed pending forever once the listener was closed.
+
+**Enforced by:** gate `[41]`, through
+`scripts/masterpiece/test_engineering_graph_runtime.py`
+(`test_live_viewer_shutdown_heartbeats_cannot_extend_past_absolute_deadline`, which
+drives `_stop` with a viewer that heartbeats forever) and
+`scripts/masterpiece/dashboard/server.test.mjs` (the `INV-VERIFY-087` test, which drives
+`stopWithDeadline` with a `close()` that never settles and with one that does). The
+dashboard suite's exact test count is pinned at 28 in
+`scripts/masterpiece/test_graph_dashboard.py`.
+
 ### INV-SEC-053 — Local tooling and E2E MUST NOT target a hosted or production Supabase project unless the owner opts in
 
 **Applies to:** `apps/portal/playwright.config.ts`, `apps/portal/e2e/supabase-target.ts`,

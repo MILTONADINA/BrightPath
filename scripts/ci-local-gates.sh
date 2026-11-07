@@ -1086,7 +1086,14 @@ fi
 # Playwright starts, so the browser cannot attach to a stale development build.
 PORTAL_PWA_CONTRACT_MIN_TESTS=2
 PORTAL_PWA_MIN_TESTS=1
+# INV-SEC-053: playwright.config.ts refuses a missing publishable key or a
+# hosted/production project. Mirror the CI job (ci-comprehensive.yml): the
+# offline proof needs no live backend, so name the local stack and the same
+# non-secret placeholder key. Without these the suite refuses before any test.
 PORTAL_PWA_OUT=$(env CI=true NO_COLOR=1 FORCE_COLOR=0 \
+  VITE_SUPABASE_URL=http://127.0.0.1:54321 \
+  VITE_SUPABASE_PUBLISHABLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test-key-for-ci-testing \
+  VITE_SUPABASE_PROJECT_ID=local \
   pnpm --filter @brightpath/portal test:e2e:offline 2>&1)
 PORTAL_PWA_STATUS=$?
 PORTAL_PWA_CONTRACT_TESTS=$(printf '%s\n' "$PORTAL_PWA_OUT" \

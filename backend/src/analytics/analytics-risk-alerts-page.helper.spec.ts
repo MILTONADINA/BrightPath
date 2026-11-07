@@ -41,11 +41,12 @@ describe('listScopedRiskAlertWindow', () => {
   const run = (
     context?: AnalyticsAccessContext,
     query?: { limit?: number; after?: string },
+    filters: { status?: string; severity?: string } = {},
   ) =>
     listScopedRiskAlertWindow(
       prisma as unknown as PrismaService,
       't1',
-      {},
+      filters,
       context,
       query,
     );
@@ -117,6 +118,34 @@ describe('listScopedRiskAlertWindow', () => {
       }),
     );
     expect(prisma.risk_alerts.findMany).not.toHaveBeenCalled();
+  });
+
+  it('resumes from an in-scope anchor that no longer matches the status filter', async () => {
+    // An alert acknowledged while the caller pages the "new" list is still a
+    // valid position: the anchor check is authority-only, the page is filtered.
+    prisma.risk_alerts.findFirst.mockResolvedValue({ id: ANCHOR_ID });
+    prisma.risk_alerts.findMany.mockResolvedValue([]);
+    const after = encodeCreatedAtCursor({ id: ANCHOR_ID, created_at: null });
+    await run(
+      schoolScope(['school-a']),
+      { after },
+      { status: 'new', severity: 'high' },
+    );
+    const anchorWhere = prisma.risk_alerts.findFirst.mock.calls[0][0].where;
+    expect(anchorWhere).toEqual({
+      tenant_id: 't1',
+      id: ANCHOR_ID,
+      students: { organization_id: { in: ['school-a'] } },
+    });
+    expect(prisma.risk_alerts.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          is_acknowledged: { not: true },
+          severity: 'high',
+          students: { organization_id: { in: ['school-a'] } },
+        }),
+      }),
+    );
   });
 
   it('applies no students predicate for a tenant-wide actor', async () => {

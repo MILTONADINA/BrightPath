@@ -21,20 +21,19 @@ export interface RiskAlertWindow {
 }
 
 /**
- * The one visibility predicate for risk alerts: tenant, the optional status and
- * severity filters, and (for a school-scoped actor) the student's organization.
- * The page query and the cursor-anchor lookup both use it, so every returned
- * row is visible and an out-of-scope cursor fails like a malformed one.
+ * The authority predicate for risk alerts: tenant and, for a school-scoped
+ * actor, the student's organization. The cursor-anchor lookup uses exactly
+ * this, so an out-of-scope cursor fails like a malformed one. It omits the
+ * status/severity filters on purpose: Prisma positions a cursor by its row
+ * whatever the page filter, so an alert acknowledged while the caller pages the
+ * "new" list must still resume the walk rather than fail.
  */
-function scopedRiskAlertWhere(
+function riskAlertAuthorityWhere(
   tenantId: string,
-  filters: { status?: string; severity?: string },
   context?: AnalyticsAccessContext,
 ) {
   return {
     tenant_id: tenantId,
-    ...statusWhere(filters.status),
-    ...(filters.severity ? { severity: filters.severity } : {}),
     ...(context && !context.organizationScope.tenantWide
       ? {
           students: {
@@ -59,10 +58,15 @@ export async function listScopedRiskAlertWindow(
   query?: { limit?: number; after?: string },
 ): Promise<RiskAlertWindow> {
   const { limit, cursor, take } = keysetWindow(query);
-  const where = scopedRiskAlertWhere(tenantId, filters, context);
+  const authority = riskAlertAuthorityWhere(tenantId, context);
+  const where = {
+    ...authority,
+    ...statusWhere(filters.status),
+    ...(filters.severity ? { severity: filters.severity } : {}),
+  };
   await assertScopedUuidPaginationAnchor(cursor, (id) =>
     prisma.risk_alerts.findFirst({
-      where: { ...where, id },
+      where: { ...authority, id },
       select: { id: true },
     }),
   );

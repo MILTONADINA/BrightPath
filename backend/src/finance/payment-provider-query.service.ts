@@ -8,6 +8,10 @@ import {
   queryMtnWithConfig,
   queryStripeWithConfig,
 } from './payment-provider-query-http.helper';
+import {
+  isAirtelPaymentMethod,
+  isMtnPaymentMethod,
+} from './payment-method-aliases';
 
 @Injectable()
 export class PaymentProviderQueryService {
@@ -34,10 +38,10 @@ export class PaymentProviderQueryService {
         if (m === 'mpesa') {
           return await queryMpesaWithConfig(reference, tenantConfig);
         }
-        if (m === 'mtn' || m === 'mtn_mobile_money') {
+        if (isMtnPaymentMethod(m)) {
           return await queryMtnWithConfig(reference, tenantConfig);
         }
-        if (m === 'airtel' || m === 'airtel_money') {
+        if (isAirtelPaymentMethod(m)) {
           return await queryAirtelWithConfig(reference, tenantConfig);
         }
         if (m === 'stripe') {
@@ -49,10 +53,10 @@ export class PaymentProviderQueryService {
       if (m === 'mpesa') {
         return await this.queryMpesaStatus(reference);
       }
-      if (m === 'mtn' || m === 'mtn_mobile_money') {
+      if (isMtnPaymentMethod(m)) {
         return await this.queryMtnStatus(reference);
       }
-      if (m === 'airtel' || m === 'airtel_money') {
+      if (isAirtelPaymentMethod(m)) {
         return await this.queryAirtelStatus(reference);
       }
       if (m === 'card') {

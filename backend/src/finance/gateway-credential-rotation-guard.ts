@@ -1,11 +1,15 @@
 import { ConflictException } from '@nestjs/common';
 import type { PrismaService } from '../prisma/prisma.service';
+import {
+  AIRTEL_PAYMENT_METHODS,
+  MTN_PAYMENT_METHODS,
+} from './payment-method-aliases';
 
 const GATEWAY_METHODS: Record<string, readonly string[]> = {
   stripe: ['stripe', 'card', 'online'],
   mpesa: ['mpesa'],
-  mtn: ['mtn', 'mtn_momo', 'mtn_mobile_money'],
-  airtel: ['airtel', 'airtel_money'],
+  mtn: MTN_PAYMENT_METHODS,
+  airtel: AIRTEL_PAYMENT_METHODS,
   bank_transfer: ['bank_transfer'],
   paystack: ['paystack'],
   flutterwave: ['flutterwave'],

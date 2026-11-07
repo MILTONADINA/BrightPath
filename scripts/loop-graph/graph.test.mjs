@@ -12,7 +12,9 @@ import {
 } from './nodes.mjs';
 import {
   acquireRunLock,
+  convergenceVerdict,
   hasMatchingConvergence,
+  reportConvergence,
   resetMismatchedConvergence,
 } from './run.mjs';
 import {
@@ -750,9 +752,10 @@ test('recorded convergence applies only to the same requested scope graph', () =
   state.consecutiveZeroRounds = 2;
   state.zeroStreakFingerprint = first.graphFingerprint;
 
+  // INV-VERIFY-053: even an exact matching ZERO streak converges nothing.
   assert.equal(
     hasMatchingConvergence({ state, currentRound: first, nodes: backendNodes }),
-    true,
+    false,
   );
   assert.equal(
     hasMatchingConvergence({ state, currentRound: first, nodes: portalNodes }),
@@ -768,6 +771,43 @@ test('recorded convergence applies only to the same requested scope graph', () =
   );
   assert.equal(state.consecutiveZeroRounds, 0);
   assert.equal(state.zeroStreakFingerprint, null);
+});
+
+test('until-clean converges only on a COMPLETE INV-VERIFY-053 decision', async () => {
+  const complete = await convergenceVerdict({
+    run: async () => ({ stdout: '{"decision":"COMPLETE","reasons":[]}', failed: false }),
+  });
+  assert.deepEqual(complete, { decision: 'COMPLETE', reasons: [] });
+  assert.equal(reportConvergence(complete), true);
+  assert.equal(process.exitCode, undefined);
+});
+
+test('until-clean refuses PENDING-GATE, NOT_COMPLETE, crashes and unreadable output', async () => {
+  const pending = {
+    stdout: '{"decision":"PENDING-GATE","reasons":["ci-local-gates PASS is not recorded"]}',
+    failed: true,
+  };
+  const cases = [
+    { run: async () => pending, decision: 'PENDING-GATE' },
+    {
+      run: async () => ({ stdout: '{"decision":"NOT_COMPLETE","reasons":["stale receipt"]}', failed: true }),
+      decision: 'NOT_COMPLETE',
+    },
+    {
+      run: async () => ({ stdout: '{"decision":"COMPLETE","reasons":[]}', failed: true }),
+      decision: 'NOT_COMPLETE',
+    },
+    { run: async () => ({ stdout: 'Traceback', failed: true }), decision: 'NOT_COMPLETE' },
+    { run: async () => { throw new Error('python3 missing'); }, decision: 'NOT_COMPLETE' },
+  ];
+  for (const { run, decision } of cases) {
+    const verdict = await convergenceVerdict({ run });
+    assert.equal(verdict.decision, decision);
+    assert.notEqual(verdict.decision, 'COMPLETE');
+    assert.equal(reportConvergence(verdict), false);
+  }
+  assert.equal(process.exitCode, 1);
+  process.exitCode = undefined;
 });
 
 test('the durable run lock rejects a concurrent mutating orchestrator', async (t) => {

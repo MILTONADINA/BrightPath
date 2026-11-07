@@ -515,7 +515,7 @@ Detected by the signals above; contained by profile gating, per-operation flags 
 
 - **IMPLEMENTED**: every D2 to D5 anchor exists as code in the declared files.
 - **VERIFIED**: anchors pass in the canonical battery on the exact tree with mutation proofs; touched Edge Functions pass their Deno tests.
-- **CODE-CONVERGED**: frozen zero anchor plus two unchanged fresh-process repeats.
+- **CODE-CONVERGED**: frozen zero anchor and the INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H.
 - **RELEASE-READY**: artifact, migrations, configuration, runbooks and security evidence ready; profile lists the four operations disabled.
 - **PRODUCTION-COMPLETE**: deployed; operation routes verified denied in production; no provider traffic; observation window clean; follow-ups owned.
 - **FIXED-NOT-LIVE** owner actions to name: provider contracts and merchant accounts (OWNER-PROVIDER-001, OWNER-COMMERCIAL-001); LB-09 catalogue entries; any Edge Function deployment. None may be reported closed until recorded.

@@ -14,7 +14,13 @@ vi.mock('@/lib/api/analytics', () => ({
   fetchCoursePerformanceData: mocks.coursePerformance,
 }));
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ profile: { id: 'user-r101', tenant_id: 'tenant-r101' } }),
+  // Attendance patterns are gated on a school-wide leadership role
+  // (useHasSchoolWideAttendanceRole, INV-TENANCY-020); grant it so the
+  // dependency-rejection path under test is reached.
+  useAuth: () => ({
+    profile: { id: 'user-r101', tenant_id: 'tenant-r101' },
+    hasRole: () => true,
+  }),
 }));
 vi.mock('@/lib/production-logger', () => ({
   prodConsole: { error: vi.fn(), warn: vi.fn(), log: vi.fn() },

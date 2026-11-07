@@ -465,7 +465,7 @@ Detected by the signals and CI gates; contained by the release-profile gate, `au
 
 - **IMPLEMENTED**: both scenarios' D2 to D5 anchors exist as code.
 - **VERIFIED**: anchors pass in the canonical battery on the exact tree, including the restore simulation and mutation proofs.
-- **CODE-CONVERGED**: frozen zero anchor plus two unchanged fresh-process repeats.
+- **CODE-CONVERGED**: frozen zero anchor and the INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H.
 - **RELEASE-READY**: artifact, expand/contract migrations, checkpoint store configuration, runbooks and security evidence ready.
 - **PRODUCTION-COMPLETE**: deployed; chain appending and checkpoints healthy; export routes verified denied; verifier clean through the 28-day observation window counted from S3 (OWNER_DECISIONS_2026-10-07); follow-ups owned.
 - **FIXED-NOT-LIVE** owner actions to name: provisioning of the external checkpoint store and signing key (operations owner, feature 80); the migration backfill window on the target database (LB-31); LB-08 retention and pseudonymization decisions. None may be reported closed until recorded.

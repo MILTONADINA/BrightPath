@@ -712,7 +712,7 @@ Chain per requirement: requirement -> AC -> decision -> implementation boundary 
 |-------|----------------------------------|
 | IMPLEMENTED | Policy helper, shared state components, error-code mapping and projection contract written; anchors authored for all 10 `ac_map` entries. The support-handoff tables and endpoints are a post-launch row (Release Status: runbook only in V1), so for FIRST_SCHOOL_PORTAL_V1 the `BP-MANUAL-SUPPORT-HANDOFF-001` anchors are proved by the D2 policy helper and the rehearsed runbook record, and the migration is not shipped until the owner confirms the runbook and a later profile lists the operation. |
 | VERIFIED | All anchors green on the exact tree with mutation proof of each check (delete a state from a package, drop a matrix cell, map a failure to empty, add a WebView dependency); state-component suite forces every UX_SPEC section 3 state; accessibility audit report dated and scoped to the artifact digest. |
-| CODE-CONVERGED | Frozen zero anchor plus two fresh-process exact-repeat zeros against the unchanged anchor. |
+| CODE-CONVERGED | Frozen zero anchor and the INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H. |
 | RELEASE-READY | Exact artifact, matrix with zero empty cells, journey packages for every list A journey, LB-24 measured thresholds frozen, LB-18 queue and service-worker retirement proven, and ADR-007 accepted with TRUST-R2 signed. |
 | PRODUCTION-COMPLETE | Deployed to the first school; post-deploy synthetic runs of the critical journeys pass on the exact artifact, signals healthy through the observation window (S3 to S3+28 days), support/handoff runbook rehearsed; follow-ups owned. |
 

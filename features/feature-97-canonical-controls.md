@@ -737,7 +737,7 @@ Trace per requirement (approved outcome -> reviewed requirement -> acceptance cr
 |-------|--------------------------------------|
 | IMPLEMENTED | D2 to D5 code and specs written on `feature/97-canonical-controls`; every anchor exists at its named path and full name; no screen, route, table, migration, flag or OpenAPI diff |
 | VERIFIED | all anchors green on the exact tree under the canonical backend battery; mutation drills recorded with full logs; coverage gate unchanged |
-| CODE-CONVERGED | the content-addressed zero anchor plus two fresh-process exact-repeat zeros against the unchanged anchor (`MASTERPIECE_WORKFLOW.md`); learning may change the contract only before the zero anchor |
+| CODE-CONVERGED | the content-addressed zero anchor and the INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H (`MASTERPIECE_WORKFLOW.md`); learning may change the contract only before the zero anchor |
 | RELEASE-READY | the exact artifact ships with the unchanged profile; the guard refusal re-proved in the production-like environment; the stale `OWNER-UX-001` option N text removed by the governed rebind R1 |
 | PRODUCTION-COMPLETE | PRODUCTION-COMPLETE here means: the first school's release runs through its observation window with zero outcome routes, no claim in public text and no register or profile drift, with the copy-scan owner named |
 

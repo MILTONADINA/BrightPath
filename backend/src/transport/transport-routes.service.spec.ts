@@ -1,3 +1,4 @@
+// PENDING-MIGRATION-COVERAGE: transport_route_versions @ 20261020000100_bpa_transport.sql
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   BadRequestException,
@@ -12,7 +13,7 @@ import { createTripWithLockedVehicle } from './transport-trip-create-helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { findForbiddenFields } from '../common/graph-transport-policy-helper';
 
-describe('TransportRoutesService', () => {
+describe('TransportRoutesService [PENDING MIGRATION — NOT DEPLOYED: transport_route_versions]', () => {
   let service: TransportRoutesService;
 
   const mockPrismaService = {

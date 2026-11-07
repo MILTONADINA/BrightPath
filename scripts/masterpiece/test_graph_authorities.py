@@ -150,12 +150,34 @@ class ConvergenceAdapterTests(unittest.TestCase):
         self.state["masterpiece_control"]["qualified_repeats"] = [
             {"round": 125, "round_dir": "/fixture/125", "qualification_sha256": "one"},
             {"round": 126, "round_dir": "/fixture/126", "qualification_sha256": "two"}]
-        result = authorities.convergence(graph.ROOT)
+        complete = {"decision": "COMPLETE", "head": "h", "reasons": []}
+        with patch.object(authorities.convergence_decision, "module_convergence", return_value=complete):
+            result = authorities.convergence(graph.ROOT)
         self.assertEqual(set(result), {"ZERO", "REPEAT-1", "REPEAT-2"})
         self.mocks[5].assert_called_once_with(graph.ROOT, "/fixture/126", "/fixture/anchor", "/fixture/reconciliation", graph.ROOT / "scripts/masterpiece/state.json")
         self.mocks[5].side_effect = authorities.canonical.ContractError("stale qualification")
         with self.assertRaisesRegex(authorities.canonical.ContractError, "stale qualification"):
             authorities.convergence(graph.ROOT)
+
+    def test_repeat_two_is_gated_by_convergence_decision_not_repeat_count(self):  # INV-VERIFY-053
+        self.state["masterpiece_control"]["qualified_repeats"] = [
+            {"round": 125, "round_dir": "/fixture/125", "qualification_sha256": "one"},
+            {"round": 126, "round_dir": "/fixture/126", "qualification_sha256": "two"}]
+        for decision in ("PENDING-GATE", "NOT_COMPLETE"):
+            verdict = {"decision": decision, "head": "h", "reasons": [decision]}
+            with self.subTest(decision=decision), \
+                 patch.object(authorities.convergence_decision, "module_convergence", return_value=verdict) as decide:
+                result = authorities.convergence(graph.ROOT)
+            self.assertEqual(set(result), {"ZERO", "REPEAT-1"})
+            decide.assert_called_once_with(self.state, graph.ROOT)
+
+    def test_repeat_count_alone_never_mints_repeat_two_or_a_third_repeat(self):
+        self.state["masterpiece_control"]["qualified_repeats"] = [
+            {"round": n, "round_dir": f"/fixture/{n}", "qualification_sha256": str(n)} for n in (1, 2, 3)]
+        verdict = {"decision": "NOT_COMPLETE", "head": "h", "reasons": ["open"]}
+        with patch.object(authorities.convergence_decision, "module_convergence", return_value=verdict):
+            result = authorities.convergence(graph.ROOT)
+        self.assertEqual(set(result), {"ZERO", "REPEAT-1"})
 
 
 class AuthorityProjectionTests(unittest.TestCase):
@@ -687,7 +709,7 @@ def _prove_ledger_generation_recovery(case):
         case.assertEqual(cp.validate_current_audit_coverage(root)['ledger'], initial)
         # A genuinely changed committed source invalidates old current coverage.
         (root / 'src/file-0.txt').write_text('changed source for next generation\n')
-        fixture.write_json(state_path, {'round': 900, 'known_open': [], 'consecutive_zero_rounds': 0})
+        fixture.write_json(state_path, {'round': 900, 'known_open': []})
         fixture.write_fixture_corpus_contract(root)
         fixture.git(root, 'add', '.')
         fixture.git(root, '-c', 'user.name=Control Test', '-c', 'user.email=control@example.invalid',
@@ -838,7 +860,7 @@ def _prove_ledger_generation_recovery(case):
             replays[str(round_dir)] = {'round': number, 'dispatch': {'matrix_fingerprint': 'old-matrix'},
                 'source': {'pre_fingerprint': 'old-source'}, 'reconciliation': {'receipts_fingerprint': 'old-receipts'},
                 'finalization_lock': {'path': '/synthetic/lock'}}
-        prior = {'round': 902, 'consecutive_zero_rounds': 2,
+        prior = {'round': 902,
             'next_round_plan': {'round': 902, 'mode': 'repeat_sweep', 'anchor_path': str(old_anchor),
                 **anchor, 'status': 'COMPLETE'},
             'masterpiece_control': {

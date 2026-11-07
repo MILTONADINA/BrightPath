@@ -643,7 +643,7 @@ Chain per requirement: requirement -> AC -> decision -> implementation boundary 
 |-------|----------------------------------|
 | IMPLEMENTED | Disclosure helper, directory/mentorship/story services, migration and portal pages written; anchors authored for all 6 `ac_map` entries. |
 | VERIFIED | All anchors green on the exact tree with the inference-oracle suite as a release gate and mutation proof (disable suppression, bypass review, search contact field); isolation negatives with two tenants and two sibling leaves. |
-| CODE-CONVERGED | Frozen zero anchor plus two fresh-process exact-repeat zeros against the unchanged anchor. |
+| CODE-CONVERGED | Frozen zero anchor and the INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H. |
 | RELEASE-READY | Exact artifact and migration ready; legal matrix (LB-08) decides suppression thresholds, mentee eligibility and retention; profile row admitted via the signed manifest; safeguarding reviewer role staffed. |
 | PRODUCTION-COMPLETE | Deployed for a school that enabled alumni; withdrawal lag, inference denials and mentor review age healthy through the observation window; complaints path rehearsed; follow-ups owned. Not reachable in FIRST_SCHOOL_PORTAL_V1. |
 

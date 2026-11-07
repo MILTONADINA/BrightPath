@@ -1,7 +1,24 @@
 import { spawnSync } from 'node:child_process';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import type { LocalEnv } from '../../../e2e/seed/local-env';
-import { portalServerEnv } from '../../../e2e/seed/web-env';
+
+// e2e/ is outside tsconfig.app.json. A static import (even `import type`) pulls
+// those files into the portal compile and fails the typecheck ratchet with TS6307,
+// so the helper is loaded by computed path and its shape is restated here.
+type LocalEnv = {
+  apiUrl: string;
+  dbUrl: string;
+  backendUrl: string;
+  portalUrl: string;
+  anonKey: string;
+  serviceKey: string;
+  publishableKey: string;
+};
+type WebEnvModule = { portalServerEnv(local: LocalEnv): Record<string, string> };
+// Resolved from apps/portal (process.cwd()): under jsdom import.meta.url is http:.
+const WEB_ENV_MODULE = pathToFileURL(path.join(process.cwd(), 'e2e/seed/web-env.ts')).href;
+const { portalServerEnv } = (await import(/* @vite-ignore */ WEB_ENV_MODULE)) as WebEnvModule;
 
 /**
  * The Vite dev proxy target for /api must follow E2E_BACKEND_URL, so the UI
@@ -17,6 +34,7 @@ const PROXY_VAR = 'BRIGHTPATH_DEV_API_PROXY_TARGET';
 const LOAD_SCRIPT = `
 import path from 'node:path';
 import { loadConfigFromFile } from 'vite';
+
 const root = process.cwd();
 const loaded = await loadConfigFromFile(
   { command: 'serve', mode: 'test' },

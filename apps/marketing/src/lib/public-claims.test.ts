@@ -205,7 +205,7 @@ describe('INV-TRUTH-028 legal pages (LB-08)', () => {
       throw new Error('contact page must not fetch');
     }) as typeof fetch;
     try {
-      const html = renderToStaticMarkup(createElement(ContactPage));
+      const html = renderToStaticMarkup(ContactPage());
       assert.equal(requests, 0);
       assert.doesNotMatch(html, /<form[\s>]|<input[\s>]|<textarea[\s>]|<select[\s>]/i);
     } finally {

@@ -2082,5 +2082,18 @@ python3 scripts/check-declared-paths-exist.py
 python_test_floor 'declared-path gate mutation proofs' 14 scripts/masterpiece/test_declared_paths_exist.py
 [ $? -ne 0 ] && fail=1
 
+hr; echo "[68] Third-party source text never enters the repository's documents."
+echo "     INV-STRUCT-011: a study of AGPL/GPL software (Canvas LMS, Canvas"
+echo "     Android) records behaviour and path:line evidence, never the source"
+echo "     statement, grep output, fenced source block or UI string at that line."
+echo "     PR #343 carried ten such lines inside its evidence JSON while stating"
+echo "     none existed. Floor: MIN_FILES tracked Markdown files, or the scan fails."
+node_test_floor 'third-party source-text detector mutation proof' \
+  scripts/check-third-party-source-text.test.mjs 11
+[ $? -ne 0 ] && fail=1
+node scripts/check-third-party-source-text.mjs --selftest \
+  && node scripts/check-third-party-source-text.mjs
+[ $? -ne 0 ] && fail=1
+
 hr
 if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

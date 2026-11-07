@@ -935,6 +935,220 @@ if [ -f "$FIXTURE/apps/flutter/android/brightpath-release.jks" ]; then
   STATUS=1
 fi
 
+# INV-VERIFY-082: the native release gate fails closed. Every case below runs the
+# real scripts against fixtures in temporary directories, never the live repo.
+python3 - "$REPO_ROOT" <<'PY' || STATUS=1
+import datetime
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+from typing import Optional
+
+root = Path(sys.argv[1])
+failures: list[str] = []
+REF = "scripts/check-native-release-ref.sh"
+APPROVAL = "scripts/check-native-release-approval.sh"
+PROFILE = "native-android-production"
+WORKFLOW = ".github/workflows/flutter-release.yml"
+SPEC = "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md"
+CLEAN_ENV = {
+    key: value
+    for key, value in os.environ.items()
+    if key not in ("GITHUB_REF", "GITHUB_SHA", "NATIVE_RELEASE_PROFILE")
+}
+
+
+def run_script(script: str, args: list[str], cwd: Path, extra_env: dict[str, str]):
+    env = dict(CLEAN_ENV)
+    env.update(extra_env)
+    return subprocess.run(
+        ["bash", str(root / script), *args],
+        cwd=cwd,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+
+
+def block(text: str, header: str, indent: int) -> str:
+    lines = text.splitlines()
+    if header not in lines:
+        return ""
+    start = lines.index(header)
+    out = [lines[start]]
+    for line in lines[start + 1 :]:
+        if line.strip() and len(line) - len(line.lstrip()) <= indent:
+            break
+        out.append(line)
+    return "\n".join(out)
+
+
+# 1. Workflow: an unconditional guard job runs first and every other job needs it.
+workflow_path = root / WORKFLOW
+workflow = workflow_path.read_text() if workflow_path.is_file() else ""
+guard = block(workflow, "  release-guard:", 2)
+if not guard:
+    failures.append(f"{WORKFLOW}: no release-guard job gates the publishing jobs")
+else:
+    ref_run = guard.find(f"bash {REF}")
+    approval_run = guard.find(f"bash {APPROVAL}")
+    if ref_run < 0:
+        failures.append(f"{WORKFLOW}: release-guard does not run {REF}")
+    if approval_run < 0:
+        failures.append(f"{WORKFLOW}: release-guard does not run {APPROVAL}")
+    if 0 <= ref_run and 0 <= approval_run and ref_run > approval_run:
+        failures.append(f"{WORKFLOW}: release-guard runs the approval check before the ref check")
+    if "fetch-depth: 0" not in guard:
+        failures.append(f"{WORKFLOW}: release-guard checkout must be full-history (fetch-depth: 0)")
+    if f"NATIVE_RELEASE_PROFILE: {PROFILE}" not in guard:
+        failures.append(f"{WORKFLOW}: release-guard does not set NATIVE_RELEASE_PROFILE={PROFILE}")
+    if re.search(r"^\s+(if|continue-on-error):", guard, re.M):
+        failures.append(f"{WORKFLOW}: release-guard steps must be unconditional")
+
+job_names = re.findall(r"^  ([A-Za-z0-9_-]+):\s*$", workflow.split("\njobs:\n", 1)[-1], re.M)
+for job in job_names:
+    if job == "release-guard":
+        continue
+    body = block(workflow, f"  {job}:", 2)
+    if not re.search(r"^    needs:\s*release-guard\s*$", body, re.M):
+        failures.append(f"{WORKFLOW}: job {job} does not declare needs: release-guard")
+
+# 2. Approval check: exact, strict record; anything else exits non-zero.
+TODAY = datetime.datetime.now(datetime.timezone.utc).date()
+TOMORROW = TODAY + datetime.timedelta(days=1)
+
+
+def record(drop: Optional[str] = None, **overrides) -> str:
+    data = {
+        "status": "approved",
+        "session_custody_adr": "ADR-012",
+        "session_custody_adr_status": "accepted",
+        "approved_by": "Release Owner",
+        "approval_date": TODAY.isoformat(),
+        "release_profile": PROFILE,
+    }
+    data.update(overrides)
+    if drop:
+        data.pop(drop)
+    return json.dumps(data)
+
+
+VALID = record()
+APPROVAL_CASES = [
+    ("valid approved record", ("text", VALID), PROFILE, True),
+    ("missing file", ("missing", None), PROFILE, False),
+    ("empty file", ("text", ""), PROFILE, False),
+    ("partial record", ("text", '{"status": "approved"}'), PROFILE, False),
+    ("pending status", ("text", record(status="pending")), PROFILE, False),
+    ("status case mismatch", ("text", record(status="Approved")), PROFILE, False),
+    ("ADR status proposed", ("text", record(session_custody_adr_status="proposed")), PROFILE, False),
+    ("ADR status missing", ("text", record(drop="session_custody_adr_status")), PROFILE, False),
+    ("malformed ADR id", ("text", record(session_custody_adr="ADR-12")), PROFILE, False),
+    ("approver blank", ("text", record(approved_by="   ")), PROFILE, False),
+    ("approver control char", ("text", record(approved_by="Owner\u0007")), PROFILE, False),
+    ("profile mismatch", ("text", record(release_profile="native-ios-production")), PROFILE, False),
+    ("profile env unset", ("text", VALID), "", False),
+    ("date before 2026", ("text", record(approval_date="2025-12-31")), PROFILE, False),
+    ("date in the future", ("text", record(approval_date=TOMORROW.isoformat())), PROFILE, False),
+    ("impossible date", ("text", record(approval_date="2026-02-30")), PROFILE, False),
+    ("date missing", ("text", record(drop="approval_date")), PROFILE, False),
+    ("duplicate key", ("text", '{"status": "pending", ' + VALID[1:]), PROFILE, False),
+    ("NaN constant", ("text", VALID.replace('"approved_by"', '"x": NaN, "approved_by"', 1)), PROFILE, False),
+    ("UTF-8 BOM", ("text", "\ufeff" + VALID), PROFILE, False),
+    ("non-UTF-8 bytes", ("bytes", b"\xff" + VALID.encode()), PROFILE, False),
+    ("array root", ("text", "[]"), PROFILE, False),
+    ("symlinked file", ("symlink", None), PROFILE, False),
+    ("directory in place of file", ("directory", None), PROFILE, False),
+]
+
+for label, (kind, payload), profile, should_pass in APPROVAL_CASES:
+    with tempfile.TemporaryDirectory(prefix="nr-approval-") as tmp_name:
+        tmp = Path(tmp_name)
+        target = tmp / "docs/architecture/native-release-profile-approval.json"
+        target.parent.mkdir(parents=True)
+        if kind == "text":
+            target.write_text(payload, encoding="utf-8")
+        elif kind == "bytes":
+            target.write_bytes(payload)
+        elif kind == "symlink":
+            outside = tmp / "elsewhere.json"
+            outside.write_text(VALID, encoding="utf-8")
+            target.symlink_to(outside)
+        elif kind == "directory":
+            target.mkdir()
+        result = run_script(APPROVAL, [str(tmp)], tmp, {"NATIVE_RELEASE_PROFILE": profile})
+        passed = result.returncode == 0
+        if passed != should_pass:
+            failures.append(
+                f"{APPROVAL}: case '{label}' exit {result.returncode}, expected "
+                f"{'0' if should_pass else 'non-zero'}"
+            )
+        if should_pass and "Native release profile approval present." not in result.stdout:
+            failures.append(f"{APPROVAL}: valid record did not print the approval line")
+
+# 3 and 4. Ref check: only main or a strict vX.Y.Z tag on main history may publish.
+with tempfile.TemporaryDirectory(prefix="nr-ref-") as tmp_name:
+    repo = Path(tmp_name)
+    identity = ["-c", "user.name=gate", "-c", "user.email=gate@example.invalid",
+                "-c", "commit.gpgsign=false"]
+
+    def git(*args: str) -> str:
+        return subprocess.run(["git", *identity, *args], cwd=repo, capture_output=True,
+                              text=True, check=True).stdout.strip()
+
+    git("init", "-q")
+    git("symbolic-ref", "HEAD", "refs/heads/main")
+    git("commit", "-q", "--allow-empty", "-m", "main")
+    main_sha = git("rev-parse", "HEAD")
+    git("update-ref", "refs/remotes/origin/main", main_sha)
+    git("symbolic-ref", "HEAD", "refs/heads/feature/x")
+    git("commit", "-q", "--allow-empty", "-m", "feature")
+    feature_sha = git("rev-parse", "HEAD")
+
+    REF_CASES = [
+        ("refs/heads/main", main_sha, True),
+        ("refs/tags/v1.0.0", main_sha, True),
+        ("refs/heads/feature/x", feature_sha, False),
+        ("refs/heads/feature/x", main_sha, False),
+        ("refs/tags/v1.0.1", feature_sha, False),
+        ("refs/tags/v01.0.0", main_sha, False),
+        ("refs/tags/v1.0", main_sha, False),
+        ("refs/tags/vfoo", main_sha, False),
+        ("refs/tags/v1.0.0-rc1", main_sha, False),
+        ("refs/tags/v1.0.0", "main", False),
+        ("refs/tags/v1.0.0", "", False),
+        ("refs/remotes/origin/main", main_sha, False),
+        ("", main_sha, False),
+    ]
+    for ref, sha, should_pass in REF_CASES:
+        result = run_script(REF, [], repo, {"GITHUB_REF": ref, "GITHUB_SHA": sha})
+        if (result.returncode == 0) != should_pass:
+            failures.append(
+                f"{REF}: GITHUB_REF={ref!r} sha={sha[:12]!r} exit {result.returncode}, "
+                f"expected {'0' if should_pass else 'non-zero'}"
+            )
+
+# 5. Spec: INV-VERIFY-082 exists and names both gate scripts and the guard test.
+spec_path = root / SPEC
+spec = spec_path.read_text() if spec_path.is_file() else ""
+clause_match = re.search(r"^### INV-VERIFY-082 — .*?(?=^### |\Z)", spec, re.M | re.S)
+if not clause_match:
+    failures.append(f"{SPEC}: INV-VERIFY-082 clause is missing")
+else:
+    clause = clause_match.group()
+    for needle in (REF, APPROVAL, "scripts/test-flutter-workflow-guards.sh"):
+        if needle not in clause:
+            failures.append(f"{SPEC}: INV-VERIFY-082 does not cite {needle}")
+
+for failure in failures:
+    print(f"FAIL: native-release gate: {failure}")
+raise SystemExit(1 if failures else 0)
+PY
+
 if [ "$STATUS" -eq 0 ]; then
   echo "PASS: Android keystore generator matches the Gradle signing contract"
 fi

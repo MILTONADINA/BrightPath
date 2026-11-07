@@ -94,6 +94,16 @@ export async function bulkCalculateRiskScores(studentIds: string[]): Promise<Stu
   return data;
 }
 
+/**
+ * Risk alert list filters. `status` takes one backend status or several; the
+ * backend query (RiskAlertsQueryDto) accepts a single `status` string, so a
+ * multi-status filter is applied to the fetched rows.
+ */
+export interface RiskAlertFilters {
+  status?: RiskAlert['status'] | readonly RiskAlert['status'][];
+  severity?: string;
+}
+
 /** Backend page body; a bare array is the legacy unpaged shape. */
 type RiskAlertPageBody =
   | RiskAlert[]
@@ -107,28 +117,33 @@ type RiskAlertPageBody =
  * RowMaterializationLimitError instead of loading without bound or truncating.
  */
 export async function fetchRiskAlerts(
-  filters?: {
-    status?: string;
-    severity?: string;
-  },
+  filters?: RiskAlertFilters,
   options: MaterializationOptions = {},
 ): Promise<RiskAlert[]> {
   const limits = { resource: 'Risk alerts', ...options };
+  const statuses = filters?.status === undefined ? undefined : new Set([filters.status].flat());
+  // The backend filters one status per request; several are narrowed here.
+  const query = {
+    ...(statuses?.size === 1 ? { status: [...statuses][0] } : {}),
+    ...(filters?.severity ? { severity: filters.severity } : {}),
+  };
+  const keep = (rows: RiskAlert[]) =>
+    statuses && statuses.size > 1 ? rows.filter((row) => statuses.has(row.status)) : rows;
   const alerts: RiskAlert[] = [];
   let after: string | undefined;
   for (;;) {
     const { data } = await backendApi.get<RiskAlertPageBody>(
       '/analytics/risk/alerts',
-      { params: after ? { ...filters, after } : filters },
+      { params: after ? { ...query, after } : query },
     );
     if (Array.isArray(data)) {
       assertWithinMaterializationLimit(alerts.length + data.length, limits);
-      return [...alerts, ...data];
+      return keep([...alerts, ...data]);
     }
     assertWithinMaterializationLimit(alerts.length + data.data.length, limits);
     alerts.push(...data.data);
     const next = data.meta?.hasMore ? data.meta.nextCursor : null;
-    if (!next) return alerts;
+    if (!next) return keep(alerts);
     if (next === after) throw new Error('Risk alert paging did not advance');
     after = next;
   }

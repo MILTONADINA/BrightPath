@@ -46,6 +46,24 @@ describe('fetchRiskAlerts keyset paging', () => {
     });
   });
 
+  it('sends a single status to the backend and narrows several statuses locally', async () => {
+    mockGet.mockResolvedValueOnce({
+      data: {
+        data: [
+          { ...alert('a1'), status: 'new' },
+          { ...alert('a2'), status: 'resolved' },
+          { ...alert('a3'), status: 'acknowledged' },
+        ],
+        meta: { limit: 3, hasMore: false, nextCursor: null },
+      },
+    } as never);
+
+    const result = await fetchRiskAlerts({ status: ['new', 'acknowledged'], severity: 'high' });
+
+    expect(result.map((a) => a.id)).toEqual(['a1', 'a3']);
+    expect(mockGet).toHaveBeenCalledWith('/analytics/risk/alerts', { params: { severity: 'high' } });
+  });
+
   it('fails instead of looping when the cursor does not advance', async () => {
     mockGet.mockResolvedValue({
       data: {

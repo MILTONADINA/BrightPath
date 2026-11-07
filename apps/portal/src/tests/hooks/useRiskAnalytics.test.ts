@@ -50,6 +50,16 @@ function makeWrapper() {
     React.createElement(QueryClientProvider, { client: qc }, children);
 }
 
+import * as analyticsApi from '@/lib/api/analytics';
+
+describe('useRiskAnalytics alert query contract', () => {
+  it('asks for open alerts by backend status, never by tenant id', async () => {
+    renderHook(() => useRiskAnalytics(), { wrapper: makeWrapper() });
+    await vi.waitFor(() => expect(analyticsApi.fetchRiskAlerts).toHaveBeenCalled());
+    expect(analyticsApi.fetchRiskAlerts).toHaveBeenCalledWith({ status: ['new', 'acknowledged'] });
+  });
+});
+
 describe('useRiskAnalytics', () => {
   beforeEach(() => {
     vi.clearAllMocks();

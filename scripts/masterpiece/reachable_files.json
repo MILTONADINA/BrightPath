@@ -2892,6 +2892,7 @@
 "backend/src/auth/role-context-update.helper.ts",
 "backend/src/auth/role-grant-scope.helper.ts",
 "backend/src/auth/role-mutation-policy.ts",
+"backend/src/auth/role-sets.ts",
 "backend/src/auth/roles-contexts.controller.ts",
 "backend/src/auth/roles-permissions-scope.helper.ts",
 "backend/src/auth/roles-permissions.controller.ts",

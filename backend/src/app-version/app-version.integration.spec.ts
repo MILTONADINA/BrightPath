@@ -361,60 +361,67 @@ describe('App version check contract integration (GET /api/v1/app/version-check)
     it.each(['fridge', 'blackberry', '', 'x'.repeat(33)])(
       'platform outside the advertised enum %p is rejected with 400',
       async (platform) => {
-        await request(app.getHttpServer())
+        const res = await request(app.getHttpServer())
           .get('/api/v1/app/version-check')
           .query({ platform, currentVersion: '1.0.0' })
           .expect(400);
+        expect(res.status).toBe(400);
       },
     );
 
     it('omitted platform is rejected with 400, not silently mapped to the unknown fallback minimum', async () => {
-      await request(app.getHttpServer())
+      const res = await request(app.getHttpServer())
         .get('/api/v1/app/version-check')
         .query({ currentVersion: '1.0.0' })
         .expect(400);
+      expect(res.status).toBe(400);
     });
 
     it('repeated platform (array form) is rejected with 400, not a 500 from toLowerCase', async () => {
-      await request(app.getHttpServer())
+      const res = await request(app.getHttpServer())
         .get(
           '/api/v1/app/version-check?platform=android&platform=ios&currentVersion=1.0.0',
         )
         .expect(400);
+      expect(res.status).toBe(400);
     });
 
     it('bracketed platform[]=android is rejected with 400, not coerced to a string', async () => {
-      await request(app.getHttpServer())
+      const res = await request(app.getHttpServer())
         .get(
           '/api/v1/app/version-check?platform[]=android&currentVersion=1.0.0',
         )
         .expect(400);
+      expect(res.status).toBe(400);
     });
 
     it('platform repeated with the same value is rejected with 400', async () => {
-      await request(app.getHttpServer())
+      const res = await request(app.getHttpServer())
         .get(
           '/api/v1/app/version-check?platform=android&platform=android&currentVersion=1.0.0',
         )
         .expect(400);
+      expect(res.status).toBe(400);
     });
 
     it.each([' android', 'android ', 'android\n', ' ios', '\tios'])(
       'platform with surrounding whitespace %p is not trimmed and is rejected with 400',
       async (platform) => {
-        await request(app.getHttpServer())
+        const res = await request(app.getHttpServer())
           .get('/api/v1/app/version-check')
           .query({ platform, currentVersion: '1.0.0' })
           .expect(400);
+        expect(res.status).toBe(400);
       },
     );
 
     it('repeated currentVersion (array form) is rejected with 400', async () => {
-      await request(app.getHttpServer())
+      const res = await request(app.getHttpServer())
         .get(
           '/api/v1/app/version-check?platform=android&currentVersion=1.0.0&currentVersion=2.0.0',
         )
         .expect(400);
+      expect(res.status).toBe(400);
     });
 
     it('a malformed currentVersion returns the strict MAJOR.MINOR.PATCH message', async () => {
@@ -455,10 +462,11 @@ describe('App version check contract integration (GET /api/v1/app/version-check)
     });
 
     it('an unknown query parameter is rejected with 400 (forbidNonWhitelisted)', async () => {
-      await request(app.getHttpServer())
+      const res = await request(app.getHttpServer())
         .get('/api/v1/app/version-check')
         .query({ platform: 'android', currentVersion: '1.0.0', extra: 'x' })
         .expect(400);
+      expect(res.status).toBe(400);
     });
 
     it('a 400 carries the typed failure envelope documented in OpenAPI', async () => {
@@ -500,10 +508,11 @@ describe('App version check contract integration (GET /api/v1/app/version-check)
     });
 
     it('missing currentVersion query param is rejected with 400, not coerced to 0.0.0', async () => {
-      await request(app.getHttpServer())
+      const res = await request(app.getHttpServer())
         .get('/api/v1/app/version-check')
         .query({ platform: 'android' })
         .expect(400);
+      expect(res.status).toBe(400);
     });
 
     it.each([
@@ -524,10 +533,11 @@ describe('App version check contract integration (GET /api/v1/app/version-check)
     ])(
       'malformed currentVersion %p is rejected with 400, not 500',
       async (currentVersion) => {
-        await request(app.getHttpServer())
+        const res = await request(app.getHttpServer())
           .get('/api/v1/app/version-check')
           .query({ platform: 'android', currentVersion })
           .expect(400);
+        expect(res.status).toBe(400);
       },
     );
   });
@@ -536,20 +546,22 @@ describe('App version check contract integration (GET /api/v1/app/version-check)
     it.each(['1.10.0', '10.0.0', '1.0.10', '10.10.10'])(
       'valid multi-digit currentVersion %p is accepted',
       async (currentVersion) => {
-        await request(app.getHttpServer())
+        const res = await request(app.getHttpServer())
           .get('/api/v1/app/version-check')
           .query({ platform: 'android', currentVersion })
           .expect(200);
+        expect(res.status).toBe(200);
       },
     );
 
     it.each(['1x2.3', '1.2x3', '1x2x3', '1,2,3', '1-2-3', '1 2 3'])(
       'currentVersion with a non-dot separator %p is rejected with 400',
       async (currentVersion) => {
-        await request(app.getHttpServer())
+        const res = await request(app.getHttpServer())
           .get('/api/v1/app/version-check')
           .query({ platform: 'android', currentVersion })
           .expect(400);
+        expect(res.status).toBe(400);
       },
     );
 

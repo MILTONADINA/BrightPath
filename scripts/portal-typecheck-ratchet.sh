@@ -59,11 +59,19 @@ run_tsc() {
     pnpm exec tsc --pretty false "$@" 2>&1
 }
 
+# tsconfig.app.json is composite and its tsBuildInfoFile lives under
+# apps/portal/node_modules. node_modules is shared across symlinked clones, so
+# reusing that file lets another clone's stale build-info leak absolute paths
+# into this run's diagnostic identities. Give each run its own build-info file
+# in a fresh temp dir, removed on exit.
+tsbuildinfo_dir=$(mktemp -d) || { echo "FAIL: could not create temp dir for tsc build-info"; exit 1; }
+trap 'rm -f "$tsbuildinfo_dir/app.tsbuildinfo"; rmdir "$tsbuildinfo_dir" 2>/dev/null' EXIT
+
 # One compiler invocation owns BOTH the exact diagnostic transcript and the
 # exact source-membership proof. A separate successful --listFilesOnly process
 # could previously lend a complete surface to an app compile that emitted one
 # allowed legacy diagnostic and then crashed/OOMed part-way through.
-out=$(run_tsc -p tsconfig.app.json --noEmit --listFiles)
+out=$(run_tsc -p tsconfig.app.json --noEmit --listFiles --tsBuildInfoFile "$tsbuildinfo_dir/app.tsbuildinfo")
 rc=$?
 count=$(printf '%s\n' "$out" | grep -c "error TS" || true)
 syntax=$(printf '%s\n' "$out" | grep -cE "error TS1[0-9]{3}:" || true)

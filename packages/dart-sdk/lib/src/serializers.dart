@@ -31,6 +31,11 @@ import 'package:brightpath_api/src/model/admin_cost_breakdown_dto.dart';
 import 'package:brightpath_api/src/model/admin_cost_metrics_controller_cost_metrics200_response.dart';
 import 'package:brightpath_api/src/model/admin_cost_metrics_response_dto.dart';
 import 'package:brightpath_api/src/model/admin_usage_metric_dto.dart';
+import 'package:brightpath_api/src/model/advanced_analytics_controller_get_advanced_analytics200_response.dart';
+import 'package:brightpath_api/src/model/advanced_analytics_overview_response_dto.dart';
+import 'package:brightpath_api/src/model/advanced_overview_figures_dto.dart';
+import 'package:brightpath_api/src/model/advanced_overview_scope_dto.dart';
+import 'package:brightpath_api/src/model/advanced_student_ranking_dto.dart';
 import 'package:brightpath_api/src/model/airtel_initiate_dto.dart';
 import 'package:brightpath_api/src/model/alighting_response_dto.dart';
 import 'package:brightpath_api/src/model/allocate_bed_dto.dart';
@@ -40,6 +45,7 @@ import 'package:brightpath_api/src/model/analytics_controller_get_insights200_re
 import 'package:brightpath_api/src/model/analytics_controller_refresh_insights201_response.dart';
 import 'package:brightpath_api/src/model/analytics_engagement_controller_get_revenue_by_payment_method200_response.dart';
 import 'package:brightpath_api/src/model/analytics_financial_trend_response_dto.dart';
+import 'package:brightpath_api/src/model/analytics_grade_levels_controller_get_grade_level_overview200_response.dart';
 import 'package:brightpath_api/src/model/analytics_insight_response_dto.dart';
 import 'package:brightpath_api/src/model/analytics_insights_refresh_response_dto.dart';
 import 'package:brightpath_api/src/model/analytics_insights_response_dto.dart';
@@ -483,6 +489,7 @@ import 'package:brightpath_api/src/model/generate_verification_dto.dart';
 import 'package:brightpath_api/src/model/get_parents_by_ids_dto.dart';
 import 'package:brightpath_api/src/model/grade_attachment_dto.dart';
 import 'package:brightpath_api/src/model/grade_entry_dto.dart';
+import 'package:brightpath_api/src/model/grade_level_overview_row_dto.dart';
 import 'package:brightpath_api/src/model/grade_scale_band_dto.dart';
 import 'package:brightpath_api/src/model/grade_scale_item_dto.dart';
 import 'package:brightpath_api/src/model/grade_submission_dto.dart';
@@ -1155,6 +1162,11 @@ part 'serializers.g.dart';
   AdminCostMetricsControllerCostMetrics200Response,
   AdminCostMetricsResponseDto,
   AdminUsageMetricDto,
+  AdvancedAnalyticsControllerGetAdvancedAnalytics200Response,
+  AdvancedAnalyticsOverviewResponseDto,
+  AdvancedOverviewFiguresDto,
+  AdvancedOverviewScopeDto,
+  AdvancedStudentRankingDto,
   AirtelInitiateDto,
   AlightingResponseDto,
   AllocateBedDto,
@@ -1164,6 +1176,7 @@ part 'serializers.g.dart';
   AnalyticsControllerRefreshInsights201Response,
   AnalyticsEngagementControllerGetRevenueByPaymentMethod200Response,
   AnalyticsFinancialTrendResponseDto,
+  AnalyticsGradeLevelsControllerGetGradeLevelOverview200Response,
   AnalyticsInsightResponseDto,
   AnalyticsInsightsRefreshResponseDto,
   AnalyticsInsightsResponseDto,
@@ -1607,6 +1620,7 @@ part 'serializers.g.dart';
   GetParentsByIdsDto,
   GradeAttachmentDto,
   GradeEntryDto,
+  GradeLevelOverviewRowDto,
   GradeScaleBandDto,
   GradeScaleItemDto,
   GradeSubmissionDto,

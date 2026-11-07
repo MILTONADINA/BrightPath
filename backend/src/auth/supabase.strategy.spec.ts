@@ -575,20 +575,18 @@ describe('SupabaseStrategy', () => {
   // L67 arm=1 — lockTime is falsy (profile.updated_at missing)
   describe('validate — locked account without updated_at', () => {
     it('should handle locked profile without updated_at (minutesSinceLock=0)', async () => {
-      try {
-        mockPrisma.profiles.findUnique.mockResolvedValue({
-          tenant_id: 'tenant-1',
-          status: 'locked',
-          // no updated_at field
-        });
-        await strategy.validate({
+      mockPrisma.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+        status: 'locked',
+        // no updated_at field
+      });
+      await expect(
+        strategy.validate({
           sub: 'user-locked',
           email: 'locked@test.com',
           role: 'authenticated',
-        });
-      } catch (e: any) {
-        expect(e.message || '').toContain('locked');
-      }
+        }),
+      ).rejects.toThrow('locked');
     });
   });
 });

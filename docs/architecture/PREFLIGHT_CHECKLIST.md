@@ -184,12 +184,11 @@ March 2026 status text, elapsed-time estimates and an HTTP 200 are not proof.
 
 - [ ] The mutable DETECT → CLASSIFY → SPECIFY → FIX → VERIFY → RECORD loop has
       no unresolved finding, spec gap or unexplained limitation.
-- [ ] A complete calibrated fresh-process sweep over the exact admitted corpus
-      creates a content-addressed zero anchor; the anchor run itself is not a
-      repeat.
-- [ ] Exactly two subsequent fresh-process, complete, independent repeats
-      produce zero findings against unchanged source, specifications, questions,
-      detector/runtime contract and environment.
+- [ ] The ledger satisfies the stopping condition in
+      docs/architecture/MASTERPIECE_WORKFLOW.md (INV-VERIFY-053) for every profile
+      module at one commit: no open binding finding at high or above, every CLOSED
+      regression test revert-proven and passing in fresh processes, and a
+      fresh-process Tier A receipt bound to that commit.
 - [ ] Any finding, changed source/control/evidence or new material fact
       invalidates the anchor and restarts from the earliest affected phase.
 

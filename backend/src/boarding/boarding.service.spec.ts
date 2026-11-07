@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ConflictException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import { BoardingService } from './boarding.service';
 import { BoardingRoomsService } from './boarding-rooms.service';
 import { BoardingAllocationsService } from './boarding-allocations.service';
@@ -1498,16 +1498,13 @@ describe('BoardingService', () => {
           _count: { bed_allocations: 0 },
         }),
       };
-      try {
-        await service.allocateBed({
+      await expect(
+        service.allocateBed({
           tenantId: 'tn1',
           roomId: 'r1',
           studentId: 's1',
-        } as any);
-      } catch (e: any) {
-        // May throw BadRequestException for capacity or NotFoundException for academic year
-        expect(e).toBeDefined();
-      }
+        } as any),
+      ).rejects.toBeInstanceOf(BadRequestException);
     });
   });
 

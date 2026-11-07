@@ -243,6 +243,7 @@ describe('EnrollmentWriteScopeGuard', () => {
       counts.forEach((count) => count.mockClear());
       const list = Array.from({ length: 500 }, (_, n) => id(n % 90));
       await run(school1, { body: { [key]: list } });
+      expect(counts.length).toBeGreaterThan(0);
       counts.forEach((count) => expect(count).not.toHaveBeenCalled());
     },
   );
@@ -253,6 +254,7 @@ describe('EnrollmentWriteScopeGuard', () => {
       counts.forEach((count) => count.mockClear());
       const list = Array.from({ length: 500 }, (_, n) => id(n % 90));
       await run(school1, { body: { enrollments: [{ [key]: list }] } });
+      expect(counts.length).toBeGreaterThan(0);
       counts.forEach((count) => expect(count).not.toHaveBeenCalled());
     },
   );

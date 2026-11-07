@@ -214,8 +214,6 @@ def _prior_control(cp, state, root, evidence=None):
         with _EvidenceWitness(cp) as owned:
             return _prior_control(cp, state, root, owned)
     if state.get("masterpiece_control") is None:
-        if _integer(cp, state.get("consecutive_zero_rounds", 0), "prior generation streak") != 0:
-            raise cp.ContractError("prior generation claims a streak without retained qualification")
         return
     evidence.prior_control(state["masterpiece_control"])
     return cp._validate_masterpiece_aggregate(state, root, require_complete=False, historical=True)
@@ -258,7 +256,8 @@ def _transition_publication(cp, root, value, source):
     original = cp._historical_canonical_state(root, parent)
     expected = copy.deepcopy(original)
     expected.pop("masterpiece_control", None)
-    expected["consecutive_zero_rounds"] = 0
+    for retired in cp.RETIRED_STATE_FIELDS:
+        expected.pop(retired, None)
     expected["next_round_plan"] = {"round": value["next_round"], "mode": "fresh_sweep", "status": "READY"}
     expected["fresh_generation"] = value
     for commit in history:
@@ -317,7 +316,7 @@ def _history_records(cp, root, evidence):
                 raise cp.ContractError("ledger generation dispatch differs from its prepared fresh round")
             if state.get("next_round_plan") != {"round": transition["next_round"], "mode": "fresh_sweep", "status": "READY"}:
                 raise cp.ContractError("ledger source did not have its explicit fresh generation plan")
-            if "masterpiece_control" in state or state.get("consecutive_zero_rounds") != 0:
+            if "masterpiece_control" in state:
                 raise cp.ContractError("ledger source carried qualification into a new generation")
             generation = value["generation"]
         _publication(cp, root, commit, value, raw, dispatch)
@@ -414,7 +413,8 @@ def restart_fresh(cp, state_path, root, *, expected_state_sha256, expected_ledge
     _transition(cp, root, transition, previous, generation, _evidence)
     candidate = copy.deepcopy(state)
     candidate.pop("masterpiece_control", None)
-    candidate["consecutive_zero_rounds"] = 0
+    for retired in cp.RETIRED_STATE_FIELDS:
+        candidate.pop(retired, None)
     candidate["next_round_plan"] = {"round": round_number, "mode": "fresh_sweep", "status": "READY"}
     candidate["fresh_generation"] = transition
     if (cp.require_clean_snapshot(root, explicit_paths=cp.load_reachable(root / cp.CANONICAL_REACHABLE_PATH)) != source
@@ -451,7 +451,7 @@ def renew_ledger(cp, dispatch_path, reachable_path, output, *, expected_root,
     _transition_publication(cp, root, transition, source["head"])
     if state.get("next_round_plan") != {"round": transition["next_round"], "mode": "fresh_sweep", "status": "READY"}:
         raise cp.ContractError("ledger renewal needs the exact prepared fresh plan")
-    if "masterpiece_control" in state or state.get("consecutive_zero_rounds") != 0:
+    if "masterpiece_control" in state:
         raise cp.ContractError("ledger renewal must not retain current qualification")
     state_sha = cp.sha256_file(root / STATE)
     candidate_dispatch = _evidence.file(dispatch_path).json()

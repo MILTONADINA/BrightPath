@@ -9,11 +9,12 @@ product implementation dispatch and completion integration remain open. Local-ch
 never satisfies the sweep stop test below. The graph schedules every workstream;
 repair loops and helper tools operate within its nodes.
 
-A self-improving, spec-driven audit/fix cycle. It stops **only** after two
-consecutive calibrated, fully-covered **exact-repeat sweeps** find zero
-actionable findings on an unchanged source tree — empirically, never assumed.
-A fresh sweep can expand coverage, but its zero never advances the streak;
-any finding or INDETERMINATE execution in any mode resets the streak to zero.
+A self-improving, spec-driven audit/fix cycle. It stops **only** when the
+INV-VERIFY-053 decision for the module is COMPLETE: ledger integrity passes, a
+current Tier A receipt is bound to the unchanged commit H, and no critical-category
+hypothesis is open (`scripts/masterpiece/convergence_decision.py`). Zero-finding
+sweeps and repeat counts are evidence, never a stopping condition; a Tier A row
+not yet mechanized keeps the decision PENDING-GATE, never COMPLETE.
 
 ## One round
 DETECT → CLASSIFY → SPECIFY → FIX → VERIFY → RECORD. Detection is
@@ -59,8 +60,8 @@ Each mechanism exists because this loop paid for the lesson:
 A **regression hunt** (diff review) and a **saturation audit** (whole platform)
 measure different things. A hunt returned zero highs on a tree where a fresh
 sweep found 21 — including card payments dead in production behind a CSP rule.
-Both numbers were honest. Fresh saturation expands the anchor; only an exact
-repeat of a frozen complete anchor can advance the convergence streak.
+Both numbers were honest. Fresh saturation expands the anchor; an exact
+repeat of a frozen complete anchor is recorded evidence and never advances a convergence streak.
 
 ## Completion boundary
 
@@ -273,7 +274,7 @@ remain valid.
    source manifest too, so regeneration or disappearance invalidates the matrix.
    Missing/untracked inputs, empty patterns/surfaces, or an empty review diff
    fail closed. This plan is explicitly pre-anchor and cannot advance the
-   repeat streak. The runner keeps `qualification.eligible: false` for this
+   convergence decision. The runner keeps `qualification.eligible: false` for this
    fresh dispatch while deriving separate anchor-readiness fields; only a
    complete, clean, writer-free bounded fresh run records
    `anchor_eligible: true`, `anchor_preconditions_met: true`, and empty
@@ -436,8 +437,8 @@ committed, replay all historical evidence before claiming convergence:
 Qualification-v3 logs carry a fresh command-context/role prefix and required
 artifacts are copied into each round's `_qualification-evidence/` directory.
 Advancement of R125 replays R124's logs, copies, task zero, anchor, and
-reconciliation; final validation replays both again and derives the exact
-two-round streak and COMPLETE plan from them.
+reconciliation; final validation replays both again and derives the repeat
+evidence and the INV-VERIFY-053 decision from them.
 
 ### Fresh coverage after a later source change
 

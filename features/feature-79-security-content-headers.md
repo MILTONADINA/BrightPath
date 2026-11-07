@@ -499,7 +499,7 @@ Detected by the signals and gates above; contained by report-only CSP rollout, t
 
 - **IMPLEMENTED**: every D2 to D5 anchor exists as code in the declared files.
 - **VERIFIED**: anchors pass in the canonical battery on the exact tree with mutation proofs; the route inventory gate is green.
-- **CODE-CONVERGED**: frozen zero anchor plus two unchanged fresh-process repeats.
+- **CODE-CONVERGED**: frozen zero anchor and the INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H.
 - **RELEASE-READY**: the exact artifact's deployed-response evidence passes in staging on the exact domains; migrations, runbooks and security evidence ready.
 - **PRODUCTION-COMPLETE**: deployed; production header capture passes on every deploy inside the 28-day observation window that starts at S3 (OWNER_DECISIONS_2026-10-07, OWNER-OPS-001); zero first-party CSP violations and zero sensitive responses without `no-store` in that window; every `PENDING` global cell of FR-017 settled; follow-ups owned.
 - **FIXED-NOT-LIVE** owner actions to name: domain and DNS configuration (LB-29); HSTS preload decision; telemetry host decision (LB-26); any Vercel project header setting change made in the dashboard rather than the repository. None may be reported closed until recorded.

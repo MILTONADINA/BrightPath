@@ -600,7 +600,7 @@ Trace per requirement (approved outcome -> reviewed requirement -> acceptance cr
 |-------|--------------------------------------|
 | IMPLEMENTED | D2-D5 code and migrations written on `feature/96-workflow-identity-enrolment`; every anchor exists at its named path and full name |
 | VERIFIED | all anchors green on the exact tree under the canonical backend battery (and portal/Flutter suites where named); mutation drills recorded; coverage gate unchanged |
-| CODE-CONVERGED | the content-addressed zero anchor plus two fresh-process exact-repeat zeros against the unchanged anchor (`MASTERPIECE_WORKFLOW.md`); learning may change the contract only before the zero anchor |
+| CODE-CONVERGED | the content-addressed zero anchor and the INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H (`MASTERPIECE_WORKFLOW.md`); learning may change the contract only before the zero anchor |
 | RELEASE-READY | the exact artifact, expand-only migrations with the cutover erase step rehearsed, mail delivery path (LB-17) and people-and-access evidence (LB-20) ready, batch restart rehearsal at 1,500 items, and race-test evidence recorded |
 | PRODUCTION-COMPLETE | the first school's invitations and roster batch complete in production with correct per-learner outcomes, no ghost grant, and the observation window (28 days from S3) healthy with follow-ups owned |
 

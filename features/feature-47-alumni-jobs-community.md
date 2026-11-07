@@ -642,7 +642,7 @@ Chain per requirement: requirement -> AC -> decision -> implementation boundary 
 |-------|----------------------------------|
 | IMPLEMENTED | Visibility, destination, consent-dispatch and link helpers, services, migration and portal pages written; anchors authored for all 6 `ac_map` entries. |
 | VERIFIED | All anchors green on the exact tree with mutation proof (send without send-time check, show unverified posting, publish link without owner); SSRF and redirect fixtures pass; isolation negatives pass. |
-| CODE-CONVERGED | Frozen zero anchor plus two fresh-process exact-repeat zeros against the unchanged anchor. |
+| CODE-CONVERGED | Frozen zero anchor and the INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H. |
 | RELEASE-READY | Exact artifact and reversible migration ready; legal matrix covers marketing mail and the external hand-off notice; provider scope approved if any channel is enabled; moderation staffing named; profile row admitted. |
 | PRODUCTION-COMPLETE | Deployed for a school that enabled the capability; moderation, dispatch-drop and report-age signals healthy through the observation window; follow-ups owned. Not reachable in FIRST_SCHOOL_PORTAL_V1. |
 

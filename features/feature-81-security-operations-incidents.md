@@ -769,7 +769,7 @@ A disabled profile row, release guard or kill switch contains current risk but i
 |---|---|
 | IMPLEMENTED | All 50 anchors exist in their declared files; D2 helper and D3/D4 hardening are in code. |
 | VERIFIED | `node scripts/canonical-backend-verification.mjs run` then `check` pass on the exact tree; every new guard has a mutation proof. |
-| CODE-CONVERGED | The frozen zero anchor plus two unchanged fresh-process repeats cover this feature's paths. |
+| CODE-CONVERGED | The frozen zero anchor and the INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H cover this feature's paths. |
 | RELEASE-READY | Staging restore rehearsal receipt, breach tabletop score, release security verdict `ELIGIBLE` for the exact artifact digest, N/A receipts recorded. |
 | PRODUCTION-COMPLETE | After go-live the 28-day observation window shows the heartbeat green, receipt age <= 35 days, no open unowned exception and an owned follow-up list. |
 

@@ -1,3 +1,5 @@
+// PENDING-MIGRATION-COVERAGE: transport_vehicle_evidence @ 20261020000100_bpa_transport.sql
+// PENDING-MIGRATION-COVERAGE: transport_vehicle_write_intents @ 20261023000100_transport_evidence_history_and_guards.sql
 import { ConflictException, ServiceUnavailableException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -6,7 +8,7 @@ import {
   assertStopHasNoAssignments,
 } from './transport-delete-guard.helper';
 
-describe('transport-delete-guard.helper', () => {
+describe('transport-delete-guard.helper [PENDING MIGRATION — NOT DEPLOYED: transport_vehicle_evidence] [PENDING MIGRATION — NOT DEPLOYED: transport_vehicle_write_intents]', () => {
   const prisma = {
     fuel_logs: { count: jest.fn() },
     transport_trips: { count: jest.fn() },

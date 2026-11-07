@@ -29,11 +29,53 @@ import {
   assertEquals,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
 
-// The profile read is made once, by verifyUser in the shared gate (INV-SEC-040):
-// the handler no longer re-reads it with a filter of its own.
-const handlerSource = await Deno.readTextFile(
-  new URL("./index.ts", import.meta.url),
-);
+import {
+  configureSupabaseEnv,
+  SUPABASE_URL,
+  USER_TOKEN,
+} from "../_shared/testing/connection-test-harness.ts";
+import {
+  countResponse,
+  installFetchStub,
+  json,
+} from "../_shared/testing/supabase-fetch-stub.ts";
+import { handleTestWhatsappConnection } from "./index.ts";
+
+configureSupabaseEnv();
+
+// A tenant admin of t-1 submitting credentials: the handler's own profile read
+// is the only one it should make (verifyUser, INV-SEC-040).
+function tenantAdminStub() {
+  return installFetchStub((r) => {
+    if (r.url.startsWith(`${SUPABASE_URL}/auth/v1/user`)) {
+      return json({ id: "user-1", aud: "authenticated" });
+    }
+    if (r.url.startsWith(`${SUPABASE_URL}/rest/v1/profiles`)) {
+      return json([{ tenant_id: "t-1", status: "active", archived_at: null }]);
+    }
+    if (r.url.startsWith(`${SUPABASE_URL}/rest/v1/tenants`)) {
+      return json([{ status: "active", is_active: true }]);
+    }
+    if (r.url.startsWith(`${SUPABASE_URL}/rest/v1/user_roles`)) {
+      return r.method === "HEAD"
+        ? countResponse(0)
+        : json([{ role: "principal" }]);
+    }
+    return json({ id: "123" });
+  });
+}
+
+function submittedProbe(): Request {
+  return new Request("https://stub.supabase.test/fn", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${USER_TOKEN}` },
+    body: JSON.stringify({ access_token: "tenant-token", phone_number_id: "123" }),
+  });
+}
+
+const profileReads = (requests: { url: string; method: string }[]) =>
+  requests.filter((r) => r.url.includes("/rest/v1/profiles"));
+
 const source = await Deno.readTextFile(
   new URL("../_shared/test-connection-auth.ts", import.meta.url),
 );
@@ -78,8 +120,45 @@ function profilesQuery(): string {
   return code.slice(index, index + 400);
 }
 
-Deno.test("INV-SEC-040: the WhatsApp handler does not re-read profiles with a filter of its own", () => {
-  assert(!handlerSource.includes('.from("profiles")'));
+Deno.test("INV-SEC-040: the WhatsApp handler reads profiles once, through the shared gate", async () => {
+  const stub = tenantAdminStub();
+  try {
+    const response = await handleTestWhatsappConnection(
+      submittedProbe(),
+      () => Promise.resolve(null),
+    );
+    assertEquals(response.status, 200);
+    assertEquals(profileReads(stub.requests).length, 1);
+  } finally {
+    stub.restore();
+  }
+});
+
+Deno.test("INV-CONTRACT-008: every profiles request the handler sends names only APPLIED columns", async () => {
+  const applied = await appliedProfileColumns();
+  const stub = tenantAdminStub();
+  try {
+    const response = await handleTestWhatsappConnection(
+      submittedProbe(),
+      () => Promise.resolve(null),
+    );
+    assertEquals(response.status, 200);
+    const reads = profileReads(stub.requests);
+    assert(reads.length > 0, "the handler must read profiles");
+    for (const read of reads) {
+      for (const [key, value] of new URL(read.url).searchParams) {
+        const columns = key === "select" ? value.split(",") : [key];
+        for (const column of columns) {
+          assert(
+            applied.has(column.trim()),
+            `profiles.${column.trim()} does not exist in the applied schema`,
+          );
+        }
+      }
+    }
+  } finally {
+    stub.restore();
+  }
 });
 
 Deno.test("INV-CONTRACT-008: every profiles filter names an APPLIED column", async () => {

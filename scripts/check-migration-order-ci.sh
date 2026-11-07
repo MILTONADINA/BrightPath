@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# INV-DATA-005 gate [66] helper, called by scripts/ci-local-gates.sh from the repository root.
+# INV-DATA-005 gate [69] helper, called by scripts/ci-local-gates.sh from the repository root.
 # Hosted GitHub Actions checkouts are shallow and carry no base branch, so the gate cannot find the merge base
 # there. Under GitHub Actions this helper fetches the complete history and origin/dev, then prints the base the gate
 # must use: the exact PR base (GRAPH_PROOF_BASE_SHA, set on pull_request) or origin/dev (pushes). Outside GitHub

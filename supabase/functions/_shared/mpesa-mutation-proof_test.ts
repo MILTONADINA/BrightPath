@@ -24,6 +24,14 @@ import { createTokenCache, verifyMpesaCallback } from "./mpesa-stk-query.ts";
 
 const FUNCTIONS = new URL("../", import.meta.url);
 
+// Every file any mutant targets (see MUTANTS below), spelled literally.
+const MUTABLE_SOURCES = [
+  "_shared/source-ip-allowlist.ts",
+  "_shared/mpesa-stk-query.ts",
+  "_shared/mpesa-local-binding.ts",
+  "mpesa-webhook/index.ts",
+];
+
 async function copyDir(from: URL, to: string): Promise<void> {
   await Deno.mkdir(to, { recursive: true });
   for await (const entry of Deno.readDir(from)) {
@@ -64,14 +72,25 @@ async function loadFrom<T>(
   await copyDir(new URL("_shared/", FUNCTIONS), `${dir}/_shared`);
   await copyDir(new URL("mpesa-webhook/", FUNCTIONS), `${dir}/mpesa-webhook`);
   if (mutant) {
-    const path = `${dir}/${mutant.file}`;
-    const source = await Deno.readTextFile(path);
-    assertEquals(
-      source.split(mutant.from).length - 1,
-      1,
-      `${mutant.id}: the mutated text must occur exactly once`,
-    );
-    await Deno.writeTextFile(path, source.replace(mutant.from, mutant.to));
+    // Each mutated file is read from its literal original URL, then the
+    // mutation is written into the temp copy only. The literal list lets the
+    // behavioural-proof gate resolve every read to its real source file.
+    let applied = 0;
+    for (const file of MUTABLE_SOURCES) {
+      if (file !== mutant.file) continue;
+      const source = await Deno.readTextFile(new URL(file, FUNCTIONS));
+      assertEquals(
+        source.split(mutant.from).length - 1,
+        1,
+        `${mutant.id}: the mutated text must occur exactly once`,
+      );
+      await Deno.writeTextFile(
+        `${dir}/${file}`,
+        source.replace(mutant.from, mutant.to),
+      );
+      applied += 1;
+    }
+    assertEquals(applied, 1, `${mutant.id}: mutant file must be mutable`);
   }
   return await import(`file://${dir}/${file}`);
 }
@@ -293,7 +312,7 @@ async function handlerOracle(
     MPESA_SHORTCODE: "174379",
     MPESA_ENVIRONMENT: "sandbox",
   };
-  const callback = (amount: number) => ({
+  const callback = (amount: string) => ({
     Body: {
       stkCallback: {
         MerchantRequestID: "m-1",
@@ -302,7 +321,7 @@ async function handlerOracle(
         ResultDesc: "x",
         CallbackMetadata: {
           Item: [
-            { Name: "Amount", Value: amount },
+            { Name: "Amount", Value: Number(amount) }, // justified: provider wire format is a JSON number; test double only, production stays exact strings.
             { Name: "MpesaReceiptNumber", Value: "TGP7ABC123" },
             { Name: "TransactionDate", Value: 20260726120000 },
             { Name: "PhoneNumber", Value: 254700000001 },
@@ -312,7 +331,7 @@ async function handlerOracle(
     },
   });
   async function run(
-    amount: number,
+    amount: string,
     providerCode: number,
     options: {
       ip?: string;
@@ -367,12 +386,12 @@ async function handlerOracle(
     );
     return { res, db, settlement };
   }
-  const forged = await run(150.5, 1032);
+  const forged = await run("150.50", 1032);
   if (
     forged.res.status !== 403 || forged.settlement.requests.length !== 0 ||
     forged.db.writesTo("payments").length !== 0
   ) failed.push("callback the provider contradicts is not credited");
-  const wrongAmount = await run(999, 0);
+  const wrongAmount = await run("999.00", 0);
   if (
     wrongAmount.res.status !== 403 ||
     wrongAmount.settlement.requests.length !== 0 ||
@@ -382,23 +401,23 @@ async function handlerOracle(
       "callback amount differing from the stored payment is not credited",
     );
   }
-  const outsider = await run(150.5, 0, { ip: "203.0.113.9" });
+  const outsider = await run("150.50", 0, { ip: "203.0.113.9" });
   if (
     outsider.res.status !== 403 || outsider.settlement.requests.length !== 0
   ) {
     failed.push("disallowed source IP answers 403 and credits nothing");
   }
-  const malformed = await run(150.5, 0, { cidrs: "not-a-cidr" });
+  const malformed = await run("150.50", 0, { cidrs: "not-a-cidr" });
   if (
     malformed.res.status !== 503 || malformed.settlement.requests.length !== 0
   ) {
     failed.push("malformed allowlist config answers 503 and credits nothing");
   }
-  const outage = await run(150.5, 0, { darajaStatus: 500 });
+  const outage = await run("150.50", 0, { darajaStatus: 500 });
   if (outage.res.status !== 503 || outage.settlement.requests.length !== 0) {
     failed.push("re-query outage answers a retryable 503 and credits nothing");
   }
-  const genuine = await run(150.5, 0);
+  const genuine = await run("150.50", 0);
   if (genuine.res.status !== 200 || genuine.settlement.requests.length !== 1) {
     failed.push("genuine callback is credited");
   }

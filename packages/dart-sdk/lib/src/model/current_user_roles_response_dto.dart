@@ -4,6 +4,7 @@
 
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
+import 'package:brightpath_api/src/model/app_role.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -20,7 +21,7 @@ abstract class CurrentUserRolesResponseDto
         Built<CurrentUserRolesResponseDto, CurrentUserRolesResponseDtoBuilder> {
   /// Effective role names
   @BuiltValueField(wireName: r'roles')
-  BuiltList<String> get roles;
+  BuiltList<AppRole> get roles;
 
   /// Opaque version of role, profile-scope, and student/family authority
   @BuiltValueField(wireName: r'authorityVersion')
@@ -59,7 +60,7 @@ class _$CurrentUserRolesResponseDtoSerializer
     yield r'roles';
     yield serializers.serialize(
       object.roles,
-      specifiedType: const FullType(BuiltList, [FullType(String)]),
+      specifiedType: const FullType(BuiltList, [FullType(AppRole)]),
     );
     yield r'authorityVersion';
     yield serializers.serialize(
@@ -96,8 +97,8 @@ class _$CurrentUserRolesResponseDtoSerializer
         case r'roles':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [FullType(String)]),
-          ) as BuiltList<String>;
+            specifiedType: const FullType(BuiltList, [FullType(AppRole)]),
+          ) as BuiltList<AppRole>;
           result.roles.replace(valueDes);
           break;
         case r'authorityVersion':

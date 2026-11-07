@@ -53,6 +53,7 @@ import 'package:brightpath_api/src/model/api_key_enforcement_dto.dart';
 import 'package:brightpath_api/src/model/api_key_page_info_dto.dart';
 import 'package:brightpath_api/src/model/api_key_page_response_dto.dart';
 import 'package:brightpath_api/src/model/api_key_view_dto.dart';
+import 'package:brightpath_api/src/model/app_role.dart';
 import 'package:brightpath_api/src/model/app_version_controller_version_check200_response.dart';
 import 'package:brightpath_api/src/model/apply_credit_note_dto.dart';
 import 'package:brightpath_api/src/model/appoint_prefect_dto.dart';
@@ -1184,6 +1185,7 @@ part 'serializers.g.dart';
   ApiKeyPageInfoDto,
   ApiKeyPageResponseDto,
   ApiKeyViewDto,
+  AppRole,
   AppVersionControllerVersionCheck200Response,
   ApplyCreditNoteDto,
   AppointPrefectDto,

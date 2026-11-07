@@ -7,6 +7,7 @@ part of 'serializers.dart';
 // **************************************************************************
 
 Serializers _$serializers = (Serializers().toBuilder()
+      ..add(AppRole.serializer)
       ..add(BrightPathResponseMeta.serializer)
       ..add(CreateGradeDto.serializer)
       ..add(EventFeedItemDto.serializer)

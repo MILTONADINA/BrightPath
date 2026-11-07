@@ -135,7 +135,11 @@ export function loadVehicleEvidence(
         orderBy: { kind: 'asc' },
         take: EVIDENCE_PAGE,
       });
-      assertMaterializationWithinLimit(rows.length, page.length, 'transport vehicle evidence');
+      assertMaterializationWithinLimit(
+        rows.length,
+        page.length,
+        'transport vehicle evidence',
+      );
       rows.push(...page);
       if (page.length < EVIDENCE_PAGE) break;
       after = page[page.length - 1].kind;
@@ -228,7 +232,9 @@ const intentReused = vehicleIntentReused;
 function appliedEvidenceIntent(db: Db, tenantId: string, intent: string) {
   return requireAppliedSchema(...TRANSPORT_SCHEMA, () =>
     db.transport_vehicle_evidence_history.findUnique({
-      where: { tenant_id_intent_id: { tenant_id: tenantId, intent_id: intent } },
+      where: {
+        tenant_id_intent_id: { tenant_id: tenantId, intent_id: intent },
+      },
       select: { vehicle_id: true, organization_id: true },
     }),
   );

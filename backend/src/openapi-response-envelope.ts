@@ -7,6 +7,7 @@ import type {
 import { applyGlobalServiceUnavailable } from './openapi-service-unavailable';
 
 import { applyAuthFailureResponses } from './openapi-auth-failure-responses';
+import { applyVocabularySchemas } from './openapi-vocabulary-schemas';
 
 type SwaggerConfig = Omit<OpenAPIObject, 'paths'>;
 type OpenApiSchema = SchemaObject | ReferenceObject;
@@ -38,9 +39,11 @@ export function createBrightPathOpenApiDocument(
   app: INestApplication,
   config: SwaggerConfig,
 ): OpenAPIObject {
-  return applyAuthFailureResponses(
-    applyGlobalServiceUnavailable(
-      applyGlobalResponseEnvelope(SwaggerModule.createDocument(app, config)),
+  return applyVocabularySchemas(
+    applyAuthFailureResponses(
+      applyGlobalServiceUnavailable(
+        applyGlobalResponseEnvelope(SwaggerModule.createDocument(app, config)),
+      ),
     ),
   );
 }

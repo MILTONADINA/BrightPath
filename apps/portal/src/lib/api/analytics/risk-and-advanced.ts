@@ -90,14 +90,33 @@ export async function bulkCalculateRiskScores(studentIds: string[]): Promise<Stu
   return data;
 }
 
+/** Backend page body; a bare array is the legacy unpaged shape. */
+type RiskAlertPageBody =
+  | RiskAlert[]
+  | { data: RiskAlert[]; meta?: { hasMore?: boolean; nextCursor?: string | null } };
+
+/**
+ * Lists every risk alert for the filters by following the backend's keyset
+ * cursor, so the caller still receives the full list across backend pages.
+ */
 export async function fetchRiskAlerts(filters?: {
   status?: string;
   severity?: string;
 }): Promise<RiskAlert[]> {
-  const { data } = await backendApi.get<RiskAlert[]>('/analytics/risk/alerts', {
-    params: filters,
-  });
-  return data;
+  const alerts: RiskAlert[] = [];
+  let after: string | undefined;
+  for (;;) {
+    const { data } = await backendApi.get<RiskAlertPageBody>(
+      '/analytics/risk/alerts',
+      { params: after ? { ...filters, after } : filters },
+    );
+    if (Array.isArray(data)) return [...alerts, ...data];
+    alerts.push(...data.data);
+    const next = data.meta?.hasMore ? data.meta.nextCursor : null;
+    if (!next) return alerts;
+    if (next === after) throw new Error('Risk alert paging did not advance');
+    after = next;
+  }
 }
 
 export async function acknowledgeRiskAlert(alertId: string): Promise<void> {

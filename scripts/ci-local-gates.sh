@@ -2064,5 +2064,36 @@ python_test_floor 'ledger-integrity derivation and convergence decision proofs' 
 python3 -B scripts/masterpiece/ledger_integrity.py --state scripts/masterpiece/state.json --root .
 [ $? -ne 0 ] && fail=1
 
+hr; echo "[69] Migration versions are unique, names are YYYYMMDDHHMMSS_snake.sql, and new migrations sort after the merge base (INV-DATA-005)."
+node_test_floor 'migration-order gate rules and fail-closed fixtures' \
+  scripts/check-migration-order.test.mjs 20
+[ $? -ne 0 ] && fail=1
+mo_base=$(bash scripts/check-migration-order-ci.sh) || fail=1
+node scripts/check-migration-order.mjs ${mo_base:+--base "$mo_base"}
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[67] Every path a product declaration names resolves at HEAD (INV-VERIFY-083)."
+echo "     A PR that deletes or renames a file must not leave a product task or"
+echo "     boundary naming it: the engineering graph would refuse later, far from"
+echo "     the cause. Read paths must be tracked at HEAD; write paths need a HEAD"
+echo "     parent directory. The working tree is never consulted."
+python3 scripts/check-declared-paths-exist.py
+[ $? -ne 0 ] && fail=1
+python_test_floor 'declared-path gate mutation proofs' 14 scripts/masterpiece/test_declared_paths_exist.py
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[68] Third-party source text never enters the repository's documents."
+echo "     INV-STRUCT-011: a study of AGPL/GPL software (Canvas LMS, Canvas"
+echo "     Android) records behaviour and path:line evidence, never the source"
+echo "     statement, grep output, fenced source block or UI string at that line."
+echo "     PR #343 carried ten such lines inside its evidence JSON while stating"
+echo "     none existed. Floor: MIN_FILES tracked Markdown files, or the scan fails."
+node_test_floor 'third-party source-text detector mutation proof' \
+  scripts/check-third-party-source-text.test.mjs 11
+[ $? -ne 0 ] && fail=1
+node scripts/check-third-party-source-text.mjs --selftest \
+  && node scripts/check-third-party-source-text.mjs
+[ $? -ne 0 ] && fail=1
+
 hr
 if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

@@ -71,7 +71,9 @@ describe('assignment organization scope', () => {
       user_roles: {
         findMany: jest
           .fn()
-          .mockResolvedValue([{ role: 'student', organization_id: 'school-a' }]),
+          .mockResolvedValue([
+            { role: 'student', organization_id: 'school-a' },
+          ]),
       },
     } as any;
 

@@ -20,6 +20,28 @@ test('mobile slice contains bounded authenticated grades and event contracts', (
   assert.ok(mobile.components.schemas.EventFeedResponseDto);
   assert.ok(mobile.components.schemas.EventFeedItemDto);
   assert.ok(mobile.components.schemas.BrightPathResponseMeta);
+  // The role vocabulary is published as a closed enum, so Flutter's parity
+  // test compares against generated values rather than a hand copy.
+  assert.ok(Array.isArray(mobile.components.schemas.AppRole.enum));
+  assert.ok(mobile.components.schemas.AppRole.enum.includes('platform_admin'));
+});
+
+test('mobile slice adds no operation for the AppRole schema root', () => {
+  const mobile = extractMobileOpenApi(canonical);
+  assert.deepEqual(Object.keys(mobile.paths).sort(), [
+    '/events',
+    '/grades/bulk-upsert',
+  ]);
+});
+
+test('mobile slice fails closed when the AppRole schema is missing', () => {
+  const mutated = structuredClone(canonical);
+  delete mutated.components.schemas.AppRole;
+
+  assert.throws(
+    () => extractMobileOpenApi(mutated),
+    /Canonical OpenAPI spec has no schema AppRole/,
+  );
 });
 
 test('mobile slice rejects a weakened event page bound', () => {

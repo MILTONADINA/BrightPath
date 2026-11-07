@@ -5,6 +5,9 @@ import { pathToFileURL } from 'node:url';
 
 const gradeRoute = '/api/v1/grades/bulk-upsert';
 const eventRoute = '/api/v1/events';
+// Component schemas the mobile client needs without an operation referencing
+// them. Each entry must exist in the canonical spec (checked below).
+const MOBILE_SCHEMA_ROOTS = { AppRole: 'AppRole' };
 
 function operationAt(source, route, method, operationId) {
   const operation = source.paths?.[route]?.[method];
@@ -96,6 +99,9 @@ export function extractMobileOpenApi(source) {
     Object.values(value).forEach(enqueueRefs);
   }
   operations.forEach(enqueueRefs);
+  // Schema-only root: the canonical role vocabulary, so Flutter consumes the
+  // generated AppRole enum instead of copying APP_ROLES. It adds no operation.
+  pending.push(`#/components/schemas/${MOBILE_SCHEMA_ROOTS.AppRole}`);
   while (pending.length > 0) {
     const name = schemaNameFromRef(pending.shift());
     if (schemaNames.has(name)) continue;

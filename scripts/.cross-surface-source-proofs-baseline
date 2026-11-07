@@ -4,7 +4,7 @@
   "note": "Per-file source-only proof debt may only decrease; every test corpus is independently floored.",
   "surfaces": {
     "backend": {
-      "minimum_test_files": 1601,
+      "minimum_test_files": 1940,
       "debt_files": {
         "backend/src/backup/backup-restore-guard.helper.spec.ts": 1,
         "backend/src/common/applied-schema-selects.spec.ts": 1,
@@ -13,7 +13,7 @@
       }
     },
     "portal": {
-      "minimum_test_files": 2404,
+      "minimum_test_files": 2460,
       "debt_files": {
         "apps/portal/src/tests/i18n/locale-parity.test.ts": 1,
         "apps/portal/src/tests/production-readiness/auth-rbac.test.ts": 1,
@@ -23,13 +23,12 @@
       }
     },
     "marketing": {
-      "minimum_test_files": 2,
+      "minimum_test_files": 3,
       "debt_files": {}
     },
     "flutter": {
-      "minimum_test_files": 341,
+      "minimum_test_files": 355,
       "debt_files": {
-        "apps/flutter/test/core/security/pin_check_test.dart": 1,
         "apps/flutter/test/integration/android_native_configuration_test.dart": 5,
         "apps/flutter/test/integration/ios_keychain_scene_lifecycle_test.dart": 4,
         "apps/flutter/test/integration/ios_native_configuration_test.dart": 6,

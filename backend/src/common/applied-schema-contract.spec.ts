@@ -227,9 +227,18 @@ describe('INV-CONTRACT-008 — shipped code depends only on the applied schema',
             .mockRejectedValue(missingColumn('activity_sessions.status')),
           count: jest.fn().mockResolvedValue(0),
         },
+        // A tenant-wide operator, so the school-scope lookup admits the read
+        // and the pending-migration failure is what the caller sees.
+        user_roles: {
+          findMany: jest
+            .fn()
+            .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+        },
       } as Any);
 
-      const failure = await service.findSessions('t1').catch((e) => e);
+      const failure = await service
+        .findSessions('t1', 'operator-1')
+        .catch((e) => e);
 
       expect(failure).toBeInstanceOf(PendingMigrationException);
       expect(failure).toBeInstanceOf(ServiceUnavailableException);

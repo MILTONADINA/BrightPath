@@ -3,6 +3,19 @@ import { plainToInstance } from 'class-transformer';
 import { CreateOnboardingStateDto } from './create-onboarding-state.dto';
 
 describe('CreateOnboardingStateDto', () => {
+  it('rejects a correlation_id that is not a UUID (the column is uuid)', async () => {
+    const bad = plainToInstance(CreateOnboardingStateDto, {
+      correlation_id: 'not-a-uuid',
+    });
+    const badErrors = await validate(bad, { skipMissingProperties: true });
+    expect(badErrors.map((e) => e.property)).toContain('correlation_id');
+    const good = plainToInstance(CreateOnboardingStateDto, {
+      correlation_id: '6f1c2a52-3b0e-4c7d-9f55-0b6d1c0a9e11',
+    });
+    const goodErrors = await validate(good, { skipMissingProperties: true });
+    expect(goodErrors.map((e) => e.property)).not.toContain('correlation_id');
+  });
+
   it('validates with metadata provided (L44 arm=0)', async () => {
     const dto = plainToInstance(CreateOnboardingStateDto, {
       metadata: { key: 'value' },

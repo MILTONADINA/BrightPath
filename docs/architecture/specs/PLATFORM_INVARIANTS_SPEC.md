@@ -5651,6 +5651,54 @@ isolated layout, and the in-container `npm ci` of
 `scripts/canonical-backend-verification.mjs`, which rejects a manifest dependency
 that its lockfile does not record.
 
+### INV-STRUCT-011 — Third-party source text MUST NOT enter the repository
+
+**Applies to:** every tracked Markdown document, and in particular any document
+that studies a third-party product's source code or clients (`docs/product/`,
+`docs/architecture/`), including the fenced evidence receipts those studies
+carry
+
+**Normative:** BrightPath may learn BEHAVIOUR from third-party software whose
+licence does not permit reuse of its expression (Canvas LMS and the Canvas
+mobile clients are AGPL-3.0 / GPL-3.0; Blackboard is proprietary). A study,
+plan or decision record MUST describe what the product does, which rules it
+enforces and which states exist, in BrightPath's own words, and MAY cite a
+path and line range as evidence that the behaviour exists. It MUST NOT carry
+the third-party source statement, schema, migration, grep output, fenced
+source block, UI string, translation or asset found at that location, and a
+checked-in evidence receipt MUST reduce such a line to its `path:line`
+citation. A name proposed for a BrightPath table, column, endpoint or state
+MUST NOT coincide with the studied product's identifier for the same concept.
+A study MUST record the checkout identity it read (repository, commit, date)
+and who read it, so that a later implementer can be shown not to have; for the
+Canvas studies those records are `docs/product/canvas-parity/PROVENANCE.md`
+and `docs/product/canvas-parity/CLEAN_ROOM.md`, and a work package drawn from
+them MUST carry the attestation that file templates.
+
+**Falsified by:** a tracked Markdown line of the form `path.rb:NN:` or
+`path.kt:NN:` followed by code; a fenced block whose info string names Ruby,
+ERB, Kotlin, Java, Swift or CoffeeScript; a Ruby or Kotlin statement shape
+(method or class definition, model macro, word-array literal, double-quoted
+or numeric ALL_CAPS constant, `fun`/`val` declaration) inside a document that
+names a studied checkout or vendor; or a study with no recorded checkout
+commit and reader.
+
+**Why:** PR #343 (2026-10-29) added six Canvas parity studies whose fenced
+`evidence_log_line` receipts quoted ten verbatim Ruby lines from canvas-lms,
+including a constant that carried a Canvas UI string, while the PR description
+asserted that no Canvas code or UI strings were copied. The existing LMS
+lessons document had set the precedent of public-documentation-only research;
+nothing mechanical distinguished a `path:line` citation from the source line
+beside it, so the regression was visible only to a human reading 3,207 lines.
+
+**Enforced by:** gate `[68]`,
+`scripts/check-third-party-source-text.mjs` (shape detector with a MIN_FILES
+corpus floor and a positive/negative fixture selftest) and its mutation proof
+`scripts/check-third-party-source-text.test.mjs`, which also runs the detector
+over the tracked tree. The detector covers the source-text sentences only; the
+name-coincidence and checkout/reader-record sentences are checked at review
+against the per-work-package attestation and are not mechanically detected.
+
 ## INV-SEC — secrets, headers, guards
 
 ### INV-SEC-001 — Migrations MUST NOT carry credentials or seed auth
@@ -11385,6 +11433,39 @@ not compared Prisma attributes is in ADR-008), wired as
 gate [60] of `scripts/ci-local-gates.sh`. Rationale and the hosted-deploy procedure are
 in ADR-008 (migration replay parity), which is documentation, not an enforcing control.
 
+### INV-DATA-005 — Migration versions MUST be unique, MUST follow the `YYYYMMDDHHMMSS_snake.sql` name form, and a branch's new migrations MUST sort after the newest migration at its merge base
+
+**Applies to:** `supabase/migrations/` (every file at HEAD, and every file a change adds
+relative to the merge base of the base revision and HEAD)
+
+**Normative:** Every regular file in `supabase/migrations/` at HEAD, other than
+`README.md`, MUST be named `YYYYMMDDHHMMSS_snake.sql`. No two files at HEAD MUST share a
+14-digit version prefix. A migration file added relative to the merge base MUST have a
+version strictly greater than the newest version present at that merge base. The check
+MUST fail closed: a base revision that does not resolve, a missing or empty migrations
+directory, or a merge base with no parseable migration MUST NOT pass.
+
+**Falsified by:** A HEAD commit containing two migrations with the same version prefix; a
+migration named outside the pattern (for example `20260101_x.sql`, `2026010100000_x.sql`,
+`20260101000000_X.sql` or `20260101000000_x.SQL`) that the gate passes; a migration added
+after the merge base whose version is older than the base's newest version that the gate
+passes; or the gate exiting 0 with a base that does not resolve or an empty migrations
+directory.
+
+**Why:** Migrations are applied in version order and each version is recorded once. A
+duplicate version makes one of the two files silently never apply in an environment that
+already recorded the version, and a new migration that sorts before an applied one is
+skipped there. A duplicate version was renamed by hand in `fb74caefc`, and no gate
+prevents a recurrence. A check that passes on an empty or
+unresolvable input would certify nothing.
+
+**Enforced by:** `scripts/check-migration-order.mjs` (the gate itself, read through git
+objects at HEAD and at the merge base, never the working tree) and its node test
+`scripts/check-migration-order.test.mjs`, which builds throwaway git repositories and
+requires each rule to reject its violating fixture and accept the clean one; wired as
+gate `[69]` of `scripts/ci-local-gates.sh`. The merge base needs full history: a shallow
+checkout makes the gate fail closed rather than pass.
+
 ### INV-SEC-047 — The portal MUST NOT ship or configure any service-worker cache that stores an `/api/` response
 
 **Applies to:** `apps/portal/public/**`, the `VitePWA` configuration in
@@ -11505,6 +11586,170 @@ scanner's own regression probes, which must stay red-on-regression). The
 scanners are `sw-guard-scan.ts` (public/), `sw-guard-src.ts` (src/ and
 index.html), `sw-guard-vite.ts` (whole-file vite grammar) and
 `sw-guard-config.ts` (VitePWA config and the matcher probes).
+
+### INV-SEC-051 — A recorded client address MUST come from the trusted proxy hop, never a raw forwarding header
+
+**Applies to:** every backend read of a client address under `backend/src`
+(login records, security events, rate-limit and audit keys).
+
+**Normative:** Backend code MUST take the client address from `req.ip`, which
+Express derives under the `trust proxy` hop count that `configureApp` in
+`backend/src/app-setup.ts` applies from `resolveTrustProxyHops` (`TRUST_PROXY_HOPS`,
+default 1, fail-closed on a malformed value), falling back to the socket peer. It MUST NOT read a
+raw client-address header value (`Forwarded`, `X-Forwarded-For`,
+`X-Original-Forwarded-For`, `X-Real-IP`, `X-Client-IP`, `True-Client-IP`,
+`CF-Connecting-IP`, `CF-Connecting-IPv6`, `X-Vercel-Forwarded-For`,
+`X-Cluster-Client-IP`, `Fastly-Client-IP`), because the client can type any of them
+and only the configured proxy hops are trusted.
+
+**Falsified by:** a non-spec file under `backend/src` that names any of those
+headers in quotes in any letter case (an index, `get()`/`header()` call, aliased or
+destructured header object, or `rawHeaders` lookup), while the Semgrep invariant
+ratchet passes; or a recorded
+login address equal to a client-typed leftmost hop while
+`backend/src/auth/auth-session.controller.spec.ts` passes.
+
+**Why:** 2026-11-06 detector finding on #368, fixed in #371: `recordLogin` stored the first
+`X-Forwarded-For` value in `login_attempts` and the login security event, so any
+caller could forge the address in the security log while `trust proxy` = 1 had
+already computed the real one into `req.ip`.
+
+**Enforced by:** Semgrep rule `brightpath-no-raw-forwarded-client-ip` in
+`.claude/semgrep/brightpath-invariants.yml`, run by
+`scripts/semgrep-invariants-ratchet.sh` (gate `[8]` of `scripts/ci-local-gates.sh`)
+against a baseline of zero, with positive and negative fixtures in
+`scripts/test_brightpath_semgrep_rules.py` (gate `[8]`'s rule-behaviour suite);
+`backend/src/app-setup-trust-proxy.spec.ts`, which applies the hop count from
+`resolveTrustProxyHops` to a real Express instance and proves `req.ip` is the
+proxy-appended hop (default one hop, and two configured hops);
+`backend/src/app-setup.spec.ts`, which proves `configureApp` applies it; and `backend/src/auth/auth-session.controller.spec.ts`,
+which proves the login record takes `req.ip`, so a spoofed leftmost hop and
+`X-Real-IP` are never recorded.
+
+### INV-SEC-048 — The Cloudflare Pages headers MUST carry the same headers and CSP as the Vercel portal config
+
+**Applies to:** `apps/portal/cloudflare/_headers`, the Pages build output
+`apps/portal/dist`, the repository-root `vercel.json` and `scripts/cloudflare-pages-assets.mjs`.
+
+**Normative:** The Pages header file MUST declare, for every route of the
+repository-root `vercel.json` (the production Vercel config, the file
+`scripts/check-portal-csp.mjs` names as applied), the same path (`/(.*)` as
+`/*`, `/assets/(.*)` as `/assets/*`), the same header names and the same values,
+and no other path or header. A Vercel header with an empty value removes that
+header upstream; the Pages file MUST NOT declare it. The Content-Security-Policy
+MUST match directive for directive. The SPA fallback equivalent to the
+`vercel.json` rewrite (which Vercel applies only after the filesystem) MUST be
+Pages' built-in fallback: the deployment MUST NOT ship a `_redirects` file or a
+top-level `404.html`, because Pages applies `_redirects` even when a static asset
+matches and a catch-all rule would serve `index.html` for `/assets/*`. The file MUST stay
+within 100 rules and 2000 characters per line. The copy step MUST copy exactly
+the files in `apps/portal/cloudflare` into `dist`. `apps/portal/vercel.json` is
+a fallback for a repointed Vercel Root Directory and is not bound by this clause
+(see `docs/ops/SELFHOST_WEB.md` §2).
+
+**Falsified by:** changing one header value, CSP directive, path or rewrite in one
+host without the other, adding a header that exists in only one file, or a copy
+step that drops or adds a routing file, or a `_redirects` file or top-level
+`404.html` in the Pages output, while the portal test run stays green.
+
+**Why:** the self-hosted Pages deployment and the Vercel deployment must not
+silently serve different security headers. A dropped CSP directive or an
+unexpected `frame-ancestors` change is a security regression with no visible
+symptom.
+
+**Enforced by:** gate `[21]` of `scripts/ci-local-gates.sh` (the portal Vitest
+shards run) through
+`apps/portal/src/tests/deploy/pages-headers-parity.test.ts`.
+
+### INV-SEC-049 — The Pages `/api` handler MUST forward credentials and CSRF signals unchanged and MUST NOT forward the portal Host
+
+**Applies to:** `apps/portal/functions/api/[[path]].ts` and
+`apps/portal/src/lib/bff/api-proxy.ts`.
+
+**Normative:** The same-origin `/api` handler MUST forward the path and query
+unchanged to `BACKEND_ORIGIN`, which MUST be an `https` origin with no path (or
+plain `http` to loopback for local development). It MUST forward `Cookie`,
+`Origin`, the `Sec-Fetch-*` headers and the CSRF header unchanged, MUST NOT
+forward the portal `Host` (the upstream URL carries the backend host and the
+portal host travels in `X-Forwarded-Host`), MUST NOT follow redirects, and MUST
+return the upstream `Set-Cookie` headers unchanged. When `BACKEND_ORIGIN` is
+missing or unsafe it MUST answer `503` without an upstream call, and a path
+outside `/api` MUST answer `404` without an upstream call.
+
+**Falsified by:** forwarding the portal `Host`, dropping `Cookie`, `Origin` or the
+CSRF header, following redirects, falling back to a default backend when the
+origin is unset, or stripping the `/api` prefix, while the portal test run stays
+green.
+
+**Why:** the BFF session (ADR-005) and its CSRF/Origin checks run in the backend.
+Any rewrite of those headers either breaks them or lets a cross-site request
+through with a different identity.
+
+**Enforced by:** gate `[21]` of `scripts/ci-local-gates.sh` (the portal Vitest
+shards run) through `apps/portal/src/tests/deploy/pages-api-proxy.test.ts`.
+
+### INV-SEC-050 — The Pages `/api` handler MUST strip client-supplied forwarding headers and MUST vouch for one client address, from the Cloudflare edge header only
+
+**Applies to:** `apps/portal/src/lib/bff/api-proxy.ts` and
+`apps/portal/functions/api/[[path]].ts`.
+
+**Normative:** The handler MUST NOT forward any request header that carries a
+client address or forwarding chain supplied by the client, including
+`Forwarded`, `X-Forwarded-For`, `X-Forwarded-Host`, `X-Forwarded-Proto`,
+`X-Forwarded-Port`, `X-Forwarded-Server`, `X-Real-IP`, `X-Client-IP`,
+`True-Client-IP`, `X-Vercel-Forwarded-For`, `CF-Connecting-IP` and
+`CF-Connecting-IPv6`. It MUST set `X-Forwarded-For` to exactly one address: the
+value of `CF-Connecting-IP` when that value is a well-formed IPv4 or IPv6
+address (IPv4 in canonical dotted-quad form, with no leading-zero octet, which
+octal-reading parsers would map to a different address), and no `X-Forwarded-For`
+otherwise. `X-Forwarded-Host` and
+`X-Forwarded-Proto` are set by the handler from the incoming request only.
+`Cookie`, `Origin`, `Sec-Fetch-*` and the CSRF header are unaffected.
+
+**Falsified by:** forwarding a client-supplied `X-Forwarded-For`, `X-Real-IP` or
+`Forwarded` value to the backend, sending a comma-separated or malformed
+`X-Forwarded-For`, or taking the client address from any header other than
+`CF-Connecting-IP`, while the portal test run stays green.
+
+**Why:** the backend trusts one proxy hop (`backend/src/app-setup.ts`,
+`trust proxy` = 1) and keys its rate limiter and request log on `req.ip`. A
+client that controls that header chooses its own rate-limit bucket and its own
+logged address.
+
+**Enforced by:** gate `[21]` of `scripts/ci-local-gates.sh` (the portal Vitest
+shards run) through `apps/portal/src/tests/deploy/pages-api-proxy.test.ts`.
+
+### INV-VERIFY-083 — Every path a product declaration names MUST resolve at HEAD
+
+**Applies to:** `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`,
+`docs/product/PRODUCT_TASK_BOUNDARIES.json`, and the closed v1/v2 decoder that the
+engineering graph uses to read them (`scripts/masterpiece/graph_product_compact.py`)
+
+**Normative:** Every read path a product task or package boundary declares (its
+`input_paths`, a boundary `source`, its trace and acceptance verification references,
+and its generated-contract catalogue) MUST be a tracked file at `HEAD`. Every write
+path MUST NOT name a directory at `HEAD`, and its parent directory MUST be tracked at
+`HEAD`. A glob or any non-exact path MUST be refused. The check MUST read tracked state
+from `HEAD` and never the working tree, MUST fail closed when a catalogue is unreadable,
+malformed or empty, and MUST name the task or package id of each failing path.
+
+**Falsified by:** a declared read path absent from `HEAD` while the check exits zero;
+a glob that passes; an uncommitted file accepted as present; an empty, unreadable or
+malformed catalogue that passes; or a write path naming an existing directory, or
+placed in a directory absent from `HEAD`, that passes.
+
+**Why:** Three PRs on 2026-11-06 (#375, #376 and the transport helper) deleted or
+renamed a file that a product declaration still named. The graph refused only later,
+with `unresolved source/input`, far from the cause. On `dev` at the time, the path
+`apps/portal/src/pages/analytics/AnalyticsDashboard.tsx` was still declared by 30
+entries; PR #376 removes it.
+
+**Enforced by:** gate `[67]`, `scripts/check-declared-paths-exist.py` (exit 1 names each
+missing path with its task or package id; exit 2 when an input cannot be trusted), and
+`scripts/masterpiece/test_declared_paths_exist.py`, whose sixteen fixture proofs run the
+gate's own `check()` and `main()` against real temporary git repositories. That suite is
+wired in gate `[67]` with a floor of 14, and it carries the graph-proof marker so the
+PR graph-proof selector discovers it.
 
 ### INV-SEC-053 — Local tooling and E2E MUST NOT target a hosted or production Supabase project unless the owner opts in
 

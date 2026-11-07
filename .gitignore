@@ -150,3 +150,8 @@ service role key.txt
 .actrc
 .secrets
 .act-event.json
+
+# Local per-role E2E: generated test credentials (never commit)
+apps/portal/e2e/.accounts.local.json
+apps/portal/e2e/.accounts.local.json.*.tmp
+apps/portal/playwright-report-roles/

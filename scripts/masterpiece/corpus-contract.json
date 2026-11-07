@@ -431,6 +431,9 @@
     "INV-DATA-001": [
       "c9"
     ],
+    "INV-DATA-005": [
+      "c9"
+    ],
     "INV-MONEY-001": [
       "c1"
     ],
@@ -593,6 +596,18 @@
     "INV-SEC-047": [
       "c2"
     ],
+    "INV-SEC-048": [
+      "c2"
+    ],
+    "INV-SEC-049": [
+      "c2"
+    ],
+    "INV-SEC-050": [
+      "c2"
+    ],
+    "INV-SEC-051": [
+      "c2"
+    ],
     "INV-SEC-053": [
       "c2"
     ],
@@ -633,6 +648,9 @@
       "c9"
     ],
     "INV-STRUCT-010": [
+      "c9"
+    ],
+    "INV-STRUCT-011": [
       "c9"
     ],
     "INV-TENANCY-001": [
@@ -1015,9 +1033,12 @@
     ],
     "INV-VERIFY-082": [
       "c9"
+    ],
+    "INV-VERIFY-083": [
+      "c9"
     ]
   },
-  "contract_id": "cf7dce4bd86522cf3603ada997386542484552fc1a8eadeec4bdba838ec39247",
+  "contract_id": "75645ee539c5e9b3042253223c5d25b9e59d3ea96cc8407a74b96a2b4c45d577",
   "historical_entries": [
     {
       "authoritative_successors": [
@@ -1352,25 +1373,25 @@
       "historical-control": 9,
       "mechanically-derived": 6,
       "opaque": 43,
-      "semantic": 15232
+      "semantic": 15316
     },
-    "classified_sha256": "5835a9bac483945401102cb685efe966ba0ed9653a0edf6ff71fb37a0d2f1155",
-    "count": 15290,
+    "classified_sha256": "d77b17d353dc39af1de10322719bea7d449798b57f02bc7043853e5f98456ce7",
+    "count": 15374,
     "lens_counts": {
       "c1": 1460,
       "c2": 520,
       "c3": 173,
       "c4": 459,
-      "c5": 5135,
-      "c6": 3905,
-      "c7": 1751,
+      "c5": 5194,
+      "c6": 3916,
+      "c7": 1754,
       "c8": 629,
-      "c9": 1200
+      "c9": 1211
     },
-    "paths_sha256": "43a54e7a7fe42c9960a116a86d669b5ca34b0da2f2d0ba1f996ff82594b8691c"
+    "paths_sha256": "9c4de70dd4274df84d8ae9327912f7ae7ca6b8118ad133f0096d34d82c9bbecb"
   },
   "specification": {
     "path": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
-    "sha256": "ee27a1ebef3b4bcc5f29412813281b5311e31fcdee34978df5245e88e0b4ccb3"
+    "sha256": "3352ebc3aa1f51a6b6444f6e9dce549286fccd3b9e719221464ebb7fd55187d3"
   }
 }

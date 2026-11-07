@@ -27,6 +27,7 @@ import 'package:brightpath_api/src/model/add_participants_dto.dart';
 import 'package:brightpath_api/src/model/add_recipients_dto.dart';
 import 'package:brightpath_api/src/model/add_session_note_dto.dart';
 import 'package:brightpath_api/src/model/add_trusted_device_dto.dart';
+import 'package:brightpath_api/src/model/admin_controller_get_import_history200_response.dart';
 import 'package:brightpath_api/src/model/admin_cost_breakdown_dto.dart';
 import 'package:brightpath_api/src/model/admin_cost_metrics_controller_cost_metrics200_response.dart';
 import 'package:brightpath_api/src/model/admin_cost_metrics_response_dto.dart';
@@ -508,6 +509,7 @@ import 'package:brightpath_api/src/model/idempotency_record_dto.dart';
 import 'package:brightpath_api/src/model/immunization_record.dart';
 import 'package:brightpath_api/src/model/import_course_units_dto.dart';
 import 'package:brightpath_api/src/model/import_guardian_link_dto.dart';
+import 'package:brightpath_api/src/model/import_history_item_dto.dart';
 import 'package:brightpath_api/src/model/import_log_dto.dart';
 import 'package:brightpath_api/src/model/import_student_record_dto.dart';
 import 'package:brightpath_api/src/model/import_student_row_dto.dart';
@@ -1158,6 +1160,7 @@ part 'serializers.g.dart';
   AddRecipientsDto,
   AddSessionNoteDto,
   AddTrustedDeviceDto,
+  AdminControllerGetImportHistory200Response,
   AdminCostBreakdownDto,
   AdminCostMetricsControllerCostMetrics200Response,
   AdminCostMetricsResponseDto,
@@ -1639,6 +1642,7 @@ part 'serializers.g.dart';
   ImmunizationRecord,
   ImportCourseUnitsDto,
   ImportGuardianLinkDto,
+  ImportHistoryItemDto,
   ImportLogDto,
   ImportStudentRecordDto,
   ImportStudentRowDto,

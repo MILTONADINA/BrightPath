@@ -59,6 +59,17 @@ describe('AnalyticsOnboardingStateService', () => {
     expect(values).toContainEqual(['1', '2']);
   });
 
+  it('persists the supplied correlation id and keeps an existing one on resume', async () => {
+    prisma.$queryRaw.mockResolvedValue([{ id: 'row-1', completed_steps: [] }]);
+    await service.upsert(caller, dto);
+    const { text, values } = sqlOf();
+    expect(values).toContain('6f1c2a52-3b0e-4c7d-9f55-0b6d1c0a9e11');
+    expect(text).not.toMatch(/::jsonb, NULL,/);
+    expect(text.slice(text.indexOf('DO UPDATE'))).toContain(
+      'correlation_id = COALESCE(os.correlation_id, EXCLUDED.correlation_id)',
+    );
+  });
+
   it('guards the conflicting row by tenant on the DO UPDATE itself', async () => {
     prisma.$queryRaw.mockResolvedValue([{ id: 'row-1', completed_steps: [] }]);
     await service.upsert(caller, dto);

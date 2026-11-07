@@ -9,6 +9,7 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
+import 'package:brightpath_api/src/model/admin_controller_get_import_history200_response.dart';
 import 'package:brightpath_api/src/model/admin_cost_metrics_controller_cost_metrics200_response.dart';
 import 'package:brightpath_api/src/model/create_contract_override_dto.dart';
 import 'package:brightpath_api/src/model/create_email_whitelist_dto.dart';
@@ -71,7 +72,8 @@ class AdminApi {
   ///
   ///
   /// Parameters:
-  /// * [limit]
+  /// * [page] - Page number, 1-based (default 1)
+  /// * [limit] - Rows per page (default 10, max 100)
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -79,10 +81,12 @@ class AdminApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AdminControllerGetImportHistory200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> adminControllerGetImportHistory({
-    required String limit,
+  Future<Response<AdminControllerGetImportHistory200Response>>
+  adminControllerGetImportHistory({
+    JsonObject? page,
+    JsonObject? limit,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -104,11 +108,18 @@ class AdminApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'limit': encodeQueryParameter(
-        _serializers,
-        limit,
-        const FullType(String),
-      ),
+      if (page != null)
+        r'page': encodeQueryParameter(
+          _serializers,
+          page,
+          const FullType(JsonObject),
+        ),
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(JsonObject),
+        ),
     };
 
     final _response = await _dio.request<Object>(
@@ -120,7 +131,38 @@ class AdminApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AdminControllerGetImportHistory200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AdminControllerGetImportHistory200Response,
+              ),
+            ) as AdminControllerGetImportHistory200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AdminControllerGetImportHistory200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Tenant Supabase usage and estimated monthly cost

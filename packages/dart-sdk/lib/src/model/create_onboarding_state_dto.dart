@@ -18,7 +18,7 @@ part 'create_onboarding_state_dto.g.dart';
 /// * [totalSteps] - Total number of steps
 /// * [completedSteps] - Indices of completed steps
 /// * [skippedSteps] - Indices of skipped steps
-/// * [correlationId] - Correlation ID for tracking
+/// * [correlationId] - Correlation ID for tracking (UUID; stored in a uuid column)
 /// * [metadata] - Additional metadata
 @BuiltValue()
 abstract class CreateOnboardingStateDto
@@ -44,7 +44,7 @@ abstract class CreateOnboardingStateDto
   @BuiltValueField(wireName: r'skipped_steps')
   BuiltList<num> get skippedSteps;
 
-  /// Correlation ID for tracking
+  /// Correlation ID for tracking (UUID; stored in a uuid column)
   @BuiltValueField(wireName: r'correlation_id')
   String get correlationId;
 

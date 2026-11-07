@@ -1,9 +1,10 @@
 import { ApiProperty } from '@nestjs/swagger';
 import {
-  IsString,
-  IsNumber,
   IsArray,
+  IsNumber,
   IsObject,
+  IsString,
+  IsUUID,
   MaxLength,
   Min,
 } from 'class-validator';
@@ -34,9 +35,11 @@ export class CreateOnboardingStateDto {
   @IsNumber({}, { each: true })
   skipped_steps!: number[];
 
-  @ApiProperty({ description: 'Correlation ID for tracking' })
-  @IsString()
-  @MaxLength(255)
+  @ApiProperty({
+    description: 'Correlation ID for tracking (UUID; stored in a uuid column)',
+    format: 'uuid',
+  })
+  @IsUUID()
   correlation_id!: string;
 
   @ApiProperty({ description: 'Additional metadata' })

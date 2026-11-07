@@ -94649,7 +94649,8 @@
           },
           "correlation_id": {
             "type": "string",
-            "description": "Correlation ID for tracking"
+            "description": "Correlation ID for tracking (UUID; stored in a uuid column)",
+            "format": "uuid"
           },
           "metadata": {
             "type": "object",

@@ -15,6 +15,22 @@ const criticalOfflineChunkPrefixes = [
   "MarkAttendance",
 ] as const;
 
+const DEFAULT_DEV_API_PROXY_TARGET = 'http://127.0.0.1:3000';
+// Allowlist only: http, 127.0.0.1 or localhost, optional port, optional trailing slash.
+// A pattern (not `new URL`) keeps vite.config.ts inside the INV-SEC-047 grammar.
+const DEV_API_PROXY_TARGET_PATTERN = /^http:\/\/(127\.0\.0\.1|localhost)(:[0-9]{1,5})?\/?$/;
+
+// The e2e web server points /api at the backend it seeded (E2E_BACKEND_URL, via
+// e2e/seed/web-env.ts). Same rule as the e2e seed: loopback http only.
+function resolveDevApiProxyTarget(raw: string | undefined): string {
+  if (!raw) return DEFAULT_DEV_API_PROXY_TARGET;
+  const match = DEV_API_PROXY_TARGET_PATTERN.exec(raw);
+  if (!match) {
+    throw new Error('BRIGHTPATH_DEV_API_PROXY_TARGET must be an http loopback URL; refusing to start.');
+  }
+  return `http://${match[1]}${match[2] ?? ''}`;
+}
+
 const addSecurityHeaders: Connect.NextHandleFunction = (_req, res, next) => {
   try {
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -102,6 +118,7 @@ function selectCriticalOfflineManifest<T extends WorkboxManifestEntry>(
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const supabaseUrl = env.VITE_SUPABASE_URL || 'http://127.0.0.1:54321';
+  const devApiProxyTarget = resolveDevApiProxyTarget(env.BRIGHTPATH_DEV_API_PROXY_TARGET);
 
   return {
     server: {
@@ -120,7 +137,7 @@ export default defineConfig(({ mode }) => {
       // Proxy API requests to backend
       proxy: {
         '/api': {
-          target: 'http://127.0.0.1:3000',
+          target: devApiProxyTarget,
           changeOrigin: true,
           secure: false,
           // Backend serves under the /api/v1 global prefix — forward the path

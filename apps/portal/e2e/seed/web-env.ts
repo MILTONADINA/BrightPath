@@ -18,6 +18,8 @@ export function portalServerEnv(local: LocalEnv): Record<string, string> {
     // The portal's health hook appends /health to this, and production values already carry the /api/v1 prefix.
     VITE_API_URL: `${local.backendUrl}/api/v1`,
     VITE_API_BASE_URL: local.backendUrl,
+    // Vite dev proxy target for /api (vite.config.ts), so UI journeys hit the seeded backend.
+    BRIGHTPATH_DEV_API_PROXY_TARGET: local.backendUrl,
     VITE_ENV: 'test',
   };
 }

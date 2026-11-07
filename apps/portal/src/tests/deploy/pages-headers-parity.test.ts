@@ -68,6 +68,8 @@ describe('INV-SEC-048 Pages _headers parity with the production vercel.json', ()
   });
 
   it('declares every vercel.json header with the same value, and no extra header', () => {
+    // The loop below proves nothing if vercel.json yields no rules.
+    expect(expected.size).toBeGreaterThan(0);
     for (const [path, entries] of expected) {
       const got = actual.get(path);
       expect(got, `missing rule ${path}`).toBeDefined();

@@ -318,7 +318,7 @@ void main() {
     test('sentryAllowedRoles equals the generated AppRole wire values', () {
       final values = AppRole.values
           .map(
-              (r) => serializers.serializeWith(AppRole.serializer, r) as String)
+              (r) => serializers.serializeWith(AppRole.serializer, r) as String,)
           .toSet();
       expect(values.length, greaterThan(40));
       expect(sentryAllowedRoles, values);

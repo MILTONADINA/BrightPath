@@ -5,6 +5,10 @@ import { ActivitiesSessionsService } from './activities-sessions.service';
 import { ActivitiesSessionsController } from './activities-sessions.controller';
 
 /**
+ * PENDING-MIGRATION-COVERAGE: activity_session_attendance @ 20260817020000_w008_activity_session_attendance.sql
+ * INV-CONTRACT-008 / INV-VERIFY-023: the session fixtures model the
+ * post-migration attendance contract; green mocks are not evidence production has it.
+ *
  * School-scope regressions (ADR-006 / INV-TENANCY-002). Prisma runs as
  * service_role and bypasses RLS, so every by-id activity and session read or
  * write must predicate the caller's school explicitly. The caller here holds
@@ -170,7 +174,7 @@ describe('activities school scope (INV-TENANCY-002)', () => {
       );
     });
 
-    it('recordSessionAttendance cannot target a session outside the caller school', async () => {
+    it('recordSessionAttendance cannot target a session outside the caller school [PENDING MIGRATION — NOT DEPLOYED: activity_session_attendance]', async () => {
       const prisma = makePrisma(SCOPED_A);
       prisma.$transaction.mockImplementation((work: (tx: unknown) => unknown) =>
         work(prisma),

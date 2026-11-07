@@ -2102,6 +2102,29 @@ node scripts/check-third-party-source-text.mjs --selftest \
   && node scripts/check-third-party-source-text.mjs
 [ $? -ne 0 ] && fail=1
 
+hr; echo "[70] Roles E2E static verification (check, typecheck, lint) runs and fails the build (INV-VERIFY-085)."
+echo "     The check suite needs the loopback Supabase env; the floor fails a suite"
+echo "     that shrinks to nothing while the verify command still exits zero."
+ROLES_VERIFY_FLOOR=225
+ROLES_VERIFY_OUT=$(env CI=true NO_COLOR=1 FORCE_COLOR=0 \
+  VITE_SUPABASE_URL=http://127.0.0.1:54321 \
+  VITE_SUPABASE_PUBLISHABLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test-key-for-ci-testing \
+  VITE_SUPABASE_PROJECT_ID=local \
+  pnpm --filter @brightpath/portal e2e:roles:verify 2>&1)
+ROLES_VERIFY_STATUS=$?
+ROLES_VERIFY_TESTS=$(printf '%s\n' "$ROLES_VERIFY_OUT" | awk '$1=="ℹ" && $2=="tests" && $3 ~ /^[0-9]+$/ { print $3 }' | tail -1)
+ROLES_VERIFY_PASS=$(printf '%s\n' "$ROLES_VERIFY_OUT" | awk '$1=="ℹ" && $2=="pass" && $3 ~ /^[0-9]+$/ { print $3 }' | tail -1)
+ROLES_VERIFY_TESTS=${ROLES_VERIFY_TESTS:-0}; ROLES_VERIFY_PASS=${ROLES_VERIFY_PASS:-0}
+if [ "$ROLES_VERIFY_STATUS" -ne 0 ] \
+    || [ "$ROLES_VERIFY_TESTS" -lt "$ROLES_VERIFY_FLOOR" ] \
+    || [ "$ROLES_VERIFY_PASS" -ne "$ROLES_VERIFY_TESTS" ]; then
+  echo "FAIL: roles E2E static verification (exit $ROLES_VERIFY_STATUS, $ROLES_VERIFY_PASS/$ROLES_VERIFY_TESTS, floor $ROLES_VERIFY_FLOOR):"
+  printf '%s\n' "$ROLES_VERIFY_OUT"
+  fail=1
+else
+  echo "PASS ($ROLES_VERIFY_PASS/$ROLES_VERIFY_TESTS, floor $ROLES_VERIFY_FLOOR)"
+fi
+
 hr; echo "[71] Self-host deploy tests run, and the set they run is non-empty (INV-VERIFY-086)."
 echo "     deploy/selfhost/tests is run by no other gate. Each test file runs here by its"
 echo "     literal path, and a file in the directory that no line below names FAILS, so a"

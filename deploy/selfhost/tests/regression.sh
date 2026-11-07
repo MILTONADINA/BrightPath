@@ -15,7 +15,10 @@ CADDY_IMAGE="caddy:2.10.2-alpine"
 REAL_OPENSSL="$(command -v openssl)"
 SELECTION="${1:-all}"
 
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/bp-selfhost-regression.XXXXXX")" || exit 1
+# Sibling containers (the Caddy probe) bind-mount files from $WORK through the host
+# Docker socket. On the bp-local runner only the job directory is shared with the
+# host, and RUNNER_TEMP lives inside it; /tmp does not, so prefer RUNNER_TEMP.
+WORK="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/bp-selfhost-regression.XXXXXX")" || exit 1
 cleanup() { find "$WORK" -depth -delete; }
 trap cleanup EXIT
 

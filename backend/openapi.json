@@ -77034,11 +77034,7 @@
             "schema": {
               "minimum": 1,
               "example": 1,
-              "allOf": [
-                {
-                  "$ref": "#/components/schemas/Object"
-                }
-              ]
+              "type": "integer"
             }
           },
           {
@@ -77050,11 +77046,7 @@
               "minimum": 1,
               "maximum": 100,
               "example": 10,
-              "allOf": [
-                {
-                  "$ref": "#/components/schemas/Object"
-                }
-              ]
+              "type": "integer"
             }
           }
         ],
@@ -115361,19 +115353,19 @@
             ]
           },
           "file_name": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "records_total": {
-            "type": "object",
+            "type": "integer",
             "nullable": true
           },
           "records_success": {
-            "type": "object",
+            "type": "integer",
             "nullable": true
           },
           "records_failed": {
-            "type": "object",
+            "type": "integer",
             "nullable": true
           },
           "status": {

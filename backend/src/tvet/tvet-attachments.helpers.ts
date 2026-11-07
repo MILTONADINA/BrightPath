@@ -7,7 +7,7 @@ import {
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertStudentInTenant } from '../counseling/counseling.helpers';
-import { ROLE_HIERARCHY } from '../auth/app-roles';
+import { LEARNER_ROLES } from '../auth/role-sets';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 import { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
@@ -47,17 +47,14 @@ export async function assertAttachmentInTenant(
 
 /**
  * Caller is a "student-only" identity (no staff role) when every attached role
- * sits at or below the end-user tier (hierarchy level >= 80: parent=80,
- * student=100). Staff roles are < 80 and bypass the self-check. An empty role
+ * sits at or below the end-user tier (LEARNER_ROLES: parent, student).
+ * Staff roles are outside that set and bypass the self-check. An empty role
  * set is treated as NOT student-only so we never restrict an un-roled service
  * caller. Mirrors ParentChildGuard.isParentOrStudentOnly / validateParentChildAccess.
  */
 export function isStudentOnlyCaller(userRoles: string[]): boolean {
   if (userRoles.length === 0) return false;
-  return userRoles.every((role) => {
-    const level = ROLE_HIERARCHY[role];
-    return level !== undefined && level >= 80;
-  });
+  return userRoles.every((role) => LEARNER_ROLES.has(role));
 }
 
 export interface AttachmentOwnershipContext {

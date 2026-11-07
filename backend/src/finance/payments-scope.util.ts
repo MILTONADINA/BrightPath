@@ -1,7 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { ROLE_HIERARCHY } from '../auth/app-roles';
+import { LEARNER_ROLES } from '../auth/role-sets';
 import { tenantLocalDateInstantRange } from '../common/tenant-timezone.util';
 import { utcCalendarDate } from '../common/utc-calendar-day';
 
@@ -86,7 +86,7 @@ export function buildPaymentDateRange(
  * IDOR scope resolver for by-invoice payment reads. Extracted verbatim from
  * PaymentsQueryService to honour the god-files limit; behaviour is unchanged.
  *
- * Staff (any role with hierarchy level < 80) may read tenant-wide; for them
+ * Staff (any role outside LEARNER_ROLES) may read tenant-wide; for them
  * this returns `null` (no student restriction). Parent/student-ONLY callers
  * get back the set of student_ids they may legitimately see — their OWN
  * student row (students.profile_id == userId) plus any children linked via
@@ -100,11 +100,7 @@ export async function resolveAccessibleStudentIds(
   userRoles: string[],
 ): Promise<string[] | null> {
   const isEndUserOnly =
-    userRoles.length > 0 &&
-    userRoles.every((r) => {
-      const level = ROLE_HIERARCHY[r];
-      return level !== undefined && level >= 80; // parent=80, student=100
-    });
+    userRoles.length > 0 && userRoles.every((r) => LEARNER_ROLES.has(r));
   if (!isEndUserOnly) return null; // staff: no student restriction
 
   const [selfRows, guardianRows] = await Promise.all([

@@ -728,7 +728,7 @@ A disabled profile row, release guard or kill switch contains current risk but i
 |---|---|
 | IMPLEMENTED | 35 anchors exist; impersonation expiry migration and guards in code. |
 | VERIFIED | Canonical backend battery green; the `session_reauth_proofs` migration is applied so step-up cases are conformance evidence, not pending. |
-| CODE-CONVERGED | Zero anchor plus two unchanged repeats across the auth paths. |
+| CODE-CONVERGED | Zero anchor and the INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H across the auth paths. |
 | RELEASE-READY | ADR-007 accepted (TRUST-R2), admission guard live, N/A native receipts recorded, MFA decision for operator and administrator applied. |
 | PRODUCTION-COMPLETE | Observation window with no cross-tenant disclosure, no unowned elevation and denial metrics within expected bounds. |
 

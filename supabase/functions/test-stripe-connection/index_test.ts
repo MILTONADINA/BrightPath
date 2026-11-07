@@ -18,9 +18,9 @@
 //   - a valid user                            -> verifyUser { userId }
 //   - isPlatformAdmin only true for the       (non-admin -> false; this is what
 //     platform_admin role                      gates test-stripe's 403)
-// and statically assert each of the 5 source files wires verifyUser, that
-// test-stripe additionally requires isPlatformAdmin, and that the abandoned
-// header-only `if (!authHeader)` gate is gone.
+// and invoke test-stripe-connection so that a missing or anon-key caller and a
+// non-platform-admin are refused before any Stripe call. The abandoned
+// header-only `if (!authHeader)` gate is checked statically for test-sms-connection.
 //
 // Run: deno test --allow-env --allow-read \
 //   supabase/functions/test-stripe-connection/index_test.ts
@@ -35,6 +35,7 @@ import {
   serviceClient,
   verifyUser,
 } from "../_shared/test-connection-auth.ts";
+import { handleTestStripeConnection } from "./index.ts";
 
 const ANON_KEY = "anon-stub-key";
 const SERVICE_KEY = "service-stub-key";
@@ -48,6 +49,8 @@ type Scenario = {
    * count of 0 (no admitting row) makes isPlatformAdmin fail closed.
    */
   roles: RoleRow[];
+  /** Stripe's answer to every api.stripe.com request; default is a 200 account. */
+  stripe?: { status: number; body: unknown };
 };
 
 interface RoleRow {
@@ -80,13 +83,35 @@ function countMatching(url: string, rows: RoleRow[]): number {
 
 const realFetch = globalThis.fetch;
 
+// Requests the handler sent to api.stripe.com; reset for every installed stub.
+let stripeCalls: string[] = [];
+
+const STRIPE_ACCOUNT = {
+  object: "account",
+  business_profile: { name: "BrightPath Test" },
+  email: "ops@example.test",
+  country: "KE",
+};
+
 function installFetchStub(s: Scenario) {
+  stripeCalls = [];
   globalThis.fetch = ((input: Request | URL | string) => {
     const url = typeof input === "string"
       ? input
       : input instanceof URL
       ? input.toString()
       : input.url;
+
+    if (url.startsWith("https://api.stripe.com/")) {
+      stripeCalls.push(url);
+      const reply = s.stripe ?? { status: 200, body: STRIPE_ACCOUNT };
+      return Promise.resolve(
+        new Response(JSON.stringify(reply.body), {
+          status: reply.status,
+          headers: { "Content-Type": "application/json" },
+        }),
+      );
+    }
 
     if (url.includes("/auth/v1/user")) {
       if (!s.user) {
@@ -312,16 +337,13 @@ Deno.test("INV-SEC-039: an unavailable platform-role lookup has a typed outage i
   assert(thrown instanceof PlatformRoleLookupUnavailableError);
 });
 
-// ---- static source assertions: the 5 functions wire the gate ---------------
+// ---- static source assertions: test-sms-connection only ---------------------
+// The other four connection handlers are invoked behaviourally in their own
+// tests (test-stripe below; the handler_test.ts files for mpesa, email and
+// whatsapp), which assert these guarantees on the response.
 
 const functionsDir = new URL("../", import.meta.url);
-const CONNECTION_FNS = [
-  "test-stripe-connection",
-  "test-mpesa-connection",
-  "test-sms-connection",
-  "test-email-connection",
-  "test-whatsapp-connection",
-];
+const CONNECTION_FNS = ["test-sms-connection"];
 
 async function read(fn: string): Promise<string> {
   return await Deno.readTextFile(new URL(`${fn}/index.ts`, functionsDir));
@@ -355,28 +377,172 @@ for (const fn of CONNECTION_FNS) {
   });
 }
 
-// test-stripe-connection discloses the platform Stripe account identity, so it
-// must reject a non-platform-admin with 403 unconditionally (no body-cred path).
-Deno.test("INV-SEC-039: test-stripe-connection returns 403 for a non-platform-admin", async () => {
-  const src = await read("test-stripe-connection");
-  assert(
-    /isPlatformAdmin\([\s\S]*?\)\)\s*\)\s*\{[\s\S]*?connectionTestRefusal\(req, "forbidden"\)/
-      .test(src),
-    "test-stripe-connection must 403 when the caller is not a platform_admin",
-  );
+// ---- behavioural: test-stripe-connection invoked with a stubbed network ------
+
+const USER_BEARER = "Bearer user-token-stub";
+const STRIPE_SECRET = "sk_test_stub_secret";
+const admit = () => Promise.resolve(null);
+const PLATFORM_ADMIN = {
+  user: { id: "pa" },
+  roles: [roleRow("platform_admin")],
+};
+
+function setStripeKey(value: string | null) {
+  if (value === null) Deno.env.delete("STRIPE_SECRET_KEY");
+  else Deno.env.set("STRIPE_SECRET_KEY", value);
+}
+
+Deno.test("INV-SEC-038: test-stripe-connection with no Authorization is a 401 and never calls Stripe", async () => {
+  setEnv();
+  setStripeKey(STRIPE_SECRET);
+  installFetchStub(PLATFORM_ADMIN);
+  try {
+    const res = await handleTestStripeConnection(reqWith(undefined), admit);
+    assertEquals(res.status, 401);
+    assertEquals((await res.json()).error, "Missing authorization header");
+    assertEquals(stripeCalls.length, 0);
+  } finally {
+    restoreFetch();
+    setStripeKey(null);
+  }
 });
 
-// test-mpesa-connection must stop reflecting the raw Safaricom error text.
-Deno.test("INV-SEC-038: test-mpesa-connection does not reflect the raw provider error", async () => {
-  const src = await read("test-mpesa-connection");
-  // The failure branch must return the generic message, not the raw body.
-  assert(
-    src.includes('error: "Connection test failed"'),
-    "test-mpesa-connection must return a generic error, not the provider text",
-  );
-  assertFalse(
-    /error,\s*\n/.test(src) &&
-      /const error = await response\.text\(\)/.test(src),
-    "test-mpesa-connection must not echo the raw response text as `error`",
-  );
+Deno.test("INV-SEC-038: test-stripe-connection rejects the public anon key with a 401 and never calls Stripe", async () => {
+  setEnv();
+  setStripeKey(STRIPE_SECRET);
+  installFetchStub(PLATFORM_ADMIN);
+  try {
+    const res = await handleTestStripeConnection(
+      reqWith(`Bearer ${ANON_KEY}`),
+      admit,
+    );
+    assertEquals(res.status, 401);
+    assertEquals((await res.json()).error, "Invalid or expired token");
+    assertEquals(stripeCalls.length, 0);
+  } finally {
+    restoreFetch();
+    setStripeKey(null);
+  }
+});
+
+Deno.test("INV-SEC-039: test-stripe-connection refuses a non-platform-admin with 403 and never calls Stripe", async () => {
+  setEnv();
+  setStripeKey(STRIPE_SECRET);
+  try {
+    // An ordinary tenant admin, and a platform-labelled row scoped to a tenant.
+    for (
+      const roles of [
+        [roleRow("admin")],
+        [roleRow("platform_admin", { tenant_id: "t1" })],
+      ]
+    ) {
+      installFetchStub({ user: { id: "u" }, roles });
+      try {
+        const res = await handleTestStripeConnection(
+          reqWith(USER_BEARER),
+          admit,
+        );
+        assertEquals(res.status, 403, JSON.stringify(roles));
+        assertEquals((await res.json()).error, "Forbidden");
+        assertEquals(stripeCalls.length, 0);
+      } finally {
+        restoreFetch();
+      }
+    }
+  } finally {
+    setStripeKey(null);
+  }
+});
+
+Deno.test("INV-SEC-039: test-stripe-connection with no Stripe key answers configured:false and never calls Stripe", async () => {
+  setEnv();
+  setStripeKey(null);
+  installFetchStub(PLATFORM_ADMIN);
+  try {
+    const res = await handleTestStripeConnection(reqWith(USER_BEARER), admit);
+    assertEquals(res.status, 200);
+    assertEquals(await res.json(), {
+      success: false,
+      configured: false,
+      message: "Stripe credentials not configured",
+    });
+    assertEquals(stripeCalls.length, 0);
+  } finally {
+    restoreFetch();
+  }
+});
+
+Deno.test("INV-SEC-039: a platform admin's Stripe probe reports the account summary and never echoes the secret key", async () => {
+  setEnv();
+  setStripeKey(STRIPE_SECRET);
+  installFetchStub(PLATFORM_ADMIN);
+  try {
+    const res = await handleTestStripeConnection(reqWith(USER_BEARER), admit);
+    const text = await res.text();
+    assertEquals(res.status, 200);
+    assertEquals(JSON.parse(text), {
+      success: true,
+      configured: true,
+      message: "Stripe connection successful",
+      account_name: "BrightPath Test",
+      country: "KE",
+    });
+    assertEquals(stripeCalls.length, 1);
+    assert(stripeCalls[0].endsWith("/v1/account"));
+    assertFalse(text.includes(STRIPE_SECRET));
+  } finally {
+    restoreFetch();
+    setStripeKey(null);
+  }
+});
+
+Deno.test("INV-SEC-042: a Stripe rejection is the generic 200 failure; neither the provider text nor the key is returned", async () => {
+  setEnv();
+  setStripeKey(STRIPE_SECRET);
+  installFetchStub({
+    ...PLATFORM_ADMIN,
+    stripe: {
+      status: 401,
+      body: {
+        error: {
+          type: "invalid_request_error",
+          message: `Invalid API Key provided: ${STRIPE_SECRET}`,
+        },
+      },
+    },
+  });
+  try {
+    const res = await handleTestStripeConnection(reqWith(USER_BEARER), admit);
+    const text = await res.text();
+    assertEquals(res.status, 200);
+    assertEquals(JSON.parse(text), {
+      success: false,
+      configured: true,
+      message: "Stripe connection failed",
+      error: "Connection test failed",
+    });
+    assertFalse(text.includes(STRIPE_SECRET));
+    assertFalse(text.includes("Invalid API Key"));
+    assertEquals(stripeCalls.length, 1);
+  } finally {
+    restoreFetch();
+    setStripeKey(null);
+  }
+});
+
+Deno.test("INV-SEC-041: a rate-limited caller gets the 429 and Stripe is never called", async () => {
+  setEnv();
+  setStripeKey(STRIPE_SECRET);
+  installFetchStub(PLATFORM_ADMIN);
+  try {
+    const res = await handleTestStripeConnection(
+      reqWith(USER_BEARER),
+      () => Promise.resolve(new Response(null, { status: 429 })),
+    );
+    assertEquals(res.status, 429);
+    assertEquals(stripeCalls.length, 0);
+  } finally {
+    restoreFetch();
+    setStripeKey(null);
+  }
 });

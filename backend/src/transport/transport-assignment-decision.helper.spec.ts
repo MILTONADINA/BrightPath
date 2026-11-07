@@ -1,8 +1,10 @@
+// PENDING-MIGRATION-COVERAGE: transport_trip_assignments @ 20261020000100_bpa_transport.sql
+// PENDING-MIGRATION-COVERAGE: transport_custody_events @ 20261020000100_bpa_transport.sql
 import { countOccupiedSeats } from './transport-assignment-decision.helper';
 
 const scope = { tenant_id: 't', organization_id: 'o', trip_id: 'trip' };
 
-describe('countOccupiedSeats paging', () => {
+describe('countOccupiedSeats paging [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] [PENDING MIGRATION — NOT DEPLOYED: transport_custody_events]', () => {
   it('reads every page of ended seats and custody events', async () => {
     const seats = Array.from({ length: 501 }, (_, i) => ({
       id: `s${i}`,

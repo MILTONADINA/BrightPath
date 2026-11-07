@@ -1,0 +1,154 @@
+# BrightPath self-hosted stack
+
+Runs the Supabase core (Postgres, GoTrue, PostgREST, Storage, Envoy gateway), the BrightPath NestJS
+backend, Caddy and Cloudflare Tunnel on one owned VM. It is the target for the free-hosting plan
+(final-strategy §4). It is not live, and nothing here has been deployed.
+
+Status labels: [V] = run locally in this repository state (see Verified below). [U] = not tested.
+
+## What is in this directory
+
+- docker-compose.yml: the stack. Image tags are pinned, and every one is published for linux/arm64.
+  No host ports are published. Cloudflare Tunnel is the only ingress. Studio, Realtime, analytics,
+  imgproxy, Supavisor and edge-runtime are omitted by design.
+- .env.example and generate-secrets.sh: the secrets. generate-secrets.sh writes .env (mode 600),
+  refuses to overwrite it, and never prints values.
+- Caddyfile: path routing and the Helmet-equivalent security headers.
+- volumes/: upstream Supabase files for Envoy and the database roles, vendored unchanged.
+  See volumes/VENDORED.md for source and checksums.
+- migrate.sh: applies supabase/migrations in filename order. It refuses a non-empty target.
+- backup/: hourly pg_dump, offsite copy, restore, restore drill, and WAL-G template (not wired in).
+- tests/regression.sh: regression checks for the config and backup fixes. It runs with docker and stubs
+  rclone and docker for the backup script. Run it as: bash tests/regression.sh all
+
+Routing: /auth/v1 and /storage/v1 go to the Supabase gateway. Everything else goes to the BrightPath API.
+Both are on one public origin, API_EXTERNAL_URL. PostgREST (/rest/v1) is not on the public origin: it is
+reachable only on the compose network, by storage and by any internal caller. Business data goes through NestJS.
+
+## Requirements
+
+- Oracle Always Free A1 (ARM64), with Docker and the compose plugin. Confirm the home-region
+  capacity and the commercial-use terms first (final-strategy §4.1). [U]
+- Images are built on a Mac and pulled on the VM. The VM never builds. [U] The registry choice is open.
+- backend/Dockerfile.selfhost must exist. Another change adds it. It is not in this directory yet.
+- Blocking gap for business data: backend/src/supabase/supabase.service.ts builds its REST client from
+  SUPABASE_URL, which is the public origin. With /rest/v1 off the public origin, the backend's table
+  reads and writes fail until the backend takes a separate internal REST URL (for example
+  http://api-gw:8000/rest/v1 or http://rest:3000 on the compose network). That change is in backend/,
+  not in this directory, and is not made here.
+
+## Bring-up [U]
+
+1. cd deploy/selfhost && ./generate-secrets.sh
+2. Edit .env: set API_EXTERNAL_URL, SUPABASE_PUBLIC_URL, SITE_URL, FRONTEND_URL, MARKETING_URL,
+   API_PUBLIC_URL to your domain. Fill CLOUDFLARE_TUNNEL_TOKEN, SMTP_PASS and, if R2 is used,
+   S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY. Public sign-up is off (DISABLE_SIGNUP=true); see
+   .env.example before enabling it.
+3. Start the core and wait until it is healthy:
+   docker compose up -d db auth rest storage api-gw
+   docker compose ps
+4. Apply migrations. This must run after step 3, because the migrations use GoTrue's auth functions:
+   ./migrate.sh
+   One migration references storage.*. Whether Storage must also be up before migrate.sh is untested. [U]
+5. Start the rest:
+   docker compose up -d
+6. Check the API from inside the network (no host port):
+   docker compose exec backend wget -qO- http://localhost:3000/api/v1/health
+   and through the tunnel: https://API_EXTERNAL_URL/auth/v1/health
+
+Known constraint: the backend's SUPABASE_URL must equal API_EXTERNAL_URL. It verifies
+iss = SUPABASE_URL + "/auth/v1", and GoTrue issues tokens with that iss. So the backend's own calls
+to Supabase go out through Cloudflare and back in. That is a hairpin, not a bypass. [U]
+
+## Upgrade [U]
+
+1. Back up first: backup/pg-dump-hourly.sh (or run it by hand).
+2. Change one image tag in docker-compose.yml. Check the tag exists for linux/arm64 with
+   docker manifest inspect. Check the upstream release notes for migrations that run at startup.
+3. docker compose up -d <service>. GoTrue, PostgREST and Storage run their own migrations at startup.
+4. Re-run the restore drill (below) before relying on the new version.
+
+## Rollback [U]
+
+- Image: restore the previous tag and run docker compose up -d <service>.
+- Database: there are no down migrations. Roll back by restoring the last good backup (restore.sh),
+  which drops and replaces everything the dump contains. Stop the API and the Supabase services
+  first, as restore.sh describes.
+
+## Backup [U]
+
+- backup/pg-dump-hourly.sh runs from host cron. It dumps the database in custom format, writes a
+  row-count manifest, archives the local Storage directory (volumes/storage, STORAGE_BACKEND=file),
+  packs them into one archive, encrypts it with AES-256-CBC and PBKDF2 (600k iterations), and copies it
+  to two targets.
+- Consistency: pg_dump and the row counts run in one exported REPEATABLE READ snapshot, so the manifest
+  matches the dump even while writes continue. Storage bytes are copied after the snapshot ends, so an
+  object uploaded or deleted during the run can differ from the database; the restored metadata decides
+  which objects are referenced.
+- Storage: with BP_STORAGE_BACKEND=file (default) the Storage directory is archived as storage.tar, and
+  restore.sh unpacks it into BP_STORAGE_DIR (default volumes/storage). With s3 the bytes live in the
+  external backend and are not in the archive; protect that backend separately.
+- Key: openssl rand -hex 32 > ~/.config/brightpath/backup.key, then chmod 600. Keep a copy outside
+  the VM. Without it the backups cannot be decrypted.
+- Targets: rclone.conf.example has Cloudflare R2 and Oracle Object Storage. Set RCLONE_CONFIG in
+  the cron environment and BP_REMOTES="r2:bucket/path oracle:bucket/path". The script refuses to run
+  unless BP_REMOTES names at least two distinct remotes defined in rclone, and at least one of them is
+  outside Cloudflare R2 (a local path does not count). Filled copies of the templates are git-ignored.
+- Example crontab line:
+  17 * * * * BP_BACKUP_KEY_FILE=... BP_REMOTES="..." RCLONE_CONFIG=... /opt/brightpath/deploy/selfhost/backup/pg-dump-hourly.sh >> /var/log/brightpath-backup.log 2>&1
+- RPO is at most one hour (pg_dump). WAL-G would reduce it to minutes, but it is not wired in.
+  See backup/walg.env.example.
+- Publish order: the archive is written to a .partial.* temp file, decrypted and listed to verify it,
+  then published with its checksum (sidecar first). restore-drill only picks brightpath-*.tar.enc, so a
+  partial file is never restored. Temp files and work dirs older than a day are pruned.
+
+## Restore drill [U]
+
+Run monthly. It restores the newest archive into a throwaway container on no network, with a
+random password, then compares row counts with the manifest. The container is removed on exit. It checks
+the database only; it does not restore Storage objects.
+
+  BP_BACKUP_KEY_FILE=... BP_BACKUP_DIR=... ./backup/restore-drill.sh [archive]
+
+Restore into the live database only with a deliberate --force:
+
+  BP_BACKUP_KEY_FILE=... ./backup/restore.sh <archive.tar.enc> --force
+
+Record the elapsed time the drill prints. It is the measured RTO.
+
+## Verified locally [V]
+
+Run on the Mac, with the commands and results below. The database checks used throwaway
+supabase/postgres:17.6.1.136 containers, removed afterwards.
+
+- docker compose -f docker-compose.yml config: exit 0 (with .env.example).
+- shellcheck -x on all shell scripts: exit 0. bash -n under /bin/bash 3.2: ok.
+- caddy validate (caddy:2.10.2-alpine): Valid configuration. caddy adapt shows the request>uri
+  regexp filter on the default logger and on log0, so query strings (tokens) are not logged.
+- tests/regression.sh all: 20 passed, 0 failed (needs docker). It covers the binding and hardening
+  fixes, including token redaction at runtime, offsite validation, atomic backup publish, and that the
+  JWT secret is not on an openssl command line.
+- generate-secrets.sh: writes mode 600; a second run refuses; no secret values in stdout or stderr;
+  both generated JWTs verify with the generated JWT_SECRET.
+- Envoy: the vendored entrypoint generated lds.yaml, and envoy --mode validate printed
+  "configuration ... OK". Dynamic cds/lds loading is not exercised in validate mode. [U]
+- migrate.sh: refuses a non-empty target, refuses a bad file name, refuses when GoTrue functions
+  are missing, stops at the first failing file, and applies files in order.
+- Backup, restore drill and restore: a backup of a seeded database restores into a fresh
+  container, and the row counts match. A tampered manifest and a corrupted archive both fail.
+  restore.sh refuses without --force.
+
+## Open items
+
+- backend/Dockerfile.selfhost is not yet in the repository.
+- Full migration apply against a live GoTrue and Storage has not been run. Earlier, a bare
+  database applied 43 migrations, then failed at auth.jwt(), which only GoTrue creates. [U]
+- The backend connects as postgres (BYPASSRLS, not superuser), like service_role. Migrations,
+  pg_dump and pg_restore run as supabase_admin (the superuser). Confirm this split. [U]
+- Envoy's dynamic cds/lds configuration is not exercised at runtime. [U]
+- The hourly job, offsite copies to R2 and Oracle, and cron are not run against real targets. [U]
+- Cloudflare Tunnel, DNS and the Pages/marketing decision (final-strategy §4.1) are owner steps. [U]
+- Email: Oracle blocks outbound port 25. Use a 587 relay, and check the daily send limit
+  (final-strategy §4.3). [U]
+- Kenya Reg 26(2) and other data-residency questions are open in final-strategy §4.3. This
+  directory does not answer them.

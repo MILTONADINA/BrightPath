@@ -1,3 +1,11 @@
+// PENDING-MIGRATION-COVERAGE: transport_route_versions @ 20261020000100_bpa_transport.sql
+// PENDING-MIGRATION-COVERAGE: transport_vehicle_evidence @ 20261020000100_bpa_transport.sql
+// PENDING-MIGRATION-COVERAGE: transport_trip_assignments @ 20261020000100_bpa_transport.sql
+// PENDING-MIGRATION-COVERAGE: transport_trip_assignment_intents @ 20261020000100_bpa_transport.sql
+// PENDING-MIGRATION-COVERAGE: transport_handover_authorities @ 20261020000100_bpa_transport.sql
+// PENDING-MIGRATION-COVERAGE: transport_custody_events @ 20261020000100_bpa_transport.sql
+// PENDING-MIGRATION-COVERAGE: transport_incidents @ 20261020000100_bpa_transport.sql
+// PENDING-MIGRATION-COVERAGE: transport_incident_escalations @ 20261020000100_bpa_transport.sql
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -1199,7 +1207,7 @@ async function foreignActorProbes(s: Seed): Promise<string[]> {
 
 // ====================================================================== tests
 
-describe('BPA-TRANSPORT D5', () => {
+describe('BPA-TRANSPORT D5 [PENDING MIGRATION — NOT DEPLOYED: transport_route_versions] [PENDING MIGRATION — NOT DEPLOYED: transport_vehicle_evidence] [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignment_intents] [PENDING MIGRATION — NOT DEPLOYED: transport_handover_authorities] [PENDING MIGRATION — NOT DEPLOYED: transport_custody_events] [PENDING MIGRATION — NOT DEPLOYED: transport_incidents] [PENDING MIGRATION — NOT DEPLOYED: transport_incident_escalations]', () => {
   let signalLog: jest.SpyInstance;
   beforeAll(() => {
     // The 200-way races and the replay storm emit thousands of structured signal

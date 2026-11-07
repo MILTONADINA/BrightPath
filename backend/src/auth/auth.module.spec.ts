@@ -23,12 +23,9 @@ describe('AuthModule', () => {
       const supabaseProvider = metadata?.find(
         (p: any) => p && p.provide === 'SUPABASE_CLIENT',
       );
-      if (supabaseProvider?.useFactory) {
-        const result = supabaseProvider.useFactory();
-        expect(result).toBeDefined();
-      } else {
-        expect(AuthModule).toBeDefined();
-      }
+      expect(supabaseProvider?.useFactory).toBeInstanceOf(Function);
+      const result = supabaseProvider.useFactory();
+      expect(result).toBeDefined();
     } finally {
       if (origUrl === undefined) delete process.env.SUPABASE_URL;
       else process.env.SUPABASE_URL = origUrl;

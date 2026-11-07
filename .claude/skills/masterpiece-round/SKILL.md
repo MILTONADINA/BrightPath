@@ -76,13 +76,12 @@ authorized disposition.
 
 ## Finite convergence
 
-The mutable learning phase never advances the repeat counter. After a
-complete, calibrated, centrally verified fresh sweep finds zero, the control
-plane may freeze one content-addressed zero anchor. The anchor is not repeat
-one. Code convergence requires two fresh-process, complete, zero exact repeats
-against the unchanged anchor. Any finding, changed frozen input, incomplete
-execution, new material evidence, or failed proof invalidates the anchor and
-returns work to the earliest affected phase.
+The mutable learning phase never counts toward convergence. Convergence follows
+the stopping condition in docs/architecture/MASTERPIECE_WORKFLOW.md (INV-VERIFY-053):
+ledger CLOSE conditions for every profile module plus a fresh-process Tier A
+receipt on the same commit. Any binding finding, changed reviewed input,
+incomplete execution, or failed proof invalidates the affected module and returns
+work to the earliest affected phase.
 
 Complete the assigned round through its validated record transition, or retain
 the precise blocker and last evidenced state. One round does not authorize an

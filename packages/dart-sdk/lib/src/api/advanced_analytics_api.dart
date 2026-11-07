@@ -9,6 +9,7 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
+import 'package:brightpath_api/src/model/advanced_analytics_controller_get_advanced_analytics200_response.dart';
 
 class AdvancedAnalyticsApi {
   final Dio _dio;
@@ -28,9 +29,10 @@ class AdvancedAnalyticsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AdvancedAnalyticsControllerGetAdvancedAnalytics200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> advancedAnalyticsControllerGetAdvancedAnalytics({
+  Future<Response<AdvancedAnalyticsControllerGetAdvancedAnalytics200Response>>
+  advancedAnalyticsControllerGetAdvancedAnalytics({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -59,7 +61,38 @@ class AdvancedAnalyticsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AdvancedAnalyticsControllerGetAdvancedAnalytics200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AdvancedAnalyticsControllerGetAdvancedAnalytics200Response,
+              ),
+            ) as AdvancedAnalyticsControllerGetAdvancedAnalytics200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AdvancedAnalyticsControllerGetAdvancedAnalytics200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Compare class performance across academic year

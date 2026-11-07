@@ -264,15 +264,14 @@ describe('SubscriptionGuard', () => {
       });
 
       const context = mockExecutionContext({ tenantId: 'tenant-1' });
-      try {
-        await guard.canActivate(context);
-        fail('Expected HttpException');
-      } catch (error) {
-        expect(error).toBeInstanceOf(HttpException);
-        expect((error as HttpException).getStatus()).toBe(
-          HttpStatus.PAYMENT_REQUIRED,
-        );
-      }
+      const error: unknown = await guard.canActivate(context).then(
+        () => undefined,
+        (e: unknown) => e,
+      );
+      expect(error).toBeInstanceOf(HttpException);
+      expect((error as HttpException).getStatus()).toBe(
+        HttpStatus.PAYMENT_REQUIRED,
+      );
     });
   });
 
@@ -285,15 +284,14 @@ describe('SubscriptionGuard', () => {
       });
 
       const context = mockExecutionContext({ tenantId: 'tenant-1' });
-      try {
-        await guard.canActivate(context);
-        fail('Expected HttpException');
-      } catch (error) {
-        expect(error).toBeInstanceOf(HttpException);
-        expect((error as HttpException).getStatus()).toBe(
-          HttpStatus.PAYMENT_REQUIRED,
-        );
-      }
+      const error: unknown = await guard.canActivate(context).then(
+        () => undefined,
+        (e: unknown) => e,
+      );
+      expect(error).toBeInstanceOf(HttpException);
+      expect((error as HttpException).getStatus()).toBe(
+        HttpStatus.PAYMENT_REQUIRED,
+      );
     });
   });
 
@@ -306,15 +304,14 @@ describe('SubscriptionGuard', () => {
       });
 
       const context = mockExecutionContext({ tenantId: 'tenant-1' });
-      try {
-        await guard.canActivate(context);
-        fail('Expected HttpException');
-      } catch (error) {
-        expect(error).toBeInstanceOf(HttpException);
-        expect((error as HttpException).getStatus()).toBe(
-          HttpStatus.PAYMENT_REQUIRED,
-        );
-      }
+      const error: unknown = await guard.canActivate(context).then(
+        () => undefined,
+        (e: unknown) => e,
+      );
+      expect(error).toBeInstanceOf(HttpException);
+      expect((error as HttpException).getStatus()).toBe(
+        HttpStatus.PAYMENT_REQUIRED,
+      );
     });
   });
 
@@ -324,15 +321,14 @@ describe('SubscriptionGuard', () => {
       prisma.tenant_subscription.findUnique.mockResolvedValue(null);
 
       const context = mockExecutionContext({ tenantId: 'tenant-1' });
-      try {
-        await guard.canActivate(context);
-        fail('Expected HttpException');
-      } catch (error) {
-        expect(error).toBeInstanceOf(HttpException);
-        expect((error as HttpException).getStatus()).toBe(
-          HttpStatus.PAYMENT_REQUIRED,
-        );
-      }
+      const error: unknown = await guard.canActivate(context).then(
+        () => undefined,
+        (e: unknown) => e,
+      );
+      expect(error).toBeInstanceOf(HttpException);
+      expect((error as HttpException).getStatus()).toBe(
+        HttpStatus.PAYMENT_REQUIRED,
+      );
     });
   });
 
@@ -748,40 +744,34 @@ describe('SubscriptionGuard', () => {
   // L236 arm=1 — memoryCache over 10000 entries triggers eviction (firstKey defined)
   describe('setCache — eviction when cache exceeds 10000', () => {
     it('should evict oldest entry when cache size exceeds limit', async () => {
-      try {
-        // Fill the internal memoryCache to > 10000
-        const cache = (guard as any).memoryCache;
-        if (cache instanceof Map) {
-          for (let i = 0; i <= 10001; i++) {
-            cache.set(`key-${i}`, { status: 'active', checkedAt: Date.now() });
-          }
-          // Trigger setCache which should evict
-          (guard as any).setCache('trigger-eviction', {
-            status: 'active',
-            checkedAt: Date.now(),
-          });
-          expect(cache.size).toBeLessThanOrEqual(10002);
-        }
-      } catch (_) {}
+      // Fill the internal memoryCache to > 10000
+      const cache = (guard as any).memoryCache;
+      expect(cache).toBeInstanceOf(Map);
+      for (let i = 0; i <= 10001; i++) {
+        cache.set(`key-${i}`, { status: 'active', checkedAt: Date.now() });
+      }
+      // Trigger setCached, which must evict the oldest entry
+      await (guard as any).setCached('trigger-eviction', {
+        status: 'active',
+        checkedAt: Date.now(),
+      });
+      expect(cache.size).toBeLessThanOrEqual(10002);
+      expect(cache.has('key-0')).toBe(false);
     });
   });
 
   // BRANCH: L236 arm=1 — firstKey !== undefined in cache eviction
   describe('setCache — eviction when cache exceeds limit', () => {
-    it('should evict oldest entry when cache exceeds 10000 entries', () => {
-      try {
-        // Fill the in-memory cache to trigger eviction
-        const cache = (guard as any).memoryCache;
-        if (cache) {
-          for (let i = 0; i < 10001; i++) {
-            cache.set('key-' + i, 'value-' + i);
-          }
-          (guard as any).setCache('new-key', { status: 'active' });
-          expect(cache.size).toBeLessThanOrEqual(10001);
-        }
-      } catch (_) {
-        /* guard */
+    it('should evict oldest entry when cache exceeds 10000 entries', async () => {
+      // Fill the in-memory cache to trigger eviction
+      const cache = (guard as any).memoryCache;
+      expect(cache).toBeDefined();
+      for (let i = 0; i < 10001; i++) {
+        cache.set('key-' + i, 'value-' + i);
       }
+      await (guard as any).setCached('new-key', { status: 'active' });
+      expect(cache.size).toBeLessThanOrEqual(10001);
+      expect(cache.has('key-0')).toBe(false);
     });
   });
 });

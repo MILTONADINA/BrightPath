@@ -116,6 +116,7 @@ describe('principal request identity (fail closed)', () => {
     '%s lists only real route handlers',
     (_name, ctor, handlers) => {
       const real = routeHandlers(ctor);
+      expect(handlers.length).toBeGreaterThan(0);
       for (const [handler] of handlers) expect(real).toContain(handler);
     },
   );

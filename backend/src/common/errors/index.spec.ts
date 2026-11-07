@@ -15,6 +15,7 @@ describe('common/errors barrel exports', () => {
   describe('ERROR_STATUS_MAP', () => {
     it('should map every ErrorCode to an HTTP status', () => {
       const allCodes = Object.values(ErrorCode);
+      expect(allCodes.length).toBeGreaterThan(0);
       for (const code of allCodes) {
         expect(ERROR_STATUS_MAP[code]).toBeDefined();
         expect(typeof ERROR_STATUS_MAP[code]).toBe('number');

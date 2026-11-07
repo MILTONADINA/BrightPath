@@ -755,7 +755,7 @@ Detected by the signals above; contained by the profile gate, per-capability fla
 
 - **IMPLEMENTED**: every D2 to D5 anchor exists as code in the declared files.
 - **VERIFIED**: anchors pass in the canonical battery on the exact tree with mutation proofs.
-- **CODE-CONVERGED**: frozen zero anchor plus two unchanged fresh-process repeats.
+- **CODE-CONVERGED**: frozen zero anchor and the INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H.
 - **RELEASE-READY**: artifact, migrations (supervisor identity unification, legacy import), configuration and runbooks ready; profile lists all rows disabled.
 - **PRODUCTION-COMPLETE**: deployed; research routes verified denied in the first-school profile; no unexpected traffic; follow-ups owned.
 - **FIXED-NOT-LIVE** owner actions to name: academic board and counsel decisions on ethics, IP and conflict rules (LB-07, LB-08); programme rules per tertiary school; graph scope extension for the academic module prototype. None may be reported closed until recorded.

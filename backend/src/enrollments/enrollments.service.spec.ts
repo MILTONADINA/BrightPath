@@ -3349,18 +3349,32 @@ describe('EnrollmentsService', () => {
   });
 
   // ====================================================================
-  // BRANCH COVERAGE: bulkWithdraw — non-Error catch (L596 arm=1)
+  // BRANCH COVERAGE: batchWithdraw — per-id failure reporting
+  // (enrollment-batch-withdraw.helper.ts; bulkWithdraw no longer exists)
   // ====================================================================
-  describe('bulkWithdraw — non-Error catch', () => {
-    it('should handle non-Error in withdrawal loop (L596)', async () => {
-      jest.spyOn(service, 'withdraw' as any).mockRejectedValue('string error');
-      try {
-        const result = await service.bulkWithdraw(['e1'], 'tn1', 'Reason');
-        if (result) {
-          expect(result[0].success).toBe(false);
-          expect(result[0].error).toBe('string error');
-        }
-      } catch (_) {}
+  describe('batchWithdraw — per-id failure reporting', () => {
+    it('reports an owned non-active enrollment as not active and an unowned id as not found', async () => {
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([
+        { id: 'e1' },
+      ]);
+      mockPrismaService.student_enrollments.updateManyAndReturn.mockResolvedValue(
+        [],
+      );
+
+      const results = await service.batchWithdraw(
+        'tn1',
+        ['e1', 'e2'],
+        'Reason',
+      );
+
+      expect(results).toEqual([
+        {
+          enrollmentId: 'e1',
+          success: false,
+          error: 'Enrollment is not active',
+        },
+        { enrollmentId: 'e2', success: false, error: 'Enrollment not found' },
+      ]);
     });
   });
 

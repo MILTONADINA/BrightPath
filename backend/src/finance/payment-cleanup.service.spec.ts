@@ -1019,6 +1019,8 @@ describe('PaymentCleanupService', () => {
       mockConfigService.get.mockImplementation((key: string) => {
         if (key === 'MPESA_CONSUMER_KEY') return 'test-key';
         if (key === 'MPESA_CONSUMER_SECRET') return 'test-secret';
+        if (key === 'MPESA_SHORTCODE') return '174379';
+        if (key === 'MPESA_PASSKEY') return 'test-passkey';
         return null;
       });
 
@@ -1032,8 +1034,24 @@ describe('PaymentCleanupService', () => {
           created_at: new Date(Date.now() - 3 * 86400000),
         },
       ]);
+      mockPrismaService.payments.updateMany.mockClear();
 
       await service.handleStalePendingPayments();
+
+      // The M-Pesa token request really ran and rejected; the rejection was
+      // absorbed and the payment was kept pending with a retry recorded.
+      expect(globalThis.fetch).toHaveBeenCalledWith(
+        expect.stringContaining('/oauth/v1/generate'),
+        expect.anything(),
+      );
+      expect(mockPrismaService.payments.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ id: 'pay-err', status: 'pending' }),
+          data: {
+            metadata: expect.objectContaining({ cleanup_retries: 1 }),
+          },
+        }),
+      );
 
       globalThis.fetch = origFetch;
       mockConfigService.get.mockReturnValue(null);
@@ -1064,14 +1082,35 @@ describe('PaymentCleanupService', () => {
         {
           id: 'pay-mtn',
           status: 'pending',
-          payment_method: 'mtn_momo',
+          // 'mtn_mobile_money' is the method the provider query maps to MTN.
+          // 'mtn_momo' is not mapped (gatewayName / queryProviderStatus), so
+          // a fixture using it never reaches the MTN fetch.
+          payment_method: 'mtn_mobile_money',
           payment_reference: 'mtn-ref-123',
           metadata: {},
           created_at: new Date(Date.now() - 3 * 86400000),
         },
       ]);
+      mockPrismaService.payments.updateMany.mockClear();
 
       await service.handleStalePendingPayments();
+
+      // OAuth token exchange, then the status query; PENDING keeps the payment
+      // pending and records a retry.
+      const fetchMock = globalThis.fetch as jest.Mock;
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(fetchMock.mock.calls[0][0]).toContain('/collection/token/');
+      expect(fetchMock.mock.calls[1][0]).toContain(
+        '/collection/v1_0/requesttopay/mtn-ref-123',
+      );
+      expect(mockPrismaService.payments.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ id: 'pay-mtn', status: 'pending' }),
+          data: {
+            metadata: expect.objectContaining({ cleanup_retries: 1 }),
+          },
+        }),
+      );
 
       globalThis.fetch = origFetch;
       mockConfigService.get.mockReturnValue(null);

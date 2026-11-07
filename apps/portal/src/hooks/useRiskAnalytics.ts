@@ -28,9 +28,9 @@ export function useRiskAnalytics() {
   const { data: riskScores, isLoading: scoresLoading } = useStudentRiskScores({
     riskLevel: selectedRiskLevel === "all" ? undefined : selectedRiskLevel,
   });
+  // Open alerts: the backend statuses are new | acknowledged | resolved | dismissed.
   const { data: alerts, isLoading: alertsLoading } = useRiskAlerts({
-    status: ["active", "acknowledged"],
-    limit: 50,
+    status: ["new", "acknowledged"],
   });
 
   // Mutations

@@ -59,7 +59,7 @@ export function useBulkCalculateRiskScores() {
 // Risk Alert Hooks
 export function useRiskAlerts(filters?: analyticsApi.RiskAlertFilters, enabled = true) {
   const { profile } = useAuth();
-  return useQuery({ queryKey: ["risk-alerts", profile?.tenant_id, filters], queryFn: async () => { if (!profile?.tenant_id) throw new Error("No tenant context"); return analyticsApi.fetchRiskAlerts(profile.tenant_id, filters); }, enabled: enabled && !!profile?.tenant_id });
+  return useQuery({ queryKey: ["risk-alerts", profile?.tenant_id, filters], queryFn: async () => { if (!profile?.tenant_id) throw new Error("No tenant context"); return analyticsApi.fetchRiskAlerts(filters); }, enabled: enabled && !!profile?.tenant_id });
 }
 
 export function useAcknowledgeAlert() {

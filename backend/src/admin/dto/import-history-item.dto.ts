@@ -12,6 +12,7 @@ export class ImportHistoryItemDto {
   action!: string;
 
   @ApiPropertyOptional({
+    type: String,
     nullable: true,
     enum: ['students', 'staff', 'grades'],
   })

@@ -58,11 +58,17 @@ describe('ReportTemplatesController', () => {
     ).toBe('custom_reports');
   });
 
-  it('delegates list with the authenticated tenant', async () => {
-    mockService.list.mockResolvedValueOnce([{ id: 'r1' }]);
-    const res = await controller.getReportTemplates(tenantWideReq);
-    expect(res).toEqual([{ id: 'r1' }]);
-    expect(mockService.list).toHaveBeenCalledWith('tenant-1');
+  it('delegates list with the authenticated tenant and the page window', async () => {
+    mockService.list.mockResolvedValueOnce({
+      data: [{ id: 'r1' }],
+      meta: { limit: 5, hasMore: false, nextCursor: null },
+    });
+    const res = await controller.getReportTemplates(
+      { limit: 5 },
+      tenantWideReq,
+    );
+    expect(res.data).toEqual([{ id: 'r1' }]);
+    expect(mockService.list).toHaveBeenCalledWith('tenant-1', { limit: 5 });
   });
 
   it('delegates create to the service', async () => {

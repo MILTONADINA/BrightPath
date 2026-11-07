@@ -7,6 +7,7 @@ import {
   Min,
   Max,
 } from 'class-validator';
+import { AnalyticsPageQueryDto } from './analytics-page-query.dto';
 
 /** Query for grade-trend history: number of recent periods to return. */
 export class GradeTrendsQueryDto {
@@ -36,8 +37,8 @@ export class PolicyTemplatesQueryDto {
   category?: string;
 }
 
-/** Query for the risk-alert list: derived status + stored severity filters. */
-export class RiskAlertsQueryDto {
+/** Query for the risk-alert list: derived status + stored severity filters, keyset paged. */
+export class RiskAlertsQueryDto extends AnalyticsPageQueryDto {
   @IsOptional()
   @IsString()
   @MaxLength(20)

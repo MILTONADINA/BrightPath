@@ -1,0 +1,58 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { backendApi } from '../backendApi';
+import { fetchRiskAlerts } from './risk-and-advanced';
+
+vi.mock('../backendApi', () => ({ backendApi: { get: vi.fn() } }));
+
+const mockGet = vi.mocked(backendApi.get);
+
+const alert = (id: string) => ({
+  id,
+  student_id: 's1',
+  alert_type: 'attendance',
+  severity: 'high',
+  description: '',
+  status: 'new',
+  created_at: '2026-01-01T00:00:00.000Z',
+});
+
+describe('fetchRiskAlerts keyset paging', () => {
+  beforeEach(() => mockGet.mockReset());
+
+  it('follows nextCursor until the backend reports no more pages', async () => {
+    mockGet
+      .mockResolvedValueOnce({
+        data: {
+          data: [alert('a1')],
+          meta: { limit: 1, hasMore: true, nextCursor: 'c1' },
+        },
+      } as never)
+      .mockResolvedValueOnce({
+        data: {
+          data: [alert('a2')],
+          meta: { limit: 1, hasMore: false, nextCursor: null },
+        },
+      } as never);
+
+    const result = await fetchRiskAlerts({ status: 'new', severity: 'high' });
+
+    expect(result.map((a) => a.id)).toEqual(['a1', 'a2']);
+    expect(mockGet).toHaveBeenNthCalledWith(1, '/analytics/risk/alerts', {
+      params: { status: 'new', severity: 'high' },
+    });
+    expect(mockGet).toHaveBeenNthCalledWith(2, '/analytics/risk/alerts', {
+      params: { status: 'new', severity: 'high', after: 'c1' },
+    });
+  });
+
+  it('fails instead of looping when the cursor does not advance', async () => {
+    mockGet.mockResolvedValue({
+      data: {
+        data: [alert('a1')],
+        meta: { limit: 1, hasMore: true, nextCursor: 'same' },
+      },
+    } as never);
+
+    await expect(fetchRiskAlerts()).rejects.toThrow(/did not advance/);
+  });
+});

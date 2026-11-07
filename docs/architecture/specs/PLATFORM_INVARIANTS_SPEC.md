@@ -11671,6 +11671,38 @@ logged address.
 **Enforced by:** gate `[21]` of `scripts/ci-local-gates.sh` (the portal Vitest
 shards run) through `apps/portal/src/tests/deploy/pages-api-proxy.test.ts`.
 
+### INV-VERIFY-083 — Every path a product declaration names MUST resolve at HEAD
+
+**Applies to:** `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`,
+`docs/product/PRODUCT_TASK_BOUNDARIES.json`, and the closed v1/v2 decoder that the
+engineering graph uses to read them (`scripts/masterpiece/graph_product_compact.py`)
+
+**Normative:** Every read path a product task or package boundary declares (its
+`input_paths`, a boundary `source`, its trace and acceptance verification references,
+and its generated-contract catalogue) MUST be a tracked file at `HEAD`. Every write
+path MUST NOT name a directory at `HEAD`, and its parent directory MUST be tracked at
+`HEAD`. A glob or any non-exact path MUST be refused. The check MUST read tracked state
+from `HEAD` and never the working tree, MUST fail closed when a catalogue is unreadable,
+malformed or empty, and MUST name the task or package id of each failing path.
+
+**Falsified by:** a declared read path absent from `HEAD` while the check exits zero;
+a glob that passes; an uncommitted file accepted as present; an empty, unreadable or
+malformed catalogue that passes; or a write path naming an existing directory, or
+placed in a directory absent from `HEAD`, that passes.
+
+**Why:** Three PRs on 2026-11-06 (#375, #376 and the transport helper) deleted or
+renamed a file that a product declaration still named. The graph refused only later,
+with `unresolved source/input`, far from the cause. On `dev` at the time, the path
+`apps/portal/src/pages/analytics/AnalyticsDashboard.tsx` was still declared by 30
+entries; PR #376 removes it.
+
+**Enforced by:** gate `[67]`, `scripts/check-declared-paths-exist.py` (exit 1 names each
+missing path with its task or package id; exit 2 when an input cannot be trusted), and
+`scripts/masterpiece/test_declared_paths_exist.py`, whose sixteen fixture proofs run the
+gate's own `check()` and `main()` against real temporary git repositories. That suite is
+wired in gate `[67]` with a floor of 14, and it carries the graph-proof marker so the
+PR graph-proof selector discovers it.
+
 ### INV-SEC-053 — Local tooling and E2E MUST NOT target a hosted or production Supabase project unless the owner opts in
 
 **Applies to:** `apps/portal/playwright.config.ts`, `apps/portal/e2e/supabase-target.ts`,

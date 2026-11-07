@@ -1754,7 +1754,7 @@ node_test_floor 'BFF owner-decision env contract' scripts/check-bff-config-contr
   node scripts/check-release-authority-readiness.mjs && \
   python_test_floor 'blueprint reconciliation mutation proofs' 23 \
     scripts/masterpiece/test_blueprint_reconciliation.py && \
-  graph_runtime_contract 'graph primary control, execution, handoff and authority adapters' 1631 \
+  graph_runtime_contract 'graph primary control, execution, handoff and authority adapters' 1638 \
     scripts/masterpiece/test_engineering_graph.py \
     scripts/masterpiece/test_engineering_graph_runtime.py \
     scripts/masterpiece/test_graph_authorities.py \

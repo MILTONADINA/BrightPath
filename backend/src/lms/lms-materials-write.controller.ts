@@ -28,6 +28,7 @@ import type { RoleScopedRequest } from '../auth/roles.guard';
 import { FilesStorageService } from '../files/files-storage.service';
 import { assertSafeTenantPath } from '../files/path-safety.helper';
 import { UpdateMaterialPublishDto } from './dto/update-material-publish.dto';
+import { MaterialDownloadQueryDto } from './dto/material-download-query.dto';
 import { LMS_MATERIAL_AUTHOR_ROLES } from './lms-access-roles';
 import {
   authorizeLmsMaterialTarget,
@@ -96,10 +97,10 @@ export class LmsMaterialsWriteController {
   /**
    * GET /api/v1/lms/materials/:id/download
    * Mints a short-lived signed URL for a course material's stored file. The
-   * material is verified in-tenant first; the storage object key is taken from
-   * the material's own file_url (server-trusted) or the optional filePath
-   * query param, then hard-checked to belong to the caller's tenant before
-   * signing — never trusting an arbitrary client path.
+   * material is verified in-tenant first and the object key is ONLY the
+   * material's server-stored file_url, then hard-checked to belong to the
+   * caller's tenant before signing. No client-supplied storage path is
+   * accepted: the query DTO declares no fields, so any `filePath` is a 400.
    */
   @Get('materials/:id/download')
   @Roles(...LMS_MATERIAL_AUTHOR_ROLES)
@@ -110,7 +111,7 @@ export class LmsMaterialsWriteController {
   async getDownloadUrl(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
-    @Query('filePath') filePath?: string,
+    @Query() _query: MaterialDownloadQueryDto,
   ): Promise<{ url: string }> {
     const tenantId = requireTenantId(req.user?.tenant_id);
     const material = await authorizeLmsMaterialTarget(this.prisma, {
@@ -120,7 +121,7 @@ export class LmsMaterialsWriteController {
       authorizedRoleRows: req.authorizedRoleRows ?? [],
       requireOwner: false,
     });
-    const path = material.file_url || filePath;
+    const path = material.file_url;
     if (!path) {
       throw new NotFoundException('Course material has no stored file');
     }

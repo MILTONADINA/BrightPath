@@ -1,6 +1,11 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  NotFoundException,
+  ValidationPipe,
+} from '@nestjs/common';
 import { LmsMaterialsWriteController } from './lms-materials-write.controller';
+import { MaterialDownloadQueryDto } from './dto/material-download-query.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import { FilesStorageService } from '../files/files-storage.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -143,7 +148,7 @@ describe('LmsMaterialsWriteController', () => {
       expect(result).toEqual({ url: 'https://signed/notes.pdf' });
     });
 
-    it('falls back to the filePath query param when file_url is empty', async () => {
+    it('never signs a client-chosen path when file_url is empty', async () => {
       prisma.course_materials.findFirst.mockResolvedValue({
         uploaded_by: 'u1',
         id: 'm1',
@@ -154,13 +159,26 @@ describe('LmsMaterialsWriteController', () => {
       });
       storage.getSignedDownloadUrl.mockResolvedValue('https://signed/x.pdf');
 
-      await controller.getDownloadUrl('m1', req, 't1/materials/x.pdf');
+      await expect(
+        controller.getDownloadUrl('m1', req, {} as MaterialDownloadQueryDto),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(storage.getSignedDownloadUrl).not.toHaveBeenCalled();
+    });
 
-      expect(storage.getSignedDownloadUrl).toHaveBeenCalledWith(
-        't1/materials/x.pdf',
-        'Notes',
-        'document',
-      );
+    it('rejects a client filePath query with 400 before any lookup', async () => {
+      const pipe = new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      });
+      await expect(
+        pipe.transform(
+          { filePath: 't1/materials/x.pdf' },
+          { type: 'query', metatype: MaterialDownloadQueryDto },
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.course_materials.findFirst).not.toHaveBeenCalled();
+      expect(storage.getSignedDownloadUrl).not.toHaveBeenCalled();
     });
 
     it('rejects a path that escapes the caller tenant', async () => {

@@ -11385,6 +11385,39 @@ not compared Prisma attributes is in ADR-008), wired as
 gate [60] of `scripts/ci-local-gates.sh`. Rationale and the hosted-deploy procedure are
 in ADR-008 (migration replay parity), which is documentation, not an enforcing control.
 
+### INV-DATA-005 — Migration versions MUST be unique, MUST follow the `YYYYMMDDHHMMSS_snake.sql` name form, and a branch's new migrations MUST sort after the newest migration at its merge base
+
+**Applies to:** `supabase/migrations/` (every file at HEAD, and every file a change adds
+relative to the merge base of the base revision and HEAD)
+
+**Normative:** Every regular file in `supabase/migrations/` at HEAD, other than
+`README.md`, MUST be named `YYYYMMDDHHMMSS_snake.sql`. No two files at HEAD MUST share a
+14-digit version prefix. A migration file added relative to the merge base MUST have a
+version strictly greater than the newest version present at that merge base. The check
+MUST fail closed: a base revision that does not resolve, a missing or empty migrations
+directory, or a merge base with no parseable migration MUST NOT pass.
+
+**Falsified by:** A HEAD commit containing two migrations with the same version prefix; a
+migration named outside the pattern (for example `20260101_x.sql`, `2026010100000_x.sql`,
+`20260101000000_X.sql` or `20260101000000_x.SQL`) that the gate passes; a migration added
+after the merge base whose version is older than the base's newest version that the gate
+passes; or the gate exiting 0 with a base that does not resolve or an empty migrations
+directory.
+
+**Why:** Migrations are applied in version order and each version is recorded once. A
+duplicate version makes one of the two files silently never apply in an environment that
+already recorded the version, and a new migration that sorts before an applied one is
+skipped there. A duplicate version was renamed by hand in `fb74caefc`, and no gate
+prevents a recurrence. A check that passes on an empty or
+unresolvable input would certify nothing.
+
+**Enforced by:** `scripts/check-migration-order.mjs` (the gate itself, read through git
+objects at HEAD and at the merge base, never the working tree) and its node test
+`scripts/check-migration-order.test.mjs`, which builds throwaway git repositories and
+requires each rule to reject its violating fixture and accept the clean one; wired as
+gate `[69]` of `scripts/ci-local-gates.sh`. The merge base needs full history: a shallow
+checkout makes the gate fail closed rather than pass.
+
 ### INV-SEC-047 — The portal MUST NOT ship or configure any service-worker cache that stores an `/api/` response
 
 **Applies to:** `apps/portal/public/**`, the `VitePWA` configuration in

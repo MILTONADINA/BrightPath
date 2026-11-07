@@ -2064,5 +2064,13 @@ python_test_floor 'ledger-integrity derivation and convergence decision proofs' 
 python3 -B scripts/masterpiece/ledger_integrity.py --state scripts/masterpiece/state.json --root .
 [ $? -ne 0 ] && fail=1
 
+hr; echo "[69] Migration versions are unique, names are YYYYMMDDHHMMSS_snake.sql, and new migrations sort after the merge base (INV-DATA-005)."
+node_test_floor 'migration-order gate rules and fail-closed fixtures' \
+  scripts/check-migration-order.test.mjs 20
+[ $? -ne 0 ] && fail=1
+mo_base=$(bash scripts/check-migration-order-ci.sh) || fail=1
+node scripts/check-migration-order.mjs ${mo_base:+--base "$mo_base"}
+[ $? -ne 0 ] && fail=1
+
 hr
 if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

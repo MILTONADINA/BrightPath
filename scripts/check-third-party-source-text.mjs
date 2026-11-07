@@ -54,9 +54,18 @@ const SELF_PATHS = new Set([
 const FOREIGN_EXT = '(?:rb|erb|rake|kt|kts|java|swift|coffee)';
 const GREP_PREFIX = String.raw`(?:^|["'\s(])\d+:\s+`;
 
+/**
+ * Canvas product names as whole tokens: `Canvas LMS`, `canvas-lms`,
+ * `canvas-ios`, `canvas_android`. Plain English "canvas" (for example
+ * "HTML canvas") and longer words that merely contain it do not match.
+ */
+const CANVAS_PRODUCT = String.raw`\bcanvas[ _-](?:lms|ios|android)\b`;
+
 /** A document that studies a third-party codebase or vendor. */
-export const THIRD_PARTY_MARKERS =
-  /canvas-lms|canvas-android|instructure|blackboard|anthology|moodle|openedx|open-?edx/i;
+export const THIRD_PARTY_MARKERS = new RegExp(
+  `${CANVAS_PRODUCT}|canvas-lms|canvas-android|instructure|blackboard|anthology|moodle|openedx|open-?edx`,
+  'i',
+);
 
 export const RULES = Object.freeze([
   {
@@ -203,6 +212,29 @@ export function selftest() {
   }
   if (isThirdPartyStudy('# BrightPath grading spec\nOnly our own code here.')) {
     failures.push('an ordinary BrightPath document must not classify as third-party');
+  }
+  // Canvas product names (no Instructure mention) must classify a study as
+  // third-party, so its Ruby statements are flagged: the reproduction of the
+  // PR #390 finding must yield findings.
+  const canvasStudy = [
+    '# Study of Canvas LMS',
+    '',
+    '```text',
+    'def reserve_for(participant)',
+    '  EXAMPLE_LIMIT = 1',
+    'end',
+    '```',
+  ].join('\n');
+  if (!isThirdPartyStudy(canvasStudy)) {
+    failures.push('a Canvas LMS study with no Instructure mention must classify as third-party');
+  }
+  if (scanDocument('docs/product/canvas-study.md', canvasStudy).length === 0) {
+    failures.push('a Canvas LMS study with Ruby statements must yield findings');
+  }
+  // Plain English "canvas" and longer words containing it are not markers.
+  const plainCanvas = 'Draw the chart on an HTML canvas with canvas.getContext("2d").\nSee docs/product/canvas-parity/notes.md.';
+  if (isThirdPartyStudy(plainCanvas)) {
+    failures.push('plain English "canvas" must not classify a document as third-party');
   }
   return failures;
 }

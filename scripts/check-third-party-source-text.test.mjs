@@ -106,6 +106,27 @@ test('CLI: an offending study document fails and a clean one passes (explicit fi
   }
 });
 
+test('Canvas product names classify a study as third-party without an Instructure mention', () => {
+  for (const name of ['Study of Canvas LMS', 'see canvas-lms', 'the canvas-ios client', 'canvas_android notes', 'Canvas iOS app']) {
+    assert.equal(isThirdPartyStudy(name), true, name);
+  }
+});
+
+test('plain English "canvas" and longer words containing it are not third-party markers', () => {
+  for (const text of ['HTML canvas element', 'canvas.getContext("2d")', 'docs/product/canvas-parity/x.md', 'canvasing lms']) {
+    assert.equal(isThirdPartyStudy(text), false, text);
+  }
+});
+
+test('the Canvas LMS study reproduction yields Ruby findings; without the marker it yields none', () => {
+  const study = '# Study of Canvas LMS\n\n```text\ndef reserve_for(participant)\n  EXAMPLE_LIMIT = 1\nend\n```\n';
+  const rules = scanDocument('docs/product/study.md', study).map((f) => f.rule);
+  assert.ok(rules.includes('ruby-definition'), rules.join(','));
+  assert.ok(rules.includes('ruby-style-constant'), rules.join(','));
+  const unmarked = study.replace('Canvas LMS', 'Example LMS');
+  assert.deepEqual(scanDocument('docs/product/study.md', unmarked), []);
+});
+
 test('CLI: the selftest passes and the whole tracked tree is clean', () => {
   const self = run(['--selftest']);
   assert.equal(self.status, 0, self.stderr);

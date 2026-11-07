@@ -15,6 +15,7 @@ import {
 } from '../common/storage-object';
 import { assertSubmissionFileMutationAllowed } from './assignment-submission-access.helper';
 import { assertCanGradeAssignment } from './assignment-grade-authz';
+import { createAssignmentFileLocked } from './assignment-file-create.helper';
 
 const STORAGE_BUCKET = 'uploads';
 /** 50 MB upload ceiling (DoS guard, matches the documents feature budget). */
@@ -124,17 +125,14 @@ export class AssignmentFileUploadsService {
       file,
     );
     const created = await this.persist(path, () =>
-      this.prisma.assignment_files.create({
-        data: {
-          tenant_id: tenantId,
-          assignment_id: assignmentId,
-          file_name: this.safeName(file.originalname),
-          file_path: path,
-          file_size: file.buffer.length,
-          mime_type: type,
-          uploaded_by: userId,
-        },
-        select: { id: true, file_name: true, file_size: true, mime_type: true },
+      createAssignmentFileLocked(this.prisma, {
+        tenantId,
+        assignmentId,
+        userId,
+        fileName: this.safeName(file.originalname),
+        filePath: path,
+        fileSize: file.buffer.length,
+        mimeType: type,
       }),
     );
     return {

@@ -23,7 +23,7 @@ import { Request } from 'express';
 import { ActivitiesService } from './activities.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
 import { ACTIVITIES_OPERATOR_ROLES } from './activities-access';
 import {
   CreateSessionDto,
@@ -33,6 +33,8 @@ import {
   SessionsQueryDto,
 } from './dto/activities.dto';
 import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
+import { sessionsListFilters } from './activities-sessions.helpers';
 
 @ApiTags('Activities')
 @ApiBearerAuth('supabase-jwt')
@@ -56,28 +58,28 @@ export class ActivitiesSessionsController {
     @Req() req: Request,
   ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.activitiesService.createSession({
-      ...dto,
-      activity_id: activityId,
-      tenant_id: tenantId,
-    });
+    return this.activitiesService.createSession(
+      {
+        ...dto,
+        activity_id: activityId,
+        tenant_id: tenantId,
+      },
+      requireActorId(req.user?.sub),
+    );
   }
 
   @Get('sessions/list')
-  @Roles(...ACTIVITIES_OPERATOR_ROLES, UserRole.STUDENT)
+  @Roles(...ACTIVITIES_OPERATOR_ROLES)
   @ApiOperation({ summary: 'List activity sessions with optional filters' })
   @ApiResponse({ status: 200, description: 'List of sessions' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   findSessions(@Req() req: Request, @Query() query: SessionsQueryDto) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.activitiesService.findSessions(tenantId, {
-      activityId: query.activityId,
-      fromDate: query.fromDate ? new Date(query.fromDate) : undefined,
-      toDate: query.toDate ? new Date(query.toDate) : undefined,
-      upcoming: query.upcoming === 'true',
-      page: query.page ?? 1,
-      limit: query.limit ?? 25,
-    });
+    return this.activitiesService.findSessions(
+      tenantId,
+      requireActorId(req.user?.sub),
+      sessionsListFilters(query),
+    );
   }
 
   @Patch('sessions/:id')
@@ -94,7 +96,12 @@ export class ActivitiesSessionsController {
     @Req() req: Request,
   ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.activitiesService.updateSession(id, tenantId, dto);
+    return this.activitiesService.updateSession(
+      id,
+      tenantId,
+      requireActorId(req.user?.sub),
+      dto,
+    );
   }
 
   @Post('sessions/:id/cancel')
@@ -111,7 +118,12 @@ export class ActivitiesSessionsController {
     @Req() req: Request,
   ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.activitiesService.cancelSession(id, tenantId, dto.reason);
+    return this.activitiesService.cancelSession(
+      id,
+      tenantId,
+      requireActorId(req.user?.sub),
+      dto.reason,
+    );
   }
 
   @Post('sessions/:id/attendance')
@@ -131,6 +143,7 @@ export class ActivitiesSessionsController {
     return this.activitiesService.recordSessionAttendance(
       id,
       tenantId,
+      requireActorId(req.user?.sub),
       dto.attendees,
     );
   }

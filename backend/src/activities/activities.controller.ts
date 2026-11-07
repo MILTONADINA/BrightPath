@@ -86,7 +86,11 @@ export class ActivitiesController {
   @ApiResponse({ status: 404, description: 'Activity not found' })
   findActivity(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.activitiesService.findActivityById(id, tenantId);
+    return this.activitiesService.findActivityById(
+      id,
+      tenantId,
+      requireActorId(req.user?.sub),
+    );
   }
 
   @Patch(':id')
@@ -103,7 +107,12 @@ export class ActivitiesController {
     @Req() req: Request,
   ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.activitiesService.updateActivity(id, tenantId, dto);
+    return this.activitiesService.updateActivity(
+      id,
+      tenantId,
+      requireActorId(req.user?.sub),
+      dto,
+    );
   }
 
   @Delete(':id')
@@ -116,6 +125,10 @@ export class ActivitiesController {
   @ApiResponse({ status: 404, description: 'Activity not found' })
   deleteActivity(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.activitiesService.deleteActivity(id, tenantId);
+    return this.activitiesService.deleteActivity(
+      id,
+      tenantId,
+      requireActorId(req.user?.sub),
+    );
   }
 }

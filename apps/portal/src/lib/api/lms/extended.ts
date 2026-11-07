@@ -74,8 +74,14 @@ export async function deleteCourseMaterialWithStorage(materialId: string): Promi
   await backendApi.delete(`/lms/materials/${materialId}`, { params: { deleteStorage: true } });
 }
 
-export async function downloadCourseMaterial(materialId: string, filePath?: string): Promise<string> {
-  const { data } = await backendApi.get<{ url: string }>(`/lms/materials/${materialId}/download`, { params: { filePath } });
+/**
+ * Returns a short-lived signed URL for the material's server-stored file. The
+ * storage key is chosen by NestJS from the material record; the client never
+ * sends a storage path. `_filePath` is accepted only so existing callers still
+ * compile and is deliberately ignored (the backend rejects a `filePath` query).
+ */
+export async function downloadCourseMaterial(materialId: string, _filePath?: string): Promise<string> {
+  const { data } = await backendApi.get<{ url: string }>(`/lms/materials/${materialId}/download`);
   return data.url;
 }
 

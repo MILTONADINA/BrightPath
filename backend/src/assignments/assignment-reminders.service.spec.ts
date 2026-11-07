@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { AssignmentRemindersService } from './assignment-reminders.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -22,10 +26,14 @@ describe('AssignmentRemindersService', () => {
       assignment_reminders: {
         findMany: jest.fn(),
         findFirst: jest.fn(),
+        count: jest.fn().mockResolvedValue(0),
         create: jest.fn(),
         update: jest.fn(),
       },
-      $transaction: jest.fn((ops: any[]) => Promise.all(ops)),
+      $queryRaw: jest.fn().mockResolvedValue([{ id: 'a1' }]),
+      $transaction: jest.fn((arg: any) =>
+        typeof arg === 'function' ? arg(prisma) : Promise.all(arg),
+      ),
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -158,6 +166,65 @@ describe('AssignmentRemindersService', () => {
         ),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(prisma.assignment_reminders.create).not.toHaveBeenCalled();
+    });
+
+    // INV-TRUTH-004: listReminders returns one capped page, so the rule count
+    // must be bounded at write time. Without a cap the list silently truncates.
+    it('refuses a create that would exceed the 100-rule cap, before any insert', async () => {
+      prisma.lms_assignments.findFirst.mockResolvedValue({
+        id: 'a1',
+        created_by: 'u1',
+      });
+      prisma.assignment_reminders.count.mockResolvedValue(100);
+      await expect(
+        service.createReminders(
+          'a1',
+          [{ reminder_type: 'before_due', days_offset: 1 }],
+          'u1',
+        ),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(prisma.assignment_reminders.create).not.toHaveBeenCalled();
+    });
+
+    it('counts the whole batch, so a batch crossing the cap is refused', async () => {
+      prisma.lms_assignments.findFirst.mockResolvedValue({
+        id: 'a1',
+        created_by: 'u1',
+      });
+      prisma.assignment_reminders.count.mockResolvedValue(99);
+      await expect(
+        service.createReminders(
+          'a1',
+          [
+            { reminder_type: 'before_due', days_offset: 1 },
+            { reminder_type: 'before_due', days_offset: 2 },
+          ],
+          'u1',
+        ),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(prisma.assignment_reminders.create).not.toHaveBeenCalled();
+    });
+
+    it('locks the parent assignment FOR UPDATE before counting and inserting', async () => {
+      prisma.lms_assignments.findFirst.mockResolvedValue({
+        id: 'a1',
+        created_by: 'u1',
+      });
+      prisma.assignment_reminders.count.mockResolvedValue(99);
+      prisma.assignment_reminders.create.mockResolvedValue({ id: 'r1' });
+
+      await service.createReminders(
+        'a1',
+        [{ reminder_type: 'before_due', days_offset: 1 }],
+        'u1',
+      );
+
+      expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+      expect(prisma.$queryRaw.mock.calls[0][0].sql).toMatch(/FOR UPDATE/);
+      expect(prisma.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(
+        prisma.assignment_reminders.count.mock.invocationCallOrder[0],
+      );
+      expect(prisma.assignment_reminders.create).toHaveBeenCalledTimes(1);
     });
   });
 

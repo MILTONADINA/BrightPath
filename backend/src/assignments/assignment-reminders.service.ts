@@ -9,6 +9,7 @@ import {
   UpdateAssignmentReminderDto,
 } from './dto/create-assignment-reminder.dto';
 import { assertCanGradeAssignment } from './assignment-grade-authz';
+import { createRemindersWithinCap } from './assignment-reminders-create.helper';
 
 /**
  * AssignmentRemindersService — list / create / update the reminder rules bound
@@ -104,21 +105,11 @@ export class AssignmentRemindersService {
       userId,
       roles,
     });
-    const created = await this.prisma.$transaction(
-      reminders.map((r) =>
-        this.prisma.assignment_reminders.create({
-          data: {
-            tenant_id: tenantId,
-            assignment_id: assignmentId,
-            reminder_type: r.reminder_type,
-            days_offset: r.days_offset,
-            message_template: r.message_template ?? null,
-            is_enabled: r.is_enabled ?? true,
-          },
-        }),
-      ),
-    );
-    return created;
+    return createRemindersWithinCap(this.prisma, {
+      tenantId,
+      assignmentId,
+      reminders,
+    });
   }
 
   /** Update one reminder rule after asserting it is in the caller's tenant. */

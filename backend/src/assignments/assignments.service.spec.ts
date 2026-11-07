@@ -10,6 +10,7 @@ import {
 import { AssignmentsService } from './assignments.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
+import { ENROLLED_STATUSES } from '../students/enrollment-status';
 
 describe('AssignmentsService', () => {
   let service: AssignmentsService;
@@ -489,7 +490,38 @@ describe('AssignmentsService', () => {
           where: {
             tenant_id: 'tenant-1',
             is_published: false,
-            OR: [{ is_published: true }],
+            OR: [
+              {
+                is_published: true,
+                AND: [
+                  {
+                    classes: {
+                      is: {
+                        class_sections: {
+                          some: {
+                            tenant_id: 'tenant-1',
+                            student_enrollments: {
+                              some: {
+                                tenant_id: 'tenant-1',
+                                status: { in: ENROLLED_STATUSES },
+                                deleted_at: null,
+                                students: {
+                                  is: {
+                                    profile_id: 'user-1',
+                                    tenant_id: 'tenant-1',
+                                    deleted_at: null,
+                                  },
+                                },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                ],
+              },
+            ],
           },
         }),
       );
@@ -821,6 +853,37 @@ describe('AssignmentsService', () => {
         ['teacher'],
       );
       expect(asTeacher).not.toBeNull();
+    });
+
+    // A learner-only caller may read one published assignment of a class they
+    // are enrolled in; the by-id fetch must not reach past the list.
+    it('constrains a learner-only by-id read to a published assignment of an enrolled class', async () => {
+      mockPrismaService.lms_assignments.findFirst.mockResolvedValue({
+        id: 'a1',
+        tenant_id: 'tenant-1',
+        class_id: 'class-1',
+        is_published: true,
+        courses: {},
+        classes: {},
+        users: null,
+        assignment_submissions: [],
+      });
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 'stu-9' });
+
+      await service.findOne('a1', 'tenant-1', 'user-1', ['student']);
+
+      const where = mockPrismaService.lms_assignments.findFirst.mock.calls.find(
+        ([query]) => query.select?.assignment_submissions,
+      )![0].where;
+      expect(where).toMatchObject({
+        id: 'a1',
+        tenant_id: 'tenant-1',
+        class_id: 'class-1',
+        is_published: true,
+      });
+      const enrolment = JSON.stringify(where.AND);
+      expect(enrolment).toContain('student_enrollments');
+      expect(enrolment).toContain('"profile_id":"user-1"');
     });
   });
 

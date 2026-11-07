@@ -43,6 +43,7 @@ describe('ActivitiesSessionsService W008 regressions', () => {
       createMany: jest.fn(),
     },
     extra_curricular_activities: { findFirst: jest.fn() },
+    user_roles: { findMany: jest.fn() },
     $transaction: jest.fn(async (work: (tx: any) => unknown) => work(prisma)),
   };
   const service = new ActivitiesSessionsService(prisma);
@@ -50,6 +51,9 @@ describe('ActivitiesSessionsService W008 regressions', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     prisma.activity_sessions.findFirst.mockResolvedValue(scheduledSession);
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: null },
+    ]);
     prisma.activity_sessions.update.mockResolvedValue({ id: 'session-W008' });
     prisma.activity_sessions.updateMany.mockResolvedValue({ count: 1 });
     prisma.activity_participation.findMany.mockResolvedValue([
@@ -83,6 +87,7 @@ describe('ActivitiesSessionsService W008 regressions', () => {
     const result = await service.recordSessionAttendance(
       'session-W008',
       'tenant-W008',
+      'user-1',
       attendees,
     );
 
@@ -127,7 +132,12 @@ describe('ActivitiesSessionsService W008 regressions', () => {
     });
 
     await expect(
-      service.recordSessionAttendance('session-W008', 'tenant-W008', []),
+      service.recordSessionAttendance(
+        'session-W008',
+        'tenant-W008',
+        'user-1',
+        [],
+      ),
     ).rejects.toBeInstanceOf(ConflictException);
     expect(prisma.activity_sessions.updateMany).not.toHaveBeenCalled();
     expect(
@@ -141,7 +151,7 @@ describe('ActivitiesSessionsService W008 regressions', () => {
     ]);
 
     await expect(
-      service.recordSessionAttendance('session-W008', 'tenant-W008', [
+      service.recordSessionAttendance('session-W008', 'tenant-W008', 'user-1', [
         { studentId: 'student-present-W008', present: true },
         { studentId: 'foreign-student-W008', present: false },
       ]),
@@ -152,7 +162,7 @@ describe('ActivitiesSessionsService W008 regressions', () => {
   });
 
   it('merges an end-only patch with the stored start time', async () => {
-    await service.updateSession('session-W008', 'tenant-W008', {
+    await service.updateSession('session-W008', 'tenant-W008', 'user-1', {
       end_time: '12:00',
     });
 
@@ -167,7 +177,7 @@ describe('ActivitiesSessionsService W008 regressions', () => {
   });
 
   it('preserves the stored endpoint when changing only the start time', async () => {
-    await service.updateSession('session-W008', 'tenant-W008', {
+    await service.updateSession('session-W008', 'tenant-W008', 'user-1', {
       start_time: '10:00',
     });
 
@@ -178,7 +188,7 @@ describe('ActivitiesSessionsService W008 regressions', () => {
 
   it('rejects a partial patch whose merged end is not after its start', async () => {
     await expect(
-      service.updateSession('session-W008', 'tenant-W008', {
+      service.updateSession('session-W008', 'tenant-W008', 'user-1', {
         start_time: '11:30',
       }),
     ).rejects.toBeInstanceOf(BadRequestException);

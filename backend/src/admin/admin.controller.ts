@@ -22,6 +22,9 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { requireTenantId } from '../common/require-tenant-id';
+import { ImportHistoryQueryDto } from './dto/import-history-query.dto';
+import { ImportHistoryItemDto } from './dto/import-history-item.dto';
+import { loadImportHistoryPage } from './import-history.helper';
 
 /**
  * Admin Controller
@@ -44,13 +47,18 @@ export class AdminController {
    */
   @Get('import-history')
   @ApiOperation({ summary: 'Get import history for the current tenant' })
-  @ApiResponse({ status: 200, description: 'Import history logs returned' })
+  @ApiResponse({
+    status: 200,
+    description: 'Import history page returned',
+    type: [ImportHistoryItemDto],
+  })
+  @ApiResponse({ status: 400, description: 'Invalid page or limit' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
   @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PLATFORM_ADMIN)
   async getImportHistory(
     @CurrentUser() user: { userId?: string; tenant_id?: string },
-    @Query('limit') limit?: string,
+    @Query() query: ImportHistoryQueryDto = new ImportHistoryQueryDto(),
   ) {
     try {
       // req.user is populated by SupabaseStrategy.validate, which returns the
@@ -58,24 +66,9 @@ export class AdminController {
       // token carries no tenant, refuse (403) rather than querying '' so a
       // misconfigured token can't silently read cross-tenant or empty data.
       const tenantId = requireTenantId(user.tenant_id);
-      // Clamp the client-supplied limit to a safe range (1-100) to prevent
-      // unbounded result sets. Falls back to 10 when absent or unparseable.
-      const parsed = limit ? parseInt(limit, 10) : 10;
-      const take = Math.min(
-        Math.max(1, Number.isNaN(parsed) ? 10 : parsed),
-        100,
-      );
-
-      // Query import_logs or audit_logs for import events
-      const logs = await this.prisma.audit_logs.findMany({
-        where: {
-          tenant_id: tenantId,
-          action: { contains: 'import' },
-        },
-        take: take,
-        orderBy: { created_at: 'desc' },
-      });
-      return logs;
+      // page/limit are validated by ImportHistoryQueryDto (limit 1-100, 400 when
+      // out of range); the reader itself is the one import-history producer shape.
+      return await loadImportHistoryPage(this.prisma, tenantId, query);
     } catch (error) {
       this.logger.error(
         'getImportHistory failed',

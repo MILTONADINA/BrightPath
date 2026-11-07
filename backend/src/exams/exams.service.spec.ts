@@ -2580,20 +2580,19 @@ describe('ExamsService', () => {
     });
   });
 
-  // BRANCH: L785 arm=0 — reject(error instanceof Error ? error : new Error(...))
-  // The arm=0 means error IS an Error — need PDF generation to throw an Error
-  describe('generatePdfReport — reject with non-Error throw', () => {
-    it('should wrap non-Error throws in new Error(String(error))', async () => {
-      try {
-        mockPrismaService.terms.findFirst = jest.fn().mockResolvedValue(null);
-        mockPrismaService.assessments.findMany.mockResolvedValue([]);
-        mockPrismaService.grades.findMany.mockResolvedValue([]);
-        mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
-        // terms.findFirst returning null should cause an error in PDF generation
-        await service.generatePdfReport('t1', 'term-missing');
-      } catch (err) {
-        expect(err).toBeInstanceOf(Error);
-      }
+  // A missing term does not throw: generatePdfReport resolves with the
+  // no-data result when no assessments match (exams-reports.service.ts).
+  describe('generatePdfReport — missing term with no assessments', () => {
+    it('resolves with the no-data message instead of rejecting', async () => {
+      mockPrismaService.terms.findFirst = jest.fn().mockResolvedValue(null);
+      mockPrismaService.assessments.findMany.mockResolvedValue([]);
+      mockPrismaService.grades.findMany.mockResolvedValue([]);
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
+      const result = await service.generatePdfReport('t1', 'term-missing');
+      expect(result).toEqual({
+        data: null,
+        message: 'No assessments found for the given filters',
+      });
     });
   });
 });

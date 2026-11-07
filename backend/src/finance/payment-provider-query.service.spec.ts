@@ -371,6 +371,43 @@ describe('PaymentProviderQueryService MTN recovery', () => {
     );
   });
 
+  it('routes a pending mtn_momo row to the MTN status query (global and tenant config)', async () => {
+    authenticatedMtn(fetchMock);
+    const service = new PaymentProviderQueryService(config);
+
+    await expect(
+      service.queryProviderStatus('mtn_momo', 'mtn-reference-tag-59'),
+    ).resolves.toMatchObject({
+      status: 'completed',
+      provider: 'mtn',
+      provider_reference: 'mtn-reference-tag-59',
+    });
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      expect.stringContaining(
+        '/collection/v1_0/requesttopay/mtn-reference-tag-59',
+      ),
+      expect.anything(),
+    );
+
+    fetchMock.mockClear();
+    authenticatedMtn(fetchMock);
+    await expect(
+      service.queryProviderStatus('mtn_momo', 'mtn-reference-tag-59', {
+        is_enabled: true,
+        api_user: values.MTN_API_USER,
+        api_key: values.MTN_API_KEY,
+        subscription_key: values.MTN_SUBSCRIPTION_KEY,
+        target_environment: 'sandbox',
+      }),
+    ).resolves.toMatchObject({
+      status: 'completed',
+      provider: 'mtn',
+      provider_reference: 'mtn-reference-tag-59',
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it('recovers a missed MTN callback into tagged persisted state exactly once', async () => {
     authenticatedMtn(fetchMock);
     const service = new PaymentProviderQueryService(config);

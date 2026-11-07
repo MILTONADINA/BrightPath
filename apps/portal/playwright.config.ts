@@ -9,6 +9,8 @@ const supabaseTarget = resolveE2ESupabaseTarget(process.env);
 
 export default defineConfig({
   testDir: './e2e',
+  // The per-role suite needs the local stack and its own config (pnpm run e2e:roles).
+  testIgnore: ['roles/**'],
   timeout: 30000,
   retries: 0,
   workers: 1,

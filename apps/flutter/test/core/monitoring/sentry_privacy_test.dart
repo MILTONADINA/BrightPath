@@ -3,11 +3,16 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
+import 'package:brightpath/core/api/auth_interceptor.dart';
 import 'package:brightpath/core/monitoring/sentry_bootstrap.dart';
 import 'package:brightpath/core/monitoring/sentry_privacy.dart';
 import 'package:brightpath/core/monitoring/sentry_service.dart';
+import 'package:brightpath/core/offline/sync_queue_persistence.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
+
+import '../../helpers/fake_secure_storage.dart';
 
 /// INV-SEC-045: telemetry privacy.
 String _lib(String name) =>
@@ -131,6 +136,21 @@ class _RecordingTransport implements Transport {
     sent.add(envelope);
     return envelope.header.eventId;
   }
+}
+
+class _NoopHandler extends ErrorInterceptorHandler {
+  Future<void> get settled => future.then<void>((_) {}, onError: (_) {});
+}
+
+/// Every item body the recording transport received, as text.
+Future<String> _wireText(_RecordingTransport transport) async {
+  final bodies = <String>[];
+  for (final e in transport.sent) {
+    for (final i in e.items) {
+      bodies.add(utf8.decode(await i.dataFactory()));
+    }
+  }
+  return bodies.join('\n');
 }
 
 void main() {
@@ -804,14 +824,72 @@ void main() {
     });
   });
 
-  group('call-site source smoke checks (behaviour: sentry_call_sites_test)',
-      () {
-    test('auth interceptor and sync queue do not textually pass raw text', () {
-      final api = File('lib/core/api/auth_interceptor.dart');
-      final queue = File('lib/core/offline/sync_queue_persistence.dart');
-      expect(api.readAsStringSync(), isNot(contains("'url':")));
-      final rawError = contains("'error': e.toString()");
-      expect(queue.readAsStringSync(), isNot(rawError));
+  group('call-site extras (behaviour: sentry_call_sites_test)', () {
+    test('sync queue corruption capture carries only reason and error type', () async {
+      final storage = FakeSecureStorage();
+      await storage.write(
+        key: SyncQueuePersistence.storageKey,
+        value: 'not json {Jane',
+      );
+      final captured = <Map<String, dynamic>?>[];
+      final persistence = SyncQueuePersistence(
+        storage: storage,
+        capture: (error, {stackTrace, extras}) {
+          captured.add(extras);
+          return Future<void>.value();
+        },
+      );
+      await persistence.load();
+      expect(captured.single, {
+        'reason': 'top_level_unparseable',
+        'error_type': 'FormatException',
+      });
+    });
+
+    test('auth interceptor 5xx ships method and status, never the URL', () async {
+      final transport = _RecordingTransport();
+      final flutterOptions = SentryFlutterOptions();
+      configureSentryOptions(
+        flutterOptions,
+        dsn: 'https://k@o.ingest/1',
+        environment: 'production',
+        dropAll: false,
+      );
+      await Sentry.init((o) {
+        o
+          ..dsn = flutterOptions.dsn
+          ..beforeSend = flutterOptions.beforeSend
+          ..beforeSendTransaction = flutterOptions.beforeSendTransaction
+          ..transport = transport;
+      });
+      addTearDown(Sentry.close);
+      SentryService.initialisedForTest = true;
+      addTearDown(() {
+        SentryService.initialisedForTest = false;
+      });
+
+      final req = RequestOptions(
+        path: 'https://api.x/students/Jane-Student/grades?name=Jane',
+        method: 'POST',
+      );
+      final handler = _NoopHandler();
+      final settled = handler.settled;
+      AuthInterceptor(FakeSecureStorage(), Dio()).onError(
+        DioException(
+          requestOptions: req,
+          response: Response<dynamic>(requestOptions: req, statusCode: 503),
+          message: 'failed for Jane',
+        ),
+        handler,
+      );
+      await settled;
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final wire = await _wireText(transport);
+      expect(wire, contains('"method":"POST"'));
+      expect(wire, contains('"status":503'));
+      for (final leak in ['Jane', 'api.x', 'students', 'failed for']) {
+        expect(wire, isNot(contains(leak)), reason: leak);
+      }
     });
   });
 }

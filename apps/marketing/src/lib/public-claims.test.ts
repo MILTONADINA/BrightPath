@@ -8,11 +8,28 @@ import {
   type ClaimClass,
 } from './public-claims';
 import sitemap from '../app/sitemap';
+import ContactPage from '../app/contact/page';
+import ErrorPage from '../app/error';
+import PrivacyPage, { metadata as privacyMetadata } from '../app/privacy/page';
+import TermsPage, { metadata as termsMetadata } from '../app/terms/page';
+import { createElement, type ReactElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { AFRICAN_COUNTRIES_FIRST_HALF } from '../../../portal/src/lib/constants/countries-first-half';
+import { AFRICAN_COUNTRIES_SECOND_HALF } from '../../../portal/src/lib/constants/countries-second-half';
 
 // INV-TRUTH-028: each falsifier class must be detected (positive controls),
 // and today's approved copy must not be (negative controls). These are the
 // standing mutation proofs for the vocabulary the Playwright case applies to
 // every public page.
+
+// Visible copy only: style blocks and tags are markup, not what a visitor reads.
+function renderedText(element: ReactElement): string {
+  return renderToStaticMarkup(element)
+    .replace(/<style[\s\S]*?<\/style>/g, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 
 function classesIn(text: string): ClaimClass[] {
   return findUnsupportedClaims(text).map((claim) => claim.claimClass);
@@ -145,15 +162,7 @@ describe('INV-TRUTH-028 public-claim vocabulary', () => {
   });
 
   it('mirrors the portal country list exactly', () => {
-    // pnpm runs package scripts from apps/marketing.
-    const portalConstants = resolve(process.cwd(), '../portal/src/lib/constants');
-    const portalNames = ['countries-first-half.ts', 'countries-second-half.ts']
-      .flatMap((file) => [
-        ...readFileSync(resolve(portalConstants, file), 'utf8').matchAll(
-          /\bname:\s*"([^"]+)"/g,
-        ),
-      ])
-      .map((match) => match[1]);
+    const portalNames = [...AFRICAN_COUNTRIES_FIRST_HALF, ...AFRICAN_COUNTRIES_SECOND_HALF].map((country) => country.name);
     assert.ok(portalNames.length >= 54, `parsed only ${portalNames.length} portal names`);
     assert.deepEqual([...AFRICAN_COUNTRY_NAMES].sort(), [...portalNames].sort());
   });
@@ -168,34 +177,65 @@ describe('INV-TRUTH-028 legal pages (LB-08)', () => {
     for (const url of urls) assert.doesNotMatch(url, /\/(?:privacy|terms)$/, url);
   });
 
-  // State-dependent copy that page.goto never renders: the contact form's
-  // success and error text and the route error boundary.
-  for (const file of ['src/app/contact/page.tsx', 'src/app/error.tsx']) {
-    it(`${file} states no unsupported claim`, () => {
-      const source = readFileSync(resolve(process.cwd(), file), 'utf8')
-        .replace(/^'use client';\s*/, '');
-      assert.deepEqual(findUnsupportedClaims(source), [], file);
+  // Rendered output is what a visitor reads: the contact page, and the route
+  // error boundary (rendered with an error, as Next would render it).
+  const cases: Array<[string, () => string]> = [
+    ['contact page', () => renderedText(createElement(ContactPage))],
+    [
+      'route error boundary',
+      () =>
+        renderedText(
+          createElement(ErrorPage, { error: new Error('boom'), reset: () => undefined }),
+        ),
+    ],
+  ];
+  for (const [name, render] of cases) {
+    it(`${name} states no unsupported claim`, () => {
+      assert.deepEqual(findUnsupportedClaims(render()), [], name);
     });
   }
 
   // LB-08 interim Option A / BP-LEAD-CAPTURE-001: the contact form is removed
-  // from the release build, so the marketing app has no outbound request.
-  it('contact page is static: no form, fetch or API base', () => {
-    const source = readFileSync(resolve(process.cwd(), 'src/app/contact/page.tsx'), 'utf8');
-    assert.doesNotMatch(source, /'use client'/);
-    assert.doesNotMatch(source, /\bfetch\s*\(/);
-    assert.doesNotMatch(source, /API_BASE_URL/);
-    assert.doesNotMatch(source, /component=["']form["']|<form[\s>]|<TextField\b/);
+  // from the release build, so rendering the page makes no request and shows no form.
+  it('contact page is static: renders with no request, form or input', () => {
+    const realFetch = globalThis.fetch;
+    let requests = 0;
+    globalThis.fetch = (async () => {
+      requests += 1;
+      throw new Error('contact page must not fetch');
+    }) as typeof fetch;
+    try {
+      const html = renderToStaticMarkup(createElement(ContactPage));
+      assert.equal(requests, 0);
+      assert.doesNotMatch(html, /<form[\s>]|<input[\s>]|<textarea[\s>]|<select[\s>]/i);
+    } finally {
+      globalThis.fetch = realFetch;
+    }
   });
 
-  for (const page of ['privacy', 'terms']) {
+  // Build directive and configuration facts have no runtime effect that
+  // rendering can observe, so they remain source assertions.
+  it('contact page source has no client directive and no API base', () => {
+    const source = readFileSync(resolve(__dirname, '../app/contact/page.tsx'), 'utf8');
+    assert.doesNotMatch(source, /'use client'/);
+    assert.doesNotMatch(source, /API_BASE_URL/);
+  });
+
+  const placeholders: Array<[string, string, () => ReactElement, { robots: { index: boolean } }]> = [
+    ['privacy', 'Privacy Policy', () => createElement(PrivacyPage), privacyMetadata],
+    ['terms', 'Terms of Service', () => createElement(TermsPage), termsMetadata],
+  ];
+  for (const [page, heading, element, meta] of placeholders) {
     it(`${page} page is a placeholder that makes no unsupported claim`, () => {
-      const source = readFileSync(resolve(process.cwd(), `src/app/${page}/page.tsx`), 'utf8');
-      assert.deepEqual(findUnsupportedClaims(source), [], `${page} page source`);
-      assert.match(source, /This page is being updated; contact us at the address listed on the contact page\./);
-      assert.doesNotMatch(source, /awaiting review|not yet published/i);
-      assert.match(source, /robots:\s*\{\s*index:\s*false/, `${page} placeholder must be noindex`);
-      assert.ok(source.split('\n').length < 80, `${page} page must not carry the old legal body`);
+      const text = renderedText(element());
+      assert.deepEqual(findUnsupportedClaims(text), [], `${page} page text`);
+      // The rendered copy is exactly the heading and the placeholder: no legal body.
+      assert.equal(
+        text,
+        `${heading} This page is being updated; contact us at the address listed on the contact page.`,
+      );
+      assert.doesNotMatch(text, /awaiting review|not yet published/i);
+      assert.equal(meta.robots.index, false, `${page} placeholder must be noindex`);
     });
   }
 });

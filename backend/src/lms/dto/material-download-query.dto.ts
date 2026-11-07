@@ -4,5 +4,7 @@
  * client-supplied storage path (e.g. `?filePath=`) is not an accepted input.
  * The global ValidationPipe (whitelist + forbidNonWhitelisted) rejects any
  * query key with 400 before the handler runs.
+ *
+ * INV-CONTRACT-011: accepts no keys.
  */
 export class MaterialDownloadQueryDto {}

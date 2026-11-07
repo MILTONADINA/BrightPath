@@ -3406,11 +3406,17 @@ unkeyed `@Query()` MUST have a concrete class metatype carrying
 `any`, `unknown`, interfaces, inline object types and generic wrappers MUST NOT
 bind a complete request object; their design-time types disappear before the
 global `ValidationPipe` runs. Property-bound scalar decorators remain valid when
-their own pipe/validation contract applies.
+their own pipe/validation contract applies. A DTO that accepts no keys at all is
+a valid contract only under the global `whitelist` + `forbidNonWhitelisted`
+pipe, and only when declared explicitly: a class with no members and no base
+class whose JSDoc contains `INV-CONTRACT-011: accepts no keys`, with a spec that
+drives the installed pipe and proves an unknown key is rejected with 400. An
+undeclared empty class still fails.
 
 **Falsified by:**
-`@Body() body: Record<string, unknown>` or an unkeyed query whose type resolves
-to no validated class declaration.
+`@Body() body: Record<string, unknown>`, an unkeyed query whose type resolves
+to no validated class declaration, or a zero-member DTO without the explicit
+declaration (or one with a member or base class that carries the declaration).
 
 **Why:** R122 found sync write handlers
 accepting whole unvalidated records; the existing DTO/column-bounds gate can

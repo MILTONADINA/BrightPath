@@ -172,9 +172,28 @@ function mappedTypeCarriesValidation(expression, checker, seen) {
   });
 }
 
+// INV-CONTRACT-011: a DTO that accepts NO keys is runtime-validated by the global
+// ValidationPipe (whitelist + forbidNonWhitelisted): every supplied key is rejected
+// with 400 and an empty object passes. It is admitted only when it is explicitly
+// declared — no members, no base class, and a JSDoc line naming this contract — so an
+// accidentally empty DTO still fails.
+export const EMPTY_DTO_DECLARATION = 'INV-CONTRACT-011: accepts no keys';
+export function isDeclaredEmptyDto(declaration) {
+  if (declaration.members.length !== 0 || (declaration.heritageClauses ?? []).length !== 0) {
+    return false;
+  }
+  const sourceText = declaration.getSourceFile().getFullText();
+  return (ts.getLeadingCommentRanges(sourceText, declaration.getFullStart()) ?? []).some(
+    (range) =>
+      range.kind === ts.SyntaxKind.MultiLineCommentTrivia &&
+      sourceText.slice(range.pos, range.end).includes(EMPTY_DTO_DECLARATION),
+  );
+}
+
 function validatedClass(declaration, checker, seen = new Set()) {
   if (seen.has(declaration)) return false;
   seen.add(declaration);
+  if (isDeclaredEmptyDto(declaration)) return true;
   const imports = classValidatorImports(declaration.getSourceFile());
   if (
     declaration.members.some(
@@ -307,6 +326,19 @@ export function selftest() {
     const got = invalidWholeBindingSyntaxIn(source).length;
     return got === want ? [] : [`${name}: expected ${want}, got ${got}`];
   });
+  const emptyDtoCases = [
+    ['declared empty DTO accepts no keys', `/** ${EMPTY_DTO_DECLARATION}. */\nexport class Q {}`, true],
+    ['undeclared empty DTO stays rejected', '/** Query. */\nexport class Q {}', false],
+    ['declared DTO with an unvalidated field stays rejected', `/** ${EMPTY_DTO_DECLARATION}. */\nexport class Q { path?: string; }`, false],
+    ['declared DTO extending a base is judged by its base', `/** ${EMPTY_DTO_DECLARATION}. */\nexport class Q extends B {}`, false],
+    ['a line comment is not a declaration', `// ${EMPTY_DTO_DECLARATION}\nexport class Q {}`, false],
+  ];
+  const emptyDtoFailures = emptyDtoCases.flatMap(([name, source, want]) => {
+    const file = ts.createSourceFile('q.ts', source, ts.ScriptTarget.Latest, true);
+    const declaration = file.statements.find(ts.isClassDeclaration);
+    const got = Boolean(declaration) && isDeclaredEmptyDto(declaration);
+    return got === want ? [] : [`${name}: expected ${want}, got ${got}`];
+  });
   const controllerCases = [
     ['decorated nonstandard filename is a controller', '@Controller("x") class X {}', true],
     ['filename prose cannot manufacture a controller', 'const note = "@Controller()";', false],
@@ -326,6 +358,7 @@ export function selftest() {
     ],
   ];
   return bindingFailures.concat(
+    emptyDtoFailures,
     controllerCases.flatMap(([name, source, want]) => {
       const got = sourceHasControllerDecorator(source);
       return got === want ? [] : [`${name}: expected ${want}, got ${got}`];
@@ -349,7 +382,7 @@ function main() {
     process.exit(1);
   }
   if (process.argv.includes('--selftest')) {
-    console.log('PASS: 17 controller/DTO mutation shapes classified correctly');
+    console.log('PASS: 17 controller/DTO mutation shapes and 5 empty-DTO declaration shapes classified correctly');
     return;
   }
 

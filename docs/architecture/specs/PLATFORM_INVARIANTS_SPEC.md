@@ -11795,6 +11795,32 @@ drives `_stop` with a viewer that heartbeats forever) and
 dashboard suite's exact test count is pinned at 28 in
 `scripts/masterpiece/test_graph_dashboard.py`.
 
+### INV-VERIFY-085 — The roles E2E static verification MUST run in the local CI gate
+
+**Applies to:** `apps/portal/e2e/roles/**`, `apps/portal/e2e/seed/**`,
+`apps/portal/e2e/harness.check.ts`, `apps/portal/e2e/global-setup.check.ts`, and the
+`e2e:roles:verify` script in `apps/portal/package.json` (check, typecheck and lint of
+the roles E2E suite), and `scripts/ci-local-gates.sh`.
+
+**Normative:** `pnpm --filter @brightpath/portal e2e:roles:verify` MUST run inside
+`scripts/ci-local-gates.sh` with the loopback Supabase environment (`VITE_SUPABASE_URL`
+at `http://127.0.0.1:54321`, the non-secret placeholder publishable key, and
+`VITE_SUPABASE_PROJECT_ID=local`). Its exit status MUST fail the build when non-zero,
+and the gate MUST assert a floor on the number of checks it ran, so an emptied check
+suite cannot pass.
+
+**Falsified by:** a CI gate run that does not execute `e2e:roles:verify`; a non-zero
+verify exit that leaves the gate green; or a check suite that reports fewer tests than
+the floor while the gate passes.
+
+**Why:** `e2e:roles:verify` (check, typecheck and lint of the roles E2E suite) was run
+by no gate and no workflow, so the roles E2E static checks could rot silently. Its
+`harness.check.ts` needs the same loopback Supabase environment as the PWA gate.
+
+**Enforced by:** gate `[70]` in `scripts/ci-local-gates.sh`, which runs
+`e2e:roles:verify` with that environment and fails on a non-zero exit or a check count
+below its floor.
+
 ### INV-SEC-053 — Local tooling and E2E MUST NOT target a hosted or production Supabase project unless the owner opts in
 
 **Applies to:** `apps/portal/playwright.config.ts`, `apps/portal/e2e/supabase-target.ts`,

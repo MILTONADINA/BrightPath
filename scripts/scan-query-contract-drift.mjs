@@ -71,6 +71,7 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+import { EMPTY_DTO_DECLARATION, typeIsDeclaredEmptyDto } from './declared-empty-dto.mjs';
 import {
   compareScalarDebt,
   updateShrinkOnlyRatchet,
@@ -524,7 +525,9 @@ export function scanProgram(program, checker, rootFiles) {
           : new Set(keyedNames);
         const metatype = hasWhole ? metatypeName(checker, wholeQueryType) : undefined;
         const unvalidated =
-          hasWhole && (PIPE_SKIPPED_METATYPES.has(metatype) || accepted.size === 0);
+          hasWhole &&
+          (PIPE_SKIPPED_METATYPES.has(metatype) ||
+            (accepted.size === 0 && !typeIsDeclaredEmptyDto(wholeQueryType)));
 
         handlers.push({
           controllerName,
@@ -754,9 +757,9 @@ function selftest() {
   const names = (tier) => fixture.findings.filter((f) => f.tier === tier).map((f) => `${f.location.split(' ').pop()}:${f.key}`).sort();
 
   check('fixture flags the advertised-but-unwhitelisted key',
-    names('REJECTED'), ['CleanController.mixed:onlyApiProperty', 'CleanController.stale:ghost']);
+    names('REJECTED'), ['CleanController.declared:leak', 'CleanController.mixed:onlyApiProperty', 'CleanController.stale:ghost']);
   check('fixture flags the zero-validation DTO',
-    names('UNVALIDATED'), ['CleanController.loose:*']);
+    names('UNVALIDATED'), ['CleanController.bare:*', 'CleanController.loose:*']);
   check('fixture accepts the whitelisted key (says NO)',
     fixture.findings.some((f) => ['status', 'limit', 'currency'].includes(f.key)), false);
   check('fixture resolves a composed custom validator as whitelist metadata',
@@ -850,11 +853,15 @@ function buildFixtureProgram() {
       '  @IsString() status?: string;\n' +
       '  @IsCurrency() currency?: string;\n' +
       '  @ApiProperty() onlyApiProperty?: string;\n' + // documented, NOT whitelisted
-      '}\n',
+      '}\n' +
+      `/** ${EMPTY_DTO_DECLARATION}. */\n` +
+      'export class NoKeysQueryDto {}\n' +
+      '/** Accidentally empty. */\n' +
+      'export class BareQueryDto {}\n',
     '/fx/controller.ts':
       "import { Controller, Get, Query } from '/fx/nest-stub';\n" +
       "import { ApiQuery } from '/fx/swagger-stub';\n" +
-      "import { GoodQueryDto } from '/fx/dto';\n" +
+      "import { BareQueryDto, GoodQueryDto, NoKeysQueryDto } from '/fx/dto';\n" +
       "@Controller('clean')\n" +
       'export class CleanController {\n' +
       "  @Get('ok')\n" +
@@ -871,6 +878,13 @@ function buildFixtureProgram() {
       "  @Get('loose')\n" +
       "  @ApiQuery({ name: 'anything' })\n" +
       '  loose(@Query() q: Record<string, string>) { return q; }\n' +
+      // A declared accepts-no-keys DTO is validated (every key is 400'd), so it
+      // is not UNVALIDATED; a key advertised against it is still REJECTED.
+      "  @Get('declared')\n" +
+      "  @ApiQuery({ name: 'leak' })\n" +
+      '  declared(@Query() q: NoKeysQueryDto) { return q; }\n' +
+      "  @Get('bare')\n" +
+      '  bare(@Query() q: BareQueryDto) { return q; }\n' +
       "  @Get('keyed')\n" +
       "  @ApiQuery({ name: 'notDeclared' })\n" +
       "  keyed(@Query('page') p: string) { return p; }\n" +

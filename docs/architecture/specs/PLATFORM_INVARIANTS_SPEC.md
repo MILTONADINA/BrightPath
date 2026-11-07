@@ -3411,7 +3411,10 @@ a valid contract only under the global `whitelist` + `forbidNonWhitelisted`
 pipe, and only when declared explicitly: a class with no members and no base
 class whose JSDoc contains `INV-CONTRACT-011: accepts no keys`, with a spec that
 drives the installed pipe and proves an unknown key is rejected with 400. An
-undeclared empty class still fails.
+undeclared empty class still fails. The declaration has one definition,
+`scripts/declared-empty-dto.mjs`, shared by every detector that judges whether a
+whole-object binding is validated (gates `[46]`, `[53]` and `[54]`), so the
+detectors cannot disagree about the same DTO.
 
 **Falsified by:**
 `@Body() body: Record<string, unknown>`, an unkeyed query whose type resolves

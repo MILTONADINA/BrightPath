@@ -84,6 +84,7 @@
  *     route tokens, same coercion story as COERCED_SCALAR).
  */
 import ts from 'typescript';
+import { EMPTY_DTO_DECLARATION, isDeclaredEmptyDto } from './declared-empty-dto.mjs';
 import path from 'node:path';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import {
@@ -252,6 +253,7 @@ function mappedTypeCarriesValidation(expression, checker, seen) {
 export function validatedClass(declaration, checker, seen = new Set()) {
   if (seen.has(declaration)) return false;
   seen.add(declaration);
+  if (isDeclaredEmptyDto(declaration)) return true;
   const imports = classValidatorImports(declaration.getSourceFile());
   if (declaration.members.some((m) => ts.isPropertyDeclaration(m) && propertyHasValidator(m, imports))) {
     return true;
@@ -844,6 +846,16 @@ export function selftest() {
       ['DTO', 'RAW_KEY_BODY'],
     ],
   ];
+  const emptyDtoCases = [
+    ['a declared accepts-no-keys DTO is validated', `/** ${EMPTY_DTO_DECLARATION}. */\nexport class Q {}`, true],
+    ['an undeclared empty DTO is not validated', '/** Query. */\nexport class Q {}', false],
+    ['the declaration does not excuse an unvalidated field', `/** ${EMPTY_DTO_DECLARATION}. */\nexport class Q { path?: string; }`, false],
+  ];
+  for (const [name, source, want] of emptyDtoCases) {
+    const file = ts.createSourceFile('q.ts', source, ts.ScriptTarget.Latest, true);
+    const got = validatedClass(file.statements.find(ts.isClassDeclaration), null);
+    if (got !== want) failures.push(`${name}: expected ${want}, got ${got}`);
+  }
   for (const [name, source, want] of bindingCases) {
     const got = classifyFixture(source);
     if (JSON.stringify(got) !== JSON.stringify(want)) {
@@ -973,6 +985,7 @@ export function selftest() {
     failures,
     cases:
       bindingCases.length +
+      emptyDtoCases.length +
       pipeCases.length +
       overrideCases.length +
       schemaCases.length +

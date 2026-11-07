@@ -48,7 +48,7 @@ export class AnalyticsOnboardingStateService {
       VALUES
         (${userId}::uuid, ${tenantId}::uuid, ${dto.persona},
          ${dto.current_step}, ${dto.total_steps}, ${completed}::text[],
-         ${JSON.stringify(dto.skipped_steps)}::jsonb, NULL,
+         ${JSON.stringify(dto.skipped_steps)}::jsonb, ${dto.correlation_id}::uuid,
          ${JSON.stringify(dto.metadata)}::jsonb,
          CASE WHEN ${isComplete}::boolean THEN now() END, now())
       ON CONFLICT (user_id, persona) DO UPDATE SET
@@ -57,6 +57,7 @@ export class AnalyticsOnboardingStateService {
         completed_steps = EXCLUDED.completed_steps,
         skipped_steps = EXCLUDED.skipped_steps,
         metadata = EXCLUDED.metadata,
+        correlation_id = COALESCE(os.correlation_id, EXCLUDED.correlation_id),
         completed_at = COALESCE(os.completed_at,
           CASE WHEN ${isComplete}::boolean THEN now() END),
         last_updated_at = now()

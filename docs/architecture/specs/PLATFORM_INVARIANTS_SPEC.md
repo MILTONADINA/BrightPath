@@ -11539,6 +11539,45 @@ scanners are `sw-guard-scan.ts` (public/), `sw-guard-src.ts` (src/ and
 index.html), `sw-guard-vite.ts` (whole-file vite grammar) and
 `sw-guard-config.ts` (VitePWA config and the matcher probes).
 
+### INV-SEC-051 — A recorded client address MUST come from the trusted proxy hop, never a raw forwarding header
+
+**Applies to:** every backend read of a client address under `backend/src`
+(login records, security events, rate-limit and audit keys).
+
+**Normative:** Backend code MUST take the client address from `req.ip`, which
+Express derives under the `trust proxy` hop count that `configureApp` in
+`backend/src/app-setup.ts` applies from `resolveTrustProxyHops` (`TRUST_PROXY_HOPS`,
+default 1, fail-closed on a malformed value), falling back to the socket peer. It MUST NOT read a
+raw client-address header value (`Forwarded`, `X-Forwarded-For`,
+`X-Original-Forwarded-For`, `X-Real-IP`, `X-Client-IP`, `True-Client-IP`,
+`CF-Connecting-IP`, `CF-Connecting-IPv6`, `X-Vercel-Forwarded-For`,
+`X-Cluster-Client-IP`, `Fastly-Client-IP`), because the client can type any of them
+and only the configured proxy hops are trusted.
+
+**Falsified by:** a non-spec file under `backend/src` that names any of those
+headers in quotes in any letter case (an index, `get()`/`header()` call, aliased or
+destructured header object, or `rawHeaders` lookup), while the Semgrep invariant
+ratchet passes; or a recorded
+login address equal to a client-typed leftmost hop while
+`backend/src/auth/auth-session.controller.spec.ts` passes.
+
+**Why:** 2026-11-06 detector finding on #368, fixed in #371: `recordLogin` stored the first
+`X-Forwarded-For` value in `login_attempts` and the login security event, so any
+caller could forge the address in the security log while `trust proxy` = 1 had
+already computed the real one into `req.ip`.
+
+**Enforced by:** Semgrep rule `brightpath-no-raw-forwarded-client-ip` in
+`.claude/semgrep/brightpath-invariants.yml`, run by
+`scripts/semgrep-invariants-ratchet.sh` (gate `[8]` of `scripts/ci-local-gates.sh`)
+against a baseline of zero, with positive and negative fixtures in
+`scripts/test_brightpath_semgrep_rules.py` (gate `[8]`'s rule-behaviour suite);
+`backend/src/app-setup-trust-proxy.spec.ts`, which applies the hop count from
+`resolveTrustProxyHops` to a real Express instance and proves `req.ip` is the
+proxy-appended hop (default one hop, and two configured hops);
+`backend/src/app-setup.spec.ts`, which proves `configureApp` applies it; and `backend/src/auth/auth-session.controller.spec.ts`,
+which proves the login record takes `req.ip`, so a spoofed leftmost hop and
+`X-Real-IP` are never recorded.
+
 ### INV-SEC-053 — Local tooling and E2E MUST NOT target a hosted or production Supabase project unless the owner opts in
 
 **Applies to:** `apps/portal/playwright.config.ts`, `apps/portal/e2e/supabase-target.ts`,

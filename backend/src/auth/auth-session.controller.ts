@@ -40,17 +40,13 @@ interface AuthenticatedRequest extends Request {
   };
   organizationScope?: ActorOrganizationScope;
 }
-/** First non-empty client IP from x-forwarded-for / x-real-ip, else socket. */
+/**
+ * The client address Express derived under `trust proxy` (app-setup.ts), else
+ * the socket peer. Never a raw X-Forwarded-For / X-Real-IP value: the leftmost
+ * hop is whatever the client typed, so it cannot identify a login (INV-SEC-051).
+ */
 function clientIp(req: ExpressRequest): string {
-  const fwd = req.headers['x-forwarded-for'];
-  const first = Array.isArray(fwd) ? fwd[0] : fwd?.split(',')[0];
-  const real = req.headers['x-real-ip'];
-  return (
-    first?.trim() ||
-    (Array.isArray(real) ? real[0] : real)?.trim() ||
-    req.socket?.remoteAddress ||
-    'unknown'
-  );
+  return req.ip || req.socket?.remoteAddress || 'unknown';
 }
 @ApiTags('Auth')
 @ApiBearerAuth('supabase-jwt')

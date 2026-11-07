@@ -10,7 +10,11 @@ import { learnerOnlyReadWhere } from './assignment-organization-scope.helper';
  */
 export async function learnerReadableAssignmentIds(
   prisma: PrismaService,
-  params: { tenantId: string; userId: string; assignmentIds: readonly string[] },
+  params: {
+    tenantId: string;
+    userId: string;
+    assignmentIds: readonly string[];
+  },
 ): Promise<Set<string>> {
   const ids = [...new Set(params.assignmentIds)];
   if (!ids.length) return new Set();

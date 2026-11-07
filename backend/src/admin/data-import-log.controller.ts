@@ -30,8 +30,9 @@ import { requireActorId } from '../common/require-actor-id';
 
 /**
  * Records the outcome of a bulk import (staff/students) as an audit_logs row so
- * that GET /admin/import-history (which queries action contains "import") can
- * list it. tenant_id/user_id come from the caller's JWT, never the body.
+ * that GET /admin/import-history can list it (resource_type and action prefix
+ * from import-audit.constants). The outcome is derived from the completed durable
+ * job; tenant_id/user_id come from the caller's JWT, never the body.
  */
 @ApiTags('Admin')
 @ApiBearerAuth('supabase-jwt')
@@ -75,11 +76,10 @@ export class DataImportLogController {
       );
     }
     const { success, failed } = canonical.result;
-    return this.auditService.record({
+    return this.auditService.recordImportOutcome({
       tenantId,
       userId: actorId,
-      action: `import_${canonical.importType}`,
-      resourceType: 'import',
+      importType: canonical.importType,
       resourceId: job.id,
       changes: {
         import_type: canonical.importType,

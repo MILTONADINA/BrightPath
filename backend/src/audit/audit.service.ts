@@ -5,6 +5,10 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import {
+  writeImportOutcome,
+  type ImportOutcomeParams,
+} from './import-audit-write.helper';
 
 export interface AuditLogParams {
   /** audit_logs.tenant_id is NOT NULL + FK (20260324000001); never null. */
@@ -128,6 +132,16 @@ export class AuditService {
         status: 'client_reported',
       },
     });
+  }
+
+  /**
+   * Server-authoritative outcome of a completed import job. Called only by
+   * DataImportLogController after it derives the counts from the durable job
+   * result, never from a client body. Writes the import-history discriminant
+   * so GET /admin/import-history lists it.
+   */
+  async recordImportOutcome(params: ImportOutcomeParams) {
+    return writeImportOutcome(this.prisma, params);
   }
 
   async findAll(params: {

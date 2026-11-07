@@ -77027,17 +77027,75 @@
         "operationId": "AdminController_getImportHistory",
         "parameters": [
           {
-            "name": "limit",
-            "required": true,
+            "name": "page",
+            "required": false,
             "in": "query",
+            "description": "Page number, 1-based (default 1)",
             "schema": {
-              "type": "string"
+              "minimum": 1,
+              "example": 1,
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Object"
+                }
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Rows per page (default 10, max 100)",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "example": 10,
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Object"
+                }
+              ]
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Import history logs returned"
+            "description": "Import history page returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ImportHistoryItemDto"
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid page or limit"
           },
           "401": {
             "description": "Unauthorized"
@@ -115281,6 +115339,57 @@
             ]
           }
         }
+      },
+      "ImportHistoryItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "action": {
+            "type": "string",
+            "example": "import_staff"
+          },
+          "import_type": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "students",
+              "staff",
+              "grades"
+            ]
+          },
+          "file_name": {
+            "type": "object",
+            "nullable": true
+          },
+          "records_total": {
+            "type": "object",
+            "nullable": true
+          },
+          "records_success": {
+            "type": "object",
+            "nullable": true
+          },
+          "records_failed": {
+            "type": "object",
+            "nullable": true
+          },
+          "status": {
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "action",
+          "status",
+          "started_at"
+        ]
       },
       "ImportLogDto": {
         "type": "object",

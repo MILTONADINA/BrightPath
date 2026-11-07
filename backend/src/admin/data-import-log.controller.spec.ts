@@ -11,7 +11,7 @@ describe('DataImportLogController', () => {
   let controller: DataImportLogController;
 
   const mockAuditService = {
-    record: jest.fn().mockResolvedValue({ id: 'a1' }),
+    recordImportOutcome: jest.fn().mockResolvedValue({ id: 'a1' }),
   };
   const mockPrisma = { job_queue: { findFirst: jest.fn() } };
 
@@ -60,12 +60,11 @@ describe('DataImportLogController', () => {
     });
     await controller.logImport(dto, mockReq());
 
-    expect(mockAuditService.record).toHaveBeenCalledWith(
+    expect(mockAuditService.recordImportOutcome).toHaveBeenCalledWith(
       expect.objectContaining({
         tenantId: 'tenant-1',
         userId: 'user-1',
-        action: 'import_staff',
-        resourceType: 'import',
+        importType: 'staff',
         resourceId: dto.job_id,
         changes: expect.objectContaining({
           import_type: 'staff',
@@ -122,7 +121,7 @@ describe('DataImportLogController', () => {
       },
       select: { id: true, payload: true },
     });
-    expect(mockAuditService.record).not.toHaveBeenCalled();
+    expect(mockAuditService.recordImportOutcome).not.toHaveBeenCalled();
   });
 
   it('refuses a completed row whose durable result is malformed', async () => {
@@ -137,6 +136,6 @@ describe('DataImportLogController', () => {
     await expect(controller.logImport(dto, mockReq())).rejects.toThrow(
       'Completed import job has no valid server result',
     );
-    expect(mockAuditService.record).not.toHaveBeenCalled();
+    expect(mockAuditService.recordImportOutcome).not.toHaveBeenCalled();
   });
 });

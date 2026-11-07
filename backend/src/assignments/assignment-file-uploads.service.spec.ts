@@ -76,6 +76,8 @@ describe('AssignmentFileUploadsService', () => {
       },
       assignment_files: { create: jest.fn() },
       submission_files: { create: jest.fn() },
+      $queryRaw: jest.fn().mockResolvedValue([{ id: 'a1' }]),
+      $transaction: jest.fn((fn: any) => fn(prisma)),
     };
     upload = jest.fn().mockResolvedValue({ error: null });
     getPublicUrl = jest
@@ -374,6 +376,47 @@ describe('AssignmentFileUploadsService', () => {
       await expect(
         service.uploadAssignmentFile('u1', 'a1', makeFile()),
       ).rejects.toThrow('db down');
+      const uploadedPath = upload.mock.calls[0][0] as string;
+      expect(remove).toHaveBeenCalledWith([uploadedPath]);
+    });
+
+    // INV-CONC-001: a file insert must hold the parent assignment FOR UPDATE so
+    // a concurrent hard-delete cannot purge between the check and the insert.
+    it('takes a FOR UPDATE lock on the parent assignment before the file insert', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.lms_assignments.findFirst.mockResolvedValue({
+        id: 'a1',
+        created_by: 'u1',
+      });
+      prisma.assignment_files.create.mockResolvedValue({
+        id: 'f1',
+        file_name: 'my_report_.pdf',
+        file_size: 11,
+        mime_type: 'application/pdf',
+      });
+
+      await service.uploadAssignmentFile('u1', 'a1', makeFile());
+
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+      expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+      expect(prisma.$queryRaw.mock.calls[0][0].sql).toMatch(/FOR UPDATE/);
+      expect(prisma.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(
+        prisma.assignment_files.create.mock.invocationCallOrder[0],
+      );
+    });
+
+    it('404s and removes the stored blob when the parent vanished before the insert', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.lms_assignments.findFirst.mockResolvedValue({
+        id: 'a1',
+        created_by: 'u1',
+      });
+      prisma.$queryRaw.mockResolvedValueOnce([]);
+
+      await expect(
+        service.uploadAssignmentFile('u1', 'a1', makeFile()),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.assignment_files.create).not.toHaveBeenCalled();
       const uploadedPath = upload.mock.calls[0][0] as string;
       expect(remove).toHaveBeenCalledWith([uploadedPath]);
     });

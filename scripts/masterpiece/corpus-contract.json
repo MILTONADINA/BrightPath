@@ -602,6 +602,9 @@
     "INV-SEC-050": [
       "c2"
     ],
+    "INV-SEC-053": [
+      "c2"
+    ],
     "INV-STORAGE-001": [
       "c9"
     ],
@@ -974,6 +977,45 @@
     "INV-VERIFY-062": [
       "c9"
     ],
+    "INV-VERIFY-066": [
+      "c9"
+    ],
+    "INV-VERIFY-067": [
+      "c9"
+    ],
+    "INV-VERIFY-068": [
+      "c9"
+    ],
+    "INV-VERIFY-069": [
+      "c9"
+    ],
+    "INV-VERIFY-070": [
+      "c9"
+    ],
+    "INV-VERIFY-071": [
+      "c9"
+    ],
+    "INV-VERIFY-072": [
+      "c9"
+    ],
+    "INV-VERIFY-073": [
+      "c9"
+    ],
+    "INV-VERIFY-074": [
+      "c9"
+    ],
+    "INV-VERIFY-075": [
+      "c9"
+    ],
+    "INV-VERIFY-076": [
+      "c9"
+    ],
+    "INV-VERIFY-077": [
+      "c9"
+    ],
+    "INV-VERIFY-078": [
+      "c9"
+    ],
     "INV-VERIFY-079": [
       "c9"
     ],
@@ -981,7 +1023,7 @@
       "c9"
     ]
   },
-  "contract_id": "c142a79f68b16bb10f2f924867ef80e2c65f8c6cab5941a8e45d02bea7920ce4",
+  "contract_id": "306424cc255cfb8ac4b3dbcaefbec57199948b7cbc0cfdfd9710ac62a1b633d3",
   "historical_entries": [
     {
       "authoritative_successors": [
@@ -1137,7 +1179,7 @@
   "kind": "MASTERPIECE_CORPUS_CONTRACT",
   "lifecycle": {
     "path": "docs/architecture/MASTERPIECE_WORKFLOW.md",
-    "sha256": "de23ff46d7ae878e27a91b4d2934aaacfb06ded8945eda041585961931b89450"
+    "sha256": "3ffeb8f3d88d9143b7afc91229bba077a0fe79c7062c8bd1a94c5b234fcbaf74"
   },
   "replay_controls": {
     "historical-control": {
@@ -1315,26 +1357,26 @@
     "class_counts": {
       "historical-control": 9,
       "mechanically-derived": 6,
-      "opaque": 42,
-      "semantic": 15161
+      "opaque": 43,
+      "semantic": 15213
     },
-    "classified_sha256": "69a4e560c6bf37a08661ebbb79496403655696e1dd5fa0cfa21b2ab6ff11ad8e",
-    "count": 15218,
+    "classified_sha256": "d3863fab7e0212e175af82bed593c743d34ec5d115a4c85e8f27a451dc6d999f",
+    "count": 15271,
     "lens_counts": {
       "c1": 1458,
-      "c2": 518,
+      "c2": 520,
       "c3": 173,
-      "c4": 457,
-      "c5": 5138,
-      "c6": 3875,
-      "c7": 1742,
+      "c4": 459,
+      "c5": 5139,
+      "c6": 3886,
+      "c7": 1749,
       "c8": 629,
-      "c9": 1171
+      "c9": 1200
     },
-    "paths_sha256": "4ca86390c7fd7e7c674563f3ba4ca839ac927c3a24b6c7e37213db575157bafe"
+    "paths_sha256": "3db67b6eec1b05aa9b112756506ce7d75de85da15227c3117c413bbbbd5c6288"
   },
   "specification": {
     "path": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
-    "sha256": "847e63c54b7c10a4933158cfe6ad40402af7c3471f9d77d1e1b0faa204f8c2af"
+    "sha256": "1720986a9fbc7c625b0890266d7056cdcc051dc5503e1677ac01291a50486121"
   }
 }

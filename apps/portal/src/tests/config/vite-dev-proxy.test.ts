@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -73,6 +74,14 @@ function devApiProxyTarget(value: string | undefined): { target?: string; error?
 }
 
 describe('dev /api proxy target follows the e2e backend', () => {
+  // The subject is the repository's vite.config.ts (loaded in a child process
+  // below); this pins that its dev server takes the /api target from the
+  // variable through the loopback validator, not from a literal.
+  it('vite.config.ts reads the proxy target from the variable through its validator', () => {
+    const config = readFileSync(path.join(PORTAL_ROOT, 'vite.config.ts'), 'utf8');
+    expect(config).toContain(`resolveDevApiProxyTarget(env.${PROXY_VAR})`);
+  });
+
   it('defaults to the local backend when the variable is unset', () => {
     expect(devApiProxyTarget(undefined).target).toBe('http://127.0.0.1:3000');
   }, SPAWN_TIMEOUT_MS);

@@ -9,6 +9,7 @@ import {
   decisionUpdatePatch,
 } from './secondary-university-idor-guard';
 import { PrismaService } from '../../prisma/prisma.service';
+import { ROLE_HIERARCHY } from '../../auth/app-roles';
 
 describe('secondary-university-idor-guard', () => {
   const tenantId = 'tenant-1';
@@ -35,6 +36,15 @@ describe('secondary-university-idor-guard', () => {
 
     it('is false when any staff role is present', () => {
       expect(isParentOrStudentOnly(['student', 'admin'])).toBe(false);
+    });
+
+    it('is false for a rank-only role (level >= 80, not in LEARNER_ROLES)', () => {
+      ROLE_HIERARCHY['rank_probe_role'] = 90;
+      try {
+        expect(isParentOrStudentOnly(['rank_probe_role'])).toBe(false);
+      } finally {
+        delete ROLE_HIERARCHY['rank_probe_role'];
+      }
     });
   });
 

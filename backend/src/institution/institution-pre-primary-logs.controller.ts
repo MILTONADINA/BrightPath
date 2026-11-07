@@ -21,7 +21,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
-import { ROLE_HIERARCHY } from '../auth/app-roles';
+import { LEARNER_ROLES } from '../auth/role-sets';
 import { PrePrimaryService } from './services/pre-primary.service';
 import {
   CreateDailyReportDto,
@@ -68,8 +68,7 @@ export class InstitutionPrePrimaryLogsController {
     if (studentId) return;
     const roles = req.authorizedRoles ?? req.userRoles ?? [];
     const isParentOrStudentOnly =
-      roles.length > 0 &&
-      roles.every((role) => (ROLE_HIERARCHY[role] ?? 0) >= 80);
+      roles.length > 0 && roles.every((role) => LEARNER_ROLES.has(role));
     if (isParentOrStudentOnly) {
       throw new BadRequestException('studentId is required');
     }

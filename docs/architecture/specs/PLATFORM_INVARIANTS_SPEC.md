@@ -11578,6 +11578,99 @@ proxy-appended hop (default one hop, and two configured hops);
 which proves the login record takes `req.ip`, so a spoofed leftmost hop and
 `X-Real-IP` are never recorded.
 
+### INV-SEC-048 — The Cloudflare Pages headers MUST carry the same headers and CSP as the Vercel portal config
+
+**Applies to:** `apps/portal/cloudflare/_headers`, the Pages build output
+`apps/portal/dist`, the repository-root `vercel.json` and `scripts/cloudflare-pages-assets.mjs`.
+
+**Normative:** The Pages header file MUST declare, for every route of the
+repository-root `vercel.json` (the production Vercel config, the file
+`scripts/check-portal-csp.mjs` names as applied), the same path (`/(.*)` as
+`/*`, `/assets/(.*)` as `/assets/*`), the same header names and the same values,
+and no other path or header. A Vercel header with an empty value removes that
+header upstream; the Pages file MUST NOT declare it. The Content-Security-Policy
+MUST match directive for directive. The SPA fallback equivalent to the
+`vercel.json` rewrite (which Vercel applies only after the filesystem) MUST be
+Pages' built-in fallback: the deployment MUST NOT ship a `_redirects` file or a
+top-level `404.html`, because Pages applies `_redirects` even when a static asset
+matches and a catch-all rule would serve `index.html` for `/assets/*`. The file MUST stay
+within 100 rules and 2000 characters per line. The copy step MUST copy exactly
+the files in `apps/portal/cloudflare` into `dist`. `apps/portal/vercel.json` is
+a fallback for a repointed Vercel Root Directory and is not bound by this clause
+(see `docs/ops/SELFHOST_WEB.md` §2).
+
+**Falsified by:** changing one header value, CSP directive, path or rewrite in one
+host without the other, adding a header that exists in only one file, or a copy
+step that drops or adds a routing file, or a `_redirects` file or top-level
+`404.html` in the Pages output, while the portal test run stays green.
+
+**Why:** the self-hosted Pages deployment and the Vercel deployment must not
+silently serve different security headers. A dropped CSP directive or an
+unexpected `frame-ancestors` change is a security regression with no visible
+symptom.
+
+**Enforced by:** gate `[21]` of `scripts/ci-local-gates.sh` (the portal Vitest
+shards run) through
+`apps/portal/src/tests/deploy/pages-headers-parity.test.ts`.
+
+### INV-SEC-049 — The Pages `/api` handler MUST forward credentials and CSRF signals unchanged and MUST NOT forward the portal Host
+
+**Applies to:** `apps/portal/functions/api/[[path]].ts` and
+`apps/portal/src/lib/bff/api-proxy.ts`.
+
+**Normative:** The same-origin `/api` handler MUST forward the path and query
+unchanged to `BACKEND_ORIGIN`, which MUST be an `https` origin with no path (or
+plain `http` to loopback for local development). It MUST forward `Cookie`,
+`Origin`, the `Sec-Fetch-*` headers and the CSRF header unchanged, MUST NOT
+forward the portal `Host` (the upstream URL carries the backend host and the
+portal host travels in `X-Forwarded-Host`), MUST NOT follow redirects, and MUST
+return the upstream `Set-Cookie` headers unchanged. When `BACKEND_ORIGIN` is
+missing or unsafe it MUST answer `503` without an upstream call, and a path
+outside `/api` MUST answer `404` without an upstream call.
+
+**Falsified by:** forwarding the portal `Host`, dropping `Cookie`, `Origin` or the
+CSRF header, following redirects, falling back to a default backend when the
+origin is unset, or stripping the `/api` prefix, while the portal test run stays
+green.
+
+**Why:** the BFF session (ADR-005) and its CSRF/Origin checks run in the backend.
+Any rewrite of those headers either breaks them or lets a cross-site request
+through with a different identity.
+
+**Enforced by:** gate `[21]` of `scripts/ci-local-gates.sh` (the portal Vitest
+shards run) through `apps/portal/src/tests/deploy/pages-api-proxy.test.ts`.
+
+### INV-SEC-050 — The Pages `/api` handler MUST strip client-supplied forwarding headers and MUST vouch for one client address, from the Cloudflare edge header only
+
+**Applies to:** `apps/portal/src/lib/bff/api-proxy.ts` and
+`apps/portal/functions/api/[[path]].ts`.
+
+**Normative:** The handler MUST NOT forward any request header that carries a
+client address or forwarding chain supplied by the client, including
+`Forwarded`, `X-Forwarded-For`, `X-Forwarded-Host`, `X-Forwarded-Proto`,
+`X-Forwarded-Port`, `X-Forwarded-Server`, `X-Real-IP`, `X-Client-IP`,
+`True-Client-IP`, `X-Vercel-Forwarded-For`, `CF-Connecting-IP` and
+`CF-Connecting-IPv6`. It MUST set `X-Forwarded-For` to exactly one address: the
+value of `CF-Connecting-IP` when that value is a well-formed IPv4 or IPv6
+address (IPv4 in canonical dotted-quad form, with no leading-zero octet, which
+octal-reading parsers would map to a different address), and no `X-Forwarded-For`
+otherwise. `X-Forwarded-Host` and
+`X-Forwarded-Proto` are set by the handler from the incoming request only.
+`Cookie`, `Origin`, `Sec-Fetch-*` and the CSRF header are unaffected.
+
+**Falsified by:** forwarding a client-supplied `X-Forwarded-For`, `X-Real-IP` or
+`Forwarded` value to the backend, sending a comma-separated or malformed
+`X-Forwarded-For`, or taking the client address from any header other than
+`CF-Connecting-IP`, while the portal test run stays green.
+
+**Why:** the backend trusts one proxy hop (`backend/src/app-setup.ts`,
+`trust proxy` = 1) and keys its rate limiter and request log on `req.ip`. A
+client that controls that header chooses its own rate-limit bucket and its own
+logged address.
+
+**Enforced by:** gate `[21]` of `scripts/ci-local-gates.sh` (the portal Vitest
+shards run) through `apps/portal/src/tests/deploy/pages-api-proxy.test.ts`.
+
 ### INV-SEC-053 — Local tooling and E2E MUST NOT target a hosted or production Supabase project unless the owner opts in
 
 **Applies to:** `apps/portal/playwright.config.ts`, `apps/portal/e2e/supabase-target.ts`,

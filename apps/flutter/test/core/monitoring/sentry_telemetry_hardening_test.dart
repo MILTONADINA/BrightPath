@@ -1,8 +1,8 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:brightpath/core/monitoring/sentry_bootstrap.dart';
 import 'package:brightpath/core/monitoring/sentry_privacy.dart';
+import 'package:brightpath_mobile_api/brightpath_mobile_api.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
@@ -73,12 +73,6 @@ Contexts _contexts(Map<String, Object?> m) {
   final c = Contexts();
   m.forEach((k, v) => c[k] = v);
   return c;
-}
-
-String _roleBlock(String source) {
-  final start = source.indexOf('export const APP_ROLES = {');
-  final end = source.indexOf('} as const', start);
-  return source.substring(start, end);
 }
 
 void main() {
@@ -321,13 +315,10 @@ void main() {
   });
 
   group('role list parity with the backend', () {
-    test('sentryAllowedRoles equals the backend APP_ROLES values', () {
-      final file = File('../../backend/src/auth/app-roles.ts');
-      expect(file.existsSync(), isTrue, reason: file.absolute.path);
-      final block = _roleBlock(file.readAsStringSync());
-      final values = RegExp(r"^\s*[A-Z_]+:\s*'([a-z_]+)'", multiLine: true)
-          .allMatches(block)
-          .map((m) => m.group(1)!)
+    test('sentryAllowedRoles equals the generated AppRole wire values', () {
+      final values = AppRole.values
+          .map(
+              (r) => serializers.serializeWith(AppRole.serializer, r) as String)
           .toSet();
       expect(values.length, greaterThan(40));
       expect(sentryAllowedRoles, values);

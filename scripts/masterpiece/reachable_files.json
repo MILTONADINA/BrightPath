@@ -4508,6 +4508,7 @@
 "backend/src/openapi-auth-failure-responses.ts",
 "backend/src/openapi-response-envelope.ts",
 "backend/src/openapi-service-unavailable.ts",
+"backend/src/openapi-vocabulary-schemas.ts",
 "backend/src/organization/dto/change-plan.dto.ts",
 "backend/src/organization/dto/create-feature-flag.dto.ts",
 "backend/src/organization/dto/create-payment-method.dto.ts",

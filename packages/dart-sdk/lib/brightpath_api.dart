@@ -149,6 +149,7 @@ export 'package:brightpath_api/src/model/api_key_enforcement_dto.dart';
 export 'package:brightpath_api/src/model/api_key_page_info_dto.dart';
 export 'package:brightpath_api/src/model/api_key_page_response_dto.dart';
 export 'package:brightpath_api/src/model/api_key_view_dto.dart';
+export 'package:brightpath_api/src/model/app_role.dart';
 export 'package:brightpath_api/src/model/app_version_controller_version_check200_response.dart';
 export 'package:brightpath_api/src/model/apply_credit_note_dto.dart';
 export 'package:brightpath_api/src/model/appoint_prefect_dto.dart';

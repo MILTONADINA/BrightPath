@@ -16,6 +16,7 @@ async function errorsFor(payload: Record<string, unknown>) {
 
 describe('UpdateWelfareRecordDto', () => {
   it('accepts each canonical status', async () => {
+    expect(Object.values(WelfareStatus).length).toBeGreaterThan(0);
     for (const status of Object.values(WelfareStatus)) {
       expect(await errorsFor({ status })).toEqual([]);
     }

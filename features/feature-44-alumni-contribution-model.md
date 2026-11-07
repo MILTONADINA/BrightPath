@@ -581,7 +581,7 @@ Chain per requirement: requirement -> AC -> decision -> implementation boundary 
 |-------|----------------------------------|
 | IMPLEMENTED | Policy helper, DTOs, services, migration and portal pages written and merged per the D2 to D5 tasks; all named anchors authored. |
 | VERIFIED | Every anchor green in its canonical check on the exact tree (backend Docker battery `run` then `check`, coverage 99/99/99/81, Vitest for portal rows) with revert-fail-restore-pass mutation proof for the CHECK constraint, the typed-amount rejection and the tax-field rejection. |
-| CODE-CONVERGED | Frozen zero anchor plus two fresh-process exact-repeat zeros against the unchanged, content-addressed anchor (INV-VERIFY, MASTERPIECE_WORKFLOW). |
+| CODE-CONVERGED | Frozen zero anchor and the INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H (INV-VERIFY, MASTERPIECE_WORKFLOW). |
 | RELEASE-READY | Exact artifact, reversible migration, configuration, legacy-data archive, recovery and security evidence ready; the profile row admitted through the signed manifest (ADR-007 accepted, TRUST-R2) and the legal matrix (LB-08) covering donations and in-kind gifts. |
 | PRODUCTION-COMPLETE | Deployed to a school that enabled alumni fundraising; the critical journey (settle, link, report, receipt) and the three signals healthy through the agreed observation window; follow-ups owned. Not reachable in FIRST_SCHOOL_PORTAL_V1. |
 

@@ -1,3 +1,4 @@
+// PENDING-MIGRATION-COVERAGE: transport_trip_assignments @ 20261020000100_bpa_transport.sql
 import { Prisma } from '@prisma/client';
 import { releaseStudentMemberships } from './student-membership-release.helper';
 
@@ -10,7 +11,7 @@ import { releaseStudentMemberships } from './student-membership-release.helper';
  * leaver held a house place and a club place forever — against a fixed
  * boarding_houses.capacity and a fixed club max_members.
  */
-describe('releaseStudentMemberships', () => {
+describe('releaseStudentMemberships [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments]', () => {
   const STUDENT = 'stu-1';
   const TENANT = 'tenant-1';
   const DAY = new Date('2026-08-20T00:00:00.000Z');

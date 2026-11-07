@@ -1,0 +1,16 @@
+# Local secrets and runtime data. Never commit these.
+.env
+.env.*
+!.env.example
+volumes/db/data/
+volumes/storage/
+backups/
+
+# Backup key material and archives must not live in the repository.
+*.key
+*.tar.enc
+*.tar.enc.sha256
+
+# Filled copies of the backup templates (backup/walg.env.example, backup/rclone.conf.example).
+backup/walg.env
+backup/rclone.conf

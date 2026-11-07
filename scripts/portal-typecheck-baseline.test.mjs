@@ -26,6 +26,7 @@ import {
   copyFileSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
@@ -65,7 +66,7 @@ const ALL_E2E_SOURCES = [...portalE2eInventory(REPO_ROOT)].sort();
 /**
  * A stub `pnpm`: it accepts only the exact `pnpm exec tsc` shape used by the
  * gate. App list mode prints a surface above the fixed 5,000-file floor; E2E
- * mode proves all 28 checked files and no errors. Other app invocations print
+ * mode proves every inventory file is checked and has no errors. Other app invocations print
  * ERRORS semantic diagnostics and model the pinned compiler's warm exit 1 or
  * cold composite/build-info exit 2.
  */
@@ -116,8 +117,25 @@ for arg in "$@"; do
   if [ "$arg" = "--listFiles" ]; then
     is_app_list=1
   fi
+  if [ "$previous" = "--tsBuildInfoFile" ]; then
+    tsbuild="$arg"
+  fi
   previous="$arg"
 done
+if [ "$is_stripe" -eq 0 ] && [ "$is_e2e" -eq 0 ]; then
+  repo=$(cd ../.. && pwd -P)
+  case "$tsbuild" in
+    /*) ;;
+    *) echo "app tsc invocation lacks an absolute --tsBuildInfoFile (got '$tsbuild')" >&2; exit 66 ;;
+  esac
+  case "$tsbuild" in
+    *node_modules*|"$repo"/*)
+      echo "app tsc --tsBuildInfoFile must be outside the repo and node_modules (got '$tsbuild')" >&2
+      exit 66
+      ;;
+  esac
+  printf '%s\\n' "$tsbuild" > "$STUB_BUILDINFO_LOG"
+fi
 if [ "$is_stripe" -eq 1 ]; then
   i=0
   while [ "$i" -lt "\${STUB_STRIPE_ERRORS:-0}" ]; do
@@ -330,6 +348,7 @@ function runRatchet(
         STUB_UNPARSEABLE_ERRORS: String(unparseableErrors),
         STUB_FATAL_AFTER_DIAGNOSTIC: String(fatalAfterDiagnostic),
         STUB_APP_DIAGNOSTIC_EXIT: String(appDiagnosticExit),
+        STUB_BUILDINFO_LOG: join(root, 'buildinfo-path.txt'),
       },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
@@ -490,6 +509,15 @@ test('mts/cts and declaration variants are exact members of the app program', ()
   }
 });
 
+test('the app tsc compile writes build-info outside apps/portal/node_modules', () => {
+  const result = runRatchet('1\n', 1);
+  assert.equal(result.status, 0, result.out);
+  const logged = readFileSync(join(result.root, 'buildinfo-path.txt'), 'utf8').trim();
+  assert.match(logged, /\.tsbuildinfo$/);
+  assert.ok(!logged.includes('node_modules'), logged);
+  assert.ok(!logged.startsWith(result.root), logged);
+});
+
 test('a fatal compiler termination after one allowed diagnostic cannot borrow a second list run', () => {
   const scalarBaseline = '1\n';
   const identityBaseline = identityBaselineForScalar(scalarBaseline);
@@ -548,9 +576,12 @@ test('a diagnostic exit without a parsed diagnostic still fails closed', () => {
 });
 
 test('an omitted E2E source fails exact membership', () => {
-  const result = runRatchet('2499\n', 100, [], { e2eFiles: 26 });
+  // Omit exactly one non-config E2E source from the live inventory (which also
+  // holds playwright.config.ts), so the count follows every added E2E file.
+  const total = ALL_E2E_SOURCES.length;
+  const result = runRatchet('2499\n', 100, [], { e2eFiles: total - 2 });
   assert.notEqual(result.status, 0, result.out);
-  assert.match(result.out, /portal E2E membership is 27\/28 expected/);
+  assert.match(result.out, new RegExp(`portal E2E membership is ${total - 1}/${total} expected`));
   assert.match(result.out, /omitted 1 eligible E2E\/config file/);
 });
 

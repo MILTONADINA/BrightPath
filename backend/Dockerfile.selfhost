@@ -1,0 +1,54 @@
+# Self-hosted, long-running backend. Build context: backend/ (see
+# backend/.dockerignore; .env files are never copied).
+# Self-hosted, long-running backend: `node dist/main.js` behind a reverse proxy.
+# No secrets are copied or baked in; configuration arrives via the environment
+# at `docker run` time (DATABASE_URL, CRON_SECRET, etc.).
+#
+# Node 24 is the active LTS line; node:20 reached end-of-life in April 2026.
+
+# Install the full dependency tree once. `prisma/` and `prisma.config.ts` are
+# copied before `npm ci` so the postinstall `prisma generate` finds the schema.
+FROM node:24-alpine AS deps
+WORKDIR /app
+COPY package.json package-lock.json ./
+COPY prisma ./prisma
+COPY prisma.config.ts ./
+RUN npm ci
+
+# Compile NestJS to dist/ (includes dist/main.js and dist/cli/run-cron.js).
+FROM deps AS build
+COPY . .
+# nest build type-checks ~2,900 modules; the default Node heap OOMs inside the
+# container. Same heap the CI deploy workflow uses (backend-deploy.yml).
+RUN NODE_OPTIONS=--max-old-space-size=4096 npm run build
+
+# Production-only tree; its postinstall regenerates the Prisma client for it.
+FROM node:24-alpine AS prod-deps
+WORKDIR /app
+COPY package.json package-lock.json ./
+COPY prisma ./prisma
+COPY prisma.config.ts ./
+RUN npm ci --omit=dev
+
+FROM node:24-alpine AS runtime
+WORKDIR /app
+ENV NODE_ENV=production \
+    PORT=3000
+COPY --from=prod-deps --chown=node:node /app/node_modules ./node_modules
+COPY --from=build --chown=node:node /app/dist ./dist
+COPY --chown=node:node prisma ./prisma
+COPY --chown=node:node package.json ./
+# Winston's file transports write logs/ under the working directory in production
+# (src/common/logger/winston.config.ts). Pre-create it so the unprivileged user can.
+RUN mkdir -p /app/logs && chown node:node /app/logs
+
+# Run as the image's unprivileged `node` user (uid 1000), never root.
+USER node
+EXPOSE 3000
+
+HEALTHCHECK --interval=30s --timeout=3s --start-period=20s --retries=3 \
+  CMD wget -qO- "http://127.0.0.1:${PORT}/api/v1/health" >/dev/null || exit 1
+
+# Graceful SIGTERM: main.ts enables Nest shutdown hooks, which disconnect Prisma.
+# Use `docker stop --time 30` so in-flight requests can drain.
+CMD ["node", "dist/main.js"]

@@ -1310,7 +1310,7 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
 |---|---|
 | IMPLEMENTED | Descriptor, lease, intent, change-log, conflict and repair-advisory tables and endpoints merged; legacy table-envelope routes denied. |
 | VERIFIED | 260 anchors pass with the four required mutants failing as designed. |
-| CODE-CONVERGED | Two fresh-process exact-repeat zeros against the unchanged anchor and Features 25/27/28 client halves green against the same fixtures. |
+| CODE-CONVERGED | The INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H and Features 25/27/28 client halves green against the same fixtures. |
 | RELEASE-READY | A native profile for the first journey (attendance) is approved with evidence cohort (Feature 28), LB-18 reversal for native and measured thresholds. |
 | PRODUCTION-COMPLETE | A term of live offline attendance with zero duplicate effects, all indeterminate intents reconciled within the window and honest sync status in field checks. |
 

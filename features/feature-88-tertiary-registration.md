@@ -1050,7 +1050,7 @@ A disabled profile row, release guard or kill switch contains current risk but i
 |---|---|
 | IMPLEMENTED | All 115 anchors exist in declared files; migrations and D2 helper in code. |
 | VERIFIED | Canonical backend battery green with mutation proofs; concurrency tests on real PostgreSQL. |
-| CODE-CONVERGED | Zero anchor plus two unchanged repeats across registration paths. |
+| CODE-CONVERGED | Zero anchor and the INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H across registration paths. |
 | RELEASE-READY | Only if a tertiary profile exists: approved period model and registration policy, load tests at the opening-spike size, device measurements, rehearsed runbooks. |
 | PRODUCTION-COMPLETE | For a tertiary profile: deployed, critical journeys (browse, evaluate, submit, transition, waitlist offer) and the signals `registration_conflict`, `waitlist_offer_age` and `capacity_invariant_failure` (must be zero) healthy through a full registration period plus the 28-day observation window. For FIRST_SCHOOL_PORTAL_V1: the verified absence of every tertiary operation and of the legacy `/university/course-offerings` and `/university/enrollments` writes, with the denial proof green through the 28-day observation window counted from S3 (OWNER_DECISIONS_2026-10-07). |
 

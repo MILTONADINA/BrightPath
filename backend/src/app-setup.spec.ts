@@ -1,0 +1,108 @@
+/**
+ * Shared-bootstrap parity: the long-running server (main.ts) and the Vercel
+ * serverless entry (serverless.ts) both call configureApp(). These tests pin
+ * that both call paths apply the same global middleware, pipes and prefix, and
+ * differ only in CORS (serverless answers CORS itself), so the two can't drift.
+ *
+ * NODE_ENV=production keeps Swagger off, so the fake app needs no OpenAPI plumbing.
+ */
+import type { INestApplication } from '@nestjs/common';
+import { ValidationPipe } from '@nestjs/common';
+import { configureApp } from './app-setup';
+
+interface FakeApp {
+  app: INestApplication;
+  trustProxySet: jest.Mock;
+  use: jest.Mock;
+  useGlobalInterceptors: jest.Mock;
+  useGlobalPipes: jest.Mock;
+  setGlobalPrefix: jest.Mock;
+  enableCors: jest.Mock;
+}
+
+function fakeApp(): FakeApp {
+  const trustProxySet = jest.fn();
+  const use = jest.fn();
+  const useGlobalInterceptors = jest.fn();
+  const useGlobalPipes = jest.fn();
+  const setGlobalPrefix = jest.fn();
+  const enableCors = jest.fn();
+  const app = {
+    getHttpAdapter: () => ({ getInstance: () => ({ set: trustProxySet }) }),
+    use,
+    useGlobalInterceptors,
+    useGlobalPipes,
+    setGlobalPrefix,
+    enableCors,
+  } as unknown as INestApplication;
+  return {
+    app,
+    trustProxySet,
+    use,
+    useGlobalInterceptors,
+    useGlobalPipes,
+    setGlobalPrefix,
+    enableCors,
+  };
+}
+
+const ORIGINAL_ENV = process.env;
+
+beforeEach(() => {
+  process.env = { ...ORIGINAL_ENV, NODE_ENV: 'production' };
+  delete process.env.TRUST_PROXY_HOPS;
+  delete process.env.SWAGGER_EXPORT;
+});
+
+afterAll(() => {
+  process.env = ORIGINAL_ENV;
+});
+
+describe('configureApp — shared bootstrap across both entries', () => {
+  it('applies identical global middleware, pipe and prefix on the server and serverless paths', () => {
+    const server = fakeApp();
+    configureApp(server.app, { allowSwaggerExport: true });
+    const serverless = fakeApp();
+    configureApp(serverless.app, { skipCors: true });
+
+    for (const fake of [server, serverless]) {
+      expect(fake.useGlobalInterceptors).toHaveBeenCalledTimes(1);
+      expect(fake.setGlobalPrefix).toHaveBeenCalledWith('api/v1');
+      expect(fake.useGlobalPipes).toHaveBeenCalledWith(
+        expect.any(ValidationPipe),
+      );
+      // helmet + no-store cache-control + express.json + express.urlencoded
+      expect(fake.use).toHaveBeenCalledTimes(4);
+      expect(fake.trustProxySet).toHaveBeenCalledWith('trust proxy', 1);
+    }
+    expect(server.use.mock.calls.length).toBe(serverless.use.mock.calls.length);
+  });
+
+  it('keeps Nest-managed CORS on the server path only (serverless owns CORS itself)', () => {
+    const server = fakeApp();
+    configureApp(server.app, { allowSwaggerExport: true });
+    expect(server.enableCors).toHaveBeenCalledTimes(1);
+
+    const serverless = fakeApp();
+    configureApp(serverless.app, { skipCors: true });
+    expect(serverless.enableCors).not.toHaveBeenCalled();
+  });
+});
+
+describe('configureApp — trust proxy hops', () => {
+  it('trusts the number of hops configured for self-hosted proxies', () => {
+    process.env.TRUST_PROXY_HOPS = '2';
+    const fake = fakeApp();
+    configureApp(fake.app, { allowSwaggerExport: true });
+    expect(fake.trustProxySet).toHaveBeenCalledWith('trust proxy', 2);
+  });
+
+  it('fails the boot on a malformed hop count rather than trusting everything', () => {
+    process.env.TRUST_PROXY_HOPS = 'true';
+    const fake = fakeApp();
+    expect(() => configureApp(fake.app, { allowSwaggerExport: true })).toThrow(
+      'TRUST_PROXY_HOPS must be an integer from 0 to 10',
+    );
+    expect(fake.trustProxySet).not.toHaveBeenCalled();
+  });
+});

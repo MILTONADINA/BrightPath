@@ -143,8 +143,10 @@ Deno.test("connectionTestFailureStatus: a role-lookup outage is 503, any other e
   assertEquals(connectionTestFailureStatus("boom"), 500);
 });
 
-Deno.test("sms and whatsapp connection tests answer a role-lookup outage with the shared status", async () => {
-  for (const fn of ["test-sms-connection", "test-whatsapp-connection"]) {
+Deno.test("sms connection test answers a role-lookup outage with the shared status", async () => {
+  // WhatsApp's outage status is asserted behaviourally in
+  // test-whatsapp-connection/handler_test.ts (503, no probe).
+  for (const fn of ["test-sms-connection"]) {
     const src = await Deno.readTextFile(
       new URL(`../${fn}/index.ts`, import.meta.url),
     );

@@ -872,7 +872,7 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
 |---|---|
 | IMPLEMENTED | Stage, handover, maintenance, disposal, report and scan-intent services and tables merged. |
 | VERIFIED | 55 anchors pass with mutation proofs (partial unique index, payment write, reversal-after-destruction, device sequence). |
-| CODE-CONVERGED | Two fresh-process exact-repeat zeros against the unchanged anchor. |
+| CODE-CONVERGED | The INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H. |
 | RELEASE-READY | A profile enables acquisition and assignment for one class after thresholds, accounting and hardware inputs are supplied. |
 | PRODUCTION-COMPLETE | A term of live use with zero double reservations, zero disposed-available incidents and reconciled handovers. |
 

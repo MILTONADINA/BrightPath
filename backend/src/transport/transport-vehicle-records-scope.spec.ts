@@ -1,3 +1,4 @@
+// PENDING-MIGRATION-COVERAGE: transport_vehicle_evidence @ 20261020000100_bpa_transport.sql
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { getVehicleRecordsView } from './transport-vehicle-records.helper';
 
@@ -45,7 +46,7 @@ function prismaWith(roleRows: Row[]) {
 const view = (db: ReturnType<typeof prismaWith>, vehicleId: string) =>
   getVehicleRecordsView(db as never, TENANT, ACTOR, vehicleId);
 
-describe('getVehicleRecordsView school scope', () => {
+describe('getVehicleRecordsView school scope [PENDING MIGRATION — NOT DEPLOYED: transport_vehicle_evidence]', () => {
   it('reads a vehicle in the actor school', async () => {
     const db = prismaWith([{ role: 'teacher', organization_id: SCHOOL_A }]);
     await expect(view(db, VEHICLE_A)).resolves.toMatchObject({

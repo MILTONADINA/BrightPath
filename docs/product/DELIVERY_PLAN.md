@@ -20,7 +20,8 @@ This dated snapshot is planning evidence, not a replacement for machine state:
   bounded review. Existing country seeds and UI lists are not support proof.
 - Current source contains a production release guard that denies non-probe
   requests; planned operation-level authority is not implemented by that guard.
-- Current loop: zero qualifying repeats and no admitted zero anchor. Formal
+- Current loop: no CODE-CONVERGED receipt; convergence follows the stopping
+  condition in `docs/architecture/MASTERPIECE_WORKFLOW.md` (INV-VERIFY-053). Formal
   sweep coverage is not the same metric as existing unit-test coverage.
 
 Sources: `PRODUCT_REQUIREMENT_REGISTER.csv`, `PRODUCT_SPEC.md`,
@@ -79,7 +80,7 @@ Do not report setup complete from local checks or an advisory selection alone.
 | D5 | Complete locale, accessibility, low-end-device/network, migration, recovery and operational acceptance | Prepare now; final proof needs D4 | Exact artifacts pass the full applicable target matrix; measured device/network and recovery evidence, signals and owners |
 | H1 | Finish concrete proof-harness findings | Recorded R124 findings | Native class/origin producers, Flutter private execution, replay and interruption controls satisfy existing clauses; independent review and settled aggregate pass |
 | H2 | Establish qualifying launcher/bundle authority and current-tree recovery | H1; settled source and authorized Git path | Committed launcher plus reviewed manifest; superseding inventory, discovery, reviewed declarations, fresh four-role proofs, terminal ledger and roll-forward accepted; preserve historical R122 origin |
-| C1 | Establish zero anchor and two unchanged repeats | D1–D5, H2, current canonical battery | Fresh complete zero anchor, then two qualified fresh-process exact-repeat zero receipts against unchanged source/contract |
+| C1 | Establish CODE-CONVERGED receipt for the release profile | D1–D5, H2, current canonical battery | Ledger CLOSE conditions met for every profile module, and a fresh-process Tier A receipt on one commit (INV-VERIFY-053) |
 | R0 | Controlled portal-only first-school release (owner mandate decisions D3 and D6 of 2026-10-07, recorded below) | Its own approved profile; the package D2 slice for that profile (the country, institution and provider policy pack for the named school's jurisdiction); the package D3 and D4 slices of the rows it enables, including package D3's D3-SESSION and D3-FILE portal steps; the package D5 slice for that profile (its locale, WCAG 2.2 AA on every enabled screen, and measurement on the named low-end device and networks); the ADR-007 runtime envelope (LB-09) and trust decisions (LB-10); the owner decisions in the queue. Not C1, and not package D1's global Blueprint semantic matrix | Every enabled row `VERIFIED` on the exact tree; the profile's own artifact, migration, configuration, security, recovery and operational evidence; accessibility evidence and measured device and network evidence for every enabled journey (profile section 7, `CLAUDE.md` rule 7); an independently reviewed, owner-approved disposition of the enabled rows, and of the control prerequisites they depend on unless the owner adopts the narrow subset reading (OWNER-DOC-001 question 4), with no `PENDING` cell; owner activation; a healthy observation window. Never described as `CODE-CONVERGED` or general availability |
 | R1 | Release readiness for general availability and every release beyond R0, plus authorized production aftercare | D5/C1 and required owners | Exact artifacts, profile/custody/configuration, migration/restore, authorized rollout and healthy observations; never inferred from local convergence |
 

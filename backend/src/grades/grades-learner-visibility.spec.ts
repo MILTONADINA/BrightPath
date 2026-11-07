@@ -247,6 +247,7 @@ describe('learner grade visibility', () => {
     await queryGradeCardAverages(prisma, 'tenant-1', 'student-1', false);
     await querySubjectTermCells(prisma, 'tenant-1', 'student-1', false);
 
+    expect(queryRaw.mock.calls.length).toBeGreaterThan(0);
     for (const [query] of queryRaw.mock.calls) {
       const sql = (query as { strings: string[] }).strings.join(' ');
       expect(sql).toContain('a.deleted_at IS NULL');

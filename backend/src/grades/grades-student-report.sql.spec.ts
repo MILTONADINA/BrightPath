@@ -30,7 +30,9 @@ async function capture(learnerOnly: boolean): Promise<string[]> {
 
 describe('student report SQL tombstone predicates (INV-CONTRACT-031)', () => {
   it('staff statements have exactly one EXISTS and it filters tombstones', async () => {
-    for (const sql of await capture(false)) {
+    const statements = await capture(false);
+    expect(statements.length).toBeGreaterThan(0);
+    for (const sql of statements) {
       const blocks = existsBlocks(sql);
       expect(blocks).toHaveLength(1);
       expect(blocks[0]).toContain(TOMBSTONE);
@@ -38,7 +40,9 @@ describe('student report SQL tombstone predicates (INV-CONTRACT-031)', () => {
   });
 
   it('learner statements filter tombstones in BOTH EXISTS clauses', async () => {
-    for (const sql of await capture(true)) {
+    const statements = await capture(true);
+    expect(statements.length).toBeGreaterThan(0);
+    for (const sql of statements) {
       const blocks = existsBlocks(sql);
       expect(blocks).toHaveLength(2);
       for (const block of blocks) expect(block).toContain(TOMBSTONE);

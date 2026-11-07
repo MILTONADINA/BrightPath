@@ -1,8 +1,9 @@
+// PENDING-MIGRATION-COVERAGE: transport_trip_assignments @ 20261020000100_bpa_transport.sql
 import { endLearnerTripAssignments } from './transport-assignment.helper';
 
 const NOW = new Date('2026-10-12T07:00:00.000Z');
 
-describe('endLearnerTripAssignments', () => {
+describe('endLearnerTripAssignments [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments]', () => {
   const txWith = (present: boolean | undefined) => ({
     $queryRaw: jest
       .fn()

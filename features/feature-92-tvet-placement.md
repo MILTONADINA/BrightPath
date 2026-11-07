@@ -738,7 +738,7 @@ Trace per requirement (approved outcome -> reviewed requirement -> acceptance cr
 |-------|--------------------------------------|
 | IMPLEMENTED | D2-D5 code and migrations written on `feature/92-tvet-placement`; every anchor exists at its named path and full name |
 | VERIFIED | all anchors green on the exact tree under the canonical backend battery (and portal/Flutter suites where named); mutation drills recorded; coverage gate unchanged |
-| CODE-CONVERGED | the content-addressed zero anchor plus two fresh-process exact-repeat zeros against the unchanged anchor (`MASTERPIECE_WORKFLOW.md`); learning may change the contract only before the zero anchor |
+| CODE-CONVERGED | the content-addressed zero anchor and the INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H (`MASTERPIECE_WORKFLOW.md`); learning may change the contract only before the zero anchor |
 | RELEASE-READY | the exact artifact, migrations (expand-only through the dual-write step), TVET profile with named institution and rule versions, file and offline decisions, recovery rehearsal (unsafe-site, device-loss) and security evidence (authz/IDOR negatives) are ready; none of this exists for the controlled first-school release because TVET is not in it |
 | PRODUCTION-COMPLETE | after a TVET profile is enabled, the critical journeys (propose -> approve -> start -> log -> attest -> outcome) are healthy through the observation window with SLO signals, and every follow-up has an owner |
 

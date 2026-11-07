@@ -205,9 +205,8 @@
       "required_result": "ZERO_ACTIONABLE_FINDINGS",
       "counts_as_repeat": false
     },
-    "required_repeat_zeros": 2,
-    "fresh_process_each_repeat": true,
-    "unchanged_anchor_required": true,
+    "stopping_condition": "INV-VERIFY-053 ledger integrity on the frozen commit H; a detector zero never stops the loop",
+    "ledger_rule": "zero open binding findings at high or critical; zero open binding medium findings from full cycles; at most three enumerated residual mediums; zero unadjudicated critical-category hypotheses; at most one redesign; every CLOSED regression test unchanged since CLOSE and revert-proven",
     "frozen_inputs": [
       "source tree and target environment",
       "approved clauses and acceptance criteria",
@@ -337,19 +336,19 @@
     {
       "id": "MP-AC-015",
       "phase": "MP-PHASE-07",
-      "criterion": "A first complete fresh-process repeat returns zero against the byte-identical frozen anchor and records repeat count 1/2.",
+      "criterion": "A complete fresh-process repeat returns zero against the byte-identical frozen anchor; it is recorded as evidence and never stops the loop by its count.",
       "failure_action": "Invalidate the anchor on any finding, change, or indeterminate evidence and return to the mutable improvement phase."
     },
     {
       "id": "MP-AC-016",
       "phase": "MP-PHASE-07",
-      "criterion": "A second complete fresh-process repeat returns zero against the same byte-identical frozen anchor and records repeat count 2/2.",
+      "criterion": "The finish line is the INV-VERIFY-053 module convergence decision (COMPLETE) on the frozen commit; no repeat count is an input.",
       "failure_action": "Invalidate the anchor on any finding, change, or indeterminate evidence and return to the mutable improvement phase."
     },
     {
       "id": "MP-AC-017",
       "phase": "MP-PHASE-11",
-      "criterion": "Claims use the exact completion state: two repeats prove CODE_CONVERGED only; PRODUCTION_COMPLETE additionally requires deployment, production signals, recovery readiness, observation-window evidence, documentation, and ownership; unresolved owner-gated work remains FIXED_NOT_LIVE.",
+      "criterion": "Claims use the exact completion state: the INV-VERIFY-053 decision proves CODE_CONVERGED only; PRODUCTION_COMPLETE additionally requires deployment, production signals, recovery readiness, observation-window evidence, documentation, and ownership; unresolved owner-gated work remains FIXED_NOT_LIVE.",
       "failure_action": "Downgrade the claim to the last evidenced state and surface every owner-gated action as FIXED_NOT_LIVE."
     }
   ]

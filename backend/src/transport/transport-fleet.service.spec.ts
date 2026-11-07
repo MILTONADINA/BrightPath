@@ -1,3 +1,8 @@
+// PENDING-MIGRATION-COVERAGE: transport_vehicle_evidence @ 20261020000100_bpa_transport.sql
+// PENDING-MIGRATION-COVERAGE: transport_trip_assignments @ 20261020000100_bpa_transport.sql
+// PENDING-MIGRATION-COVERAGE: transport_trip_assignment_intents @ 20261020000100_bpa_transport.sql
+// PENDING-MIGRATION-COVERAGE: transport_vehicle_evidence_history @ 20261023000100_transport_evidence_history_and_guards.sql
+// PENDING-MIGRATION-COVERAGE: transport_vehicle_write_intents @ 20261023000100_transport_evidence_history_and_guards.sql
 import { Prisma } from '@prisma/client';
 import { UpdateVehicleDto } from './dto/transport.dto';
 import { Test, TestingModule } from '@nestjs/testing';
@@ -24,7 +29,7 @@ import {
  * and :36), so an unguarded hard delete takes every fuel receipt and every trip
  * record with it, silently and irreversibly.
  */
-describe('TransportFleetService (vehicle delete guard)', () => {
+describe('TransportFleetService (vehicle delete guard) [PENDING MIGRATION — NOT DEPLOYED: transport_vehicle_evidence] [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignment_intents] [PENDING MIGRATION — NOT DEPLOYED: transport_vehicle_evidence_history] [PENDING MIGRATION — NOT DEPLOYED: transport_vehicle_write_intents]', () => {
   let service: TransportFleetService;
 
   const mockPrismaService = {

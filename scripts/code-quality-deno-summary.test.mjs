@@ -44,6 +44,9 @@ function stepBody() {
   return body.map((l) => l.slice(indent)).join('\n') + '\n';
 }
 
+/** A green count at or above the ratcheted floor the step reads from .deno-test-baseline. */
+const ABOVE_FLOOR = Number(readFileSync(join(repoRoot, '.deno-test-baseline'), 'utf8').trim()) + 1;
+
 /** Runs the real step body against a captured suite output. */
 function runGate(summary) {
   const dir = mkdtempSync(join(tmpdir(), 'bp-deno-summary-'));
@@ -66,13 +69,13 @@ function runGate(summary) {
 }
 
 test('green suite without an "ignored" token passes (Deno omits zero counts)', () => {
-  const r = runGate('ok | 2438 passed | 0 failed\n');
+  const r = runGate(`ok | ${ABOVE_FLOOR} passed | 0 failed\n`);
   assert.equal(r.status, 0, r.output);
-  assert.match(r.output, /^PASS \(2438 passed, floor \d+\)$/m);
+  assert.match(r.output, new RegExp(`^PASS \\(${ABOVE_FLOOR} passed, floor \\d+\\)$`, 'm'));
 });
 
 test('ignored>0 still fails the gate', () => {
-  const r = runGate('ok | 2438 passed | 3 ignored | 0 failed\n');
+  const r = runGate(`ok | ${ABOVE_FLOOR} passed | 3 ignored | 0 failed\n`);
   assert.notEqual(r.status, 0, r.output);
   assert.match(r.output, /FAIL: 3 edge test\(s\) IGNORED/);
 });

@@ -4763,7 +4763,7 @@ class LifecycleRecoveryTests(unittest.TestCase):
                     'tasks':[{'assigned_paths':['source']}]}
                 anchor_path.write_text(json.dumps(anchor))
                 prior={'round':1,'known_open':[],'unchanged_user_field':{'keep':[1,2]},
-                    'consecutive_zero_rounds':0,'next_round_plan':{'round':1,'mode':'fresh_sweep','status':'READY'}}
+                    'next_round_plan':{'round':1,'mode':'fresh_sweep','status':'READY'}}
                 if stage=='REPEAT_ADVANCE':
                     prior['masterpiece_control']={'active_anchor':{'path':str(anchor_path),'sha256':cp.sha256_file(anchor_path),
                         'anchor_id':anchor['anchor_id'],'question_fingerprint':anchor['question_fingerprint'],'first_repeat_round':1},

@@ -104,30 +104,6 @@ const ALLOWED = new Map([
     'calls the end-user-tier predicate to restrict exam seating/timetables for learners',
   ],
   [
-    'backend/src/grades/grades-learner-visibility.helper.ts',
-    'end-user-tier test (>=80): hides unreleased grades from learners',
-  ],
-  [
-    'backend/src/grades/grades-academic-reports.controller.ts',
-    'calls the end-user-tier predicate to restrict learner academic reports',
-  ],
-  [
-    'backend/src/grades/grades-academic-standing.controller.ts',
-    'calls the end-user-tier predicate to restrict learner academic standing',
-  ],
-  [
-    'backend/src/grades/grades-read.controller.ts',
-    'calls the end-user-tier predicate to restrict learner grade reads',
-  ],
-  [
-    'backend/src/grades/grades-route-caller.helper.ts',
-    'calls the centralized end-user-tier predicate so learner routes receive stricter record scope',
-  ],
-  [
-    'backend/src/grades/grades-student-report.controller.ts',
-    'calls the end-user-tier predicate to restrict learner report reads',
-  ],
-  [
     'backend/src/files/files.service.ts',
     'end-user-tier test (>=80): restricts a learner to files on their own records',
   ],

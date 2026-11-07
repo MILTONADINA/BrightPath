@@ -325,6 +325,13 @@ jobs:
         run: pnpm --filter @brightpath/portal test:e2e:offline
         env:
           CI: true
+          # INV-SEC-053: playwright.config.ts resolves the Supabase target and
+          # refuses a missing key or a hosted/production project. The offline
+          # proof needs no live backend, so it names the local stack and the
+          # same non-secret CI placeholder key the build jobs above use.
+          VITE_SUPABASE_URL: http://127.0.0.1:54321
+          VITE_SUPABASE_PUBLISHABLE_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test-key-for-ci-testing
+          VITE_SUPABASE_PROJECT_ID: local
 
   # Job 10: live-service E2E — BLOCKING on main pushes. It is skipped on PRs
   # because it needs the live Supabase project; the local production-PWA proof
@@ -367,6 +374,15 @@ jobs:
           # suite `API_URL=''` — which is not "no API URL", it is a relative
           # one, and every probe then hits the Vite dev server instead.
           E2E_REQUIRE_API: ${{ vars.E2E_REQUIRE_API || 'false' }}
+          # INV-SEC-053: the resolver in playwright.config.ts always refuses the
+          # production project and refuses any hosted project unless
+          # ALLOW_HOSTED_SUPABASE_TARGET is exactly "true". This job therefore
+          # runs only against a non-production project the owner has approved
+          # and configured here; with these unset it fails closed with REFUSED.
+          VITE_SUPABASE_URL: ${{ vars.E2E_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.E2E_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_SUPABASE_PROJECT_ID: ${{ vars.E2E_SUPABASE_PROJECT_ID }}
+          ALLOW_HOSTED_SUPABASE_TARGET: ${{ vars.ALLOW_HOSTED_SUPABASE_TARGET }}
           API_URL: ${{ vars.E2E_API_URL || 'http://localhost:3000/api/v1' }}
           # Why it is not simply set to true here. Setting it makes
           # require-api.ts throw when a probe cannot reach the API — which is
@@ -382,9 +398,6 @@ jobs:
           # require-api.ts's honest "NOT VERIFIED" path and are visibly not
           # verified, rather than either lying or blocking every merge. Turning
           # them on is one owner action — see docs/OWNER_ACTIONS.md.
-          VITE_SUPABASE_URL: https://goyccjlekcczyyjipcqx.supabase.co
-          VITE_SUPABASE_PUBLISHABLE_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdveWNjamxla2Njenl5amlwY3F4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQyODA4NjksImV4cCI6MjA3OTg1Njg2OX0.VUTUL5R57_MhxMjifYa842LncU_s7HFMrZFUd27W0eQ
-          VITE_SUPABASE_PROJECT_ID: goyccjlekcczyyjipcqx
           VITE_STORAGE_ENCRYPTION_KEY: dGVzdC1lbmNyeXB0aW9uLWtleS0zMi1jaGFyYWN0ZXJzLWxvbmc=
           VITE_ENABLE_PWA: "false"
           VITE_ENV: test

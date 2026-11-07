@@ -3305,6 +3305,9 @@ canonical `requireAppliedSchema(feature, migration, callback)` boundary: every
 entry point to that operation MUST propagate its named fail-closed 503 and MUST
 perform no success side effect when the object is absent. A same-named local
 wrapper, a catch-all fallback, or an unguarded sibling call does not qualify.
+The canonical boundary is the export of `backend/src/**/pending-schema.helper`
+for backend code and of `supabase/functions/_shared/pending-schema.ts` for edge
+code; the dependent query chain itself must sit lexically inside the call.
 
 Tests that exercise a table absent from the applied catalog MUST identify the
 exact queued migration in a `PENDING-MIGRATION-COVERAGE` source marker and
@@ -8082,9 +8085,9 @@ separately validated atomic state/ledger outputs may differ. Central
 verification MUST execute under an exclusive lock and bind its clean pre/post
 source, dispatch, matrix, anchor, verification plan, logs, required non-empty
 artifacts, and power mutations. Any unresolved `known_open` entry blocks
-qualification. Advancing the round and publishing its next exact-repeat plan
-MUST be an atomic state replacement; handwritten legacy qualification JSON MUST
-NOT advance the zero streak. Freeze, activation, qualification, advancement,
+qualification. Advancing the round and publishing its next plan MUST be an
+atomic state replacement; handwritten legacy qualification JSON MUST NOT advance
+any counter or record a ledger CLOSE. Freeze, activation, qualification, advancement,
 and final validation MUST each replay the canonical published ledger and require
 its exact reachable set/digests and full audit-input fingerprint to match the
 current canonical source. They MUST also prove the current commit differs from
@@ -8093,6 +8096,11 @@ outputs, so a committed mode/type-only or content change to any other tracked
 input cannot preserve apparent coverage. Anchor-mode runner preflight MUST make
 the same root-bound committed-state, ledger, and current-coverage checks before
 launching a detector.
+
+**Supersession (INV-VERIFY-053):** the exact-repeat qualification, streak and
+zero-anchor mechanics in this clause govern only historical receipts. They MUST
+NOT advance any convergence claim. Convergence is governed by INV-VERIFY-053 and
+INV-VERIFY-056.
 
 **Versioned coverage generations (ledger schema v3):** A later authorized source
 change MUST invalidate current qualification without deleting historical zero
@@ -8112,8 +8120,8 @@ predecessors and unpublished afterimages MUST fail closed.
 Before a replacement source enters fresh qualification, the canonical fresh
 generation transition MUST preserve the exact prior committed state and its
 anchor/repeat references by immutable commit and content digest, replay every
-claimed prior qualification, reset only current qualification and the current
-streak, retain known-open findings and other state, and record the reason and
+claimed prior qualification, reset only current qualification and the cycle and Tier A
+state of affected modules, retain known-open findings and other state, and record the reason and
 exact predecessor ledger. That transition MUST be published as an immediate
 state-only child of its pinned prior state commit. A read-only deterministic
 derivation MAY recognize the exact afterimage after a lost acknowledgement;
@@ -8217,7 +8225,7 @@ not wait for ledger or anchor publication to expose the missing coverage.
 The scheduler MUST launch every task in the hash-bound expanded run plan,
 including all later shards of each declared lens. The number of original
 angle declarations MUST NOT cap the number of executed review tasks.
-Before the zero anchor, corpus maintenance MAY preview the proposed working
+Before the CODE-CONVERGED receipt is written, corpus maintenance MAY preview the proposed working
 tree including Git-reported deletions and non-ignored additions without staging
 the engineer's changes. This preview is not a qualifying source snapshot;
 explicitly reachable deleted paths MUST still fail, and qualification MUST
@@ -8226,7 +8234,7 @@ Intentional overlap between angles MUST be preserved. The
 sweep union MUST cover the complete reachable inventory plus all tracked
 database migrations, CI workflows, repository scripts, shared-contract packages,
 and Flutter native release configuration; the pinned hostile self-review MUST
-remain a separate, bounded task set. The anchor MUST freeze and exact-repeat the
+remain a separate, bounded task set. Any frozen anchor and the CODE-CONVERGED receipt MUST bind the
 expanded matrix, including manifest, brief, resolved-scope, mandatory-surface,
 and task bindings. The committed reachable-file manifest MUST be an exact,
 canonically ordered match for a non-writing recomputation of the current
@@ -8396,23 +8404,25 @@ mutations in
 **Applies to:** fresh anchor freeze, repeat qualification, advancement, and
 final masterpiece status
 
-**Normative:** A fresh anchor MUST be frozen only from a complete, bounded
-`fresh_sweep` whose every task result contains exactly zero findings. A fresh
-dispatch MUST remain ineligible for the exact-repeat streak; the runner MUST
-derive a separate anchor-readiness receipt from its mode, bounded matrix,
-recovery state, retired-angle state, clean and unmoved source, zero-writer
-attestation, and complete task inventory. Freeze and durable anchor validation
-MUST require `qualification.eligible: false`, `anchor_eligible: true`,
-`anchor_preconditions_met: true`, and empty `anchor_reasons`; a caller-written
-or stale readiness claim MUST fail closed. The anchor MUST preserve
-content-addressed copies of its dispatch, common prompt, and every task
-artifact. Each repeat qualification MUST preserve content-addressed copies
-of its command logs and required artifacts rather than hash mutable live paths.
-Before recording a later repeat and before claiming completion, the control
-plane MUST replay every earlier receipt, its contextual logs, copied artifacts,
-zero task results, anchor, reconciliation, and exact consecutive round number.
-The final zero streak and COMPLETE plan MUST be derived from exactly two such
-receipts.
+**Normative:** Under INV-VERIFY-053, a zero-finding fresh sweep is a learning
+checkpoint, not a countable repeat, and no zero-finding sweep starts an
+exact-repeat streak. Where a frozen anchor or durable readiness receipt is still
+produced, it MUST be derived from a complete, bounded `fresh_sweep` whose every
+task result contains exactly zero findings. The runner MUST derive a separate
+anchor-readiness receipt from its mode, bounded matrix, recovery state,
+retired-angle state, clean and unmoved source, zero-writer attestation, and
+complete task inventory. Freeze and durable validation MUST require
+`qualification.eligible: false`, `anchor_eligible: true`,
+`anchor_preconditions_met: true`, and empty `anchor_reasons`; a caller-written or
+stale readiness claim MUST fail closed. Any retained anchor MUST preserve
+content-addressed copies of its dispatch, common prompt, and every task artifact.
+Each recorded receipt MUST preserve copies of its command logs and required
+artifacts rather than hash mutable live paths. Before claiming any convergence,
+the control plane MUST replay every earlier receipt, its contextual logs, copied
+artifacts, zero task results, and reconciliation evidence, and bind each of them
+to the commit it verified. The CODE-CONVERGED receipt (INV-VERIFY-053) is the only
+convergence artifact. It MUST be derived from the ledger and a Tier A receipt for
+one commit H, never from a count of zero receipts.
 
 **Falsified by:** freezing an anchor with one finding, treating its fresh sweep
 as a countable repeat, accepting forged anchor-readiness booleans, deleting the
@@ -10401,53 +10411,64 @@ rebinding and nonterminal release without granting implementation authority
 
 ### INV-VERIFY-053 — Mutable learning MUST be separated from frozen convergence
 
-**Applies to:** the masterpiece audit lifecycle, anchor creation, exact-repeat
-sweeps, completion counter, and every code-convergence claim
+**Applies to:** the masterpiece detection ledger, detection cycles, fix PRs, the
+Tier A receipt, the CODE-CONVERGED receipt, and every code-convergence claim
 
-**Normative:** The mutable learning phase MAY improve source, specifications,
-acceptance criteria, decisions, corpus classification, semantic lenses,
-detector contract, gates, canaries, thresholds, tools, environment declarations,
-trusted-computing-base boundary, and operational documentation, but no such run
-MUST advance the repeat counter. One complete calibrated fresh sweep with zero
-actionable findings MUST content-address and freeze all of those inputs,
-including owner exclusions and justified `N/A` records, as the zero anchor; the
-anchor itself MUST NOT count as a repeat. A repeat label alone MUST NOT confer
-qualification eligibility or satisfied qualification preconditions: both
-require a verified frozen anchor, including in runner dispatch metadata.
-Unanchored diagnostic runs MUST remain explicitly ineligible.
-Code convergence requires exactly two
-fresh-process, complete zero repeats against that byte-identical anchor. A
-historical repeat receipt MUST replay its recorded source commit, captured
-non-Git inputs, frozen question and retained execution evidence, independently
-of the current checkout's HEAD, mutable control state or later build artifacts.
-A lawful intervening control-state publication MUST NOT invalidate an otherwise
-valid earlier receipt. Historical replay MUST still reject missing, modified,
-substituted or non-source-bound evidence; it MUST NOT bypass the strict current
-clean-source checks required to create or validate a current qualification. A
-finding, missing admitted byte, failed or partial execution, stale evidence,
-changed frozen input, or material new evidence MUST invalidate the anchor,
-reset the counter, and begin a new non-counting learning cycle. The resulting
-claim is conformance to the approved frozen contract in the admitted target
-environment and declared trusted computing base, not proof of universal defect
-absence.
+**Normative:** Detector output is a proposal and never a verdict. A finding
+enters the binding ledger only with a reproducing artifact on the reviewed
+commit H: a failing test, a matching Semgrep rule under `.claude/semgrep/`, or a
+deterministic script that exits non-zero. Without an artifact it remains a
+HYPOTHESIS. Mutable learning MAY change any source, specification, detector
+configuration, gate, threshold, tool, or document, but every such change creates
+a new H, and ledger and Tier A state for the affected modules then invalidates
+under INV-VERIFY-077 and MUST NOT be carried forward. The affected modules are the
+module whose own files changed and every module that imports a changed file.
 
-**Falsified by:** counting a fresh or expanding sweep as `1/2`; changing a
-clause, file, task, prompt, model, gate, canary, threshold, tool, environment,
-TCB, or owner boundary between counted repeats; retrying an interrupted run and
-calling the retry clean; preserving the streak after a finding; running the
-same process twice; or moving the finish line during a repeat.
+A module is CONVERGED at H only when all three conditions hold. (1) Tier A passes
+on H in a fresh process, with a receipt bound to H and no row PENDING-GATE.
+(2) The ledger satisfies the A10 integrity rules: zero open binding findings at
+high or critical; zero open binding medium findings from full cycles that are not
+enumerated residuals; up to three enumerated residual mediums, each with an owner
+decision (the zero rule above does not apply to residual mediums); zero
+unadjudicated critical-category
+hypotheses; at most one redesign; and every CLOSED finding's regression test
+present, unchanged since CLOSE, passing three times in fresh processes, and
+revert-proven. (3) The cycle budget state is recorded: cycles run (at most M = 3
+per module per release), K detector runs per cycle, detector-configuration
+hashes, raw per-run counts, the union of findings, the Chapman residual, and
+per-module recall. The Chapman residual is reported and never gated.
 
-**Why:** Earlier iterations mixed self-improvement with the stop test. Every
-new audit angle changed what zero meant, while unchanged repeat work could not
-benefit from learning, producing a loop that was simultaneously open-ended and
-unable to establish convergence.
+A detector run that finds nothing is not evidence that a module is clean, and no
+count of such runs is a stopping condition. Convergence is never inferred from an
+LLM verdict, from a green check on another commit, or from a count of repeats. K
+and M move up only; the per-PR finding cap moves down only. A release is
+CODE-CONVERGED when every module in its profile is CONVERGED at the same H; the
+CODE-CONVERGED receipt is then the single frozen convergence artifact.
+RELEASE-READY and PRODUCTION-COMPLETE add evidence and never reopen Tier A. The
+honest claim is "no open binding findings under detectors with the recorded
+per-module recall", never "no defects".
 
-**Enforced by:** the immutable lifecycle and convergence mutation cases in
-`scripts/check-masterpiece-lifecycle.mjs` and
-`scripts/check-masterpiece-lifecycle.test.mjs` (gate `[41]`), plus anchor and
-qualification state-machine proofs in
-`scripts/masterpiece/test_control_plane.py` and anchored/unanchored dispatch
-proofs in `scripts/masterpiece/run-round.test.mjs` (gate `[48]`).
+**Falsified by:** a HYPOTHESIS counted as a finding or as convergence evidence;
+a binding finding with no artifact; a CLOSE without a hash-pinned, revert-proven
+test; a changed reviewed input or module-own file that does not reset the affected
+module; a
+detector zero used as a stopping condition; exceeding the cycle or PR caps;
+raising the per-PR cap; changing the module set or detector configuration inside
+a release without a new receipt; or a CODE-CONVERGED receipt written while any
+profile module is not CONVERGED at the same H.
+
+**Why:** Four identical detector runs over one frozen module recalled 24–67% of
+verified defects, so one zero is weak evidence, and a count of zeros can be
+manufactured by a quieter configuration. Binding each finding to an artifact and
+each closure to a revert-proven test makes convergence rest on evidence that a
+sceptic can re-run.
+
+**Enforced by:** `scripts/masterpiece/test_control_plane.py` (gate `[48]`,
+to be redefined as the CODE-CONVERGED receipt) and
+`scripts/check-masterpiece-lifecycle.mjs` (gate `[41]`). Gate `[66]` runs the ledger integrity derivation for INV-VERIFY-067, -069,
+-073, -074 and -075, and runs `scripts/masterpiece/test_convergence_decision.py` and `scripts/masterpiece/test_graph_lifecycle_convergence.py`, which pin the condition (2) open-binding-medium rule and the REPEAT-2 close-on-COMPLETE refusal. INV-VERIFY-066, -068, -070, -071, -072, -076, -077 and -078
+are PROCESS controls under `.claude/agents/verification-gatekeeper.md`; the Tier A
+receipt is not yet a gate.
 
 ### INV-VERIFY-054 — Agent adapters MUST share one authority and decision boundary
 
@@ -10457,7 +10478,8 @@ plans, hooks, skills, subagents, and completion reports
 **Normative:** `AGENTS.md`, `CLAUDE.md`, and the tracked Cursor rule MUST remain
 thin adapters to one tool-neutral lifecycle contract and this normative
 specification. No adapter, prompt, plan, or private memory MAY redefine scope,
-completion, the clean-sweep threshold, or an enforcement rule. An agent MAY
+completion, the convergence stopping condition (INV-VERIFY-053), or an
+enforcement rule. An agent MAY
 independently choose only a low-risk, internal, conventional, requirement-
 consistent, transparently recorded, readily reversible implementation detail.
 It MUST obtain the responsible engineer's decision before materially changing
@@ -10519,10 +10541,15 @@ stable-rendering cases in `scripts/masterpiece/test_loop_learning.py` (gate
 ### INV-VERIFY-056 — Blueprint reconciliation MUST be complete before convergence freezes
 
 **Applies to:** `BLUEPRINT.md`, its reconciliation ledger and machine manifest,
-fresh-sweep anchor readiness, frozen anchor evidence, repeat validation, and
+the CODE-CONVERGED receipt and its evidence, and
 every `CODE-CONVERGED`, `RELEASE-READY`, or `PRODUCTION-COMPLETE` claim, except
 the profile-qualified release claim of the single controlled, portal-only
 first-school cohort, which owner direction D6 excludes (scope note below)
+
+**Freeze redefined (INV-VERIFY-053):** The frozen convergence artifact is the
+CODE-CONVERGED receipt, not a repeat anchor. Reconciliation completeness remains a
+precondition of that receipt: no module MAY be CONVERGED and no CODE-CONVERGED
+receipt MAY be written while any candidate, span, or review is nonterminal.
 
 **Normative:** The exact `BLUEPRINT.md` bytes MUST be content-addressed and
 partitioned deterministically at top-level chapter boundaries and, where a
@@ -10552,16 +10579,16 @@ fixture grants anchor authority. Enforced by graph_blueprint_capture.py and
 its fixed test_graph_blueprint_capture.py cases; the canonical matrix and
 current full-clean-source authority remain unchanged.
 
-Before a fresh zero may be anchor-eligible, every candidate MUST have a reviewed
+Before a CODE-CONVERGED receipt may be written, every candidate MUST have a reviewed
 terminal disposition. `CANDIDATE`, `CONFLICT`, an unclassified
 span, a stale source/segment/span digest, an incomplete requirement-to-recovery
-chain, or a missing/stale independent-review receipt MUST make anchor readiness
-false and MUST make anchor freeze fail closed; no boolean or omitted "anchor
+chain, or a missing/stale independent-review receipt MUST make the reconciliation
+check false and MUST make the CODE-CONVERGED receipt fail closed; no boolean or omitted "anchor
 scope" field may hide a nonterminal candidate. `SUPERSEDED` MUST identify its
 content-addressed successor. `OUT_OF_SCOPE` and `N/A` MUST identify a specific
 reason and a decision receipt whose signature has been verified against the
 pinned authorized-owner key registry; a repository hash or claimed owner name
-alone does not authenticate authority, and exclusions MUST remain anchor-
+alone does not authenticate authority, and exclusions MUST remain convergence-
 blocking until that verifier is available. `ACCEPTED` and `IMPLEMENTED` MUST
 retain content-addressed targets for the stable requirement, acceptance
 criteria, architecture decision, implementation boundary, independent
@@ -10569,7 +10596,7 @@ evidence, production signal, and recovery links; each declared identifier MUST
 exist in the exact target bytes. Every content-addressed auxiliary file relied
 on by validation—including the human ledger, trace targets, successor and owner
 receipts, independent-review evidence, and the raw review capture—MUST be
-retained with the frozen anchor and supplied to self-contained replay. A digest
+retained with the CODE-CONVERGED receipt and supplied to self-contained replay. A digest
 without its exact retained bytes is not replay evidence.
 Each terminal disposition MUST state the authoritative user or operational
 outcome and cite its requirement and measurable acceptance criterion (or the
@@ -10614,7 +10641,7 @@ The mutable learning phase MAY retain an explicitly `INCOMPLETE` manifest so
 that reconciliation can proceed honestly; structural validation MUST still
 enforce current source identity, deterministic reconstruction, and schema
 integrity. Such a manifest is never anchor-eligible. The exact complete manifest
-and independent-review evidence MUST be copied into frozen anchor evidence and
+and independent-review evidence MUST be copied into CODE-CONVERGED receipt evidence and
 revalidated for every repeat. Byte coverage by a general detector is not a
 substitute for requirement extraction and reviewed disposition.
 
@@ -10629,7 +10656,7 @@ reviewed, owner-approved semantic disposition of every requirement row its
 profile enables, with every `PENDING` applicability cell in that subset
 settled (whether the subset includes the control prerequisites those rows
 depend on is open: `OWNER-DOC-001` question 4). This scope note MUST NOT relax
-anchor readiness, freeze, repeat
+CODE-CONVERGED receipt
 validation or any falsifier of this clause; it creates no release state and
 approves no profile.
 
@@ -10768,6 +10795,336 @@ two-axis review instructions tested in `scripts/masterpiece/test_loop_learning.p
 **Limits:** These checks enforce recording and review instructions; the
 truth of the reachability evidence requires semantic review under
 `docs/architecture/MASTERPIECE_WORKFLOW.md`.
+
+### INV-VERIFY-066 — A finding MUST bind only through a reproducing artifact
+
+**Applies to:** the masterpiece detection ledger, detector output, and fix PRs
+
+**Normative:** A detector proposal becomes a binding finding only when a
+reproducing artifact exists on the reviewed commit H: a failing test, a Semgrep
+rule match under `.claude/semgrep/`, or a deterministic script that exits
+non-zero. The ledger entry MUST record the artifact path and hash. A proposal
+without an artifact is a HYPOTHESIS with no binding severity. Detector agreement,
+model confidence, or a reviewer's ACCEPT MUST NOT substitute for the artifact.
+
+**Falsified by:** a binding finding with no artifact path or hash; a reviewer's
+ACCEPT recorded as the artifact; a finding recorded from prose alone.
+
+**Why:** Detector recall is measured at about one half per run and its precision
+varies by module, prompt and model. Only a re-runnable artifact decides without
+trusting the detector.
+
+**Enforced by:** `PROCESS` —
+`.claude/agents/verification-gatekeeper.md` requires every binding finding to cite its reproducing
+artifact (failing test, Semgrep match or non-zero script) with path and hash on
+commit H before it enters the ledger. The ledger schema does not yet record an
+artifact hash, so no mechanical check counts this clause.
+
+### INV-VERIFY-067 — Critical-category hypotheses MUST block their module until adjudicated
+
+**Applies to:** HYPOTHESIS entries whose claimed category is tenant isolation,
+money, auth or session, or official-record integrity
+
+**Normative:** A HYPOTHESIS in one of those four categories MUST block
+convergence of its module until either an artifact binds it, or a refutation
+receipt contains a reproducing non-failure (a test or script that exercises the
+claimed path and passes) and that refutation is confirmed by a second detector
+family or a human. The receipt field `unadjudicated_critical_category_hypotheses`
+MUST be zero for every CONVERGED module. Other hypotheses MUST be adjudicated, or
+expire with a recorded reason, within five fix PRs on that module.
+
+**Falsified by:** a critical-category hypothesis left open while its module is
+marked CONVERGED; a refutation with no passing exercise of the claimed path; a
+refutation confirmed only by the detector that proposed the hypothesis; a
+hypothesis that expires without a reason.
+
+**Why:** These four categories are where a silent miss costs tenant data, money
+or official records. A parked hypothesis is a silent miss.
+
+**Enforced by:** gate `[66]` (`scripts/masterpiece/ledger_integrity.py`, `scripts/masterpiece/test_ledger_integrity.py`): the
+`unadjudicated_critical_category_hypotheses` count must be zero, and no HYPOTHESIS entry on a categorical path (or rated critical) may remain open, whatever the count says. The second-family
+refutation confirmation is PROCESS under `.claude/agents/verification-gatekeeper.md`.
+
+### INV-VERIFY-068 — Severity MUST be categorical and derived from the artifact
+
+**Applies to:** the ledger severity of every binding finding
+
+**Normative:** Severity MUST be fixed by the category of the artifact's rule or
+test family, using this closed rubric. Critical: cross-tenant read or write,
+money mis-stated or duplicated, auth or session bypass, credential leak. High:
+within-tenant authorization gaps, data loss or unaudited mutation of official
+records, wire-contract breaks, unchecked writes that leave money, auth or
+entitlement state inconsistent, soft-delete cascades touching retained history,
+and missing durable idempotency where the contract declares it applicable.
+Medium: functional incorrectness, missing bounds or pagination, status-machine
+holes on non-official records, date/time type misuse, transaction-boundary gaps,
+and N+1 on a critical journey. Low: style, naming, non-SLO performance, logging.
+Categorical paths are not subject to reviewer opinion. A finding whose category
+is tenant isolation, money, auth or session, or official-record integrity is
+critical or high as the rubric above states; no reviewer rating, second-family
+confirmation or other evidence lowers it. A finding outside those four
+categories that is rated below high on a change touching tenant predicates,
+money fields, auth or session code, or an official-record write path MUST carry
+second-family confirmation of the downgrade. The rubric is closed; adding to the
+high list requires a change to this clause. The ledger `category` field uses the closed
+vocabulary `tenant-isolation`, `money`, `auth-session`, `official-record` and
+`general`; any other value fails ledger integrity, and an entry in one of the
+first four categories rated below high also fails it.
+
+**Falsified by:** a reviewer-rated severity that differs from the family's
+category without second-family confirmation; a tenant, money, auth or
+official-record finding rated below high by any means, with or without
+second-family confirmation; a high-category item moved to medium by prose.
+
+**Why:** Reviewers rated one critical defect as low. A severity chosen by prose
+lets the blocking set shrink without evidence.
+
+**Enforced by:** `PROCESS` —
+`.claude/agents/verification-gatekeeper.md` requires each binding finding's severity to be derived from its
+category under the closed rubric and rejects any tenant, money, auth or session,
+or official-record finding rated below high. The category-to-family derivation has
+no mechanical check and is not counted.
+
+### INV-VERIFY-069 — Full detection cycles MUST be capped, with residuals reported and not gated
+
+**Applies to:** detection cycles, their budget state, and the residual estimate
+
+**Normative:** A module receives at most M = 3 full detection cycles per release,
+each of K = 4 fresh-process detector runs under one content-addressed detector
+configuration. The receipt MUST record cycles run, K per cycle, configuration
+hashes, raw per-run counts, the union of findings, the Chapman capture-recapture
+residual, and per-module recall. Once the cap is reached only diff-scoped runs
+under INV-VERIFY-070 may run. The residual `N̂ − union` MUST be reported and MUST
+NOT be a gate, because the detector runs share training data and prompts so
+their independence assumption fails. K and M MAY move up only, with a new receipt.
+
+**Falsified by:** a fourth full cycle on one module in one release; a cycle run
+without its raw per-run counts; gating on the Chapman residual; lowering M or K
+to pass; or reporting recall for a module as if it applied to another module.
+
+**Why:** Capture-recapture gave 14–25 against 21 verified defects in the pilot. A
+cap bounds the work, and the recorded raw counts let a sceptic see a suspiciously
+quiet run.
+
+**Enforced by:** gate `[66]` (`scripts/masterpiece/ledger_integrity.py`, `scripts/masterpiece/test_ledger_integrity.py`): at most three full cycles per module
+and at least K = 4 detector runs per cycle. The raw per-run counts, the union, the
+configuration hashes and the Chapman residual are required by key set and are
+reported, never gated.
+
+### INV-VERIFY-070 — A fix PR MUST be bounded, revert-proven and path-scoped
+
+**Applies to:** every fix PR that closes binding findings
+
+**Normative:** One fix PR MUST cover at most five binding findings, all in one
+module. Each finding MUST have a regression test with a recorded
+revert→fail→restore→pass proof. The PR MUST pass full Tier A, keep A5 on the
+changed files, and pass a diff-scoped detector run with K = 4 when the diff
+touches a categorical-high path (tenant predicates, money, auth or session,
+official-record writes), and K = 2 otherwise. It MERGES only with zero new
+binding findings at high or above. A module whose fix PRs yield two consecutive
+new binding highs leaves the loop for a human redesign decision recorded as an ADR.
+
+**Falsified by:** a PR with more than five findings or findings from two modules;
+a CLOSE without a revert-proven test; a diff-scoped run with a lower K on a
+categorical-high path; merging with a new binding high; a second redesign of the
+same module in one release.
+
+**Why:** A bulk fix round produced 504 fixes in one change, and the next run
+recorded 142 failing tests across 49 suites. Small, proven PRs keep each change's
+regressions small enough to see.
+
+**Enforced by:** `PROCESS` —
+`.claude/agents/verification-gatekeeper.md` requires each fix PR to cover at most five findings in one
+module, carry a revert-proven test for each, and run diff-scoped detection with K = 4
+on categorical-high paths and K = 2 otherwise, before it merges. The PR-size and
+K-by-path check has no mechanical gate and is not counted.
+
+### INV-VERIFY-071 — Detector configuration MUST be content-addressed
+
+**Applies to:** every detector run, its prompt, model, temperature and angle list
+
+**Normative:** Each detector run MUST record a content-addressed configuration
+`D` made of the model identifier, the prompt hash, the temperature, and the angle
+list. Changing `D` MUST create new runs under a new hash and MUST NOT reset or
+erase prior ledger state. Detector prompts MUST NOT contain historical finding
+titles, dispositions, or the module's ledger state, as INV-VERIFY-055 requires.
+
+**Falsified by:** a run whose configuration hash does not match its recorded
+inputs; a configuration change that rewrites prior ledger entries; a prompt that
+embeds historical dispositions; or a run recorded without a configuration hash.
+
+**Why:** An unrecorded change in model or prompt makes two runs incomparable, and
+a silently changed prompt can make a detector look quieter without any change in
+the code it reviews.
+
+**Enforced by:** `PROCESS` —
+`.claude/agents/verification-gatekeeper.md` requires every detector run to record its content-addressed
+configuration and prompt hash, and a configuration change to create new runs
+without rewriting prior ledger entries. The ledger-level configuration-hash check
+has no mechanical gate and is not counted.
+
+### INV-VERIFY-072 — Module sets and profiles MUST be frozen by hash
+
+**Applies to:** the engineering-graph module set, the release profile, and the
+modules outside the profile
+
+**Normative:** A module is a frozen node set from the engineering graph, recorded
+by hash in the receipt, within 1,500–5,000 lines. A module MUST NOT be re-cut
+within a release. The receipt MUST enumerate modules outside the release profile
+with their ledger state. The profile MAY shrink only by an ADR that cites the
+module's open ledger entries.
+
+**Falsified by:** a module boundary changed inside a release without a new
+receipt; a module dropped from the profile with no ADR; a profile shrunk while
+the module still has open binding findings.
+
+**Why:** Re-cutting a module after its findings are counted changes what the
+count means and hides the findings that move across the cut.
+
+**Enforced by:** `PROCESS` —
+`.claude/agents/verification-gatekeeper.md` requires the module set and release profile to be frozen by hash
+in the receipt, with any re-cut or profile shrink carried by a new receipt or an
+ADR. The module-hash check has no mechanical gate and is not counted.
+
+### INV-VERIFY-073 — A module MUST receive at most one redesign per release
+
+**Applies to:** modules whose fix PRs keep producing binding highs
+
+**Normative:** A module whose fix PRs yield two consecutive new binding highs MUST
+leave the automated loop for a human redesign decision recorded as an ADR. A
+module MAY be redesigned once per release. After that redesign the module converges
+under its remaining cycle budget, or leaves the release profile by ADR with its
+open ledger entries enumerated. The receipt MUST carry `redesigns{module}`, and a
+second redesign of the same module in one release MUST be rejected.
+
+**Falsified by:** a second redesign recorded in one release; a module continuing
+in the loop after two consecutive new binding highs without an ADR; a redesign
+recorded without an enumerated ledger.
+
+**Why:** An unstable module that keeps producing high findings needs a design
+decision, not another fix PR. The one-redesign cap stops redesign from becoming
+an escape from convergence.
+
+**Enforced by:** gate `[66]` (`scripts/masterpiece/ledger_integrity.py`, `scripts/masterpiece/test_ledger_integrity.py`): `redesigns{module}` must be
+present and each count at most one. The escalation of two consecutive new binding
+highs to a human ADR is PROCESS under `.claude/agents/verification-gatekeeper.md`
+and is not checked here.
+
+### INV-VERIFY-074 — Residual mediums MUST be enumerated and capped
+
+**Applies to:** medium findings that survive a module's full cycles or fix-PR budget
+
+**Normative:** A module MAY carry at most three residual medium findings at
+convergence. Each residual MUST be enumerated with its artifact, an owner
+decision identifier, and a Tier C hook. A medium found after the cycle cap MUST be
+fixed within the fix-PR budget or enumerated as a residual, and the cap of three
+is absolute.
+
+**Falsified by:** a fourth residual medium on a CONVERGED module; a residual with
+no owner decision or Tier C hook; a post-cap medium left neither fixed nor
+enumerated.
+
+**Why:** Mediums are the category that can accumulate invisibly. A fixed cap
+makes the residual honest and visible rather than a hidden backlog.
+
+**Enforced by:** gate `[66]` (`scripts/masterpiece/ledger_integrity.py`, `scripts/masterpiece/test_ledger_integrity.py`): at most three RESIDUAL entries per
+module, each at severity medium with a non-empty owner decision identifier. The Tier C hook and the
+post-cap fix-or-enumerate rule are PROCESS under
+`.claude/agents/verification-gatekeeper.md`.
+
+### INV-VERIFY-075 — Closed-finding tests MUST be hash-pinned, and skips MUST ratchet down
+
+**Applies to:** regression tests of CLOSED findings and every skipped test
+
+**Normative:** Every CLOSED finding's regression test MUST be present, MUST have a
+body hash that is unchanged since its CLOSE, and MUST pass three times in fresh
+processes. The number of `.skip(`, `.only(`, `xit(` and `xdescribe(` occurrences
+in test files MUST NOT rise, and every skip MUST carry a ledger identifier. This
+clause adds no suppression: no `.skip` or `.only` may be added to pass a gate.
+
+**Falsified by:** a closed finding whose test body changed after CLOSE without a
+new revert-proven test; a test deleted or weakened to keep a finding closed; an
+added `.skip` or `.only`; a skip with no ledger identifier; a skip count that rises.
+
+**Why:** A test that is edited or skipped after its finding is closed silently
+re-opens the finding without anyone seeing it.
+
+**Enforced by:** gate `[66]` (`scripts/masterpiece/ledger_integrity.py`, `scripts/masterpiece/test_ledger_integrity.py`): every CLOSED finding names a regression test that is
+present and whose body hash is unchanged since CLOSE. The three fresh-process passes,
+the revert proof and the skip count are PROCESS under
+`.claude/agents/verification-gatekeeper.md`; the skip count is not checked here.
+
+### INV-VERIFY-076 — Semgrep rule edits MUST keep the fingerprint corpus
+
+**Applies to:** every edit to a rule in `.claude/semgrep/`
+
+**Normative:** A rule edit MUST still match every fingerprint recorded in
+`scripts/semgrep-invariants-baseline.json` unless the clause the rule enforces
+changes in the same commit. The Semgrep count MUST NOT rise above `.semgrep-baseline`.
+Both files are ratchets that may only tighten.
+
+**Falsified by:** a rule edit that drops a recorded fingerprint without a clause
+change; a rule edit that matches nothing in the baseline corpus; a count above the
+baseline; editing the baseline file to make a fingerprint disappear.
+
+**Why:** A rule quietly narrowed to fit new code stops catching the defect it was
+written for, and the count still reads as green.
+
+**Enforced by:** `PROCESS` —
+`.claude/agents/verification-gatekeeper.md` requires each Semgrep rule edit to keep every recorded fingerprint
+unless the clause it enforces changes in the same commit. The Semgrep count ratchet
+does not check fingerprints, so it does not satisfy this clause, and the
+fingerprint-corpus match is not counted.
+
+### INV-VERIFY-077 — Changes to shared contracts MUST invalidate the modules that import them
+
+**Applies to:** `packages/shared/`, `backend/src/**/dto/`, `backend/prisma/schema.prisma`,
+`backend/openapi.json`, `packages/dart-sdk/`, and every module that imports them
+
+**Normative:** Ledger and Tier A state for a module MUST be invalidated when any
+file the module imports changes, or when any file the module itself contains changes,
+computed from the TypeScript import graph and not from the engineering graph alone.
+Changes to the shared-contract paths listed in
+Applies-to MUST invalidate every importer unconditionally.
+
+**Falsified by:** a shared-contract change that leaves an importer CONVERGED; an
+invalidation computed only from the engineering graph; a DTO change that does not
+invalidate the modules that consume it.
+
+**Why:** A change to a DTO or shared type broke 49 test suites at once in the R123
+run. Invalidating only the modules that were edited misses the consumers that
+break.
+
+**Enforced by:** `PROCESS` —
+`.claude/agents/verification-gatekeeper.md` requires a change to a shared contract (packages/shared, DTOs,
+the Prisma schema, the OpenAPI document or packages/dart-sdk) to re-run Tier A and
+the ledger check for every importing module. Freshness of the generated OpenAPI and
+Dart SDK outputs is a separate check and does not cover import-graph invalidation,
+so the import-graph invalidation is not counted.
+
+### INV-VERIFY-078 — The wire contract MUST round-trip the declared serialized type
+
+**Applies to:** every `@db.Decimal` and `@db.Date` field in `backend/prisma/schema.prisma`
+and its serialized form in `backend/openapi.json`
+
+**Normative:** The serialized type of every `@db.Decimal` or `@db.Date` field MUST
+match the type declared for it in `backend/openapi.json`. The count of mismatches
+MUST be zero. A new test MUST serialize a sample of each such field and compare it
+with the declared OpenAPI type.
+
+**Falsified by:** a Decimal or Date field whose serialized type differs from its
+OpenAPI declaration; an OpenAPI type that is edited to match a changed serialization
+without a corresponding clause change; a field missing from the round-trip sample.
+
+**Why:** A money field that serializes as a number where the contract declares a
+string breaks every client that parses it. The R123 run found 44 such fields in
+one change.
+
+**Enforced by:** `PROCESS` —
+`.claude/agents/verification-gatekeeper.md` requires a round-trip sample of every `@db.Decimal` and `@db.Date`
+field, serialized and compared with its declared OpenAPI type, before a contract
+change merges. The per-field round trip has no mechanical gate and is not counted;
+OpenAPI freshness and response-schema checks are separate clauses.
 
 ### INV-VERIFY-059 — Merge-conflict markers MUST NOT be committed or left in the working tree
 
@@ -11131,6 +11488,40 @@ missing path with its task or package id; exit 2 when an input cannot be trusted
 gate's own `check()` and `main()` against real temporary git repositories. That suite is
 wired in gate `[67]` with a floor of 14, and it carries the graph-proof marker so the
 PR graph-proof selector discovers it.
+
+### INV-SEC-053 — Local tooling and E2E MUST NOT target a hosted or production Supabase project unless the owner opts in
+
+**Applies to:** `apps/portal/playwright.config.ts`, `apps/portal/e2e/supabase-target.ts`,
+`scripts/supabase-target-guard.mjs`, and the tools that call Supabase with a
+service-role key: `scripts/verify_rpc.mjs`, `scripts/setup_admin_dashboard.mjs`
+and `scripts/check_db_config.cjs`.
+
+**Normative:**
+
+1. No hosted default. With no Supabase URL, the E2E run and each tool MUST use the
+   local stack (`http://127.0.0.1:54321`). No listed file MUST name a hosted project
+   URL, a project reference or a publishable key as a fallback value.
+2. Loopback only without the opt-in. A URL MUST be accepted without the opt-in only
+   when its host is `127.0.0.1`, `localhost` or `[::1]`. Any other host MUST be
+   refused unless `ALLOW_HOSTED_SUPABASE_TARGET` is exactly `true`.
+3. Production is never a target. A URL whose host contains the production project
+   reference MUST be refused whatever the opt-in says; there is no override.
+4. Refuse, do not invent. A missing or unparseable URL, and an E2E run without a
+   publishable key, MUST be refused with a `REFUSED:` message. No key is generated.
+5. Guard before network. A tool MUST run the guard before it imports a client library
+   or creates a client, so a refused run sends no request.
+
+**Falsified by:** a hosted URL, project reference or key literal as a default in
+any file listed under Applies to; a hosted URL accepted without
+`ALLOW_HOSTED_SUPABASE_TARGET=true`; the production reference accepted with the
+opt-in; a listed tool that creates a client before the guard runs.
+
+**Why:** the Supabase service-role tools write tenants and change user roles, and
+the E2E run signs in as test users. The old defaults pointed a bare command at the
+production project, so a non-local target must be an explicit, owner-approved choice.
+
+**Enforced by:** gate `[19b]` of `scripts/ci-local-gates.sh`, which runs
+`scripts/supabase-target-guard.test.mjs` and `apps/portal/e2e/supabase-target.check.ts`.
 
 ## Enforcement debt
 

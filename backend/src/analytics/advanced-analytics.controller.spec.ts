@@ -155,25 +155,15 @@ describe('AdvancedAnalyticsController', () => {
   });
 
   describe('cohort analysis', () => {
-    it('should handle', async () => {
-      if (typeof controller.getCohortAnalysis === 'function') {
-        mockService.getCohortAnalysis = jest.fn().mockResolvedValue({});
-        await controller.getCohortAnalysis(
-          { user: { sub: 'u1', tenant_id: 't1' } } as any,
-          {} as any,
-        );
-      }
+    it('exposes no cohort-analysis handler (no such route on the controller)', () => {
+      expect(typeof (controller as any).getCohortAnalysis).toBe('undefined');
     });
   });
   describe('predictive analysis', () => {
-    it('should handle', async () => {
-      if (typeof controller.getPredictiveAnalysis === 'function') {
-        mockService.getPredictiveAnalysis = jest.fn().mockResolvedValue({});
-        await controller.getPredictiveAnalysis(
-          { user: { sub: 'u1', tenant_id: 't1' } } as any,
-          {} as any,
-        );
-      }
+    it('exposes no predictive-analysis handler (no such route on the controller)', () => {
+      expect(typeof (controller as any).getPredictiveAnalysis).toBe(
+        'undefined',
+      );
     });
   });
 

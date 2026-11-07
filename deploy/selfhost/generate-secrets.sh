@@ -1,0 +1,117 @@
+#!/usr/bin/env bash
+# Creates deploy/selfhost/.env from .env.example and fills the secrets that openssl can generate.
+#
+# - Refuses to overwrite an existing .env (delete it yourself to regenerate).
+# - Writes the file with mode 600 via a no-clobber hard link, so nothing is left half-written.
+# - Never prints secret values. It prints only key names it generated and keys still to fill.
+# - Needs only bash and openssl. Written for bash 3.2 (macOS /bin/bash).
+set -euo pipefail
+
+HERE="$(cd "$(dirname "$0")" && pwd)"
+SRC="$HERE/.env.example"
+DST="${1:-$HERE/.env}"
+
+die() { echo "generate-secrets: $*" >&2; exit 1; }
+
+[ -f "$SRC" ] || die "missing $SRC"
+command -v openssl >/dev/null 2>&1 || die "openssl not found"
+[ ! -e "$DST" ] || die "refusing to overwrite existing $DST (remove it yourself to regenerate)"
+
+umask 077
+
+# Base64url without padding (JWT encoding).
+b64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
+
+# Hex string -> raw bytes on stdout, using printf escapes only.
+hex_to_bin() {
+  local h="$1" i fmt=""
+  for ((i = 0; i < ${#h}; i += 2)); do fmt="$fmt\\x${h:i:2}"; done
+  printf '%b' "$fmt"
+}
+
+# HMAC-SHA256 of message $2 keyed by string $1, base64url encoded. The key never reaches an external
+# command line: bash builds the padded key blocks with builtins, and openssl reads only stdin.
+# The key must be at most 64 bytes (JWT_SECRET is 64 hex characters).
+hmac_sha256_b64url() {
+  local key="$1" msg="$2" i kb hx ipad="" opad="" inner
+  [ "${#key}" -le 64 ] || return 1
+  for ((i = 0; i < 64; i++)); do
+    if [ "$i" -lt "${#key}" ]; then printf -v kb '%d' "'${key:i:1}"; else kb=0; fi
+    printf -v hx '%02x' $((kb ^ 0x36)); ipad="$ipad\\x$hx"
+    printf -v hx '%02x' $((kb ^ 0x5c)); opad="$opad\\x$hx"
+  done
+  inner="$({ printf '%b' "$ipad"; printf '%s' "$msg"; } | openssl dgst -sha256 -r)"
+  inner="${inner%% *}"
+  { printf '%b' "$opad"; hex_to_bin "$inner"; } | openssl dgst -sha256 -binary | b64url
+}
+
+# HS256 JWT for a Supabase role. $1 = role, $2 = JWT_SECRET.
+make_jwt() {
+  local now exp header payload sig
+  now="$(date +%s)"
+  exp=$((now + 315360000)) # 10 years, matching the upstream self-hosting default
+  header="$(printf '%s' '{"alg":"HS256","typ":"JWT"}' | b64url)"
+  payload="$(printf '{"iss":"supabase-selfhost","role":"%s","iat":%s,"exp":%s}' "$1" "$now" "$exp" | b64url)"
+  sig="$(hmac_sha256_b64url "$2" "$header.$payload")"
+  printf '%s.%s.%s' "$header" "$payload" "$sig"
+}
+
+# Value generator per generated key. Unknown keys stay CHANGE_ME.
+generate_value() {
+  case "$1" in
+    POSTGRES_PASSWORD|DASHBOARD_PASSWORD|CRON_SECRET) openssl rand -hex 24 ;;
+    JWT_SECRET) openssl rand -hex 32 ;;
+    ENCRYPTION_KEY) openssl rand -hex 32 ;;
+    S3_PROTOCOL_ACCESS_KEY_ID) openssl rand -hex 16 ;;
+    S3_PROTOCOL_ACCESS_KEY_SECRET) openssl rand -hex 32 ;;
+    ANON_KEY) make_jwt anon "$JWT_SECRET_VALUE" ;;
+    SERVICE_ROLE_KEY) make_jwt service_role "$JWT_SECRET_VALUE" ;;
+    *) return 1 ;;
+  esac
+}
+
+GENERATED_KEYS="POSTGRES_PASSWORD JWT_SECRET ANON_KEY SERVICE_ROLE_KEY DASHBOARD_PASSWORD ENCRYPTION_KEY CRON_SECRET S3_PROTOCOL_ACCESS_KEY_ID S3_PROTOCOL_ACCESS_KEY_SECRET"
+
+is_generated() {
+  local k
+  for k in $GENERATED_KEYS; do
+    [ "$k" = "$1" ] && return 0
+  done
+  return 1
+}
+
+# JWT_SECRET must exist before the JWT keys are signed.
+JWT_SECRET_VALUE="$(generate_value JWT_SECRET)"
+
+TMP="$(mktemp "$HERE/.env.XXXXXX")"
+trap 'rm -f "$TMP"' EXIT
+
+filled=""
+pending=""
+while IFS= read -r line || [ -n "$line" ]; do
+  if [[ "$line" =~ ^([A-Z0-9_]+)=CHANGE_ME$ ]]; then
+    key="${BASH_REMATCH[1]}"
+    if is_generated "$key"; then
+      if [ "$key" = "JWT_SECRET" ]; then
+        value="$JWT_SECRET_VALUE"
+      else
+        value="$(generate_value "$key")"
+      fi
+      printf '%s=%s\n' "$key" "$value" >>"$TMP"
+      filled="$filled $key"
+    else
+      printf '%s\n' "$line" >>"$TMP"
+      pending="$pending $key"
+    fi
+  else
+    printf '%s\n' "$line" >>"$TMP"
+  fi
+done <"$SRC"
+
+# No-clobber publish: ln fails if a file appeared since the check above.
+ln "$TMP" "$DST" 2>/dev/null || die "refusing to overwrite existing $DST"
+chmod 600 "$DST"
+
+echo "wrote $DST (mode 600)"
+echo "generated:$filled"
+echo "still CHANGE_ME (owner-supplied, edit the file):$pending"

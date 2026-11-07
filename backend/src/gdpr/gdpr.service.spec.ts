@@ -647,6 +647,7 @@ describe('GdprService', () => {
       });
       prisma.tenant_settings.update.mockResolvedValue({});
       await service.upsertConsent('u1', 'data', false, 'tn1');
+      expect(prisma.tenant_settings.updateMany).toHaveBeenCalledTimes(1);
     });
 
     it('eraseUserData handles null profile', async () => {

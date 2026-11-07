@@ -911,7 +911,7 @@ A disabled profile row, release guard or kill switch contains current risk but i
 |---|---|
 | IMPLEMENTED | All 50 anchors exist in declared files; D2 helper and migrations in code. |
 | VERIFIED | Canonical backend battery green with mutation proofs for each denial. |
-| CODE-CONVERGED | Zero anchor plus two unchanged repeats across the attendance-decision paths. |
+| CODE-CONVERGED | Zero anchor and the INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H across the attendance-decision paths. |
 | RELEASE-READY | Only if a tertiary profile exists: approved academic policy, legal matrix, provider decisions, boundary-case evidence per enabled operation. |
 | PRODUCTION-COMPLETE | Not applicable until enabled and observed; nothing in FIRST_SCHOOL_PORTAL_V1 depends on it. |
 

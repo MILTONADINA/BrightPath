@@ -74,6 +74,7 @@ describe('trailingUtcMonthKeys', () => {
   // Keys are matched against `to_char(date_trunc('month', ...), 'YYYY-MM')`
   // rows. A mismatch does not error — every bucket misses and the chart is 0.
   it('produces keys in the exact format the trend SQL emits', () => {
+    expect(trailingUtcMonthKeys(new Date(), 6)).toHaveLength(6);
     for (const k of trailingUtcMonthKeys(new Date(), 6)) {
       expect(k).toMatch(/^\d{4}-(0[1-9]|1[0-2])$/);
     }

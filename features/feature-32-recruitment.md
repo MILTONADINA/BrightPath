@@ -690,7 +690,7 @@ Detection: refusal metrics, protected-evidence audience alerts, conversion-aband
 |---|---|
 | IMPLEMENTED | Recruitment module, applicant intake, reviewer/offer/conversion pages and migrations are merged behind disabled flags. |
 | VERIFIED | All 9 acceptance entries x D2-D5 anchors pass with revert/restore proofs; isolation, enumeration, scrub and accessibility checks pass. |
-| CODE-CONVERGED | Engineering-graph `next` reports no open node; the no-rank CI gate passes. Two fresh-process exact-repeat zeros against the unchanged anchor set `features/anchors/BPA-RECRUITMENT.json`; no weakened or deleted anchor. |
+| CODE-CONVERGED | Engineering-graph `next` reports no open node; the no-rank CI gate passes. The INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H; anchor set `features/anchors/BPA-RECRUITMENT.json`; no weakened or deleted anchor. |
 | RELEASE-READY | Legal matrix names the applicant data class and approved field authorities; applicant surface route class decided; owner receipt enables recruitment for a named employer-country. |
 | PRODUCTION-COMPLETE | Parallel-run with real hiring for one cycle: zero automated decisions, zero protected-field intake, zero duplicate employment; accessibility sign-off by an assistive-technology user. |
 

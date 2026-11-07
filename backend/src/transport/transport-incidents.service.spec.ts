@@ -1,3 +1,7 @@
+// PENDING-MIGRATION-COVERAGE: transport_trip_assignments @ 20261020000100_bpa_transport.sql
+// PENDING-MIGRATION-COVERAGE: transport_custody_events @ 20261020000100_bpa_transport.sql
+// PENDING-MIGRATION-COVERAGE: transport_incidents @ 20261020000100_bpa_transport.sql
+// PENDING-MIGRATION-COVERAGE: transport_incident_escalations @ 20261020000100_bpa_transport.sql
 import http from 'node:http';
 import https from 'node:https';
 import {
@@ -129,7 +133,7 @@ const serviceFor = (db: unknown) =>
   new TransportIncidentsService(db as PrismaService);
 const at = '2026-10-12T07:05:00.000Z';
 
-describe('BPA-TRANSPORT D3', () => {
+describe('BPA-TRANSPORT D3 [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] [PENDING MIGRATION — NOT DEPLOYED: transport_custody_events] [PENDING MIGRATION — NOT DEPLOYED: transport_incidents] [PENDING MIGRATION — NOT DEPLOYED: transport_incident_escalations]', () => {
   it('BP-TRANSPORT-INCIDENT-AC-001: report is not a finding; no automatic police contact; outage keeps physical process', async () => {
     // Tripwire: nothing in this flow may reach out to any external party.
     // Inert stubs: a stray call is recorded (and fails the assertion cleanly)

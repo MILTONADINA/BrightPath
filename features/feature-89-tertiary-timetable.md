@@ -776,7 +776,7 @@ Trace per requirement (approved outcome -> reviewed requirement -> acceptance cr
 |-------|--------------------------------------|
 | IMPLEMENTED | D2-D5 code and migrations written on `feature/89-tertiary-timetable`; every anchor exists at its named path and full name |
 | VERIFIED | all anchors green on the exact tree under the canonical backend battery (and portal/Flutter suites where named); mutation drills recorded; coverage gate unchanged |
-| CODE-CONVERGED | the content-addressed zero anchor plus two fresh-process exact-repeat zeros against the unchanged anchor (`MASTERPIECE_WORKFLOW.md`); learning may change the contract only before the zero anchor |
+| CODE-CONVERGED | the content-addressed zero anchor and the INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H (`MASTERPIECE_WORKFLOW.md`); learning may change the contract only before the zero anchor |
 | RELEASE-READY | the exact artifact, expand-only migrations including `btree_gist`, DST rehearsal, concurrent-publish evidence, native custody evidence and recovery rehearsal (wrong publication) are ready; not applicable to the controlled first-school release while the rows stay deferred |
 | PRODUCTION-COMPLETE | after a profile enables these rows, authoring, publication, view and withdrawal journeys are healthy through the 28-day observation window that starts at that profile's activation (the OWNER-OPS-001 convention: 99.5 percent of school-hours probe intervals), with zero non-published views, zero double reservations, every `PENDING` cell of FR-018 settled and owned follow-ups |
 

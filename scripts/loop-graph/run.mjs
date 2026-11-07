@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { spawn } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { closeSync, openSync, readFileSync, statSync } from 'node:fs';
 import {
   appendFile,
@@ -64,7 +64,7 @@ const HOST_BOOT_MARKER = hostBootMarker();
 function usage() {
   return `Usage:
   node scripts/loop-graph/run.mjs --round N [--concurrency N] [--scopes a,b,c]
-  node scripts/loop-graph/run.mjs --until-clean [--concurrency N] [--scopes a,b,c]
+  node scripts/loop-graph/run.mjs --until-clean   (decision only, INV-VERIFY-053)
   node scripts/loop-graph/run.mjs --status [--scopes a,b,c]
   node scripts/loop-graph/run.mjs --dry-run [--concurrency N] [--scopes a,b,c]
   node scripts/loop-graph/run.mjs --resume [--concurrency N]
@@ -609,12 +609,11 @@ function chooseScopes(options, state) {
   return [...DEFAULT_SCOPES];
 }
 
-export function hasMatchingConvergence({ state, currentRound, nodes }) {
-  return (
-    state.consecutiveZeroRounds >= 2 &&
-    currentRound?.outcome === 'ZERO' &&
-    state.zeroStreakFingerprint === graphFingerprint(nodes)
-  );
+// INV-VERIFY-053: a streak of ZERO rounds never converges a module. The only
+// convergence verdict is scripts/masterpiece/convergence_decision.py (see
+// convergenceVerdict below); this function is kept so resets stay exact.
+export function hasMatchingConvergence() {
+  return false;
 }
 
 export function resetMismatchedConvergence({ state, currentRound, nodes }) {
@@ -699,50 +698,61 @@ async function resumeCommand(options, statePath) {
   else if (result.round.outcome === 'INDETERMINATE') process.exitCode = 1;
 }
 
-async function untilCleanCommand(options, statePath) {
-  const state = await readState(statePath);
-  const scopes = chooseScopes(options, state);
-  const current =
-    state.currentRound === null ? null : state.rounds[String(state.currentRound)] ?? null;
-  const fingerprintProbe = createRoundNodes({
-    repoRoot: REPO_ROOT,
-    roundNumber: (state.currentRound ?? 0) + 1,
-    scopes,
-  });
-  if (
-    resetMismatchedConvergence({
-      state,
-      currentRound: current,
-      nodes: fingerprintProbe,
-    })
-  ) {
-    console.log('Already converged: two consecutive zero-finding rounds are recorded.');
-    return;
-  }
+const MASTERPIECE_DECISION = 'scripts/masterpiece/convergence_decision.py';
+const MASTERPIECE_STATE = 'scripts/masterpiece/state.json';
 
-  let roundNumber =
-    current && current.outcome === null ? current.number : (state.currentRound ?? 0) + 1;
-
-  while (state.consecutiveZeroRounds < 2) {
-    const result = await runOneRound({
-      state,
-      statePath,
-      roundNumber,
-      scopes,
-      concurrency: options.concurrency,
-    });
-    console.log(
-      `Round ${roundNumber}: ${result.round.outcome}; ` +
-        `confirmed=${result.round.confirmedFindings ?? 'unknown'}; ` +
-        `zero-streak=${state.consecutiveZeroRounds}`,
+function runConvergenceDecision(repoRoot) {
+  return new Promise((resolve, reject) => {
+    execFile(
+      'python3',
+      ['-B', MASTERPIECE_DECISION, '--state', MASTERPIECE_STATE, '--root', '.'],
+      { cwd: repoRoot, maxBuffer: 1024 * 1024 },
+      (error, stdout) => {
+        // A non-COMPLETE decision exits 1 but still prints its JSON verdict.
+        if (error && !stdout) reject(error);
+        else resolve({ stdout, failed: Boolean(error) });
+      },
     );
-    if (result.interruptedBy) {
-      process.exitCode = result.interruptedBy === 'SIGINT' ? 130 : 143;
-      return;
-    }
-    if (state.consecutiveZeroRounds < 2) roundNumber += 1;
+  });
+}
+
+// Returns { decision, reasons }. Anything but a parsed COMPLETE from a clean
+// exit is NOT_COMPLETE, so a crash or unreadable output never converges.
+export async function convergenceVerdict({ repoRoot = REPO_ROOT, run = runConvergenceDecision } = {}) {
+  let outcome;
+  try {
+    outcome = await run(repoRoot);
+  } catch (error) {
+    return { decision: 'NOT_COMPLETE', reasons: [`convergence decision did not run: ${error.message}`] };
   }
-  console.log(`Converged after round ${roundNumber}: two consecutive ZERO rounds.`);
+  let parsed;
+  try {
+    parsed = JSON.parse(outcome.stdout);
+  } catch {
+    return { decision: 'NOT_COMPLETE', reasons: ['convergence decision output is not JSON'] };
+  }
+  const reasons = Array.isArray(parsed.reasons) ? parsed.reasons : [];
+  if (parsed.decision === 'COMPLETE' && !outcome.failed) return { decision: 'COMPLETE', reasons };
+  return { decision: parsed.decision === 'COMPLETE' ? 'NOT_COMPLETE' : String(parsed.decision), reasons };
+}
+
+export function reportConvergence(verdict) {
+  console.log(`Convergence decision: ${verdict.decision}`);
+  for (const reason of verdict.reasons) console.log(`  - ${reason}`);
+  if (verdict.decision === 'COMPLETE') {
+    console.log('Converged: INV-VERIFY-053 decision is COMPLETE. Zero-finding rounds were not used.');
+    return true;
+  }
+  console.log(
+    'Not converged. Zero-finding rounds never converge a module (INV-VERIFY-053); ' +
+      'use --round for detection only.',
+  );
+  process.exitCode = 1;
+  return false;
+}
+
+async function untilCleanCommand() {
+  reportConvergence(await convergenceVerdict({ repoRoot: REPO_ROOT }));
 }
 
 export async function main(argv = process.argv.slice(2)) {

@@ -195,7 +195,7 @@ export function defineRoleSuite(cfg: RoleConfig): void {
         const ep = ENDPOINTS.find((e) => e.method === 'GET' && e.path() === listPath);
         if (!ep?.roles.includes(role)) continue;
         test(`[isolation] ${who}GET ${listPath} lists no foreign-school or foreign-tenant rows`, async () => {
-          const res = await collectPages((after) => call(api, tokens[callerTenant], 'GET', `${listPath}?limit=100${after === undefined ? '' : `&after=${encodeURIComponent(after)}`}`));
+          const res = await collectPages((nextQuery) => call(api, tokens[callerTenant], 'GET', `${listPath}?limit=100${nextQuery}`));
           pinBug(`${role}:iso:list:${listPath}`, res);
           expect(res.status).toBe(200);
           // The caller's own school-1 records must be there, otherwise an empty list passes.

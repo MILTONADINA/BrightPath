@@ -1,7 +1,12 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { ReportTemplatesService } from './report-templates.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { encodeCreatedAtCursor } from '../common/keyset-pagination.helper';
 
 describe('ReportTemplatesService', () => {
   let service: ReportTemplatesService;
@@ -83,13 +88,15 @@ describe('ReportTemplatesService', () => {
       },
     ]);
 
-    const res = await service.list('t1');
+    const page = await service.list('t1');
+    const res = page.data;
 
     expect(prisma.report_templates.findMany).toHaveBeenCalledWith({
       where: { tenant_id: 't1', is_active: true },
-      orderBy: { created_at: 'desc' },
-      take: 100,
+      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+      take: 101,
     });
+    expect(page.meta).toEqual({ limit: 100, hasMore: false, nextCursor: null });
     expect(res).toHaveLength(2);
     expect(res[0]).toMatchObject({
       id: 'r1',
@@ -103,6 +110,72 @@ describe('ReportTemplatesService', () => {
     });
     expect(typeof res[1].created_at).toBe('string');
     expect(typeof res[1].updated_at).toBe('string');
+  });
+
+  describe('list keyset paging', () => {
+    const UUID_2 = '00000000-0000-4000-8000-000000000002';
+    const UUID_3 = '00000000-0000-4000-8000-000000000003';
+    const row = (id: string) => ({
+      id,
+      tenant_id: 't1',
+      name: id,
+      type: 'custom',
+      settings: null,
+      is_active: true,
+      created_by: null,
+      created_at: new Date('2026-01-01T00:00:00Z'),
+      updated_at: new Date('2026-01-01T00:00:00Z'),
+    });
+
+    it('returns hasMore and a cursor naming the last returned row', async () => {
+      prisma.report_templates.findMany.mockResolvedValueOnce([
+        row('r1'),
+        row('r2'),
+        row('r3'),
+      ]);
+
+      const page = await service.list('t1', { limit: 2 });
+
+      expect(prisma.report_templates.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 3 }),
+      );
+      expect(page.data.map((t) => t.id)).toEqual(['r1', 'r2']);
+      expect(page.meta.hasMore).toBe(true);
+      expect(
+        JSON.parse(
+          Buffer.from(page.meta.nextCursor as string, 'base64url').toString(
+            'utf8',
+          ),
+        ),
+      ).toEqual({ version: 2, id: 'r2' });
+    });
+
+    it('resumes strictly after the cursor row and checks it belongs to the tenant', async () => {
+      prisma.report_templates.findFirst.mockResolvedValueOnce({ id: UUID_2 });
+      prisma.report_templates.findMany.mockResolvedValueOnce([row('r3')]);
+      const after = encodeCreatedAtCursor({ id: UUID_2, created_at: null });
+
+      const page = await service.list('t1', { limit: 2, after });
+
+      expect(prisma.report_templates.findFirst).toHaveBeenCalledWith({
+        where: { tenant_id: 't1', id: UUID_2 },
+        select: { id: true },
+      });
+      expect(prisma.report_templates.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 3, cursor: { id: UUID_2 }, skip: 1 }),
+      );
+      expect(page.meta).toEqual({ limit: 2, hasMore: false, nextCursor: null });
+    });
+
+    it('rejects a cursor that names no template of the tenant', async () => {
+      prisma.report_templates.findFirst.mockResolvedValueOnce(null);
+      const after = encodeCreatedAtCursor({ id: UUID_3, created_at: null });
+
+      await expect(service.list('t1', { after })).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(prisma.report_templates.findMany).not.toHaveBeenCalled();
+    });
   });
 
   it('update 404s when not in tenant', async () => {

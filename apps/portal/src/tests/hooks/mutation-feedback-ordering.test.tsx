@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every production portal source file under src to prove no mutation callback awaits invalidation.
 /**
  * Success feedback must not wait for the cache refetch (INV-TRUTH-027, round-3 P1).
  *

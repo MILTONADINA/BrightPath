@@ -1,3 +1,5 @@
+// INV-VERIFY-024-CLASS: Enumerates every production backend source file to prove exactly one jsonwebtoken verification boundary.
+// INV-VERIFY-024-TOPOLOGY: Verifies textual delegation wiring from the guards and strategy to the shared verifier helpers.
 import { generateKeyPairSync } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';

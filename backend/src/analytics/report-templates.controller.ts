@@ -7,6 +7,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -30,6 +31,7 @@ import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { ReportTemplatesService } from './report-templates.service';
+import { AnalyticsPageQueryDto } from './dto/analytics-page-query.dto';
 import {
   FeatureEntitlementGuard,
   RequireEntitlement,
@@ -100,10 +102,16 @@ export class ReportTemplatesController {
 
   @Get('templates')
   @Roles(...TPL_ROLES)
-  @ApiOperation({ summary: 'List saved report templates for the tenant' })
-  @ApiResponse({ status: 200, description: 'List of report templates' })
-  getReportTemplates(@Req() req: RoleScopedRequest) {
-    return this.service.list(this.tenantWide(req));
+  @ApiOperation({
+    summary: 'List saved report templates (keyset {data, meta})',
+  })
+  @ApiResponse({ status: 200, description: 'Page of report templates' })
+  @ApiResponse({ status: 400, description: 'Invalid limit or cursor' })
+  getReportTemplates(
+    @Query() query: AnalyticsPageQueryDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return this.service.list(this.tenantWide(req), query);
   }
 
   @Post('templates')

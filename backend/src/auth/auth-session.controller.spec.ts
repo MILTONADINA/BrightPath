@@ -32,11 +32,14 @@ describe('AuthSessionController', () => {
     logSecurityEvent: jest.fn(),
   };
 
-  // user_id/tenant_id come from the JWT; ip from forwarded headers / socket.
+  // user_id/tenant_id come from the JWT; ip is req.ip, which Express derives
+  // under `trust proxy` = 1 from the proxy-appended (rightmost) hop. The
+  // leftmost X-Forwarded-For value is client-typed and must never be recorded.
   const req = {
     organizationScope: { tenantWide: true, organizationIds: [] },
     user: { sub: 'u-1', tenant_id: 't-1' },
-    headers: { 'x-forwarded-for': '203.0.113.7, 10.0.0.1' },
+    headers: { 'x-forwarded-for': '198.51.100.66, 203.0.113.7' },
+    ip: '203.0.113.7',
     socket: { remoteAddress: '10.0.0.9' },
   } as never;
 
@@ -60,6 +63,39 @@ describe('AuthSessionController', () => {
   afterEach(() => jest.clearAllMocks());
 
   describe('recordLogin', () => {
+    it('INV-SEC-051: never records the client-typed leftmost X-Forwarded-For or X-Real-IP', async () => {
+      security.recordLoginAttempt.mockResolvedValue(undefined);
+      security.logSecurityEvent.mockResolvedValue({ id: 'e-1' });
+      const spoofed = {
+        organizationScope: { tenantWide: true, organizationIds: [] },
+        user: { sub: 'u-1', tenant_id: 't-1' },
+        headers: {
+          'x-forwarded-for': '198.51.100.66, 203.0.113.7',
+          'x-real-ip': '198.51.100.77',
+        },
+        ip: '203.0.113.7',
+        socket: { remoteAddress: '10.0.0.9' },
+      } as never;
+      await controller.recordLogin(spoofed);
+      const recorded = security.recordLoginAttempt.mock.calls[0][1];
+      expect(recorded).toBe('203.0.113.7');
+      expect(recorded).not.toBe('198.51.100.66');
+      expect(recorded).not.toBe('198.51.100.77');
+    });
+
+    it('falls back to the socket peer when Express derived no req.ip', async () => {
+      security.recordLoginAttempt.mockResolvedValue(undefined);
+      security.logSecurityEvent.mockResolvedValue({ id: 'e-1' });
+      const direct = {
+        organizationScope: { tenantWide: true, organizationIds: [] },
+        user: { sub: 'u-1', tenant_id: 't-1' },
+        headers: { 'x-forwarded-for': '198.51.100.66' },
+        socket: { remoteAddress: '10.0.0.9' },
+      } as never;
+      await controller.recordLogin(direct);
+      expect(security.recordLoginAttempt.mock.calls[0][1]).toBe('10.0.0.9');
+    });
+
     it('records a successful login_attempts row + a login_success audit event from the JWT', async () => {
       security.recordLoginAttempt.mockResolvedValue(undefined);
       security.logSecurityEvent.mockResolvedValue({ id: 'e-1' });
@@ -67,7 +103,7 @@ describe('AuthSessionController', () => {
       await controller.recordLogin(req);
 
       // login_attempts row (anchors the lockout window) — success=true, ip from
-      // the first x-forwarded-for hop, user from the JWT sub (never the body).
+      // req.ip (the trusted hop), user from the JWT sub (never the body).
       expect(security.recordLoginAttempt).toHaveBeenCalledWith(
         'u-1',
         '203.0.113.7',

@@ -829,3 +829,19 @@ rules:
       # plain shorthand property.
       - pattern-regex: |-
           [{,]\s*([tT]enant_?[iI]d|[a-zA-Z]*[uU]ser_?[iI]d|[aA]ctor[a-zA-Z_]*|sender_?[iI]d|creator_?[iI]d|uploaded_?[bB]y|created_?[bB]y|author_?[iI]d|(initiated|sent|updated|marked|approved|recorded|assigned|issued|reviewed|processed|deleted|performed)_?[bB]y|profile_?[iI]d|owner_?[iI]d|sub)\s*(:\s*[\w$]+\s*)?=\s*(''|""|``)\s*[,}]
+
+  - id: brightpath-no-raw-forwarded-client-ip
+    languages: [ts]
+    severity: ERROR
+    message: >
+      INV-SEC-051: a raw client-address header (Forwarded, X-Forwarded-For, X-Real-IP,
+      X-Client-IP, True-Client-IP, CF-Connecting-IP, X-Vercel-Forwarded-For, …) is client-typed.
+      Use req.ip, which Express derives under the configured `trust proxy` hop.
+    paths:
+      include: ["backend/src"]
+      exclude: ["**/*.spec.ts", "**/*.test.ts"]
+    # Any quoted spelling of either header name is a read of the client-typed
+    # value: Express header lookups are case-insensitive, and an aliased,
+    # destructured or rawHeaders lookup still needs the quoted name. A regex
+    # (not an AST pattern) is used so destructured object keys are covered too.
+    pattern-regex: (?i)['"`](forwarded|x-forwarded-for|x-original-forwarded-for|x-real-ip|x-client-ip|true-client-ip|cf-connecting-ip|cf-connecting-ipv6|x-vercel-forwarded-for|x-cluster-client-ip|fastly-client-ip)['"`]

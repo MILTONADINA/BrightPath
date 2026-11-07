@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every production portal source file under src to prove invalidation is never returned from a mutation callback.
 /**
  * A mutation's own `onSuccess` must not RETURN the cache invalidation
  * (INV-TRUTH-027, cycle-1 P1). TanStack awaits a promise returned from

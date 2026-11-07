@@ -14,6 +14,7 @@ import 'package:built_value/iso_8601_date_time_serializer.dart';
 import 'package:brightpath_mobile_api/src/date_serializer.dart';
 import 'package:brightpath_mobile_api/src/model/date.dart';
 
+import 'package:brightpath_mobile_api/src/model/app_role.dart';
 import 'package:brightpath_mobile_api/src/model/bright_path_response_meta.dart';
 import 'package:brightpath_mobile_api/src/model/create_grade_dto.dart';
 import 'package:brightpath_mobile_api/src/model/event_feed_item_dto.dart';
@@ -23,6 +24,7 @@ import 'package:brightpath_mobile_api/src/model/events_controller_list200_respon
 part 'serializers.g.dart';
 
 @SerializersFor([
+  AppRole,
   BrightPathResponseMeta,
   CreateGradeDto,
   EventFeedItemDto,

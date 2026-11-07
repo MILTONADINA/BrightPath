@@ -298,6 +298,21 @@ export async function probe(tx: any, key: string, ms: number) {
 """
 
 
+CLIENT_IP_FIXTURE = """\
+export function probe(req: any) {
+  const a = req.get('X-Forwarded-For');
+  const b = req.header("X-Real-IP");
+  const { 'x-forwarded-for': c } = req.headers;
+  const h = req.headers; const d = h["TRUE-CLIENT-IP"];
+  const e = req.get('Forwarded');
+  const f = req.headers['cf-connecting-ip'];
+  const ok1 = req.ip;
+  const ok2 = req.headers['x-forwarded-proto'];
+  return [a, b, c, d, e, f, ok1, ok2];
+}
+"""
+
+
 def run_fixture(config: str) -> list[dict]:
     with tempfile.TemporaryDirectory(prefix="brightpath-semgrep-rules-") as directory:
         root = Path(directory)
@@ -313,6 +328,8 @@ def run_fixture(config: str) -> list[dict]:
             "backend/src/probe-raw-sql.helper.ts": RAW_SQL_FIXTURE,
             "supabase/functions/probe/index.ts": EDGE_FIXTURE,
             "backend/src/probe-lock.service.ts": VOID_LOCK_FIXTURE,
+            "backend/src/probe-client-ip.helper.ts": CLIENT_IP_FIXTURE,
+            "backend/src/probe-client-ip.helper.spec.ts": CLIENT_IP_FIXTURE,
             "backend/src/probe-invoice.helper.ts": MONEY_CONTEXT_FIXTURE,
             "backend/src/analytics/probe-data.helper.ts": ANALYTICS_MONEY_ROOT_FIXTURE,
             "backend/src/admin/admin-cost-metrics.service.ts": COST_CONTEXT_FIXTURE,
@@ -457,6 +474,8 @@ def behavior_failures(config: str) -> list[str]:
         "brightpath-no-queryraw-void-function": {
             ("backend/src/probe-lock.service.ts", line)
             for line in tuple(range(2, 17)) + (20,) + tuple(range(22, 32))
+        },        "brightpath-no-raw-forwarded-client-ip": {
+            ("backend/src/probe-client-ip.helper.ts", line) for line in range(2, 8)
         },
     }
     for rule, required in expected.items():
@@ -465,6 +484,10 @@ def behavior_failures(config: str) -> list[str]:
             failures.append(f"{rule} missed positive canaries: {sorted(missing)}")
 
     forbidden = {
+        "brightpath-no-raw-forwarded-client-ip": {
+            ("backend/src/probe-client-ip.helper.ts", line) for line in (8, 9, 10)
+        }
+        | {("backend/src/probe-client-ip.helper.spec.ts", line) for line in range(1, 12)},
         "brightpath-no-obsolete-zod-errors": {
             ("apps/portal/src/lib/validation-fixture.ts", line)
             for line in (17, 18)

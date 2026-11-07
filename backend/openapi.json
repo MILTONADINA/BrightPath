@@ -27189,10 +27189,14 @@
         "parameters": [
           {
             "name": "days",
-            "required": true,
+            "required": false,
             "in": "query",
+            "description": "Look-back window in days (1-366)",
             "schema": {
-              "type": "number"
+              "minimum": 1,
+              "maximum": 366,
+              "default": 30,
+              "type": "integer"
             }
           }
         ],
@@ -27800,10 +27804,36 @@
     "/api/v1/reports/templates": {
       "get": {
         "operationId": "ReportTemplatesController_getReportTemplates",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Number of items per page",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor from the previous response `meta.nextCursor` (forward only)",
+            "schema": {
+              "maxLength": 2048,
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": "List of report templates"
+            "description": "Page of report templates"
+          },
+          "400": {
+            "description": "Invalid limit or cursor"
           },
           "401": {
             "description": "Unauthorized"
@@ -27820,7 +27850,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "List saved report templates for the tenant",
+        "summary": "List saved report templates (keyset {data, meta})",
         "tags": [
           "Reports"
         ]
@@ -28603,7 +28633,30 @@
     "/api/v1/analytics/risk/alerts": {
       "get": {
         "operationId": "AnalyticsRiskController_listAlerts",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Number of items per page",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor from the previous response `meta.nextCursor` (forward only)",
+            "schema": {
+              "maxLength": 2048,
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": ""
@@ -77034,11 +77087,7 @@
             "schema": {
               "minimum": 1,
               "example": 1,
-              "allOf": [
-                {
-                  "$ref": "#/components/schemas/Object"
-                }
-              ]
+              "type": "integer"
             }
           },
           {
@@ -77050,11 +77099,7 @@
               "minimum": 1,
               "maximum": 100,
               "example": 10,
-              "allOf": [
-                {
-                  "$ref": "#/components/schemas/Object"
-                }
-              ]
+              "type": "integer"
             }
           }
         ],
@@ -94649,7 +94694,8 @@
           },
           "correlation_id": {
             "type": "string",
-            "description": "Correlation ID for tracking"
+            "description": "Correlation ID for tracking (UUID; stored in a uuid column)",
+            "format": "uuid"
           },
           "metadata": {
             "type": "object",
@@ -115361,19 +115407,19 @@
             ]
           },
           "file_name": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "records_total": {
-            "type": "object",
+            "type": "integer",
             "nullable": true
           },
           "records_success": {
-            "type": "object",
+            "type": "integer",
             "nullable": true
           },
           "records_failed": {
-            "type": "object",
+            "type": "integer",
             "nullable": true
           },
           "status": {
@@ -117462,6 +117508,74 @@
           }
         },
         "additionalProperties": true
+      },
+      "AppRole": {
+        "type": "string",
+        "description": "Canonical role vocabulary (backend/src/auth/app-roles.ts APP_ROLES).",
+        "enum": [
+          "vendor",
+          "platform_admin",
+          "owner",
+          "school_owner",
+          "org_admin",
+          "principal",
+          "deputy_principal",
+          "deputy_academics",
+          "director_of_studies",
+          "senior_master",
+          "vice_chancellor",
+          "deputy_vice_chancellor",
+          "registrar",
+          "university_bursar",
+          "dean",
+          "associate_dean",
+          "tvet_principal",
+          "tvet_deputy",
+          "tvet_registrar",
+          "hod",
+          "hod_tvet",
+          "department_chair",
+          "program_coordinator",
+          "games_master",
+          "discipline_master",
+          "industrial_liaison",
+          "attachment_coordinator",
+          "admin",
+          "school_admin",
+          "bursar",
+          "finance",
+          "exam_officer",
+          "class_teacher",
+          "teacher",
+          "professor",
+          "associate_professor",
+          "senior_lecturer",
+          "lecturer",
+          "assistant_lecturer",
+          "tutorial_assistant",
+          "academic_advisor",
+          "research_assistant",
+          "chief_instructor",
+          "instructor",
+          "workshop_supervisor",
+          "technician",
+          "librarian",
+          "lab_technician",
+          "nurse",
+          "counselor",
+          "matron",
+          "patron",
+          "warden",
+          "security",
+          "driver",
+          "store_keeper",
+          "transport_officer",
+          "maintenance_officer",
+          "cook",
+          "cleaner",
+          "parent",
+          "student"
+        ]
       }
     }
   }

@@ -350,7 +350,10 @@ test('no CODE-CONVERGED feature row states the retired two-zero rule', () => {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   const featuresDir = path.join(root, 'features');
   const offenders = [];
-  for (const name of fs.readdirSync(featuresDir).filter((item) => /^feature-.*\.md$/u.test(item))) {
+  const featureFiles = fs.readdirSync(featuresDir).filter((item) => /^feature-.*\.md$/u.test(item));
+  // INV-VERIFY-002: an empty or missing features/ tree must not read as "no offenders".
+  assert.ok(featureFiles.length > 0, `no feature-*.md files under ${featuresDir}`);
+  for (const name of featureFiles) {
     fs.readFileSync(path.join(featuresDir, name), 'utf8').split('\n').forEach((line, index) => {
       if (line.includes('CODE-CONVERGED') && /two (qualifying )?(unchanged )?(fresh-process|exact|repeats)/iu.test(line)) {
         offenders.push(`${name}:${index + 1}`);

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { backendApi } from '../backendApi';
+import { RowMaterializationLimitError } from '../pagination';
 import { fetchRiskAlerts } from './risk-and-advanced';
 
 vi.mock('../backendApi', () => ({ backendApi: { get: vi.fn() } }));
@@ -54,5 +55,27 @@ describe('fetchRiskAlerts keyset paging', () => {
     } as never);
 
     await expect(fetchRiskAlerts()).rejects.toThrow(/did not advance/);
+  });
+
+  it('throws instead of materialising past the row ceiling (INV-TRUTH-006)', async () => {
+    mockGet.mockResolvedValueOnce({
+      data: {
+        data: [alert('a1'), alert('a2')],
+        meta: { limit: 2, hasMore: true, nextCursor: 'c1' },
+      },
+    } as never);
+
+    await expect(fetchRiskAlerts(undefined, { maxRows: 1 })).rejects.toBeInstanceOf(
+      RowMaterializationLimitError,
+    );
+    expect(mockGet).toHaveBeenCalledTimes(1);
+  });
+
+  it('applies the ceiling to a legacy unpaged array too', async () => {
+    mockGet.mockResolvedValueOnce({ data: [alert('a1'), alert('a2')] } as never);
+
+    await expect(fetchRiskAlerts(undefined, { maxRows: 1 })).rejects.toBeInstanceOf(
+      RowMaterializationLimitError,
+    );
   });
 });

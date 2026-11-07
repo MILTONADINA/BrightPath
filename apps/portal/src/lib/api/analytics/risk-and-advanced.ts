@@ -1,4 +1,8 @@
 import { backendApi } from '../backendApi';
+import {
+  assertWithinMaterializationLimit,
+  type MaterializationOptions,
+} from '../pagination';
 
 // ============================================================================
 // PREDICTIVE ANALYTICS
@@ -98,11 +102,18 @@ type RiskAlertPageBody =
 /**
  * Lists every risk alert for the filters by following the backend's keyset
  * cursor, so the caller still receives the full list across backend pages.
+ * INV-TRUTH-006: the accumulated list is capped (default
+ * DEFAULT_MATERIALIZATION_LIMIT); exceeding it throws
+ * RowMaterializationLimitError instead of loading without bound or truncating.
  */
-export async function fetchRiskAlerts(filters?: {
-  status?: string;
-  severity?: string;
-}): Promise<RiskAlert[]> {
+export async function fetchRiskAlerts(
+  filters?: {
+    status?: string;
+    severity?: string;
+  },
+  options: MaterializationOptions = {},
+): Promise<RiskAlert[]> {
+  const limits = { resource: 'Risk alerts', ...options };
   const alerts: RiskAlert[] = [];
   let after: string | undefined;
   for (;;) {
@@ -110,7 +121,11 @@ export async function fetchRiskAlerts(filters?: {
       '/analytics/risk/alerts',
       { params: after ? { ...filters, after } : filters },
     );
-    if (Array.isArray(data)) return [...alerts, ...data];
+    if (Array.isArray(data)) {
+      assertWithinMaterializationLimit(alerts.length + data.length, limits);
+      return [...alerts, ...data];
+    }
+    assertWithinMaterializationLimit(alerts.length + data.data.length, limits);
     alerts.push(...data.data);
     const next = data.meta?.hasMore ? data.meta.nextCursor : null;
     if (!next) return alerts;

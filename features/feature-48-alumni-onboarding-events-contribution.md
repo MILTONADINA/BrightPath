@@ -816,7 +816,7 @@ Chain per requirement: requirement -> AC -> decision -> implementation boundary 
 |-------|----------------------------------|
 | IMPLEMENTED | Eligibility/invitation/binding, fund allocation, event-operation, media, survey and thanks services, migration and portal pages written; anchors authored for all 13 `ac_map` entries; legacy `convert` replaced. |
 | VERIFIED | All anchors green on the exact tree with mutation proof of headroom, currency, invitation, consent re-check and capability separations; isolation negatives with two tenants and two sibling leaves; 50-parallel allocation suite. |
-| CODE-CONVERGED | Frozen zero anchor plus two fresh-process exact-repeat zeros against the unchanged anchor. |
+| CODE-CONVERGED | Frozen zero anchor and the INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H. |
 | RELEASE-READY | Exact artifact and reversible migration ready; fund catalogue and accounting policy, alumni lawful basis and notices, separation-of-duties policy and provider scope decided; profile row admitted through the signed manifest. |
 | PRODUCTION-COMPLETE | Deployed for a school that enabled alumni; a real graduate cohort onboarded with explicit choices, one allocation and one event run through check-in, attendance and thanks with healthy signals through the observation window; follow-ups owned. Not reachable in FIRST_SCHOOL_PORTAL_V1. |
 

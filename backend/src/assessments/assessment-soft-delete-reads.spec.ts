@@ -40,6 +40,7 @@ describe('raw reads exclude soft-deleted assessments', () => {
     await new AdvancedClassComparisonService(
       prisma as PrismaService,
     ).getClassPerformanceComparison('u1');
+    expect(queryRaw).toHaveBeenCalledTimes(1);
     expectLiveAssessment(queryRaw);
   });
 
@@ -55,6 +56,7 @@ describe('raw reads exclude soft-deleted assessments', () => {
     await new AdvancedPerformanceService(
       prisma as PrismaService,
     ).getPerformanceTrends('u1');
+    expect(queryRaw).toHaveBeenCalledTimes(1);
     expectLiveAssessment(queryRaw);
   });
 
@@ -64,6 +66,7 @@ describe('raw reads exclude soft-deleted assessments', () => {
     await new ExamsCompletenessService(
       prisma as PrismaService,
     ).getGradeCompleteness('t1', 'term1');
+    expect(queryRaw).toHaveBeenCalledTimes(1);
     expectLiveAssessment(queryRaw);
   });
 
@@ -74,6 +77,7 @@ describe('raw reads exclude soft-deleted assessments', () => {
       't1',
       'term1',
     );
+    expect(queryRaw).toHaveBeenCalledTimes(1);
     expectLiveAssessment(queryRaw);
   });
 
@@ -91,6 +95,7 @@ describe('raw reads exclude soft-deleted assessments', () => {
       prisma as PrismaService,
       gradesCrud as GradesCrudService,
     ).generateTranscript('s1', 't1');
+    expect(queryRaw).toHaveBeenCalledTimes(1);
     expectLiveAssessment(queryRaw);
   });
 
@@ -112,6 +117,7 @@ describe('raw reads exclude soft-deleted assessments', () => {
       't1',
       () => new Error('not found'),
     );
+    expect(queryRaw).toHaveBeenCalledTimes(1);
     expectLiveAssessment(queryRaw, '');
   });
 
@@ -138,6 +144,7 @@ describe('raw reads exclude soft-deleted assessments', () => {
       100,
       { name: 'Exam' },
     );
+    expect(queryRaw).toHaveBeenCalledTimes(1);
     expectLiveAssessment(queryRaw, '');
   });
 
@@ -150,6 +157,7 @@ describe('raw reads exclude soft-deleted assessments', () => {
       { record: jest.fn() },
       { assessmentIds: ['a1'], tenantId: 't1', userId: 'u1' },
     );
+    expect(queryRaw).toHaveBeenCalledTimes(1);
     expectLiveAssessment(queryRaw, '');
   });
 
@@ -162,6 +170,7 @@ describe('raw reads exclude soft-deleted assessments', () => {
       't1',
       ['a1'],
     );
+    expect(queryRaw).toHaveBeenCalledTimes(1);
     expectLiveAssessment(queryRaw, '');
   });
 });

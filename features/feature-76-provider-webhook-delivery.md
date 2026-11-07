@@ -542,7 +542,7 @@ Detected by the signals above; contained by the profile gate, global/tenant flag
 
 - **IMPLEMENTED**: every D2 to D5 anchor exists as code.
 - **VERIFIED**: anchors pass in the canonical battery on the exact tree with mutation proofs.
-- **CODE-CONVERGED**: frozen zero anchor plus two unchanged fresh-process repeats.
+- **CODE-CONVERGED**: frozen zero anchor and the INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H.
 - **RELEASE-READY**: artifact, migrations (including secret relocation with a backed-up rollback), configuration and runbooks ready.
 - **PRODUCTION-COMPLETE**: deployed; webhook routes verified denied; settings JSON contains no plaintext secret; observation window clean; follow-ups owned.
 - **FIXED-NOT-LIVE** owner actions to name: ReleaseAdmissionGuard deployment (LB-12), data-class decision for payloads (LB-08), Edge Function retention decision for inbound callbacks. None may be reported closed until recorded.

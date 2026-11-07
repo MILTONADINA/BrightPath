@@ -1,10 +1,17 @@
 
-import { createClient } from '@supabase/supabase-js';
+// INV-SEC-053: the guard runs before the client library is imported or any client exists.
+// This script changes user roles, so it targets the local stack unless the owner opts in.
+import { assertLocalSupabaseTarget, LOCAL_SUPABASE_API_URL } from './supabase-target-guard.mjs';
 
 // Use service role key to bypass RLS and auth restrictions
-const SUPABASE_URL = process.env.VITE_SUPABASE_URL || 'https://goyccjlekcczyyjipcqx.supabase.co';
-const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || 'process.env.SUPABASE_SERVICE_ROLE_KEY';
+const SUPABASE_URL = assertLocalSupabaseTarget(process.env.VITE_SUPABASE_URL || LOCAL_SUPABASE_API_URL, process.env);
+const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+if (!SUPABASE_SERVICE_KEY) {
+  console.error('REFUSED: SUPABASE_SERVICE_ROLE_KEY is not set in the environment.');
+  process.exit(1);
+}
 
+const { createClient } = await import('@supabase/supabase-js');
 const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
 
 const TEST_USER_EMAIL = 'admin_new@brightpath.com';

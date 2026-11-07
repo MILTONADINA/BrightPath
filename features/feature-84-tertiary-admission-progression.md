@@ -934,7 +934,7 @@ A disabled profile row, release guard or kill switch contains current risk but i
 |---|---|
 | IMPLEMENTED | All 80 anchors exist in their declared files; migrations and D2 helper in code. |
 | VERIFIED | Canonical backend battery green with mutation proofs; the no-literal guard passes. |
-| CODE-CONVERGED | Zero anchor plus two unchanged repeats across the admission and progression paths. |
+| CODE-CONVERGED | Zero anchor and the INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H across the admission and progression paths. |
 | RELEASE-READY | Only if a tertiary release profile exists: approved country and institution profile, issuer key custody, counsel matrix; otherwise the lane stays disabled and is not release-ready by definition. |
 | PRODUCTION-COMPLETE | Not applicable until a tertiary profile is enabled and observed; nothing in FIRST_SCHOOL_PORTAL_V1 depends on it. |
 

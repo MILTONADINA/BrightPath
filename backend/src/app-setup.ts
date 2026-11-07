@@ -10,6 +10,7 @@ import helmet from 'helmet';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
 import { createBrightPathOpenApiDocument } from './openapi-response-envelope';
 import { isReleaseRestrictedRuntime } from './common/guards/release-admission.guard';
+import { resolveTrustProxyHops } from './server-runtime.helper';
 
 // Single source of truth for runtime app configuration, shared by the
 // long-running server entry (`main.ts` → app.listen, used locally and by any
@@ -31,13 +32,15 @@ export function configureApp(
   // Structured logging interceptor — every request logged with tenantId, userId, duration
   app.useGlobalInterceptors(new LoggingInterceptor());
 
-  // Behind a proxy (Vercel), trust the leftmost X-Forwarded-For so req.ip is the
-  // real client IP. Without this the rate limiter (ThrottlerGuard) and request
-  // logging key on the proxy IP, so every client shares one bucket — making
-  // per-IP limits either useless or accidentally global. Trust exactly one hop.
+  // Behind a proxy (Vercel, or Cloudflare Tunnel + Caddy when self-hosted), trust
+  // exactly the configured number of X-Forwarded-For hops (default 1) so req.ip
+  // is the real client IP. Without this the rate limiter (ThrottlerGuard) and
+  // request logging key on the proxy IP, so every client shares one bucket —
+  // making per-IP limits either useless or accidentally global. A malformed
+  // TRUST_PROXY_HOPS throws here, so the process fails closed at boot.
   const expressInstance = app.getHttpAdapter?.()?.getInstance?.() as
     { set?: (k: string, v: unknown) => void } | undefined;
-  expressInstance?.set?.('trust proxy', 1);
+  expressInstance?.set?.('trust proxy', resolveTrustProxyHops(process.env));
 
   // HTTP security headers (Batch 1.1)
   app.use(

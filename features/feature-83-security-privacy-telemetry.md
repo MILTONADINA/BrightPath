@@ -1046,7 +1046,7 @@ A disabled profile row, release guard or kill switch contains current risk but i
 |---|---|
 | IMPLEMENTED | 125 anchors exist; onboarding event gated; initializers deleted; D2 helper in code. |
 | VERIFIED | Canonical backend battery and portal Vitest green; canary test passes on the production artifact; mutation proofs recorded. |
-| CODE-CONVERGED | Zero anchor plus two unchanged repeats. |
+| CODE-CONVERGED | Zero anchor and the INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H. |
 | RELEASE-READY | LB-26 recorded at PROFILE-R1, CSP pruned, counsel matrix filled for the manual rights path, sub-processor list reviewed. |
 | PRODUCTION-COMPLETE | For the proposed-ENABLED (draft, unapproved) row 46 (`BP-OPS-SIGNAL-001`) and the backend crash diagnostics of `BP-CRASH-EVENT-001`: deployed artifact, the four-week observation window of OWNER-OPS-001 (solo on-call in school hours, paper dual-running) completed with every required signal present (no missing-signal alert left unresolved), zero canary findings, zero unowned rights requests, and a restore rehearsal plus one tabletop incident exercise recorded before go-live. All other rows of this feature are not production-complete in FIRST_SCHOOL_PORTAL_V1 (disabled or manual). |
 

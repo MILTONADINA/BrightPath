@@ -106,10 +106,11 @@ describe('MessagesController (communication)', () => {
       const app: INestApplication = routingModule.createNestApplication();
 
       await app.init();
-      await request(app.getHttpServer())
+      const res = await request(app.getHttpServer())
         .get('/communication/messages/stats')
-        .expect(200)
-        .expect(stats);
+        .expect(200);
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual(stats);
       await app.close();
     });
 

@@ -119,13 +119,15 @@ async function createLockedTrip(
       'Route belongs to a different school than the vehicle',
     );
   }
-  return tx.transport_trips.create({
-    data: {
-      ...data,
-      intent_id: intent.id,
-      intent_digest: intent.digest,
-      ...(version && { route_version_id: version.id }),
-    },
-    omit: TRANSPORT_TRIPS_UNAPPLIED_OMIT,
-  });
+  return requireAppliedSchema(...TRANSPORT_SCHEMA, () =>
+    tx.transport_trips.create({
+      data: {
+        ...data,
+        intent_id: intent.id,
+        intent_digest: intent.digest,
+        ...(version && { route_version_id: version.id }),
+      },
+      omit: TRANSPORT_TRIPS_UNAPPLIED_OMIT,
+    }),
+  );
 }

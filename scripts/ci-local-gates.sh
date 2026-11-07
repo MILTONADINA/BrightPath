@@ -991,6 +991,12 @@ else
   echo "PASS ($OFFLINE_POLICY_PASSES/$OFFLINE_POLICY_TESTS)"
 fi
 
+hr; echo "[19b] Supabase target guard: local tooling and E2E refuse a hosted or production project by default (INV-SEC-053)."
+node_test_floor 'supabase target guard (tooling)' scripts/supabase-target-guard.test.mjs 13
+[ $? -ne 0 ] && fail=1
+node_test_floor 'supabase target guard (E2E resolver and config)' apps/portal/e2e/supabase-target.check.ts 9
+[ $? -ne 0 ] && fail=1
+
 hr; echo "[20] Loop-graph orchestrator regression suite."
 # The loop runner's resume, scope, evidence, and exclusive-lock behavior had 23
 # tests but nothing required them. Gate the file and its minimum count so an
@@ -1748,7 +1754,7 @@ node_test_floor 'BFF owner-decision env contract' scripts/check-bff-config-contr
   node scripts/check-release-authority-readiness.mjs && \
   python_test_floor 'blueprint reconciliation mutation proofs' 23 \
     scripts/masterpiece/test_blueprint_reconciliation.py && \
-  graph_runtime_contract 'graph primary control, execution, handoff and authority adapters' 1631 \
+  graph_runtime_contract 'graph primary control, execution, handoff and authority adapters' 1638 \
     scripts/masterpiece/test_engineering_graph.py \
     scripts/masterpiece/test_engineering_graph_runtime.py \
     scripts/masterpiece/test_graph_authorities.py \
@@ -2041,6 +2047,21 @@ node_test_floor 'governance bootstrap source and required-context hostile cases'
   scripts/check-governance-bootstrap-source.test.mjs 29
 [ $? -ne 0 ] && fail=1
 node scripts/check-governance-bootstrap-source.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[66] Ledger-integrity derivation for the masterpiece convergence rule."
+echo "     INV-VERIFY-067/069/073/074/075: critical-category hypotheses, cycle budget"
+echo "     (K >= 4, M <= 3), redesign and residual caps, and CLOSED regression-test"
+echo "     hash pins are derived from state.json by ledger_integrity.py. Clauses"
+echo "     INV-VERIFY-066/068/070/071/072/076/077/078 are PROCESS, not checked here."
+echo "     INV-VERIFY-053(2): the module-convergence decision and the REPEAT-2 close-on-COMPLETE"
+echo "     refusal are proven by test_convergence_decision.py and test_graph_lifecycle_convergence.py."
+python_test_floor 'ledger-integrity derivation and convergence decision proofs' 67 \
+  scripts/masterpiece/test_ledger_integrity.py \
+  scripts/masterpiece/test_convergence_decision.py \
+  scripts/masterpiece/test_graph_lifecycle_convergence.py
+[ $? -ne 0 ] && fail=1
+python3 -B scripts/masterpiece/ledger_integrity.py --state scripts/masterpiece/state.json --root .
 [ $? -ne 0 ] && fail=1
 
 hr

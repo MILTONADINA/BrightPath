@@ -325,7 +325,7 @@ model response, local check or private candidate is never such a receipt.
 
 A current feature receipt may eventually admit only the corresponding reviewed
 product effect; it cannot approve unrelated requirements or stand in for global
-Blueprint reconciliation, D1 parent completion, zero anchors, exact repeats,
+Blueprint reconciliation, D1 parent completion, CODE-CONVERGED receipts, ledger CLOSE conditions,
 release or deployment. Preserve historical receipt bytes and source-bound S0/S1
 continuation for an already admitted exact effect, while changed feature inputs
 revoke new admission and affected dependents. The D1 specification-only lane
@@ -2418,7 +2418,7 @@ The first operational increment may run only registered local graph checks.
 It MUST NOT execute a command taken from a candidate, requirement, receipt or
 caller argument. Product tasks remain review/decomposition work until their
 semantic approval and completion adapters exist. A component check cannot
-approve a requirement, release, zero anchor or repeat.
+approve a requirement, release, or a ledger CLOSE.
 
 The runtime MUST bind an attempt to the current graph, complete local Python
 planner/check source closure and interpreter identity, and compare that binding
@@ -2460,8 +2460,8 @@ read-only canonical adapters and review leases do not grant that authority.
 Keep next-task selection within the admitted frontier, and test stale receipts, altered relationships,
 interruption/resumption, duplicate dispatch, dependency invalidation and owner
 exclusions. Run focused checks for affected nodes during repair; after settling,
-the **complete** canonical battery, fresh zero anchor and **two complete
-unchanged qualified repeats** remain mandatory. Graph migration is not product
+the **complete** canonical battery, a fresh-process Tier A receipt on the same
+commit and ledger CLOSE conditions for every profile module remain mandatory. Graph migration is not product
 completion and is not itself a clean sweep.
 
 

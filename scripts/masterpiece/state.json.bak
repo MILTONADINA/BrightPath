@@ -244,13 +244,6 @@
     "owner_actions_excluded": "Production migrations and edge deploys, credentials and release signing, billing/account changes, and App Store or Play Store actions require separate owner authorization and are not executed to earn the code-convergence streak.",
     "status_rule": "A source repair that still needs an owner action remains FIXED-NOT-LIVE and is surfaced in the owner-gated backlog; it is never mislabeled deployed or CLOSED."
   },
-  "consecutive_zero_rounds": 0,
-  "false_zeros": [
-    {
-      "reason": "first launch returned confirmed_count 0 with agents_done 0 / agents_error 7 (computer slept mid-response, stalls). Rejected; caffeinate -dimsu and relaunched.",
-      "round": 114
-    }
-  ],
   "fixed_titles": [
     "/finance/students/:studentId/invoices",
     "/finance/students/:studentId/statement",
@@ -1140,8 +1133,7 @@
       "outcome": "RECOVERY_RECONCILED",
       "owner_action": 0,
       "refuted": 3,
-      "round": 122,
-      "zero_streak_counted": false
+      "round": 122
     },
     {
       "findings": 0,
@@ -1993,8 +1985,7 @@
       "completed_outputs": 21,
       "raw_candidates": 66,
       "status": "all terminal findings fully adjudicated and sealed"
-    },
-    "zero_streak": 0
+    }
   },
   "round_122_result": {
     "candidates": 535,
@@ -3694,8 +3685,7 @@
       "authoritative_central": "PENDING before anchor activation",
       "post_seal_harness": "24/24 control-plane tests PASS at aeca1ced4b22e90d6a2ef76b46f165370ceffed4",
       "pre_seal_local_ci": "56/56 gates ALL PASS at 0986c7172d47d922095a2bd559e7e217d038d390"
-    },
-    "zero_streak_counted": false
+    }
   },
   "round_123_result": {
     "backend_failures_repaired": 142,
@@ -3713,8 +3703,7 @@
       "flutter": "2882 tests, analyze 0/0",
       "gates": "49 ALL PASS",
       "portal": "2351 files / 22183 tests"
-    },
-    "zero_streak_counted": false
+    }
   },
   "round_mode_policy": {
     "counter_rule": "zero_streak increments ONLY when an exact repeat_sweep returns zero after complete, calibrated detection and central verification bound to one unchanged source tree. Any actionable finding from ANY mode, or any incomplete, killed, timed-out, uncalibrated, uncovered, artifact-less, or otherwise INDETERMINATE run resets it to 0.",

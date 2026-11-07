@@ -776,7 +776,7 @@ Requirement to recovery chain (decision ids from `BLUEPRINT_REQUIREMENT_DECISION
 - **Contain**: profile gate (only the selected, signed, evidenced version applies); emergency suspension narrower than ordinary promotion and unable to enable operations; new business effects denied while narrow reconciliation of initiated effects continues.
 - **Reverse**: publish a new profile version (never edit); redeploy the compatible artifact and profile pair; stored contact and name values are never rewritten by a rule change.
 - Mutation proof per guard (revert, watch the anchor fail, restore, watch it pass) is recorded in the round entry of `scripts/masterpiece/state.json` with its `spec_clauses`; a superset check never clears an adverse module on its own.
-- Convergence follows the workflow: a frozen zero anchor plus two fresh-process exact repeats against the unchanged content-addressed anchor; learning may change this contract only before the zero anchor.
+- Convergence follows the workflow: the INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H: ledger integrity, a current Tier A receipt bound to H, and zero open critical-category hypotheses. Repeat counts and zero-finding sweeps are not stopping conditions; learning may change this contract only before the frozen zero anchor.
 
 ### 3. Completion path
 
@@ -784,7 +784,7 @@ Requirement to recovery chain (decision ids from `BLUEPRINT_REQUIREMENT_DECISION
 |-------|--------------------------------------|
 | IMPLEMENTED | D2 validators, D3 catalogue/selection/locale services, D4 settings journeys merged; national patterns removed in the contract step. |
 | VERIFIED | All 60 anchors green on the exact tree; multi-country contact and name fixtures round-trip; weak research fixtures rejected; recovery fixtures expose no operation. |
-| CODE-CONVERGED | Frozen zero anchor plus two fresh-process repeats with no finding in settings and institution locale code. |
+| CODE-CONVERGED | Frozen zero anchor and the INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H with no finding in settings and institution locale code. |
 | RELEASE-READY | Selected phone measured, budgets frozen (LB-24), staging recovery exercise receipts, counsel matrix, signed profile for the one enabled country, accessibility evidence for English. |
 | PRODUCTION-COMPLETE | Deployed for the first school; locale validation and profile signals healthy through the 28-day observation window; rejection-rate and profile-validity signals owned by the on-call role. |
 

@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto';
 import { Prisma } from '@prisma/client';
+import { requireAppliedSchema } from '../common/pending-schema.helper';
 import {
+  TRANSPORT_SCHEMA,
   TRANSPORT_TRIPS_UNAPPLIED_OMIT,
   foreignIntent,
   intentConflict,
@@ -60,21 +62,25 @@ export async function findCommittedTrip(
   intentId: string,
   digest: string,
 ) {
-  const prior = await db.transport_trips.findFirst({
-    where: {
-      tenant_id: tenantId,
-      organization_id: organizationId,
-      intent_id: intentId,
-    },
-    select: { id: true, intent_digest: true },
-  });
+  const prior = await requireAppliedSchema(...TRANSPORT_SCHEMA, () =>
+    db.transport_trips.findFirst({
+      where: {
+        tenant_id: tenantId,
+        organization_id: organizationId,
+        intent_id: intentId,
+      },
+      select: { id: true, intent_digest: true },
+    }),
+  );
   if (!prior) {
     // An intent held by another school answers 404, never a 409 that would
     // confirm it exists.
-    const elsewhere = await db.transport_trips.findFirst({
-      where: { tenant_id: tenantId, intent_id: intentId },
-      select: { id: true },
-    });
+    const elsewhere = await requireAppliedSchema(...TRANSPORT_SCHEMA, () =>
+      db.transport_trips.findFirst({
+        where: { tenant_id: tenantId, intent_id: intentId },
+        select: { id: true },
+      }),
+    );
     if (elsewhere) throw foreignIntent();
     return null;
   }

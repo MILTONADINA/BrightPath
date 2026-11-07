@@ -6,7 +6,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const apiGet = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/backend-api', () => ({ backendApi: { get: apiGet } }));
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ profile: { id: 'user-r101', tenant_id: 'tenant-r101' } }),
+  // The summary query is gated on a school-wide leadership role
+  // (useHasSchoolWideAttendanceRole, INV-TENANCY-020); grant it so the
+  // outage path under test is reached.
+  useAuth: () => ({
+    profile: { id: 'user-r101', tenant_id: 'tenant-r101' },
+    hasRole: () => true,
+  }),
 }));
 vi.mock('@/lib/production-logger', () => ({
   prodConsole: { error: vi.fn() },

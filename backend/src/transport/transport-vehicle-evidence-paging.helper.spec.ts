@@ -1,3 +1,4 @@
+// PENDING-MIGRATION-COVERAGE: transport_vehicle_evidence @ 20261020000100_bpa_transport.sql
 import { loadVehicleEvidence } from './transport-vehicle-records.helper';
 import type {
   VehicleEvidenceQuery,
@@ -43,7 +44,7 @@ function dbWith(rows: Array<{ kind: string }>) {
   };
 }
 
-describe('loadVehicleEvidence paging', () => {
+describe('loadVehicleEvidence paging [PENDING MIGRATION — NOT DEPLOYED: transport_vehicle_evidence]', () => {
   it('reads past 100 kinds so an expired insurance override beats the legacy field', async () => {
     const { db, findMany } = dbWith(kinds.map((kind) => ({ kind })));
     const items = await loadVehicleEvidence(db, 'tenant-1', vehicle);

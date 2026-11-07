@@ -42,7 +42,7 @@ const MIN_RELEASED_OPERATIONS = 1_600;
 // content hash, so shrinking it (and openapi.json with it) cannot go unreviewed.
 // Refreshing the snapshot at a release means updating this hash in the same,
 // reviewed change: `shasum -a 256 backend/openapi.released.json`.
-export const RELEASED_SHA256 = "23c66636d2f7326c15e3a86d05c851d907d2d7776e2bd1d87f27e2ecae1cb34d";
+export const RELEASED_SHA256 = "0440db2c534978a607eba9882550c639ea57b5ec6c64d43c3444765cd940dc77";
 const CLAUSE_ID = /^INV-[A-Z]+-\d{3}$/;
 /** An approver that records the absence of an approval (INV-CONTRACT-032). */
 const PLACEHOLDER_APPROVER = /\b(pending|tbd|todo|tba|placeholder|unknown|unassigned|to be (confirmed|decided|determined)|n\/a|none)\b|\?\?/i;

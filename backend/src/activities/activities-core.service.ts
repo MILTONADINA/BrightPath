@@ -10,6 +10,8 @@ import {
   ACTIVITIES_READ_ROLES,
 } from './activities-access';
 import { computeScopedActivitiesStats } from './activities-stats-scope.helper';
+import { activityOrganizationWhere } from './activities-scope.helper';
+import { UserRole } from '../auth/roles.decorator';
 import { resolveActorCapabilityOrganizationScope } from '../common/organization-scope.helper';
 export interface ActivityCreateInput {
   tenant_id: string;
@@ -117,9 +119,20 @@ export class ActivitiesCoreService {
     };
   }
 
-  async findActivityById(id: string, tenantId: string) {
+  async findActivityById(
+    id: string,
+    tenantId: string,
+    actorUserId: string,
+    capabilityRoles: readonly string[] = ACTIVITIES_READ_ROLES,
+  ) {
+    const schoolWhere = await activityOrganizationWhere(
+      this.prisma,
+      tenantId,
+      actorUserId,
+      capabilityRoles,
+    );
     const activity = await this.prisma.extra_curricular_activities.findFirst({
-      where: { id, tenant_id: tenantId },
+      where: { id, tenant_id: tenantId, ...schoolWhere },
       include: {
         activity_participation: {
           where: {
@@ -145,9 +158,15 @@ export class ActivitiesCoreService {
   async updateActivity(
     id: string,
     tenantId: string,
+    actorUserId: string,
     data: Prisma.extra_curricular_activitiesUncheckedUpdateInput,
   ) {
-    await this.findActivityById(id, tenantId);
+    await this.findActivityById(
+      id,
+      tenantId,
+      actorUserId,
+      ACTIVITIES_OPERATOR_ROLES,
+    );
     // Mirror createActivity: a client-supplied coordinator_id is a staff FK that
     // must be validated in-tenant (Prisma bypasses RLS) before the write.
     if (typeof data.coordinator_id === 'string') {
@@ -167,8 +186,8 @@ export class ActivitiesCoreService {
     });
   }
 
-  async deleteActivity(id: string, tenantId: string) {
-    await this.findActivityById(id, tenantId);
+  async deleteActivity(id: string, tenantId: string, actorUserId: string) {
+    await this.findActivityById(id, tenantId, actorUserId, [UserRole.ADMIN]);
     // R72 cascade guard, now race-free: both child FKs are onDelete: Cascade, so
     // the dependent count and the delete must run under one FOR UPDATE lock on
     // the activity (see activities-delete.helper.ts).

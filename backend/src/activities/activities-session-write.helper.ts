@@ -8,6 +8,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import {
   durationMinutes,
   SessionUpdateInput,
+  toSessionDate,
   toSessionTime,
 } from './activities-sessions.helpers';
 import {
@@ -65,12 +66,30 @@ export function mergedSessionTiming(
 
 type AttendanceInput = { studentId: string; present: boolean };
 
+/** Allowlisted update map: only the wire fields that were sent, as real columns. */
+export function sessionUpdateData(
+  session: StoredTiming,
+  input: SessionUpdateInput,
+): Prisma.activity_sessionsUncheckedUpdateInput {
+  const data: Prisma.activity_sessionsUncheckedUpdateInput = {
+    updated_at: new Date(),
+  };
+  if (input.session_date !== undefined)
+    data.session_date = toSessionDate(input.session_date);
+  Object.assign(data, mergedSessionTiming(session, input));
+  if (input.location !== undefined) data.location = input.location ?? null;
+  if (input.notes !== undefined) data.description = input.notes ?? null;
+  if (input.status !== undefined) data.status = input.status ?? 'scheduled';
+  return data;
+}
+
 /** Replace a session's full attendance snapshot after validating its roster. */
 export async function persistSessionAttendance(
   prisma: PrismaService,
   sessionId: string,
   tenantId: string,
   attendees: AttendanceInput[],
+  schoolWhere: Prisma.activity_sessionsWhereInput,
 ) {
   const studentIds = attendees.map(({ studentId }) => studentId);
   if (new Set(studentIds).size !== studentIds.length) {
@@ -92,7 +111,7 @@ export async function persistSessionAttendance(
       prisma.$transaction(
         async (tx) => {
           const session = await tx.activity_sessions.findFirst({
-            where: { id: sessionId, tenant_id: tenantId },
+            where: { id: sessionId, tenant_id: tenantId, ...schoolWhere },
             select: {
               id: true,
               activity_id: true,

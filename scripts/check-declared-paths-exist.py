@@ -70,9 +70,18 @@ def head_listing(root):
     return tracked, directories
 
 
+def head_blob(root, relative):
+    """Return the committed bytes of a catalogue at HEAD; never the working tree."""
+    try:
+        return subprocess.run(['git', '-C', str(root), 'cat-file', 'blob', f'HEAD:{relative}'],
+                              capture_output=True, check=True).stdout
+    except (OSError, subprocess.CalledProcessError) as error:
+        fail(f'unreadable declaration input {relative} at HEAD: {error}')
+
+
 def load_catalogue(root, relative, kind, collection):
     try:
-        value = json.loads((root / relative).read_bytes().decode('utf-8'))
+        value = json.loads(head_blob(root, relative).decode('utf-8'))
     except (OSError, UnicodeDecodeError, ValueError) as error:
         fail(f'unreadable declaration input {relative}: {error}')
     value = expand(value)

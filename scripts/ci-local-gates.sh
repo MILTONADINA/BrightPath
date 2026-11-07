@@ -2050,7 +2050,7 @@ echo "     the cause. Read paths must be tracked at HEAD; write paths need a HEA
 echo "     parent directory. The working tree is never consulted."
 python3 scripts/check-declared-paths-exist.py
 [ $? -ne 0 ] && fail=1
-python_test_floor 'declared-path gate mutation proofs' 14 scripts/test_declared_paths_exist.py
+python_test_floor 'declared-path gate mutation proofs' 14 scripts/masterpiece/test_declared_paths_exist.py
 [ $? -ne 0 ] && fail=1
 
 hr

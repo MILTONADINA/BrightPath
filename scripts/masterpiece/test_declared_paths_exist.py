@@ -3,6 +3,7 @@
 Each case builds a real git repository whose HEAD is committed, writes both
 product catalogues into it, and runs the gate's own check()/main() against it.
 """
+# BRIGHTPATH-GRAPH-PROOF-TEST: scripts.masterpiece.test_declared_paths_exist.DeclaredPathsTests.test_uncommitted_catalogue_edit_does_not_change_verdict
 import contextlib
 import importlib
 import importlib.util
@@ -14,7 +15,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parent.parent
+REPO = Path(__file__).resolve().parent.parent.parent
 GATE_PATH = REPO / 'scripts' / 'check-declared-paths-exist.py'
 spec = importlib.util.spec_from_file_location('check_declared_paths_exist', GATE_PATH)
 assert spec is not None and spec.loader is not None
@@ -24,6 +25,8 @@ sys.path.insert(0, str(REPO / 'scripts' / 'masterpiece'))
 compact = importlib.import_module('graph_product_compact')
 
 TRACE = ('approved_spec', 'outcome', 'decision', 'verification', 'production_signal', 'recovery')
+TASKS_PATH = 'docs/product/PRODUCT_DEVELOPMENT_TASKS.json'
+BOUNDARIES_PATH = 'docs/product/PRODUCT_TASK_BOUNDARIES.json'
 
 
 def reference(path):
@@ -74,6 +77,10 @@ class DeclaredPathsTests(unittest.TestCase):
         git(self.root, 'add', '-A')
         git(self.root, 'commit', '-q', '--allow-empty', '-m', message)
 
+    def commit_catalogues_only(self):
+        git(self.root, 'add', '-A', '--', 'docs/product')
+        git(self.root, 'commit', '-q', '--allow-empty', '-m', 'declarations only')
+
     def write_catalogues(self, tasks=None, boundaries=None, version=1, commit=True):
         tasks = self.tasks if tasks is None else tasks
         boundaries = self.boundaries if boundaries is None else boundaries
@@ -122,9 +129,26 @@ class DeclaredPathsTests(unittest.TestCase):
         (self.root / 'src' / 'uncommitted.ts').write_text('not committed\n')
         self.tasks = [task('PRODUCT-X-ONE', ['src/uncommitted.ts'])]
         self.write_catalogues(commit=False)
+        self.commit_catalogues_only()
         code, text = self.run_main()
         self.assertEqual(code, 1, text)
         self.assertIn('PRODUCT-X-ONE input_paths src/uncommitted.ts (missing at HEAD)', text)
+
+    def test_uncommitted_catalogue_edit_does_not_change_verdict(self):
+        self.write_catalogues(tasks=[task('PRODUCT-X-ONE', ['src/a.ts', 'src/gone.ts'])], commit=False)
+        problems, _, _, _, _ = gate.check(self.root)
+        self.assertEqual(problems, [])
+        code, text = self.run_main()
+        self.assertEqual(code, 0, text)
+        (self.root / TASKS_PATH).write_text('{not json')
+        code, text = self.run_main()
+        self.assertEqual(code, 0, text)
+
+    def test_locally_deleted_catalogue_does_not_fail_valid_head(self):
+        (self.root / TASKS_PATH).unlink()
+        (self.root / BOUNDARIES_PATH).unlink()
+        code, text = self.run_main()
+        self.assertEqual(code, 0, text)
 
     def test_working_tree_deletion_does_not_fail_a_committed_file(self):
         (self.root / 'src' / 'a.ts').unlink()
@@ -155,9 +179,11 @@ class DeclaredPathsTests(unittest.TestCase):
     def test_unreadable_or_malformed_input_fails_closed(self):
         product = self.root / 'docs' / 'product'
         (product / 'PRODUCT_DEVELOPMENT_TASKS.json').write_text('{not json')
+        self.commit('malformed catalogue')
         code, text = self.run_main()
         self.assertEqual(code, 2, text)
-        (product / 'PRODUCT_DEVELOPMENT_TASKS.json').unlink()
+        git(self.root, 'rm', '-q', '--', TASKS_PATH)
+        self.commit('catalogue removed')
         code, text = self.run_main()
         self.assertEqual(code, 2, text)
 

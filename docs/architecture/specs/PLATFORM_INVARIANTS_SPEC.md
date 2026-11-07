@@ -11127,9 +11127,10 @@ entries; PR #376 removes it.
 
 **Enforced by:** gate `[67]`, `scripts/check-declared-paths-exist.py` (exit 1 names each
 missing path with its task or package id; exit 2 when an input cannot be trusted), and
-`scripts/test_declared_paths_exist.py`, whose fourteen fixture proofs run the gate's own
-`check()` and `main()` against real temporary git repositories. That suite is wired in
-gate `[67]` with a floor of 14.
+`scripts/masterpiece/test_declared_paths_exist.py`, whose sixteen fixture proofs run the
+gate's own `check()` and `main()` against real temporary git repositories. That suite is
+wired in gate `[67]` with a floor of 14, and it carries the graph-proof marker so the
+PR graph-proof selector discovers it.
 
 ## Enforcement debt
 

@@ -35,13 +35,17 @@ describe('explicit role sets (replace the rank test, gate [37])', () => {
   });
 
   it('the two sets are disjoint and contain only known roles', () => {
-    for (const role of LEARNER_ROLES) {
-      expect(SCHOOL_WIDE_STUDENT_READ_ROLES.has(role)).toBe(false);
-      expect(KNOWN_ROLES).toContain(role);
-    }
-    for (const role of SCHOOL_WIDE_STUDENT_READ_ROLES) {
-      expect(KNOWN_ROLES).toContain(role);
-    }
+    const overlap = [...LEARNER_ROLES].filter((role) =>
+      SCHOOL_WIDE_STUDENT_READ_ROLES.has(role),
+    );
+    const unknown = [
+      ...LEARNER_ROLES,
+      ...SCHOOL_WIDE_STUDENT_READ_ROLES,
+    ].filter((role) => !KNOWN_ROLES.includes(role));
+    expect(overlap).toEqual([]);
+    expect(unknown).toEqual([]);
+    expect(LEARNER_ROLES.size).toBeGreaterThan(0);
+    expect(SCHOOL_WIDE_STUDENT_READ_ROLES.size).toBeGreaterThan(0);
   });
 
   describe.each(KNOWN_ROLES)('known role %s', (role) => {
@@ -62,9 +66,15 @@ describe('explicit role sets (replace the rank test, gate [37])', () => {
         ),
       ).toBe(oldAnswer);
     });
+  });
 
+  // Teacher-bound roles take the teacher path, which reads prisma and is unchanged.
+  const NON_TEACHER_ROLES = KNOWN_ROLES.filter(
+    (role) => !TEACHER_BOUND_ROLES.has(role),
+  );
+
+  describe.each(NON_TEACHER_ROLES)('non-teacher role %s', (role) => {
     it('student list scope matches the old school-wide decision', async () => {
-      if (TEACHER_BOUND_ROLES.has(role)) return; // teacher path, unchanged
       // No teacher row: the list scope never reads prisma here.
       const prisma = {} as Pick<PrismaService, 'staff'>;
       const scoped = await studentListScopeWhere(prisma, 't1', {
@@ -75,11 +85,8 @@ describe('explicit role sets (replace the rank test, gate [37])', () => {
         userId: 'u1',
         authorizedRoleRows: [],
       });
-      if (oldSchoolWide(role)) {
-        expect(scoped).toEqual({});
-      } else {
-        expect(scoped).toEqual(withoutRows);
-      }
+      const expected = oldSchoolWide(role) ? {} : withoutRows;
+      expect(scoped).toEqual(expected);
     });
   });
 

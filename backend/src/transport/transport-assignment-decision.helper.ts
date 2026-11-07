@@ -117,7 +117,11 @@ export async function countOccupiedSeats(
         ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
       }),
     );
-    assertMaterializationWithinLimit(ended.length, page.length, 'transport occupancy');
+    assertMaterializationWithinLimit(
+      ended.length,
+      page.length,
+      'transport occupancy',
+    );
     ended.push(...page);
     if (page.length < OCCUPANCY_PAGE) break;
     cursor = page[page.length - 1].id;
@@ -145,7 +149,11 @@ export async function countOccupiedSeats(
           : {}),
       }),
     );
-    assertMaterializationWithinLimit(custodyRows, page.length, 'transport custody events');
+    assertMaterializationWithinLimit(
+      custodyRows,
+      page.length,
+      'transport custody events',
+    );
     custodyRows += page.length;
     for (const event of page) {
       const kinds = kindsByStudent.get(event.student_id) ?? [];

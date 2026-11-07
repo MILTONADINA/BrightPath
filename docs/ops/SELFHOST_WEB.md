@@ -32,8 +32,12 @@ Pages build as it does Vercel. See §5, open item 3.
   same paths, headers and CSP. The parity test reads that file (INV-SEC-048).
   Kept outside `public/` because INV-SEC-047 forbids `/api` references under
   `public/`, and the CSP lists API hosts.
-- `apps/portal/cloudflare/_redirects`: `/*  /index.html  200` (SPA fallback).
-- `scripts/cloudflare-pages-assets.mjs`: copies both files into `dist/`.
+- No `_redirects` file. Cloudflare applies `_redirects` "regardless of whether or
+  not an asset matches", so `/* /index.html 200` would serve `index.html` for
+  `/assets/*.js` and `.css`. The SPA fallback is Pages' built-in behaviour: with no
+  top-level `404.html` in the output, any path that is not a static asset serves `/`.
+- `scripts/cloudflare-pages-assets.mjs`: copies `_headers` into `dist/` and refuses
+  an output that contains `404.html` or `_redirects`.
 
 ### /api proxy behaviour
 
@@ -92,9 +96,9 @@ Not yet run (needs a Pages preview, owner-authorized):
   values with `apps/portal/vercel.json`.
 - `curl -sI https://<preview>/api/v1/health` (or any public route) and confirm the
   response comes from the backend (`Set-Cookie`, `X-Forwarded-Host` handling).
-- Confirm that a `/api/*` request reaches the Function and is not caught by the
-  `_redirects` SPA fallback. Pages precedence between Functions and `_redirects`
-  was not verified here.
+- Confirm that a `/api/*` request reaches the Function, that `/assets/<hash>.js`
+  is served as JavaScript (not `index.html`), and that a deep link such as
+  `/portal/settings` serves the SPA shell.
 - Confirm `_headers` applies to the static portal only. Whether `/*` headers also
   apply to Function responses was not verified here; backend responses carry
   their own headers.

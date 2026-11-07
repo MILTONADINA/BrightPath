@@ -1,5 +1,5 @@
-// INV-SEC-048 — the Cloudflare Pages _headers/_redirects must carry exactly the
-// headers, CSP directives and SPA rewrite declared in the repository-root
+// INV-SEC-048 — the Cloudflare Pages _headers must carry exactly the headers and
+// CSP directives declared in the repository-root
 // vercel.json, the config production serves (scripts/check-portal-csp.mjs), so
 // the two hosts cannot drift apart silently.
 import { readFileSync, readdirSync } from 'node:fs';
@@ -13,7 +13,6 @@ const vercel = JSON.parse(readFileSync(productionVercel, 'utf8')) as {
   rewrites: { source: string; destination: string }[];
 };
 const headersFile = readFileSync(path.join(portalRoot, 'cloudflare/_headers'), 'utf8');
-const redirectsFile = readFileSync(path.join(portalRoot, 'cloudflare/_redirects'), 'utf8');
 
 // Vercel route source -> Pages path pattern. Only catch-all and prefix wildcards occur here.
 function toPagesPath(source: string): string {
@@ -92,14 +91,19 @@ describe('INV-SEC-048 Pages _headers parity with the production vercel.json', ()
     for (const line of headersFile.split('\n')) expect(line.length).toBeLessThanOrEqual(2000);
   });
 
-  it('keeps the SPA fallback identical to the vercel.json rewrite', () => {
+  // Vercel applies its rewrite only after the filesystem, so assets are served as
+  // themselves. Pages applies _redirects "regardless of whether or not an asset
+  // matches", so a `/* /index.html 200` rule would serve index.html for /assets/*.
+  // The equivalent on Pages is its built-in SPA fallback (no top-level 404.html).
+  it('keeps the SPA fallback equivalent to the vercel.json rewrite without a catch-all _redirects rule', () => {
     expect(vercel.rewrites).toEqual([{ source: '/(.*)', destination: '/index.html' }]);
-    expect(redirectsFile.trim()).toBe('/*    /index.html   200');
+    expect(readdirSync(path.join(portalRoot, 'cloudflare'))).not.toContain('_redirects');
+    expect(readdirSync(path.join(portalRoot, 'public'))).not.toContain('404.html');
   });
 
   it('copies exactly the routing files in cloudflare/ into dist', () => {
     const script = readFileSync(path.resolve(portalRoot, '../../scripts/cloudflare-pages-assets.mjs'), 'utf8');
-    expect(readdirSync(path.join(portalRoot, 'cloudflare')).sort()).toEqual(['_headers', '_redirects']);
-    expect(script).toContain("const FILES = ['_headers', '_redirects'];");
+    expect(readdirSync(path.join(portalRoot, 'cloudflare')).sort()).toEqual(['_headers']);
+    expect(script).toContain("const FILES = ['_headers'];");
   });
 });

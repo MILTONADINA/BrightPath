@@ -11102,8 +11102,8 @@ index.html), `sw-guard-vite.ts` (whole-file vite grammar) and
 
 ### INV-SEC-048 — The Cloudflare Pages headers MUST carry the same headers and CSP as the Vercel portal config
 
-**Applies to:** `apps/portal/cloudflare/_headers`, `apps/portal/cloudflare/_redirects`,
-the repository-root `vercel.json` and `scripts/cloudflare-pages-assets.mjs`.
+**Applies to:** `apps/portal/cloudflare/_headers`, the Pages build output
+`apps/portal/dist`, the repository-root `vercel.json` and `scripts/cloudflare-pages-assets.mjs`.
 
 **Normative:** The Pages header file MUST declare, for every route of the
 repository-root `vercel.json` (the production Vercel config, the file
@@ -11111,8 +11111,11 @@ repository-root `vercel.json` (the production Vercel config, the file
 `/*`, `/assets/(.*)` as `/assets/*`), the same header names and the same values,
 and no other path or header. A Vercel header with an empty value removes that
 header upstream; the Pages file MUST NOT declare it. The Content-Security-Policy
-MUST match directive for directive. The SPA fallback in `_redirects` MUST be
-`/* /index.html 200`, equal to the `vercel.json` rewrite. The file MUST stay
+MUST match directive for directive. The SPA fallback equivalent to the
+`vercel.json` rewrite (which Vercel applies only after the filesystem) MUST be
+Pages' built-in fallback: the deployment MUST NOT ship a `_redirects` file or a
+top-level `404.html`, because Pages applies `_redirects` even when a static asset
+matches and a catch-all rule would serve `index.html` for `/assets/*`. The file MUST stay
 within 100 rules and 2000 characters per line. The copy step MUST copy exactly
 the files in `apps/portal/cloudflare` into `dist`. `apps/portal/vercel.json` is
 a fallback for a repointed Vercel Root Directory and is not bound by this clause
@@ -11120,7 +11123,8 @@ a fallback for a repointed Vercel Root Directory and is not bound by this clause
 
 **Falsified by:** changing one header value, CSP directive, path or rewrite in one
 host without the other, adding a header that exists in only one file, or a copy
-step that drops or adds a routing file, while the portal test run stays green.
+step that drops or adds a routing file, or a `_redirects` file or top-level
+`404.html` in the Pages output, while the portal test run stays green.
 
 **Why:** the self-hosted Pages deployment and the Vercel deployment must not
 silently serve different security headers. A dropped CSP directive or an

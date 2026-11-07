@@ -118,16 +118,16 @@ describe('AnalyticsRiskService', () => {
       expect(decodeCursorId(page.meta.nextCursor)).toBe('a1');
     });
 
-    it('keeps out-of-school alerts out of the window and resumes past them', async () => {
+    it('scopes the alert query to the school and returns only its visible rows', async () => {
       const context = {
         tenantId: 't1',
         userId: 'u1',
         authorizedRoleRows: [],
         organizationScope: { tenantWide: false, organizationIds: ['school-a'] },
       };
-      prisma.risk_alerts.findMany
-        .mockResolvedValueOnce([alert('a1', 's1'), alert('a2', 's2')])
-        .mockResolvedValueOnce([]);
+      // The database applies the students organization predicate, so an
+      // out-of-school alert never reaches the page; only a1 is returned.
+      prisma.risk_alerts.findMany.mockResolvedValueOnce([alert('a1', 's1')]);
       prisma.students.findMany.mockResolvedValueOnce([
         { id: 's1', first_name: 'Ada', last_name: 'Lovelace' },
       ]);
@@ -140,6 +140,14 @@ describe('AnalyticsRiskService', () => {
         { limit: 1 },
       );
 
+      expect(prisma.risk_alerts.findMany).toHaveBeenCalledTimes(1);
+      expect(prisma.risk_alerts.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            students: { organization_id: { in: ['school-a'] } },
+          }),
+        }),
+      );
       expect(prisma.students.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
@@ -149,9 +157,6 @@ describe('AnalyticsRiskService', () => {
       );
       expect(page.data.map((a) => a.id)).toEqual(['a1']);
       expect(page.meta).toEqual({ limit: 1, hasMore: false, nextCursor: null });
-      expect(prisma.risk_alerts.findMany).toHaveBeenLastCalledWith(
-        expect.objectContaining({ cursor: { id: 'a2' }, skip: 1 }),
-      );
     });
 
     it('omits severity filter when not supplied', async () => {

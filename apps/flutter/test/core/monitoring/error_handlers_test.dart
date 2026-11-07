@@ -9,6 +9,7 @@ import 'package:brightpath/core/monitoring/sentry_bootstrap.dart';
 /// device log in release builds, and the real release-mode defaults of
 /// startSentry hold. The last group is run in BOTH modes by CI (the release
 /// run passes `--dart-define=dart.vm.product=true`); the wiring group pins it.
+// INV-VERIFY-024-TOPOLOGY: Verifies main.dart textual delegation of global error wiring before critical init.
 const _secret = 'student Jane Doe 0712345678';
 
 void main() {
@@ -96,7 +97,11 @@ void main() {
 
     test('main.dart routes through installGlobalErrorHandlers only', () {
       final main = File('lib/main.dart').readAsStringSync();
-      expect(main, contains('installGlobalErrorHandlers('));
+      expect(
+        main,
+        contains('installGlobalErrorHandlers('),
+        reason: 'main.dart delegates global error wiring to installGlobalErrorHandlers',
+      );
       expect(main, isNot(contains('FlutterError.onError')));
       expect(main, isNot(contains('PlatformDispatcher')));
       expect(main, isNot(contains('details.exception')));

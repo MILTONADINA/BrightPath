@@ -18,7 +18,9 @@ async function bootstrap() {
 
   const app = await NestFactory.create(AppModule);
 
-  // Ensure onModuleDestroy hooks fire on SIGTERM/SIGINT (container stop/redeploy)
+  // SIGTERM/SIGINT (container stop, systemd, redeploy): enableShutdownHooks runs
+  // app.close(), which fires every onModuleDestroy — PrismaService disconnects
+  // the pool and CacheService clears its sweep timer — before the process exits.
   app.enableShutdownHooks();
 
   // Only this non-serving entry may authorize the offline OpenAPI export path.

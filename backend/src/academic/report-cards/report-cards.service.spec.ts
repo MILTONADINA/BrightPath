@@ -209,7 +209,7 @@ describe('ReportCardsService', () => {
         },
         include: {
           subjects: { select: SUBJECT_APPLIED_SELECT },
-          assessments: true,
+          assessments: { omit: { deleted_at: true } },
         },
         orderBy: { id: 'asc' },
         take: 500,

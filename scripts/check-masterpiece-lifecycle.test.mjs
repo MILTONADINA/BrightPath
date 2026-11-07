@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import {
   loadLifecycleInputs,
@@ -96,16 +99,29 @@ test('the fresh zero anchor cannot count as repeat one', () => {
   }, /fresh zero anchor must not count/);
 });
 
-test('the finish line remains exactly two fresh-process unchanged repeats', () => {
+test('the finish line is the INV-VERIFY-053 ledger stopping condition, not a repeat count', () => {
   rejects(({ contract }) => {
-    contract.convergence.required_repeat_zeros = 1;
-  }, /exactly two fresh-process zeros/);
+    contract.convergence.stopping_condition = 'two fresh-process zeros on one unchanged anchor';
+  }, /convergence\.stopping_condition omits required text/);
   rejects(({ contract }) => {
-    contract.convergence.fresh_process_each_repeat = false;
-  }, /exactly two fresh-process zeros/);
+    contract.convergence.ledger_rule = 'zero open binding findings at high or critical';
+  }, /convergence\.ledger_rule omits required text: zero unadjudicated critical-category hypotheses/);
   rejects(({ contract }) => {
-    contract.convergence.unchanged_anchor_required = false;
-  }, /exactly two fresh-process zeros/);
+    contract.acceptance_criteria[15].criterion = 'A second complete fresh-process repeat returns zero and records repeat count 2/2.';
+  }, /MP-AC-016/);
+});
+
+test('deleting the workflow stopping-condition paragraph fails the gate', () => {
+  rejects(({ documents }) => {
+    const relative = 'docs/architecture/MASTERPIECE_WORKFLOW.md';
+    documents.set(
+      relative,
+      documents.get(relative).replace(
+        /### Stopping condition \(INV-VERIFY-053, INV-VERIFY-056\)[\s\S]*?(?=\n### )/u,
+        '',
+      ),
+    );
+  }, /MASTERPIECE_WORKFLOW\.md omits required text: ### Stopping condition/);
 });
 
 test('corpus, detector, TCB, and owner boundaries must be frozen', () => {
@@ -274,6 +290,74 @@ test('the executable prompt must keep both named control sections', () => {
     const relative = 'scripts/masterpiece/loop.py';
     documents.set(relative, documents.get(relative).replace('=== PERMANENT IMPLEMENTATION-CONFORMANCE QUESTION ===', '=== QUESTION REMOVED ==='));
   }, /PERMANENT IMPLEMENTATION-CONFORMANCE QUESTION/);
+});
+
+test('INV-VERIFY-068 cannot downgrade a categorical finding by reviewer opinion', () => {
+  const value = fixture();
+  assert.match(
+    value.documents.get(value.contract.normative_spec),
+    /Categorical paths are not subject to reviewer opinion/u,
+  );
+  rejects(({ contract, documents }) => {
+    const relative = contract.normative_spec;
+    documents.set(
+      relative,
+      documents.get(relative).replace(
+        'Categorical paths are not subject to reviewer opinion',
+        'Reviewer opinion may lower a categorical severity',
+      ),
+    );
+  }, /PLATFORM_INVARIANTS_SPEC\.md omits required text: Categorical paths/);
+});
+
+test('INV-VERIFY-053 keeps residual mediums outside the zero rule', () => {
+  const value = fixture();
+  assert.match(
+    value.documents.get(value.contract.normative_spec),
+    /the zero rule above does not apply to residual mediums/u,
+  );
+  rejects(({ contract, documents }) => {
+    const relative = contract.normative_spec;
+    documents.set(
+      relative,
+      documents.get(relative).replace(
+        'the zero rule above does not apply to residual mediums',
+        'residual mediums are counted as open findings',
+      ),
+    );
+  }, /PLATFORM_INVARIANTS_SPEC\.md omits required text: the zero rule above/);
+});
+
+test('INV-VERIFY-077 invalidates a module when its own files change', () => {
+  const value = fixture();
+  assert.match(
+    value.documents.get(value.contract.normative_spec),
+    /or when any file the module itself contains changes/u,
+  );
+  rejects(({ contract, documents }) => {
+    const relative = contract.normative_spec;
+    documents.set(
+      relative,
+      documents.get(relative).replace(
+        'or when any file the module itself contains changes',
+        'and only imported files invalidate it',
+      ),
+    );
+  }, /PLATFORM_INVARIANTS_SPEC\.md omits required text: or when any file the module itself/);
+});
+
+test('no CODE-CONVERGED feature row states the retired two-zero rule', () => {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  const featuresDir = path.join(root, 'features');
+  const offenders = [];
+  for (const name of fs.readdirSync(featuresDir).filter((item) => /^feature-.*\.md$/u.test(item))) {
+    fs.readFileSync(path.join(featuresDir, name), 'utf8').split('\n').forEach((line, index) => {
+      if (line.includes('CODE-CONVERGED') && /two (qualifying )?(unchanged )?(fresh-process|exact|repeats)/iu.test(line)) {
+        offenders.push(`${name}:${index + 1}`);
+      }
+    });
+  }
+  assert.deepEqual(offenders, []);
 });
 
 test('the machine contract remains governed by all four normative lifecycle clauses', () => {

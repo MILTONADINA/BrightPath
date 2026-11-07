@@ -561,7 +561,7 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
 |---|---|
 | IMPLEMENTED | Helper, admission refusals and read operations merged with the 10 anchors written in their named files. |
 | VERIFIED | All 10 anchors pass in the canonical check with mutation proofs recorded, and the route probe shows no reachable non-admitted level. |
-| CODE-CONVERGED | Two fresh-process exact-repeat zero runs against the unchanged content-addressed anchor (Masterpiece loop rule) with no open finding on these clauses. |
+| CODE-CONVERGED | The INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H (Masterpiece loop rule) with no open finding on these clauses. |
 | RELEASE-READY | The release profile that carries the control rows is owner-approved after the independent subset review (LB-06) and the signed manifest lists the admission rule. |
 | PRODUCTION-COMPLETE | The gate has been observed OPEN in production for a full observation window with the correct counts, and no public claim exceeded the enabled rows. |
 

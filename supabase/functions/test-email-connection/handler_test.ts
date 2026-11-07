@@ -24,7 +24,6 @@ import {
 import {
   ANON_KEY,
   assertPlatformAdminLookup,
-  bindHandler,
   configureSupabaseEnv,
   request,
   startScenario,
@@ -34,7 +33,11 @@ import { json } from "../_shared/testing/supabase-fetch-stub.ts";
 import { handleTestEmailConnection } from "./index.ts";
 
 configureSupabaseEnv();
-const loaded = bindHandler(handleTestEmailConnection);
+// The exported handler is invoked directly so the behavioural-proof gate can trace
+// its response. The rate limiter admits every call; the limiter itself is proven
+// in connection-test-guards_test.ts (INV-SEC-041).
+const callHandler = (req: Request): Promise<Response> =>
+  handleTestEmailConnection(req, () => Promise.resolve(null));
 
 const CANONICAL = "https://bright-path-ten.vercel.app";
 const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
@@ -73,7 +76,7 @@ function keyedTest(name: string, fn: () => void | Promise<void>) {
 Deno.test("OPTIONS answers with allowlisted CORS and touches nothing", async () => {
   const scenario = startScenario({});
   try {
-    const response = await loaded.handler(
+    const response = await callHandler(
       request({ origin: "https://evil.example" }, undefined, "OPTIONS"),
     );
     assertEquals(response.status, 200);
@@ -94,7 +97,7 @@ keyedTest(
     withKeys({ resend: "re_platform" });
     const scenario = startScenario({});
     try {
-      const response = await loaded.handler(request({}));
+      const response = await callHandler(request({}));
       assertEquals(response.status, 401);
       assertEquals(
         (await response.json()).error,
@@ -111,7 +114,7 @@ keyedTest("the public anon key is rejected before any Auth call", async () => {
   withKeys({ resend: "re_platform" });
   const scenario = startScenario({ user: { id: "anon" }, roleCount: 1 });
   try {
-    const response = await loaded.handler(request(bearer(ANON_KEY)));
+    const response = await callHandler(request(bearer(ANON_KEY)));
     assertEquals(response.status, 401);
     assertEquals((await response.json()).error, "Invalid or expired token");
     assertEquals(scenario.requests.length, 0);
@@ -124,7 +127,7 @@ keyedTest("an invalid token -> 401 and no provider probe", async () => {
   withKeys({ resend: "re_platform" });
   const scenario = startScenario({ user: null });
   try {
-    const response = await loaded.handler(request(bearer("garbage")));
+    const response = await callHandler(request(bearer("garbage")));
     assertEquals(response.status, 401);
     assertEquals((await response.json()).error, "Invalid or expired token");
     assertEquals(scenario.providerRequests().length, 0);
@@ -139,7 +142,7 @@ keyedTest(
     withKeys({ resend: "re_platform", sendgrid: "sg_platform" });
     const scenario = startScenario({ user: { id: "student-1" }, roleCount: 0 });
     try {
-      const response = await loaded.handler(request(bearer(USER_TOKEN)));
+      const response = await callHandler(request(bearer(USER_TOKEN)));
       assertEquals(response.status, 403);
       assertEquals((await response.json()).error, "Forbidden");
       assertEquals(scenario.providerRequests().length, 0);
@@ -159,7 +162,7 @@ keyedTest(
       roleCount: "error",
     });
     try {
-      const response = await loaded.handler(request(bearer(USER_TOKEN)));
+      const response = await callHandler(request(bearer(USER_TOKEN)));
       assertEquals(response.status, 503);
       assertEquals(
         (await response.json()).error,
@@ -182,7 +185,7 @@ keyedTest(
     // outage, so it must take the generic 500 branch.
     Deno.env.delete("SUPABASE_URL");
     try {
-      const response = await loaded.handler(request(bearer(USER_TOKEN)));
+      const response = await callHandler(request(bearer(USER_TOKEN)));
       assertEquals(response.status, 500);
       assertEquals((await response.json()).error, "Connection test failed");
       assertEquals(scenario.providerRequests().length, 0);
@@ -199,7 +202,7 @@ keyedTest(
     withKeys({});
     const scenario = startScenario(ADMIN);
     try {
-      const response = await loaded.handler(request(bearer(USER_TOKEN)));
+      const response = await callHandler(request(bearer(USER_TOKEN)));
       assertEquals(response.status, 200);
       const body = await response.json();
       assertEquals(body.success, false);
@@ -221,7 +224,7 @@ keyedTest(
       provider: () => json({ data: [] }),
     });
     try {
-      const response = await loaded.handler(request(bearer(USER_TOKEN)));
+      const response = await callHandler(request(bearer(USER_TOKEN)));
       assertEquals(response.status, 200);
       const body = await response.json();
       assertEquals(body.success, true);
@@ -246,7 +249,7 @@ keyedTest(
       provider: () => json({ data: [] }),
     });
     try {
-      const response = await loaded.handler(request(bearer(USER_TOKEN)));
+      const response = await callHandler(request(bearer(USER_TOKEN)));
       assertEquals((await response.json()).provider, "resend");
       const probes = scenario.providerRequests();
       assertEquals(
@@ -267,7 +270,7 @@ keyedTest(
     withKeys({ sendgrid: "sg_platform" });
     const scenario = startScenario({ ...ADMIN, provider: () => json({}) });
     try {
-      const response = await loaded.handler(request(bearer(USER_TOKEN)));
+      const response = await callHandler(request(bearer(USER_TOKEN)));
       assertEquals(response.status, 200);
       const body = await response.json();
       assertEquals(body.success, true);
@@ -295,7 +298,7 @@ keyedTest("Resend throwing falls back to SendGrid", async () => {
     },
   });
   try {
-    const response = await loaded.handler(request(bearer(USER_TOKEN)));
+    const response = await callHandler(request(bearer(USER_TOKEN)));
     assertEquals(response.status, 200);
     assertEquals((await response.json()).provider, "sendgrid");
     assertEquals(scenario.providerRequests().length, 2);
@@ -312,7 +315,7 @@ keyedTest("Resend rejecting falls back to SendGrid", async () => {
       r.url.includes("resend") ? json({ message: "bad key" }, 401) : json({}),
   });
   try {
-    const response = await loaded.handler(request(bearer(USER_TOKEN)));
+    const response = await callHandler(request(bearer(USER_TOKEN)));
     const body = await response.json();
     assertEquals(response.status, 200);
     assertEquals(body.provider, "sendgrid");
@@ -341,7 +344,7 @@ keyedTest(
           })(),
     });
     try {
-      const response = await loaded.handler(request(bearer(USER_TOKEN)));
+      const response = await callHandler(request(bearer(USER_TOKEN)));
       assertEquals(response.status, 200);
       const text = await response.text();
       const body = JSON.parse(text);
@@ -359,7 +362,7 @@ keyedTest("no Supabase write is ever issued", async () => {
   withKeys({ resend: "re_platform" });
   const scenario = startScenario({ ...ADMIN, provider: () => json({}) });
   try {
-    await (await loaded.handler(request(bearer(USER_TOKEN)))).body?.cancel();
+    await (await callHandler(request(bearer(USER_TOKEN)))).body?.cancel();
     assertEquals(scenario.supabaseWrites().length, 0);
   } finally {
     scenario.restore();
@@ -380,7 +383,7 @@ for (
       withKeys({ resend: "re_platform" });
       const scenario = startScenario({ ...ADMIN, provider: fail });
       try {
-        const response = await loaded.handler(request(bearer(USER_TOKEN)));
+        const response = await callHandler(request(bearer(USER_TOKEN)));
         assertEquals(response.status, 200);
         const text = await response.text();
         const body = JSON.parse(text);
@@ -409,7 +412,7 @@ keyedTest("SendGrid alone failing is a reported failure", async () => {
     provider: () => json({ errors: [] }, 403),
   });
   try {
-    const response = await loaded.handler(request(bearer(USER_TOKEN)));
+    const response = await callHandler(request(bearer(USER_TOKEN)));
     assertEquals(response.status, 200);
     const body = await response.json();
     assertEquals(body.success, false);
@@ -430,7 +433,7 @@ keyedTest("every response class answers the allowlisted origin", async () => {
   ) => {
     const scenario = setup();
     try {
-      const response = await loaded.handler(request({ origin, ...headers }));
+      const response = await callHandler(request({ origin, ...headers }));
       assertEquals(response.status, status);
       assertEquals(
         response.headers.get("Access-Control-Allow-Origin"),
@@ -478,7 +481,7 @@ keyedTest(
       },
     });
     try {
-      const response = await loaded.handler(request(bearer(USER_TOKEN)));
+      const response = await callHandler(request(bearer(USER_TOKEN)));
       assertEquals(response.status, 200);
       const text = await response.text();
       const body = JSON.parse(text);
@@ -503,7 +506,7 @@ keyedTest(
         json({ message: `SECRET-DETAIL ${new URL(r.url).host}` }, 503),
     });
     try {
-      const response = await loaded.handler(request(bearer(USER_TOKEN)));
+      const response = await callHandler(request(bearer(USER_TOKEN)));
       assertEquals(response.status, 200);
       const text = await response.text();
       assertEquals(JSON.parse(text).success, false);
@@ -524,7 +527,7 @@ keyedTest(
     withKeys({ resend: "re_platform" });
     const scenario = startScenario({ ...ADMIN, provider: () => json({}) });
     try {
-      const response = await loaded.handler(
+      const response = await callHandler(
         request(bearer(USER_TOKEN), {
           resend_api_key: "re_attacker",
           RESEND_API_KEY: "re_attacker",
@@ -550,7 +553,7 @@ keyedTest(
     withKeys({ resend: "re_platform" });
     const scenario = startScenario({ ...ADMIN, provider: () => json({}) });
     try {
-      const response = await loaded.handler(
+      const response = await callHandler(
         request(bearer(USER_TOKEN), "{not json"),
       );
       assertEquals(response.status, 200);
@@ -571,7 +574,7 @@ keyedTest(
       provider: () => json({}),
     });
     try {
-      const response = await loaded.handler(request(bearer(USER_TOKEN)));
+      const response = await callHandler(request(bearer(USER_TOKEN)));
       assertEquals(response.status, 403);
       assertEquals((await response.json()).error, "Forbidden");
       assertEquals(scenario.providerRequests().length, 0);
@@ -587,7 +590,7 @@ keyedTest("blank-string keys count as not configured", async () => {
   Deno.env.set("SENDGRID_API_KEY", "");
   const scenario = startScenario(ADMIN);
   try {
-    const response = await loaded.handler(request(bearer(USER_TOKEN)));
+    const response = await callHandler(request(bearer(USER_TOKEN)));
     assertEquals((await response.json()).configured, false);
     assertEquals(scenario.providerRequests().length, 0);
   } finally {
@@ -609,7 +612,7 @@ keyedTest(
     ) {
       const scenario = startScenario(setup);
       try {
-        const response = await loaded.handler(request({ origin, ...headers }));
+        const response = await callHandler(request({ origin, ...headers }));
         assertEquals(response.status, status);
         assertEquals(
           response.headers.get("Access-Control-Allow-Origin"),
@@ -632,7 +635,7 @@ keyedTest(
       roleCount: "null",
     });
     try {
-      const response = await loaded.handler(request(bearer(USER_TOKEN)));
+      const response = await callHandler(request(bearer(USER_TOKEN)));
       assertEquals(response.status, 503);
       assertEquals(
         (await response.json()).error,

@@ -137,8 +137,8 @@ const ACCEPTANCE_TOKENS = new Map([
   ['MP-AC-012', ['requirement-to-recovery traceability chain', 'every N/A', 'every exception']],
   ['MP-AC-013', ['every admitted source byte', 'NEW-CLAUSE', 'preserves all emitted evidence']],
   ['MP-AC-014', ['fresh zero sweep', 'freezes the exact source', 'without incrementing']],
-  ['MP-AC-015', ['first complete fresh-process repeat', 'byte-identical', '1/2']],
-  ['MP-AC-016', ['second complete fresh-process repeat', 'byte-identical', '2/2']],
+  ['MP-AC-015', ['complete fresh-process repeat', 'byte-identical', 'never stops the loop']],
+  ['MP-AC-016', ['INV-VERIFY-053', 'COMPLETE', 'no repeat count is an input']],
   ['MP-AC-017', ['CODE_CONVERGED only', 'PRODUCTION_COMPLETE', 'FIXED_NOT_LIVE']],
 ]);
 
@@ -285,13 +285,15 @@ export function validateLifecycleData(contract, documents) {
   requirePhrase(contract.loop.learning_is, 'not a claim of model-weight training or cross-session memory', 'loop.learning_is');
   requirePhrase(contract.loop.history_policy, 'never suppress a recurrence', 'loop.history_policy');
 
-  exactKeys(contract.convergence, ['anchor', 'claim', 'fresh_process_each_repeat', 'frozen_inputs', 'required_repeat_zeros', 'reset_on', 'unchanged_anchor_required'], 'convergence');
+  exactKeys(contract.convergence, ['anchor', 'claim', 'frozen_inputs', 'ledger_rule', 'reset_on', 'stopping_condition'], 'convergence');
   exactKeys(contract.convergence.anchor, ['counts_as_repeat', 'mode', 'required_result'], 'convergence.anchor');
   if (contract.convergence.anchor.mode !== 'fresh_sweep' || contract.convergence.anchor.required_result !== 'ZERO_ACTIONABLE_FINDINGS' || contract.convergence.anchor.counts_as_repeat !== false) {
     fail('the fresh zero anchor must not count as a repeat');
   }
-  if (contract.convergence.required_repeat_zeros !== 2 || contract.convergence.fresh_process_each_repeat !== true || contract.convergence.unchanged_anchor_required !== true) {
-    fail('convergence requires exactly two fresh-process zeros on one unchanged anchor');
+  requirePhrase(contract.convergence.stopping_condition, 'INV-VERIFY-053 ledger integrity', 'convergence.stopping_condition');
+  requirePhrase(contract.convergence.stopping_condition, 'a detector zero never stops the loop', 'convergence.stopping_condition');
+  for (const phrase of ['zero open binding findings at high or critical', 'zero unadjudicated critical-category hypotheses', 'at most one redesign', 'revert-proven']) {
+    requirePhrase(contract.convergence.ledger_rule, phrase, 'convergence.ledger_rule');
   }
   if (!Array.isArray(contract.convergence.frozen_inputs) || contract.convergence.frozen_inputs.length < 8) {
     fail('convergence.frozen_inputs is incomplete');
@@ -372,10 +374,28 @@ export function validateLifecycleData(contract, documents) {
     requirePhrase(documents.get(relative), SPECIFICATION_INTEGRITY_QUESTION, relative);
     requirePhrase(documents.get(relative), PERMANENT_QUESTION, relative);
   }
+  requirePhrase(
+    documents.get(contract.normative_spec),
+    'Categorical paths are not subject to reviewer opinion',
+    contract.normative_spec,
+  );
+  for (const phrase of [
+    'the zero rule above does not apply to residual mediums',
+    'The affected modules are the module whose own files changed',
+    'or when any file the module itself contains changes',
+  ]) {
+    requirePhrase(documents.get(contract.normative_spec), phrase, contract.normative_spec);
+  }
   for (const clause of ['INV-VERIFY-052', 'INV-VERIFY-053', 'INV-VERIFY-054', 'INV-VERIFY-055']) {
     requirePhrase(documents.get(contract.normative_spec), `### ${clause} —`, contract.normative_spec);
   }
-  requirePhrase(documents.get(contract.operational_workflow), 'two fresh-process', contract.operational_workflow);
+  for (const phrase of [
+    '### Stopping condition (INV-VERIFY-053, INV-VERIFY-056)',
+    'The ledger for `m` satisfies the integrity rules',
+    'A detector zero does not stop the loop',
+  ]) {
+    requirePhrase(documents.get(contract.operational_workflow), phrase, contract.operational_workflow);
+  }
   requirePhrase(documents.get(contract.operational_workflow), 'PRODUCTION-COMPLETE', contract.operational_workflow);
   requirePhrase(documents.get('scripts/masterpiece/loop.py'), '=== PERMANENT SPECIFICATION-INTEGRITY QUESTION ===', 'scripts/masterpiece/loop.py');
   requirePhrase(documents.get('scripts/masterpiece/loop.py'), '=== PERMANENT IMPLEMENTATION-CONFORMANCE QUESTION ===', 'scripts/masterpiece/loop.py');

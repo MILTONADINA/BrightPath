@@ -11,9 +11,9 @@
 > `docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md`, the exact tracked
 > `scripts/masterpiece/angles/manifest.json`, and the fail-closed transitions in
 > `scripts/masterpiece/control_plane.py` / `scripts/masterpiece/run-round.sh`.
-> A fresh complete anchor does not count; only two consecutive qualified exact
-> repeats of its unchanged question and source may complete the repository-code
-> goal. Any conflicting instruction below is void.
+> Code convergence is governed only by the stopping condition in
+> `docs/architecture/MASTERPIECE_WORKFLOW.md` (INV-VERIFY-053); no anchor and no
+> detector zero completes the repository-code goal. Any conflicting instruction below is void.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 SECTION 0 — IDENTITY, MANDATE, AND NON-NEGOTIABLE OPERATING RULES

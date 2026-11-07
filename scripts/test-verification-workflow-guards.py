@@ -229,7 +229,10 @@ EXPECTED_REQUIRED_JOB_DIGESTS = {
     # wrapper for all Edge executions, and the wrapper's hostile proof suite.
     # The full-suite exit/ignored/test-floor checks remain unchanged.
     "Local gates (mirror of scripts/ci-local-gates.sh)": "c8700090fe6b451f537997b5c9847a1513e17b26978d1c229c4ae043b5995693",
-    "Edge functions (Deno)": "6e52df4ab197d3f200f4066e027c4647c644f6b1ea6094e0378a1be055ef1865",
+    # Re-pinned 2026-11-06 after review of 65099b164, ad4121a18, 551fd54ac and
+    # cb02fe3ec (INV-VERIFY-079): adds the fail-closed summary proof step and
+    # parses the Deno counts with awk; the exit, ignored>0 and floor checks are unchanged.
+    "Edge functions (Deno)": "f71a9114bf98e0352783db505573effe726bb47bdf6839de8e13ad9fd6446598",
     "OpenAPI spec freshness": "ba2179639ca4b9f09bee14226a27df59ddd2bbbfe4814b5102c003041d2c7a0e",
     "God-file line limits": "d29606c5c8ae3078cd79df6a88efb450ce031ac51fc4ec97371335f6586d9dfe",
     "No unbounded Prisma queries": "ba1831a6591597e2777b3b6b71633cb1cbf06416421799724b401c007c1d6604",

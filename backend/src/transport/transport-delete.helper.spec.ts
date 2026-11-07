@@ -1,3 +1,6 @@
+// PENDING-MIGRATION-COVERAGE: transport_route_versions @ 20261020000100_bpa_transport.sql
+// PENDING-MIGRATION-COVERAGE: transport_vehicle_evidence @ 20261020000100_bpa_transport.sql
+// PENDING-MIGRATION-COVERAGE: transport_vehicle_write_intents @ 20261023000100_transport_evidence_history_and_guards.sql
 import {
   ConflictException,
   NotFoundException,
@@ -18,7 +21,7 @@ function lockedPrisma(tx: Record<string, unknown>) {
   };
 }
 
-describe('locked transport delete callbacks', () => {
+describe('locked transport delete callbacks [PENDING MIGRATION — NOT DEPLOYED: transport_route_versions] [PENDING MIGRATION — NOT DEPLOYED: transport_vehicle_evidence] [PENDING MIGRATION — NOT DEPLOYED: transport_vehicle_write_intents]', () => {
   it('checks vehicle history and deletes the same tenant row under lock', async () => {
     const tx = {
       $queryRaw: jest.fn().mockResolvedValue([{ id: 'vehicle-a' }]),

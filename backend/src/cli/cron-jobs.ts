@@ -1,0 +1,55 @@
+import type { INestApplicationContext } from '@nestjs/common';
+import { JobQueueController } from '../queues/job-queue.controller';
+import { PaymentCleanupCronController } from '../finance/payment-cleanup-cron.controller';
+import { SubscriptionCronController } from '../subscriptions/subscription-cron.controller';
+import { FilesCronController } from '../files/files-cron.controller';
+import { EventsCronController } from '../events/events-cron.controller';
+
+/**
+ * Host-cron registry: every Vercel cron in backend/vercel.json maps to one
+ * entry here and invokes the SAME controller handler the HTTP route runs. Only
+ * the transport differs: the HTTP route is CronSecretGuard-protected, while the
+ * CLI runs in-process from a local shell with no network listener.
+ * `cron-jobs.spec.ts` fails if vercel.json and this registry drift apart.
+ */
+export interface CronJobDefinition {
+  /** CLI argument: `node dist/cli/run-cron.js <name>`. */
+  readonly name: string;
+  /** The Vercel Cron HTTP path this job mirrors (vercel.json `crons[].path`). */
+  readonly vercelPath: string;
+  /** Runs the job's handler against an initialised Nest application context. */
+  readonly run: (context: INestApplicationContext) => Promise<unknown>;
+}
+
+export const CRON_JOBS: readonly CronJobDefinition[] = [
+  {
+    name: 'drain',
+    vercelPath: '/api/v1/internal/jobs/drain',
+    run: (context) => context.get(JobQueueController).drain(),
+  },
+  {
+    name: 'payment-cleanup',
+    vercelPath: '/api/v1/internal/cron/payment-cleanup',
+    run: (context) => context.get(PaymentCleanupCronController).run(),
+  },
+  {
+    name: 'subscription-lifecycle',
+    vercelPath: '/api/v1/internal/cron/subscription-lifecycle',
+    run: (context) => context.get(SubscriptionCronController).run(),
+  },
+  {
+    name: 'file-purge',
+    vercelPath: '/api/v1/internal/cron/file-purge',
+    run: (context) => context.get(FilesCronController).run(),
+  },
+  {
+    name: 'event-feed-retention',
+    vercelPath: '/api/v1/internal/cron/event-feed-retention',
+    run: (context) => context.get(EventsCronController).run(),
+  },
+];
+
+/** Returns the registry entry for an exact job name, or undefined. */
+export function findCronJob(name: string): CronJobDefinition | undefined {
+  return CRON_JOBS.find((job) => job.name === name);
+}

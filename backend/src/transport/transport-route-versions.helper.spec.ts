@@ -1,6 +1,7 @@
+// PENDING-MIGRATION-COVERAGE: transport_route_versions @ 20261020000100_bpa_transport.sql
 import { latestPublishedVersion } from './transport-route-versions.helper';
 
-describe('latestPublishedVersion school predicate', () => {
+describe('latestPublishedVersion school predicate [PENDING MIGRATION — NOT DEPLOYED: transport_route_versions]', () => {
   const db = () => ({
     transport_route_versions: { findFirst: jest.fn().mockResolvedValue(null) },
   });

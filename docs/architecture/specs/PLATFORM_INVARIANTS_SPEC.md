@@ -11794,6 +11794,30 @@ production project, so a non-local target must be an explicit, owner-approved ch
 **Enforced by:** gate `[19b]` of `scripts/ci-local-gates.sh`, which runs
 `scripts/supabase-target-guard.test.mjs` and `apps/portal/e2e/supabase-target.check.ts`.
 
+### INV-VERIFY-086 — The self-host deploy tests MUST run in a local gate that asserts a non-empty test set
+
+**Applies to:** every `*.test.mjs` and `*.sh` file directly under `deploy/selfhost/tests/`,
+and gate `[71]` of `scripts/ci-local-gates.sh`.
+
+**Normative:** Every test file directly under `deploy/selfhost/tests/` MUST be executed by
+gate `[71]`. A `.mjs` file MUST run under `node --test` with at least one test executed and
+every test passing. A `.sh` file MUST exit 0, print at least one `PASS` line and print no
+`FAIL` line. Gate `[71]` MUST FAIL when the directory holds fewer than two test files, so an
+emptied or missing tree cannot read as green.
+
+**Falsified by:** a test file under `deploy/selfhost/tests/` that no gate runs; a `.mjs` file
+that passes with zero tests executed; a `.sh` file that exits 0 while printing a `FAIL` line;
+gate `[71]` passing while fewer than two test files are present.
+
+**Why:** the self-host deploy tests guard the backup, binding and hardening contracts of the
+self-hosted stack, including the crontab env-file ownership model that `crontab.example`
+states. No gate ran them, so they could rot unseen. A tree walk over a missing directory
+returns nothing, which reads as a pass unless the gate asserts a floor.
+
+**Enforced by:** gate `[71]` of `scripts/ci-local-gates.sh`, which runs
+`deploy/selfhost/tests/crontab-example.test.mjs` and `deploy/selfhost/tests/regression.sh`
+and fails when fewer than two test files are found.
+
 ## Enforcement debt
 
 Clauses marked `UNENFORCED` are found by detection agents each round rather than

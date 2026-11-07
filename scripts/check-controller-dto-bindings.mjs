@@ -5,6 +5,7 @@
  * metatype, so Nest's global ValidationPipe cannot validate or whitelist them.
  */
 import ts from 'typescript';
+import { EMPTY_DTO_DECLARATION, isDeclaredEmptyDto } from './declared-empty-dto.mjs';
 import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 
 const BACKEND_SRC = resolve('backend/src');
@@ -170,24 +171,6 @@ function mappedTypeCarriesValidation(expression, checker, seen) {
     const base = symbolClass(checker.getSymbolAtLocation(argument), checker);
     return Boolean(base && validatedClass(base, checker, seen));
   });
-}
-
-// INV-CONTRACT-011: a DTO that accepts NO keys is runtime-validated by the global
-// ValidationPipe (whitelist + forbidNonWhitelisted): every supplied key is rejected
-// with 400 and an empty object passes. It is admitted only when it is explicitly
-// declared — no members, no base class, and a JSDoc line naming this contract — so an
-// accidentally empty DTO still fails.
-export const EMPTY_DTO_DECLARATION = 'INV-CONTRACT-011: accepts no keys';
-export function isDeclaredEmptyDto(declaration) {
-  if (declaration.members.length !== 0 || (declaration.heritageClauses ?? []).length !== 0) {
-    return false;
-  }
-  const sourceText = declaration.getSourceFile().getFullText();
-  return (ts.getLeadingCommentRanges(sourceText, declaration.getFullStart()) ?? []).some(
-    (range) =>
-      range.kind === ts.SyntaxKind.MultiLineCommentTrivia &&
-      sourceText.slice(range.pos, range.end).includes(EMPTY_DTO_DECLARATION),
-  );
 }
 
 function validatedClass(declaration, checker, seen = new Set()) {

@@ -2108,7 +2108,7 @@ echo "     that shrinks to nothing while the verify command still exits zero."
 ROLES_VERIFY_FLOOR=225
 ROLES_VERIFY_OUT=$(env CI=true NO_COLOR=1 FORCE_COLOR=0 \
   VITE_SUPABASE_URL=http://127.0.0.1:54321 \
-  VITE_SUPABASE_PUBLISHABLE_KEY=eyJhbG...ting \
+  VITE_SUPABASE_PUBLISHABLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test-key-for-ci-testing \
   VITE_SUPABASE_PROJECT_ID=local \
   pnpm --filter @brightpath/portal e2e:roles:verify 2>&1)
 ROLES_VERIFY_STATUS=$?

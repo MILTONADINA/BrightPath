@@ -1684,7 +1684,7 @@ Requirement to recovery chain (decision ids from `BLUEPRINT_REQUIREMENT_DECISION
 - **Contain**: per-operation profile gate (disabled operations absent); file ingestion and activation kill switches; emergency disable narrower than promotion; lease expiry bounds stuck jobs.
 - **Reverse**: roll back the artifact; audit chain continues from the last verified checkpoint; files remain readable only under current authority; activation falls back to the last committed state.
 - Mutation proof per guard (revert, watch the anchor fail, restore, watch it pass) is recorded in the round entry of `scripts/masterpiece/state.json` with its `spec_clauses`; a superset check never clears an adverse module on its own.
-- Convergence follows the workflow: a frozen zero anchor plus two fresh-process exact repeats against the unchanged content-addressed anchor; learning may change this contract only before the zero anchor.
+- Convergence follows the workflow: the INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H: ledger integrity, a current Tier A receipt bound to H, and zero open critical-category hypotheses. Repeat counts and zero-finding sweeps are not stopping conditions; learning may change this contract only before the frozen zero anchor.
 
 ### 3. Completion path
 
@@ -1692,7 +1692,7 @@ Requirement to recovery chain (decision ids from `BLUEPRINT_REQUIREMENT_DECISION
 |-------|--------------------------------------|
 | IMPLEMENTED | D2 helpers, D3 primitives, D4 journeys merged with declared (and reconciled) files; migrations applied to staging; audit parity verified before read cutover. |
 | VERIFIED | All 390 anchors green on the exact tree through the canonical backend battery; fault-injection matrix passes; mutation proofs recorded for every state-machine edge. |
-| CODE-CONVERGED | Frozen zero anchor plus two fresh-process repeats with no finding in audit, jobs, files, events or activation code. |
+| CODE-CONVERGED | Frozen zero anchor and the INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H with no finding in audit, jobs, files, events or activation code. |
 | RELEASE-READY | For the first profile: audit atomicity evidence for every list A mutation class, restore drill with audit-chain verification, exact artifact and migrations; file, announcement and activation rows remain not ready until their owner decisions land. |
 | PRODUCTION-COMPLETE | Deployed for the first school; audit write and integrity signals healthy through the 28-day observation window; job-age and duplicate-effect signals owned. File, messaging and activation rows are not claimed. |
 

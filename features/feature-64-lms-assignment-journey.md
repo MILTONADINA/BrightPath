@@ -707,7 +707,7 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
 |---|---|
 | IMPLEMENTED | All five D2-D5 anchor sets written and the legacy publish/submit paths replaced by the attempt and publication services. |
 | VERIFIED | Anchors pass with recorded mutation proofs (rollback, transfer-only, read-vs-ack, penalty). |
-| CODE-CONVERGED | Two fresh-process exact-repeat zeros against the unchanged anchor with the Feature 65 table names reconciled. |
+| CODE-CONVERGED | The INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H with the Feature 65 table names reconciled. |
 | RELEASE-READY | A later profile enables learner access, files and the chosen channels after the owner decisions listed under Release Status and the independent review. |
 | PRODUCTION-COMPLETE | A full term of live assignments with zero duplicate attempts, zero unreconciled indeterminate submissions older than the window, and delivery state matching provider records. |
 

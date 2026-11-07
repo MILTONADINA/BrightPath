@@ -64,7 +64,7 @@ export async function loadAuthoritiesLocked(
   studentId: string,
   recipientRef: string | null,
 ): Promise<{ authorities: HandoverAuthority[]; at: Date }> {
-  await tx.$queryRaw(authorityLockSql(scope, studentId, recipientRef));
+  await lockAuthorityRows(tx, scope, studentId, recipientRef);
   // The instant is read only AFTER the lock is granted: a wait for a
   // revoker's lock can cross an authority's `valid_to`, and a timestamp taken
   // before the wait would still judge the expired authority current.
@@ -81,16 +81,23 @@ export async function loadAuthoritiesLocked(
  * bpa_transport.postgres.test.mjs) runs the same statement from
  * supabase/migrations/tests/fixtures/bpa_transport_authority_lock.sql.
  */
-export function authorityLockSql(
+export function lockAuthorityRows(
+  tx: Db,
   scope: { tenant_id: string; organization_id: string },
   studentId: string,
   recipientRef: string | null,
-): Prisma.Sql {
+) {
   const recipient =
     recipientRef === null
       ? Prisma.empty
       : Prisma.sql`AND recipient_ref = ${recipientRef}`;
-  return Prisma.sql`SELECT id FROM public.transport_handover_authorities WHERE tenant_id = ${scope.tenant_id}::uuid AND organization_id = ${scope.organization_id}::uuid AND student_id = ${studentId}::uuid ${recipient} FOR SHARE`;
+  // The statement lives inside the applied-schema guard: a deployment without
+  // the transport migration answers 503 instead of an opaque 500.
+  return requireAppliedSchema(...TRANSPORT_SCHEMA, () =>
+    tx.$queryRaw(
+      Prisma.sql`SELECT id FROM public.transport_handover_authorities WHERE tenant_id = ${scope.tenant_id}::uuid AND organization_id = ${scope.organization_id}::uuid AND student_id = ${studentId}::uuid ${recipient} FOR SHARE`,
+    ),
+  );
 }
 
 export const toAuthorities = (

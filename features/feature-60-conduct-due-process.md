@@ -1040,7 +1040,7 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
 |---|---|
 | IMPLEMENTED | Conduct tables, services, controllers, the retired legacy endpoints and the Flutter draft screen merged with 95 anchors written. |
 | VERIFIED | All anchors pass with recorded mutation proofs (intake finding, stay check, waiver inference, hold check, unencrypted draft). |
-| CODE-CONVERGED | Two fresh-process exact-repeat zeros against the unchanged anchor and no open finding on these clauses. |
+| CODE-CONVERGED | The INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H and no open finding on these clauses. |
 | RELEASE-READY | Jurisdiction policy version, authorities and learner-access decisions exist; the profile enabling intake is approved after independent review including counsel. |
 | PRODUCTION-COMPLETE | A term of live use with every protective measure reviewed on time, zero finalized findings missing fair-process evidence, and zero partition leaks. |
 

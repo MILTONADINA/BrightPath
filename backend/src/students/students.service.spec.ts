@@ -1,3 +1,4 @@
+// PENDING-MIGRATION-COVERAGE: transport_trip_assignments @ 20261020000100_bpa_transport.sql
 import { Test, TestingModule } from '@nestjs/testing';
 import { StudentsService } from './students.service';
 import { StudentsCoreService } from './students-core.service';
@@ -25,7 +26,7 @@ const ALL_SCHOOLS = {
   authorizedRoleRows: [{ role: 'admin', organization_id: null }],
 };
 
-describe('StudentsService', () => {
+describe('StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments]', () => {
   let service: StudentsService;
   let consent: {
     getPolicy: jest.Mock;

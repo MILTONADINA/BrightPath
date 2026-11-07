@@ -175,11 +175,9 @@ describe('app-roles', () => {
   // Branch coverage: L280 arm=1 — unknown role returns Infinity
   it('should return Infinity for unknown role', () => {
     const m = require('./app-roles');
-    const fn = m.getRoleLevel || m.getRoleHierarchyLevel || m.getHierarchyLevel;
-    if (fn) {
-      const result = fn('nonexistent_role');
-      expect(result).toBe(Infinity);
-    }
+    expect(typeof m.getRoleLevel).toBe('function');
+    const result = m.getRoleLevel('nonexistent_role');
+    expect(result).toBe(Infinity);
   });
 
   // L280 arm=1 — ROLE_HIERARCHY[normalized] is undefined, falls back to ?? Infinity

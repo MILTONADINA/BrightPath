@@ -1971,7 +1971,7 @@ Detection: default-present, in-place-update, orphan, mixed-currency and missing-
 |---|---|
 | IMPLEMENTED | Common primitives, domain journeys (attendance, academic, enrolment, statements; later messaging, report cards, transfer, write-off) and migrations are merged; enabled rows behind the ADR-007 envelope. |
 | VERIFIED | All 90 acceptance entries x D2-D5 anchors pass with revert/restore proofs; sibling-school fixtures and the Flutter roster-conflict test pass (the device lane is the later-profile proof). |
-| CODE-CONVERGED | Engineering-graph `next` reports no open node for the feature; semgrep ratchet shows no default-present, float-money or unscoped-query regressions. Two fresh-process exact-repeat zeros against the unchanged anchor set `features/anchors/BPA-RECORD-BOUNDARIES.json`; no weakened or deleted anchor. |
+| CODE-CONVERGED | Engineering-graph `next` reports no open node for the feature; semgrep ratchet shows no default-present, float-money or unscoped-query regressions. The INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H; anchor set `features/anchors/BPA-RECORD-BOUNDARIES.json`; no weakened or deleted anchor. |
 | RELEASE-READY | School policy values signed off (LB-07), onboarding prerequisite decided, PROFILE-R1/R2 and TRUST receipts signed, UX and accessibility evidence on the school's devices (LB-24). |
 | PRODUCTION-COMPLETE | Controlled-release observation window with real attendance, enrolment and statements: zero default-present writes, zero in-place edits, zero cross-school disclosures, parallel paper registers reconcile; follow-up owners named for every deferred row. |
 

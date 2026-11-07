@@ -483,6 +483,7 @@ describe('FinancialMpesaStatusService.checkMpesaStatus (R18-08)', () => {
       await service.checkMpesaStatus('t1', 'cr-1');
 
       // call[0] = OAuth token, call[1] = STK query — both must be time-boxed.
+      expect(fetchMock.mock.calls.length).toBeGreaterThan(0);
       for (const call of fetchMock.mock.calls) {
         const opts = call[1] as RequestInit;
         expect(opts.signal).toBeInstanceOf(AbortSignal);

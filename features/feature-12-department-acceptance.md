@@ -535,7 +535,7 @@ Requirement to recovery chain (decision ids from `BLUEPRINT_REQUIREMENT_DECISION
 - **Contain**: the gate blocks admission; report-only mode for one cycle limits blast radius of a wrong rule.
 - **Reverse**: revert the CI configuration or the required-category clause edit; the helper has no runtime effect.
 - Mutation proof per guard (revert, watch the anchor fail, restore, watch it pass) is recorded in the round entry of `scripts/masterpiece/state.json` with its `spec_clauses`; a superset check never clears an adverse module on its own.
-- Convergence follows the workflow: a frozen zero anchor plus two fresh-process exact repeats against the unchanged content-addressed anchor; learning may change this contract only before the zero anchor.
+- Convergence follows the workflow: the INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H: ledger integrity, a current Tier A receipt bound to H, and zero open critical-category hypotheses. Repeat counts and zero-finding sweeps are not stopping conditions; learning may change this contract only before the frozen zero anchor.
 
 ### 3. Completion path
 
@@ -543,7 +543,7 @@ Requirement to recovery chain (decision ids from `BLUEPRINT_REQUIREMENT_DECISION
 |-------|--------------------------------------|
 | IMPLEMENTED | D2 validator and D3/D4 exemplar tests merged; report format fixed. |
 | VERIFIED | All 5 anchors green; denial-only, stale, self-authored and wildcard fixtures rejected; complete fixture accepted; byte-identical across two fresh processes. |
-| CODE-CONVERGED | Frozen zero anchor plus two fresh-process repeats with no finding in the validator. |
+| CODE-CONVERGED | Frozen zero anchor and the INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H with no finding in the validator. |
 | RELEASE-READY | Gate blocking in CI; clause cited; no department row yet admitted, so nothing else to ready. |
 | PRODUCTION-COMPLETE | Not applicable as a runtime behavior: this is a development-time control; it is complete when it has gated at least one real family admission with retained evidence. |
 

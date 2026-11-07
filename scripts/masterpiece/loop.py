@@ -1675,7 +1675,6 @@ def prebootstrap_status_coverage(state, reachable_path=REACHABLE_FILES,
         raise ValueError("pre-bootstrap status requires canonical checkout inputs")
     plan = state.get("next_round_plan") or {}
     if (state.get("masterpiece_control") is not None
-            or state.get("consecutive_zero_rounds") != 0
             or plan.get("mode") != "fresh_sweep"
             or plan.get("status") != "READY"
             or any(plan.get(key) for key in (
@@ -2318,6 +2317,11 @@ def status_metrics(state, reachable_path=REACHABLE_FILES,
             raise
         coverage = prebootstrap_status_coverage(
             state, reachable_path, audited_path, root=root)
+    try:
+        from . import ledger_integrity as ledger
+    except ImportError:  # direct `python scripts/masterpiece/loop.py`
+        import ledger_integrity as ledger
+    verdict = ledger.ledger_integrity(state, root)
     history = state.get("calibration_history", [])
     latest = history[-1] if history else {}
     confirm_rate = latest.get(
@@ -2329,7 +2333,8 @@ def status_metrics(state, reachable_path=REACHABLE_FILES,
         f"coverage_provenance: {coverage.get('provenance', 'UNKNOWN')}\n"
         f"last_confirm_rate: {last_rate}\n"
         f"active_amendments: {len(active_amendments(state))}\n"
-        f"consecutive_zero_rounds: {state['consecutive_zero_rounds']}"
+        f"ledger_integrity: {'PASS' if verdict['passed'] else 'FAIL'} "
+        f"({len(verdict['reasons'])} reasons)"
     )
 
 
@@ -2399,7 +2404,9 @@ def learn_round(state, round_dir, state_path=STATE,
         )
     findings = (findings_from_collection(collection)
                 if collection["outcome"] == "COMPLETE" else [])
-    zero = collection["outcome"] == "COMPLETE" and len(findings) == 0
+    # INV-VERIFY-066: a clean audit is evidence routed to the qualification
+    # finalizer (INV-VERIFY-026), never a count toward convergence. No streak.
+    zero = collection["outcome"] == "COMPLETE" and not findings
     projected_ledger = None
     coverage = None
     if collection["outcome"] == "COMPLETE":
@@ -2412,12 +2419,10 @@ def learn_round(state, round_dir, state_path=STATE,
         except (OSError, ValueError) as error:
             refusal_reasons.append(f"coverage unavailable: {error}")
 
-    counted = False
     if collection["outcome"] == "COMPLETE" and findings:
         # Finding calibration remains the empirical >=70% confirmation gate.
         # Zero rounds have no findings to sample and are powered by canaries in
         # the qualification receipt instead.
-        state["consecutive_zero_rounds"] = 0
         calibration = latest_calibration_for_round(
             state, round_dir, collection=collection)
         if calibration is None:
@@ -2444,11 +2449,8 @@ def learn_round(state, round_dir, state_path=STATE,
         refusal_reasons.append(
             "zero rounds must be finalized with control_plane.py qualify and "
             "advance-round under the frozen schema-v3 contract")
-    else:
-        state["consecutive_zero_rounds"] = 0
 
     if refusal_reasons:
-        state["consecutive_zero_rounds"] = 0
         state.setdefault("history", []).append({
             "round": state.get("round"),
             "findings": len(findings),
@@ -2456,19 +2458,16 @@ def learn_round(state, round_dir, state_path=STATE,
                         if finding.get("severity") == "high"),
             "outcome": "INDETERMINATE",
             "advanced": False,
-            "zero_streak_counted": False,
-            "zero_streak_refusal": refusal_reasons,
+            "refusal_reasons": refusal_reasons,
         })
         save(state, state_path)
         if emit:
             for reason in refusal_reasons:
                 print(f"ROUND INDETERMINATE: {reason}")
-            print(f"not learned. round remains {state.get('round')} "
-                  "zero_streak=0")
+            print(f"not learned. round remains {state.get('round')}")
         return {
             "outcome": "INDETERMINATE",
             "zero": zero,
-            "counted": False,
             "advanced": False,
             "refusal_reasons": refusal_reasons,
             "findings": len(findings),
@@ -2479,7 +2478,6 @@ def learn_round(state, round_dir, state_path=STATE,
                    if wave_reports is None else wave_reports)
     except (OSError, ValueError) as error:
         refusal_reasons.append(f"wave-report evidence unavailable: {error}")
-        state["consecutive_zero_rounds"] = 0
         state.setdefault("history", []).append({
             "round": state.get("round"),
             "findings": len(findings),
@@ -2487,23 +2485,17 @@ def learn_round(state, round_dir, state_path=STATE,
                         if finding.get("severity") == "high"),
             "outcome": "INDETERMINATE",
             "advanced": False,
-            "zero_streak_counted": False,
-            "zero_streak_refusal": refusal_reasons,
+            "refusal_reasons": refusal_reasons,
         })
         save(state, state_path)
         if emit:
             print(f"ROUND INDETERMINATE: {refusal_reasons[-1]}")
         return {
-            "outcome": "INDETERMINATE", "zero": zero, "counted": False,
+            "outcome": "INDETERMINATE", "zero": zero,
             "advanced": False, "refusal_reasons": refusal_reasons,
             "findings": len(findings),
         }
     learn(state, round_dir, findings, reports, collection=collection)
-    if zero:
-        state["consecutive_zero_rounds"] += 1
-        counted = True
-    else:
-        state["consecutive_zero_rounds"] = 0
     if projected_ledger is None:
         raise AssertionError("accepted round has no projected audit ledger")
     # Persistent coverage changes require replayable control-plane receipts.
@@ -2515,14 +2507,12 @@ def learn_round(state, round_dir, state_path=STATE,
                     if finding.get("severity") == "high"),
         "outcome": "QUALIFIED" if zero else "FINDINGS_ACCEPTED",
         "advanced": True,
-        "zero_streak_counted": counted,
-        "zero_streak_refusal": [],
+        "refusal_reasons": [],
     })
     state["round"] += 1
     save(state, state_path)
     if emit:
         print(f"learned. round->{state['round']} "
-              f"zero_streak={state['consecutive_zero_rounds']} "
               f"classes={len(state['learned_failure_classes'])} "
               f"fixed_known={len(state['fixed_titles'])} "
               f"budget={state['harness']['angle_file_budget']} "
@@ -2530,7 +2520,6 @@ def learn_round(state, round_dir, state_path=STATE,
     return {
         "outcome": "QUALIFIED" if zero else "FINDINGS_ACCEPTED",
         "zero": zero,
-        "counted": counted,
         "advanced": True,
         "refusal_reasons": [],
         "findings": len(findings),
@@ -2792,10 +2781,9 @@ def _qualification_fixture(parent, mode="repeat_sweep", findings=None):
     }
 
 
-def _test_state(round_number=900, streak=1):
+def _test_state(round_number=900):
     return ensure_state_defaults({
         "round": round_number,
-        "consecutive_zero_rounds": streak,
         "history": [],
         "calibration_history": [],
         "retired_angles": [],
@@ -2812,19 +2800,18 @@ def run_self_test():
                 fresh["round_dir"], root=fresh["root"])
             check(fresh_collection["outcome"] == "COMPLETE",
                   "a complete fresh audit was mistaken for a dead dispatch")
-            fresh_state = _test_state(streak=1)
+            fresh_state = _test_state()
             fresh_state_path = fresh["case"] / "state.json"
             save(fresh_state, fresh_state_path)
             fresh_learned = learn_round(
                 fresh_state, fresh["round_dir"], fresh_state_path,
                 fresh["reachable"], fresh["audited"], wave_reports=[],
                 emit=False, root=fresh["root"])
-            check(not fresh_learned["counted"]
-                  and fresh_state["consecutive_zero_rounds"] == 0
+            check(not fresh_learned["advanced"]
                   and any("mode must be repeat_sweep" in reason
                           for reason in fresh_learned["refusal_reasons"]),
-                  "a fresh zero was eligible for the repeat-sweep streak")
-            print("PASS fresh zero: completed audit refused for zero streak")
+                  "a fresh zero was eligible for advancement without repeat evidence")
+            print("PASS fresh zero: completed audit refused without repeat evidence")
 
             partial = _qualification_fixture(temp)
             partial_dispatch = read_strict_json(
@@ -2921,7 +2908,7 @@ def run_self_test():
                 valid["round_dir"], collection, coverage,
                 root=valid["root"]) == [],
                 "valid qualification receipt did not revalidate")
-            state = _test_state(streak=0)
+            state = _test_state()
             state_path = valid["case"] / "state.json"
             save(state, state_path)
             original_ledger = read_audit_ledger(valid["audited"])
@@ -2929,11 +2916,10 @@ def run_self_test():
                 state, valid["round_dir"], state_path, valid["reachable"],
                 valid["audited"], wave_reports=[], emit=False,
                 root=valid["root"])
-            check(not qualified["counted"] and not qualified["advanced"]
-                  and state["consecutive_zero_rounds"] == 0
+            check(not qualified["advanced"]
                   and any("control_plane.py" in reason
                           for reason in qualified["refusal_reasons"]),
-                  "legacy handwritten qualification advanced the streak")
+                  "legacy handwritten qualification advanced the round")
             recorded = read_audit_ledger(valid["audited"])
             check(recorded == original_ledger,
                   "refused legacy qualification changed the audit ledger")
@@ -2950,7 +2936,7 @@ def run_self_test():
                     temp, findings=[finding])
                 finding_collection = collect_round_artifacts(
                     finding_case["round_dir"], root=finding_case["root"])
-                state = _test_state(streak=1)
+                state = _test_state()
                 state["calibration_history"] = [{
                     "round": 900,
                     "round_dir": str(finding_case["round_dir"].resolve()),
@@ -2973,7 +2959,6 @@ def run_self_test():
                     finding_case["reachable"], finding_case["audited"],
                     wave_reports=[], emit=False, root=finding_case["root"])
                 check(not learned["advanced"]
-                      and state["consecutive_zero_rounds"] == 0
                       and any("unbounded" in reason
                               for reason in learned["refusal_reasons"]),
                       f"legacy unbounded finding round {rate:.0%} advanced")

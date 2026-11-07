@@ -589,7 +589,7 @@ Detection: `registry_unknown_code_total`, OpenAPI/projection digest mismatch, at
 |---|---|
 | IMPLEMENTED | Registry, envelope, redaction, replay-identity and both client decoders/screens are merged; no hand-written duplicate registry remains. |
 | VERIFIED | All 7 acceptance entries x D2-D5 anchors pass (backend battery, Dart tests, device lane) with revert/restore proofs; contract tests decode every error class in TypeScript and Dart. |
-| CODE-CONVERGED | Engineering-graph `next` reports no open node for the feature. Two fresh-process exact-repeat zeros against the unchanged anchor set `features/anchors/BPA-NATIVE-OFFLINE-JOURNEYS.json`; no weakened or deleted anchor. |
+| CODE-CONVERGED | Engineering-graph `next` reports no open node for the feature. The INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H; anchor set `features/anchors/BPA-NATIVE-OFFLINE-JOURNEYS.json`; no weakened or deleted anchor. |
 | RELEASE-READY | OWNER-API-001/LB-11 registry accepted; profile receipts list the enabled online operations under the registry; native remains disabled in FIRST_SCHOOL_PORTAL_V1. |
 | PRODUCTION-COMPLETE | For online portal journeys: error-rate and reconciliation-latency SLOs within thresholds over the observation window with zero PII or token leaks in error bodies; native: first native profile cohort evidence recorded when that profile is approved. |
 

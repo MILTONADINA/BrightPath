@@ -1,9 +1,9 @@
 import { APP_ROLES, normalizeRole } from '../../auth/app-roles';
+import { SCHOOL_WIDE_STUDENT_READ_ROLES } from '../../auth/role-sets';
 import {
   teacherTeachesSection,
   teacherTeachesStudent,
 } from '../../guardians/guardians-access.helper';
-import { isLearnerOnly } from '../../grades/grades-learner-visibility.helper';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { ActorRoleRow } from '../organization-scope.helper';
 
@@ -46,11 +46,7 @@ export function readerAuthorityIn(
     )
     .map((row) => normalizeRole(row.role))
     .filter((role): role is NonNullable<typeof role> => role !== null);
-  if (
-    roles.some(
-      (role) => !TEACHER_BOUND_ROLES.has(role) && !isLearnerOnly([role]),
-    )
-  ) {
+  if (roles.some((role) => SCHOOL_WIDE_STUDENT_READ_ROLES.has(role))) {
     return 'school';
   }
   return roles.some((role) => TEACHER_BOUND_ROLES.has(role))

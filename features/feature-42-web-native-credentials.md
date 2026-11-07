@@ -1106,7 +1106,7 @@ Chain per requirement: requirement -> AC -> decision -> implementation boundary 
 |-------|----------------------------------|
 | IMPLEMENTED | Joined BFF login/callback/refresh/logout/recovery/MFA endpoints, portal routing and UI, and removal of the persisted browser session written; anchors authored for all 36 `ac_map` entries. |
 | VERIFIED | All anchors green on the exact tree (Docker battery `run` then `check`, coverage 99/99/99/81, Vitest/Playwright for portal rows, `flutter test` for Dart rows) with revert-fail-restore-pass proof of each AUTH-WEB-AC-010 boundary and the two-instance real-PostgreSQL proof. |
-| CODE-CONVERGED | Frozen zero anchor plus two fresh-process exact-repeat zeros against the unchanged anchor. |
+| CODE-CONVERGED | Frozen zero anchor and the INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H. |
 | RELEASE-READY | Exact artifact, staging smoke, key custody and rotation rehearsal, anti-enumeration timing evidence, `/api` rewrite review, calibrated lifetimes recorded, ADR-007 accepted (TRUST-R2) and PROFILE-R1/R2 signed; rollback drill evidence retained. |
 | PRODUCTION-COMPLETE | Deployed to the first school; sign-in, refresh, step-up and revoke critical journeys healthy through the observation window; no canary exposure; follow-ups owned. Until then nothing here is described as live. |
 

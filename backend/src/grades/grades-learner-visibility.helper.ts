@@ -1,5 +1,5 @@
 import { Prisma } from '@prisma/client';
-import { ROLE_HIERARCHY } from '../auth/app-roles';
+import { LEARNER_ROLES } from '../auth/role-sets';
 
 /**
  * Parent/student-only sessions must never inherit the staff draft-grade view.
@@ -7,8 +7,7 @@ import { ROLE_HIERARCHY } from '../auth/app-roles';
  */
 export function isLearnerOnly(roles: readonly string[] | undefined): boolean {
   return (
-    (roles?.length ?? 0) > 0 &&
-    roles!.every((role) => (ROLE_HIERARCHY[role] ?? 0) >= 80)
+    (roles?.length ?? 0) > 0 && roles!.every((role) => LEARNER_ROLES.has(role))
   );
 }
 

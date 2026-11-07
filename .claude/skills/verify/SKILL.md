@@ -27,7 +27,8 @@ claim.
   recheck them afterward.
 - Reuse existing evidence only when its governed source and evidence bindings
   remain current. Do not repeat a passing check solely for a progress update;
-  retain any fresh-process requirement for independent review or convergence.
+  retain the fresh-process requirement for the Tier A receipt that convergence
+  depends on (docs/architecture/MASTERPIECE_WORKFLOW.md, INV-VERIFY-053).
 - Run the current repository-owned entry point, including the Edge Function
   wrapper rather than Deno with caller-selected permissions or dependencies.
 - Capture the exact command, exit status, decisive raw output, source identity,

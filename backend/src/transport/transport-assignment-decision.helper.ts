@@ -2,6 +2,7 @@ import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { readAssignmentIntent } from './transport-assignment-receipt.helper';
 import { requireAppliedSchema } from '../common/pending-schema.helper';
+import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
 import { UserRole } from '../auth/roles.decorator';
 import {
   resolveActorRoleRows,
@@ -94,48 +95,66 @@ export async function countOccupiedSeats(
   scope: { tenant_id: string; organization_id: string; trip_id: string },
   requesterId: string,
 ): Promise<number> {
-  const assigned = await tx.transport_trip_assignments.count({
-    where: { ...scope, status: 'assigned' },
-  });
+  const assigned = await requireAppliedSchema(...TRANSPORT_SCHEMA, () =>
+    tx.transport_trip_assignments.count({
+      where: { ...scope, status: 'assigned' },
+    }),
+  );
   // The requester's own ended seat is the one a re-seat reuses, not a second.
   // Both reads are keyset-paged (never a silent truncation of a capacity count).
   const ended: Array<{ id: string; student_id: string }> = [];
   for (let cursor: string | undefined; ;) {
-    const page = await tx.transport_trip_assignments.findMany({
-      where: {
-        ...scope,
-        status: { not: 'assigned' },
-        student_id: { not: requesterId },
-      },
-      select: { id: true, student_id: true },
-      orderBy: { id: 'asc' },
-      take: OCCUPANCY_PAGE,
-      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-    });
+    const page = await requireAppliedSchema(...TRANSPORT_SCHEMA, () =>
+      tx.transport_trip_assignments.findMany({
+        where: {
+          ...scope,
+          status: { not: 'assigned' },
+          student_id: { not: requesterId },
+        },
+        select: { id: true, student_id: true },
+        orderBy: { id: 'asc' },
+        take: OCCUPANCY_PAGE,
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      }),
+    );
+    assertMaterializationWithinLimit(
+      ended.length,
+      page.length,
+      'transport occupancy',
+    );
     ended.push(...page);
     if (page.length < OCCUPANCY_PAGE) break;
     cursor = page[page.length - 1].id;
   }
   if (ended.length === 0) return assigned;
   const kindsByStudent = new Map<string, Array<{ kind: CustodyEventKind }>>();
+  let custodyRows = 0;
   for (let cursor: string | undefined; ;) {
-    const page = await tx.transport_custody_events.findMany({
-      where: {
-        ...scope,
-        student_id: { in: ended.map((seat) => seat.student_id) },
-      },
-      select: { id: true, student_id: true, kind: true },
-      orderBy: { id: 'asc' },
-      take: OCCUPANCY_PAGE,
-      ...(cursor
-        ? {
-            cursor: {
-              tenant_id_id: { tenant_id: scope.tenant_id, id: cursor },
-            },
-            skip: 1,
-          }
-        : {}),
-    });
+    const page = await requireAppliedSchema(...TRANSPORT_SCHEMA, () =>
+      tx.transport_custody_events.findMany({
+        where: {
+          ...scope,
+          student_id: { in: ended.map((seat) => seat.student_id) },
+        },
+        select: { id: true, student_id: true, kind: true },
+        orderBy: { id: 'asc' },
+        take: OCCUPANCY_PAGE,
+        ...(cursor
+          ? {
+              cursor: {
+                tenant_id_id: { tenant_id: scope.tenant_id, id: cursor },
+              },
+              skip: 1,
+            }
+          : {}),
+      }),
+    );
+    assertMaterializationWithinLimit(
+      custodyRows,
+      page.length,
+      'transport custody events',
+    );
+    custodyRows += page.length;
     for (const event of page) {
       const kinds = kindsByStudent.get(event.student_id) ?? [];
       kinds.push({ kind: custodyEventKind(event.kind) });

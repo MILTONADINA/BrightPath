@@ -653,7 +653,7 @@ Trace per requirement (approved outcome -> reviewed requirement -> acceptance cr
 |-------|--------------------------------------|
 | IMPLEMENTED | D2-D5 code and migrations written on `feature/93-workflow-account-release-recovery`; every anchor exists at its named path and full name |
 | VERIFIED | all anchors green on the exact tree under the canonical backend battery (and portal/Flutter suites where named); mutation drills recorded; coverage gate unchanged |
-| CODE-CONVERGED | the content-addressed zero anchor plus two fresh-process exact-repeat zeros against the unchanged anchor (`MASTERPIECE_WORKFLOW.md`); learning may change the contract only before the zero anchor |
+| CODE-CONVERGED | the content-addressed zero anchor and the INV-VERIFY-053 stopping condition (MASTERPIECE_WORKFLOW.md) at the unchanged commit H (`MASTERPIECE_WORKFLOW.md`); learning may change the contract only before the zero anchor |
 | RELEASE-READY | the exact artifact, expand-only migrations, guard inventory with zero mutation survivors, route-inventory evidence, recovery rehearsal (ambiguous payment, outage) and security negatives are ready; the SaaS lifecycle rows themselves remain disabled for the controlled release |
 | PRODUCTION-COMPLETE | for the controlled release: the control rows (0487/0488/0491) hold in production (503/denials observed on probes, zero reachable prototype handler) through the observation window; the SaaS lifecycle behaviour is production-complete only in a later paid profile |
 

@@ -1,4 +1,4 @@
-1491
+1470
 # 2026-08-21: 159 -> 1532. This jump is a DETECTOR FIX, not a regression.
 # scripts/portal-vacuous-test-ratchet.sh's ENV_CONSTANTS listed the jsdom
 # globals but not `container` / `baseElement` — the objects Testing Library's

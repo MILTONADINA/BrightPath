@@ -2125,5 +2125,35 @@ else
   echo "PASS ($ROLES_VERIFY_PASS/$ROLES_VERIFY_TESTS, floor $ROLES_VERIFY_FLOOR)"
 fi
 
+hr; echo "[71] Self-host deploy tests run, and the set they run is non-empty (INV-VERIFY-086)."
+echo "     deploy/selfhost/tests is run by no other gate. Each test file runs here by its"
+echo "     literal path, and a file in the directory that no line below names FAILS, so a"
+echo "     new test cannot sit unrun. A missing or emptied tree FAILS: a find over a missing"
+echo "     directory returns nothing, which must not read as nothing wrong (gate [35])."
+selfhost_files=$(find deploy/selfhost/tests -maxdepth 1 -type f \( -name '*.test.mjs' -o -name '*.sh' \) | sort)
+selfhost_count=$(printf '%s\n' "$selfhost_files" | grep -c '[^[:space:]]')
+if [ "$selfhost_count" -lt 2 ]; then
+  echo "FAIL: deploy/selfhost/tests holds $selfhost_count test file(s) (floor 2)."
+  fail=1
+fi
+for selfhost_f in $selfhost_files; do
+  case "$selfhost_f" in
+    deploy/selfhost/tests/crontab-example.test.mjs|deploy/selfhost/tests/regression.sh) ;;
+    *) echo "FAIL: $selfhost_f is not run by gate [71]; add it with its literal path."; fail=1 ;;
+  esac
+done
+node_test_floor 'self-host crontab example contract' deploy/selfhost/tests/crontab-example.test.mjs 3
+[ $? -ne 0 ] && fail=1
+selfhost_out=$(bash deploy/selfhost/tests/regression.sh 2>&1)
+selfhost_status=$?
+selfhost_pass=$(printf '%s\n' "$selfhost_out" | grep -c '^PASS ')
+if [ "$selfhost_status" -ne 0 ] || [ "$selfhost_pass" -lt 1 ] || printf '%s\n' "$selfhost_out" | grep -q '^FAIL '; then
+  echo "FAIL: deploy/selfhost/tests/regression.sh (exit $selfhost_status, $selfhost_pass passed):"
+  printf '%s\n' "$selfhost_out" | tail -n 40
+  fail=1
+else
+  echo "PASS deploy/selfhost/tests/regression.sh ($selfhost_pass passed)"
+fi
+
 hr
 if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

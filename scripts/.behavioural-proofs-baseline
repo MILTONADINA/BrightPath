@@ -1,4 +1,4 @@
 # INV-VERIFY-024 detector debt. These independent counters may only decrease.
 exported_injectable_text_only=0
 exported_hardwired_text_only=2
-unexported_text_only=42
+unexported_text_only=36

@@ -531,13 +531,29 @@ describe('SentryService', () => {
       process.env.NODE_ENV = origEnv;
     });
 
-    it('beforeSend with event.user (L59 if arm1)', () => {
+    it('beforeSend with event.user strips email and ip (L59 if arm1)', async () => {
+      const initSpy = jest.fn();
+      const SentryNode = require('@sentry/node');
+      const realInit = SentryNode.init;
+      const realHttp = SentryNode.httpIntegration;
+      const origDsn = process.env.SENTRY_DSN;
+      SentryNode.init = initSpy;
+      SentryNode.httpIntegration = jest.fn().mockReturnValue({});
+      process.env.SENTRY_DSN = 'https://***@o123.ingest.sentry.io/456';
       try {
-        const result = (service as any).beforeSend?.({
+        await new SentryService().init();
+        const beforeSend = initSpy.mock.calls[0][0].beforeSend;
+        const result = beforeSend({
           user: { id: 'u1', email: 'a@b.com' },
         });
-        if (result) expect(result.user.email).toBeUndefined();
-      } catch (_) {}
+        expect(result.user.email).toBeUndefined();
+        expect(result.user.id).toBe('u1');
+      } finally {
+        SentryNode.init = realInit;
+        SentryNode.httpIntegration = realHttp;
+        if (origDsn === undefined) delete process.env.SENTRY_DSN;
+        else process.env.SENTRY_DSN = origDsn;
+      }
     });
   });
 
@@ -682,21 +698,29 @@ describe('SentryService', () => {
 
   // BRANCH: L59 arm=1 — event.user is truthy in beforeSend
   describe('beforeSend — strips PII from event.user', () => {
-    it('should strip ip_address and email from event.user', () => {
+    it('should strip ip_address and email from event.user', async () => {
+      const initSpy = jest.fn();
+      const SentryNode = require('@sentry/node');
+      const realInit = SentryNode.init;
+      const realHttp = SentryNode.httpIntegration;
+      const origDsn = process.env.SENTRY_DSN;
+      SentryNode.init = initSpy;
+      SentryNode.httpIntegration = jest.fn().mockReturnValue({});
+      process.env.SENTRY_DSN = 'https://***@o123.ingest.sentry.io/456';
       try {
-        // The beforeSend is passed to Sentry.init, we need to test it directly
-        const event = {
+        await new SentryService().init();
+        const beforeSend = initSpy.mock.calls[0][0].beforeSend;
+        const result = beforeSend({
           user: { ip_address: '127.0.0.1', email: 'test@test.com', id: 'u1' },
-        };
-        // Access the beforeSend callback
-        const SentryNode = require('@sentry/node');
-        if (SentryNode.init.mock?.calls?.[0]?.[0]?.beforeSend) {
-          const result = SentryNode.init.mock.calls[0][0].beforeSend(event);
-          expect(result.user.ip_address).toBeUndefined();
-          expect(result.user.email).toBeUndefined();
-        }
-      } catch (_) {
-        /* guard */
+        });
+        expect(result.user.ip_address).toBeUndefined();
+        expect(result.user.email).toBeUndefined();
+        expect(result.user.id).toBe('u1');
+      } finally {
+        SentryNode.init = realInit;
+        SentryNode.httpIntegration = realHttp;
+        if (origDsn === undefined) delete process.env.SENTRY_DSN;
+        else process.env.SENTRY_DSN = origDsn;
       }
     });
   });

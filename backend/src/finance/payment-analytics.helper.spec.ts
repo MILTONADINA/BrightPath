@@ -111,6 +111,7 @@ describe('payment analytics reporting window', () => {
     it('applies no date predicate when no window was asked for', async () => {
       const { prisma, aggregate } = prismaWith();
       await computePaymentAnalytics(prisma, scope);
+      expect(aggregate.mock.calls.length).toBeGreaterThan(0);
       for (const call of aggregate.mock.calls) {
         expect(call[0].where).not.toHaveProperty('issue_date');
       }

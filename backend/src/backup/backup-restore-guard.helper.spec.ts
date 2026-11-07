@@ -82,6 +82,7 @@ describe('backup-restore-guard.helper', () => {
   describe('CASCADE_DESCENDANTS', () => {
     it('names only real Prisma models (no invented table)', () => {
       const models = new Set(Prisma.dmmf.datamodel.models.map((m) => m.name));
+      expect(Object.keys(CASCADE_DESCENDANTS).length).toBeGreaterThan(0);
       for (const [parent, children] of Object.entries(CASCADE_DESCENDANTS)) {
         expect(models.has(parent)).toBe(true);
         for (const child of children) expect(models.has(child)).toBe(true);
@@ -97,6 +98,7 @@ describe('backup-restore-guard.helper', () => {
       'covers at least the transitive Cascade closure derived from schema.prisma (%s)',
       (root) => {
         const guarded = new Set(CASCADE_DESCENDANTS[root]);
+        expect(guarded.size).toBeGreaterThan(0);
         for (const child of deriveCascadeClosure(root)) {
           expect([...guarded]).toContain(child);
         }

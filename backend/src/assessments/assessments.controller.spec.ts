@@ -214,15 +214,14 @@ describe('AssessmentsController', () => {
   describe('delete assessment (lines 98-99)', () => {
     it('should call service', async () => {
       mockAssessmentsService.delete = jest.fn().mockResolvedValue({});
-      if (typeof controller.remove === 'function') {
-        await controller.remove('a1', {
-          user: { sub: 'u1', tenant_id: 't1' },
-        } as any);
-      } else if (typeof controller.delete === 'function') {
-        await controller.delete('a1', {
-          user: { sub: 'u1', tenant_id: 't1' },
-        } as any);
-      }
+      await controller.remove('a1', {
+        user: { sub: 'u1', tenant_id: 't1' },
+      } as any);
+      expect(mockAssessmentsService.delete).toHaveBeenCalledWith(
+        'a1',
+        't1',
+        expect.objectContaining({ userId: 'u1' }),
+      );
     });
   });
 

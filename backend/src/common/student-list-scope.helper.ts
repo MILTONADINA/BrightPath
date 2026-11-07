@@ -1,6 +1,6 @@
 import type { Prisma } from '@prisma/client';
 import { normalizeRole } from '../auth/app-roles';
-import { isLearnerOnly } from '../grades/grades-learner-visibility.helper';
+import { SCHOOL_WIDE_STUDENT_READ_ROLES } from '../auth/role-sets';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { requireRequestUserId } from './guards/request-user-id';
@@ -71,9 +71,13 @@ function isTeacherBound(row: ActorRoleRow): boolean {
   return role !== null && TEACHER_BOUND_ROLES.has(role);
 }
 
-/** A school-wide staff row: neither teacher-bound nor a parent/student row. */
+/**
+ * A school-wide staff row: a KNOWN role in the explicit school-wide set. An
+ * unrecognised role is in no set, so it grants no school scope (fail closed).
+ */
 function isSchoolWide(row: ActorRoleRow): boolean {
-  return !isTeacherBound(row) && !isLearnerOnly([row.role]);
+  const role = normalizeRole(row.role);
+  return role !== null && SCHOOL_WIDE_STUDENT_READ_ROLES.has(role);
 }
 
 /**

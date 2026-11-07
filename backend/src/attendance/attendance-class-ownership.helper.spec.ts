@@ -136,7 +136,9 @@ describe('assertCanMarkClass', () => {
         findFirst: jest.fn().mockResolvedValue({ id: 'cs-1' }),
       },
     });
-    await assertCanMarkClass(prisma, 'subj-teacher', 'c-1', 't-1', ['teacher']);
+    await expect(
+      assertCanMarkClass(prisma, 'subj-teacher', 'c-1', 't-1', ['teacher']),
+    ).resolves.toBeUndefined();
   });
 
   it('INV-TRUTH-004 finds a subject assignment beyond the old section cap', async () => {
@@ -206,6 +208,8 @@ describe('assertCanMarkClass', () => {
           .mockResolvedValue({ class_teacher_id: 'staff-hod-tag' }),
       },
     });
-    await assertCanMarkClass(prisma, 'auth-hod-tag', 'c-1', 't-1', ['hod']);
+    await expect(
+      assertCanMarkClass(prisma, 'auth-hod-tag', 'c-1', 't-1', ['hod']),
+    ).resolves.toBeUndefined();
   });
 });

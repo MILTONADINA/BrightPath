@@ -1957,10 +1957,9 @@ describe('StatsService', () => {
           .fn()
           .mockResolvedValue([{ date: new Date(), attendance_entries: [] }]),
       };
-      try {
-        const result = await service.getAttendanceTrends('u1', 7);
-        if (result?.length) expect(result[0].rate).toBe(0);
-      } catch (_) {}
+      const result = await service.getAttendanceTrends('u1', 7);
+      expect(result).toHaveLength(1);
+      expect(result[0].rate).toBe(0);
     });
   });
 

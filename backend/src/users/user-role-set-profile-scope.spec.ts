@@ -2,7 +2,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { replaceUserRoleSet } from './user-role-set-replacement.helper';
 
 /**
- * Reproduction (candidate c1r1, INV-TENANCY-002): PUT /user-roles/:id/account
+ * Regression (candidate c1r1, INV-TENANCY-002): PUT /user-roles/:id/account
  * applies the actor's school scope to role deltas only. The target profile
  * lookup and the profile write filter by tenant_id alone, so a school-A admin
  * can rewrite the contact data of a school-B user when no role delta is sent.
@@ -51,21 +51,20 @@ describe('replaceUserRoleSet profile write scope (c1r1, INV-TENANCY-002)', () =>
     const tx = {
       $executeRaw: jest.fn().mockResolvedValue(1),
       profiles: {
-        findFirst: jest.fn(async (args: { where: Row }) =>
-          profiles.find((row) => matches(row, args.where)) ?? null,
+        findFirst: jest.fn(
+          async (args: { where: Row }) =>
+            profiles.find((row) => matches(row, args.where)) ?? null,
         ),
-        updateMany: jest.fn(
-          async (args: { where: Row; data: Row }) => {
-            let count = 0;
-            for (const row of profiles) {
-              if (matches(row, args.where)) {
-                Object.assign(row, args.data);
-                count += 1;
-              }
+        updateMany: jest.fn(async (args: { where: Row; data: Row }) => {
+          let count = 0;
+          for (const row of profiles) {
+            if (matches(row, args.where)) {
+              Object.assign(row, args.data);
+              count += 1;
             }
-            return { count };
-          },
-        ),
+          }
+          return { count };
+        }),
       },
       user_roles: {
         findMany: jest.fn(async (args: { where: Row }) =>

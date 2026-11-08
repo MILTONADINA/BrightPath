@@ -11,6 +11,7 @@ import { UsersController } from './users.controller';
 import { UsersOrganizationController } from './users-organization.controller';
 import { UsersPreferencesController } from './users-preferences.controller';
 import { UsersAdminController } from './users-admin.controller';
+import { UsersDeprovisionController } from './users-deprovision.controller';
 import { UserRolesController } from './user-roles.controller';
 import { ProfilesController } from './profiles.controller';
 import { UsersProfilePagesController } from './users-profile-pages.controller';
@@ -34,6 +35,7 @@ import { SecurityModule } from '../security/security.module';
     UsersOrganizationController,
     UsersPreferencesController,
     UsersAdminController,
+    UsersDeprovisionController,
     UserRolesController,
     ProfilesController,
     UsersProfilePagesController,

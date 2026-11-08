@@ -1,15 +1,14 @@
 import { UsersController } from './users.controller';
 
 /**
- * Reproduction (candidate c1r2/c1r3, POST /users/me/password-changed): the
- * handler replaces the Auth password for any live session. It never checks
- * must_change_password, current-password proof, or recent re-auth. The only
- * documented purpose of this route is to acknowledge a FORCED rotation.
+ * Regression (candidate c1r2/c1r3, INV-SEC-058): POST /users/me/password-changed
+ * replaced the Auth password for any live session. It now refuses unless
+ * must_change_password is set. The only documented purpose of this route is to
+ * acknowledge a FORCED rotation.
  *
- * The contract "refuse when the forced-change flag is false" is taken from the
- * controller's own comment; no spec clause in the repo states it.
+ * The contract is taken from the controller's own comment and INV-SEC-058.
  */
-describe('POST /users/me/password-changed write gate (c1r2/c1r3)', () => {
+describe('POST /users/me/password-changed write gate (c1r2/c1r3, INV-SEC-058)', () => {
   it('does not replace the password when no forced change is pending', async () => {
     const usersService = {
       getMustChangePassword: jest.fn().mockResolvedValue(false),

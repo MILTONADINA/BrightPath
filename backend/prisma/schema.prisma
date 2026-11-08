@@ -257,6 +257,7 @@ model academic_years {
   exam_sessions                exam_sessions[]
   extra_curricular_activities  extra_curricular_activities[]
   fee_structures               fee_structures[]
+  fee_policy_versions          fee_policy_versions[]
   house_points                 house_points[]
   invoices                     invoices[]
   prefect_board                prefect_board[]
@@ -2246,6 +2247,44 @@ model faculties {
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+/// BP-FEE-POLICY-DRAFT-001 / BP-FEE-POLICY-PUBLISH-001. Mirrors
+/// supabase/migrations/20261107120000_fee_policy_versions.sql. Partial unique
+/// indexes, check constraints and the immutability trigger live in the migration.
+model fee_policy_versions {
+  id                    String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String          @db.Uuid
+  policy_id             String          @db.Uuid
+  status                String          @db.Text
+  revision              Int
+  version_no            Int?
+  organization_id       String?         @db.Uuid
+  academic_year_id      String          @db.Uuid
+  name                  String          @db.VarChar(255)
+  cohort_grade_level_id String?         @db.Uuid
+  cohort_all_grades     Boolean         @default(false)
+  currency              String?         @db.VarChar(3)
+  due_rule              String?         @db.Text
+  due_offset            Int?
+  discount_precedence   String[]        @default([]) @db.Text
+  fee_structure_ids     String[]        @default([]) @db.Uuid
+  lines                 Json            @default("[]")
+  created_by            String          @db.Uuid
+  updated_by            String          @db.Uuid
+  published_by          String?         @db.Uuid
+  published_at          DateTime?       @db.Timestamptz(6)
+  created_at            DateTime        @default(now()) @db.Timestamptz(6)
+  updated_at            DateTime        @default(now()) @db.Timestamptz(6)
+  academic_years        academic_years  @relation(fields: [academic_year_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  grade_levels          grade_levels?   @relation(fields: [cohort_grade_level_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  organizations         organizations?  @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  tenants               tenants         @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  invoices              invoices[]      @relation("invoice_fee_policy_version")
+
+  @@unique([id, tenant_id])
+  @@index([tenant_id, academic_year_id, status, created_at(sort: Desc), id(sort: Desc)], map: "idx_fee_policy_versions_tenant_year")
+  @@schema("public")
+}
+
 model fee_structures {
   id                String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id         String          @db.Uuid
@@ -2323,6 +2362,7 @@ model grade_levels {
   classes                classes[]
   exam_timetable_entries exam_timetable_entries[]
   fee_structures         fee_structures[]
+  fee_policy_versions    fee_policy_versions[]
   organizations          organizations?           @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants                tenants                  @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   student_enrollments    student_enrollments[]
@@ -2820,8 +2860,11 @@ model invoices {
   creditNoteApplications credit_note_applications[]
   invoiceItems           invoice_items[]
   paymentPlans           payment_plans[]
+  fee_policy_version_id  String?                    @db.Uuid
+  fee_policy_versions    fee_policy_versions?      @relation("invoice_fee_policy_version", fields: [fee_policy_version_id, tenant_id], references: [id, tenant_id], onDelete: NoAction, onUpdate: NoAction)
 
   @@unique([tenant_id, invoice_number])
+  @@index([fee_policy_version_id], map: "idx_invoices_fee_policy_version")
   @@index([academic_year_id], map: "idx_invoices_academic_year_id_fk")
   @@index([created_at(sort: Desc)], map: "idx_invoices_created_at")
   @@index([created_by], map: "idx_invoices_created_by_fk")
@@ -3516,6 +3559,7 @@ model organizations {
   extra_curricular_activities extra_curricular_activities[]
   faculties                   faculties[]
   fee_structures              fee_structures[]
+  fee_policy_versions         fee_policy_versions[]
   grade_levels                grade_levels[]
   houses                      houses[]
   invoices                    invoices[]
@@ -5070,6 +5114,7 @@ model tenants {
   extra_curricular_activities        extra_curricular_activities[]
   faculties                          faculties[]
   fee_structures                     fee_structures[]
+  fee_policy_versions                fee_policy_versions[]
   feeding_logs                       feeding_logs[]
   grade_levels                       grade_levels[]
   grades                             grades[]

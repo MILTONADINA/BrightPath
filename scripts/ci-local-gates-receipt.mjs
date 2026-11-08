@@ -23,9 +23,6 @@ const RECEIPT_SCHEMA = 1;
 const GATE_ID = 'ci-local-gates';
 const DEFAULT_GATES_SCRIPT = path.join('scripts', 'ci-local-gates.sh');
 const PASS_LINE = 'GATES: ALL PASS';
-// Test-only override. Honoured ONLY inside a node:test process (NODE_TEST_CONTEXT
-// is set by `node --test`), so no production run or check can be pointed at a stub.
-const TEST_GATES_ENV = 'CI_LOCAL_GATES_TEST_SCRIPT';
 
 function runGit(repoRoot, args, { encoding = null } = {}) {
   const result = spawnSync('git', args, {
@@ -63,9 +60,10 @@ function receiptDigest(body) {
   return sha256(JSON.stringify(canonicalize(body)));
 }
 
+// The gate script is always the repository's own scripts/ci-local-gates.sh.
+// No environment variable can redirect it: a redirect would let a stub that
+// prints the PASS line certify a HEAD the real gates never ran on.
 export function resolveGatesScript(repoRoot) {
-  const override = process.env[TEST_GATES_ENV];
-  if (override && process.env.NODE_TEST_CONTEXT) return path.resolve(override);
   return path.join(repoRoot, DEFAULT_GATES_SCRIPT);
 }
 

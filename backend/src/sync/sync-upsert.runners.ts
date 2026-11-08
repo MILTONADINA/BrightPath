@@ -32,6 +32,7 @@ import {
   isGradeWithdrawalRefusal,
 } from './sync-grade-withdrawal';
 import { ATTENDANCE_RECORD_STATUS } from '../attendance/attendance-record-status';
+import { atTimestampVersion } from '../common/timestamp-version';
 
 export interface SyncUpsertResult {
   success: true;
@@ -235,7 +236,7 @@ export async function upsertAttendance(
             tenant_id: tenantId,
             class_id: authorizedClassId,
             date: existing.date,
-            updated_at: expectedVersion,
+            updated_at: atTimestampVersion(expectedVersion),
             status: { not: 'approved' },
           },
           data: {

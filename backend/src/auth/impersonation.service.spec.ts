@@ -17,16 +17,21 @@ describe('ImpersonationService', () => {
   const TENANT_WIDE = { tenantWide: true, organizationIds: [] };
 
   const createMockPrisma = () =>
-    ({
-      $queryRaw: jest.fn(),
-      $executeRaw: jest.fn(),
-      profiles: {
-        findFirst: jest.fn(),
-      },
-      organizations: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'school-a' }),
-      },
-    }) as any;
+    (() => {
+      const mock: Record<string, unknown> = {
+        $queryRaw: jest.fn(),
+        $executeRaw: jest.fn(),
+        profiles: {
+          findFirst: jest.fn(),
+        },
+        organizations: {
+          findFirst: jest.fn().mockResolvedValue({ id: 'school-a' }),
+        },
+      };
+      // The end + audit pair runs in one interactive transaction on the same client.
+      mock.$transaction = jest.fn((cb: (tx: unknown) => unknown) => cb(mock));
+      return mock;
+    })() as any;
 
   beforeEach(async () => {
     mockPrisma = createMockPrisma();

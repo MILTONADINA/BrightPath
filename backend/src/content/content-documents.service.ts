@@ -7,6 +7,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { assertDocumentAccess } from './documents-access';
 import type { AppRole } from '../auth/app-roles';
 import { recordDocumentAccess } from './document-access-log.helper';
+import { atTimestampVersion } from '../common/timestamp-version';
 
 /**
  * ContentDocumentsService — backs the document-management endpoints.
@@ -63,7 +64,7 @@ export class ContentDocumentsService {
           tenant_id: tenantId,
           deleted_at: null,
           access_level: doc.access_level,
-          updated_at: doc.updated_at,
+          updated_at: atTimestampVersion(doc.updated_at),
         },
         data: { deleted_at: new Date(), updated_at: new Date() },
       });

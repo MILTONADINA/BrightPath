@@ -1,6 +1,7 @@
 import { PrismaService } from '../prisma/prisma.service';
 import { EncryptionService } from '../common/encryption.service';
 import { deriveAppliedMfaFactorVersion } from '../auth/user-mfa-version-fallback.helper';
+import { atNullableTimestampVersion } from '../common/timestamp-version';
 
 export interface MfaChallengeFactor {
   id: string;
@@ -72,8 +73,8 @@ export async function markExpectedMfaFactorVerified(
     user_id: userId,
     is_enabled: true,
     secret_encrypted: expected.secretEncrypted,
-    verified_at: expected.verifiedAt,
-    updated_at: expected.updatedAt,
+    verified_at: atNullableTimestampVersion(expected.verifiedAt),
+    updated_at: atNullableTimestampVersion(expected.updatedAt),
   };
   const data = {
     verified_at: verifiedAt,

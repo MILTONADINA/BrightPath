@@ -1,6 +1,7 @@
 import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { atTimestampVersion } from '../common/timestamp-version';
 
 type SubmissionSnapshot = {
   id: string;
@@ -22,7 +23,7 @@ export async function updateGradingState(
       id: snapshot.id,
       tenant_id: snapshot.tenant_id,
       status: snapshot.status,
-      updated_at: snapshot.updated_at,
+      updated_at: atTimestampVersion(snapshot.updated_at),
       submission_text: snapshot.submission_text ?? null,
       submission_notes: snapshot.submission_notes ?? null,
     },

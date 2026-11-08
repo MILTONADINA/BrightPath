@@ -3,6 +3,7 @@ import { SyncUpsertService } from './sync-upsert.service';
 import { ErrorCode } from '../common/errors/error-codes';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { timestampMatchesVersion } from '../common/timestamp-version';
 
 // Authorization of the class is not under test here; the sync upsert's own
 // class-ownership spec covers it. INV-AUTHZ-037 governs approval below.
@@ -57,7 +58,7 @@ function makeTx(initial: Partial<Row> = {}) {
         if (
           where.id !== row.id ||
           where.tenant_id !== row.tenant_id ||
-          where.updated_at.getTime() !== row.updated_at.getTime() ||
+          !timestampMatchesVersion(row.updated_at, where.updated_at) ||
           (where.status?.not !== undefined && row.status === where.status.not)
         ) {
           return [];

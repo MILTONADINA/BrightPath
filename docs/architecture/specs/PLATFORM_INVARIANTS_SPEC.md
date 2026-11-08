@@ -1676,7 +1676,11 @@ is checked by
 the migration regression gate; that structural check is not runtime
 tenant-isolation or deployment evidence.
 Edge reminder dispatch role-row pairing is covered by
-`supabase/functions/send-payment-reminder/role-gate_test.ts`. Repository-wide
+`supabase/functions/send-payment-reminder/role-gate_test.ts`. Student class
+placement (PATCH `/students/:id/class` and the initial enrolment on POST
+`/students`) refuses a student outside the caller's schools and a class or
+section outside the student's school in
+`backend/src/students/student-school-placement.spec.ts`. Repository-wide
 coverage remains detection-only.
 
 ### INV-TENANCY-003 — A school-scoped label MUST be a school-scoped figure
@@ -5348,6 +5352,47 @@ run by `scripts/test-edge-functions.sh`.
 
 ---
 
+### INV-CONC-040 — A timestamp compare-and-set token MUST be compared at the precision the reader observed
+
+**Applies to:** backend
+
+**Normative:** Where a write uses a timestamp the application read back from the
+database (typically `updated_at`, stamped by `now()`, `CURRENT_TIMESTAMP` or the
+`set_updated_at` trigger) as its optimistic-concurrency token, the write predicate
+MUST match the half-open window `[observed, observed + 1 ms)` through
+`atTimestampVersion` / `atNullableTimestampVersion` in
+`backend/src/common/timestamp-version.ts`, and MUST NOT compare that column by
+equality. A stale token still matches no row, so a concurrent writer still wins;
+two writes inside the same millisecond are indistinguishable, which is the
+inherent resolution of a timestamp token. A timestamp the application itself
+writes at millisecond precision (for example `graded_at` or an idempotency
+`expires_at`) round-trips exactly and is outside this clause. INV-CONC-039 is the
+invitation-specific instance, resolved there by a non-timestamp token.
+
+**Falsified by:** a Prisma `update`/`updateMany`/`updateManyAndReturn`/`delete`
+predicate (inline `where`, or a named `*Where` object passed to one) that sets
+`updated_at` equal to a value read back from the row; or a microsecond-faithful
+store in which a second edit of the same row, or an expired lockout's auto-unlock,
+is refused as a conflict with no concurrent writer.
+
+**Why:** PostgreSQL `timestamptz(6)` keeps microseconds and a JS `Date` keeps
+milliseconds, so an equality predicate on a read-back `updated_at` matched no row
+for about 999 of every 1000 stored values. Proven against PostgreSQL 16 through
+Prisma 7 with `@prisma/adapter-pg`: the equality compare-and-set updated 0 rows on
+every edit, the window updated 1, and a stale replay updated 0. The effect was
+that a second attendance-register edit and an offline attendance sync push
+returned 409, an MFA factor could not be marked verified, and a locked account
+never auto-unlocked. Unit specs mocked Prisma with millisecond fakes and could not
+observe it.
+
+**Enforced by:** `backend/src/common/timestamp-version.spec.ts` (a
+microsecond-faithful fake table driving the real attendance version helper and the
+real `SecurityLockoutService`, plus a sweep that fails on any equality
+`updated_at` in a write predicate across `backend/src`), executed by the backend
+Jest suite in the canonical backend verification.
+
+---
+
 ## INV-STORAGE — externally stored bytes and mutation outcomes
 
 ### INV-STORAGE-001 — A storage mutation's resolved failure MUST be observed
@@ -6039,8 +6084,11 @@ authenticated roles against an administrator-only endpoint; rejected logout and
 denial events were silently lost.
 
 **Enforced by:**
-`backend/src/security/security-events.controller.spec.ts` and
-`apps/portal/src/tests/lib/auth/securityAuditLogger.test.ts`.
+`backend/src/security/security-events.controller.spec.ts`,
+`apps/portal/src/tests/lib/auth/securityAuditLogger.test.ts` and
+`backend/src/auth/impersonation-end-atomic.spec.ts` (an impersonation end and
+its audit row commit in one transaction, so a failed audit insert leaves the
+session open and retryable).
 
 ### INV-SEC-011 — Equivalent sensitive authorization mutations MUST share step-up
 
@@ -12031,6 +12079,50 @@ there escapes the access controls of its authoritative store (see INV-SEC-005).
 **Enforced by:** `backend/src/common/log-redaction.util.spec.ts` and
 `backend/src/logs/logs-error-scrub.spec.ts`, run by the canonical backend Jest suite.
 
+
+### INV-SEC-057 — Development-only behaviour MUST require an explicit development or test environment
+
+**Applies to:** backend (every branch that enables behaviour reserved for local
+development or automated tests)
+
+**Normative:** Behaviour reserved for development or tests MUST run only when
+`NODE_ENV` is exactly `development` or `test`, decided by
+`isExplicitDevelopmentOrTest` (`backend/src/common/runtime-environment.ts`).
+That behaviour includes:
+- echoing a verification code in a response;
+- self-assigning roles;
+- purging test data;
+- simulating an email or SMS as delivered;
+- honouring a localhost credentialed origin;
+- returning internal 500 detail;
+- relaxed passkey origins;
+- skipping SMS dispatch governance;
+- leaving the release-restricted runtime (Swagger and other development
+  surfaces).
+
+An unset, empty, differently-cased, whitespace-padded or unrecognised value
+MUST behave as production. Environment validation MUST NOT default `NODE_ENV`,
+because `@nestjs/config` writes validated values back into `process.env`, and a
+default would turn an unset environment into development mode.
+
+**Falsified by:** a `NODE_ENV !== 'production'` or `NODE_ENV === 'production'`
+test that decides one of the behaviours above; a default for `NODE_ENV` in
+`validateAppEnv`; a boot with `NODE_ENV` unset after which `process.env.NODE_ENV`
+is `development`, the dev role route grants a role, or a generate response
+carries the code.
+
+**Why:** The schema defaulted `NODE_ENV` to `development`, and the config module
+wrote that default into `process.env`. Any deployment that forgot `NODE_ENV`
+therefore let every authenticated user self-assign tenant `admin` through
+`POST /auth/dev/assign-role`, and echoed email verification codes in the
+anonymous generate response. INV-SEC-037 covers only destructive edge
+utilities.
+
+**Enforced by:** `backend/src/common/runtime-environment.fail-closed.spec.ts`
+(real `validateAppEnv` plus the `@nestjs/config` write-back with `NODE_ENV`
+unset: no development write-back, dev role route 403, no echoed code, email
+non-delivery, release-restricted runtime; exact-match truth table);
+`backend/src/app-env-validation.spec.ts` (no `NODE_ENV` default).
 ### INV-VERIFY-086 — The self-host deploy tests MUST run in a local gate that asserts a non-empty test set
 
 **Applies to:** every `*.test.mjs` and `*.sh` file directly under `deploy/selfhost/tests/`,

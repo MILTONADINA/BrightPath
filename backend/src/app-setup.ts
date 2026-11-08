@@ -13,6 +13,7 @@ import { isReleaseRestrictedRuntime } from './common/guards/release-admission.gu
 import { BFF_COOKIE } from './auth/bff-http-policy.helper';
 import { BFF_SESSION_SECURITY } from './auth/bff-web-session.swagger';
 import { resolveTrustProxyHops } from './server-runtime.helper';
+import { isExplicitDevelopmentOrTest } from './common/runtime-environment';
 
 // Single source of truth for runtime app configuration, shared by the
 // long-running server entry (`main.ts` → app.listen, used locally and by any
@@ -84,7 +85,7 @@ export function configureApp(
   // conflicting headers. The long-running container entry (main.ts) keeps the
   // NestJS-managed CORS below.
   if (!opts.skipCors) {
-    const isProduction = process.env.NODE_ENV === 'production';
+    const isProduction = !isExplicitDevelopmentOrTest();
     const frontendUrl = process.env.FRONTEND_URL?.replace(/\/+$/, '');
     const allowedOrigins = (
       isProduction

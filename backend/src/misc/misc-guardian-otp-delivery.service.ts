@@ -9,6 +9,7 @@ import { EmailService } from '../communication/email/email.service';
 import { SmsService } from '../communication/sms/sms.service';
 import { createSmsDispatchContext } from '../communication/sms/sms-dispatch-governance.helper';
 import { SendOtpDto } from './dto/misc-guardian-verify.dto';
+import { isExplicitDevelopmentOrTest } from '../common/runtime-environment';
 
 /**
  * Delivers a guardian-verification OTP OUT-OF-BAND (email/SMS) to the guardian's
@@ -119,7 +120,7 @@ export class MiscGuardianOtpDeliveryService {
       undefined,
       tenantId,
     ];
-    if (process.env.NODE_ENV === 'production') {
+    if (!isExplicitDevelopmentOrTest()) {
       args.push(
         createSmsDispatchContext({
           actorId: `otp:guardian:${tenantId}`,

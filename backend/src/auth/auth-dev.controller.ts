@@ -15,6 +15,7 @@ import { SupabaseGuard } from './supabase.guard';
 import { APP_ROLES, normalizeRole } from './app-roles';
 import { PrismaService } from '../prisma/prisma.service';
 import { DevAssignRoleDto } from './dto/auth.dto';
+import { isExplicitDevelopmentOrTest } from '../common/runtime-environment';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
@@ -36,7 +37,7 @@ export class AuthDevController {
     @Body() data: DevAssignRoleDto,
   ) {
     const env = process.env.NODE_ENV;
-    if (env !== 'development' && env !== 'test') {
+    if (!isExplicitDevelopmentOrTest(env)) {
       // SG-29/BDB-12/F-035: env-gate refusal must be a 403, not 200+success:false.
       throw new ForbiddenException(
         'Not available outside development/test environments',

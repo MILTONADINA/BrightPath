@@ -30,6 +30,14 @@ const BASE_NO_2XX = [
   'get /api/v1/exams/student/{studentId}/seating',
 ];
 
+/**
+ * Deliberate, not base debt. POST /api/v1/contact is paused (OWNER-LEGAL-001,
+ * commit e6818f0a0): every submission is refused with 410 and nothing succeeds,
+ * so the committed contract documents 410 and no 2xx. Kept apart from
+ * BASE_NO_2XX so that list does not grow.
+ */
+const PAUSED_NO_2XX = ['post /api/v1/contact'];
+
 describe('read routes behind the assessment migration gate', () => {
   it.each<[string, Handler]>([
     [
@@ -92,11 +100,21 @@ describe('committed openapi.json success responses', () => {
   }
 
   it('documents a 2xx on every operation except the base-owned debt', () => {
-    expect(without2xx.filter((op) => !BASE_NO_2XX.includes(op))).toEqual([]);
+    expect(
+      without2xx.filter(
+        (op) => !BASE_NO_2XX.includes(op) && !PAUSED_NO_2XX.includes(op),
+      ),
+    ).toEqual([]);
   });
 
   it('keeps the base-debt list tight', () => {
     expect(BASE_NO_2XX.filter((op) => !without2xx.includes(op))).toEqual([]);
+  });
+
+  it('documents the paused contact route as 410 with no 2xx', () => {
+    const contact = document.paths['/api/v1/contact'].post;
+    expect(Object.keys(contact?.responses ?? {})).toContain('410');
+    expect(without2xx).toEqual(expect.arrayContaining(PAUSED_NO_2XX));
   });
 
   it('documents the reachable 404 but no write-only 409 on GET grade detail', () => {

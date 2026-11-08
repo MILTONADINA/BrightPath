@@ -8059,6 +8059,11 @@
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
         },
+        "security": [
+          {
+            "bff-session": []
+          }
+        ],
         "summary": "Current portal principal and session CSRF value",
         "tags": [
           "Auth"
@@ -8115,6 +8120,11 @@
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
         },
+        "security": [
+          {
+            "bff-session": []
+          }
+        ],
         "summary": "Rotate the session handle (old handle is dead)",
         "tags": [
           "Auth"
@@ -8142,6 +8152,11 @@
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
         },
+        "security": [
+          {
+            "bff-session": []
+          }
+        ],
         "summary": "Revoke this portal session and clear the cookie",
         "tags": [
           "Auth"
@@ -83819,6 +83834,12 @@
         "bearerFormat": "JWT",
         "type": "http",
         "description": "Supabase JWT token"
+      },
+      "bff-session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "__Host-bp_session",
+        "description": "ADR-005 portal session cookie, set by POST /api/v1/auth/web-session/login"
       }
     },
     "schemas": {

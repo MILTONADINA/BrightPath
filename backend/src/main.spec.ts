@@ -30,6 +30,7 @@ jest.mock('@nestjs/swagger', () => ({
     setDescription: jest.fn().mockReturnThis(),
     setVersion: jest.fn().mockReturnThis(),
     addBearerAuth: jest.fn().mockReturnThis(),
+    addCookieAuth: jest.fn().mockReturnThis(),
     addServer: jest.fn().mockReturnThis(),
     build: jest.fn().mockReturnValue({}),
   }),

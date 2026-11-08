@@ -20,7 +20,7 @@ const chain = [
   "20261108100000_payment_reversal_source_binding.sql",
   "20261108150000_payment_reversal_source_binding_complete.sql",
   "20261108150100_payment_reversal_payment_money_lock.sql",
-  "20261108170000_payment_reversal_money_binding_row_lock.sql",
+  "20261108210000_payment_reversal_money_binding_row_lock.sql",
 ];
 
 const IDS = {

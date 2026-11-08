@@ -1404,7 +1404,7 @@ Manual payment reversals are enforced in the database by migrations
 its payment's currency, organization, completed and live status), and
 `20261108150100_payment_reversal_payment_money_lock.sql` (payment money columns
 immutable while a reversal is requested or applied, for every role), and
-`20261108170000_payment_reversal_money_binding_row_lock.sql` (binding and money
+`20261108210000_payment_reversal_money_binding_row_lock.sql` (binding and money
 guard serialise on the payment row; the money guard is SECURITY DEFINER so an
 authenticated money update gets the guard's error, not a payment_reversals
 permission error). Their migration tests, payment_reversal_ledger.test.mjs and

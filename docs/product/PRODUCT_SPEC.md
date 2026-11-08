@@ -3144,7 +3144,7 @@ Select an effective-dated academic-period model without inferring it from instit
 
 ### Acceptance BP-BLUEPRINT-0504-AC-001
 
-BP-BLUEPRINT-0504-AC-001: Switch a profile from semesters to blocks across an effective date; existing historical periods retain their model and future periods use the approved version. An approved period version retains its registration/add/drop, mid-period-break, exam and result-publication intervals in the school timezone. Reject invalid ordering under the selected model, preserve prior versions, and infer no dates from semester/trimester labels. Publishing a calendar date does not itself publish results or bypass result approval.
+BP-BLUEPRINT-0504-AC-001: Switch a profile from semesters to blocks across an effective date; existing historical periods retain their model and future periods use the approved version. An approved period version retains the interval set defined by its approved profile model in the school timezone. Reject invalid ordering under the selected model, preserve prior versions, and infer no dates from semester/trimester labels.
 
 ## BP-BLUEPRINT-0505-001
 
@@ -3194,7 +3194,7 @@ Add is a distinct idempotent versioned registration transition with current lear
 
 ### Acceptance BP-BLUEPRINT-0508-ADD-AC-001
 
-BP-BLUEPRINT-0508-ADD-AC-001: A valid add transition succeeds under its configured fixture and preserves prior membership/history; wrong authority, stale base, closed window and concurrent capacity change each refuse/conflict without partial capacity or money effects. Retry returns the same transition identity; notice and any finance effect remain separately authorized.
+BP-BLUEPRINT-0508-ADD-AC-001: A valid add transition revalidates load, prerequisites and timetable and succeeds under its configured fixture and preserves prior membership/history; wrong authority, stale base, closed window, concurrent capacity change, and a load, prerequisite or timetable conflict each refuse/conflict without partial capacity or money effects. Retry returns the same transition identity; notice and any finance effect remain separately authorized.
 
 ## BP-BLUEPRINT-0508-CORRECT-001
 
@@ -3204,7 +3204,7 @@ Correct is a distinct idempotent versioned registration transition with current 
 
 ### Acceptance BP-BLUEPRINT-0508-CORRECT-AC-001
 
-BP-BLUEPRINT-0508-CORRECT-AC-001: A valid correct transition succeeds under its configured fixture and preserves prior membership/history; wrong authority, stale base, closed window and concurrent capacity change each refuse/conflict without partial capacity or money effects. Retry returns the same transition identity; notice and any finance effect remain separately authorized.
+BP-BLUEPRINT-0508-CORRECT-AC-001: A valid correct transition revalidates load, prerequisites and timetable and succeeds under its configured fixture and preserves prior membership/history; wrong authority, stale base, closed window, concurrent capacity change, and a load, prerequisite or timetable conflict each refuse/conflict without partial capacity or money effects. Retry returns the same transition identity; notice and any finance effect remain separately authorized.
 
 ## BP-BLUEPRINT-0508-DROP-001
 
@@ -3214,7 +3214,7 @@ Drop is a distinct idempotent versioned registration transition with current lea
 
 ### Acceptance BP-BLUEPRINT-0508-DROP-AC-001
 
-BP-BLUEPRINT-0508-DROP-AC-001: A valid drop transition succeeds under its configured fixture and preserves prior membership/history; wrong authority, stale base, closed window and concurrent capacity change each refuse/conflict without partial capacity or money effects. Retry returns the same transition identity; notice and any finance effect remain separately authorized.
+BP-BLUEPRINT-0508-DROP-AC-001: A valid drop transition revalidates load, prerequisites and timetable and succeeds under its configured fixture and preserves prior membership/history; wrong authority, stale base, closed window, concurrent capacity change, and a load, prerequisite or timetable conflict each refuse/conflict without partial capacity or money effects. Retry returns the same transition identity; notice and any finance effect remain separately authorized.
 
 ## BP-BLUEPRINT-0508-SWAP-001
 
@@ -3224,7 +3224,7 @@ Swap is a distinct idempotent versioned registration transition with current lea
 
 ### Acceptance BP-BLUEPRINT-0508-SWAP-AC-001
 
-BP-BLUEPRINT-0508-SWAP-AC-001: A valid swap transition succeeds under its configured fixture and preserves prior membership/history; wrong authority, stale base, closed window and concurrent capacity change each refuse/conflict without partial capacity or money effects. Retry returns the same transition identity; notice and any finance effect remain separately authorized.
+BP-BLUEPRINT-0508-SWAP-AC-001: A valid swap transition revalidates load, prerequisites and timetable and succeeds under its configured fixture and preserves prior membership/history; wrong authority, stale base, closed window, concurrent capacity change, and a load, prerequisite or timetable conflict each refuse/conflict without partial capacity or money effects. Retry returns the same transition identity; notice and any finance effect remain separately authorized.
 
 ## BP-BLUEPRINT-0508-WITHDRAW-001
 
@@ -3234,7 +3234,7 @@ Withdraw is a distinct idempotent versioned registration transition with current
 
 ### Acceptance BP-BLUEPRINT-0508-WITHDRAW-AC-001
 
-BP-BLUEPRINT-0508-WITHDRAW-AC-001: A valid withdraw transition succeeds under its configured fixture and preserves prior membership/history; wrong authority, stale base, closed window and concurrent capacity change each refuse/conflict without partial capacity or money effects. Retry returns the same transition identity; notice and any finance effect remain separately authorized.
+BP-BLUEPRINT-0508-WITHDRAW-AC-001: A valid withdraw transition revalidates load, prerequisites and timetable and succeeds under its configured fixture and preserves prior membership/history; wrong authority, stale base, closed window, concurrent capacity change, and a load, prerequisite or timetable conflict each refuse/conflict without partial capacity or money effects. Retry returns the same transition identity; notice and any finance effect remain separately authorized.
 
 ## BP-BLUEPRINT-0509-001
 
@@ -3270,7 +3270,7 @@ BP-BLUEPRINT-0511-AC-001: Race lecturer assignments at a workload limit; enforce
 
 Kind: CONTROL_PREREQUISITE. Status: APPROVED_REQUIREMENT.
 
-Allocate offering sections only under the programme's explicit learner-choice policy.
+Allocate offering sections under an approved offering model: a learner selects a section only when the programme permits learner choice; cohort assignment and administrator placement are separate policy options.
 
 ### Acceptance BP-BLUEPRINT-0512-AC-001
 
@@ -3334,7 +3334,7 @@ Reconcile course attendance aggregates before scoped schema migrations.
 
 ### Acceptance BP-BLUEPRINT-0520-AC-001
 
-BP-BLUEPRINT-0520-AC-001: Propose a course-attendance migration with a cross-tenant foreign key or unreviewed duplicate aggregate; reject before schema execution.
+BP-BLUEPRINT-0520-AC-001: Propose a course-attendance migration with a cross-tenant foreign key, a same-tenant foreign key that crosses leaf-school scope, or an unreviewed duplicate aggregate; reject before schema execution.
 
 ## BP-BLUEPRINT-0521-001
 
@@ -3560,7 +3560,7 @@ BP-BLUEPRINT-0546-WAITLIST-AC-001: Two workers observe one released programme pl
 
 Kind: CONTROL_PREREQUISITE. Status: APPROVED_REQUIREMENT.
 
-Issue atomic stable non-secret admission identifiers without sensitive or authority-bearing encoding.
+An institution may issue atomic, stable, non-secret, school-scoped admission identifiers after enrolment; the format is versioned profile policy, and no sensitive or authority-bearing attribute is encoded.
 
 ### Acceptance BP-BLUEPRINT-0547-AC-001
 
@@ -14902,7 +14902,7 @@ Requirements: BP-BLUEPRINT-0503-001, BP-TERTIARY-PROGRAMME-VERSION-001, BP-TERTI
 
 Select an effective-dated academic-period model without inferring it from institution type.
 
-Acceptance: Switch a profile from semesters to blocks across an effective date; existing historical periods retain their model and future periods use the approved version. An approved period version retains its registration/add/drop, mid-period-break, exam and result-publication intervals in the school timezone. Reject invalid ordering under the selected model, preserve prior versions, and infer no dates from semester/trimester labels. Publishing a calendar date does not itself publish results or bypass result approval.
+Acceptance: Switch a profile from semesters to blocks across an effective date; existing historical periods retain their model and future periods use the approved version. An approved period version retains the interval set defined by its approved profile model in the school timezone. Reject invalid ordering under the selected model, preserve prior versions, and infer no dates from semester/trimester labels.
 
 Requirements: BP-BLUEPRINT-0504-001.
 
@@ -14948,15 +14948,15 @@ Implement separate versioned add, drop, swap, withdrawal and correction transiti
 
 Acceptance: Swap a course after a deadline with stale capacity and approved accommodation; apply the exact transition/override policy atomically and retain notice/refund decisions separately.
 
-Additional exact case: A valid add transition succeeds under its configured fixture and preserves prior membership/history; wrong authority, stale base, closed window and concurrent capacity change each refuse/conflict without partial capacity or money effects. Retry returns the same transition identity; notice and any finance effect remain separately authorized.
+Additional exact case: A valid add transition revalidates load, prerequisites and timetable and succeeds under its configured fixture and preserves prior membership/history; wrong authority, stale base, closed window, concurrent capacity change, and a load, prerequisite or timetable conflict each refuse/conflict without partial capacity or money effects. Retry returns the same transition identity; notice and any finance effect remain separately authorized.
 
-Additional exact case: A valid drop transition succeeds under its configured fixture and preserves prior membership/history; wrong authority, stale base, closed window and concurrent capacity change each refuse/conflict without partial capacity or money effects. Retry returns the same transition identity; notice and any finance effect remain separately authorized.
+Additional exact case: A valid drop transition revalidates load, prerequisites and timetable and succeeds under its configured fixture and preserves prior membership/history; wrong authority, stale base, closed window, concurrent capacity change, and a load, prerequisite or timetable conflict each refuse/conflict without partial capacity or money effects. Retry returns the same transition identity; notice and any finance effect remain separately authorized.
 
-Additional exact case: A valid swap transition succeeds under its configured fixture and preserves prior membership/history; wrong authority, stale base, closed window and concurrent capacity change each refuse/conflict without partial capacity or money effects. Retry returns the same transition identity; notice and any finance effect remain separately authorized.
+Additional exact case: A valid swap transition revalidates load, prerequisites and timetable and succeeds under its configured fixture and preserves prior membership/history; wrong authority, stale base, closed window, concurrent capacity change, and a load, prerequisite or timetable conflict each refuse/conflict without partial capacity or money effects. Retry returns the same transition identity; notice and any finance effect remain separately authorized.
 
-Additional exact case: A valid withdraw transition succeeds under its configured fixture and preserves prior membership/history; wrong authority, stale base, closed window and concurrent capacity change each refuse/conflict without partial capacity or money effects. Retry returns the same transition identity; notice and any finance effect remain separately authorized.
+Additional exact case: A valid withdraw transition revalidates load, prerequisites and timetable and succeeds under its configured fixture and preserves prior membership/history; wrong authority, stale base, closed window, concurrent capacity change, and a load, prerequisite or timetable conflict each refuse/conflict without partial capacity or money effects. Retry returns the same transition identity; notice and any finance effect remain separately authorized.
 
-Additional exact case: A valid correct transition succeeds under its configured fixture and preserves prior membership/history; wrong authority, stale base, closed window and concurrent capacity change each refuse/conflict without partial capacity or money effects. Retry returns the same transition identity; notice and any finance effect remain separately authorized.
+Additional exact case: A valid correct transition revalidates load, prerequisites and timetable and succeeds under its configured fixture and preserves prior membership/history; wrong authority, stale base, closed window, concurrent capacity change, and a load, prerequisite or timetable conflict each refuse/conflict without partial capacity or money effects. Retry returns the same transition identity; notice and any finance effect remain separately authorized.
 
 Requirements: BP-BLUEPRINT-0508-001, BP-BLUEPRINT-0508-ADD-001, BP-BLUEPRINT-0508-DROP-001, BP-BLUEPRINT-0508-SWAP-001, BP-BLUEPRINT-0508-WITHDRAW-001, BP-BLUEPRINT-0508-CORRECT-001.
 
@@ -14990,7 +14990,7 @@ Requirements: BP-BLUEPRINT-0511-001, BP-REPORT-VIEW-001.
 
 ### Scenario BP-CAND-0512
 
-Allocate offering sections only under the programme's explicit learner-choice policy.
+Allocate offering sections under an approved offering model: a learner selects a section only when the programme permits learner choice; cohort assignment and administrator placement are separate policy options.
 
 Acceptance: Request learner section choice for a profile requiring administrator placement; deny that transition and preserve the configured allocation path. Publish two valid sections of one offering. Under an explicitly configured learner-choice policy, the authorized learner selects one available section and receives its exact versioned result; duplicate response loss does not allocate twice. Under a separate cohort/admin-placement policy, only its authorized allocation actor can place the learner, and changing the policy or capacity before commit causes a typed refusal/conflict.
 
@@ -15230,7 +15230,7 @@ Keep SMS/USSD check-in distinct from native roster capture and presence authorit
 
 Acceptance: Send a valid SMS code under a swapped SIM/account; provider or phone possession cannot create presence or borrow native roster authority. Treat SMS attendance, USSD attendance and native capture as distinct operations. Wrong identity, replay, revoked disclosure or missing provider/account/cost authority denies each feature-phone effect; native capture separately preserves its bounded roster intent and revalidates current roster/relationship before commit.
 
-Requirements: BP-BLUEPRINT-0541-001, BP-BLUEPRINT-0680-001.
+Requirements: BP-BLUEPRINT-0541-001.
 
 ### Scenario BP-CAND-0542
 
@@ -15280,7 +15280,7 @@ Requirements: BP-BLUEPRINT-0546-001, BP-APPLICATION-SUBMIT-001, BP-ADMISSION-DEC
 
 ### Scenario BP-CAND-0547
 
-Issue atomic stable non-secret admission identifiers without sensitive or authority-bearing encoding.
+An institution may issue atomic, stable, non-secret, school-scoped admission identifiers after enrolment; the format is versioned profile policy, and no sensitive or authority-bearing attribute is encoded.
 
 Acceptance: Allocate concurrent admission numbers and change a learner nationality/department later; uniqueness persists and no sensitive mutable attribute is encoded. Allocate an admission identifier only after the exact enrolment has committed, using the approved school-scoped format version. Replay returns the same identifier; possession or predictability of that identifier cannot authenticate a principal or grant learner-record access.
 

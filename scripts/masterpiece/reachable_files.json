@@ -3577,6 +3577,7 @@
 "backend/src/finance/dto/void-invoice.dto.ts",
 "backend/src/finance/exact-decimal.helper.ts",
 "backend/src/finance/fee-catalog-lock.helper.ts",
+"backend/src/finance/fee-policy-controller.helper.ts",
 "backend/src/finance/fee-policy-list.helper.ts",
 "backend/src/finance/fee-policy-publish.helper.ts",
 "backend/src/finance/fee-policy-publish.service.ts",

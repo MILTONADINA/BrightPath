@@ -61,28 +61,9 @@ if (typeof crypto.randomUUID === "undefined") {
   };
 }
 
-// Optional monitoring SDKs are large. Do not download them when the matching
-// deployment key is absent; their own initializers retain the final guard.
-if (import.meta.env.VITE_SENTRY_DSN) {
-  import("./lib/monitoring/sentry").then(({ initSentry }) => initSentry()).catch(() => {
-    // Sentry init failure must never crash the app
-  });
-}
-
-if (import.meta.env.VITE_POSTHOG_KEY) {
-  import("./lib/posthog").then(({ initPostHog }) => initPostHog()).catch(() => {
-    // PostHog init failure must never crash the app
-  });
-}
-
-// Initialize Core Web Vitals monitoring
-if (import.meta.env.PROD || import.meta.env.VITE_ENABLE_WEB_VITALS === "true") {
-  import("./lib/web-vitals-reporting").then(({ initWebVitals }) => {
-    initWebVitals();
-  }).catch(() => {
-    // Web-vitals reporting failure must never crash the app
-  });
-}
+// Telemetry: no product analytics, browser error-reporting or web-vitals
+// beacon is initialised (LB-26 / OWNER-TELEMETRY-001, Option A). Operational
+// signals stay server-side. See src/tests/security/telemetry-off.test.ts.
 
 // Centralized Service Worker handling
 if ("serviceWorker" in navigator) {

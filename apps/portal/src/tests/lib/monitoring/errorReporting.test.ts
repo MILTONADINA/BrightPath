@@ -17,7 +17,7 @@ vi.mock('@/lib/api/backendApi', () => ({
   backendApi: { post: vi.fn().mockResolvedValue({ data: null }) },
 }));
 
-// Mock @sentry/browser (used via dynamic import if DSN is set)
+// Mock @sentry/browser: any call here means browser error reporting was initialised (must not happen)
 vi.mock('@sentry/browser', async (importOriginal) => ({
   ...await importOriginal<typeof import('@sentry/browser')>(),
   init: vi.fn(),
@@ -38,7 +38,7 @@ import {
 } from '@/lib/monitoring/errorReporting';
 import { shouldIgnoreError } from '@/lib/error-handler';
 import { backendApi } from '@/lib/api/backendApi';
-import { captureException, getCurrentScope, setContext } from '@sentry/browser';
+import { captureException, getCurrentScope, init, setContext } from '@sentry/browser';
 
 const mockShouldIgnore = vi.mocked(shouldIgnoreError);
 const mockPost = vi.mocked(backendApi.post);
@@ -121,12 +121,9 @@ describe('reportPerformanceIssue', () => {
 
 // ------------------------------------------------------------------ errorReporter.reportError
 describe('errorReporter.reportError', () => {
-  it.each([
-    ['low', 'info'],
-    ['medium', 'warning'],
-    ['high', 'error'],
-    ['critical', 'fatal'],
-  ] as const)('reports %s errors with %s severity and full context in production', async (severity, level) => {
+  // LB-26 / OWNER-TELEMETRY-001: browser Sentry is off. Errors go only to the
+  // scrubbed backend audit log, even in production with a DSN present.
+  it.each(['low', 'medium', 'high', 'critical'] as const)('reports %s errors to the audit log only, never to Sentry', async (severity) => {
     vi.stubEnv('PROD', true);
     vi.stubEnv('VITE_SENTRY_DSN', 'https://public@example.invalid/1');
     vi.resetModules();
@@ -147,16 +144,9 @@ describe('errorReporter.reportError', () => {
         extra: { operation: 'load-report' },
       });
 
-      expect(getCurrentScope().getScopeData().level).toBe(level);
-      expect(setContext).toHaveBeenCalledWith('error_context', {
-        userId: 'user-1',
-        tenantId: 'tenant-1',
-        schoolId: 'school-1',
-        url: 'https://example.invalid/current-page',
-        timestamp: '2024-01-01T00:00:00.000Z',
-        operation: 'load-report',
-      });
-      expect(captureException).toHaveBeenCalledWith(error);
+      expect(init).not.toHaveBeenCalled();
+      expect(setContext).not.toHaveBeenCalled();
+      expect(captureException).not.toHaveBeenCalled();
       expect(mockPost).toHaveBeenCalledWith('/logs/errors', expect.objectContaining({
         message: 'production error',
         metadata: expect.objectContaining({ severity, operation: 'load-report' }),

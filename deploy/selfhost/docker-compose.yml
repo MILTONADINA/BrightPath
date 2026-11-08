@@ -256,7 +256,8 @@ services:
       SENTRY_DSN: ${SENTRY_DSN:-}
 
   caddy:
-    # Reverse proxy and security headers. The header set mirrors backend/src/app-setup.ts (Helmet).
+    # Reverse proxy, portal static host and security headers. The header set mirrors backend/src/app-setup.ts (Helmet).
+    # Serves the portal SPA from ./portal-dist (built on the Mac, README "Portal build"), same origin as /api.
     # Exact patch tag, linux/arm64 manifest checked with `docker manifest inspect`.
     image: caddy:2.10.2-alpine
     networks: [app, edge]
@@ -270,6 +271,7 @@ services:
         condition: service_healthy
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./portal-dist:/srv/portal:ro
 
   cloudflared:
     # Cloudflare Tunnel connector. The token is issued in the Cloudflare Zero Trust dashboard (owner step).

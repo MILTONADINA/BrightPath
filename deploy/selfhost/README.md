@@ -21,9 +21,11 @@ Status labels: [V] = run locally in this repository state (see Verified below). 
 - tests/regression.sh: regression checks for the config and backup fixes. It runs with docker and stubs
   rclone and docker for the backup script. Run it as: bash tests/regression.sh all
 
-Routing: /auth/v1 and /storage/v1 go to the Supabase gateway. Everything else goes to the BrightPath API.
-Both are on one public origin, API_EXTERNAL_URL. PostgREST (/rest/v1) is not on the public origin: it is
-reachable only on the compose network, by storage and by any internal caller. Business data goes through NestJS.
+Routing: /auth/v1 and /storage/v1 go to the Supabase gateway. /api goes to the BrightPath API. Everything else
+is the portal SPA, served by Caddy from portal-dist (mounted read-only). API, auth and SPA share one public
+origin, API_EXTERNAL_URL, so the browser calls /api and /auth/v1 without CORS. PostgREST (/rest/v1) is not on
+the public origin: it is reachable only on the compose network, by storage and by any internal caller.
+Business data goes through NestJS.
 
 ## Requirements
 
@@ -36,6 +38,20 @@ reachable only on the compose network, by storage and by any internal caller. Bu
   reads and writes fail until the backend takes a separate internal REST URL (for example
   http://api-gw:8000/rest/v1 or http://rest:3000 on the compose network). That change is in backend/,
   not in this directory, and is not made here.
+
+## Portal build [U]
+
+The portal is built on the Mac, like the images. The VM never builds it. Caddy serves the copy in
+deploy/selfhost/portal-dist, read-only, and the directory is git-ignored. Build with the public origin baked in,
+so the SPA calls /api/v1 and /auth/v1 on the same origin:
+
+  VITE_API_URL=/api/v1 VITE_SUPABASE_URL=https://API_EXTERNAL_URL VITE_SUPABASE_PUBLISHABLE_KEY=<public anon key> \
+    pnpm --filter @brightpath/portal build
+  rsync -a --delete apps/portal/dist/ deploy/selfhost/portal-dist/
+
+Copy again after each portal release. Caddy reads the files on each request, so no restart is needed.
+If portal-dist is missing or empty, Compose creates an empty directory and the portal returns 404.
+Run that rsync before "docker compose up -d caddy". [U]
 
 ## Bring-up [U]
 
@@ -125,7 +141,9 @@ supabase/postgres:17.6.1.136 containers, removed afterwards.
 - shellcheck -x on all shell scripts: exit 0. bash -n under /bin/bash 3.2: ok.
 - caddy validate (caddy:2.10.2-alpine): Valid configuration. caddy adapt shows the request>uri
   regexp filter on the default logger and on log0, so query strings (tokens) are not logged.
-- tests/regression.sh all: 20 passed, 0 failed (needs docker). It covers the binding and hardening
+- tests/regression.sh all: 26 passed, 0 failed (needs docker). The five portal checks run the production Caddyfile on an
+  internal network over a fixture dist: index.html no-cache, SPA fallback, /api and /auth/v1 routing, headers, and
+  immutable hashed assets with 404 for a missing asset. It covers the binding and hardening
   fixes, including token redaction at runtime, offsite validation, atomic backup publish, and that the
   JWT secret is not on an openssl command line.
 - generate-secrets.sh: writes mode 600; a second run refuses; no secret values in stdout or stderr;

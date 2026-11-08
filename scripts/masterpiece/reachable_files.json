@@ -3078,7 +3078,6 @@
 "backend/src/common/decorators/api-student-scope-responses.decorator.ts",
 "backend/src/common/decorators/is-iana-timezone.decorator.ts",
 "backend/src/common/decorators/release-authority-probe.decorator.ts",
-"backend/src/common/decorators/skip-idempotency.decorator.ts",
 "backend/src/common/decorators/skip-subscription.decorator.ts",
 "backend/src/common/dto/page-window.dto.ts",
 "backend/src/common/dto/pagination.dto.ts",

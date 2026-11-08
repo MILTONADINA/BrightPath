@@ -16,6 +16,11 @@ import { SkipRoles } from '../auth/skip-roles.decorator';
 import { Public } from '../auth/public.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { LogErrorDto, LogDebugDto } from './dto/logs.dto';
+import {
+  scrubLogText,
+  scrubLogTextOrNull,
+  scrubLogValue,
+} from '../common/log-redaction.util';
 
 interface AuthenticatedRequest extends Request {
   // `user` is absent for @Public (unauthenticated) error reports.
@@ -54,30 +59,32 @@ export class LogsController {
   ) {
     const userId = req.user?.sub ?? null;
     const tenantId = req.user?.tenant_id;
-    const stack = data.stack_trace ?? data.stack ?? null;
-    const meta = data.metadata ?? data.context ?? {};
+    // INV-SEC-056: every text field is redacted before it reaches the logger or error_logs.
+    const message = scrubLogText(data.message);
+    const stack = scrubLogTextOrNull(data.stack_trace ?? data.stack);
+    const meta = scrubLogValue(data.metadata ?? data.context ?? {});
     const metaSeverity =
       typeof (meta as { severity?: unknown }).severity === 'string'
         ? (meta as { severity: string }).severity
         : undefined;
-    const severity = data.severity ?? metaSeverity ?? 'error';
-    const errorCode = data.error_type ?? null;
+    const severity = scrubLogText(data.severity ?? metaSeverity ?? 'error');
+    const errorCode = scrubLogTextOrNull(data.error_type);
 
     // tenant_id is NOT NULL (uuid) — without one we cannot persist; degrade
     // gracefully to a console log so the client request still succeeds.
     if (!tenantId) {
-      this.logger.error(`[frontend] ${data.message}`);
+      this.logger.error(`[frontend] ${message}`);
       return { success: true, note: 'No tenant context; logged to console' };
     }
 
     try {
       await this.prisma.$executeRaw`
         INSERT INTO error_logs (user_id, tenant_id, error_message, error_stack, error_code, severity, context, created_at, updated_at)
-        VALUES (${userId}::uuid, ${tenantId}::uuid, ${data.message}, ${stack}, ${errorCode}, ${severity}, ${JSON.stringify(meta)}::jsonb, NOW(), NOW())
+        VALUES (${userId}::uuid, ${tenantId}::uuid, ${message}, ${stack}, ${errorCode}, ${severity}, ${JSON.stringify(meta)}::jsonb, NOW(), NOW())
       `;
       return { success: true };
     } catch {
-      this.logger.error('Error logging failed:', data.message);
+      this.logger.error('Error logging failed:', message);
       throw new ServiceUnavailableException({
         code: 'ERROR_LOG_PERSISTENCE_FAILED',
         message: 'Error report could not be persisted',

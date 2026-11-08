@@ -66,7 +66,6 @@ export function validateEnv(failFast = true): ValidationResult {
       DEV: import.meta.env.DEV,
       PROD: import.meta.env.PROD,
       VITE_API_BASE_URL: normalizeOptionalUrl(import.meta.env.VITE_API_BASE_URL),
-      VITE_SENTRY_DSN: normalizeOptionalUrl(import.meta.env.VITE_SENTRY_DSN),
       VITE_ENV: normalizeOptional(import.meta.env.VITE_ENV),
       VITE_APP_VERSION: normalizeOptional(import.meta.env.VITE_APP_VERSION),
       VITE_ENABLE_AXE_AUTO: normalizeOptional(import.meta.env.VITE_ENABLE_AXE_AUTO),

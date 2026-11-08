@@ -230,8 +230,5 @@ export function CookieConsent() {
 declare global {
     interface Window {
         gtag?: (...args: unknown[]) => void;
-        Sentry?: {
-            close: () => Promise<boolean>;
-        };
     }
 }

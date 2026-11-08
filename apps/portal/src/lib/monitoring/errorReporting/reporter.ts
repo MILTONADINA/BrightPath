@@ -14,7 +14,9 @@ class ErrorReporter {
     if (this.isInitialized) return;
 
     // Browser error-reporting SDKs are off (LB-26 / OWNER-TELEMETRY-001).
-    // Errors are logged locally and scrubbed server-side via /logs/errors.
+    // Errors are logged locally and sent to /logs/errors, which redacts email
+    // addresses, bearer tokens and JWT-shaped strings before it persists them
+    // (INV-SEC-056). Opaque query-string values in metadata.url are not redacted.
     this.isInitialized = true;
   }
 

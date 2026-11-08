@@ -203,9 +203,8 @@ In the project → **Settings → Environment Variables**, add:
 | `VITE_SUPABASE_PROJECT_ID` | `abcdefghijk` | Project ref slug |
 | `VITE_API_URL` | `https://brightpath-backend-delta.vercel.app/api/v1` | Backend base URL |
 | `VITE_BACKEND_URL` | `https://brightpath-backend-delta.vercel.app` | For health check hook |
-| `VITE_SENTRY_DSN` | `***REMOVED***` | Optional but recommended |
-| `VITE_ENV` | `production` | Sentry environment tag |
-| `VITE_APP_VERSION` | `1.0.0` | Shown in Sentry releases |
+| `VITE_ENV` | `production` | Environment tag |
+| `VITE_APP_VERSION` | `1.0.0` | Release label |
 | `VITE_ENABLE_PWA` | `true` | Enables service worker |
 | `VITE_STORAGE_ENCRYPTION_KEY` | *(random 32+ character value)* | Required by the current storage-obfuscation compatibility layer; this value is public in the bundle and provides no confidentiality against XSS or bundle readers |
 | `VITE_RECAPTCHA_SITE_KEY` | `6L...` | Optional anti-bot on forms |
@@ -419,11 +418,8 @@ curl -o /dev/null -s -w "%{http_code}" -L https://www.marketing-plum-sigma.verce
 
 ### 9.2 Sentry (error tracking)
 
-**Frontend (already wired in `src/lib/sentry.ts`):**
-1. Create a Sentry project (React platform)
-2. Copy the DSN
-3. Set `VITE_SENTRY_DSN=***REMOVED***` in Vercel env vars
-4. Set `VITE_APP_VERSION` to match the current release tag
+**Frontend:** no browser Sentry. The portal initialises no Sentry, PostHog or web-vitals
+SDK (LB-26, INV-SEC-054); browser errors go to `POST /logs/errors` and `error_logs`.
 
 **Backend:** `@sentry/node` and `SentryService` are already wired in both the
 serverless and local entry points. Add `SENTRY_DSN` to the backend Vercel
@@ -543,7 +539,6 @@ Use this checklist when setting up a new environment (staging, production).
 | `VITE_ENV` | Yes | `production` |
 | `VITE_ENABLE_PWA` | Yes | `true` |
 | `VITE_STORAGE_ENCRYPTION_KEY` | Yes | Random 32+ character public bundle value for compatibility obfuscation only; never treat it as a secret |
-| `VITE_SENTRY_DSN` | No | Sentry → Project → DSN |
 | `VITE_APP_VERSION` | No | Current release tag |
 | `VITE_RECAPTCHA_SITE_KEY` | No | Google reCAPTCHA console |
 

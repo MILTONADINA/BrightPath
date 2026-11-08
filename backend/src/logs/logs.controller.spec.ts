@@ -148,6 +148,40 @@ describe('LogsController', () => {
       expect(warn).toHaveBeenCalledTimes(method === 'warn' ? 1 : 0);
     });
 
+    it.each([
+      ['debug', 'debug'],
+      ['info', 'log'],
+      ['warn', 'warn'],
+    ] as const)(
+      'redacts token-like values and PII before the %s level writes them to the logger (INV-SEC-056)',
+      (level, method) => {
+        const logger = (
+          controller as unknown as { logger: Record<string, jest.Mock> }
+        ).logger;
+        const debug = jest.spyOn(logger, 'debug').mockImplementation();
+        const info = jest.spyOn(logger, 'log').mockImplementation();
+        const warn = jest.spyOn(logger, 'warn').mockImplementation();
+
+        controller.logDebug(req, {
+          message:
+            'reset https://app.example.test/reset?token=abc123&lang=sw for jane@example.test',
+          level,
+          context: {
+            authorization: 'Bearer eyJhbGciOi.payload.sig',
+            nested: { email: 'jane@example.test' },
+          },
+        } as any);
+
+        expect({ debug, log: info, warn }[method]).toHaveBeenCalledWith(
+          `[frontend:u1] reset https://app.example.test/reset?token=[redacted]&lang=sw for [redacted-email]`,
+          {
+            authorization: 'Bearer [redacted]',
+            nested: { email: '[redacted-email]' },
+          },
+        );
+      },
+    );
+
     it('should default to debug when no level specified', () => {
       const result = controller.logDebug(req, {
         message: 'Default level',

@@ -146,8 +146,14 @@ reload durable authority and require the same session/user/scope/tenant/generati
 logout or rotation during validation cannot preserve the earlier grant.
 
 The result is a backend principal only, not a browser projection. These classes
-remain unregistered until HTTP cookie/CSRF, policy configuration, provider
-exchange and resource/role/subscription/MFA guard integration are proved.
+are reached only through the `BFF_WEB_SESSION_ENABLED=true` path: the HTTP
+cookie/CSRF intake (`BffIntakeGate`) and the `/auth/web-session/*` routes
+(`BffWebSessionController`) exist behind that default-off switch and are
+registered only while it is `true` (`INV-SEC-035`); while it is off neither is
+in the provider or controller lists and the routes answer 404. Provider
+exchange and resource/role/subscription/MFA guard integration remain subject
+to their own proofs; enabling the switch does not by itself close the joined
+web journey.
 Impersonation/context-switch, onboarding elevation and all other ceremonies
 need their own joined adapter integration; the base identity intake does not
 implicitly enable them or bypass their authorization.

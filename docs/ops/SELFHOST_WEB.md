@@ -75,9 +75,9 @@ Build-time portal variables (`VITE_*`, read by `apps/portal/src`):
 - `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_SUPABASE_PROJECT_ID`,
   `VITE_SUPABASE_ANON_KEY`: transitional browser Supabase config (ADR-005). Set
   only to the values the Vercel project uses today, unchanged.
-- `VITE_ENV`, `VITE_APP_VERSION`, `VITE_ENABLE_PWA`, `VITE_SENTRY_DSN`,
+- `VITE_ENV`, `VITE_APP_VERSION`, `VITE_ENABLE_PWA`,
   `VITE_ANALYTICS_ENDPOINT`, `VITE_RECAPTCHA_SITE_KEY`, `VITE_STORAGE_ENCRYPTION_KEY`,
-  `VITE_SANDBOX`, `VITE_ENABLE_WEB_VITALS`, `VITE_ENABLE_AXE_AUTO`,
+  `VITE_SANDBOX`, `VITE_ENABLE_AXE_AUTO`,
   `VITE_API_BASE_URL`: carry over from the Vercel project by name. Do not paste
   values into tickets, docs or logs.
 

@@ -39,7 +39,6 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_SUPABASE_KEY }}
-          VITE_SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           VITE_MPESA_ENVIRONMENT: sandbox
 
       - name: Deploy to Vercel (Staging)

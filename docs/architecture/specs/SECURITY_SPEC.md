@@ -161,7 +161,7 @@ The additive server-side custody/transition implementation contract is
 tests do not authorize cookie-auth activation or close the joined web journey.
 The activation config (`INV-SEC-035` in `PLATFORM_INVARIANTS_SPEC.md`) uses
 `BFF_WEB_SESSION_ENABLED` as both the enable flag and the operator kill switch
-(false or unset turns the BFF config off, Bearer is untouched; no cookie guard or route exists yet). The draft feature specs match this on
+(false or unset turns the BFF config off, Bearer is untouched; the cookie guard and the `/auth/web-session/*` routes exist behind this default-off switch and are registered only while it is `true`, so they are absent from the contract otherwise). The draft feature specs match this on
 the name and on Bearer being untouched only. Disabling in the activation config turns the BFF config
 off and nothing more, because it creates no sessions and so has nothing to revoke.
 Feature-42 line 325 also requires that disabling revokes BFF rows and cookies; that
@@ -210,6 +210,23 @@ indeterminate outcomes. Expiry cleanup may not delete a live pending or
 indeterminate operation merely to make a retry appear safe. Domain operations
 with their own natural-key or provider idempotency must preserve those stronger
 controls.
+
+Session-ceremony exemption (ADR-005). `POST /auth/web-session/login`,
+`/refresh` and `/logout` are exempt from this cache (`@SkipIdempotency()` on
+`backend/src/auth/bff-web-session.controller.ts`). This is an explicit exception
+to the server-established identity binding above for these three routes only.
+Before the ceremony completes the caller has no principal, and refresh and
+logout identify the session only by the opaque cookie handle, which the
+interceptor does not read. A shared cache key would replay one caller's
+response, including a session-bound CSRF value, to another caller. Replay
+safety therefore rests on the endpoint's own state: a refresh claims and rotates
+the handle, so a replay carrying the spent handle is denied (401) without
+another provider call; a logout revokes the stored session idempotently, so a
+replay creates no session and issues no new handle; a login replay performs
+its own credential check and creates a further session, which expires with the
+absolute lifetime and is bounded by the login throttle. No other route inherits
+this exemption. Proof: the session-ceremony idempotency tests in
+`backend/src/auth/bff-web-session.http.spec.ts`.
 
 Expected implementation and evidence surfaces include
 `backend/src/common/interceptors/idempotency.interceptor.ts`, its behavioral

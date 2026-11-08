@@ -533,7 +533,6 @@ student-selector, plan-usage, and upgrade-plan screens.
 
 **Enforced by:** behavioral coverage in
 `apps/portal/src/tests/components/settings/MFAStatusCard.test.tsx`,
-`apps/portal/src/tests/components/settings/MonitoringSettings.test.tsx`,
 `apps/portal/src/tests/components/settings/SchoolSettings.test.tsx`,
 `apps/portal/src/tests/components/settings/NotificationChannels.test.tsx`,
 `apps/portal/src/tests/components/settings/ValidationSettings.test.tsx`,
@@ -6486,7 +6485,7 @@ base64url, with every handle and encryption key across all versions distinct.
 feature specs (`**Status:** Draft`, line 6 of each) define it: setting it to `false` (or
 leaving it unset) turns the BFF config off (no cookie guard or route exists in this slice) without touching existing
 authentication (Bearer validation), and with it off the backend MUST boot without key or lifetime
-variables, even when they are empty or malformed. There is no second switch; the enable flag alone decides. Empty-string values of every
+variables, even when they are empty or malformed. There is no second switch; the enable flag alone decides. The offline OpenAPI export is the one documented exception: with `SWAGGER_EXPORT=true` in the non-serving export entry, the web-session controller is registered so `backend/openapi.json` documents its routes, but no BFF guard is registered, the runtime provider is null and nothing listens, so every route answers 404. Empty-string values of every
 BFF variable MUST pass the startup schema while the path is off. Secrets
 MUST be referenced by variable name; the loader decodes them at boot only to
 validate shape and distinctness, later slices read values by name at use, and
@@ -6563,7 +6562,10 @@ that cannot be contained during an incident, is an unreviewed attack surface.
 
 **Enforced by:** `backend/src/auth/bff-config.helper.spec.ts` and
 `backend/src/auth/bff-session-crypto.helper.spec.ts` and
-`backend/src/app-env-validation.spec.ts`, run by the `Run unit tests
+`backend/src/app-env-validation.spec.ts` and
+`backend/src/auth/bff-registration.spec.ts` (switch-off registration, offline-export exception) and
+`backend/src/auth/bff-web-session.http.spec.ts` (switch-off 404, cookie attributes, session-ceremony idempotency isolation) and
+`backend/src/auth/bff-web-session.runtime.spec.ts`, run by the `Run unit tests
 with coverage` step (`npm run test:cov`) of `.github/workflows/backend-deploy.yml`.
 The owner-decision env-name assertions run in
 `scripts/check-bff-config-contract.test.mjs` under local gate `[41]`, where the
@@ -11923,6 +11925,67 @@ production project, so a non-local target must be an explicit, owner-approved ch
 
 **Enforced by:** gate `[19b]` of `scripts/ci-local-gates.sh`, which runs
 `scripts/supabase-target-guard.test.mjs` and `apps/portal/e2e/supabase-target.check.ts`.
+
+### INV-SEC-054 — The portal MUST NOT initialise browser telemetry or offer third-party monitoring configuration (LB-26 / OWNER-TELEMETRY-001, Option A)
+
+**Applies to:** `apps/portal/src/**` (excluding tests), `apps/portal/package.json`,
+`vercel.json`, `apps/portal/vercel.json`, `apps/portal/cloudflare/_headers`,
+`apps/portal/src/lib/security/cspPolicy.ts` and `scripts/check-portal-csp.mjs`.
+
+**Normative:**
+
+1. No portal source file MUST import or dynamically import `posthog-js`,
+   `@sentry/*`, `logrocket`, `@datadog/browser-rum` or `@bugsnag/*`, and the
+   entry point MUST NOT initialise PostHog, Sentry or the web-vitals reporter.
+2. No portal source file MUST read a `window.Sentry` global, the `VITE_SENTRY_DSN`
+   variable, or name a monitoring configuration (`monitoring_config`,
+   `MonitoringSettings`).
+3. No CSP source in `vercel.json`, `apps/portal/vercel.json`,
+   `apps/portal/cloudflare/_headers` or the in-app policy MUST name
+   `posthog.com`, `sentry.io` or `ingest.sentry`, and every header file that
+   ships a CSP MUST be free of those hosts.
+
+**Falsified by:** a PostHog or Sentry host in any CSP source; `import posthog from
+'posthog-js'` in `main.tsx`; a `window.Sentry.captureException` sink in
+`lib/logger.ts`; a Settings tab that stores a Sentry, LogRocket, Datadog or
+Bugsnag DSN.
+
+**Why:** The owner decided browser telemetry is off (LB-26 / OWNER-TELEMETRY-001,
+Option A). A residual host allowance, SDK import or DSN field keeps a live
+egress path and implies a third-party data flow that has not been approved.
+
+**Enforced by:** `apps/portal/src/tests/security/telemetry-off.test.ts`, run by
+gate `[21]` of `scripts/ci-local-gates.sh` through the portal Vitest shards, and
+gate `[29]`, which runs `scripts/check-portal-csp.mjs` and fails on telemetry
+hosts in every header file.
+
+### INV-SEC-056 — `/logs/errors` MUST redact bearer tokens, JWT-shaped strings, token-like URL parameters and email addresses before it persists a report
+
+**Applies to:** `backend/src/logs/logs.controller.ts` and
+`backend/src/common/log-redaction.util.ts`.
+
+**Normative:** Every text value of a frontend error report (the message, the
+stack trace and each string inside its metadata or context) MUST pass the
+log-redaction scrub before it is written to `error_logs`. The scrub MUST replace
+email addresses, `Bearer <token>` credentials and JWT-shaped strings (three
+base64url segments whose first segment begins `eyJ`). The scrub MUST also replace
+the value of any token-like parameter in a URL query or fragment (`token`,
+`code`, `state`, `access_token`, `refresh_token`, `id_token`, `code_verifier`,
+`otp`, `key`, `secret`, `signature`, `sig`, `password`, `client_secret`,
+`api_key`, `apikey`), keeping the key and writing `[redacted]`, whether or not
+the value is JWT-shaped. The persisted value MUST NOT retain the original secret.
+
+**Falsified by:** an insert whose `error_message`, `error_stack` or `context`
+contains a raw email address, a `Bearer` token, a JWT-shaped string, or a
+token-like URL parameter value (for example `?token=abc&code=xyz#access_token=...`).
+
+**Why:** The browser error reporter sends its error text to this endpoint, and
+stack traces and messages routinely carry request headers, query strings and
+user identifiers. `error_logs` is kept for support review, so a secret written
+there escapes the access controls of its authoritative store (see INV-SEC-005).
+
+**Enforced by:** `backend/src/common/log-redaction.util.spec.ts` and
+`backend/src/logs/logs-error-scrub.spec.ts`, run by the canonical backend Jest suite.
 
 ### INV-VERIFY-086 — The self-host deploy tests MUST run in a local gate that asserts a non-empty test set
 

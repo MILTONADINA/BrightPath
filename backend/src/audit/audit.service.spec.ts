@@ -176,6 +176,36 @@ describe('AuditService', () => {
   // record (awaited write for POST /audit-logs)
   // =========================================================================
 
+  describe('school_id attribution', () => {
+    it('persists schoolId on the audit row when the writer knows the school', async () => {
+      await service.logAwait({
+        tenantId: 'tenant-1',
+        userId: 'user-1',
+        action: 'UPDATE',
+        resourceType: 'Grade',
+        resourceId: 'grade-1',
+        schoolId: 'school-1',
+      });
+      expect(mockPrismaService.audit_logs.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ school_id: 'school-1' }),
+        }),
+      );
+    });
+
+    it('leaves school_id unset when the writer does not know the school', async () => {
+      await service.logAwait({
+        tenantId: 'tenant-1',
+        userId: 'user-1',
+        action: 'UPDATE',
+        resourceType: 'Tenant',
+        resourceId: 'tenant-1',
+      });
+      const data = mockPrismaService.audit_logs.create.mock.calls[0][0].data;
+      expect(data.school_id).toBeUndefined();
+    });
+  });
+
   describe('record', () => {
     it('awaits a client-telemetry create without forging an authoritative audit', async () => {
       const row = { id: 'audit-1', action: 'client.reported' };

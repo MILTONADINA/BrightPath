@@ -1387,6 +1387,12 @@ else
   printf '%s\n' "$BACKEND_RECEIPT_OUT"
 fi
 
+hr; echo "[28b] ci-local-gates PASS receipt is fail-closed and bound to HEAD, tree and gate script."
+echo "     INV-VERIFY-088: the receipt self-test runs here against a stub gates script, since the"
+echo "     real gates cannot run inside themselves. Tier A consumes the real receipt via 'check'."
+node_test_floor 'ci-local gates receipt fail-closed' scripts/ci-local-gates-receipt.test.mjs 8
+[ $? -ne 0 ] && fail=1
+
 hr; echo "[29] Portal CSP is singular, Stripe-capable, and not broadly widened."
 node scripts/check-portal-csp.mjs
 [ $? -ne 0 ] && fail=1

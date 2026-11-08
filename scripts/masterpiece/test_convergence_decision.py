@@ -45,13 +45,24 @@ def clean_state() -> dict:
     }
 
 
-def current_tier_a(root, head):
-    """Receipt current for HEAD; ci-local-gates record still unmechanized."""
-    return {"blocking": [], "pending": [cd.CI_LOCAL_RECORD_PENDING]}
+def pending_tier_a(root, head):
+    """A Tier A row that is not mechanized: fail closed to PENDING-GATE."""
+    return {"blocking": [], "pending": ["a Tier A row is not mechanized (PENDING-GATE)"]}
 
 
 def fully_mechanized_tier_a(root, head):
     return {"blocking": [], "pending": []}
+
+
+def dispatch(canonical_line, ci_local_line):
+    """subprocess.run stand-in: answers each receipt check by its script name."""
+
+    def run(argv, **kwargs):
+        if argv[1] == "scripts/ci-local-gates-receipt.mjs":
+            return receipt(ci_local_line)
+        return receipt(canonical_line)
+
+    return run
 
 
 def stale_tier_a(root, head):
@@ -66,7 +77,7 @@ class ConvergenceDecisionTests(unittest.TestCase):
     def tearDown(self):
         self._tmp.cleanup()
 
-    def decide(self, state, tier_a=current_tier_a):
+    def decide(self, state, tier_a=fully_mechanized_tier_a):
         return cd.module_convergence(state, self.root, tier_a=tier_a, head=HEAD)
 
     def test_all_conditions_met_is_complete(self):  # INV-VERIFY-053 (a)(b)(c) positive
@@ -88,7 +99,7 @@ class ConvergenceDecisionTests(unittest.TestCase):
         self.assertEqual(result["decision"], cd.NOT_COMPLETE)
 
     def test_unmechanized_tier_a_row_is_pending_gate_never_complete(self):  # fail closed
-        result = self.decide(clean_state())
+        result = self.decide(clean_state(), tier_a=pending_tier_a)
         self.assertEqual(result["decision"], cd.PENDING_GATE, result)
         self.assertIn("PENDING-GATE", result["reasons"][0])
 
@@ -98,7 +109,7 @@ class ConvergenceDecisionTests(unittest.TestCase):
             "status": "COMPLETE",
             "qualified_repeats": [{"round": 1}, {"round": 2}],
         }
-        self.assertEqual(self.decide(state)["decision"], cd.PENDING_GATE)
+        self.assertEqual(self.decide(state, tier_a=pending_tier_a)["decision"], cd.PENDING_GATE)
         self.assertEqual(
             self.decide(state, tier_a=fully_mechanized_tier_a)["decision"], cd.COMPLETE
         )
@@ -224,15 +235,32 @@ class ConvergenceDecisionTests(unittest.TestCase):
         timeout = subprocess.TimeoutExpired(cmd="canonical", timeout=600)
         with patch.object(cd.subprocess, "run", side_effect=timeout):
             verdict = cd.tier_a_verdict(self.root, HEAD)
-        self.assertEqual(verdict["blocking"], ["canonical backend receipt check timed out"])
+        self.assertIn("canonical backend receipt check timed out", verdict["blocking"])
+        self.assertIn("ci-local-gates receipt check timed out", verdict["blocking"])
 
-    def test_current_receipt_keeps_ci_local_row_pending(self):  # ci-local row never dropped
-        line = f"CANONICAL_BACKEND_RECEIPT CURRENT head={HEAD} x=1"
-        with patch.object(cd.subprocess, "run", return_value=receipt(line)):
+    def test_both_current_receipts_leave_no_pending_row(self):  # INV-VERIFY-088: no PENDING-GATE
+        canonical = f"CANONICAL_BACKEND_RECEIPT CURRENT head={HEAD} x=1"
+        ci_local = f"CI_LOCAL_GATES_RECEIPT CURRENT head={HEAD} tree=x"
+        with patch.object(cd.subprocess, "run", side_effect=dispatch(canonical, ci_local)):
             verdict = cd.tier_a_verdict(self.root, HEAD)
             result = cd.module_convergence(clean_state(), self.root, head=HEAD)
-        self.assertEqual(verdict, {"blocking": [], "pending": [cd.CI_LOCAL_RECORD_PENDING]})
-        self.assertEqual(result["decision"], cd.PENDING_GATE, result)
+        self.assertEqual(verdict, {"blocking": [], "pending": []})
+        self.assertEqual(result["decision"], cd.COMPLETE, result)
+
+    def test_ci_local_receipt_for_other_head_is_refused(self):  # INV-VERIFY-088 binding
+        canonical = f"CANONICAL_BACKEND_RECEIPT CURRENT head={HEAD} x=1"
+        ci_local = f"CI_LOCAL_GATES_RECEIPT CURRENT head={'b' * 40} tree=x"
+        with patch.object(cd.subprocess, "run", side_effect=dispatch(canonical, ci_local)):
+            verdict = cd.tier_a_verdict(self.root, HEAD)
+            result = cd.module_convergence(clean_state(), self.root, head=HEAD)
+        self.assertTrue(any(r.startswith("ci-local-gates receipt is not CURRENT") for r in verdict["blocking"]), verdict)
+        self.assertEqual(result["decision"], cd.NOT_COMPLETE, result)
+
+    def test_ci_local_receipt_refusal_fails_closed(self):  # INV-VERIFY-088 fail closed
+        canonical = f"CANONICAL_BACKEND_RECEIPT CURRENT head={HEAD} x=1"
+        with patch.object(cd.subprocess, "run", side_effect=dispatch(canonical, "CI_LOCAL_GATES_RECEIPT STALE")):
+            verdict = cd.tier_a_verdict(self.root, HEAD)
+        self.assertTrue(any("ci-local-gates receipt is not CURRENT" in r for r in verdict["blocking"]), verdict)
 
 
 if __name__ == "__main__":

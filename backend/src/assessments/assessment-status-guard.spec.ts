@@ -1,18 +1,21 @@
 import { PrismaService } from '../prisma/prisma.service';
 import { AssessmentsGradesService } from './assessments-grades.service';
 
-// Reproduction only: ownership is stubbed to echo the caller's roles so the
-// delete state guard (not ownership) is what decides the case.
+// Ownership is stubbed to echo the caller's roles so the approval graph (not
+// ownership) is what decides each case.
 jest.mock('./assessment-ownership', () => {
-  const actual =
-    jest.requireActual<typeof import('./assessment-ownership')>(
-      './assessment-ownership',
-    );
+  const actual = jest.requireActual<typeof import('./assessment-ownership')>(
+    './assessment-ownership',
+  );
   return {
     ...actual,
     assertCallerCanMutateAssessment: jest.fn(
-      async (_p: unknown, _a: unknown, _t: unknown, caller?: { roles?: string[] }) =>
-        caller?.roles ?? [],
+      async (
+        _p: unknown,
+        _a: unknown,
+        _t: unknown,
+        caller?: { roles?: string[] },
+      ) => caller?.roles ?? [],
     ),
   };
 });
@@ -33,7 +36,7 @@ function createDb(initial: Partial<Row>) {
   const row: Row = {
     id: ASSESSMENT,
     tenant_id: TENANT,
-    status: 'released',
+    status: 'draft',
     class_section_id: 'class-a',
     subject_id: 'subject-a',
     deleted_at: null,
@@ -87,18 +90,35 @@ function createDb(initial: Partial<Row>) {
   return { prisma: prisma as unknown as PrismaService, row };
 }
 
-describe('repro: assessment delete state guard', () => {
-  it('c1r3: a plain teacher must not soft-delete a released assessment with zero grades', async () => {
-    const db = createDb({ status: 'released' });
+describe('generic status transition approval graph (INV-AUTHZ-023)', () => {
+  it('c1r1 (exam_officer released from published): must reject, named path requires verified', async () => {
+    const db = createDb({ status: 'published' });
     const svc = new AssessmentsGradesService(db.prisma);
 
     await expect(
-      svc.delete(ASSESSMENT, TENANT, {
-        userId: 'teacher-1',
-        roles: ['teacher'],
+      svc.updateStatus(ASSESSMENT, TENANT, 'released', {
+        userId: 'officer-1',
+        roles: ['exam_officer'],
       }),
-    ).rejects.toThrow();
+    ).rejects.toThrow('Invalid assessment status transition');
 
-    expect(db.row.deleted_at).toBeNull();
+    expect(db.row.status).toBe('published');
   });
+
+  it.each(['draft', 'published'])(
+    'c1r2/c1r3 (teacher verified->%s): a plain teacher must not reverse HOD verification',
+    async (target) => {
+      const db = createDb({ status: 'verified' });
+      const svc = new AssessmentsGradesService(db.prisma);
+
+      await expect(
+        svc.updateStatus(ASSESSMENT, TENANT, target, {
+          userId: 'teacher-1',
+          roles: ['teacher'],
+        }),
+      ).rejects.toThrow();
+
+      expect(db.row.status).toBe('verified');
+    },
+  );
 });

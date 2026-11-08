@@ -2868,7 +2868,12 @@ directly to completed while `approved_by` and `approved_at` remain null.
 of terminal rows, leaving every pre-approval shortcut open at the backend.
 
 **Enforced by:** behavioral and mutation coverage in
-`backend/src/finance/finance-procurement.service.spec.ts`.
+`backend/src/finance/finance-procurement.service.spec.ts`, and for assessment
+approval workflows in `backend/src/assessments/assessment-status-graph.spec.ts`,
+`backend/src/assessments/assessment-status-guard.spec.ts`,
+`backend/src/assessments/assessment-status-atomicity.spec.ts`,
+`backend/src/assessments/assessment-delete-status.spec.ts` and
+`backend/src/grades/grades.service.spec.ts` (generic status flip).
 
 ### INV-AUTHZ-024 — A role-specific discovery route MUST expose only its required identity
 

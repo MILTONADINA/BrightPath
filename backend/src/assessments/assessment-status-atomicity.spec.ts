@@ -5,15 +5,18 @@ import { AssessmentsGradesService } from './assessments-grades.service';
 // roles so the defect under test (non-atomic status write in update()) is the
 // only thing that can fail. Ownership itself is covered by its own specs.
 jest.mock('./assessment-ownership', () => {
-  const actual =
-    jest.requireActual<typeof import('./assessment-ownership')>(
-      './assessment-ownership',
-    );
+  const actual = jest.requireActual<typeof import('./assessment-ownership')>(
+    './assessment-ownership',
+  );
   return {
     ...actual,
     assertCallerCanMutateAssessment: jest.fn(
-      async (_p: unknown, _a: unknown, _t: unknown, caller?: { roles?: string[] }) =>
-        caller?.roles ?? [],
+      async (
+        _p: unknown,
+        _a: unknown,
+        _t: unknown,
+        caller?: { roles?: string[] },
+      ) => caller?.roles ?? [],
     ),
   };
 });
@@ -108,8 +111,7 @@ function createDb(initial: Partial<Row>, grades: Grade[] = []) {
               (where.deleted_at === undefined ||
                 where.deleted_at === g.deleted_at) &&
               (where.marks_obtained === undefined ||
-                g.marks_obtained >
-                  (where.marks_obtained as { gt: number }).gt),
+                g.marks_obtained > (where.marks_obtained as { gt: number }).gt),
           ).length,
       ),
     },
@@ -138,11 +140,13 @@ function createDb(initial: Partial<Row>, grades: Grade[] = []) {
   };
 }
 
-describe('repro: assessment update() persists status before a rejectable field write', () => {
-  it('c1r1/c1r2 (status->verified + rename): a rejected request must not leave the new status committed', async () => {
+describe('assessment update() status and field edits are one atomic write', () => {
+  it('c1r1/c1r2 (submitted->verified + rename): the graph refuses the status before any write', async () => {
     const db = createDb({ status: 'submitted' });
     const svc = new AssessmentsGradesService(db.prisma);
 
+    // submitted -> verified is not a graph edge (verified is reached only from
+    // published), so the request is refused before any write happens.
     await expect(
       svc.update(
         ASSESSMENT,
@@ -150,10 +154,11 @@ describe('repro: assessment update() persists status before a rejectable field w
         { status: 'verified', name: 'Renamed' } as never,
         { userId: 'admin-1', roles: ['admin'] },
       ),
-    ).rejects.toThrow('Cannot update a released or verified assessment');
+    ).rejects.toThrow('Invalid assessment status transition');
 
     // Expected: the failed request left the assessment where it was.
     expect(db.row.status).toBe('submitted');
+    expect(db.row.name).toBe('Original');
   });
 
   it('c1r4 (status->verified + total_marks below grades): a rejected request must not leave the new status committed', async () => {

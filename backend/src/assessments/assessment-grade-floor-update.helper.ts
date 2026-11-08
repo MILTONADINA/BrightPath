@@ -34,6 +34,7 @@ export async function updateAssessmentWithGradeFloor(
   data: Prisma.assessmentsUncheckedUpdateManyInput,
   authorizedScope?: AuthorizedAssessmentScope,
   naturalKeyPatch: AssessmentNaturalKeyPatch = {},
+  expectedStatus?: string | null,
 ) {
   return requireAssessmentSoftDeleteSchema(() =>
     prisma.$transaction(async (tx) => {
@@ -109,6 +110,7 @@ export async function updateAssessmentWithGradeFloor(
         tenantId,
         data,
         authorizedScope,
+        expectedStatus,
       );
     }),
   );

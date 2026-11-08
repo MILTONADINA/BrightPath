@@ -1,21 +1,13 @@
-import {
-  BadRequestException,
-  ConflictException,
-  ForbiddenException,
-  NotFoundException,
-} from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   assertCallerCanMutateAssessment,
-  isPrivilegedAssessmentRole,
   type AssessmentCaller,
 } from './assessment-ownership';
-import { assertHodDepartmentAuthority } from '../grades/hod-department-guard';
+import { resolveAssessmentStatusPatch } from './assessment-status-patch.helper';
 
 /**
- * Privilege-escalation / mass-assignment guard for the assessment CREATE
- * surfaces.
+ * Status-creation clamp for the assessment CREATE surfaces.
  *
  * `verified` and `released` are the HOD-verified / exam-officer-released
  * TERMINAL states of the role-gated approval chain — they are set ONLY by
@@ -45,13 +37,14 @@ export function clampCreateAssessmentStatus(
 /**
  * Atomic, object-level-authorized assessment status transition.
  *
- * Two controls in one place:
+ * Three controls in one place:
  *  - Object-level auth: a plain teacher may only transition an assessment for a
  *    (class_section, subject) pair they teach; privileged roles bypass (mirrors
  *    the update()/delete() ownership precedent).
- *  - TOCTOU: the state-machine validity check is read from a snapshot for a
- *    friendly 400, but the real write is a compare-and-set keyed on the expected
- *    SOURCE status — a concurrent flip makes count===0 -> 409 (no double-flip).
+ *  - Approval graph (INV-AUTHZ-023): the edge, role gate and HOD binding are
+ *    validated before any write (assessment-status-graph.ts).
+ *  - TOCTOU: the real write is a compare-and-set keyed on the expected SOURCE
+ *    status — a concurrent flip makes count===0 -> 409 (no double-flip).
  */
 export async function transitionAssessmentStatus(
   prisma: PrismaService,
@@ -74,69 +67,21 @@ export async function transitionAssessmentStatus(
     caller,
   );
 
-  // Role gate: `verified`/`released` are the HOD-verify / exam-officer-release
-  // terminal states of the approval chain. A non-privileged teacher who teaches
-  // the class would otherwise pass the ownership check and walk a `published`
-  // assessment through published->verified->released, self-certifying the whole
-  // chain. These states may be set ONLY via the role-gated named transitions
-  // (verifyAssessmentAsHOD / verifyAssessmentAsExamOfficer / releaseGrades), so
-  // deny the generic transition to them for any non-privileged caller.
-  if (
-    caller &&
-    !isPrivilegedAssessmentRole(effectiveRoles) &&
-    (status === 'verified' || status === 'released')
-  ) {
-    throw new ForbiddenException(
-      'Only HOD/exam-officer/admin may verify or release an assessment; use the approval workflow',
-    );
-  }
-
-  // R75 follow-up: the named /grades verify-hod/reject transitions dept-bind a
-  // plain HOD, but `hod` is also in PRIVILEGED_ASSESSMENT_ROLES, so this
-  // generic transition was an open side door — a Science HOD could PATCH a
-  // History assessment straight to verified/released. Apply the same
-  // department binding here (internally a no-op for privileged/non-HOD
-  // callers; the unmapped-subject allow stays silent on this path — the named
-  // transitions are the audited surface).
-  if (caller && (status === 'verified' || status === 'released')) {
-    await assertHodDepartmentAuthority(prisma, {
-      userId: caller.userId,
-      tenantId,
-      assessmentId: id,
-      roles: effectiveRoles,
-    });
-  }
-
-  // Snapshot-based state-machine guard (friendly 400 message only).
-  const current = assessment.status ?? 'draft';
-  if (current !== status) {
-    const terminal = current === 'released';
-    const skipsPublish =
-      current === 'draft' && (status === 'verified' || status === 'released');
-    if (terminal || skipsPublish) {
-      throw new BadRequestException(
-        `Invalid assessment status transition: ${current} → ${status}`,
-      );
-    }
-  }
-
-  const data: Prisma.assessmentsUpdateInput = {
+  const data = await resolveAssessmentStatusPatch(prisma, {
+    id,
+    tenantId,
+    currentStatus: assessment.status,
     status,
-    workflow_status: status,
-    updated_at: new Date(),
-    // Keep the is_published flag in lock-step with status (workflowList surfaces
-    // it): publishing left the badge stuck on 'Draft' because it was never set.
-    // False on a published→draft unpublish.
-    is_published:
-      status === 'published' || status === 'verified' || status === 'released',
-  };
+    caller,
+    effectiveRoles,
+  });
   // Atomic compare-and-set on the expected SOURCE status. A concurrent request
   // that already flipped the row between our read and write makes count===0.
   const claimed = await prisma.assessments.updateMany({
     where: {
       id,
       tenant_id: tenantId,
-      status: current,
+      status: assessment.status ?? null,
       class_section_id: assessment.class_section_id,
       subject_id: assessment.subject_id,
     },

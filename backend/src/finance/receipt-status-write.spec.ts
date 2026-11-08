@@ -58,6 +58,7 @@ const makeTx = (args: {
     refunds: {
       findFirst: jest.fn().mockResolvedValue(args.processedRefund ?? null),
     },
+    payment_reversals: { findFirst: jest.fn().mockResolvedValue(null) },
     invoices: {
       findFirst: jest.fn(({ where }: { where: { id: string } }) => {
         const row = present[where.id];

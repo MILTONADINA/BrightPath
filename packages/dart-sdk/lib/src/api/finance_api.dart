@@ -50,6 +50,7 @@ import 'package:brightpath_api/src/model/finance_fee_reminders_controller_list_r
 import 'package:brightpath_api/src/model/finance_invoices_controller_find_all_invoices200_response.dart';
 import 'package:brightpath_api/src/model/finance_invoices_controller_get_stats200_response.dart';
 import 'package:brightpath_api/src/model/finance_invoices_controller_get_summary_stats200_response.dart';
+import 'package:brightpath_api/src/model/finance_payment_reversals_controller_request_reversal201_response.dart';
 import 'package:brightpath_api/src/model/finance_payments_controller_find_all_payments200_response.dart';
 import 'package:brightpath_api/src/model/finance_payments_extra_controller_export_payments_page200_response.dart';
 import 'package:brightpath_api/src/model/finance_platform_invoices_controller_list_all200_response.dart';
@@ -6319,9 +6320,10 @@ class FinanceApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [FinancePaymentReversalsControllerRequestReversal201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> financePaymentReversalsControllerApproveReversal({
+  Future<Response<FinancePaymentReversalsControllerRequestReversal201Response>>
+  financePaymentReversalsControllerApproveReversal({
     required String id,
     required ApprovePaymentReversalDto approvePaymentReversalDto,
     CancelToken? cancelToken,
@@ -6376,7 +6378,40 @@ class FinanceApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    FinancePaymentReversalsControllerRequestReversal201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                FinancePaymentReversalsControllerRequestReversal201Response,
+              ),
+            ) as FinancePaymentReversalsControllerRequestReversal201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      FinancePaymentReversalsControllerRequestReversal201Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Reject a requested payment reversal
@@ -6392,9 +6427,10 @@ class FinanceApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [FinancePaymentReversalsControllerRequestReversal201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> financePaymentReversalsControllerRejectReversal({
+  Future<Response<FinancePaymentReversalsControllerRequestReversal201Response>>
+  financePaymentReversalsControllerRejectReversal({
     required String id,
     required RejectPaymentReversalDto rejectPaymentReversalDto,
     CancelToken? cancelToken,
@@ -6449,7 +6485,40 @@ class FinanceApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    FinancePaymentReversalsControllerRequestReversal201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                FinancePaymentReversalsControllerRequestReversal201Response,
+              ),
+            ) as FinancePaymentReversalsControllerRequestReversal201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      FinancePaymentReversalsControllerRequestReversal201Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Request a reversal of one manual payment (append-only, idempotent)
@@ -6466,9 +6535,10 @@ class FinanceApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [FinancePaymentReversalsControllerRequestReversal201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> financePaymentReversalsControllerRequestReversal({
+  Future<Response<FinancePaymentReversalsControllerRequestReversal201Response>>
+  financePaymentReversalsControllerRequestReversal({
     required String id,
     required String idempotencyKey,
     required RequestPaymentReversalDto requestPaymentReversalDto,
@@ -6527,7 +6597,40 @@ class FinanceApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    FinancePaymentReversalsControllerRequestReversal201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                FinancePaymentReversalsControllerRequestReversal201Response,
+              ),
+            ) as FinancePaymentReversalsControllerRequestReversal201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      FinancePaymentReversalsControllerRequestReversal201Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record a payment

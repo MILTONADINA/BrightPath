@@ -454,6 +454,7 @@ import 'package:brightpath_api/src/model/finance_generation_page_meta_dto.dart';
 import 'package:brightpath_api/src/model/finance_invoices_controller_find_all_invoices200_response.dart';
 import 'package:brightpath_api/src/model/finance_invoices_controller_get_stats200_response.dart';
 import 'package:brightpath_api/src/model/finance_invoices_controller_get_summary_stats200_response.dart';
+import 'package:brightpath_api/src/model/finance_payment_reversals_controller_request_reversal201_response.dart';
 import 'package:brightpath_api/src/model/finance_payments_controller_find_all_payments200_response.dart';
 import 'package:brightpath_api/src/model/finance_payments_extra_controller_export_payments_page200_response.dart';
 import 'package:brightpath_api/src/model/finance_platform_invoices_controller_list_all200_response.dart';
@@ -661,6 +662,7 @@ import 'package:brightpath_api/src/model/payment_plan_installment_response_dto.d
 import 'package:brightpath_api/src/model/payment_plan_schedule_item_response_dto.dart';
 import 'package:brightpath_api/src/model/payment_plan_student_response_dto.dart';
 import 'package:brightpath_api/src/model/payment_plan_summary_response_dto.dart';
+import 'package:brightpath_api/src/model/payment_reversal_response_dto.dart';
 import 'package:brightpath_api/src/model/payments_gateway_controller_by_reference200_response.dart';
 import 'package:brightpath_api/src/model/platform_controller_get_payment_issues200_response.dart';
 import 'package:brightpath_api/src/model/platform_controller_get_platform_metrics200_response.dart';
@@ -1591,6 +1593,7 @@ part 'serializers.g.dart';
   FinanceInvoicesControllerFindAllInvoices200Response,
   FinanceInvoicesControllerGetStats200Response,
   FinanceInvoicesControllerGetSummaryStats200Response,
+  FinancePaymentReversalsControllerRequestReversal201Response,
   FinancePaymentsControllerFindAllPayments200Response,
   FinancePaymentsExtraControllerExportPaymentsPage200Response,
   FinancePlatformInvoicesControllerListAll200Response,
@@ -1798,6 +1801,7 @@ part 'serializers.g.dart';
   PaymentPlanScheduleItemResponseDto,
   PaymentPlanStudentResponseDto,
   PaymentPlanSummaryResponseDto,
+  PaymentReversalResponseDto,
   PaymentsGatewayControllerByReference200Response,
   PlatformControllerGetPaymentIssues200Response,
   PlatformControllerGetPlatformMetrics200Response,

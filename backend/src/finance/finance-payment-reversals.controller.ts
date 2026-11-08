@@ -11,6 +11,7 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import {
   ApiBearerAuth,
+  ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiHeader,
   ApiOperation,
@@ -24,6 +25,7 @@ import type { RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { requireTenantId } from '../common/require-tenant-id';
 import { ApprovePaymentReversalDto } from './dto/approve-payment-reversal.dto';
+import { PaymentReversalResponseDto } from './dto/payment-reversal-response.dto';
 import { RejectPaymentReversalDto } from './dto/reject-payment-reversal.dto';
 import { RequestPaymentReversalDto } from './dto/request-payment-reversal.dto';
 import { requirePaymentReversalIdempotencyKey } from './payment-reversal-core.helper';
@@ -55,10 +57,11 @@ export class FinancePaymentReversalsController {
     description:
       'reversal:<paymentId>:<token>; a replay returns the same request',
   })
-  @ApiResponse({ status: 201, description: 'Reversal requested' })
+  @ApiCreatedResponse({ type: PaymentReversalResponseDto })
   @ApiResponse({
     status: 400,
-    description: 'Invalid key, or payment is not manual',
+    description:
+      'Invalid key, invalid reason (blank or over 500 characters), or payment is not manual',
   })
   @ApiResponse({ status: 404, description: 'Payment not found in scope' })
   @ApiResponse({
@@ -89,7 +92,7 @@ export class FinancePaymentReversalsController {
   @ApiOperation({
     summary: 'Approve a requested payment reversal and apply it to the invoice',
   })
-  @ApiResponse({ status: 201, description: 'Reversal applied' })
+  @ApiCreatedResponse({ type: PaymentReversalResponseDto })
   @ApiResponse({
     status: 400,
     description: 'Invalid request body (note longer than 500 characters)',
@@ -119,7 +122,7 @@ export class FinancePaymentReversalsController {
   @Post('payment-reversals/:id/reject')
   @Throttle({ long: { ttl: 60000, limit: 10 } })
   @ApiOperation({ summary: 'Reject a requested payment reversal' })
-  @ApiResponse({ status: 201, description: 'Reversal rejected' })
+  @ApiCreatedResponse({ type: PaymentReversalResponseDto })
   @ApiResponse({
     status: 400,
     description: 'Invalid request body (blank or over 500 characters)',

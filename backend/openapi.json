@@ -21765,10 +21765,39 @@
         },
         "responses": {
           "201": {
-            "description": "Reversal requested"
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PaymentReversalResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
-            "description": "Invalid key, or payment is not manual"
+            "description": "Invalid key, invalid reason (blank or over 500 characters), or payment is not manual"
           },
           "401": {
             "description": "Unauthorized"
@@ -21822,7 +21851,36 @@
         },
         "responses": {
           "201": {
-            "description": "Reversal applied"
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PaymentReversalResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid request body (note longer than 500 characters)"
@@ -21879,7 +21937,36 @@
         },
         "responses": {
           "201": {
-            "description": "Reversal rejected"
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PaymentReversalResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid request body (blank or over 500 characters)"
@@ -93024,6 +93111,118 @@
         },
         "required": [
           "reason"
+        ]
+      },
+      "PaymentReversalResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "payment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amount": {
+            "type": "string",
+            "example": "1234.56",
+            "description": "Exact money as a decimal string"
+          },
+          "currency": {
+            "type": "string",
+            "example": "KES",
+            "minLength": 3,
+            "maxLength": 3
+          },
+          "payment_method": {
+            "type": "string",
+            "enum": [
+              "cash",
+              "cheque",
+              "bank_transfer"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "requested",
+              "applied",
+              "rejected"
+            ]
+          },
+          "idempotency_key": {
+            "type": "string",
+            "description": "Caller-supplied idempotency key"
+          },
+          "request_digest": {
+            "type": "string",
+            "description": "SHA-256 digest of the request facts"
+          },
+          "requested_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "decided_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "decided_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "decision_note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "payment_id",
+          "student_id",
+          "amount",
+          "currency",
+          "payment_method",
+          "reason",
+          "status",
+          "idempotency_key",
+          "request_digest",
+          "requested_by",
+          "decided_by",
+          "decided_at",
+          "decision_note",
+          "created_at",
+          "updated_at"
         ]
       },
       "ApprovePaymentReversalDto": {

@@ -16,6 +16,10 @@ const appliedAllocationPath = resolve(
   process.env.MIGRATIONS_DIR ?? join(here, ".."),
   "20261107130000_payment_reversal_applied_requires_allocation.sql",
 );
+const insertGuardPath = resolve(
+  process.env.MIGRATIONS_DIR ?? join(here, ".."),
+  "20261108090000_payment_reversal_insert_and_note_guards.sql",
+);
 
 const IDS = {
   tenant: "10000000-0000-0000-0000-000000000001",
@@ -50,6 +54,7 @@ async function setup(t) {
   `);
   await db.exec(await readFile(migrationPath, "utf8"));
   await db.exec(await readFile(appliedAllocationPath, "utf8"));
+  await db.exec(await readFile(insertGuardPath, "utf8"));
   return db;
 }
 
@@ -74,6 +79,21 @@ async function insertRequested(db, overrides = {}) {
     cols.map((c) => row[c]),
   );
   return result.rows[0].id;
+}
+
+/** Apply a requested reversal the way the decision transaction does: claim, then allocate. */
+async function applyRequested(db, id) {
+  await db.exec("BEGIN");
+  await db.query(
+    `UPDATE public.payment_reversals SET status='applied', decided_by=$2, decided_at=now(), decision_note='Bank advice checked' WHERE id=$1`,
+    [id, IDS.approver],
+  );
+  await db.query(
+    `INSERT INTO public.payment_reversal_allocations (tenant_id, reversal_id, invoice_id, amount)
+     VALUES ($1,$2,$3,'1234.56')`,
+    [IDS.tenant, id, IDS.invoice],
+  );
+  await db.exec("COMMIT");
 }
 
 async function expectError(promise, pattern) {
@@ -190,11 +210,7 @@ test("a requested row cannot have its amount rewritten before decision", async (
 test("allocation rows are append-only and reference only their reversal", async (t) => {
   const db = await setup(t);
   const id = await insertRequested(db);
-  await db.query(
-    `INSERT INTO public.payment_reversal_allocations (tenant_id, reversal_id, invoice_id, amount)
-     VALUES ($1,$2,$3,'1234.56')`,
-    [IDS.tenant, id, IDS.invoice],
-  );
+  await applyRequested(db, id);
   await expectError(
     db.query(`UPDATE public.payment_reversal_allocations SET amount = 1 WHERE reversal_id = $1`, [id]),
     /retained record/,
@@ -208,11 +224,7 @@ test("allocation rows are append-only and reference only their reversal", async 
 test("retained ledger tables refuse TRUNCATE from service_role and every other role", async (t) => {
   const db = await setup(t);
   const id = await insertRequested(db);
-  await db.query(
-    `INSERT INTO public.payment_reversal_allocations (tenant_id, reversal_id, invoice_id, amount)
-     VALUES ($1,$2,$3,'1234.56')`,
-    [IDS.tenant, id, IDS.invoice],
-  );
+  await applyRequested(db, id);
   for (const role of ["anon", "authenticated", "service_role"]) {
     for (const table of ["payment_reversals", "payment_reversal_allocations"]) {
       const priv = await db.query(`SELECT has_table_privilege($1, $2, 'TRUNCATE') AS ok`, [
@@ -235,3 +247,75 @@ test("retained ledger tables refuse TRUNCATE from service_role and every other r
   const kept = await db.query(`SELECT count(*)::int AS n FROM public.payment_reversal_allocations`);
   assert.equal(kept.rows[0].n, 1);
 });
+
+test("an allocation cannot attach to a requested or rejected reversal", async (t) => {
+  const db = await setup(t);
+  const id = await insertRequested(db);
+  const attach = () =>
+    db.query(
+      `INSERT INTO public.payment_reversal_allocations (tenant_id, reversal_id, invoice_id, amount)
+       VALUES ($1,$2,$3,'1234.56')`,
+      [IDS.tenant, id, IDS.invoice],
+    );
+  await expectError(attach(), /requires an applied reversal/);
+  await db.query(
+    `UPDATE public.payment_reversals SET status='rejected', decided_by=$2, decided_at=now(), decision_note='no'
+     WHERE id=$1`,
+    [id, IDS.approver],
+  );
+  await expectError(attach(), /requires an applied reversal/);
+  const kept = await db.query(`SELECT count(*)::int AS n FROM public.payment_reversal_allocations`);
+  assert.equal(kept.rows[0].n, 0);
+});
+
+test("an applied reversal takes exactly one allocation, even against a second invoice", async (t) => {
+  const db = await setup(t);
+  const id = await insertRequested(db);
+  await applyRequested(db, id);
+  const secondInvoice = "80000000-0000-0000-0000-000000000002";
+  await db.query(`INSERT INTO public.invoices VALUES ($1)`, [secondInvoice]);
+  await expectError(
+    db.query(
+      `INSERT INTO public.payment_reversal_allocations (tenant_id, reversal_id, invoice_id, amount)
+       VALUES ($1,$2,$3,'1.00')`,
+      [IDS.tenant, id, secondInvoice],
+    ),
+    /exactly one allocation/,
+  );
+  const kept = await db.query(
+    `SELECT count(*)::int AS n, sum(amount)::text AS total
+       FROM public.payment_reversal_allocations WHERE reversal_id = $1`,
+    [id],
+  );
+  assert.deepEqual(kept.rows[0], { n: 1, total: "1234.56" });
+});
+
+test("a requested reversal's decision note cannot be rewritten before the decision", async (t) => {
+  const db = await setup(t);
+  const id = await insertRequested(db);
+  await expectError(
+    db.query(`UPDATE public.payment_reversals SET decision_note = 'pre-approved' WHERE id = $1`, [id]),
+    /may change a payment reversal/,
+  );
+  const after = await db.query(
+    `SELECT status, decision_note FROM public.payment_reversals WHERE id = $1`,
+    [id],
+  );
+  assert.deepEqual(after.rows[0], { status: "requested", decision_note: null });
+});
+
+test("the decision records its note, and the decided note is then fixed", async (t) => {
+  const db = await setup(t);
+  const id = await insertRequested(db);
+  await applyRequested(db, id);
+  const after = await db.query(
+    `SELECT status, decision_note FROM public.payment_reversals WHERE id = $1`,
+    [id],
+  );
+  assert.deepEqual(after.rows[0], { status: "applied", decision_note: "Bank advice checked" });
+  await expectError(
+    db.query(`UPDATE public.payment_reversals SET decision_note = 'rewritten' WHERE id = $1`, [id]),
+    /decided payment reversal is immutable/,
+  );
+});
+

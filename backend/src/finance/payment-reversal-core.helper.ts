@@ -149,6 +149,33 @@ export async function assertNoLiveRefunds(
 }
 
 /**
+ * A requested or applied reversal owns this payment's ledger effect. Changing
+ * the payment's amount, invoice or credit status while one is live would
+ * reverse an invoice credit that the reversal has already undone (or would
+ * stale the amount the approver is deciding on), so refuse until it is decided
+ * or the request is rejected.
+ */
+export async function assertNoLiveOrAppliedReversal(
+  tx: Tx,
+  tenantId: string,
+  paymentId: string,
+): Promise<void> {
+  const live = await tx.payment_reversals.findFirst({
+    where: {
+      tenant_id: tenantId,
+      payment_id: paymentId,
+      status: { in: ['requested', 'applied'] },
+    },
+    select: { id: true },
+  });
+  if (live) {
+    throw new ConflictException(
+      'Payment has a live or applied reversal; its ledger fields cannot change',
+    );
+  }
+}
+
+/**
  * Serialize every decision on one reversal row. The backend role bypasses RLS,
  * so the explicit tenant and school predicates are carried here and in the
  * following reads.

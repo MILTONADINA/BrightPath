@@ -17,9 +17,10 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { Test } from '@nestjs/testing';
 import { randomUUID } from 'crypto';
-import type { AuditService } from '../audit/audit.service';
-import type { PrismaService } from '../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
+import { PrismaService } from '../prisma/prisma.service';
 import { invoiceStatusForPaid } from './invoice-status';
 import { PaymentReversalService } from './payment-reversal.service';
 
@@ -224,7 +225,7 @@ function buildDb(state: Db) {
   };
 }
 
-function makeHarness(initial?: Partial<Db>) {
+async function makeHarness(initial?: Partial<Db>) {
   let db = freshDb(initial);
   const audit = { log: jest.fn() };
   const prisma = {
@@ -235,10 +236,15 @@ function makeHarness(initial?: Partial<Db>) {
       return result;
     },
   };
-  const service = new PaymentReversalService(
-    prisma as unknown as PrismaService,
-    audit as unknown as AuditService,
-  );
+  // Nest's own DI supplies the fakes as typed tokens, so no cast is needed.
+  const moduleRef = await Test.createTestingModule({
+    providers: [
+      PaymentReversalService,
+      { provide: PrismaService, useValue: prisma },
+      { provide: AuditService, useValue: audit },
+    ],
+  }).compile();
+  const service = moduleRef.get(PaymentReversalService);
   return {
     service,
     audit,
@@ -257,7 +263,7 @@ describe('PaymentReversalService (BP-PAYMENT-REVERSAL-001)', () => {
   const schoolScope = { tenantWide: false, organizationIds: [ORG_A] };
 
   it('positive: request, then a different approver applies an exact reversal', async () => {
-    const h = makeHarness();
+    const h = await makeHarness();
     const before = h.snapshot();
     const paymentBefore = JSON.stringify(before.payments);
     console.log(
@@ -306,7 +312,7 @@ describe('PaymentReversalService (BP-PAYMENT-REVERSAL-001)', () => {
   });
 
   it('positive: approving the same decision twice is a replay and reverses once', async () => {
-    const h = makeHarness();
+    const h = await makeHarness();
     const requested = await h.service.request(
       TENANT_A,
       PAYMENT,
@@ -321,7 +327,7 @@ describe('PaymentReversalService (BP-PAYMENT-REVERSAL-001)', () => {
   });
 
   it('positive: a rejected request does not block a later correct request', async () => {
-    const h = makeHarness();
+    const h = await makeHarness();
     const first = await h.service.request(
       TENANT_A,
       PAYMENT,
@@ -350,7 +356,7 @@ describe('PaymentReversalService (BP-PAYMENT-REVERSAL-001)', () => {
   });
 
   it('negative: a payment of another tenant is not found (cross-tenant denied)', async () => {
-    const h = makeHarness();
+    const h = await makeHarness();
     await expect(
       h.service.request(TENANT_B, PAYMENT, PREPARER, KEY, 'Cross tenant'),
     ).rejects.toBeInstanceOf(NotFoundException);
@@ -358,7 +364,7 @@ describe('PaymentReversalService (BP-PAYMENT-REVERSAL-001)', () => {
   });
 
   it('negative: a payment of another school is not found (cross-school denied)', async () => {
-    const h = makeHarness();
+    const h = await makeHarness();
     await expect(
       h.service.request(TENANT_A, PAYMENT, PREPARER, KEY, 'Cross school', {
         tenantWide: false,
@@ -369,7 +375,7 @@ describe('PaymentReversalService (BP-PAYMENT-REVERSAL-001)', () => {
   });
 
   it('negative: an approver outside the reversal school cannot decide it', async () => {
-    const h = makeHarness();
+    const h = await makeHarness();
     const requested = await h.service.request(
       TENANT_A,
       PAYMENT,
@@ -389,7 +395,7 @@ describe('PaymentReversalService (BP-PAYMENT-REVERSAL-001)', () => {
   });
 
   it('negative: the preparer cannot approve their own reversal (self-approval denied)', async () => {
-    const h = makeHarness();
+    const h = await makeHarness();
     const before = h.snapshot();
     const requested = await h.service.request(
       TENANT_A,
@@ -406,7 +412,7 @@ describe('PaymentReversalService (BP-PAYMENT-REVERSAL-001)', () => {
   });
 
   it('negative: a provider capture cannot be reversed here', async () => {
-    const h = makeHarness();
+    const h = await makeHarness();
     h.seed({
       payments: [{ ...freshDb().payments[0], payment_method: 'mpesa' }],
     });
@@ -417,7 +423,7 @@ describe('PaymentReversalService (BP-PAYMENT-REVERSAL-001)', () => {
   });
 
   it('negative: a live refund blocks the reversal', async () => {
-    const h = makeHarness({
+    const h = await makeHarness({
       refunds: [
         {
           id: randomUUID(),
@@ -435,7 +441,7 @@ describe('PaymentReversalService (BP-PAYMENT-REVERSAL-001)', () => {
   });
 
   it('negative: an allocation ledger on the payment blocks the reversal', async () => {
-    const h = makeHarness({
+    const h = await makeHarness({
       payment_allocations: [{ payment_id: PAYMENT, invoice_id: INVOICE }],
     });
     await expect(
@@ -444,7 +450,7 @@ describe('PaymentReversalService (BP-PAYMENT-REVERSAL-001)', () => {
   });
 
   it('negative: a replayed key with different terms is refused, the same terms replay', async () => {
-    const h = makeHarness();
+    const h = await makeHarness();
     const first = await h.service.request(
       TENANT_A,
       PAYMENT,
@@ -467,7 +473,7 @@ describe('PaymentReversalService (BP-PAYMENT-REVERSAL-001)', () => {
   });
 
   it('negative: a second live reversal for the same payment is refused', async () => {
-    const h = makeHarness();
+    const h = await makeHarness();
     await h.service.request(TENANT_A, PAYMENT, PREPARER, KEY, 'First request');
     await expect(
       h.service.request(
@@ -482,7 +488,7 @@ describe('PaymentReversalService (BP-PAYMENT-REVERSAL-001)', () => {
   });
 
   it('negative: a refund approved after the request blocks the decision and leaves the invoice intact', async () => {
-    const h = makeHarness();
+    const h = await makeHarness();
     const requested = await h.service.request(
       TENANT_A,
       PAYMENT,
@@ -510,7 +516,7 @@ describe('PaymentReversalService (BP-PAYMENT-REVERSAL-001)', () => {
   });
 
   it('negative: an invoice paid total below the amount rolls back the whole decision', async () => {
-    const h = makeHarness();
+    const h = await makeHarness();
     const requested = await h.service.request(
       TENANT_A,
       PAYMENT,

@@ -18,6 +18,7 @@ import {
   reverseOverpaymentForCorrection,
 } from './payment-overpayment-correction.helper';
 import { appendOverpaymentDebit } from './overpayment-credit-debit-ledger.helper';
+import { assertNoLiveOrAppliedReversal } from './payment-reversal-core.helper';
 import {
   fixedMoneyFromMinorUnits,
   minorUnitsFromMoney,
@@ -371,6 +372,7 @@ export async function applyPaymentUpdate(
       );
     }
     assertNoRefundMetadataForLedgerChange(existing.metadata);
+    await assertNoLiveOrAppliedReversal(tx, tenantId, id);
   }
   if (metadata !== undefined) {
     data = { ...data, metadata: metadata as Prisma.InputJsonValue };

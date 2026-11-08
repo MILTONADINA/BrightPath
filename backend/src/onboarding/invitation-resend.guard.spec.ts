@@ -2,7 +2,7 @@ import { ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   cancelPendingInvitation,
-  extendPendingInvitationForResend,
+  rotatePendingInvitationForResend,
 } from './invitation-resend.guard';
 
 describe('invitation resend/cancel authorization', () => {
@@ -42,19 +42,19 @@ describe('invitation resend/cancel authorization', () => {
 
   it('INV-TRUTH-004: resend sees an owner grant beyond 100 role rows', async () => {
     await expect(
-      extendPendingInvitationForResend(
+      rotatePendingInvitationForResend(
         prisma as unknown as PrismaService,
         'invite-1',
         'tenant-A',
         'actor-1',
         new Date('2026-09-20T00:00:00.000Z'),
+        'new-token-hash',
       ),
     ).resolves.toEqual({
       id: 'invite-1',
       email: 'owner@example.test',
       displayName: 'Owner',
       role: 'owner',
-      token: 'token-1',
     });
   });
 

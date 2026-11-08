@@ -9,43 +9,16 @@ import type { ErrorContext, PerformanceMetric } from "./types";
 
 class ErrorReporter {
   private isInitialized = false;
-  private isProduction = import.meta.env.PROD;
-  private sentryEnabled = false;
 
   async initialize() {
     if (this.isInitialized) return;
 
-    try {
-      // Initialize Sentry if available and in production
-      if (this.isProduction && import.meta.env.VITE_SENTRY_DSN) {
-        const { init } = await import(
-          "@sentry/browser"
-        );
-
-        init({
-          dsn: import.meta.env.VITE_SENTRY_DSN,
-          environment: import.meta.env.MODE,
-          tracesSampleRate: 0.1, // 10% of transactions for performance monitoring
-          beforeSend: (event) => {
-            // Filter out browser extension errors
-            if (shouldIgnoreError(event.exception?.values?.[0])) {
-              return null;
-            }
-            return event;
-          },
-          integrations: [
-            // Add browser integrations
-          ],
-        });
-
-        this.sentryEnabled = true;
-        prodConsole.log("Error reporting initialized with Sentry");
-      }
-
-      this.isInitialized = true;
-    } catch (error) {
-      prodConsole.error("Failed to initialize error reporting:", error);
-    }
+    // Browser error-reporting SDKs are off (LB-26 / OWNER-TELEMETRY-001).
+    // Errors are logged locally and sent to /logs/errors, which redacts email
+    // addresses, bearer tokens, JWT-shaped strings and token-like query
+    // parameters in metadata.url (INV-SEC-056) before it persists them. Query
+    // keys outside that list, such as session=, are not redacted.
+    this.isInitialized = true;
   }
 
   async reportError(error: Error, context?: ErrorContext): Promise<void> {
@@ -58,34 +31,6 @@ class ErrorReporter {
         return;
       }
 
-      // Report to external service if available
-      if (this.sentryEnabled && this.isProduction) {
-        const { captureException, setContext, getCurrentScope } = await import(
-          "@sentry/browser"
-        );
-
-        if (context) {
-          setContext("error_context", {
-            userId: context.userId,
-            tenantId: context.tenantId,
-            schoolId: context.schoolId,
-            url: context.url || window.location.href,
-            timestamp: context.timestamp || new Date().toISOString(),
-            ...context.extra,
-          });
-
-          const severityMap = {
-            low: "info" as const,
-            medium: "warning" as const,
-            high: "error" as const,
-            critical: "fatal" as const,
-          };
-          getCurrentScope().setLevel(severityMap[context.severity] || "error");
-        }
-
-        captureException(error);
-      }
-
       // Log to database for audit trail
       await this.logErrorToDatabase(error, context);
     } catch (reportingError) {
@@ -96,20 +41,6 @@ class ErrorReporter {
 
   async reportPerformanceMetric(metric: PerformanceMetric): Promise<void> {
     try {
-      if (this.sentryEnabled && this.isProduction) {
-        const { addBreadcrumb } = await import("@sentry/browser");
-
-        addBreadcrumb({
-          message: `Performance: ${metric.name}`,
-          level: "info",
-          data: {
-            value: metric.value,
-            unit: metric.unit,
-            ...metric.tags,
-          },
-        });
-      }
-
       // Log performance metrics locally in development
       if (import.meta.env.DEV) {
         prodConsole.log(
@@ -123,26 +54,11 @@ class ErrorReporter {
   }
 
   async setUserContext(
-    userId: string,
-    tenantId?: string,
-    schoolId?: string
+    _userId: string,
+    _tenantId?: string,
+    _schoolId?: string
   ): Promise<void> {
-    try {
-      if (this.sentryEnabled) {
-        const { setUser, setTag } = await import("@sentry/browser");
-
-        setUser({
-          id: userId,
-          tenant_id: tenantId,
-          school_id: schoolId,
-        });
-
-        if (tenantId) setTag("tenant_id", tenantId);
-        if (schoolId) setTag("school_id", schoolId);
-      }
-    } catch (error) {
-      prodConsole.error("Failed to set user context:", error);
-    }
+    // No third-party user context is attached (LB-26 / OWNER-TELEMETRY-001).
   }
 
   private async logErrorToDatabase(

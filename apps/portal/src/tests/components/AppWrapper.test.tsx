@@ -31,10 +31,6 @@ vi.mock('@/hooks/useAnalyticsTracking', () => ({
   useAnalyticsTracking: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
-vi.mock('@/hooks/usePostHogAnalytics', () => ({
-  usePostHogAnalytics: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
-}));
-
 import { AppWrapper } from '@/components/AppWrapper';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });

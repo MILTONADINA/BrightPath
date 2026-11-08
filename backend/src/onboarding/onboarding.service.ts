@@ -2,7 +2,6 @@ import { Injectable, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../communication/email/email.service';
 import { ConfigService } from '@nestjs/config';
-import { randomUUID } from 'crypto';
 import { OnboardingOtpService } from './onboarding-otp.service';
 import type { OnboardingOtpActor } from './onboarding-otp-ownership.helper';
 import { assertInviterCanGrant } from './invitation-role-ceiling';
@@ -13,6 +12,12 @@ import { resolveInvitationOrganization } from './onboarding-invitation-organizat
 import { persistCustomInvitation } from './onboarding-invitation-persistence.helper';
 import { assertCustomInvitationRoleSupported } from './custom-invitation-role.policy';
 import { normalizeRole } from '../auth/app-roles';
+import {
+  INVITATION_EXPIRY_HOURS,
+  INVITATION_EXPIRY_MS,
+  hashInvitationToken,
+  issueInvitationToken,
+} from './invitation-token.helper';
 
 @Injectable()
 export class OnboardingService {
@@ -34,7 +39,6 @@ export class OnboardingService {
       username: providedUsername,
       display_name,
       phone,
-      expires_in_hours = 168,
     } = data;
 
     if (!email?.trim()) {
@@ -82,9 +86,8 @@ export class OnboardingService {
       );
     }
 
-    const token =
-      randomUUID().replace(/-/g, '') + randomUUID().replace(/-/g, '');
-    const expiresAt = new Date(Date.now() + expires_in_hours * 60 * 60 * 1000);
+    const token = issueInvitationToken();
+    const expiresAt = new Date(Date.now() + INVITATION_EXPIRY_MS);
 
     const invitation = await persistCustomInvitation(this.prisma, {
       tenantId,
@@ -95,7 +98,7 @@ export class OnboardingService {
       role: normalizedRole,
       username,
       displayName: display_name || username,
-      token,
+      tokenHash: hashInvitationToken(token),
       expiresAt,
     });
 
@@ -109,7 +112,7 @@ export class OnboardingService {
       display_name || username,
       normalizedRole,
       invitationUrl,
-      expires_in_hours,
+      INVITATION_EXPIRY_HOURS,
     );
 
     return {

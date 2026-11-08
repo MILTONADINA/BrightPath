@@ -12,7 +12,7 @@ interface InvitationWrite {
   role: string;
   username: string;
   displayName: string;
-  token: string;
+  tokenHash: string;
   expiresAt: Date;
 }
 
@@ -60,13 +60,14 @@ export async function persistCustomInvitation(
     if (!reissuable) throw conflictFor(existing.status);
 
     try {
+      // The lock is status + invitation_token, not updated_at: migrations stamp
+      // updated_at at microsecond precision, which Prisma cannot round-trip.
       const reissued = await prisma.user_invitations_v2.updateMany({
         where: {
           id: existing.id,
           tenant_id: input.tenantId,
           status: existing.status,
           invitation_token: existing.invitation_token,
-          updated_at: existing.updated_at,
         },
         data: {
           invited_by: input.invitedByUserId,
@@ -76,7 +77,7 @@ export async function persistCustomInvitation(
           role: input.role,
           username: input.username,
           display_name: input.displayName,
-          invitation_token: input.token,
+          invitation_token: input.tokenHash,
           expires_at: input.expiresAt,
           status: 'pending',
           accepted_at: null,
@@ -106,7 +107,7 @@ export async function persistCustomInvitation(
         tenant_id: input.tenantId,
         organization_id: input.organizationId,
         invited_by: input.invitedByUserId,
-        invitation_token: input.token,
+        invitation_token: input.tokenHash,
         username: input.username,
         display_name: input.displayName,
         expires_at: input.expiresAt,

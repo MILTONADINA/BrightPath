@@ -3307,8 +3307,9 @@ def check_portal_web_vitals_command() -> None:
     package = json.loads(read("apps/portal/package.json"))
     command = package.get("scripts", {}).get("test:web-vitals", "")
     required_files = (
-        "src/tests/lib/web-vitals.test.ts",
         "src/tests/lib/web-vitals-reporting.test.ts",
+        "src/tests/performance/web-vitals.test.ts",
+        "src/tests/security/telemetry-off.test.ts",
     )
     if "vitest run" not in command or any(
         required_file not in command for required_file in required_files

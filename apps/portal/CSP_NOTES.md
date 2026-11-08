@@ -22,12 +22,15 @@ construction), so no `'unsafe-eval'` is needed.
 `script-src` is therefore kept to:
 
 ```
-script-src 'self' https://cdn.jsdelivr.net https://us-assets.i.posthog.com
+script-src 'self' https://cdn.jsdelivr.net
 ```
 
 - `'self'` — the hashed Vite bundles and service worker.
 - `https://cdn.jsdelivr.net` — runtime CDN assets.
-- `https://us-assets.i.posthog.com` — PostHog analytics array snippet/assets.
+
+No PostHog, Sentry or other browser telemetry host is allowed in any CSP
+source (LB-26 / OWNER-TELEMETRY-001 Option A; enforced by
+`src/tests/security/telemetry-off.test.ts` and `scripts/check-portal-csp.mjs`).
 
 Do **not** add `'unsafe-inline'` or `'unsafe-eval'` here. Nothing in the build
 requires them, and adding them would re-open the most dangerous XSS vector.

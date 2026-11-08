@@ -3,6 +3,7 @@ import { ForbiddenException } from '@nestjs/common';
 import { AttendanceBulkService } from './attendance-bulk.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
+import { atTimestampVersion } from '../common/timestamp-version';
 
 describe('AttendanceBulkService', () => {
   const ATTENDANCE_DATE = new Date('2026-02-10T00:00:00.000Z');
@@ -328,7 +329,9 @@ describe('AttendanceBulkService', () => {
           where: expect.objectContaining({
             id: 'r1',
             tenant_id: 'tenant-1',
-            updated_at: new Date('2026-08-24T07:00:00.000Z'),
+            updated_at: atTimestampVersion(
+              new Date('2026-08-24T07:00:00.000Z'),
+            ),
           }),
           data: { updated_at: expect.any(Date) },
         }),

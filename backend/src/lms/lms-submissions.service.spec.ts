@@ -7,6 +7,10 @@ import {
 } from '@nestjs/common';
 import { LmsSubmissionsService } from './lms-submissions.service';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  atTimestampVersion,
+  timestampMatchesVersion,
+} from '../common/timestamp-version';
 
 const D = new Date('2026-01-01T00:00:00.000Z');
 
@@ -127,7 +131,11 @@ describe('LmsSubmissionsService', () => {
           'graded_at',
         ];
         const matched = cas.every(
-          (col) => !(col in where) || same(where[col], row[col]),
+          (col) =>
+            !(col in where) ||
+            (col === 'updated_at'
+              ? timestampMatchesVersion(row[col], where[col])
+              : same(where[col], row[col])),
         );
         if (!matched) return { count: 0 };
         Object.assign(row, data);
@@ -358,7 +366,7 @@ describe('LmsSubmissionsService', () => {
           tenant_id: 't1',
           student_id: 'stud1',
           status: 'submitted',
-          updated_at: T0,
+          updated_at: atTimestampVersion(T0),
           graded_at: null,
         }),
       }),

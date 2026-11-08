@@ -8,6 +8,7 @@ import {
 import { Prisma } from '@prisma/client';
 import { AssignmentSubmissionsService } from './assignment-submissions.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { atTimestampVersion } from '../common/timestamp-version';
 
 describe('AssignmentSubmissionsService', () => {
   let service: AssignmentSubmissionsService;
@@ -557,7 +558,7 @@ describe('AssignmentSubmissionsService', () => {
         id: SUB_ID,
         tenant_id: TENANT,
         status: 'submitted',
-        updated_at: new Date('2026-08-16T08:00:00.000Z'),
+        updated_at: atTimestampVersion(new Date('2026-08-16T08:00:00.000Z')),
         submission_text: 'tagged submitted work',
         submission_notes: 'tagged student note',
       });

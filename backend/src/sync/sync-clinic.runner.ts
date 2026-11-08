@@ -8,6 +8,7 @@ import {
 } from './sync-upsert.helpers';
 import { SyncPushClinicVisitDto } from './dto/sync-push-clinic.dto';
 import { SyncUpsertResult } from './sync-upsert.runners';
+import { atTimestampVersion } from '../common/timestamp-version';
 
 /** HH:mm or HH:mm:ss → a Date carrying only the time (matches the
  *  clinic-visits service's mapping for the @db.Time(6) column). */
@@ -170,7 +171,7 @@ export async function upsertClinicVisit(
       where: {
         id: existing.id,
         tenant_id: tenantId,
-        updated_at: existing.updated_at,
+        updated_at: atTimestampVersion(existing.updated_at),
       },
       data,
     });

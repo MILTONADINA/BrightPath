@@ -1676,7 +1676,11 @@ is checked by
 the migration regression gate; that structural check is not runtime
 tenant-isolation or deployment evidence.
 Edge reminder dispatch role-row pairing is covered by
-`supabase/functions/send-payment-reminder/role-gate_test.ts`. Repository-wide
+`supabase/functions/send-payment-reminder/role-gate_test.ts`. Student class
+placement (PATCH `/students/:id/class` and the initial enrolment on POST
+`/students`) refuses a student outside the caller's schools and a class or
+section outside the student's school in
+`backend/src/students/student-school-placement.spec.ts`. Repository-wide
 coverage remains detection-only.
 
 ### INV-TENANCY-003 — A school-scoped label MUST be a school-scoped figure

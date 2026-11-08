@@ -10,6 +10,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../communication/email/email.service';
 import { RateLimitService } from '../cache/rate-limit.service';
 import { ConfigService } from '@nestjs/config';
+import { hashInvitationToken } from './invitation-token.helper';
+
+// OWNER-INVITE-001: token digests are keyed by ENCRYPTION_KEY; tests need a key.
+process.env.ENCRYPTION_KEY = 'onboarding-invitation-test-key';
 
 describe('OnboardingService', () => {
   const otpActor = { userId: 'user-1', email: 'user@school.edu' };
@@ -111,6 +115,41 @@ describe('OnboardingService', () => {
   });
 
   describe('createInvitation', () => {
+    it('issues a fixed 72-hour expiry and persists only the token digest', async () => {
+      jest.useFakeTimers().setSystemTime(new Date('2026-08-21T12:00:00Z'));
+      try {
+        mockPrismaService.user_invitations_v2.findFirst.mockResolvedValue(null);
+        mockPrismaService.user_invitations_v2.create.mockResolvedValue({
+          id: 'inv-72',
+        });
+        mockEmailService.sendEmail.mockResolvedValue({ success: true });
+
+        const result = await service.createInvitation('tenant-1', 'admin-1', {
+          email: 'teacher@school.edu',
+          role: 'org_admin',
+        });
+
+        const html = mockEmailService.sendEmail.mock.calls[0][0].html;
+        const emailedToken = /token=([0-9a-f]{64})/.exec(html)?.[1] ?? '';
+        expect(emailedToken).toMatch(/^[0-9a-f]{64}$/);
+        expect(html).toContain('expires in 72 hours');
+
+        const createCall =
+          mockPrismaService.user_invitations_v2.create.mock.calls[0][0];
+        expect(createCall.data.invitation_token).toBe(
+          hashInvitationToken(emailedToken),
+        );
+        expect(createCall.data.invitation_token).not.toBe(emailedToken);
+        expect(createCall.data.expires_at).toEqual(
+          new Date('2026-08-24T12:00:00Z'),
+        );
+        expect(result.expires_at).toEqual(new Date('2026-08-24T12:00:00Z'));
+        expect(JSON.stringify(createCall)).not.toContain(emailedToken);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
     it('should create an invitation and send email', async () => {
       mockPrismaService.user_invitations_v2.findFirst.mockResolvedValue(null);
       const invitation = {

@@ -8,6 +8,10 @@ import { ConfigService } from '@nestjs/config';
 import { InvitationsManagementService } from './invitations-management.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../communication/email/email.service';
+import { hashInvitationToken } from './invitation-token.helper';
+
+// OWNER-INVITE-001: token digests are keyed by ENCRYPTION_KEY; tests need a key.
+process.env.ENCRYPTION_KEY = 'onboarding-invitation-test-key';
 
 describe('InvitationsManagementService', () => {
   let service: InvitationsManagementService;
@@ -82,40 +86,59 @@ describe('InvitationsManagementService', () => {
       ).rejects.toBeInstanceOf(NotFoundException);
     });
 
-    it('extends the exact pending row and reuses its still-valid token', async () => {
-      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue(
-        pendingInvitation,
-      );
+    it('re-issues the exact pending row: stores only the new digest and a fresh 72-hour expiry', async () => {
+      jest.useFakeTimers().setSystemTime(new Date('2026-08-21T12:00:00Z'));
+      try {
+        mockPrisma.user_invitations_v2.findFirst.mockResolvedValue(
+          pendingInvitation,
+        );
 
-      const result = await service.resend('inv-1', 'tenant-1', 'admin-1');
+        const result = await service.resend('inv-1', 'tenant-1', 'admin-1');
 
-      expect(mockPrisma.user_invitations_v2.findFirst).toHaveBeenCalledWith({
-        where: { id: 'inv-1', tenant_id: 'tenant-1' },
-        omit: { school_id: true },
-      });
+        expect(mockPrisma.user_invitations_v2.findFirst).toHaveBeenCalledWith({
+          where: { id: 'inv-1', tenant_id: 'tenant-1' },
+          omit: { school_id: true },
+        });
 
-      const updateArg =
-        mockPrisma.user_invitations_v2.updateMany.mock.calls[0][0];
-      expect(updateArg.where).toEqual({
-        id: 'inv-1',
-        tenant_id: 'tenant-1',
-        status: 'pending',
-        invitation_token: 'old-token',
-        updated_at: pendingInvitation.updated_at,
-      });
-      expect(updateArg.data).not.toHaveProperty('invitation_token');
-      expect(updateArg.data).not.toHaveProperty('status');
-      expect(updateArg.data).not.toHaveProperty('accepted_at');
-      expect(mockEmail.sendEmail.mock.calls[0][0].html).toContain(
-        'token=old-token',
-      );
-      expect(result).toEqual(
-        expect.objectContaining({
-          success: true,
-          notification_sent: true,
-          notification_error: null,
-        }),
-      );
+        const updateArg =
+          mockPrisma.user_invitations_v2.updateMany.mock.calls[0][0];
+        expect(updateArg.where).toEqual({
+          id: 'inv-1',
+          tenant_id: 'tenant-1',
+          status: 'pending',
+          invitation_token: 'old-token',
+        });
+        const emailed =
+          mockEmail.sendEmail.mock.calls[0][0].html.match(
+            /token=([0-9a-f]{64})/,
+          );
+        expect(emailed).not.toBeNull();
+        expect(updateArg.data.invitation_token).toBe(
+          hashInvitationToken(emailed[1]),
+        );
+        expect(updateArg.data.invitation_token).not.toBe(emailed[1]);
+        expect(updateArg.data.expires_at).toEqual(
+          new Date('2026-08-24T12:00:00Z'),
+        );
+        expect(result.expires_at).toEqual(new Date('2026-08-24T12:00:00Z'));
+        expect(updateArg.data).not.toHaveProperty('status');
+        expect(updateArg.data).not.toHaveProperty('accepted_at');
+        expect(mockEmail.sendEmail.mock.calls[0][0].html).toContain(
+          'expires in 72 hours',
+        );
+        expect(mockEmail.sendEmail.mock.calls[0][0].html).not.toContain(
+          'old-token',
+        );
+        expect(result).toEqual(
+          expect.objectContaining({
+            success: true,
+            notification_sent: true,
+            notification_error: null,
+          }),
+        );
+      } finally {
+        jest.useRealTimers();
+      }
     });
 
     it.each(['accepted', 'cancelled'])(
@@ -135,6 +158,29 @@ describe('InvitationsManagementService', () => {
       },
     );
 
+    it('re-issues an expired pending invitation with a fresh 72-hour token, as the edge path does', async () => {
+      jest.useFakeTimers().setSystemTime(new Date('2026-08-21T12:00:00Z'));
+      try {
+        mockPrisma.user_invitations_v2.findFirst.mockResolvedValue({
+          ...pendingInvitation,
+          expires_at: new Date('2026-08-20T12:00:00Z'),
+        });
+
+        const result = await service.resend('inv-1', 'tenant-1', 'admin-1');
+
+        const updateArg =
+          mockPrisma.user_invitations_v2.updateMany.mock.calls[0][0];
+        expect(updateArg.where.status).toBe('pending');
+        expect(updateArg.data.expires_at).toEqual(
+          new Date('2026-08-24T12:00:00Z'),
+        );
+        expect(updateArg.data.invitation_token).not.toBe('old-token');
+        expect(result.success).toBe(true);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
     it('loses safely when acceptance or another lifecycle write wins the CAS', async () => {
       mockPrisma.user_invitations_v2.findFirst.mockResolvedValue(
         pendingInvitation,
@@ -146,7 +192,7 @@ describe('InvitationsManagementService', () => {
       expect(mockEmail.sendEmail).not.toHaveBeenCalled();
     });
 
-    it('reports provider failure without changing the invitation token', async () => {
+    it('reports provider failure and leaves the re-issued digest pending (the old link is revoked)', async () => {
       mockPrisma.user_invitations_v2.findFirst.mockResolvedValue(
         pendingInvitation,
       );
@@ -159,7 +205,10 @@ describe('InvitationsManagementService', () => {
 
       const updateData =
         mockPrisma.user_invitations_v2.updateMany.mock.calls[0][0].data;
-      expect(updateData).not.toHaveProperty('invitation_token');
+      expect(updateData.invitation_token).toMatch(/^[0-9a-f]{64}$/);
+      expect(updateData.invitation_token).not.toBe(
+        hashInvitationToken('old-token'),
+      );
       expect(result).toEqual(
         expect.objectContaining({
           success: false,
@@ -289,7 +338,6 @@ describe('InvitationsManagementService', () => {
           tenant_id: 'tenant-1',
           status: 'pending',
           invitation_token: 'old-token',
-          updated_at: pendingInvitation.updated_at,
         },
         data: { status: 'cancelled', updated_at: expect.any(Date) },
       });

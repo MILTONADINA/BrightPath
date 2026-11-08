@@ -69671,11 +69671,17 @@
               }
             }
           },
+          "400": {
+            "description": "Validation failed, including expires_in_hours other than 72 (OWNER-INVITE-001)"
+          },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
             "description": "Forbidden"
+          },
+          "409": {
+            "description": "An active or accepted invitation already exists for this email, or the email or username is already in use"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -69854,13 +69860,22 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Invitation re-issued with a new 72-hour token and re-sent. success is false, with notification_error set, when the email was not delivered; the previous link no longer works either way"
+          },
+          "400": {
+            "description": "Invalid invitation id"
           },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
             "description": "Forbidden"
+          },
+          "404": {
+            "description": "Invitation not found in this tenant"
+          },
+          "409": {
+            "description": "Invitation is not pending, has no email, or changed concurrently; only pending invitations can be resent"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -69871,7 +69886,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Resend an invitation (extend expiry + re-email)",
+        "summary": "Resend an invitation (re-issue token with a new 72h expiry + re-email)",
         "tags": [
           "Onboarding"
         ]
@@ -112230,8 +112245,9 @@
           },
           "expires_in_hours": {
             "type": "number",
-            "description": "Hours until invitation expires",
-            "default": 168,
+            "description": "DEPRECATED. Invitations always expire 72 hours after issue; 72 is the only accepted value and any other value is rejected with 400.",
+            "deprecated": true,
+            "default": 72,
             "minimum": 1,
             "maximum": 720
           }

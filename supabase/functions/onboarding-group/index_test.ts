@@ -61,7 +61,8 @@ Deno.test("group onboarding persists principal tokens in the canonical v2 invita
     /\.from\("user_invitations_v2"\)\s*\.insert\(\{([\s\S]*?)\n\s*\}\);/,
   )?.[1] ?? "";
   assert(
-    insert.includes("invitation_token: token") &&
+    insert.includes("invitation_token: tokenDigest") &&
+      !insert.includes("invitation_token: token,") &&
       insert.includes("organization_id: provisionedSchool.id") &&
       !insert.includes("school_id:"),
     "the canonical invitation must carry the live token and target organization without writing the dropped legacy school_id column",

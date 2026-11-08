@@ -50,7 +50,7 @@ export function PendingInvitationsTab() {
     onSuccess: () => {
       toast({
         title: 'Invitation Resent',
-        description: 'Expiry extended by 72 hours',
+        description: 'A new invitation link was sent. The previous link no longer works.',
       });
       void queryClient.invalidateQueries({ queryKey: ['staff-invitations'] });
     },

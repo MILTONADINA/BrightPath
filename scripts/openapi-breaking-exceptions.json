@@ -2,6 +2,13 @@
   "_provenance": "INV-CONTRACT-032: reviewed, intentional API breaks against backend/openapi.released.json. Each entry needs key (as printed by scripts/check-openapi-breaking.mjs), reason, clause (defined in PLATFORM_INVARIANTS_SPEC.md), approver and expires (YYYY-MM-DD, at most 180 days out). Entries are removed when the release refreshes the snapshot; a stale entry fails the gate.",
   "exceptions": [
     {
+      "key": "changed-default POST /api/v1/onboarding/invitations requestBody application/json/properties/expires_in_hours :: default 168 -> 72",
+      "reason": "OWNER-INVITE-001 (DECIDED, Option A): staff invitations expire 72 hours after issue. The expires_in_hours default moves from 168 to 72, and any other value is rejected with 400. Intentional owner-decided break; no in-repo caller sends 168.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "Milton Adina (owner, OWNER-INVITE-001)",
+      "expires": "2027-02-06"
+    },
+    {
       "key": "removed-success-response POST /api/v1/contact response 201 :: 2xx response removed",
       "reason": "LB-08 interim (OWNER-LEGAL-001, Option A): the public contact form is paused, so POST /contact no longer answers 201; it answers 410 CONTACT_FORM_PAUSED and stores nothing. Intentional owner-decided removal of the 2xx success response.",
       "clause": "INV-CONTRACT-032",

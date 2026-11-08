@@ -5273,6 +5273,45 @@ from a non-literal, a void function called through an alias or a user-defined
 wrapper, and void functions outside the list, are not detected statically; a new void function is added to the rule's list in the
 same change that introduces it.
 
+### INV-CONC-039 — A pending-invitation re-issue, resend or cancel MUST guard on status and the current token, never on a timestamp
+
+**Applies to:** backend, edge-functions
+
+**Normative:** A write that re-issues, resends or cancels a pending invitation
+MUST use an optimistic predicate on `status` together with the current
+`invitation_token` (the row version it read), and MUST NOT compare a timestamp
+column such as `updated_at` for that purpose. A timestamp column whose stored
+precision the ORM cannot round-trip (PostgreSQL `timestamptz` keeps microseconds,
+Prisma returns milliseconds) makes the predicate match zero rows against its own
+row, so a legitimate operation fails as a conflict.
+
+**Falsified by:** a Prisma `updateMany`/`update` whose `where` clause on a
+pending-invitation re-issue, resend or cancel path names `updated_at` (or another
+`timestamptz` column read from the same row) as its optimistic guard, or that
+drops the `status` or `invitation_token` predicate, observed by the real-PostgreSQL
+proof in `backend/src/onboarding/onboarding-invitation-reissue.postgres.integration.spec.ts`
+failing with a `ConflictException` on a legacy pending row that the migrations expired;
+or an Edge Function re-issue (`supabase/functions/onboarding-group/index.ts`, the
+principal invitation) whose update does not filter on the `invitation_token` it
+read, so a concurrent retry rotates the token again and voids the link the other
+call emailed.
+
+**Why:** Migration `20261108121000_expire_legacy_pending_invitation_tokens.sql`
+stamps `updated_at` with `now()` (microsecond precision). Unit specs mock Prisma
+and cannot observe the precision mismatch, so the PR #435 re-issue path returned a
+conflict for every legacy invitation. The status-plus-token
+predicate is the state the caller actually read and cannot drift at millisecond
+resolution.
+
+**Enforced by:** the real-PostgreSQL proof in
+`backend/src/onboarding/onboarding-invitation-reissue.postgres.integration.spec.ts`,
+executed by gate `[17]` through `scripts/run-migration-regression-gate.sh`, which
+runs the r124 finance Postgres regression runner (its `# INV-CONC-039` block,
+floored by `INVITATION_REISSUE_JEST_TEST_FLOOR`, with its selftest coverage);
+and, for the Edge path, the Deno test "a re-issue compare-and-sets on the digest it
+read" in `supabase/functions/onboarding-group/invitation-token-at-rest_test.ts`,
+run by `scripts/test-edge-functions.sh`.
+
 ---
 
 ## INV-STORAGE — externally stored bytes and mutation outcomes

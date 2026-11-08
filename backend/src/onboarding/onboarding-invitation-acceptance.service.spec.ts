@@ -2,6 +2,20 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { OnboardingInvitationAcceptanceService } from './onboarding-invitation-acceptance.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { INVITATION_ACCEPT_FAILED } from './onboarding-invitation-acceptance-failure.helper';
+import { hashInvitationToken } from './invitation-token.helper';
+
+/** Minimal Prisma `where` evaluator for the keys the acceptance claim uses. */
+function rowMatchesWhere(
+  row: Record<string, unknown>,
+  where: Record<string, unknown>,
+): boolean {
+  return Object.entries(where).every(([key, expected]) => {
+    if (key === 'expires_at') {
+      return (row.expires_at as Date) > (expected as { gt: Date }).gt;
+    }
+    return row[key] === expected;
+  });
+}
 
 describe('OnboardingInvitationAcceptanceService', () => {
   let service: OnboardingInvitationAcceptanceService;
@@ -99,7 +113,7 @@ describe('OnboardingInvitationAcceptanceService', () => {
       expect(result).not.toHaveProperty('updated_at');
       expect(mockPrisma.user_invitations_v2.findFirst).toHaveBeenCalledWith({
         where: {
-          invitation_token: 'tok',
+          invitation_token: hashInvitationToken('tok'),
           status: 'pending',
           expires_at: { gt: expect.any(Date) },
         },
@@ -158,16 +172,22 @@ describe('OnboardingInvitationAcceptanceService', () => {
       });
       expect(result).toEqual({ success: true });
       expect(mockPrisma.user_invitations_v2.findFirst).toHaveBeenCalledWith({
-        where: { invitation_token: 'tok', status: 'pending' },
+        where: {
+          invitation_token: hashInvitationToken('tok'),
+          status: 'pending',
+        },
         omit: { school_id: true },
       });
       expect(mockPrisma.user_invitations_v2.updateMany).toHaveBeenCalledWith({
         where: {
           id: 'inv-1',
           tenant_id: 't1',
-          invitation_token: 'tok',
+          invitation_token: hashInvitationToken('tok'),
           status: 'pending',
           expires_at: { gt: expect.any(Date) },
+          email: 'test@test.com',
+          role: 'org_admin',
+          organization_id: null,
         },
         data: {
           status: 'accepted',
@@ -177,6 +197,75 @@ describe('OnboardingInvitationAcceptanceService', () => {
       expect(mockPrisma.profiles.create).toHaveBeenCalled();
       expect(mockPrisma.user_roles.create).toHaveBeenCalled();
     });
+
+    it('is single-use: a second accept of the same link fails once the first has claimed it', async () => {
+      const row: Record<string, unknown> = {
+        ...pendingInvitation,
+        invitation_token: hashInvitationToken('tok'),
+      };
+      mockPrisma.user_invitations_v2.findFirst.mockImplementation(
+        ({ where }: { where: Record<string, unknown> }) =>
+          rowMatchesWhere(row, where) ? { ...row } : null,
+      );
+      mockPrisma.user_invitations_v2.updateMany.mockImplementation(
+        ({
+          where,
+          data,
+        }: {
+          where: Record<string, unknown>;
+          data: Record<string, unknown>;
+        }) => {
+          if (!rowMatchesWhere(row, where)) return { count: 0 };
+          Object.assign(row, data);
+          return { count: 1 };
+        },
+      );
+
+      await expect(
+        service.acceptInvitation(user, { invitationToken: 'tok' }),
+      ).resolves.toEqual({ success: true });
+      await expect(
+        service.acceptInvitation(user, { invitationToken: 'tok' }),
+      ).resolves.toEqual({
+        success: false,
+        error: 'Invitation not found or already accepted',
+      });
+      expect(mockPrisma.user_roles.create).toHaveBeenCalledTimes(1);
+      expect(row.status).toBe('accepted');
+    });
+
+    it.each([
+      ['email', 'intruder@test.com'],
+      ['role', 'teacher'],
+      ['organization_id', 'org-2'],
+    ])(
+      'loses the claim when the row %s changes after it was read (grant binding)',
+      async (field, changed) => {
+        const row: Record<string, unknown> = {
+          ...pendingInvitation,
+          invitation_token: hashInvitationToken('tok'),
+        };
+        mockPrisma.user_invitations_v2.findFirst.mockImplementation(() => {
+          const snapshot = { ...row };
+          row[field] = changed;
+          return snapshot;
+        });
+        mockPrisma.user_invitations_v2.updateMany.mockImplementation(
+          ({ where }: { where: Record<string, unknown> }) => ({
+            count: rowMatchesWhere(row, where) ? 1 : 0,
+          }),
+        );
+
+        await expect(
+          service.acceptInvitation(user, { invitationToken: 'tok' }),
+        ).resolves.toEqual({
+          success: false,
+          error: 'Invitation is no longer available',
+        });
+        expect(mockPrisma.user_roles.create).not.toHaveBeenCalled();
+        expect(mockPrisma.profiles.create).not.toHaveBeenCalled();
+      },
+    );
 
     it('atomically provisions the staff row for a group-onboarding principal token', async () => {
       jest.useFakeTimers().setSystemTime(new Date('2026-08-21T22:30:00Z'));

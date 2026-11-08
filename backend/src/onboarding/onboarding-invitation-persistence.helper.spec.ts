@@ -21,7 +21,7 @@ describe('persistCustomInvitation', () => {
     role: 'org_admin',
     username: 'new.user',
     displayName: 'New User',
-    token: 'new-token',
+    tokenHash: 'new-token-hash',
     expiresAt: new Date('2026-08-07T00:00:00.000Z'),
   };
 
@@ -74,7 +74,7 @@ describe('persistCustomInvitation', () => {
         tenant_id: 'tenant-1',
         organization_id: 'org-1',
         invited_by: 'owner-1',
-        invitation_token: 'new-token',
+        invitation_token: 'new-token-hash',
         username: 'new.user',
         display_name: 'New User',
         expires_at: input.expiresAt,
@@ -133,7 +133,7 @@ describe('persistCustomInvitation', () => {
           role: 'org_admin',
           username: 'new.user',
           display_name: 'New User',
-          invitation_token: 'new-token',
+          invitation_token: 'new-token-hash',
           expires_at: input.expiresAt,
           status: 'pending',
           accepted_at: null,

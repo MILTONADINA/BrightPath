@@ -23,19 +23,21 @@ export interface ResendableInvitation {
   email: string;
   displayName: string;
   role: string;
-  token: string;
 }
 
 /**
- * Extend the exact pending invitation without rotating its credential. A
- * failed provider send therefore cannot invalidate the last delivered link.
+ * Rotate the exact pending row's credential and re-issue its expiry. The
+ * previously delivered link stops matching (its digest is replaced), so a
+ * resend never extends a delivered token. A failed provider send leaves the
+ * new, undelivered token pending; the operator re-sends.
  */
-export async function extendPendingInvitationForResend(
+export async function rotatePendingInvitationForResend(
   prisma: PrismaService,
   id: string,
   tenantId: string,
   actorUserId: string | undefined,
   expiresAt: Date,
+  newTokenHash: string,
 ): Promise<ResendableInvitation> {
   if (!actorUserId) {
     throw new ForbiddenException('Cannot authorize invitation resend');
@@ -73,7 +75,7 @@ export async function extendPendingInvitationForResend(
     throw error;
   }
 
-  const extended = await prisma.user_invitations_v2.updateMany({
+  const rotated = await prisma.user_invitations_v2.updateMany({
     where: {
       id: invitation.id,
       tenant_id: tenantId,
@@ -81,9 +83,13 @@ export async function extendPendingInvitationForResend(
       invitation_token: invitation.invitation_token,
       updated_at: invitation.updated_at,
     },
-    data: { expires_at: expiresAt, updated_at: new Date() },
+    data: {
+      invitation_token: newTokenHash,
+      expires_at: expiresAt,
+      updated_at: new Date(),
+    },
   });
-  if (extended.count !== 1) {
+  if (rotated.count !== 1) {
     throw new ConflictException('Invitation is no longer pending');
   }
   return {
@@ -91,7 +97,6 @@ export async function extendPendingInvitationForResend(
     email: invitation.email,
     displayName: invitation.display_name,
     role: invitation.role,
-    token: invitation.invitation_token,
   };
 }
 

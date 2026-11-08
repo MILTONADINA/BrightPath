@@ -12,7 +12,7 @@ interface InvitationWrite {
   role: string;
   username: string;
   displayName: string;
-  token: string;
+  tokenHash: string;
   expiresAt: Date;
 }
 
@@ -76,7 +76,7 @@ export async function persistCustomInvitation(
           role: input.role,
           username: input.username,
           display_name: input.displayName,
-          invitation_token: input.token,
+          invitation_token: input.tokenHash,
           expires_at: input.expiresAt,
           status: 'pending',
           accepted_at: null,
@@ -106,7 +106,7 @@ export async function persistCustomInvitation(
         tenant_id: input.tenantId,
         organization_id: input.organizationId,
         invited_by: input.invitedByUserId,
-        invitation_token: input.token,
+        invitation_token: input.tokenHash,
         username: input.username,
         display_name: input.displayName,
         expires_at: input.expiresAt,

@@ -3,11 +3,8 @@ import {
   IsString,
   IsOptional,
   IsEmail,
-  IsNumber,
   IsIn,
   MaxLength,
-  Min,
-  Max,
 } from 'class-validator';
 import { CUSTOM_INVITATION_ROLE_INPUTS } from '../custom-invitation-role.policy';
 
@@ -55,16 +52,4 @@ export class CreateInvitationDto {
   @IsString()
   @MaxLength(20)
   phone?: string;
-
-  @ApiPropertyOptional({
-    description: 'Hours until invitation expires',
-    default: 168,
-    minimum: 1,
-    maximum: 720,
-  })
-  @IsOptional()
-  @IsNumber()
-  @Min(1)
-  @Max(720)
-  expires_in_hours?: number;
 }

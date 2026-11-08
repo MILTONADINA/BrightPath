@@ -49,6 +49,11 @@ so the SPA calls /api/v1 and /auth/v1 on the same origin:
     pnpm --filter @brightpath/portal build
   rsync -a --delete apps/portal/dist/ deploy/selfhost/portal-dist/
 
+Transitional, staging only: baking VITE_SUPABASE_URL and the publishable key means the browser runs the
+Supabase client with a persisted session and calls /auth/v1 itself. ADR-005 records this as a migration-only
+non-conformance and a release blocker; the production portal must use the same-origin BFF cookie session
+instead. Do not treat this build as release-conformant.
+
 Copy again after each portal release. Caddy reads the files on each request, so no restart is needed.
 If portal-dist is missing or empty, Compose creates an empty directory and the portal returns 404.
 Run that rsync before "docker compose up -d caddy". [U]

@@ -42,8 +42,9 @@
 # Portal SPA policy (FIRST_SCHOOL_PORTAL_V1 on the self-hosted origin). The API and /auth/v1 share this
 # origin, so connect-src is 'self'. No analytics, payment or error-reporting hosts: telemetry is off
 # (OWNER-TELEMETRY-001) and v1 takes no card payments (OWNER-PROVIDER-001; Cloudflare terms 2.2.1(h)).
-# Google Fonts are the only third-party origin (apps/portal/index.html). 'unsafe-inline' in style-src is
-# required by MUI/emotion runtime styles. The backend sets its own Helmet policy on /api responses.
+# Google Fonts are the only allowed third-party origin. The portal's optional integrations that call
+# graph.microsoft.com, api.zoom.us or classroom.googleapis.com from the browser are blocked by connect-src 'self';
+# they are outside FIRST_SCHOOL_PORTAL_V1. 'unsafe-inline' in style-src is required by MUI/emotion runtime styles. The backend sets its own Helmet policy on /api responses.
 (portal_headers) {
 	header Content-Security-Policy "default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"
 	header Permissions-Policy "geolocation=(), microphone=(), camera=(), payment=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=()"

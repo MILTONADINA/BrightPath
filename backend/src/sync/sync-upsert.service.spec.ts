@@ -1449,6 +1449,104 @@ describe('SyncUpsertService', () => {
     });
   });
 
+  it('refuses a withdrawn grade with 409 and issues no revival token, even with overwrite intent', async () => {
+    const withdrawnAt = new Date('2026-06-04T09:00:00.000Z');
+    const stored = existingGrade({
+      entered_by: USER,
+      marks_obtained: 40,
+      letter_grade: 'E',
+      remarks: 'WITHDRAWN-STAYS-WITHDRAWN',
+      deleted_at: withdrawnAt,
+      withdrawn_at: withdrawnAt,
+      updated_at: withdrawnAt,
+    });
+    tx.grades.findFirst.mockResolvedValue(stored);
+
+    let caught: unknown;
+    try {
+      await service.upsert(
+        'grades',
+        {
+          ...gradeRaw(),
+          marks_obtained: 99,
+          _base_updated_at: undefined,
+          _client_intent: 'overwrite',
+        },
+        USER,
+        TENANT,
+        TEACHER,
+      );
+    } catch (error) {
+      caught = error;
+    }
+
+    expect(caught).toBeInstanceOf(DomainException);
+    expect(caught).toMatchObject({
+      code: ErrorCode.SYNC_CONFLICT,
+      details: { server_id: U.id, withdrawn: true },
+    });
+    expect((caught as DomainException).details).not.toHaveProperty(
+      'tombstone_token',
+    );
+    expect(stored).toMatchObject({
+      marks_obtained: 40,
+      remarks: 'WITHDRAWN-STAYS-WITHDRAWN',
+      withdrawn_at: withdrawnAt,
+    });
+    expect(tx.grades.update).toHaveBeenCalledTimes(0);
+    expect(tx.grades.create).toHaveBeenCalledTimes(0);
+  });
+
+  it('refuses a stale no-intent replay of a withdrawn grade instead of reporting success', async () => {
+    const withdrawnAt = new Date('2026-06-04T09:00:00.000Z');
+    tx.grades.findFirst.mockResolvedValue(
+      existingGrade({
+        entered_by: USER,
+        deleted_at: withdrawnAt,
+        withdrawn_at: withdrawnAt,
+        updated_at: withdrawnAt,
+      }),
+    );
+
+    await expect(
+      service.upsert(
+        'grades',
+        { ...gradeRaw(), _base_updated_at: undefined },
+        USER,
+        TENANT,
+        TEACHER,
+      ),
+    ).rejects.toMatchObject({ code: ErrorCode.SYNC_CONFLICT });
+    expect(tx.grades.update).toHaveBeenCalledTimes(0);
+  });
+
+  it('maps a withdrawal refusal from the DB trigger (withdrawn after the read) to 409 SYNC_CONFLICT', async () => {
+    tx.grades.findFirst.mockResolvedValueOnce(
+      existingGrade({ entered_by: USER }),
+    );
+    tx.grades.update.mockRejectedValueOnce(
+      new Error(
+        'a withdrawn grade can only return through an approved grade revision',
+      ),
+    );
+
+    await expect(
+      service.upsert('grades', gradeRaw(), USER, TENANT, TEACHER),
+    ).rejects.toMatchObject({ code: ErrorCode.SYNC_CONFLICT });
+  });
+
+  it('still surfaces an unrelated DB error from the grade update unchanged', async () => {
+    tx.grades.findFirst.mockResolvedValueOnce(
+      existingGrade({ entered_by: USER }),
+    );
+    const boom = new Error('connection reset');
+    tx.grades.update.mockRejectedValueOnce(boom);
+
+    await expect(
+      service.upsert('grades', gradeRaw(), USER, TENANT, TEACHER),
+    ).rejects.toBe(boom);
+  });
+
   it('dedup lookups do NOT filter out soft-deleted rows (tombstone visible)', async () => {
     await service.upsert('grades', gradeRaw(), USER, TENANT);
     // Both the id-based and natural-key lookups must omit a deleted_at filter.

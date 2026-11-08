@@ -1081,9 +1081,9 @@ else
   echo "PASS: portal Vitest — $PORTAL_PASSED tests across $PORTAL_SHARDS isolated shards"
 fi
 
-# The production PWA check is a real blocking PR suite, not a workflow-shape
-# assertion. Its command builds the service-worker-enabled portal before
-# Playwright starts, so the browser cannot attach to a stale development build.
+# The PWA-off check (INV-CONTRACT-019 inverse) is a real blocking PR suite, not a
+# workflow-shape assertion. Its command builds the portal before the contract
+# check and the Playwright preview start, so neither can attach to a stale build.
 PORTAL_PWA_CONTRACT_MIN_TESTS=2
 PORTAL_PWA_MIN_TESTS=1
 # INV-SEC-053: playwright.config.ts refuses a missing publishable key or a
@@ -1386,6 +1386,12 @@ if [ "$BACKEND_RECEIPT_STATUS" -ne 0 ]; then
 else
   printf '%s\n' "$BACKEND_RECEIPT_OUT"
 fi
+
+hr; echo "[28b] ci-local-gates PASS receipt is fail-closed and bound to HEAD, tree and gate script."
+echo "     INV-VERIFY-088: the receipt self-test runs here against a stub gates script, since the"
+echo "     real gates cannot run inside themselves. Tier A consumes the real receipt via 'check'."
+node_test_floor 'ci-local gates receipt fail-closed' scripts/ci-local-gates-receipt.test.mjs 8
+[ $? -ne 0 ] && fail=1
 
 hr; echo "[29] Portal CSP is singular, Stripe-capable, and not broadly widened."
 node scripts/check-portal-csp.mjs

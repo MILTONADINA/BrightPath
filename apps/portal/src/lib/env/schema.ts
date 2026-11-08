@@ -24,7 +24,6 @@ export const envSchema = z.object({
   VITE_ENV: z.string().optional(),
   VITE_APP_VERSION: z.string().optional(),
   VITE_ENABLE_AXE_AUTO: z.string().optional(),
-  VITE_ENABLE_PWA: z.string().optional(),
   VITE_SANDBOX: z.string().optional(),
   VITE_RECAPTCHA_SITE_KEY: z.string().optional(),
   VITE_ENABLE_WEB_VITALS: z.string().optional(),

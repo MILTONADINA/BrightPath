@@ -31,9 +31,7 @@ COMPLETE = "COMPLETE"
 PENDING_GATE = "PENDING-GATE"
 NOT_COMPLETE = "NOT_COMPLETE"
 CANONICAL_RECEIPT_CHECK = ("node", "scripts/canonical-backend-verification.mjs", "check")
-CI_LOCAL_RECORD_PENDING = (
-    "ci-local-gates PASS is not recorded for HEAD: no mechanized receipt exists (PENDING-GATE)"
-)
+CI_LOCAL_RECEIPT_CHECK = ("node", "scripts/ci-local-gates-receipt.mjs", "check")
 
 TierAVerdict = Callable[[Path, str], dict[str, list[str]]]
 
@@ -47,29 +45,35 @@ def _git_head(root: Path) -> str:
     return result.stdout.strip()
 
 
-def tier_a_verdict(root: Path, head: str) -> dict[str, list[str]]:
-    """Blocking when the canonical backend receipt is not CURRENT for HEAD.
+def _receipt_blocking(root: Path, head: str, check: tuple[str, ...], label: str, tag: str) -> list[str]:
+    """Blocking reason unless ``check`` exits 0 and prints ``{tag} CURRENT head={head} ``.
 
-    The ci-local-gates PASS record is pending: no mechanized receipt exists, so
-    the Tier A row stays PENDING-GATE even when the backend receipt is current.
+    Fail closed: a non-zero exit, a stale or foreign-HEAD line, or a timeout blocks.
     """
-    blocking: list[str] = []
     try:
-        run = subprocess.run(
-            list(CANONICAL_RECEIPT_CHECK),
-            cwd=root,
-            capture_output=True,
-            text=True,
-            timeout=600,
-            check=False,
-        )
-        line = run.stdout.strip()
-        if run.returncode != 0 or not line.startswith(f"CANONICAL_BACKEND_RECEIPT CURRENT head={head} "):
-            detail = run.stderr.strip() or line or "no output"
-            blocking.append(f"canonical backend receipt is not CURRENT for HEAD {head[:12]}: {detail[:200]}")
+        run = subprocess.run(list(check), cwd=root, capture_output=True, text=True, timeout=600, check=False)
     except subprocess.TimeoutExpired:
-        blocking.append("canonical backend receipt check timed out")
-    return {"blocking": blocking, "pending": [CI_LOCAL_RECORD_PENDING]}
+        return [f"{label} check timed out"]
+    line = run.stdout.strip()
+    if run.returncode != 0 or not line.startswith(f"{tag} CURRENT head={head} "):
+        detail = run.stderr.strip() or line or "no output"
+        return [f"{label} is not CURRENT for HEAD {head[:12]}: {detail[:200]}"]
+    return []
+
+
+def tier_a_verdict(root: Path, head: str) -> dict[str, list[str]]:
+    """Blocking unless both Tier A receipts are CURRENT for HEAD (INV-VERIFY-088).
+
+    The canonical backend receipt and the ci-local-gates PASS receipt must each
+    report CURRENT. A CURRENT ci-local-gates receipt leaves no pending row.
+    """
+    blocking = _receipt_blocking(
+        root, head, CANONICAL_RECEIPT_CHECK, "canonical backend receipt", "CANONICAL_BACKEND_RECEIPT"
+    )
+    blocking += _receipt_blocking(
+        root, head, CI_LOCAL_RECEIPT_CHECK, "ci-local-gates receipt", "CI_LOCAL_GATES_RECEIPT"
+    )
+    return {"blocking": blocking, "pending": []}
 
 
 def _open_critical_hypotheses(state: dict[str, Any]) -> list[str]:

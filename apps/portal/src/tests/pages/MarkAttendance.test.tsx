@@ -46,11 +46,9 @@ vi.mock('@/hooks/useAttendanceConflicts', () => ({
   }
 }));
 
-// Real offline-sync hook is mocked so we can verify MarkAttendance forwards its
-// queueOperation (not a `void op` no-op) and avoid touching IndexedDB in jsdom.
-const realQueueOperation = vi.fn().mockResolvedValue('op-id-1');
-vi.mock('@/hooks/useOfflineSync', () => ({
-  useOfflineSync: () => ({ isOnline: false, queueOperation: realQueueOperation, pendingCount: 3 }),
+// The page is online-only (LB-18): it reads connectivity and forwards no queue.
+vi.mock('@/hooks/useOffline', () => ({
+  useNetworkStatus: () => ({ isOnline: false }),
 }));
 
 vi.mock('@/components/DashboardLayout', () => ({
@@ -109,19 +107,13 @@ describe('MarkAttendance', () => {
     expect(container).toBeTruthy();
   });
 
-  // R4-01 regression: MarkAttendance must wire the REAL useOfflineSync queue
-  // into useAttendanceConflicts, not a discarding `(op) => { void op; }` stub.
-  it('wires the real offline queue into useAttendanceConflicts (not a no-op)', () => {
+  // LB-18: the page forwards connectivity to the conflict hook and no queue.
+  it('forwards connectivity and no queue to useAttendanceConflicts', () => {
     wrap(<MarkAttendance />);
     expect(capturedConflictOptions.current).toBeTruthy();
-    // isOnline / pendingCount come straight from the real hook, not hardcoded.
     expect(capturedConflictOptions.current.isOnline).toBe(false);
-    expect(capturedConflictOptions.current.pendingCount).toBe(3);
-
-    // Invoking the forwarded queueOperation must reach the real hook's
-    // queueOperation — the old stub swallowed the op and persisted nothing.
-    capturedConflictOptions.current.queueOperation({ type: 'create', table: 'attendance_records', data: [{ student_id: 's1' }] });
-    expect(realQueueOperation).toHaveBeenCalledWith({ type: 'create', table: 'attendance_records', data: [{ student_id: 's1' }] });
+    expect(capturedConflictOptions.current).not.toHaveProperty('queueOperation');
+    expect(capturedConflictOptions.current).not.toHaveProperty('pendingCount');
   });
 
   // A roster read that FAILED (including the loader refusing a page whose

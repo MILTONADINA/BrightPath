@@ -31,6 +31,15 @@ export async function upsertOneGrade(
     },
   });
   if (existing) {
+    // A withdrawn grade returns only through an approved revision (the DB
+    // trigger grades_withdrawal_lock enforces the same rule on every write path).
+    if (existing.withdrawn_at) {
+      throw new DomainException(
+        ErrorCode.GRADE_LOCKED,
+        `Grade ${existing.id} was withdrawn and cannot be restored by an upsert`,
+        { gradeId: existing.id },
+      );
+    }
     if (existing.verified_at && !existing.deleted_at) {
       throw new DomainException(
         ErrorCode.GRADE_LOCKED,

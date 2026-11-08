@@ -5,6 +5,8 @@
 volumes/db/data/
 volumes/storage/
 backups/
+# Portal build copied from apps/portal/dist (README "Portal build"). A build output, never committed.
+portal-dist/
 
 # Backup key material and archives must not live in the repository.
 *.key

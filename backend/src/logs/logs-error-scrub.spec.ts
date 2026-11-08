@@ -3,6 +3,7 @@ import { LogsController } from './logs.controller';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { LogErrorDto } from './dto/logs.dto';
 
 const JWT = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1In0.c2lnbmF0dXJl';
 
@@ -68,10 +69,11 @@ describe('LogsController error persistence scrub (INV-SEC-056)', () => {
   });
 
   it('masks a phone number in the message before insert (INV-SEC-005)', async () => {
-    await controller.logError(req, {
+    const report: LogErrorDto = {
       message: 'SMS to 254712345678 failed',
       severity: 'error',
-    } as any);
+    };
+    await controller.logError(req, report);
 
     const persisted = JSON.stringify(
       mockPrisma.$executeRaw.mock.calls[0].slice(1),

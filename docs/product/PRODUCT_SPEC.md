@@ -3920,11 +3920,11 @@ BP-BLUEPRINT-0582-AC-001: Calculate GPA with repeated, transferred, withdrawn an
 
 Kind: ATOMIC_REQUIREMENT. Status: APPROVED_REQUIREMENT.
 
-Publish deterministic content-addressed GPA projections from frozen authorized results.
+Publish deterministic content-addressed GPA projections from frozen authorized results when each configured academic period ends.
 
 ### Acceptance BP-BLUEPRINT-0583-AC-001
 
-BP-BLUEPRINT-0583-AC-001: Correct a published result after GPA snapshot capture; retain old projection identity and atomically publish the recomputed version with explicit supersession. Replay the same frozen published-result set and rule version and obtain the same content-addressed projection. A stale cached value cannot authorize a decision; a concurrent source correction produces a linked atomic supersession or an explicit conflict, never mixed-source output.
+BP-BLUEPRINT-0583-AC-001: When the configured academic period ends, freeze the exact set of authorized published result versions, recompute the projection deterministically under the named grading rule, compare it with the prior content-addressed projection and retain lineage, then publish or supersede the GPA/transcript projection atomically; a mutable `cumulative_gpa` cache is never the evidence authority. Correct a published result after GPA snapshot capture; retain old projection identity and atomically publish the recomputed version with explicit supersession. Replay the same frozen published-result set and rule version and obtain the same content-addressed projection. A stale cached value cannot authorize a decision; a concurrent source correction produces a linked atomic supersession or an explicit conflict, never mixed-source output.
 
 ## BP-BLUEPRINT-0584-001
 
@@ -3954,7 +3954,7 @@ Distinguish transcript completeness from official authenticity.
 
 ### Acceptance BP-BLUEPRINT-0586-AC-001
 
-BP-BLUEPRINT-0586-AC-001: Render each combination of interim/final and official/unofficial; no completeness state implies signature authenticity and no seal implies all results are final. For every interim/final and official/unofficial combination, retain the as-of published source set and explicitly label pending, appealed and deliberately omitted results. Official exact bytes bind issue time and the approved physical or cryptographic verification, revocation and supersession mechanism; completeness or a scanned seal cannot supply issuer authority.
+BP-BLUEPRINT-0586-AC-001: Render each combination of interim/final and official/unofficial; "final" is permitted only when the issuer's completeness rule is satisfied, no completeness state implies signature authenticity and no seal implies all results are final. For every interim/final and official/unofficial combination, retain the as-of published source set and explicitly label graduation, pending, appealed and deliberately omitted results. Official exact bytes bind issue time and the approved physical or cryptographic verification, revocation and supersession mechanism; completeness or a scanned seal cannot supply issuer authority.
 
 ## BP-BLUEPRINT-0587-001
 

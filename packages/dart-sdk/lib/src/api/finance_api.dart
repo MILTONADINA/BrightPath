@@ -19,6 +19,7 @@ import 'package:brightpath_api/src/model/billing_contact_dto.dart';
 import 'package:brightpath_api/src/model/bulk_invoice_dto.dart';
 import 'package:brightpath_api/src/model/configure_payment_gateway_dto.dart';
 import 'package:brightpath_api/src/model/create_bank_account_dto.dart';
+import 'package:brightpath_api/src/model/create_fee_policy_dto.dart';
 import 'package:brightpath_api/src/model/create_fee_profile_dto.dart';
 import 'package:brightpath_api/src/model/create_fee_reminder_rule_dto.dart';
 import 'package:brightpath_api/src/model/create_full_refund_dto.dart';
@@ -45,6 +46,8 @@ import 'package:brightpath_api/src/model/finance_analytics_controller_payment_me
 import 'package:brightpath_api/src/model/finance_create_fee_structure_dto.dart';
 import 'package:brightpath_api/src/model/finance_dashboard_controller_payment_plans200_response.dart';
 import 'package:brightpath_api/src/model/finance_dashboard_controller_payment_plans_detailed200_response.dart';
+import 'package:brightpath_api/src/model/finance_fee_policy_controller_create_fee_policy201_response.dart';
+import 'package:brightpath_api/src/model/finance_fee_policy_controller_list_fee_policies200_response.dart';
 import 'package:brightpath_api/src/model/finance_fee_reminders_controller_list_rules200_response.dart';
 import 'package:brightpath_api/src/model/finance_invoices_controller_find_all_invoices200_response.dart';
 import 'package:brightpath_api/src/model/finance_invoices_controller_get_stats200_response.dart';
@@ -74,6 +77,7 @@ import 'package:brightpath_api/src/model/mpesa_initiate_dto.dart';
 import 'package:brightpath_api/src/model/mpesa_settings_dto.dart';
 import 'package:brightpath_api/src/model/payments_gateway_controller_by_reference200_response.dart';
 import 'package:brightpath_api/src/model/platform_subscription_invoice_update_dto.dart';
+import 'package:brightpath_api/src/model/publish_fee_policy_dto.dart';
 import 'package:brightpath_api/src/model/receipt_email_dto.dart';
 import 'package:brightpath_api/src/model/receipt_pdf_dto.dart';
 import 'package:brightpath_api/src/model/reconcile_payment_dto.dart';
@@ -89,6 +93,7 @@ import 'package:brightpath_api/src/model/toggle_fee_reminder_rule_dto.dart';
 import 'package:brightpath_api/src/model/toggle_gateway_dto.dart';
 import 'package:brightpath_api/src/model/trigger_fee_reminders_dto.dart';
 import 'package:brightpath_api/src/model/update_bank_account_dto.dart';
+import 'package:brightpath_api/src/model/update_fee_policy_dto.dart';
 import 'package:brightpath_api/src/model/update_fee_reminder_rule_dto.dart';
 import 'package:brightpath_api/src/model/update_household_dto.dart';
 import 'package:brightpath_api/src/model/update_message_template_dto.dart';
@@ -1799,6 +1804,526 @@ class FinanceApi {
     );
 
     return _response;
+  }
+
+  /// Create a fee policy draft
+  ///
+  ///
+  /// Parameters:
+  /// * [idempotencyKey] - Client-generated key, 8-128 characters of letters, digits, \"_\" or \"-\". A retry with the same key and body replays the first response without a second write.
+  /// * [createFeePolicyDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [FinanceFeePolicyControllerCreateFeePolicy201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<FinanceFeePolicyControllerCreateFeePolicy201Response>>
+  financeFeePolicyControllerCreateFeePolicy({
+    required String idempotencyKey,
+    required CreateFeePolicyDto createFeePolicyDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/finance/fee-policy-drafts';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        r'idempotency-key': idempotencyKey,
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(CreateFeePolicyDto);
+      _bodyData = _serializers.serialize(
+        createFeePolicyDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    FinanceFeePolicyControllerCreateFeePolicy201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                FinanceFeePolicyControllerCreateFeePolicy201Response,
+              ),
+            ) as FinanceFeePolicyControllerCreateFeePolicy201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<FinanceFeePolicyControllerCreateFeePolicy201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Get a fee policy draft or published version
+  ///
+  ///
+  /// Parameters:
+  /// * [id]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [FinanceFeePolicyControllerCreateFeePolicy201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<FinanceFeePolicyControllerCreateFeePolicy201Response>>
+  financeFeePolicyControllerGetFeePolicy({
+    required String id,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/finance/fee-policy-drafts/{id}'.replaceAll(
+      '{'
+      r'id'
+      '}',
+      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
+    );
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    FinanceFeePolicyControllerCreateFeePolicy201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                FinanceFeePolicyControllerCreateFeePolicy201Response,
+              ),
+            ) as FinanceFeePolicyControllerCreateFeePolicy201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<FinanceFeePolicyControllerCreateFeePolicy201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// List fee policy drafts and published versions (max 100 per page)
+  ///
+  ///
+  /// Parameters:
+  /// * [academicYearId]
+  /// * [status]
+  /// * [limit]
+  /// * [after] - Opaque continuation cursor from meta.nextCursor
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [FinanceFeePolicyControllerListFeePolicies200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<FinanceFeePolicyControllerListFeePolicies200Response>>
+  financeFeePolicyControllerListFeePolicies({
+    String? academicYearId,
+    String? status,
+    num? limit = 25,
+    String? after,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/finance/fee-policy-drafts';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (academicYearId != null)
+        r'academic_year_id': encodeQueryParameter(
+          _serializers,
+          academicYearId,
+          const FullType(String),
+        ),
+      if (status != null)
+        r'status': encodeQueryParameter(
+          _serializers,
+          status,
+          const FullType(String),
+        ),
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(num),
+        ),
+      if (after != null)
+        r'after': encodeQueryParameter(
+          _serializers,
+          after,
+          const FullType(String),
+        ),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    FinanceFeePolicyControllerListFeePolicies200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                FinanceFeePolicyControllerListFeePolicies200Response,
+              ),
+            ) as FinanceFeePolicyControllerListFeePolicies200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<FinanceFeePolicyControllerListFeePolicies200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Publish one immutable version of a draft revision (approver must differ from the drafter)
+  ///
+  ///
+  /// Parameters:
+  /// * [id]
+  /// * [idempotencyKey] - Client-generated key, 8-128 characters of letters, digits, \"_\" or \"-\". A retry with the same key and body replays the first response without a second write.
+  /// * [publishFeePolicyDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [FinanceFeePolicyControllerCreateFeePolicy201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<FinanceFeePolicyControllerCreateFeePolicy201Response>>
+  financeFeePolicyControllerPublishFeePolicy({
+    required String id,
+    required String idempotencyKey,
+    required PublishFeePolicyDto publishFeePolicyDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/finance/fee-policy-drafts/{id}/publish'.replaceAll(
+      '{'
+      r'id'
+      '}',
+      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
+    );
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        r'idempotency-key': idempotencyKey,
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(PublishFeePolicyDto);
+      _bodyData = _serializers.serialize(
+        publishFeePolicyDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    FinanceFeePolicyControllerCreateFeePolicy201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                FinanceFeePolicyControllerCreateFeePolicy201Response,
+              ),
+            ) as FinanceFeePolicyControllerCreateFeePolicy201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<FinanceFeePolicyControllerCreateFeePolicy201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Edit a fee policy draft (published versions are immutable)
+  ///
+  ///
+  /// Parameters:
+  /// * [id]
+  /// * [idempotencyKey] - Client-generated key, 8-128 characters of letters, digits, \"_\" or \"-\". A retry with the same key and body replays the first response without a second write.
+  /// * [updateFeePolicyDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [FinanceFeePolicyControllerCreateFeePolicy201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<FinanceFeePolicyControllerCreateFeePolicy201Response>>
+  financeFeePolicyControllerUpdateFeePolicy({
+    required String id,
+    required String idempotencyKey,
+    required UpdateFeePolicyDto updateFeePolicyDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/finance/fee-policy-drafts/{id}'.replaceAll(
+      '{'
+      r'id'
+      '}',
+      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
+    );
+    final _options = Options(
+      method: r'PATCH',
+      headers: <String, dynamic>{
+        r'idempotency-key': idempotencyKey,
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(UpdateFeePolicyDto);
+      _bodyData = _serializers.serialize(
+        updateFeePolicyDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    FinanceFeePolicyControllerCreateFeePolicy201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                FinanceFeePolicyControllerCreateFeePolicy201Response,
+              ),
+            ) as FinanceFeePolicyControllerCreateFeePolicy201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<FinanceFeePolicyControllerCreateFeePolicy201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Dispatch fee reminders for a rule (or all active rules)

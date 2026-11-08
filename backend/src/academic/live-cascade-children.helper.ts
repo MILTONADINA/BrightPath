@@ -372,6 +372,13 @@ export const LIVE_CASCADE_CHILDREN: Readonly<
       hasPrismaModel: true,
     },
     {
+      table: 'fee_policy_versions',
+      fkColumn: 'cohort_grade_level_id',
+      hasTenantId: true,
+      hasPrismaModel: true,
+      note: 'Composite FK (cohort_grade_level_id, tenant_id) ON DELETE CASCADE from migration 20261107120320, which the applied-ledger drift spec does not replay. Draft AND published rows are counted: a published row would otherwise fail the delete with the raw immutability trigger error, and a draft row would be erased silently.',
+    },
+    {
       table: 'fee_structures',
       fkColumn: 'grade_level_id',
       hasTenantId: true,

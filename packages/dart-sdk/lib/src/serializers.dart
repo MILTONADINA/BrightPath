@@ -274,6 +274,7 @@ import 'package:brightpath_api/src/model/create_exeat_request_dto.dart';
 import 'package:brightpath_api/src/model/create_facility_dto.dart';
 import 'package:brightpath_api/src/model/create_faculty_dto.dart';
 import 'package:brightpath_api/src/model/create_feature_flag_dto.dart';
+import 'package:brightpath_api/src/model/create_fee_policy_dto.dart';
 import 'package:brightpath_api/src/model/create_fee_profile_dto.dart';
 import 'package:brightpath_api/src/model/create_fee_reminder_rule_dto.dart';
 import 'package:brightpath_api/src/model/create_fee_structure_dto.dart';
@@ -446,6 +447,9 @@ import 'package:brightpath_api/src/model/event_feed_item_dto.dart';
 import 'package:brightpath_api/src/model/event_feed_response_dto.dart';
 import 'package:brightpath_api/src/model/events_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/exit_enrollment_dto.dart';
+import 'package:brightpath_api/src/model/fee_policy_page_meta_response_dto.dart';
+import 'package:brightpath_api/src/model/fee_policy_page_response_dto.dart';
+import 'package:brightpath_api/src/model/fee_policy_version_response_dto.dart';
 import 'package:brightpath_api/src/model/fee_reminder_rule_response_dto.dart';
 import 'package:brightpath_api/src/model/fee_reminder_rules_page_meta_dto.dart';
 import 'package:brightpath_api/src/model/fee_reminder_rules_page_response_dto.dart';
@@ -461,6 +465,8 @@ import 'package:brightpath_api/src/model/finance_analytics_controller_payment_me
 import 'package:brightpath_api/src/model/finance_create_fee_structure_dto.dart';
 import 'package:brightpath_api/src/model/finance_dashboard_controller_payment_plans200_response.dart';
 import 'package:brightpath_api/src/model/finance_dashboard_controller_payment_plans_detailed200_response.dart';
+import 'package:brightpath_api/src/model/finance_fee_policy_controller_create_fee_policy201_response.dart';
+import 'package:brightpath_api/src/model/finance_fee_policy_controller_list_fee_policies200_response.dart';
 import 'package:brightpath_api/src/model/finance_fee_reminders_controller_list_rules200_response.dart';
 import 'package:brightpath_api/src/model/finance_generation_page_meta_dto.dart';
 import 'package:brightpath_api/src/model/finance_invoices_controller_find_all_invoices200_response.dart';
@@ -726,6 +732,7 @@ import 'package:brightpath_api/src/model/process_requisition_dto.dart';
 import 'package:brightpath_api/src/model/promote_enrollments_dto.dart';
 import 'package:brightpath_api/src/model/publish_assessments_dto.dart';
 import 'package:brightpath_api/src/model/publish_bulk_grades_dto.dart';
+import 'package:brightpath_api/src/model/publish_fee_policy_dto.dart';
 import 'package:brightpath_api/src/model/publish_route_dto.dart';
 import 'package:brightpath_api/src/model/pwa_install_dto.dart';
 import 'package:brightpath_api/src/model/rate_limit_check_dto.dart';
@@ -1039,6 +1046,7 @@ import 'package:brightpath_api/src/model/update_exam_slot_dto.dart';
 import 'package:brightpath_api/src/model/update_facility_dto.dart';
 import 'package:brightpath_api/src/model/update_faculty_dto.dart';
 import 'package:brightpath_api/src/model/update_feature_flag_dto.dart';
+import 'package:brightpath_api/src/model/update_fee_policy_dto.dart';
 import 'package:brightpath_api/src/model/update_fee_reminder_rule_dto.dart';
 import 'package:brightpath_api/src/model/update_fee_structure_dto.dart';
 import 'package:brightpath_api/src/model/update_grade_dto.dart';
@@ -1424,6 +1432,7 @@ part 'serializers.g.dart';
   CreateFacilityDto,
   CreateFacultyDto,
   CreateFeatureFlagDto,
+  CreateFeePolicyDto,
   CreateFeeProfileDto,
   CreateFeeReminderRuleDto,
   CreateFeeStructureDto,
@@ -1596,6 +1605,9 @@ part 'serializers.g.dart';
   EventFeedResponseDto,
   EventsControllerList200Response,
   ExitEnrollmentDto,
+  FeePolicyPageMetaResponseDto,
+  FeePolicyPageResponseDto,
+  FeePolicyVersionResponseDto,
   FeeReminderRuleResponseDto,
   FeeReminderRulesPageMetaDto,
   FeeReminderRulesPageResponseDto,
@@ -1611,6 +1623,8 @@ part 'serializers.g.dart';
   FinanceCreateFeeStructureDto,
   FinanceDashboardControllerPaymentPlans200Response,
   FinanceDashboardControllerPaymentPlansDetailed200Response,
+  FinanceFeePolicyControllerCreateFeePolicy201Response,
+  FinanceFeePolicyControllerListFeePolicies200Response,
   FinanceFeeRemindersControllerListRules200Response,
   FinanceGenerationPageMetaDto,
   FinanceInvoicesControllerFindAllInvoices200Response,
@@ -1876,6 +1890,7 @@ part 'serializers.g.dart';
   PromoteEnrollmentsDto,
   PublishAssessmentsDto,
   PublishBulkGradesDto,
+  PublishFeePolicyDto,
   PublishRouteDto,
   PwaInstallDto,
   RateLimitCheckDto,
@@ -2189,6 +2204,7 @@ part 'serializers.g.dart';
   UpdateFacilityDto,
   UpdateFacultyDto,
   UpdateFeatureFlagDto,
+  UpdateFeePolicyDto,
   UpdateFeeReminderRuleDto,
   UpdateFeeStructureDto,
   UpdateGradeDto,

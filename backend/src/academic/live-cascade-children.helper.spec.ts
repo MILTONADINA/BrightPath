@@ -468,6 +468,19 @@ describe('live-cascade-children.helper — what the old guards got wrong', () =>
   });
 });
 
+/**
+ * Map entries whose cascade is declared by a migration AFTER `APPLIED_THROUGH`,
+ * so the parsed DDL above cannot back them yet. Each one is checked against its
+ * own migration text. The resolution test requires this list to match the
+ * unresolved tables EXACTLY, so an unexplained gap still fails, and so does an
+ * entry left here after the ledger has moved past its migration. That second
+ * failure is the intended trigger to remove it.
+ */
+const PENDING_LEDGER_CHILDREN: Readonly<Record<string, string>> = {
+  fee_policy_versions:
+    '20261107120320_fee_policy_versions_tenant_integrity.sql',
+};
+
 describe('live-cascade-children.helper — the map describes the live tables honestly', () => {
   const allEntries: Array<{ parent: string; child: LiveCascadeChild }> =
     Object.entries(LIVE_CASCADE_CHILDREN).flatMap(([parent, children]) =>
@@ -579,6 +592,8 @@ describe('live-cascade-children.helper — the map describes the live tables hon
   it('resolves every guarded table in the DDL, so that match is not vacuous', () => {
     // `continue` above skips unknown tables. If the DDL sources regress to the
     // baseline-only set again, that skip would swallow the whole assertion.
+    // The only tables allowed to be unresolved are the PENDING ones, and each
+    // is verified against its own migration in the next test.
     const unresolved = [
       ...new Set(
         allEntries
@@ -586,7 +601,33 @@ describe('live-cascade-children.helper — the map describes the live tables hon
           .map((e) => e.child.table),
       ),
     ].sort();
-    expect(unresolved).toEqual([]);
+    expect(unresolved).toEqual(Object.keys(PENDING_LEDGER_CHILDREN).sort());
+  });
+
+  it('backs each pending entry with its own migration, which must sit after the ledger', () => {
+    // The backend-only Docker mount has no supabase/ directory and cannot read
+    // the migration text, so this runs only where the source exists. The
+    // resolution test above still runs everywhere.
+    const migrationsDir = join(
+      __dirname,
+      '..',
+      '..',
+      '..',
+      'supabase',
+      'migrations',
+    );
+    if (!existsSync(migrationsDir)) return;
+    for (const [table, file] of Object.entries(PENDING_LEDGER_CHILDREN)) {
+      expect(file.slice(0, 14) > APPLIED_THROUGH).toBe(true);
+      const sql = readFileSync(join(migrationsDir, file), 'utf8');
+      expect(sql).toMatch(
+        new RegExp(
+          `ALTER TABLE public\\.${table} ADD CONSTRAINT \\w+\\s+` +
+            'FOREIGN KEY \\(cohort_grade_level_id, tenant_id\\)\\s+' +
+            'REFERENCES public\\.grade_levels \\(id, tenant_id\\) ON DELETE CASCADE',
+        ),
+      );
+    }
   });
 });
 

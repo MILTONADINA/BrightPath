@@ -8,6 +8,11 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { removeMaterialStorageObject } from '../lms/lms-material-object-delete.helper';
+import {
+  assertMaterialUploadFile,
+  withStoredMaterialFile,
+  type MaterialUploadFile,
+} from '../lms/lms-material-upload.helper';
 import { AcademicCreateCourseMaterialDto } from './dto/course-material.dto';
 import { assertCourseMaterialOwner } from './course-material-ownership.helper';
 import {
@@ -37,18 +42,21 @@ export class CourseMaterialsService {
     dto: AcademicCreateCourseMaterialDto,
     tenantId: string,
     uploadedBy: string,
+    file?: MaterialUploadFile,
   ) {
     if (!tenantId) {
       throw new BadRequestException('Tenant context is required');
     }
     // INV-STORAGE-003: a course material's Storage key is server-minted, never
     // client-chosen. Persisting a client key let the uploader later purge that
-    // object (remove() deletes file_url). Links go in external_url.
+    // object (remove() deletes file_url). Links go in external_url; bytes go in
+    // the multipart `file` field, and the server mints the key.
     if (dto.file_path !== undefined && dto.file_path !== null) {
       throw new BadRequestException(
-        'file_path is not accepted on course materials: Storage keys are server-minted. Use external_url for a link.',
+        'file_path is not accepted on course materials: Storage keys are server-minted. Send a multipart file, or use external_url for a link.',
       );
     }
+    if (file) assertMaterialUploadFile(file);
 
     let organizationId: string | undefined;
 
@@ -92,32 +100,43 @@ export class CourseMaterialsService {
       );
       organizationId = klass.organization_id;
     }
-    organizationId ??= await resolveActorCapabilityOrganizationId(
-      this.prisma,
-      tenantId,
-      uploadedBy,
-      ACADEMIC_COURSE_MATERIAL_WRITE_ROLES,
-    );
+    const materialOrganizationId =
+      organizationId ??
+      (await resolveActorCapabilityOrganizationId(
+        this.prisma,
+        tenantId,
+        uploadedBy,
+        ACADEMIC_COURSE_MATERIAL_WRITE_ROLES,
+      ));
 
-    return this.prisma.course_materials.create({
-      data: {
-        tenant_id: tenantId,
-        organization_id: organizationId,
-        uploaded_by: uploadedBy,
-        title: dto.title,
-        description: dto.description ?? null,
-        course_id: dto.course_id ?? null,
-        subject_id: dto.subject_id ?? null,
-        class_id: dto.class_id ?? null,
-        material_type: dto.category ?? 'document',
-        // No client Storage key is persisted (INV-STORAGE-003); see create().
-        file_url: null,
-        external_url: dto.external_url ?? null,
-        file_size_bytes:
-          dto.file_size !== undefined ? BigInt(dto.file_size) : null,
-        visibility: dto.is_published ? 'students_only' : 'private',
-        updated_at: new Date(),
-      },
+    // A stored file's size is measured by the server; the client's file_size
+    // is only used for link rows (no file).
+    const fileSize = file ? file.size : dto.file_size;
+    return withStoredMaterialFile({
+      client: this.supabase.getClient(),
+      logger: this.logger,
+      tenantId,
+      file,
+      persist: (storedKey) =>
+        this.prisma.course_materials.create({
+          data: {
+            tenant_id: tenantId,
+            organization_id: materialOrganizationId,
+            uploaded_by: uploadedBy,
+            title: dto.title,
+            description: dto.description ?? null,
+            course_id: dto.course_id ?? null,
+            subject_id: dto.subject_id ?? null,
+            class_id: dto.class_id ?? null,
+            material_type: dto.category ?? 'document',
+            // Only a server-minted key is ever persisted (INV-STORAGE-003).
+            file_url: storedKey,
+            external_url: dto.external_url ?? null,
+            file_size_bytes: fileSize != null ? BigInt(fileSize) : null,
+            visibility: dto.is_published ? 'students_only' : 'private',
+            updated_at: new Date(),
+          },
+        }),
     });
   }
 

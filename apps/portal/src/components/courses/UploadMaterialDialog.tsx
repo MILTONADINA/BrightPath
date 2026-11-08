@@ -4,8 +4,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { deleteFile, uploadFile } from "@/lib/services/storageService";
 import { backendApi } from "@/lib/backend-api";
+import { buildCourseMaterialFormData } from "@/lib/api/course-material-form";
 import {
   Dialog,
   DialogContent,
@@ -99,38 +99,31 @@ export function UploadMaterialDialog({
         throw new Error("Storage quota exceeded");
       }
 
-      // Keep the file-record id so a metadata failure can be compensated.
-      const uploadedFile = await uploadFile(selectedFile, "document", "course");
-
-      // Insert material record via backend API.
-      // tenant_id + uploaded_by are NOT sent: CreateCourseMaterialDto does not
-      // whitelist them, so forbidNonWhitelisted would 400 (after the file is
-      // already stored). The backend derives both from req.user (JWT).
-      const material = {
+      // One durable key per submit: the retry below reuses it, so a lost
+      // success response cannot create a second material row.
+      const idempotencyKey = `course-material:${crypto.randomUUID()}`;
+      // Multipart POST: the server stores the bytes and mints the Storage key
+      // after authorization, and purges them if the row write fails. The client
+      // keeps no file record to compensate. tenant_id/uploaded_by come from the JWT.
+      const formData = buildCourseMaterialFormData(selectedFile, {
         title: values.title,
-        description: values.description || undefined,
-        course_id: values.course_id,
+        description: values.description,
         category: values.category,
-        file_name: selectedFile.name,
-        file_path: uploadedFile.path,
-        file_type: selectedFile.type,
-        file_size: selectedFile.size,
+        course_id: values.course_id,
         is_published: values.is_published,
+      });
+      const config = {
+        headers: {
+          "Idempotency-Key": idempotencyKey,
+          "Content-Type": "multipart/form-data",
+        },
       };
-      const config = { headers: { "Idempotency-Key": `course-material:${uploadedFile.id}` } };
       try {
         // A retry with the same durable key recovers a lost success response
         // without creating a second material row.
-        try {
-          await backendApi.post("/course-materials", material, config);
-        } catch {
-          await backendApi.post("/course-materials", material, config);
-        }
-      } catch (error) {
-        // Both idempotent finalize attempts failed: make the confirmed file
-        // reclaimable instead of leaving an active, unreachable record.
-        await deleteFile(uploadedFile.id);
-        throw error;
+        await backendApi.post("/course-materials", formData, config);
+      } catch {
+        await backendApi.post("/course-materials", formData, config);
       }
     },
     onSuccess: () => {

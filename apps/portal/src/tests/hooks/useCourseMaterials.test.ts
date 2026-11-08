@@ -10,14 +10,8 @@ vi.mock('@/lib/api/lms', () => ({
   downloadCourseMaterial: vi.fn().mockResolvedValue('https://example.com/file'),
 }));
 
-// The upload flow now mirrors the hardened UploadMaterialDialog: it uploads via
-// storageService (served presigned-URL flow) then POSTs the record to the served
-// /course-materials route — NOT the unserved /lms/materials* routes.
-const uploadCourseMaterialMock = vi.fn().mockResolvedValue({ filePath: 'path/to/file', fileName: 'notes.pdf' });
-vi.mock('@/lib/services/storageService', () => ({
-  uploadCourseMaterial: (...args: unknown[]) => uploadCourseMaterialMock(...args),
-}));
-
+// The upload is one multipart POST to /course-materials: the server stores the
+// bytes and mints the Storage key (INV-STORAGE-003). No presigned-URL call.
 const backendPostMock = vi.fn().mockResolvedValue({ data: { id: 'mat-1' } });
 vi.mock('@/lib/backend-api', () => ({
   backendApi: { post: (...args: unknown[]) => backendPostMock(...args) },
@@ -79,7 +73,6 @@ describe('useCourseMaterials', () => {
 
 describe('useUploadCourseMaterial', () => {
   beforeEach(() => {
-    uploadCourseMaterialMock.mockClear();
     backendPostMock.mockClear();
     Object.defineProperty(navigator, 'onLine', { value: true, configurable: true });
   });
@@ -94,7 +87,7 @@ describe('useUploadCourseMaterial', () => {
     expect(result.current.isPending).toBe(false);
   });
 
-  it('uploads via storageService then POSTs the record to the served /course-materials route', async () => {
+  it('posts the file as multipart to the served /course-materials route (server mints the key)', async () => {
     const { result } = renderHook(() => useUploadCourseMaterial(), { wrapper });
     const file = new File(['x'], 'notes.pdf', { type: 'application/pdf' });
 
@@ -112,18 +105,23 @@ describe('useUploadCourseMaterial', () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
-    // Served presigned-URL upload (POST /files/upload-url → PUT → POST /files/confirm)
-    expect(uploadCourseMaterialMock).toHaveBeenCalledWith('t1', file);
-    // Served record create — NOT the unserved /lms/materials
-    expect(backendPostMock).toHaveBeenCalledWith('/course-materials', expect.objectContaining({
-      title: 'Lecture 1',
-      course_id: 'c1',
-      category: 'document',
-      file_name: 'notes.pdf',
-      file_path: 'path/to/file',
-      file_type: 'application/pdf',
-      is_published: true,
-    }));
+    expect(backendPostMock).toHaveBeenCalledTimes(1);
+    const [url, body, config] = backendPostMock.mock.calls[0] as [string, FormData, { headers: Record<string, string> }];
+    expect(url).toBe('/course-materials');
+    expect(body).toBeInstanceOf(FormData);
+    expect(body.get('title')).toBe('Lecture 1');
+    expect(body.get('description')).toBe('desc');
+    expect(body.get('course_id')).toBe('c1');
+    expect(body.get('category')).toBe('document');
+    expect(body.get('is_published')).toBe('true');
+    // Empty class_id is omitted, not sent as an empty UUID.
+    expect(body.has('class_id')).toBe(false);
+    // The bytes travel as the `file` part; no client-chosen storage key is sent.
+    const sent = body.get('file') as File;
+    expect(sent.name).toBe('notes.pdf');
+    expect(sent.type).toBe('application/pdf');
+    expect(body.has('file_path')).toBe(false);
+    expect(config.headers['Content-Type']).toBe('multipart/form-data');
   });
 });
 

@@ -158,7 +158,7 @@ describe('UploadMaterialDialog', () => {
       expect(usedHyphenKey).toBe(false);
     });
 
-    it('omits tenant_id and uploaded_by from the POST body (CreateCourseMaterialDto whitelist)', async () => {
+    it('omits tenant_id and uploaded_by from the multipart body (CreateCourseMaterialDto whitelist)', async () => {
       const freshQc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
       const { getByTestId } = render(
@@ -174,22 +174,22 @@ describe('UploadMaterialDialog', () => {
 
       const postSpy = vi.mocked(backendApi.post);
       await waitFor(() => {
-        expect(postSpy).toHaveBeenCalledWith('/course-materials', expect.any(Object), expect.any(Object));
+        expect(postSpy).toHaveBeenCalledWith('/course-materials', expect.any(FormData), expect.any(Object));
       });
-      const body = postSpy.mock.calls.find(([url]) => url === '/course-materials')?.[1] as Record<string, unknown>;
+      const body = postSpy.mock.calls.find(([url]) => url === '/course-materials')?.[1] as FormData;
       // Non-whitelisted keys would trip forbidNonWhitelisted (400) — they must be absent.
-      expect(body).not.toHaveProperty('tenant_id');
-      expect(body).not.toHaveProperty('uploaded_by');
-      // Only the DTO-whitelisted fields are sent.
-      expect(body).toMatchObject({
-        title: expect.anything(),
-        course_id: 'course-1',
-        category: expect.anything(),
-        file_name: 'note.pdf',
-        file_path: 'mock/path',
-        file_type: 'application/pdf',
-        is_published: expect.anything(),
-      });
+      expect(body.has('tenant_id')).toBe(false);
+      expect(body.has('uploaded_by')).toBe(false);
+      // Only the DTO-whitelisted fields are sent; the server mints the storage key.
+      expect(body.get('course_id')).toBe('course-1');
+      expect(body.get('category')).toBeTruthy();
+      expect(body.get('is_published')).not.toBeNull();
+      const sent = body.get('file') as File;
+      expect(sent.name).toBe('note.pdf');
+      expect(sent.type).toBe('application/pdf');
+      expect(body.has('file_path')).toBe(false);
+      // No client-side storage record is created before the metadata POST.
+      expect(storageMocks.uploadFile).not.toHaveBeenCalled();
     });
 
     it('retries metadata finalize with one idempotency key after a lost response', async () => {
@@ -204,12 +204,12 @@ describe('UploadMaterialDialog', () => {
       fireEvent.click(getByTestId('submit-upload'));
 
       await waitFor(() => expect(postSpy).toHaveBeenCalledTimes(2));
-      expect(postSpy.mock.calls[0][2]).toEqual({ headers: { 'Idempotency-Key': 'course-material:file-tagged-009' } });
+      const firstKey = (postSpy.mock.calls[0][2] as { headers: Record<string, string> }).headers['Idempotency-Key'];
+      expect(firstKey).toMatch(/^course-material:[0-9a-f-]{36}$/);
       expect(postSpy.mock.calls[1][2]).toEqual(postSpy.mock.calls[0][2]);
-      expect(storageMocks.deleteFile).not.toHaveBeenCalled();
     });
 
-    it('soft-deletes the confirmed file record when metadata cannot be finalized', async () => {
+    it('surfaces a failed metadata write and creates no client-side storage record to compensate', async () => {
       vi.mocked(backendApi.post).mockRejectedValue(new Error('metadata unavailable'));
       const { getByTestId } = render(
         <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -219,7 +219,11 @@ describe('UploadMaterialDialog', () => {
       fireEvent.click(getByTestId('pick-file'));
       fireEvent.click(getByTestId('submit-upload'));
 
-      await waitFor(() => expect(storageMocks.deleteFile).toHaveBeenCalledWith('file-tagged-009'));
+      // The server purges bytes when the row write fails (INV-STORAGE-003), so
+      // the client has no storage record to delete.
+      await waitFor(() => expect(backendApi.post).toHaveBeenCalledTimes(2));
+      expect(storageMocks.uploadFile).not.toHaveBeenCalled();
+      expect(storageMocks.deleteFile).not.toHaveBeenCalled();
     });
   });
 });

@@ -15,12 +15,7 @@ vi.mock('@/lib/api/backendApi', () => ({
   },
 }));
 
-vi.mock('@/lib/services/storageService', () => ({
-  uploadCourseMaterial: vi.fn().mockResolvedValue({ filePath: 'tenant/course/test.pdf', fileName: 'test.pdf' }),
-}));
-
 import { backendApi } from '@/lib/api/backendApi';
-import { uploadCourseMaterial as uploadCourseMaterialFile } from '@/lib/services/storageService';
 import {
   fetchStaffRecord,
   fetchTeacherClasses,
@@ -414,7 +409,7 @@ describe('Teacher API', () => {
   });
 
   describe('uploadCourseMaterial', () => {
-    it('should upload the file via storageService then POST metadata to /course-materials', async () => {
+    it('should POST the file as multipart to /course-materials (server mints the key)', async () => {
       const file = new File(['content'], 'test.pdf', { type: 'application/pdf' });
       const result = { id: 'm1' };
       mockPost.mockResolvedValue({ data: result });
@@ -436,30 +431,29 @@ describe('Teacher API', () => {
         },
       });
 
-      // 1. File goes through the served presigned-URL storage flow.
-      expect(uploadCourseMaterialFile).toHaveBeenCalledWith('', file);
-
-      // 2. Metadata POSTs to the ONLY served material-create route.
+      // One multipart POST to the ONLY served material-create route.
       expect(mockPost).toHaveBeenCalledTimes(1);
-      const [url, body] = mockPost.mock.calls[0];
+      const [url, body, config] = mockPost.mock.calls[0] as [string, FormData, { headers: Record<string, string> }];
       expect(url).toBe('/course-materials');
-      expect(body).toEqual({
-        title: 'Test',
-        description: 'Desc',
-        course_id: 'c1',
-        class_id: undefined,
-        category: 'notes',
-        file_name: 'test.pdf',
-        file_path: 'tenant/course/test.pdf',
-        file_type: 'application/pdf',
-        file_size: file.size,
-        is_published: true,
-      });
+      expect(body).toBeInstanceOf(FormData);
+      expect(body.get('title')).toBe('Test');
+      expect(body.get('description')).toBe('Desc');
+      expect(body.get('course_id')).toBe('c1');
+      expect(body.get('category')).toBe('notes');
+      expect(body.get('is_published')).toBe('true');
+      // Empty class_id is omitted rather than sent.
+      expect(body.has('class_id')).toBe(false);
+      // The bytes travel as the `file` part; the client sends no storage key.
+      const sent = body.get('file') as File;
+      expect(sent.name).toBe('test.pdf');
+      expect(sent.size).toBe(file.size);
+      expect(body.has('file_path')).toBe(false);
+      expect(config.headers['Content-Type']).toBe('multipart/form-data');
       // Non-whitelisted keys must be absent (forbidNonWhitelisted → 400).
-      expect(body).not.toHaveProperty('term_id');
-      expect(body).not.toHaveProperty('published_at');
-      expect(body).not.toHaveProperty('uploaded_by');
-      expect(body).not.toHaveProperty('tenant_id');
+      expect(body.has('term_id')).toBe(false);
+      expect(body.has('published_at')).toBe(false);
+      expect(body.has('uploaded_by')).toBe(false);
+      expect(body.has('tenant_id')).toBe(false);
       expect(res).toEqual(result);
     });
   });

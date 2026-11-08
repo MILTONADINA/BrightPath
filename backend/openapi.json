@@ -13504,9 +13504,42 @@
         "requestBody": {
           "required": true,
           "content": {
+            "multipart/form-data": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/AcademicCreateCourseMaterialDto"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "file": {
+                        "type": "string",
+                        "format": "binary",
+                        "description": "Optional. The server stores it and mints the Storage key."
+                      }
+                    }
+                  }
+                ]
+              }
+            },
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AcademicCreateCourseMaterialDto"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/AcademicCreateCourseMaterialDto"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "file": {
+                        "type": "string",
+                        "format": "binary",
+                        "description": "Optional. The server stores it and mints the Storage key."
+                      }
+                    }
+                  }
+                ]
               }
             }
           }
@@ -90334,7 +90367,8 @@
           },
           "file_path": {
             "type": "string",
-            "description": "Stored file path / URL"
+            "description": "Deprecated and always refused with 400: Storage keys are server-minted. Send the bytes as the multipart `file` part instead.",
+            "deprecated": true
           },
           "external_url": {
             "type": "string",
@@ -90350,7 +90384,7 @@
           },
           "file_size": {
             "type": "number",
-            "description": "File size in bytes"
+            "description": "File size in bytes. Ignored when a multipart `file` is sent: the server measures it."
           },
           "is_published": {
             "type": "boolean",

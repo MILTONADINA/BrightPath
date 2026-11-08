@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import * as lmsApi from "@/lib/api/lms";
-import { uploadCourseMaterial } from "@/lib/services/storageService";
+import { buildCourseMaterialFormData } from "@/lib/api/course-material-form";
 import { backendApi } from "@/lib/backend-api";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
@@ -99,28 +99,19 @@ export function useUploadCourseMaterial() {
         throw new Error("You're offline. Please check your connection and try again.");
       }
 
-      // Upload file to storage via the served presigned-URL flow
-      // (POST /files/upload-url → PUT presigned → POST /files/confirm),
-      // mirroring the hardened UploadMaterialDialog. The previous
-      // lmsApi.uploadCourseMaterialFile POSTed to the UNSERVED /lms/materials/upload.
-      const { filePath } = await uploadCourseMaterial(profile.tenant_id, file);
-
-      // Create the metadata record via the served POST /course-materials.
-      // tenant_id + uploaded_by are NOT sent: CreateCourseMaterialDto does not
-      // whitelist them (forbidNonWhitelisted would 400), so the backend derives
-      // both from req.user (JWT). The previous lmsApi.createCourseMaterialRecord
-      // POSTed to the UNSERVED /lms/materials.
-      const { data } = await backendApi.post("/course-materials", {
+      // Create the material via the served multipart POST /course-materials.
+      // The server stores the bytes, mints the Storage key and measures the
+      // size; tenant_id + uploaded_by are derived from the JWT, never sent.
+      const formData = buildCourseMaterialFormData(file, {
         title: metadata.title,
-        description: metadata.description || undefined,
-        course_id: metadata.course_id || undefined,
-        class_id: metadata.class_id || undefined,
+        description: metadata.description,
         category: metadata.category,
-        file_name: file.name,
-        file_path: filePath,
-        file_type: file.type,
-        file_size: file.size,
+        course_id: metadata.course_id,
+        class_id: metadata.class_id,
         is_published: metadata.is_published,
+      });
+      const { data } = await backendApi.post("/course-materials", formData, {
+        headers: { "Content-Type": "multipart/form-data" },
       });
 
       return data;

@@ -1184,10 +1184,11 @@ describe('AssessmentsService', () => {
   });
 
   it('updateStatus should set workflow_status for verified status (compare-and-set)', async () => {
-    // published → verified is a valid transition (draft → verified is blocked).
+    // submitted → verified is the only valid edge (the HOD-review request);
+    // published → verified would skip that request and is refused.
     mockPrisma.assessments.findFirst.mockResolvedValue({
       id: 'a1',
-      status: 'published',
+      status: 'submitted',
     });
     mockPrisma.assessments.updateMany.mockResolvedValue({ count: 1 });
     await service.updateStatus('a1', tenantId, 'verified');
@@ -1196,7 +1197,7 @@ describe('AssessmentsService', () => {
         where: expect.objectContaining({
           id: 'a1',
           tenant_id: tenantId,
-          status: 'published',
+          status: 'submitted',
         }),
         data: expect.objectContaining({
           status: 'verified',
@@ -1228,7 +1229,7 @@ describe('AssessmentsService', () => {
   it('updateStatus throws 409 when the status was flipped concurrently', async () => {
     mockPrisma.assessments.findFirst.mockResolvedValue({
       id: 'a1',
-      status: 'published',
+      status: 'submitted',
     });
     mockPrisma.assessments.updateMany.mockResolvedValue({ count: 0 });
     await expect(
@@ -1317,10 +1318,10 @@ describe('AssessmentsService', () => {
     expect(mockPrisma.assessments.updateMany).not.toHaveBeenCalled();
   });
 
-  it('updateStatus allows a privileged HOD to verify (published → verified)', async () => {
+  it('updateStatus allows a privileged HOD to verify (submitted → verified)', async () => {
     mockPrisma.assessments.findFirst.mockResolvedValue({
       id: 'a1',
-      status: 'published',
+      status: 'submitted',
       class_section_id: 'cs1',
       subject_id: 'sub1',
     });

@@ -2,6 +2,7 @@ import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import {
   APPROVAL_LOCKED_STATUSES,
   assertAssessmentStatusEdge,
+  predecessorsOf,
 } from './assessment-status-graph';
 
 const check =
@@ -14,7 +15,8 @@ describe('assessment status graph (INV-AUTHZ-023)', () => {
     ['published', 'draft'],
     ['draft', 'submitted'],
     ['submitted', 'draft'],
-    ['published', 'verified'],
+    ['submitted', 'published'],
+    ['submitted', 'verified'],
     ['verified', 'released'],
     ['verified', 'draft'],
     ['verified', 'published'],
@@ -30,14 +32,26 @@ describe('assessment status graph (INV-AUTHZ-023)', () => {
   it.each([
     ['draft', 'verified'],
     ['draft', 'released'],
-    ['submitted', 'verified'],
-    ['submitted', 'released'],
+    ['published', 'verified'],
     ['published', 'released'],
+    ['submitted', 'released'],
     ['released', 'draft'],
     ['released', 'published'],
     ['released', 'verified'],
   ])('rejects the non-edge %s -> %s', (current, target) => {
     expect(check(current, target, true)).toThrow(BadRequestException);
+  });
+
+  it('publishes verified as reachable only from submitted (one table)', () => {
+    expect(predecessorsOf('verified')).toEqual(['submitted']);
+    expect(predecessorsOf('released')).toEqual(['verified']);
+    expect(predecessorsOf('no-such-status')).toEqual([]);
+  });
+
+  it('returns a fresh array, so a caller cannot mutate the graph', () => {
+    const sources = predecessorsOf('verified');
+    sources.push('draft');
+    expect(predecessorsOf('verified')).toEqual(['submitted']);
   });
 
   it('treats a same-state write as no transition', () => {

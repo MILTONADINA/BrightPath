@@ -7,19 +7,29 @@ import { BadRequestException, ForbiddenException } from '@nestjs/common';
  *
  * PREDECESSORS[target] lists the only source states from which `target` is
  * reachable through a generic transition. A null status is treated as draft.
- *  - verified is reachable only from published;
+ *  - verified is reachable only from submitted (the teacher's HOD-review
+ *    request); published -> verified would skip that review request;
  *  - released is reachable only from verified (the exam-officer release), and
  *    released is terminal;
  *  - entering verified/released and leaving verified are privileged-only.
- * draft, published and submitted move freely among themselves, as before.
+ * draft, published and submitted move freely among themselves (including a
+ * teacher withdrawing a review request, submitted -> draft/published).
+ *
+ * The named workflow writers (grades-assessments-workflow.service.ts) read
+ * their source states from predecessorsOf(), so this table is the only copy.
  */
 const PREDECESSORS: Readonly<Record<string, readonly string[]>> = {
   draft: ['published', 'submitted', 'verified'],
   published: ['draft', 'submitted', 'verified'],
   submitted: ['draft', 'published'],
-  verified: ['published'],
+  verified: ['submitted'],
   released: ['verified'],
 };
+
+/** Source states from which `target` is reachable (a fresh array; CAS `from`). */
+export function predecessorsOf(target: string): string[] {
+  return [...(PREDECESSORS[target] ?? [])];
+}
 
 /** Approval states a non-privileged caller may not delete (delete path). */
 export const APPROVAL_LOCKED_STATUSES: readonly string[] = [

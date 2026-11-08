@@ -8,7 +8,10 @@ import {
   type AssessmentCaller,
 } from '../assessments/assessment-ownership';
 import { assertAssessmentReadable } from '../assessments/assessment-read.helper';
-import { assertAssessmentStatusEdge } from '../assessments/assessment-status-graph';
+import {
+  assertAssessmentStatusEdge,
+  predecessorsOf,
+} from '../assessments/assessment-status-graph';
 import { assertHodAuthorityAudited } from './hod-department-guard';
 import { transitionAssessmentWithGradeLock } from './grades-assessment-transition.helper';
 
@@ -110,12 +113,13 @@ export class GradesAssessmentsWorkflowService {
     await this.ensureExists(id, tenantId, suppliedCaller(userId, roles));
     // R75: dept-bind the HOD (blanket @Roles let a Science HOD verify History).
     await this.assertHodAuthority(id, userId, tenantId, roles, 'verify-hod');
-    // Approve → verified, reject → draft. Portal only shows verify for
-    // status='submitted', so the transition source is ['submitted'].
+    // Approve → verified, reject → draft. The HOD acts only on assessments the
+    // graph lets reach verified (today: submitted), read from the same table
+    // the generic transition uses (INV-AUTHZ-023).
     return this.transition(
       id,
       tenantId,
-      ['submitted'],
+      predecessorsOf('verified'),
       approved ? 'verified' : 'draft',
     );
   }
@@ -146,7 +150,13 @@ export class GradesAssessmentsWorkflowService {
   ) {
     await this.ensureExists(id, tenantId, suppliedCaller(userId, roles));
     if (!approved) return null;
-    return this.transition(id, tenantId, ['verified'], 'released', userId); // verified→released
+    return this.transition(
+      id,
+      tenantId,
+      predecessorsOf('released'),
+      'released',
+      userId,
+    ); // verified→released
   }
 
   async releaseGrades(
@@ -156,7 +166,13 @@ export class GradesAssessmentsWorkflowService {
     roles?: string[],
   ) {
     await this.ensureExists(id, tenantId, suppliedCaller(userId, roles));
-    return this.transition(id, tenantId, ['verified'], 'released', userId);
+    return this.transition(
+      id,
+      tenantId,
+      predecessorsOf('released'),
+      'released',
+      userId,
+    );
   }
 
   async rejectAssessment(

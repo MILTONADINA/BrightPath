@@ -1,5 +1,7 @@
 import { PrismaService } from '../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
 import { AssessmentsGradesService } from './assessments-grades.service';
+import { GradesAssessmentsWorkflowService } from '../grades/grades-assessments-workflow.service';
 
 // Ownership is stubbed to echo the caller's roles so the approval graph (not
 // ownership) is what decides each case.
@@ -42,10 +44,14 @@ function createDb(initial: Partial<Row>) {
     deleted_at: null,
     ...initial,
   };
+  const statusMatches = (want: unknown, actual: string | null): boolean =>
+    typeof want === 'object' && want !== null && 'in' in want
+      ? (want.in as (string | null)[]).includes(actual)
+      : want === actual;
   const matches = (where: Record<string, unknown>) =>
     where.id === row.id &&
     where.tenant_id === row.tenant_id &&
-    (where.status === undefined || where.status === row.status) &&
+    (where.status === undefined || statusMatches(where.status, row.status)) &&
     (where.deleted_at === undefined || where.deleted_at === row.deleted_at) &&
     (where.class_section_id === undefined ||
       where.class_section_id === row.class_section_id) &&
@@ -119,6 +125,66 @@ describe('generic status transition approval graph (INV-AUTHZ-023)', () => {
       ).rejects.toThrow();
 
       expect(db.row.status).toBe('verified');
+    },
+  );
+
+  it('generic flip: submitted -> verified is allowed for the exam officer; published -> verified is refused', async () => {
+    const ok = createDb({ status: 'submitted' });
+    await new AssessmentsGradesService(ok.prisma).updateStatus(
+      ASSESSMENT,
+      TENANT,
+      'verified',
+      { userId: 'officer-1', roles: ['exam_officer'] },
+    );
+    expect(ok.row.status).toBe('verified');
+
+    const refused = createDb({ status: 'published' });
+    await expect(
+      new AssessmentsGradesService(refused.prisma).updateStatus(
+        ASSESSMENT,
+        TENANT,
+        'verified',
+        { userId: 'officer-1', roles: ['exam_officer'] },
+      ),
+    ).rejects.toThrow(
+      'Invalid assessment status transition: published → verified',
+    );
+    expect(refused.row.status).toBe('published');
+  });
+});
+
+describe('named HOD path and generic path share one source table (INV-AUTHZ-023)', () => {
+  // verified is excluded: verified -> verified is a same-state write (no
+  // transition) on the generic path, while the named path is a CAS on the
+  // transition source, so the two are not comparable there.
+  it.each(['draft', 'published', 'submitted', 'released'])(
+    'verify from %s: the named HOD writer and the generic writer agree',
+    async (source) => {
+      const generic = createDb({ status: source });
+      const genericAccepts = await new AssessmentsGradesService(generic.prisma)
+        .updateStatus(ASSESSMENT, TENANT, 'verified', {
+          userId: 'officer-1',
+          roles: ['exam_officer'],
+        })
+        .then(
+          () => true,
+          () => false,
+        );
+
+      const named = createDb({ status: source });
+      const namedAccepts = await new GradesAssessmentsWorkflowService(
+        named.prisma,
+        {} as AuditService,
+      )
+        .verifyAssessmentAsHOD(ASSESSMENT, true, '', 'hod-1', TENANT)
+        .then(
+          () => true,
+          () => false,
+        );
+
+      expect(namedAccepts).toBe(genericAccepts);
+      expect(genericAccepts).toBe(source === 'submitted');
+      if (!genericAccepts) expect(named.row.status).toBe(source);
     },
   );
 });

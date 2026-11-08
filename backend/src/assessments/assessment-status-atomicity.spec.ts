@@ -141,12 +141,12 @@ function createDb(initial: Partial<Row>, grades: Grade[] = []) {
 }
 
 describe('assessment update() status and field edits are one atomic write', () => {
-  it('c1r1/c1r2 (submitted->verified + rename): the graph refuses the status before any write', async () => {
-    const db = createDb({ status: 'submitted' });
+  it('c1r1/c1r2 (published->verified + rename): the graph refuses the status before any write', async () => {
+    const db = createDb({ status: 'published' });
     const svc = new AssessmentsGradesService(db.prisma);
 
-    // submitted -> verified is not a graph edge (verified is reached only from
-    // published), so the request is refused before any write happens.
+    // published -> verified skips the HOD-review request (verified is reached
+    // only from submitted), so the request is refused before any write happens.
     await expect(
       svc.update(
         ASSESSMENT,
@@ -157,12 +157,12 @@ describe('assessment update() status and field edits are one atomic write', () =
     ).rejects.toThrow('Invalid assessment status transition');
 
     // Expected: the failed request left the assessment where it was.
-    expect(db.row.status).toBe('submitted');
+    expect(db.row.status).toBe('published');
     expect(db.row.name).toBe('Original');
   });
 
   it('c1r4 (status->verified + total_marks below grades): a rejected request must not leave the new status committed', async () => {
-    const db = createDb({ status: 'published' }, [
+    const db = createDb({ status: 'submitted' }, [
       {
         assessment_id: ASSESSMENT,
         tenant_id: TENANT,
@@ -181,7 +181,7 @@ describe('assessment update() status and field edits are one atomic write', () =
       ),
     ).rejects.toThrow('Cannot lower max marks below existing recorded grades');
 
-    expect(db.row.status).toBe('published');
+    expect(db.row.status).toBe('submitted');
     expect(db.row.max_marks).toBe(100);
   });
 });

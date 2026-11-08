@@ -3566,10 +3566,10 @@ describe('GradesService', () => {
       expect(mockPrismaService.assessments.updateMany).not.toHaveBeenCalled();
     });
 
-    it('rejects the verified-from-submitted edge on the generic flip (verified only from published)', async () => {
+    it('rejects the published-to-verified edge on the generic flip (verified only from submitted)', async () => {
       mockPrismaService.assessments.findFirst.mockResolvedValue({
         id: 'a1',
-        status: 'submitted',
+        status: 'published',
       });
       await expect(
         service.updateAssessmentStatus('a1', 'tenant-1', 'verified', {
@@ -3577,15 +3577,15 @@ describe('GradesService', () => {
           roles: ['admin'],
         }),
       ).rejects.toThrow(
-        'Invalid assessment status transition: submitted → verified',
+        'Invalid assessment status transition: published → verified',
       );
       expect(mockPrismaService.assessments.updateMany).not.toHaveBeenCalled();
     });
 
-    it('R76: lets a dept-matching HOD verify via the generic flip (published → verified)', async () => {
+    it('R76: lets a dept-matching HOD verify via the generic flip (submitted → verified)', async () => {
       mockPrismaService.assessments.findFirst.mockResolvedValue({
         id: 'a1',
-        status: 'published',
+        status: 'submitted',
         class_section_id: 'cs1',
         subject_id: 'sub1',
       });

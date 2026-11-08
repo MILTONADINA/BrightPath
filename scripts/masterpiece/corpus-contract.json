@@ -1053,7 +1053,7 @@
       "c9"
     ]
   },
-  "contract_id": "edf30db7bab88d14af511db64675de23b7d1b1191c27250cdfaf75186f3fc141",
+  "contract_id": "1772f8a313f4fd71c2c61e30f02d073701d4220d62564e7263fb67ecb868a347",
   "historical_entries": [
     {
       "authoritative_successors": [
@@ -1388,10 +1388,10 @@
       "historical-control": 9,
       "mechanically-derived": 6,
       "opaque": 43,
-      "semantic": 15355
+      "semantic": 15357
     },
-    "classified_sha256": "5ff681a8925110bd61b539d920db02557b441e438cb66300bd027f48bc16bf7e",
-    "count": 15413,
+    "classified_sha256": "904405c2773c6682f6447b9eebb4a9b5f11cabd6d960de9b5202558fcdafc972",
+    "count": 15415,
     "lens_counts": {
       "c1": 1461,
       "c2": 531,
@@ -1401,9 +1401,9 @@
       "c6": 3961,
       "c7": 1770,
       "c8": 629,
-      "c9": 1225
+      "c9": 1227
     },
-    "paths_sha256": "b8941c7960feb67eab9c5dae300d0168c1aa60604d06c2f46b5e5eabbc2f94e6"
+    "paths_sha256": "113e8ba3dfe3742b872e8bf8109eafdd33aba5775be1995238a94e72a749aa04"
   },
   "specification": {
     "path": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",

@@ -6,7 +6,7 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { RequestUploadUrlDto, ConfirmUploadDto, FileResponseDto } from './dto';
 import { FilesStorageService } from './files-storage.service';
 import { FilesUploadService } from './files-upload.service';
-import { ROLE_HIERARCHY } from '../auth/app-roles';
+import { LEARNER_ROLES } from '../auth/role-sets';
 import { validateParentChildAccess } from '../common/guards/parent-child.guard';
 
 /** Caller identity used to scope file reads for non-staff (PARENT/STUDENT). */
@@ -83,7 +83,7 @@ export class FilesService {
     // Ownership check (within-tenant horizontal IDOR): tenant scoping alone let
     // any PARENT/STUDENT enumerate UUIDs and read other families' files +
     // medical/counselor attachments + the stored Supabase URL. Mirrors messages
-    // findOne SEC-1. Staff roles (hierarchy level < 80) short-circuit; non-staff
+    // findOne SEC-1. Staff roles (any role outside LEARNER_ROLES) short-circuit; non-staff
     // callers may only read files they uploaded, or whose entity_id resolves to
     // their own / their child's student record. 404 (not 403) so the existence
     // of a file they cannot see is never confirmed.
@@ -119,13 +119,10 @@ export class FilesService {
     return this.storageService.toResponse(record, signedUrl);
   }
 
-  /** True when every role is an end-user role (PARENT 80 / STUDENT 100). */
+  /** True when every role is an end-user role (LEARNER_ROLES: PARENT, STUDENT). */
   private isNonStaff(roles: string[]): boolean {
     if (roles.length === 0) return false;
-    return roles.every((role) => {
-      const level = ROLE_HIERARCHY[role];
-      return level !== undefined && level >= 80;
-    });
+    return roles.every((role) => LEARNER_ROLES.has(role));
   }
 
   /**

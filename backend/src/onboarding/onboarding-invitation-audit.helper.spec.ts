@@ -1,13 +1,13 @@
-import { recordInvitationAcceptanceAudit } from './onboarding-invitation-audit.helper';
-import type { PrismaService } from '../prisma/prisma.service';
+import {
+  InvitationAuditPrisma,
+  recordInvitationAcceptanceAudit,
+} from './onboarding-invitation-audit.helper';
 
 describe('recordInvitationAcceptanceAudit school attribution', () => {
   const makePrisma = () => {
     const create = jest.fn().mockResolvedValue({ id: 'audit-1' });
-    return {
-      prisma: { audit_logs: { create } } as unknown as PrismaService,
-      create,
-    };
+    const prisma: InvitationAuditPrisma = { audit_logs: { create } };
+    return { prisma, create };
   };
   const logger = { warn: jest.fn() };
   const base = {

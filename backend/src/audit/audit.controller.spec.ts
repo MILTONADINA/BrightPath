@@ -8,6 +8,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 import { CROSS_TENANT_RESOURCE_TARGET_KEY } from '../auth/cross-tenant-resource-target.decorator';
 import type { RoleScopedRequest } from '../auth/roles.guard';
+import type { AuthUser } from '../auth/authenticated-request.interface';
 import { CreateAuditLogDto } from './dto/create-audit-log.dto';
 import { AuditSearchQueryDto } from './dto/audit-search-query.dto';
 
@@ -99,13 +100,9 @@ describe('AuditController', () => {
 
   describe('GET /audit-logs (search)', () => {
     const searchReq = (
-      extra: Record<string, unknown>,
-      user?: Record<string, unknown>,
-    ) =>
-      ({
-        user: user ?? { sub: 'user-1', tenant_id: 'tenant-1' },
-        ...extra,
-      }) as unknown as RoleScopedRequest;
+      extra: Partial<RoleScopedRequest>,
+      user: AuthUser = { sub: 'user-1', tenant_id: 'tenant-1' },
+    ): RoleScopedRequest => ({ ...extra, user });
     const query = Object.assign(new AuditSearchQueryDto(), {});
 
     it('admits only platform_admin, admin and school_admin on the route (wrong role denied)', () => {
@@ -132,7 +129,7 @@ describe('AuditController', () => {
             ],
             organizationScope: { tenantWide: true, organizationIds: [] },
           },
-          { sub: 'op-1', tenant_id: null },
+          { sub: 'op-1' },
         ),
       );
       expect(mockAuditSearch.search).toHaveBeenCalledWith(
@@ -173,7 +170,7 @@ describe('AuditController', () => {
               organizationIds: ['school-1'],
             },
           },
-          { sub: 'op-1', tenant_id: null },
+          { sub: 'op-1' },
         ),
       );
       expect(mockAuditSearch.search).toHaveBeenCalledWith(

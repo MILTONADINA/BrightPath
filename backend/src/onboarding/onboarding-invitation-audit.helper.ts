@@ -1,4 +1,9 @@
-import { PrismaService } from '../prisma/prisma.service';
+/** The one delegate this helper writes through; narrowed so fixtures need no cast. */
+export interface InvitationAuditPrisma {
+  audit_logs: {
+    create(args: { data: Record<string, unknown> }): Promise<unknown>;
+  };
+}
 
 interface InvitationAcceptanceAuditArgs {
   auditUserId: string | null;
@@ -14,7 +19,7 @@ interface InvitationAcceptanceAuditArgs {
 
 /** Best-effort audit that runs only after the identity transaction commits. */
 export async function recordInvitationAcceptanceAudit(
-  prisma: PrismaService,
+  prisma: InvitationAuditPrisma,
   logger: { warn(message: string): unknown },
   args: InvitationAcceptanceAuditArgs,
 ): Promise<void> {

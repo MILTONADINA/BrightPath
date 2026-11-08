@@ -10,7 +10,6 @@ vi.mock('sonner', () => ({
 
 import { useAttendanceConflicts } from '@/hooks/useAttendanceConflicts';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
-import * as offlineQueryModule from '@/hooks/useOfflineQuery';
 import { flushClientSessionData } from '@/contexts/auth-helpers';
 import { LEGACY_OFFLINE_DB_NAMES } from '@/lib/offline/offline-purge';
 import type { AttendanceDraft } from '@/pages/attendance-marking-guard';
@@ -33,6 +32,8 @@ const REMOVED_FILES = [
   'lib/offline/indexedDB.ts',
   'lib/offline/offline-preload.helper.ts',
   'lib/offline/offline-storage.ts',
+  'lib/offline/offlineStorage.ts',
+  'hooks/useOfflineQuery.ts',
   'lib/offlineQueue.ts',
   'lib/serviceWorker.ts',
   'hooks/useOfflineSync/useOfflineSync.ts',
@@ -56,6 +57,8 @@ const REMOVED_MODULE_SUFFIXES = [
   'offline/indexedDB',
   'offline-preload.helper',
   'offline/offline-storage',
+  'hooks/useOfflineQuery',
+  'offline/offlineStorage',
   'hooks/useOfflineSync',
   'SyncStatusPanel',
   'SyncOperationsList',
@@ -97,9 +100,6 @@ describe('no generic offline mutation queue (LB-18)', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('the read-cache hook module exports no mutation queue (useOfflineMutation is gone)', () => {
-    expect(Object.keys(offlineQueryModule).sort()).toEqual(['useOfflineQuery']);
-  });
 });
 
 /**
@@ -231,3 +231,50 @@ describe('stored legacy queues are purged on logout (LB-18)', () => {
     expect(deleted.sort()).toEqual([...LEGACY_OFFLINE_DB_NAMES].sort());
   });
 });
+
+/**
+ * INV-STORAGE-009: the portal persists no business data in IndexedDB and ships
+ * no service worker (FIRST_SCHOOL_PORTAL_V1 section 6). The only permitted
+ * IndexedDB reference is the legacy purge, which may delete databases only.
+ */
+const PURGE_FILE = path.join(SRC, 'lib/offline/offline-purge.ts');
+const IDB_SURFACE =
+  /\bindexedDB\b|\bIDB(?:Database|ObjectStore|Factory|Transaction|Request|KeyRange|Cursor)\b|\bcreateObjectStore\b|from\s*['"](?:idb|localforage|dexie)['"]/;
+const IDB_WRITE_OPERATION =
+  /\.open\s*\(|\.put\s*\(|\.add\s*\(|\.putAll\s*\(|\.addAll\s*\(|\bcreateObjectStore\s*\(|\.objectStore\s*\(|\.transaction\s*\(/;
+const UNSAFE_CAST = /as\s+unknown\s+as\b/;
+
+describe('no IndexedDB business data and no service-worker plugin (INV-STORAGE-009)', () => {
+  it('no non-test portal module touches IndexedDB except the legacy purge module', () => {
+    const offenders: string[] = [];
+    for (const file of productionSourceFiles(SRC)) {
+      if (file === PURGE_FILE) continue;
+      if (IDB_SURFACE.test(readFileSync(file, 'utf8'))) offenders.push(path.relative(SRC, file));
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it('the legacy purge module only deletes databases; it never opens, creates or writes one', () => {
+    const purgeSource = readFileSync(PURGE_FILE, 'utf8');
+    expect(purgeSource.match(IDB_WRITE_OPERATION)).toBeNull();
+  });
+
+  it('positive control: the IndexedDB and write-operation patterns detect a real write', () => {
+    const sample = "const r = indexedDB.open('BrightPathOfflineDB'); r.result.createObjectStore('students');";
+    expect(IDB_SURFACE.test(sample)).toBe(true);
+    expect(IDB_WRITE_OPERATION.test(sample)).toBe(true);
+  });
+
+  it('the portal manifest and lockfile declare no vite-plugin-pwa service-worker plugin', () => {
+    const manifest = readFileSync(path.resolve(SRC, '../package.json'), 'utf8');
+    const lockfile = readFileSync(path.resolve(SRC, '../../../pnpm-lock.yaml'), 'utf8');
+    expect(manifest).not.toMatch(/vite-plugin-pwa/);
+    expect(lockfile).not.toMatch(/vite-plugin-pwa/);
+  });
+
+  it('the offline purge test uses no `as unknown as` cast (PR #445 review)', () => {
+    const purgeTest = readFileSync(path.join(SRC, 'tests/lib/offline/offline-purge.test.ts'), 'utf8');
+    expect(purgeTest.match(UNSAFE_CAST)).toBeNull();
+  });
+});
+

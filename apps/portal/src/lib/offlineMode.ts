@@ -7,7 +7,7 @@
  * It is the canonical location for isOffline(), enableOfflineMode(),
  * disableOfflineMode(), handleSupabaseError(), and the useIsOnline() React hook.
  * It is intentionally separate from the storage/queue modules in src/lib/offline/.
- * Widely used: supabase client, error-recovery, useOfflineQuery,
+ * Widely used: supabase client, error-recovery,
  * and the OfflineIndicator component all import from this file.
  */
 

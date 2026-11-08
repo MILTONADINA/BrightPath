@@ -22,7 +22,7 @@ function fakeFactory(outcome: 'success' | 'blocked' | 'throw') {
       return request;
     },
   };
-  return { deleted, factory: factory as unknown as IDBFactory };
+  return { deleted, factory };
 }
 
 describe('purgeLegacyOfflineQueueData (LB-18)', () => {

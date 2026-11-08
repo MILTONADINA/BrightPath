@@ -90,16 +90,6 @@ vi.mock('@/lib/offline/offline-purge', () => ({
   purgeLegacyOfflineQueueData: mockPurgeLegacyOfflineQueueData,
 }));
 
-// R45: logout must ALSO flush the offline READ stores (students/grades/…), not
-// just the mutation queue, so a shared device leaves no prior-tenant PII at rest.
-const mockOfflineStorageClearAll = vi.hoisted(() =>
-  vi.fn().mockResolvedValue(undefined),
-);
-vi.mock('@/lib/offline/offlineStorage', () => ({
-  offlineStorage: { clearAll: mockOfflineStorageClearAll },
-  STORES: {},
-}));
-
 // Import after mocks
 import {
   QueryClient,
@@ -897,7 +887,6 @@ describe('AuthContext', () => {
       ).rejects.toThrow('local unavailable');
 
       expect(mockPurgeLegacyOfflineQueueData).not.toHaveBeenCalled();
-      expect(mockOfflineStorageClearAll).not.toHaveBeenCalled();
       expect(mockNavigate).not.toHaveBeenCalled();
     });
 
@@ -925,7 +914,7 @@ describe('AuthContext', () => {
       expect(mockPurgeLegacyOfflineQueueData).toHaveBeenCalled();
     });
 
-    it('should flush the offline READ stores on logout (R45 — data-at-rest)', async () => {
+    it('should purge the offline read cache on logout (R45 — data-at-rest)', async () => {
       const { result } = renderHook(() => useAuth(), { wrapper });
       await waitFor(() => expect(result.current.isLoading).toBe(false));
 
@@ -933,7 +922,7 @@ describe('AuthContext', () => {
         await result.current.signOut();
       });
 
-      expect(mockOfflineStorageClearAll).toHaveBeenCalled();
+      expect(mockPurgeLegacyOfflineQueueData).toHaveBeenCalled();
     });
 
     it('should remove per-user sessionStorage caches on logout (FE-5/FE-6 regression)', async () => {

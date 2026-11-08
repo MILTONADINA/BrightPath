@@ -5387,6 +5387,31 @@ old-object and public-URL probes remain Owner Actions receipts; repository
 evidence alone is `FIXED_NOT_LIVE`, and `BP-FILE-001` remains an activation
 blocker.
 
+### INV-STORAGE-009 — The portal MUST NOT persist business data in IndexedDB
+
+**Applies to:** `apps/portal/src/**` non-test source and the portal start-up code.
+
+**Normative:** Under FIRST_SCHOOL_PORTAL_V1 section 6 the portal MUST ship no
+service worker and MUST NOT store IndexedDB or localStorage business data. No
+non-test portal module MUST reference IndexedDB (`indexedDB`, an IndexedDB type
+such as `IDBDatabase` or `IDBObjectStore`, or an IndexedDB wrapper package)
+except the legacy purge module `apps/portal/src/lib/offline/offline-purge.ts`,
+and that module MUST only delete databases left by older builds: it MUST NOT
+open a database, create an object store, or write a record. The guard fails
+closed.
+
+**Falsified by:** a non-test portal module outside the purge module that
+references IndexedDB; or a purge module that opens a database, creates an object
+store, or writes a record.
+
+**Why:** A read cache in `useOfflineQuery` wrote tenant records to IndexedDB on
+every successful query. Nothing in production imported it, but the code still
+shipped the write path that section 6 forbids.
+
+**Enforced by:** `apps/portal/src/tests/lib/offline/no-offline-queue.test.ts`
+(static IndexedDB surface guard, with a positive control that proves the guard
+detects a violation).
+
 ---
 
 ## INV-STRUCT — the shape of the codebase itself

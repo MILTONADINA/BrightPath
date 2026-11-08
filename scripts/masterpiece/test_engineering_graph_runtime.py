@@ -1120,6 +1120,47 @@ class ReportTests(unittest.TestCase):
                     self.assertGreaterEqual(clock[0], exit_at if not forced else
                                             check_worker.VIEWER_STOP_IDLE_SECONDS)
 
+    def test_live_viewer_shutdown_heartbeats_cannot_extend_past_absolute_deadline(self):
+        """INV-VERIFY-087: a viewer that heartbeats forever is killed at the absolute bound."""
+        class FakeProcess:
+            def __init__(self):
+                self.returncode = None
+                self.killed = False
+            def poll(self):
+                return self.returncode
+            def terminate(self):
+                pass
+            def kill(self):
+                self.killed = True
+                self.returncode = -signal.SIGKILL
+            def wait(self, timeout=None):
+                return self.returncode
+
+        class ForeverHeartbeat:
+            def __init__(self, clock):
+                self.clock, self.calls = clock, 0
+            def get(self, timeout=None):
+                self.calls += 1
+                if self.calls > 10_000:
+                    raise AssertionError("_stop still waiting after 10000 polls with heartbeats arriving")
+                self.clock[0] += 1
+                return check_worker.VIEWER_SHUTDOWN_HEARTBEAT
+
+        with tempfile.TemporaryDirectory(prefix="brightpath-viewer-stop-") as directory:
+            clock = [0]
+            viewer = LiveViewer(Path(sys.executable), Path(directory))
+            viewer.process = FakeProcess()
+            viewer.lines = ForeverHeartbeat(clock)
+            process = viewer.process
+            with patch.object(check_worker.time, "monotonic", side_effect=lambda: clock[0]):
+                viewer._stop()
+            self.assertTrue(process.killed)
+            self.assertIn("viewer shutdown exceeded its absolute deadline", viewer.errors)
+            self.assertGreaterEqual(clock[0], check_worker.VIEWER_STOP_MAX_SECONDS)
+            self.assertLessEqual(clock[0], check_worker.VIEWER_STOP_MAX_SECONDS + 1)
+            # The completion-driven heartbeat case (clock 65) must stay inside the bound.
+            self.assertGreater(check_worker.VIEWER_STOP_MAX_SECONDS, 65)
+
     def test_failed_viewer_receipt_has_a_schema_but_never_qualifies_a_pass(self):
         failed = {
             "schema_version": 1,

@@ -5,7 +5,8 @@ import { mkdtemp, writeFile, readFile, mkdir, chmod, realpath, rm } from 'node:f
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { createObservations, pythonCollector, RENDERER_STATUS_TIMEOUT_MS, startDashboard } from './server.mjs';
+import { createObservations, pythonCollector, RENDERER_STATUS_TIMEOUT_MS, SHUTDOWN_HEARTBEAT, startDashboard,
+  stopWithDeadline } from './server.mjs';
 import { toolchainIdentity, toolchainWitnessCurrent } from './build.mjs';
 
 const intervals = { graph: 60000, overview: 60000, authority: 60000 };
@@ -563,4 +564,26 @@ test('overflow with a retained enclosed grandchild blocks automatic recollection
   await pause(100);
   assert.equal(calls, 1);
   assert.doesNotThrow(() => process.kill(pid, 0));
+});
+
+test('INV-VERIFY-087: a close() that never settles ends in exit(1) within the deadline, not endless heartbeats', { timeout: 5000 }, async () => {
+  const logs = [], failures = [], exits = [];
+  const options = { deadlineMs: 120, intervalMs: 10, log: m => logs.push(m), fail: m => failures.push(m),
+    exit: code => exits.push(code) };
+  const pending = stopWithDeadline(() => new Promise(() => {}), options);
+  await new Promise(resolve => setTimeout(resolve, 300));
+  assert.deepEqual(exits, [1]);
+  assert.match(failures.join('\n'), /exceeded its deadline/);
+  assert.ok(logs.length >= 2 && logs.every(m => m === SHUTDOWN_HEARTBEAT));
+  const heartbeatsAtExit = logs.length;
+  await new Promise(resolve => setTimeout(resolve, 60));
+  assert.equal(logs.length, heartbeatsAtExit, 'heartbeat must stop once the deadline fires');
+  void pending;
+
+  const settled = { logs: [], failures: [], exits: [] };
+  await stopWithDeadline(() => new Promise(resolve => setTimeout(resolve, 20)), { deadlineMs: 120, intervalMs: 10,
+    log: m => settled.logs.push(m), fail: m => settled.failures.push(m), exit: code => settled.exits.push(code) });
+  await new Promise(resolve => setTimeout(resolve, 150));
+  assert.deepEqual(settled.exits, []);
+  assert.deepEqual(settled.failures, []);
 });

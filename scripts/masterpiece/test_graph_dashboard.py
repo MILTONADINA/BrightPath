@@ -1643,7 +1643,7 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual((self.directory / 'attempts.sqlite3').read_bytes(), before)
 
     def test_fixed_local_http_process_security_and_freshness_checks(self):
-        self.run_fixed_web_check('server.test.mjs', 27)
+        self.run_fixed_web_check('server.test.mjs', 28)
 
     def test_built_chromium_rendering_and_adverse_states(self):
         self.run_fixed_web_check('browser.test.mjs', 1)

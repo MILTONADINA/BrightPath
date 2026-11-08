@@ -20,6 +20,7 @@ const chain = [
   "20261108100000_payment_reversal_source_binding.sql",
   "20261108150000_payment_reversal_source_binding_complete.sql",
   "20261108150100_payment_reversal_payment_money_lock.sql",
+  "20261108170000_payment_reversal_money_binding_row_lock.sql",
 ];
 
 const IDS = {
@@ -200,4 +201,18 @@ test("DB-2 control: a money update is allowed when the payment has no reversal",
   await db.exec("RESET ROLE");
   const amount = await db.query(`SELECT amount::text AS amount FROM public.payments WHERE id = $1`, [IDS.payment]);
   assert.equal(amount.rows[0].amount, "1000.00");
+});
+
+// DB-2 (PR #436 gate round 3): the guard's existence check must not leak a
+// permission error about payment_reversals to a caller who may update payments.
+test("DB-2: an authenticated money update on a reversed payment gets the guard error, not a payment_reversals permission error", async (t) => {
+  const db = await setup(t);
+  await insertRequested(db);
+  await db.exec("GRANT SELECT, UPDATE ON public.payments TO authenticated");
+  await db.exec("SET ROLE authenticated");
+  await expectError(
+    db.query(`UPDATE public.payments SET amount = 1.00 WHERE id = $1`, [IDS.payment]),
+    /immutable money columns/,
+  );
+  await db.exec("RESET ROLE");
 });

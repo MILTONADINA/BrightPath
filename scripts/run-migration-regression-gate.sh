@@ -3,23 +3,25 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-readonly MINIMUM_MIGRATION_FILES=46
-readonly MINIMUM_PORTABLE_MIGRATION_TESTS=181
+readonly MINIMUM_MIGRATION_FILES=47
+readonly MINIMUM_PORTABLE_MIGRATION_TESTS=182
 readonly MINIMUM_R124_FINANCE_PGLITE_TESTS=46
 readonly MINIMUM_R124_SCHOOL_SCOPE_PGLITE_TESTS=5
-readonly MINIMUM_MIGRATION_TESTS=232
+readonly MINIMUM_MIGRATION_TESTS=233
 readonly R124_FINANCE_PGLITE_FILE="supabase/migrations/tests/r124_finance_relation_coherence.test.mjs"
 readonly R124_SCHOOL_SCOPE_PGLITE_FILE="supabase/migrations/tests/r124_school_authorization_scope.test.mjs"
 readonly R124_FINANCE_POSTGRES_FILE="supabase/migrations/tests/r124_finance_writer_lock_concurrency.test.mjs"
 readonly R124_SCHOOL_SCOPE_POSTGRES_FILE="supabase/migrations/tests/r124_school_authorization_scope.postgres.test.mjs"
 readonly R124_BULK_IMPORT_POSTGRES_FILE="supabase/migrations/tests/r124_bulk_import_jobs.postgres.test.mjs"
 readonly BPA_TRANSPORT_POSTGRES_FILE="supabase/migrations/tests/bpa_transport.postgres.test.mjs"
+readonly PAYMENT_REVERSAL_RACE_POSTGRES_FILE="supabase/migrations/tests/payment_reversal_money_binding_race.postgres.test.mjs"
 readonly REQUIRED_MIGRATION_FILES=(
   supabase/migrations/tests/bpa_transport.postgres.test.mjs
   supabase/migrations/tests/bpa_transport.test.mjs
   supabase/migrations/tests/import_audit_outcome_unique.test.mjs
   supabase/migrations/tests/payment_reversal_ledger.test.mjs
   supabase/migrations/tests/payment_reversal_source_money_binding.test.mjs
+  supabase/migrations/tests/payment_reversal_money_binding_race.postgres.test.mjs
   supabase/migrations/tests/r100_atomic_stripe_financial_lifecycle.test.mjs
   supabase/migrations/tests/r101_assessment_grade_max_marks.test.mjs
   supabase/migrations/tests/r101_atomic_stripe_subscription_lifecycle.test.mjs
@@ -70,7 +72,7 @@ shopt -u nullglob
 portable_migration_files=()
 for migration_file in "${migration_files[@]}"; do
   case "$migration_file" in
-    "$R124_FINANCE_PGLITE_FILE"|"$R124_SCHOOL_SCOPE_PGLITE_FILE"|"$R124_FINANCE_POSTGRES_FILE"|"$R124_SCHOOL_SCOPE_POSTGRES_FILE"|"$R124_BULK_IMPORT_POSTGRES_FILE"|"$BPA_TRANSPORT_POSTGRES_FILE") ;;
+    "$R124_FINANCE_PGLITE_FILE"|"$R124_SCHOOL_SCOPE_PGLITE_FILE"|"$R124_FINANCE_POSTGRES_FILE"|"$R124_SCHOOL_SCOPE_POSTGRES_FILE"|"$R124_BULK_IMPORT_POSTGRES_FILE"|"$PAYMENT_REVERSAL_RACE_POSTGRES_FILE"|"$BPA_TRANSPORT_POSTGRES_FILE") ;;
     *) portable_migration_files+=("$migration_file") ;;
   esac
 done

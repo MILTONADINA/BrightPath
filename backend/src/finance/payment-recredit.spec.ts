@@ -1010,6 +1010,27 @@ describe('applyPaymentUpdate (R6-20)', () => {
     expect(tx.payments.update).not.toHaveBeenCalled();
   });
 
+  it('BP-PAYMENT-REVERSAL-001 (R3): refuses a payment_method change while a reversal is live or applied, with no write', async () => {
+    const tx = makeTx({
+      existing: {
+        amount: 1000,
+        status: 'completed',
+        invoice_id: 'A',
+        student_id: 's1',
+        payment_method: 'cheque',
+        metadata: {},
+      },
+      invoices: { A: { amount_paid: 1000, total_amount: 2000 } },
+      liveReversal: { id: 'reversal-1' },
+    });
+
+    await expect(
+      applyPaymentUpdate(tx as never, T, 'p-1', { payment_method: 'cash' }),
+    ).rejects.toThrow(ConflictException);
+    expect(tx.payment_reversals.findFirst).toHaveBeenCalled();
+    expect(tx.payments.update).not.toHaveBeenCalled();
+  });
+
   it('rejects ledger changes when processed refund history exists, even if soft-deleted', async () => {
     const tx = makeTx({
       existing: {

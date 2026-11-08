@@ -345,6 +345,16 @@ export async function applyPaymentUpdate(
   } else if (linkedInstallment && !oldCredits && newCredits && reversalMarker) {
     metadata = removeInstallmentReversalMarker(metadata ?? existing.metadata);
   }
+  // payment_method is money identity for a reversal: the reversal binding and
+  // the DB money guard (20261108150100) both refuse its change, so refuse it
+  // here with the same typed conflict before any write. The provenance guard
+  // above only covers provider methods, not manual-method changes.
+  if (
+    data.payment_method !== undefined &&
+    data.payment_method !== existing.payment_method
+  ) {
+    await assertNoLiveOrAppliedReversal(tx, tenantId, id);
+  }
   if (ledgerShapeChanged) {
     if (oldInvoiceId) {
       const sourceInvoice = await tx.invoices.findFirst({

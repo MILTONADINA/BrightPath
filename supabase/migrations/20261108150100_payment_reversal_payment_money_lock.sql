@@ -1,4 +1,4 @@
--- BP-PAYMENT-REVERSAL-001 (follow-up to 20261107120200 and 20261108120000): once
+-- BP-PAYMENT-REVERSAL-001 (follow-up to 20261107120200): once
 -- a payment has a live or applied reversal, its money columns are immutable,
 -- for every database role including service_role.
 --

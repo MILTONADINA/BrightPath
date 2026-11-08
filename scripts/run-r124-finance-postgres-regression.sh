@@ -33,6 +33,9 @@ readonly BULK_IMPORT_POSTGRES_TEST_FILE="supabase/migrations/tests/r124_bulk_imp
 readonly BULK_IMPORT_POSTGRES_TEST_FLOOR=8
 readonly BPA_TRANSPORT_POSTGRES_TEST_FILE="supabase/migrations/tests/bpa_transport.postgres.test.mjs"
 readonly BPA_TRANSPORT_POSTGRES_TEST_FLOOR=17
+readonly PAYMENT_REVERSAL_RACE_POSTGRES_DATABASE="brightpath_payment_reversal_race_proof"
+readonly PAYMENT_REVERSAL_RACE_POSTGRES_TEST_FILE="supabase/migrations/tests/payment_reversal_money_binding_race.postgres.test.mjs"
+readonly PAYMENT_REVERSAL_RACE_POSTGRES_TEST_FLOOR=3
 readonly IMPORT_RECOVERY_JEST_TEST_FILE="src/import/bulk-import-recovery.postgres.integration.spec.ts"
 readonly IMPORT_RECOVERY_JEST_TEST_FLOOR=26
 readonly PASSKEY_JEST_TEST_FILE="src/auth/passkey-credential-inventory.postgres.integration.spec.ts"
@@ -502,6 +505,31 @@ if ! require_tap_floor \
 fi
 BPA_TRANSPORT_POSTGRES_TESTS=$(tap_metric "$BPA_TRANSPORT_POSTGRES_OUT" tests)
 
+# INV-MONEY-016 / INV-CONC-001 (PR #436 gate round 3, RACE-1): the reversal
+# source binding and the payment money guard must serialise on the payment row.
+# PGlite is single-connection, so run the reversal migration chain on
+# PostgreSQL 17 in its own database and interleave two sessions. A reversal
+# insert and a payment money update may never both commit a mismatched pair.
+if ! docker exec "$CONTAINER_NAME" \
+    createdb -U "$POSTGRES_USER" -O "$POSTGRES_USER" \
+      "$PAYMENT_REVERSAL_RACE_POSTGRES_DATABASE" >/dev/null 2>&1; then
+  echo "FAIL: could not create isolated payment reversal race proof database"
+  exit 1
+fi
+PAYMENT_REVERSAL_RACE_POSTGRES_URL="postgresql://$POSTGRES_USER:$POSTGRES_PASSWORD@127.0.0.1:$HOST_PORT/$PAYMENT_REVERSAL_RACE_POSTGRES_DATABASE"
+PAYMENT_REVERSAL_RACE_POSTGRES_OUT=$(PAYMENT_REVERSAL_RACE_POSTGRES_URL="$PAYMENT_REVERSAL_RACE_POSTGRES_URL" \
+  node --test --test-reporter=tap "$PAYMENT_REVERSAL_RACE_POSTGRES_TEST_FILE" 2>&1)
+PAYMENT_REVERSAL_RACE_POSTGRES_STATUS=$?
+if ! require_tap_floor \
+    "real PostgreSQL 17 payment reversal money-binding race proof" \
+    "$PAYMENT_REVERSAL_RACE_POSTGRES_STATUS" \
+    "$PAYMENT_REVERSAL_RACE_POSTGRES_TEST_FLOOR" \
+    "$PAYMENT_REVERSAL_RACE_POSTGRES_OUT"; then
+  printf '%s\n' "$PAYMENT_REVERSAL_RACE_POSTGRES_OUT"
+  exit 1
+fi
+PAYMENT_REVERSAL_RACE_POSTGRES_TESTS=$(tap_metric "$PAYMENT_REVERSAL_RACE_POSTGRES_OUT" tests)
+
 PRISMA_OUT=$(cd backend && DATABASE_URL="$POSTGRES_URL" \
   DIRECT_URL="$POSTGRES_URL" ./node_modules/.bin/prisma generate 2>&1)
 PRISMA_STATUS=$?
@@ -744,6 +772,7 @@ echo "PASS: real PostgreSQL 17 finance-writer lock proof ($POSTGRES_TESTS/$POSTG
 echo "PASS: real PostgreSQL 17 school-authorization-scope proof ($SCHOOL_SCOPE_POSTGRES_TESTS/$SCHOOL_SCOPE_POSTGRES_TESTS tests, floor $SCHOOL_SCOPE_POSTGRES_TEST_FLOOR)"
 echo "PASS: real PostgreSQL 17 durable bulk-import proof ($BULK_IMPORT_POSTGRES_TESTS/$BULK_IMPORT_POSTGRES_TESTS tests, floor $BULK_IMPORT_POSTGRES_TEST_FLOOR)"
 echo "PASS: real PostgreSQL 17 transport custody proof ($BPA_TRANSPORT_POSTGRES_TESTS/$BPA_TRANSPORT_POSTGRES_TESTS tests, floor $BPA_TRANSPORT_POSTGRES_TEST_FLOOR)"
+echo "PASS: real PostgreSQL 17 payment reversal money-binding race proof ($PAYMENT_REVERSAL_RACE_POSTGRES_TESTS/$PAYMENT_REVERSAL_RACE_POSTGRES_TESTS tests, floor $PAYMENT_REVERSAL_RACE_POSTGRES_TEST_FLOOR)"
 echo "PASS: actual production import coordinator/store PostgreSQL proof ($IMPORT_RECOVERY_JEST_PASSES/$IMPORT_RECOVERY_JEST_TESTS tests, floor $IMPORT_RECOVERY_JEST_TEST_FLOOR)"
 echo "PASS: actual passkey PostgreSQL snapshot and authority proof ($PASSKEY_JEST_PASSES/$PASSKEY_JEST_TESTS tests, floor $PASSKEY_JEST_TEST_FLOOR)"
 echo "PASS: actual production-helper PostgreSQL proof ($JEST_PASSES/$JEST_TESTS tests, floor $JEST_TEST_FLOOR)"

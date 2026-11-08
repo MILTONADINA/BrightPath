@@ -4,6 +4,7 @@ import { Resend } from 'resend';
 import { PrismaService } from '../../prisma/prisma.service';
 import { EmailOptions, EmailResult } from './email.service';
 import { runEmailSendWithRetry } from './email-retry.util';
+import { isExplicitDevelopmentOrTest } from '../../common/runtime-environment';
 
 @Injectable()
 export class EmailSenderService {
@@ -38,8 +39,8 @@ export class EmailSenderService {
     try {
       if (this.resend) {
         return await this.sendViaResendWithRetry(options, recipients);
-      } else if (process.env.NODE_ENV !== 'production') {
-        // Dev-only simulation, explicitly gated behind NODE_ENV !== production.
+      } else if (isExplicitDevelopmentOrTest()) {
+        // Dev-only simulation: requires an explicit development/test NODE_ENV.
         const mockId = `mock-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
         this.logger.log(
           `[SIMULATED] (dev) Email accepted for ${recipients.length} recipient(s)`,

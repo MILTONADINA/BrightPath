@@ -146,6 +146,7 @@ export class StudentsMutationsService {
         student.id,
         data,
         tenant_id,
+        organization_id,
       );
 
       if (consentPolicy.enabled && isMinor) {

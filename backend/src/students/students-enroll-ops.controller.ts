@@ -21,6 +21,8 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import { requestSchoolScope } from '../common/guards/school-scoped-resource.guards';
 import {
   ApiBadRequestUnauthorized,
   ApiConflictState,
@@ -76,8 +78,13 @@ export class StudentsEnrollOpsController {
   assignClass(
     @Param('id', ParseUUIDPipe) profileId: string,
     @Body() dto: AssignStudentClassDto,
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
   ) {
-    return this.service.assignToClass(profileId, dto.class_id, req.user.sub);
+    return this.service.assignToClass(
+      profileId,
+      dto.class_id,
+      req.user.sub,
+      requestSchoolScope(req),
+    );
   }
 }

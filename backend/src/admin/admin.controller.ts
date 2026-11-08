@@ -27,6 +27,7 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { ImportHistoryQueryDto } from './dto/import-history-query.dto';
 import { ImportHistoryItemDto } from './dto/import-history-item.dto';
 import { loadImportHistoryPage } from './import-history.helper';
+import { isExplicitDevelopmentOrTest } from '../common/runtime-environment';
 
 /**
  * Admin Controller
@@ -96,8 +97,7 @@ export class AdminController {
   async cleanupTestData(
     @CurrentUser() user: { userId?: string; tenant_id?: string },
   ) {
-    const env = process.env.NODE_ENV;
-    if (env !== 'development' && env !== 'test') {
+    if (!isExplicitDevelopmentOrTest()) {
       // SG-29/BDB-12: env-gate refusal must be a 403, not 200+success:false.
       throw new ForbiddenException(
         'Test data cleanup is only available in development and test environments',

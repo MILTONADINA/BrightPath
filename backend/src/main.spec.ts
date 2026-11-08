@@ -173,7 +173,8 @@ describe('main.ts bootstrap', () => {
     expect(mockApp.use).toHaveBeenCalled();
   });
 
-  it('should setup Swagger in non-production', async () => {
+  it('should setup Swagger in explicit development', async () => {
+    process.env.NODE_ENV = 'development';
     const { SwaggerModule } = require('@nestjs/swagger');
     jest.isolateModules(() => {
       require('./main');
@@ -181,6 +182,16 @@ describe('main.ts bootstrap', () => {
     await new Promise((r) => setTimeout(r, 100));
 
     expect(SwaggerModule.setup).toHaveBeenCalled();
+  });
+
+  it('should skip runtime Swagger when NODE_ENV is unset (INV-SEC-057)', async () => {
+    const { SwaggerModule } = require('@nestjs/swagger');
+    jest.isolateModules(() => {
+      require('./main');
+    });
+    await new Promise((r) => setTimeout(r, 100));
+
+    expect(SwaggerModule.setup).not.toHaveBeenCalled();
   });
 
   it('should skip runtime Swagger in production', async () => {

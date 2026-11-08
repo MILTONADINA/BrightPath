@@ -15,6 +15,9 @@ import {
   InvitationPreviewResponseDto,
 } from './dto/invitation-preview-response.dto';
 
+// OWNER-INVITE-001: token digests are keyed by ENCRYPTION_KEY; tests need a key.
+process.env.ENCRYPTION_KEY = 'onboarding-invitation-test-key';
+
 describe('OnboardingController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
   let controller: OnboardingController & OnboardingInvitationsController;

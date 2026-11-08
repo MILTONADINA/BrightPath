@@ -1,7 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { validateParentChildAccess } from '../../common/guards/parent-child.guard';
-import { ROLE_HIERARCHY } from '../../auth/app-roles';
+import { LEARNER_ROLES } from '../../auth/role-sets';
 
 // Cross-tenant FK guard for KCPE prep modules: module_id is client-supplied and
 // the Prisma DB role bypasses RLS, so confirm the module is the caller's before
@@ -20,11 +20,11 @@ export async function assertModuleInTenant(
   if (!found) throw new NotFoundException('Module not found');
 }
 
-// A caller holding only parent/student-tier roles (hierarchy level >= 80) may
+// A caller holding only parent/student-tier roles (LEARNER_ROLES) may
 // reach only their own / their child's records. Any staff role flips this off.
 export function isParentOrStudentOnly(roles: string[]): boolean {
   if (roles.length === 0) return false;
-  return roles.every((r) => (ROLE_HIERARCHY[r] ?? -1) >= 80);
+  return roles.every((r) => LEARNER_ROLES.has(r));
 }
 
 // Route controllers thread RolesGuard's filtered authorizedRoles as an explicit

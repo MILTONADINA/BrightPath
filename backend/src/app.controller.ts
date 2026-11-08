@@ -15,8 +15,10 @@ import {
   IsOptional,
 } from 'class-validator';
 import { AppService } from './app.service';
-import { ContactSubmissionService } from './contact-submission.service';
 import { Public } from './auth/public.decorator';
+import { SkipIdempotency } from './common/skip-idempotency.decorator';
+import { contactFormPausedError } from './contact/contact-form-paused';
+import { ContactPausedErrorResponseDto } from './contact/contact-paused-error.dto';
 
 export class ContactDto {
   @ApiProperty({ maxLength: 200 })
@@ -63,15 +65,12 @@ export class ContactDto {
 }
 
 /**
- * Root controller — root endpoint + public contact form.
+ * Root controller — root endpoint + the paused public contact form.
  */
 @ApiTags('App')
 @Controller()
 export class AppController {
-  constructor(
-    private readonly appService: AppService,
-    private readonly contactSubmissionService: ContactSubmissionService,
-  ) {}
+  constructor(private readonly appService: AppService) {}
 
   @Get()
   @SkipThrottle()
@@ -83,12 +82,25 @@ export class AppController {
 
   @Post('contact')
   @Public()
+  @SkipIdempotency()
   @Throttle({ long: { ttl: 3600000, limit: 3 } }) // 3 per hour per IP
-  @ApiOperation({ summary: 'Submit contact form (public, no auth)' })
-  @ApiResponse({ status: 201, description: 'Contact form submitted' })
+  @ApiOperation({
+    summary:
+      'Contact form (paused, LB-08 interim): always refused, stores nothing',
+  })
+  @ApiResponse({
+    status: 410,
+    description:
+      'Contact form paused (CONTACT_FORM_PAUSED); nothing is stored or sent',
+    type: ContactPausedErrorResponseDto,
+  })
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 429, description: 'Rate limit exceeded' })
-  async submitContactForm(@Body() dto: ContactDto) {
-    return this.contactSubmissionService.submit(dto);
+  submitContactForm(@Body() _dto: ContactDto): Promise<never> {
+    // LB-08 interim (OWNER-LEGAL-001): no persistence and no email. The DTO
+    // stays validated so the contract is unchanged while the form is paused.
+    // @SkipIdempotency keeps the global interceptor from reserving a row for a
+    // keyed request, so a retry with the same key still receives this 410.
+    return Promise.reject(contactFormPausedError());
   }
 }

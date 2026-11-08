@@ -82,7 +82,7 @@ export class BffWebSessionController {
     summary: 'Portal password login; sets the opaque session cookie',
   })
   @ApiOkResponse({ type: BffSessionStatusDto })
-  @BffSessionApiErrors(400, 429)
+  @BffSessionApiErrors(400, 401, 403, 429)
   async login(
     @Body() dto: BffLoginDto,
     @Res({ passthrough: true }) res: Response,

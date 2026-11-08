@@ -7990,6 +7990,12 @@
           "400": {
             "description": "Malformed request body."
           },
+          "401": {
+            "description": "No live portal session, or the supplied credentials were rejected."
+          },
+          "403": {
+            "description": "Browser proof denied: origin, fetch metadata, CSRF or Bearer mixing."
+          },
           "429": {
             "description": "Rate limit exceeded for this client."
           },

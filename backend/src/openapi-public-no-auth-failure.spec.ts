@@ -21,6 +21,17 @@ function operation(path: string, method: string): Operation {
   return document.paths[path][method] as Operation;
 }
 
+/**
+ * Anonymous credential intake that can still answer 401/403 by design, so the
+ * contract must say so. POST web-session/login has no prior session (no security
+ * requirement) but rejects bad credentials with 401 (bff-provider-exchange.helper)
+ * and refuses a cross-origin or malformed intake with 403 (bff-http-policy.helper).
+ * Hiding those codes would make the published contract false. Exact entries only.
+ */
+const ANONYMOUS_CREDENTIAL_INTAKE = [
+  'POST /api/v1/auth/web-session/login -> 401,403',
+];
+
 describe('OpenAPI: operations without a security requirement', () => {
   it('document neither 401 nor 403', () => {
     const offenders: string[] = [];
@@ -38,7 +49,13 @@ describe('OpenAPI: operations without a security requirement', () => {
         }
       }
     }
-    expect(offenders).toEqual([]);
+    expect(
+      offenders.filter((entry) => !ANONYMOUS_CREDENTIAL_INTAKE.includes(entry)),
+    ).toEqual([]);
+    // The exception must stay exact and in use: it cannot hide a new offender.
+    expect(offenders).toEqual(
+      expect.arrayContaining(ANONYMOUS_CREDENTIAL_INTAKE),
+    );
   });
 
   it('GET /onboarding/invitation/{token} is public and documents neither', () => {
@@ -62,7 +79,7 @@ describe('OpenAPI: operations without a security requirement', () => {
 
   // ADR-005: web-session routes that need the BFF session cookie declare its
   // scheme (they are @Public only to skip the bearer guard). Login is anonymous
-  // and declares no security, so it documents no 401/403 (see the first test).
+  // and declares no security; its 401/403 are the named ANONYMOUS_CREDENTIAL_INTAKE exception.
   it('declares the BFF session cookie where a session is required and login stays anonymous', () => {
     expect(document.components?.securitySchemes?.['bff-session']).toEqual({
       type: 'apiKey',

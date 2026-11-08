@@ -91,58 +91,6 @@ const ALLOWED = new Map([
   // direction is the safe one: getting it wrong RESTRICTS a learner rather than
   // admitting a stranger. An unrecognised role is deliberately NOT learner-only
   // in every one of these, so a new role defaults to the staff path.
-  [
-    'backend/src/common/guards/parent-child.guard.ts',
-    'end-user-tier test (>=80): narrows a parent/student session to its own children',
-  ],
-  [
-    'backend/src/exams/exams-learner-visibility.helper.ts',
-    'end-user-tier test (>=80): hides draft exam results from learners',
-  ],
-  [
-    'backend/src/exams/exams.controller.ts',
-    'calls the end-user-tier predicate to restrict exam seating/timetables for learners',
-  ],
-  [
-    'backend/src/files/files.service.ts',
-    'end-user-tier test (>=80): restricts a learner to files on their own records',
-  ],
-  [
-    'backend/src/finance/payments-scope.util.ts',
-    'end-user-tier test (>=80): restricts a learner to their own payments',
-  ],
-  [
-    'backend/src/institution/institution-pre-primary-logs.controller.ts',
-    'end-user-tier test (>=80): restricts a learner to their own daily logs',
-  ],
-  [
-    'backend/src/institution/require-student-id.util.ts',
-    'end-user-tier test (>=80): forces a learner request to name a student id',
-  ],
-  [
-    'backend/src/institution/services/secondary-university-idor-guard.ts',
-    'end-user-tier test (>=80): restricts a learner to their own record',
-  ],
-  [
-    'backend/src/institution/services/jss-clubs-fk-guard.ts',
-    'calls the end-user-tier predicate to restrict student club membership writes',
-  ],
-  [
-    'backend/src/institution/services/secondary-university.service.ts',
-    'calls the end-user-tier predicate to restrict learner institution records',
-  ],
-  [
-    'backend/src/tvet/tvet-attachments.helpers.ts',
-    'end-user-tier test (>=80): restricts a learner to their own attachment',
-  ],
-  [
-    'backend/src/tvet/tvet-logbook-entries.service.ts',
-    'calls the end-user-tier predicate to restrict student logbook entries',
-  ],
-  [
-    'backend/src/tvet/tvet-logbook.service.ts',
-    'calls the end-user-tier predicate to restrict student logbooks',
-  ],
 
   // ── Role ASSIGNMENT ceilings (portal mirror of the backend rule) ──────────
   [

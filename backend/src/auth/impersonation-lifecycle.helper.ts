@@ -11,7 +11,7 @@ import {
 } from '../common/organization-scope.helper';
 
 export async function endImpersonationSession(
-  prisma: Pick<PrismaService, '$queryRaw' | '$executeRaw'>,
+  prisma: Pick<PrismaService, '$queryRaw' | '$transaction'>,
   sessionId: string,
   actorId: string,
   tenantId: string | undefined,
@@ -70,36 +70,41 @@ export async function endImpersonationSession(
       'the target school',
     );
   }
-  const updated = await prisma.$executeRaw(Prisma.sql`
-    UPDATE impersonation_logs
-    SET ended_at = NOW()
-    WHERE id = ${sessionId}::uuid
-      AND tenant_id = ${session.tenant_id}::uuid
-      AND ended_at IS NULL
-  `);
-  if (updated !== 1) {
-    throw new BadRequestException('Impersonation session has already ended');
-  }
-  await prisma.$executeRaw(Prisma.sql`
-    INSERT INTO audit_logs
-      (user_id, action, resource_type, resource_id, changes, status, tenant_id, created_at)
-    VALUES (
-      ${actorId}::uuid,
-      ${
-        actorId === session.admin_id
-          ? 'impersonation.ended'
-          : 'impersonation.force_ended'
-      },
-      'impersonation',
-      ${sessionId}::uuid,
-      ${JSON.stringify({
-        originalAdminId: session.admin_id,
-        targetUserId: session.target_user_id,
-      })}::jsonb,
-      'success',
-      ${session.tenant_id}::uuid,
-      NOW()
-    )
-  `);
+  // INV-SEC-010 / INV-CONC-002: the end and its audit row commit together, so
+  // a failed audit insert leaves the session open for a retry instead of an
+  // ended session with no audit row and a retry refused as 'already ended'.
+  await prisma.$transaction(async (tx) => {
+    const updated = await tx.$executeRaw(Prisma.sql`
+      UPDATE impersonation_logs
+      SET ended_at = NOW()
+      WHERE id = ${sessionId}::uuid
+        AND tenant_id = ${session.tenant_id}::uuid
+        AND ended_at IS NULL
+    `);
+    if (updated !== 1) {
+      throw new BadRequestException('Impersonation session has already ended');
+    }
+    await tx.$executeRaw(Prisma.sql`
+      INSERT INTO audit_logs
+        (user_id, action, resource_type, resource_id, changes, status, tenant_id, created_at)
+      VALUES (
+        ${actorId}::uuid,
+        ${
+          actorId === session.admin_id
+            ? 'impersonation.ended'
+            : 'impersonation.force_ended'
+        },
+        'impersonation',
+        ${sessionId}::uuid,
+        ${JSON.stringify({
+          originalAdminId: session.admin_id,
+          targetUserId: session.target_user_id,
+        })}::jsonb,
+        'success',
+        ${session.tenant_id}::uuid,
+        NOW()
+      )
+    `);
+  });
   return { success: true };
 }

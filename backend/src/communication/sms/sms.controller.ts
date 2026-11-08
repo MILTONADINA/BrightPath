@@ -23,6 +23,7 @@ import {
 } from '../../entitlements/feature-entitlement.guard';
 import { createSmsDispatchContext } from './sms-dispatch-governance.helper';
 import { requireTenantId } from '../../common/require-tenant-id';
+import { isExplicitDevelopmentOrTest } from '../../common/runtime-environment';
 
 @ApiTags('SMS')
 @ApiBearerAuth('supabase-jwt')
@@ -50,7 +51,7 @@ export class SmsController {
   async sendSms(@Body() dto: SendSmsDto, @Req() req: Request) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     const context =
-      process.env.NODE_ENV === 'production' && tenantId && req.user?.sub
+      !isExplicitDevelopmentOrTest() && tenantId && req.user?.sub
         ? createSmsDispatchContext({
             actorId: req.user.sub,
             actorKind: 'route',
@@ -82,7 +83,7 @@ export class SmsController {
   async sendBulkSms(@Body() dto: SendBulkSmsDto, @Req() req: Request) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     const context =
-      process.env.NODE_ENV === 'production' && tenantId && req.user?.sub
+      !isExplicitDevelopmentOrTest() && tenantId && req.user?.sub
         ? createSmsDispatchContext({
             actorId: req.user.sub,
             actorKind: 'route',

@@ -11,7 +11,10 @@ import { CreateCourseMaterialDto } from './dto/create-course-material.dto';
 import { safeContentType } from '../common/safe-content-type';
 import { authorizeLmsRefs } from './lms-refs-guard';
 // Shared with the delete path — the object removed there MUST be this object.
-import { LMS_MATERIAL_STORAGE_BUCKET as STORAGE_BUCKET } from './lms-material-object-delete.helper';
+import {
+  LMS_MATERIAL_STORAGE_BUCKET as STORAGE_BUCKET,
+  materialStorageKey,
+} from './lms-material-object-delete.helper';
 import type { ActorRoleRow } from '../common/organization-scope.helper';
 import { LMS_MATERIAL_AUTHOR_ROLES } from './lms-access-roles';
 import {
@@ -129,6 +132,14 @@ export class LmsMaterialsCreateService {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return null;
     const visibility = dto.visibility ?? 'students_only';
+    // INV-STORAGE-003: file_url may name an external link only. A Storage key
+    // (bare key or uploads-bucket URL) is server-minted; accepting a client one
+    // lets the LMS delete path purge that object later.
+    if (dto.file_url && materialStorageKey(dto.file_url) !== null) {
+      throw new BadRequestException(
+        'file_url may not reference a stored file; Storage keys are server-minted. Use external_url for a link.',
+      );
+    }
     const audienceCount =
       Number(Boolean(dto.class_id)) + Number(Boolean(dto.course_id));
     if (visibility !== 'draft' && audienceCount !== 1) {

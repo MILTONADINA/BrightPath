@@ -4,9 +4,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
 
 /**
- * Reproduction (candidate c1r2, INV-STORAGE-003): a teacher can persist a
- * client-chosen file_path as course_materials.file_url, and remove() then
- * purges that storage key even though the caller never uploaded it.
+ * INV-STORAGE-003 regression: a course material's Storage key is server-minted.
+ * A teacher must not be able to persist another uploader's key (create) and
+ * then purge it through remove(). Legacy/forged rows must delete without any
+ * Storage call.
  *
  * Fixtures are filtered by the real `where` clause so the assertions depend on
  * tenant/owner predicates, not on call shapes.
@@ -16,6 +17,8 @@ const TENANT = 'tenant-1';
 const VICTIM_UPLOADER = 'user-owner';
 const ATTACKER = 'user-attacker';
 const VICTIM_KEY = `${TENANT}/lms-materials/victim-uuid-syllabus.pdf`;
+// Shape the server mints: ${tenantId}/lms-materials/${randomUUID()}-<name>.
+const MINTED_KEY = `${TENANT}/lms-materials/3f2b8c1e-9d4a-4b7e-8c2f-1a2b3c4d5e6f-notes.pdf`;
 
 const storageRemove = jest.fn().mockResolvedValue({ data: [{}], error: null });
 const mockSupabase = {
@@ -30,10 +33,9 @@ type Row = {
   file_url: string | null;
 };
 
-describe('CourseMaterialsService foreign file_url (repro c1r2)', () => {
+describe('CourseMaterialsService storage key (INV-STORAGE-003)', () => {
   let service: CourseMaterialsService;
   let rows: Row[];
-  let created: unknown[];
 
   const matchesWhere = (row: Row, where: Partial<Row>) =>
     Object.entries(where).every(
@@ -63,7 +65,6 @@ describe('CourseMaterialsService foreign file_url (repro c1r2)', () => {
         file_url: VICTIM_KEY,
       },
     ];
-    created = [];
 
     mockPrisma.course_materials.findFirst.mockImplementation(
       ({ where }: { where: Partial<Row> }) =>
@@ -71,7 +72,6 @@ describe('CourseMaterialsService foreign file_url (repro c1r2)', () => {
     );
     mockPrisma.course_materials.create.mockImplementation(
       ({ data }: { data: Record<string, unknown> }) => {
-        created.push(data);
         const row: Row = {
           id: 'mat-attacker',
           tenant_id: data.tenant_id as string,
@@ -107,7 +107,7 @@ describe('CourseMaterialsService foreign file_url (repro c1r2)', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('must reject persisting a file_path already owned by another uploader', async () => {
+  it('refuses a client file_path and persists no row', async () => {
     // Attacker (teacher, same tenant/school) supplies the victim's key.
     await expect(
       service.create(
@@ -115,13 +115,28 @@ describe('CourseMaterialsService foreign file_url (repro c1r2)', () => {
         TENANT,
         ATTACKER,
       ),
-    ).rejects.toThrow();
-
+    ).rejects.toThrow('server-minted');
     expect(mockPrisma.course_materials.create).not.toHaveBeenCalled();
   });
 
-  it('must never purge storage for a key the caller did not upload', async () => {
-    // Row the attacker holds after a create() that wrongly accepted the key.
+  it('still accepts an external link (external_url is not a Storage key)', async () => {
+    await service.create(
+      { title: 'Link', external_url: 'https://example.org/lesson' },
+      TENANT,
+      ATTACKER,
+    );
+
+    expect(mockPrisma.course_materials.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        tenant_id: TENANT,
+        external_url: 'https://example.org/lesson',
+        file_url: null,
+      }),
+    });
+  });
+
+  it('never purges storage for a key the caller did not upload, and deletes the row', async () => {
+    // Forged/legacy row holding the victim's key under the attacker's id.
     rows.push({
       id: 'mat-attacker',
       tenant_id: TENANT,
@@ -132,8 +147,23 @@ describe('CourseMaterialsService foreign file_url (repro c1r2)', () => {
 
     await service.remove('mat-attacker', TENANT, ATTACKER, ['teacher']);
 
-    // Defect: the owner check passes on the attacker's own row and the
-    // victim's object is destroyed.
-    expect(storageRemove).not.toHaveBeenCalledWith([VICTIM_KEY]);
+    expect(storageRemove).not.toHaveBeenCalled();
+    expect(rows.find((r) => r.id === 'mat-attacker')).toBeUndefined();
+    expect(rows.find((r) => r.id === 'mat-victim')).toBeDefined();
+  });
+
+  it('still purges a server-minted key on the caller own material (positive control)', async () => {
+    rows.push({
+      id: 'mat-attacker',
+      tenant_id: TENANT,
+      organization_id: 'org-1',
+      uploaded_by: ATTACKER,
+      file_url: MINTED_KEY,
+    });
+
+    await service.remove('mat-attacker', TENANT, ATTACKER, ['teacher']);
+
+    expect(storageRemove).toHaveBeenCalledWith([MINTED_KEY]);
+    expect(rows.find((r) => r.id === 'mat-attacker')).toBeUndefined();
   });
 });

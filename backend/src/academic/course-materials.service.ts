@@ -41,6 +41,14 @@ export class CourseMaterialsService {
     if (!tenantId) {
       throw new BadRequestException('Tenant context is required');
     }
+    // INV-STORAGE-003: a course material's Storage key is server-minted, never
+    // client-chosen. Persisting a client key let the uploader later purge that
+    // object (remove() deletes file_url). Links go in external_url.
+    if (dto.file_path !== undefined && dto.file_path !== null) {
+      throw new BadRequestException(
+        'file_path is not accepted on course materials: Storage keys are server-minted. Use external_url for a link.',
+      );
+    }
 
     let organizationId: string | undefined;
 
@@ -102,7 +110,8 @@ export class CourseMaterialsService {
         subject_id: dto.subject_id ?? null,
         class_id: dto.class_id ?? null,
         material_type: dto.category ?? 'document',
-        file_url: dto.file_path ?? null,
+        // No client Storage key is persisted (INV-STORAGE-003); see create().
+        file_url: null,
         external_url: dto.external_url ?? null,
         file_size_bytes:
           dto.file_size !== undefined ? BigInt(dto.file_size) : null,

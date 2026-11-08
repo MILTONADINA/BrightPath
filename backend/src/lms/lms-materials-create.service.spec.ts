@@ -105,6 +105,28 @@ describe('LmsMaterialsCreateService', () => {
       expect(prisma.course_materials.create).not.toHaveBeenCalled();
     });
 
+    it('refuses a client-chosen Storage key as file_url (INV-STORAGE-003)', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      for (const fileUrl of [
+        't1/lms-materials/victim-uuid-syllabus.pdf',
+        'https://proj.supabase.co/storage/v1/object/public/uploads/t1/lms-materials/3f2b8c1e-9d4a-4b7e-8c2f-1a2b3c4d5e6f-notes.pdf',
+      ]) {
+        await expect(
+          service.create(
+            'u1',
+            {
+              title: 'Notes',
+              material_type: 'document',
+              file_url: fileUrl,
+              course_id: 'c1',
+            },
+            AUTHOR_ROWS,
+          ),
+        ).rejects.toThrow('Storage keys are server-minted');
+      }
+      expect(prisma.course_materials.create).not.toHaveBeenCalled();
+    });
+
     it("R67: rejects a create referencing another tenant's subject (FK-tenant guard)", async () => {
       const { ForbiddenException } = require('@nestjs/common');
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });

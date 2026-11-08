@@ -12,7 +12,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { ForbiddenException } from '@nestjs/common';
 
 const TENANT = '11111111-1111-1111-1111-111111111111';
-const KEY = `${TENANT}/lms-materials/abc-notes.pdf`;
+const KEY = `${TENANT}/lms-materials/3f2b8c1e-9d4a-4b7e-8c2f-1a2b3c4d5e6f-abc-notes.pdf`;
 const PUBLIC_URL = `https://proj.supabase.co/storage/v1/object/public/uploads/${KEY}`;
 
 describe('LmsMaterialsController', () => {
@@ -161,17 +161,19 @@ describe('LmsMaterialsController', () => {
         expect(prisma.course_materials.deleteMany).not.toHaveBeenCalled();
       });
 
-      it("REFUSES to remove another tenant's object and keeps the row", async () => {
+      it("never removes another tenant's object; row is deleted with no storage call", async () => {
         prisma.course_materials.findFirst.mockResolvedValue(
           material(
             'https://proj.supabase.co/storage/v1/object/public/uploads/22222222-2222-2222-2222-222222222222/lms-materials/x.pdf',
           ),
         );
-        await expect(
-          controller.deleteMaterial('m1', tReq),
-        ).rejects.toBeInstanceOf(InternalServerErrorException);
+        prisma.course_materials.deleteMany.mockResolvedValue({ count: 1 });
+        await expect(controller.deleteMaterial('m1', tReq)).resolves.toEqual({
+          id: 'm1',
+          deleted: true,
+        });
         expect(storageRemove).not.toHaveBeenCalled();
-        expect(prisma.course_materials.deleteMany).not.toHaveBeenCalled();
+        expect(prisma.course_materials.deleteMany).toHaveBeenCalled();
       });
 
       it('PRESERVATION: a link-only material still deletes without a purge', async () => {

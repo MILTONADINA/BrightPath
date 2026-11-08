@@ -2410,7 +2410,7 @@ BP-BLUEPRINT-0211-AC-001: Interrupt after some approved learner transitions: res
 
 Kind: CONTROL_PREREQUISITE. Status: APPROVED_REQUIREMENT.
 
-HR and payroll remain separate required shipping families.
+HR and payroll are nonterminal, separately activatable product candidates; neither belongs to the pilot release until a country-specific labor/privacy authority, accepted architecture, threat model and executable acceptance set exist. Payroll is not implied by HR, finance, a staff record or a subscription plan.
 
 ### Acceptance BP-BLUEPRINT-0216-AC-001
 
@@ -6034,7 +6034,7 @@ Communication language activation includes complete recovery content.
 
 ### Acceptance BP-COMMS-LOCALIZATION-AC-001
 
-BP-COMMS-LOCALIZATION-AC-001: An enabled RTL language has reviewed critical and recovery templates with correct mixed-direction rendering; missing text yields the approved honest fallback rather than guessed translation.
+BP-COMMS-LOCALIZATION-AC-001: An enabled language (any text direction, not only RTL) has complete reviewed critical and recovery templates, context-competent review and correct script/font/RTL behavior including mixed-direction rendering; missing text yields the approved honest fallback rather than guessed translation.
 
 ## BP-COMMS-MESSAGE-LIFECYCLE-001
 
@@ -6124,7 +6124,7 @@ Communication telemetry cannot infer adverse human outcomes.
 
 ### Acceptance BP-COMMS-TELEMETRY-BOUNDARY-AC-001
 
-BP-COMMS-TELEMETRY-BOUNDARY-AC-001: Non-response, sentiment and link opening cannot create a learner risk label or alter eligibility; unapproved pixels and fingerprinting are absent from rendered messages.
+BP-COMMS-TELEMETRY-BOUNDARY-AC-001: Engagement score, sentiment inference, non-response and link opening cannot create a learner risk label or alter any learner, guardian or staff outcome (including eligibility); unapproved pixels and fingerprinting are absent from rendered messages.
 
 ## BP-COMMS-VERIFICATION-001
 
@@ -6134,7 +6134,7 @@ Communication acceptance covers privacy, abuse, interruption and recovery.
 
 ### Acceptance BP-COMMS-VERIFICATION-AC-001
 
-BP-COMMS-VERIFICATION-AC-001: Mutation cases must catch forged audience, changed custody, rich-content/file attacks, callback replay, partial cohorts, moderation conflicts and false-alert cancellation under each admitted locale/channel.
+BP-COMMS-VERIFICATION-AC-001: Mutation cases must catch forged audience, cross-tenant/school/relationship audiences, changed custody/preference, blocked users, rich-content/file attacks, callback replay, partial cohorts, crash before/after provider effect, indeterminate timeout, moderation conflicts, false-alert cancellation, provider disable and localized accessibility under each admitted locale/channel.
 
 ## BP-COMMS-VOICE-CONTACT-001
 
@@ -6498,7 +6498,7 @@ Leave decisions preserve confidentiality, balances and emergency fallback.
 
 ### Acceptance BP-EMPLOYMENT-LEAVE-AC-001
 
-BP-EMPLOYMENT-LEAVE-AC-001: Race requests/cancel/partial approval at payroll cutoff: one effective leave state and exact balance remain; payroll/ordinary managers see no unnecessary health/bereavement evidence and outage preserves manual emergency procedure.
+BP-EMPLOYMENT-LEAVE-AC-001: Race requests/cancel/partial approval at payroll cutoff: one effective leave state and exact balance remain; health, pregnancy, disability, family and bereavement evidence is minimum-necessary and hidden from ordinary managers/payroll views; leave types, accruals, evidence, eligibility, pay effect, notice and approval come only from the effective labor/contract profile; a configured rule may prepare a factual calculation but an authorized actor decides exceptions and disputes with reasons and appeal; denial or outage cannot erase emergency/manual leave procedures.
 
 ## BP-EMPLOYMENT-OFFER-001
 
@@ -6518,11 +6518,11 @@ Record or correct one versioned employee performance/development assessment unde
 
 ### Acceptance BP-EMPLOYMENT-PERFORMANCE-AC-001
 
-BP-EMPLOYMENT-PERFORMANCE-AC-001: A rating/absence/health input cannot automatically change pay, discipline or employment; employee can inspect permitted evidence, respond and appeal a reasoned conflict-checked assessment.
+BP-EMPLOYMENT-PERFORMANCE-AC-001: A rating/absence/health/protected-trait input or opaque analytics cannot automatically change pay, discipline, promotion, termination or employment; employee can inspect permitted evidence, respond and appeal a reasoned conflict-checked assessment.
 
 ### Acceptance BP-EMPLOYMENT-PERFORMANCE-AC-002
 
-BP-EMPLOYMENT-PERFORMANCE-AC-002: An authorized assessor records the exact criteria and permitted source versions with reasons and a visible employee response/accommodation path; the employee can inspect the allowed evidence and submit a retained response or appeal. Wrong employee/school/purpose, conflicts, stale criteria/evidence and concurrent corrections refuse or return an explicit reviewable conflict; replay preserves one assessment and correction links prior versions. No rating, absence, health datum or opaque model commits a pay, promotion, discipline or termination effect; those require their separate admitted human decision.
+BP-EMPLOYMENT-PERFORMANCE-AC-002: An authorized assessor records the exact criteria and permitted source versions with reasons and a visible employee response/accommodation path; the employee can inspect the allowed evidence and submit a retained response or appeal. Wrong employee/school/purpose, conflicts, stale criteria/evidence and concurrent corrections refuse or return an explicit reviewable conflict; replay preserves one assessment and correction links prior versions. No rating, absence, health datum, protected trait or opaque model commits a pay, promotion, discipline or termination effect; those require their separate admitted human decision.
 
 ## BP-EMPLOYMENT-REDUNDANCY-001
 
@@ -7454,7 +7454,7 @@ Interviews and background checks preserve accommodations and dispute rights.
 
 ### Acceptance BP-RECRUITMENT-ASSESSMENT-RIGHTS-AC-001
 
-BP-RECRUITMENT-ASSESSMENT-RIGHTS-AC-001: Interviewers use the same approved criterion version and minimized notes; a disputed background source cannot influence a decision until authorized correction/dispute process, with protected evidence audience restricted.
+BP-RECRUITMENT-ASSESSMENT-RIGHTS-AC-001: Interviewers use the same approved criterion version and minimized notes; reference, background and safeguarding checks require consent or other legal basis, a verified source and relevance; a disputed background source cannot influence a decision until authorized correction/dispute process, with protected evidence audience restricted.
 
 ## BP-RECRUITMENT-CRITERIA-001
 
@@ -12520,7 +12520,7 @@ Requirements: BP-APPLICATION-SUBMIT-001, BP-ENROLMENT-CREATE-001.
 
 ### Scenario BP-CAND-0216
 
-HR and payroll remain separate required shipping families.
+HR and payroll are nonterminal, separately activatable product candidates; neither belongs to the pilot release until a country-specific labor/privacy authority, accepted architecture, threat model and executable acceptance set exist. Payroll is not implied by HR, finance, a staff record or a subscription plan.
 
 Acceptance: An HR staff record or subscription cannot enable payroll; both families stay in full-scope reconciliation while their atomic labor/privacy/payment contracts remain unapproved.
 

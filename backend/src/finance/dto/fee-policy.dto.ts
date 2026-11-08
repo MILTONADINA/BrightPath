@@ -26,6 +26,7 @@ import {
   Min,
   ValidateIf,
 } from 'class-validator';
+import { Type as TransformType } from 'class-transformer';
 
 export {
   FeePolicyPageResponseDto,
@@ -195,6 +196,7 @@ export class FeePolicyListQueryDto {
 
   @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 25 })
   @IsOptional()
+  @TransformType(() => Number)
   @IsInt()
   @Min(1)
   @Max(100)

@@ -156,6 +156,29 @@ describe('InvitationsManagementService', () => {
       },
     );
 
+    it('re-issues an expired pending invitation with a fresh 72-hour token, as the edge path does', async () => {
+      jest.useFakeTimers().setSystemTime(new Date('2026-08-21T12:00:00Z'));
+      try {
+        mockPrisma.user_invitations_v2.findFirst.mockResolvedValue({
+          ...pendingInvitation,
+          expires_at: new Date('2026-08-20T12:00:00Z'),
+        });
+
+        const result = await service.resend('inv-1', 'tenant-1', 'admin-1');
+
+        const updateArg =
+          mockPrisma.user_invitations_v2.updateMany.mock.calls[0][0];
+        expect(updateArg.where.status).toBe('pending');
+        expect(updateArg.data.expires_at).toEqual(
+          new Date('2026-08-24T12:00:00Z'),
+        );
+        expect(updateArg.data.invitation_token).not.toBe('old-token');
+        expect(result.success).toBe(true);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
     it('loses safely when acceptance or another lifecycle write wins the CAS', async () => {
       mockPrisma.user_invitations_v2.findFirst.mockResolvedValue(
         pendingInvitation,

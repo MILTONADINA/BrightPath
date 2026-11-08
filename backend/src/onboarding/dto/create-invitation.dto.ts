@@ -57,15 +57,17 @@ export class CreateInvitationDto {
   /**
    * Deprecated and ignored: every invitation expires 72 hours after issue
    * (OWNER-INVITE-001). Any other value is rejected so callers learn the
-   * window is fixed. default/minimum/maximum are kept as released because
-   * scripts/check-openapi-breaking.mjs treats changes to them as breaking.
+   * window is fixed. The published default is the only accepted value so a
+   * client that applies the documented default is not rejected. minimum/maximum
+   * are kept as released because scripts/check-openapi-breaking.mjs treats
+   * changes to them as breaking.
    */
   @ApiPropertyOptional({
     description:
       'DEPRECATED. Invitations always expire 72 hours after issue; 72 is the only accepted value and any other value is rejected with 400.',
     type: Number,
     deprecated: true,
-    default: 168,
+    default: INVITATION_EXPIRY_HOURS,
     minimum: 1,
     maximum: 720,
   })

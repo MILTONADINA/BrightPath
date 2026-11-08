@@ -1,6 +1,7 @@
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
 import { CreateInvitationDto } from './create-invitation.dto';
+import { INVITATION_EXPIRY_HOURS } from '../invitation-token.helper';
 
 describe('CreateInvitationDto', () => {
   it('rejects metadata instead of accepting and silently dropping it', async () => {
@@ -92,6 +93,36 @@ describe('CreateInvitationDto', () => {
       forbidNonWhitelisted: true,
     });
     expect(errors).toHaveLength(0);
+  });
+
+  it('publishes 72 hours, derived from INVITATION_EXPIRY_HOURS, as the expires_in_hours default', () => {
+    // 'swagger/apiModelProperties' is @nestjs/swagger's DECORATORS.API_MODEL_PROPERTIES.
+    const meta = Reflect.getMetadata(
+      'swagger/apiModelProperties',
+      CreateInvitationDto.prototype,
+      'expires_in_hours',
+    );
+    expect(meta.default).toBe(INVITATION_EXPIRY_HOURS);
+    expect(meta.default).toBe(72);
+  });
+
+  it('accepts a body that omits expires_in_hours and one built from the documented default', async () => {
+    const meta = Reflect.getMetadata(
+      'swagger/apiModelProperties',
+      CreateInvitationDto.prototype,
+      'expires_in_hours',
+    );
+    for (const body of [
+      { email: 'teacher@school.edu', role: 'org_admin' },
+      {
+        email: 'teacher@school.edu',
+        role: 'org_admin',
+        expires_in_hours: meta.default,
+      },
+    ]) {
+      const errors = await validate(plainToInstance(CreateInvitationDto, body));
+      expect(errors).toHaveLength(0);
+    }
   });
 
   it.each([168, 1, 720, 73, '72'])(

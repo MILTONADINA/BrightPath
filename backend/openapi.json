@@ -111283,7 +111283,7 @@
             "type": "number",
             "description": "DEPRECATED. Invitations always expire 72 hours after issue; 72 is the only accepted value and any other value is rejected with 400.",
             "deprecated": true,
-            "default": 168,
+            "default": 72,
             "minimum": 1,
             "maximum": 720
           }

@@ -274,6 +274,32 @@ Deno.test("a retry re-issues: the stored digest is replaced by the digest of the
   );
 });
 
+Deno.test("an expired pending principal invitation is re-issued with a fresh 72h token, like NestJS resend", async () => {
+  const before = Date.now();
+  const run = await runGroupOnboarding({
+    insert: { error: DUPLICATE_INVITATION },
+    existing: {
+      invitation_token: "a".repeat(64),
+      organization_id: SCHOOL_ID,
+      status: "pending",
+      expires_at: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
+    },
+  });
+  const rotated = invitationWrite(run, "update");
+
+  assertEquals(rotated.invitation_token, await sha256Hex(RAW_TOKEN));
+  assert(
+    rotated.invitation_token !== "a".repeat(64),
+    "the expired digest must be replaced so the old link stops matching",
+  );
+  const expiresAt = new Date(String(rotated.expires_at)).getTime();
+  assert(
+    expiresAt >= before + SEVENTY_TWO_HOURS_MS &&
+      expiresAt <= Date.now() + SEVENTY_TWO_HOURS_MS,
+    "an expired pending invitation gets a fresh 72h expiry",
+  );
+});
+
 Deno.test("a failed token rotation is reported and no invitation email is sent", async () => {
   const run = await runGroupOnboarding({
     insert: { error: DUPLICATE_INVITATION },

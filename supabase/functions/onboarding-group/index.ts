@@ -265,13 +265,14 @@ serve(async (req) => {
               .eq("email", normalizedPrincipalEmail)
               .maybeSingle();
           const linkedSchoolId = existingInvitation?.organization_id;
-          const pendingAndUsable = existingInvitation?.status === "pending" &&
-            new Date(existingInvitation.expires_at).getTime() > Date.now();
+          // Expiry does not gate re-issue: an expired pending row is re-issued
+          // with a fresh 72h token, exactly as NestJS resend does.
+          const pending = existingInvitation?.status === "pending";
           invitationAlreadyAccepted = existingInvitation?.status === "accepted";
           if (
             !existingInviteError &&
             linkedSchoolId === provisionedSchool.id &&
-            (pendingAndUsable || invitationAlreadyAccepted)
+            (pending || invitationAlreadyAccepted)
           ) {
             if (invitationAlreadyAccepted) {
               // Nothing is emailed for an accepted invitation.

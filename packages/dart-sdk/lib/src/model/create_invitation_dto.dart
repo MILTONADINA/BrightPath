@@ -53,8 +53,7 @@ abstract class CreateInvitationDto
       _$CreateInvitationDto;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(CreateInvitationDtoBuilder b) =>
-      b..expiresInHours = 168;
+  static void _defaults(CreateInvitationDtoBuilder b) => b..expiresInHours = 72;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<CreateInvitationDto> get serializer =>

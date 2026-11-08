@@ -145,4 +145,33 @@ CREATE POLICY payment_reversal_allocations_deny_direct ON public.payment_reversa
   USING (false)
   WITH CHECK (false);
 
+-- Append-only means immune to TRUNCATE, not only to row UPDATE/DELETE: row
+-- triggers do not fire on TRUNCATE, and service_role holds Supabase's default
+-- ALL. Two layers, each failing closed on its own: no role that serves clients
+-- or the backend holds TRUNCATE, and a statement-level BEFORE TRUNCATE trigger
+-- raises for every other role, the table owner included.
+REVOKE TRUNCATE ON public.payment_reversals FROM service_role, authenticated, anon;
+REVOKE TRUNCATE ON public.payment_reversal_allocations FROM service_role, authenticated, anon;
+
+CREATE OR REPLACE FUNCTION public.bpa_payment_reversal_reject_truncate()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+BEGIN
+  RAISE EXCEPTION '% is a retained record (TRUNCATE)', TG_TABLE_NAME
+    USING ERRCODE = '23514';
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.bpa_payment_reversal_reject_truncate() FROM PUBLIC, anon, authenticated;
+
+CREATE TRIGGER payment_reversals_no_truncate
+BEFORE TRUNCATE ON public.payment_reversals
+FOR EACH STATEMENT EXECUTE FUNCTION public.bpa_payment_reversal_reject_truncate();
+
+CREATE TRIGGER payment_reversal_allocations_no_truncate
+BEFORE TRUNCATE ON public.payment_reversal_allocations
+FOR EACH STATEMENT EXECUTE FUNCTION public.bpa_payment_reversal_reject_truncate();
+
 COMMIT;

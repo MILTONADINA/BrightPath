@@ -48,6 +48,13 @@ describe('payment reversal DTO and idempotency key', () => {
     expect(validateSync(dto).length).toBeGreaterThan(0);
   });
 
+  it('rejects a whitespace-only rejection note (approver must state why)', () => {
+    const dto = Object.assign(new RejectPaymentReversalDto(), {
+      note: '   ',
+    });
+    expect(validateSync(dto).length).toBeGreaterThan(0);
+  });
+
   it('accepts a reason and a rejection note of ordinary text', () => {
     const request = Object.assign(new RequestPaymentReversalDto(), {
       reason: 'Cheque bounced',

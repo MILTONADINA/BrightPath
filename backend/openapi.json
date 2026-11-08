@@ -21824,6 +21824,9 @@
           "201": {
             "description": "Reversal applied"
           },
+          "400": {
+            "description": "Invalid request body (note longer than 500 characters)"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -21877,6 +21880,9 @@
         "responses": {
           "201": {
             "description": "Reversal rejected"
+          },
+          "400": {
+            "description": "Invalid request body (blank or over 500 characters)"
           },
           "401": {
             "description": "Unauthorized"

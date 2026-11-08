@@ -29,6 +29,10 @@ async function setup(t) {
   await db.exec(`
     CREATE ROLE anon;
     CREATE ROLE authenticated;
+    CREATE ROLE service_role;
+    -- Supabase grants service_role ALL on new public tables by default; the
+    -- migration must strip TRUNCATE from it, so the test reproduces that grant.
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO service_role;
     CREATE TABLE public.tenants (id UUID PRIMARY KEY);
     CREATE TABLE public.organizations (id UUID PRIMARY KEY);
     CREATE TABLE public.students (id UUID PRIMARY KEY);
@@ -158,4 +162,35 @@ test("allocation rows are append-only and reference only their reversal", async 
     db.query(`DELETE FROM public.payment_reversal_allocations WHERE reversal_id = $1`, [id]),
     /retained record/,
   );
+});
+
+test("retained ledger tables refuse TRUNCATE from service_role and every other role", async (t) => {
+  const db = await setup(t);
+  const id = await insertRequested(db);
+  await db.query(
+    `INSERT INTO public.payment_reversal_allocations (tenant_id, reversal_id, invoice_id, amount)
+     VALUES ($1,$2,$3,'1234.56')`,
+    [IDS.tenant, id, IDS.invoice],
+  );
+  for (const role of ["anon", "authenticated", "service_role"]) {
+    for (const table of ["payment_reversals", "payment_reversal_allocations"]) {
+      const priv = await db.query(`SELECT has_table_privilege($1, $2, 'TRUNCATE') AS ok`, [
+        role,
+        `public.${table}`,
+      ]);
+      assert.equal(priv.rows[0].ok, false, `${role} must not hold TRUNCATE on ${table}`);
+    }
+  }
+  await db.exec("SET ROLE service_role");
+  try {
+    await expectError(db.query(`TRUNCATE public.payment_reversal_allocations`), /permission denied/);
+  } finally {
+    await db.exec("RESET ROLE");
+  }
+  // The statement-level trigger also refuses a role that bypasses the privilege
+  // check (the table owner), so the guard holds without the grant revocation.
+  await expectError(db.query(`TRUNCATE public.payment_reversal_allocations`), /retained record \(TRUNCATE\)/);
+  await expectError(db.query(`TRUNCATE public.payment_reversals CASCADE`), /retained record \(TRUNCATE\)/);
+  const kept = await db.query(`SELECT count(*)::int AS n FROM public.payment_reversal_allocations`);
+  assert.equal(kept.rows[0].n, 1);
 });

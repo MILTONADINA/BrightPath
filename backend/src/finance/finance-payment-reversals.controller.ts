@@ -90,6 +90,10 @@ export class FinancePaymentReversalsController {
     summary: 'Approve a requested payment reversal and apply it to the invoice',
   })
   @ApiResponse({ status: 201, description: 'Reversal applied' })
+  @ApiResponse({
+    status: 400,
+    description: 'Invalid request body (note longer than 500 characters)',
+  })
   @ApiResponse({ status: 403, description: 'Approver is the preparer' })
   @ApiResponse({ status: 404, description: 'Reversal not found in scope' })
   @ApiResponse({
@@ -115,6 +119,10 @@ export class FinancePaymentReversalsController {
   @Post('payment-reversals/:id/reject')
   @ApiOperation({ summary: 'Reject a requested payment reversal' })
   @ApiResponse({ status: 201, description: 'Reversal rejected' })
+  @ApiResponse({
+    status: 400,
+    description: 'Invalid request body (blank or over 500 characters)',
+  })
   @ApiResponse({ status: 403, description: 'Decider is the preparer' })
   @ApiResponse({ status: 404, description: 'Reversal not found in scope' })
   @ApiResponse({ status: 409, description: 'Reversal is not requested' })

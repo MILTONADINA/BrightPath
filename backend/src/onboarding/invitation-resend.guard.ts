@@ -81,7 +81,6 @@ export async function rotatePendingInvitationForResend(
       tenant_id: tenantId,
       status: 'pending',
       invitation_token: invitation.invitation_token,
-      updated_at: invitation.updated_at,
     },
     data: {
       invitation_token: newTokenHash,
@@ -136,7 +135,6 @@ export async function cancelPendingInvitation(
       tenant_id: tenantId,
       status: 'pending',
       invitation_token: invitation.invitation_token,
-      updated_at: invitation.updated_at,
     },
     data: { status: 'cancelled', updated_at: new Date() },
   });

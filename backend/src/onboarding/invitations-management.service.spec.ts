@@ -107,7 +107,6 @@ describe('InvitationsManagementService', () => {
           tenant_id: 'tenant-1',
           status: 'pending',
           invitation_token: 'old-token',
-          updated_at: pendingInvitation.updated_at,
         });
         const emailed =
           mockEmail.sendEmail.mock.calls[0][0].html.match(
@@ -339,7 +338,6 @@ describe('InvitationsManagementService', () => {
           tenant_id: 'tenant-1',
           status: 'pending',
           invitation_token: 'old-token',
-          updated_at: pendingInvitation.updated_at,
         },
         data: { status: 'cancelled', updated_at: expect.any(Date) },
       });

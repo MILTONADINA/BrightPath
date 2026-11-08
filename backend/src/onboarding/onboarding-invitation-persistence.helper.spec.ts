@@ -123,7 +123,6 @@ describe('persistCustomInvitation', () => {
           tenant_id: 'tenant-1',
           status,
           invitation_token: 'old-token',
-          updated_at: existing.updated_at,
         },
         data: {
           invited_by: 'owner-1',

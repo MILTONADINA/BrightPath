@@ -60,13 +60,14 @@ export async function persistCustomInvitation(
     if (!reissuable) throw conflictFor(existing.status);
 
     try {
+      // The lock is status + invitation_token, not updated_at: migrations stamp
+      // updated_at at microsecond precision, which Prisma cannot round-trip.
       const reissued = await prisma.user_invitations_v2.updateMany({
         where: {
           id: existing.id,
           tenant_id: input.tenantId,
           status: existing.status,
           invitation_token: existing.invitation_token,
-          updated_at: existing.updated_at,
         },
         data: {
           invited_by: input.invitedByUserId,

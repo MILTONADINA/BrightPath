@@ -5,6 +5,7 @@ import {
   markExpectedMfaFactorVerified,
 } from './security-mfa-factor-version.helper';
 import { deriveAppliedMfaFactorVersion } from '../auth/user-mfa-version-fallback.helper';
+import { atTimestampVersion } from '../common/timestamp-version';
 
 describe('MFA factor applied-schema compatibility', () => {
   const encrypted = 'ciphertext-tagged-r124';
@@ -109,7 +110,7 @@ describe('MFA factor applied-schema compatibility', () => {
       is_enabled: true,
       secret_encrypted: encrypted,
       verified_at: null,
-      updated_at: updatedAt,
+      updated_at: atTimestampVersion(updatedAt),
     });
     expect(updateMany.mock.calls[0][0].where).not.toHaveProperty('version');
     expect(updateMany.mock.calls[0][0].data).not.toHaveProperty('version');

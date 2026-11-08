@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 import { generateKeyPairSync } from 'node:crypto';
 import { SupabaseStrategy } from './supabase.strategy';
 import { PrismaService } from '../prisma/prisma.service';
+import { atTimestampVersion } from '../common/timestamp-version';
 
 describe('SupabaseStrategy', () => {
   let strategy: SupabaseStrategy;
@@ -401,7 +402,7 @@ describe('SupabaseStrategy', () => {
         id: 'user-123',
         tenant_id: 'tenant-1',
         status: 'locked',
-        updated_at: thirtyOneMinutesAgo,
+        updated_at: atTimestampVersion(thirtyOneMinutesAgo),
       },
       data: { status: 'active' },
     });
@@ -450,7 +451,7 @@ describe('SupabaseStrategy', () => {
         id: 'user-123',
         tenant_id: 'tenant-1',
         status: 'locked',
-        updated_at: expect.any(Date),
+        updated_at: { gte: expect.any(Date), lt: expect.any(Date) },
       },
       data: { status: 'active' },
     });

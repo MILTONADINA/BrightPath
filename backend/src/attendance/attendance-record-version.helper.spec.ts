@@ -1,5 +1,9 @@
 import { ConflictException } from '@nestjs/common';
 import { advanceAttendanceRecordVersions } from './attendance-record-version.helper';
+import {
+  atTimestampVersion,
+  timestampMatchesVersion,
+} from '../common/timestamp-version';
 
 describe('attendance aggregate version advancement', () => {
   const BASE = new Date('2026-08-24T08:00:00.000Z');
@@ -23,7 +27,7 @@ describe('attendance aggregate version advancement', () => {
           if (
             where.id !== row.id ||
             where.tenant_id !== row.tenant_id ||
-            where.updated_at.getTime() !== row.updated_at.getTime()
+            !timestampMatchesVersion(row.updated_at, where.updated_at)
           ) {
             return { count: 0 };
           }
@@ -45,7 +49,9 @@ describe('attendance aggregate version advancement', () => {
     expect(db.row.updated_at).not.toBe(before);
     expect(db.tx.attendance_records.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ updated_at: BASE }),
+        where: expect.objectContaining({
+          updated_at: atTimestampVersion(BASE),
+        }),
       }),
     );
   });

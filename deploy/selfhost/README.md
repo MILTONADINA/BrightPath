@@ -141,9 +141,9 @@ supabase/postgres:17.6.1.136 containers, removed afterwards.
 - shellcheck -x on all shell scripts: exit 0. bash -n under /bin/bash 3.2: ok.
 - caddy validate (caddy:2.10.2-alpine): Valid configuration. caddy adapt shows the request>uri
   regexp filter on the default logger and on log0, so query strings (tokens) are not logged.
-- tests/regression.sh all: 26 passed, 0 failed (needs docker). The five portal checks run the production Caddyfile on an
+- tests/regression.sh all: 27 passed, 0 failed (needs docker). The six portal checks run the production Caddyfile on an
   internal network over a fixture dist: index.html no-cache, SPA fallback, /api and /auth/v1 routing, headers, and
-  immutable hashed assets with 404 for a missing asset. It covers the binding and hardening
+  immutable hashed assets with 404 for a missing asset, and a same-origin-only portal CSP (no third-party connect or script hosts). It covers the binding and hardening
   fixes, including token redaction at runtime, offsite validation, atomic backup publish, and that the
   JWT secret is not on an openssl command line.
 - generate-secrets.sh: writes mode 600; a second run refuses; no secret values in stdout or stderr;

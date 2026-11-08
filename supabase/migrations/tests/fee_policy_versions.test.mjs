@@ -105,7 +105,7 @@ async function expectReject(promise, pattern) {
 
 async function feePolicyMigrations() {
   const names = (await readdir(migrationsDir))
-    .filter((name) => /^(20261107120\d{3}|20261108120000)_fee_policy.*\.sql$/.test(name))
+    .filter((name) => /^(20261107120\d{3}|20261108121000)_fee_policy.*\.sql$/.test(name))
     .sort();
   return Promise.all(names.map((name) => readFile(join(migrationsDir, name), 'utf8')));
 }
@@ -375,7 +375,7 @@ test('client roles hold no table privileges on fee_policy_versions; the guard pi
   await db.close();
 });
 
-test('the invoice fee-policy index is plain, replaced by 20261108120000 (Prisma cannot express a partial index)', async () => {
+test('the invoice fee-policy index is plain, replaced by 20261108121000 (Prisma cannot express a partial index)', async () => {
   const db = await freshDb();
   const { rows: [index] } = await db.query(
     `SELECT indexdef FROM pg_indexes WHERE schemaname = 'public' AND tablename = 'invoices' AND indexname = 'idx_invoices_fee_policy_version'`,

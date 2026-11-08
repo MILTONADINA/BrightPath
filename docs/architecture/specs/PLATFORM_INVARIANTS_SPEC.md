@@ -11879,6 +11879,40 @@ returns nothing, which reads as a pass unless the gate asserts a floor.
 `deploy/selfhost/tests/crontab-example.test.mjs` and `deploy/selfhost/tests/regression.sh`
 and fails when fewer than two test files are found.
 
+### INV-VERIFY-088 — The ci-local-gates PASS receipt MUST be bound to HEAD, the tree and the gate script, and MUST fail closed
+
+**Applies to:** `scripts/ci-local-gates-receipt.mjs`, the Tier A decision in
+`scripts/masterpiece/convergence_decision.py`, and the receipt stored under the
+git directory (never in the working tree).
+
+**Normative:** A ci-local-gates PASS is recorded only by
+`node scripts/ci-local-gates-receipt.mjs run`. It executes `bash scripts/ci-local-gates.sh`
+in a fresh process and writes a receipt only when that process exits 0, its final
+line is exactly `GATES: ALL PASS`, and the tree is clean and unchanged across the
+run. The receipt MUST record HEAD, the tree digest, the gate script path and content
+digest, and the SHA-256 of the log, and MUST carry a digest of its own contents.
+`check` MUST print `CI_LOCAL_GATES_RECEIPT CURRENT` only when every recorded value
+matches the current HEAD, tree, gate script and log; otherwise it MUST exit non-zero
+with the reason. Tier A MUST treat any result other than CURRENT as blocking, and a
+CURRENT receipt MUST NOT leave a PENDING-GATE row. The stub override
+`CI_LOCAL_GATES_TEST_SCRIPT` is honoured only inside a `node:test` process.
+
+**Falsified by:** a receipt written after a failing run, a non-final `GATES: ALL PASS`
+line, or on a dirty tree or a tree that changed during the run; a `check` that prints
+CURRENT for another HEAD, an edited receipt or log, or a changed gate script; a Tier A
+decision that reports no pending row while the ci-local-gates receipt is not CURRENT.
+
+**Why:** Tier A hard-coded the ci-local-gates PASS as PENDING-GATE, so no module could
+reach COMPLETE on any HEAD. A receipt not bound to the exact HEAD and tree would let a
+PASS from an earlier commit certify a later one (INV-VERIFY-053).
+
+**Enforced by:** gate `[28b]` of `scripts/ci-local-gates.sh`, which runs
+`scripts/ci-local-gates-receipt.test.mjs` (stale HEAD, dirty tree, failing log,
+tampered receipt, tampered log, changed gate script, happy path, and the override
+refused outside `node:test`), and gate `[66]`, which runs
+`scripts/masterpiece/test_convergence_decision.py` and pins that a non-CURRENT
+ci-local-gates receipt blocks Tier A.
+
 ## Enforcement debt
 
 Clauses marked `UNENFORCED` are found by detection agents each round rather than

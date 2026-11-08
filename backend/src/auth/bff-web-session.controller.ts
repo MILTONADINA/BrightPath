@@ -11,7 +11,12 @@ import {
   UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiNoContentResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
@@ -125,6 +130,7 @@ export class BffWebSessionController {
   @BffRoute('handle')
   @HttpCode(204)
   @ApiOperation({ summary: 'Revoke this portal session and clear the cookie' })
+  @ApiNoContentResponse({ description: 'Session revoked; cookie cleared' })
   @BffSessionApiErrors(401, 403, 429)
   async logout(
     @Req() req: Request,

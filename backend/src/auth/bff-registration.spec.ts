@@ -67,10 +67,10 @@ describe('BFF registration is decided at module construction (INV-SEC-035)', () 
       const { app, auth } = loadModules({
         BFF_WEB_SESSION_ENABLED: value,
       });
-      const providers = Reflect.getMetadata('providers', app) as any[];
+      const providers = Reflect.getMetadata('providers', app) as unknown[];
       expect(intakeGates(providers)).toHaveLength(0);
       const controllers = (
-        Reflect.getMetadata('controllers', auth) as any[]
+        Reflect.getMetadata('controllers', auth) as unknown[]
       ).map((c) => c.name);
       expect(controllers).not.toContain(BffWebSessionController.name);
     },
@@ -78,7 +78,7 @@ describe('BFF registration is decided at module construction (INV-SEC-035)', () 
 
   it('flag true: the intake guard and the web-session controller are registered before the throttler', () => {
     const { app, auth } = loadModules(enabledEnv);
-    const providers = Reflect.getMetadata('providers', app) as any[];
+    const providers = Reflect.getMetadata('providers', app) as unknown[];
     const gates = intakeGates(providers);
     expect(gates).toHaveLength(1);
     const names = providers.map((p) =>
@@ -92,9 +92,9 @@ describe('BFF registration is decided at module construction (INV-SEC-035)', () 
     expect(names.indexOf(BffIntakeGate.name)).toBeLessThan(
       names.indexOf('AppThrottlerGuard'),
     );
-    const controllers = (Reflect.getMetadata('controllers', auth) as any[]).map(
-      (c) => c.name,
-    );
+    const controllers = (
+      Reflect.getMetadata('controllers', auth) as unknown[]
+    ).map((c) => c.name);
     expect(controllers).toContain(BffWebSessionController.name);
   });
 

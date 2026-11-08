@@ -2274,7 +2274,7 @@ Native Bearer validation yields only current application authority.
 
 ### Acceptance BP-BLUEPRINT-0122-AC-001
 
-BP-BLUEPRINT-0122-AC-001: Submit wrong issuer/audience/signature/expiry or revoked provider session and deny before resolving business scope; a valid token still needs current principal/resource authority.
+BP-BLUEPRINT-0122-AC-001: Submit wrong issuer/audience/signature/expiry or revoked provider session and deny before resolving business scope; a valid token still needs current principal/resource authority; a client-side test or inspection proves the client never calls PostgREST, RPC, Edge Functions, Realtime or general Storage APIs for business data.
 
 ## BP-BLUEPRINT-0127-001
 
@@ -2324,7 +2324,7 @@ Authorization evidence uses independently constructed adverse fixtures.
 
 ### Acceptance BP-BLUEPRINT-0142-AC-001
 
-BP-BLUEPRINT-0142-AC-001: Remove each live capability/elevation/scope check across direct and delayed paths; separately constructed authorized and forbidden fixtures must distinguish success from denial.
+BP-BLUEPRINT-0142-AC-001: Remove each live capability/elevation/scope check across direct and delayed paths; separately constructed authorized and forbidden fixtures must distinguish success from denial, and prove denial and non-disclosure for cross-tenant, sibling-school, wrong resource, wrong relationship, stale/revoked assignment, downgraded entitlement, missing elevation, forged client claim, IDOR, list/count/search/export, cached/offline replay, event subscription, signed-file reuse, job execution and provider callback.
 
 ## BP-BLUEPRINT-0153-001
 
@@ -2364,7 +2364,7 @@ Specialist availability requires independent outcome and recovery evidence.
 
 ### Acceptance BP-BLUEPRINT-0171-AC-001
 
-BP-BLUEPRINT-0171-AC-001: For each future department atomic row require explicit applicability and adverse scope/concurrency/privacy/offline/recovery cases; blanket production denial is insufficient to prove a valid success path.
+BP-BLUEPRINT-0171-AC-001: For each future department atomic row require explicit applicability and adverse scope/concurrency/privacy/offline/recovery cases; blanket production denial is insufficient to prove a valid success path. Until each atomic row is admitted, every route, navigation item, SDK operation, sync type, job, export and provider effect must be unavailable at its authoritative boundary and must not be advertised.
 
 ## BP-BLUEPRINT-0172-001
 
@@ -7130,7 +7130,7 @@ Native credentials have one protected authority without duplicate durable copies
 
 ### Acceptance BP-NATIVE-PROVIDER-CUSTODY-AC-001
 
-BP-NATIVE-PROVIDER-CUSTODY-AC-001: For the proposed refresh-only design, inspect platform storage after login, refresh, restart and background work: no reusable access token may persist; if the selected SDK cannot satisfy this, native activation remains disabled.
+BP-NATIVE-PROVIDER-CUSTODY-AC-001: For the proposed refresh-only design, inspect platform storage after login, refresh, restart and background work: no reusable access token may persist and no credential may appear in SharedPreferences, SQLite, logs, crash reports, analytics, URLs or queued offline mutation bodies; if the selected SDK cannot satisfy this, native activation remains disabled.
 
 ## BP-OFFLINE-APPROVAL-DRAFT-001
 
@@ -10864,7 +10864,7 @@ Requirements: BP-BLUEPRINT-0008-001.
 
 Native credentials have one protected authority without duplicate durable copies.
 
-Acceptance: For the proposed refresh-only design, inspect platform storage after login, refresh, restart and background work: no reusable access token may persist; if the selected SDK cannot satisfy this, native activation remains disabled.
+Acceptance: For the proposed refresh-only design, inspect platform storage after login, refresh, restart and background work: no reusable access token may persist and no credential may appear in SharedPreferences, SQLite, logs, crash reports, analytics, URLs or queued offline mutation bodies; if the selected SDK cannot satisfy this, native activation remains disabled.
 
 Requirements: BP-NATIVE-PROVIDER-CUSTODY-001.
 
@@ -11770,7 +11770,7 @@ Requirements: BP-SESSION-CREATE-001.
 
 Native Bearer validation yields only current application authority.
 
-Acceptance: Submit wrong issuer/audience/signature/expiry or revoked provider session and deny before resolving business scope; a valid token still needs current principal/resource authority.
+Acceptance: Submit wrong issuer/audience/signature/expiry or revoked provider session and deny before resolving business scope; a valid token still needs current principal/resource authority; a client-side test or inspection proves the client never calls PostgREST, RPC, Edge Functions, Realtime or general Storage APIs for business data.
 
 Requirements: BP-BLUEPRINT-0122-001.
 
@@ -11930,7 +11930,7 @@ Requirements: BP-PAYMENT-CALLBACK-001, BP-RELEASE-OPERATIONS-001.
 
 Authorization evidence uses independently constructed adverse fixtures.
 
-Acceptance: Remove each live capability/elevation/scope check across direct and delayed paths; separately constructed authorized and forbidden fixtures must distinguish success from denial.
+Acceptance: Remove each live capability/elevation/scope check across direct and delayed paths; separately constructed authorized and forbidden fixtures must distinguish success from denial, and prove denial and non-disclosure for cross-tenant, sibling-school, wrong resource, wrong relationship, stale/revoked assignment, downgraded entitlement, missing elevation, forged client claim, IDOR, list/count/search/export, cached/offline replay, event subscription, signed-file reuse, job execution and provider callback.
 
 Requirements: BP-BLUEPRINT-0142-001.
 
@@ -12162,7 +12162,7 @@ Requirements: BP-RELEASE-ACTIVATION-001.
 
 Specialist availability requires independent outcome and recovery evidence.
 
-Acceptance: For each future department atomic row require explicit applicability and adverse scope/concurrency/privacy/offline/recovery cases; blanket production denial is insufficient to prove a valid success path.
+Acceptance: For each future department atomic row require explicit applicability and adverse scope/concurrency/privacy/offline/recovery cases; blanket production denial is insufficient to prove a valid success path. Until each atomic row is admitted, every route, navigation item, SDK operation, sync type, job, export and provider effect must be unavailable at its authoritative boundary and must not be advertised.
 
 Requirements: BP-BLUEPRINT-0171-001.
 

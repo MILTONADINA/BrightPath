@@ -2,7 +2,9 @@
 # Regression checks for the self-hosted stack (review round 2 of PR #363).
 #   tests/regression.sh [binding|hardening|portal|all|<test_function_name>]
 #
-# Needs bash, git, openssl, python3 and docker. Caddy runs in the pinned image with --network none.
+# Needs bash, git, openssl, python3 and docker. Caddy runs in the pinned image with --network none,
+# except the portal set, which runs Caddy and a stub upstream on a throwaway --internal Docker network
+# (no route outside the host).
 # Uses throwaway data under a mktemp directory, stubs rclone/docker for the backup script, and never
 # starts the Supabase stack, touches live services or reads a real .env file.
 set -uo pipefail

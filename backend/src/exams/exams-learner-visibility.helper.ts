@@ -1,5 +1,5 @@
 import { Prisma } from '@prisma/client';
-import { ROLE_HIERARCHY } from '../auth/app-roles';
+import { LEARNER_ROLES } from '../auth/role-sets';
 import { PrismaService } from '../prisma/prisma.service';
 import { SUBJECT_APPLIED_SELECT } from '../common/applied-schema-selects';
 
@@ -22,8 +22,7 @@ export function isExamLearnerOnly(
   roles: readonly string[] | undefined,
 ): boolean {
   return (
-    (roles?.length ?? 0) > 0 &&
-    roles!.every((role) => (ROLE_HIERARCHY[role] ?? 0) >= 80)
+    (roles?.length ?? 0) > 0 && roles!.every((role) => LEARNER_ROLES.has(role))
   );
 }
 

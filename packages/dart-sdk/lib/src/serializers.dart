@@ -177,6 +177,9 @@ import 'package:brightpath_api/src/model/configure_payment_gateway_dto.dart';
 import 'package:brightpath_api/src/model/confirm_upload_dto.dart';
 import 'package:brightpath_api/src/model/consent_preferences_dto.dart';
 import 'package:brightpath_api/src/model/contact_dto.dart';
+import 'package:brightpath_api/src/model/contact_paused_error_body_dto.dart';
+import 'package:brightpath_api/src/model/contact_paused_error_meta_dto.dart';
+import 'package:brightpath_api/src/model/contact_paused_error_response_dto.dart';
 import 'package:brightpath_api/src/model/conversation_page_meta_dto.dart';
 import 'package:brightpath_api/src/model/conversation_response_dto.dart';
 import 'package:brightpath_api/src/model/convert_to_alumni_dto.dart';
@@ -1311,6 +1314,9 @@ part 'serializers.g.dart';
   ConfirmUploadDto,
   ConsentPreferencesDto,
   ContactDto,
+  ContactPausedErrorBodyDto,
+  ContactPausedErrorMetaDto,
+  ContactPausedErrorResponseDto,
   ConversationPageMetaDto,
   ConversationResponseDto,
   ConvertToAlumniDto,

@@ -16,6 +16,7 @@ import {
 } from 'class-validator';
 import { AppService } from './app.service';
 import { Public } from './auth/public.decorator';
+import { SkipIdempotency } from './common/skip-idempotency.decorator';
 import { contactFormPausedError } from './contact/contact-form-paused';
 import { ContactPausedErrorResponseDto } from './contact/contact-paused-error.dto';
 
@@ -81,6 +82,7 @@ export class AppController {
 
   @Post('contact')
   @Public()
+  @SkipIdempotency()
   @Throttle({ long: { ttl: 3600000, limit: 3 } }) // 3 per hour per IP
   @ApiOperation({
     summary:
@@ -97,6 +99,8 @@ export class AppController {
   submitContactForm(@Body() _dto: ContactDto): Promise<never> {
     // LB-08 interim (OWNER-LEGAL-001): no persistence and no email. The DTO
     // stays validated so the contract is unchanged while the form is paused.
+    // @SkipIdempotency keeps the global interceptor from reserving a row for a
+    // keyed request, so a retry with the same key still receives this 410.
     return Promise.reject(contactFormPausedError());
   }
 }

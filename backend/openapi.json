@@ -82536,12 +82536,10 @@
             ]
           },
           "data": {
-            "type": "number",
+            "type": "object",
             "nullable": true,
-            "enum": [
-              null
-            ],
-            "description": "Always null on an error response"
+            "example": null,
+            "description": "Always null on an error response; carries no data"
           },
           "error": {
             "$ref": "#/components/schemas/ContactPausedErrorBodyDto"

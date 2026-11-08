@@ -25,9 +25,10 @@ export class ContactPausedErrorMetaDto {
 export class ContactPausedErrorResponseDto {
   @ApiProperty({ enum: [false] }) success!: boolean;
   @ApiProperty({
+    type: Object,
     nullable: true,
-    enum: [null],
-    description: 'Always null on an error response',
+    example: null,
+    description: 'Always null on an error response; carries no data',
   })
   data!: null;
   @ApiProperty({ type: () => ContactPausedErrorBodyDto })

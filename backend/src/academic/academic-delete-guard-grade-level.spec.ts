@@ -105,15 +105,19 @@ const remove = (db: ReturnType<typeof harness>) =>
   deleteGradeLevelSafely(db.prisma as never, GRADE_LEVEL_ID, TENANT_ID);
 
 describe('deleteGradeLevelSafely — live cascade coverage', () => {
-  it('covers exactly the three live ON DELETE CASCADE children of grade_levels', () => {
+  it('covers exactly the live ON DELETE CASCADE children of grade_levels', () => {
     // Hard-coded on purpose: this list is the whole fix. If an entry is
     // dropped, the guard silently stops protecting that table.
+    // fee_policy_versions is registered from migration 20261107120320, which
+    // sits after the drift spec's applied ledger, so the DDL re-derivation
+    // cannot see it; this list is the only thing that does.
     expect(
       LIVE_CASCADE_CHILDREN.grade_levels
         .map((c) => `${c.table}.${c.fkColumn}`)
         .sort(),
     ).toEqual([
       'exam_timetable_entries.grade_level_id',
+      'fee_policy_versions.cohort_grade_level_id',
       'fee_structures.grade_level_id',
       'form_streams.grade_level_id',
     ]);
@@ -189,6 +193,46 @@ describe('deleteGradeLevelSafely — regression: uncounted cascade children now 
     const db = harness({ fee_structures: [3, 0] });
     await expect(remove(db)).rejects.toThrow('3 fee_structures');
     expect(db.deleteMany).not.toHaveBeenCalled();
+  });
+});
+
+describe('deleteGradeLevelSafely — fee policy versions reference the grade level', () => {
+  // The versions FK is ON DELETE CASCADE. Before this guard counted it, a
+  // draft-only grade level was silently erased with its drafts, and a
+  // published one failed with a raw immutability trigger error.
+  it('blocks when a draft fee policy references the grade level', async () => {
+    const db = harness({ fee_policy_versions: 1 });
+    await expect(remove(db)).rejects.toBeInstanceOf(ConflictException);
+    await expect(remove(harness({ fee_policy_versions: 1 }))).rejects.toThrow(
+      '1 fee_policy_versions',
+    );
+    expect(db.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('blocks when a published fee policy version references the grade level', async () => {
+    const db = harness({ fee_policy_versions: 2 });
+    await expect(remove(db)).rejects.toBeInstanceOf(ConflictException);
+    await expect(remove(harness({ fee_policy_versions: 2 }))).rejects.toThrow(
+      '2 fee_policy_versions',
+    );
+    expect(db.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('blocks on a fee policy version owned by another tenant', async () => {
+    // Same reasoning as fee_structures: service_role erases it in this DELETE.
+    const db = harness({ fee_policy_versions: [3, 0] });
+    await expect(remove(db)).rejects.toThrow('3 fee_policy_versions');
+    expect(db.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('counts fee policy versions without a status predicate, so draft and published rows both block', async () => {
+    const db = harness({ fee_policy_versions: 1 });
+    await expect(remove(db)).rejects.toBeInstanceOf(ConflictException);
+    const branch = db.queries[1]
+      .split('UNION ALL')
+      .find((part) => part.includes('public.fee_policy_versions'));
+    expect(branch).toBeDefined();
+    expect(branch).not.toMatch(/\bstatus\b/);
   });
 });
 

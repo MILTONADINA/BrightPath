@@ -58,6 +58,11 @@ export const CASCADE_DESCENDANTS: Record<string, readonly string[]> = {
     'exam_seating',
     'exam_sessions',
     'exam_timetable_entries',
+    // Added with the fee policy versions Prisma model (BP-FEE-POLICY-DRAFT-001).
+    // Migration 20261107120320 makes this a live ON DELETE CASCADE child of
+    // academic_years. A restore would erase draft versions silently and fail
+    // raw on published ones, so it must be counted here as well.
+    'fee_policy_versions',
     'fee_structures',
     'grades',
     'invigilator_assignments',

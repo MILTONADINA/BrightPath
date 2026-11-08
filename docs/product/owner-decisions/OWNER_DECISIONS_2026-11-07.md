@@ -4,6 +4,8 @@
 
 **LB-28 amendment: free hosting replaces the paid Vercel Pro and Supabase Pro plans.**
 
+> **SUSPENDED 2026-11-07 by [OWNER-2026-11-07-C](#owner-2026-11-07-c):** the production hosting and deployment target is deferred. The record below is kept as analysis, not as a chosen target.
+
 Status: **DECIDED** by the owner in chat on 2026-11-07 ("we can actually just ship for free"), and confirmed the same day by the owner's reply "approve 1–4" to proposal item 1 (see [OWNER-2026-11-07-A](#owner-2026-11-07-a)). It amends [LB-28](OWNER_DECISIONS_2026-10-07.md#lb-28). Where the two differ, this record governs.
 
 **Decision.** FIRST_SCHOOL_PORTAL_V1 runs on the self-hosted free target of [ADR-009](../../architecture/ADR/ADR-009-SELF-HOSTED-FREE-TARGET.md):
@@ -58,3 +60,16 @@ Status: **DECIDED** by the owner in chat on 2026-11-07, verbatim: "i have androi
 - **v1 ships school-agnostic.** No school identity, locale or currency is built in or configured before shipping. The first school's legal name, country, locale and currency are captured at tenant onboarding by the platform operator and school administrator. LB-04 moves from a pre-ship input to an onboarding input.
 - **ADR-009 precondition 2** (in-country hosting counsel) is evaluated when the first school's country is known, and must clear **before that school's real data is entered**, not before shipping. Until then production holds synthetic data only.
 - **Device measurement** (CLAUDE.md rule 7) for FIRST_SCHOOL_PORTAL_V1 uses the owner's Android phone running Chrome against staging, since v1 is portal-only. A Play Console closed beta applies to the native app in release 2.
+
+### OWNER-2026-11-07-C
+
+**Hosting and deployment deferred; all other work continues unchanged.**
+
+Status: **DECIDED** by the owner in chat on 2026-11-07, verbatim: "how about we dont worry about shipping so we dont worry abou things like oracle etc,. we can fully do everything else, so where we ship remains the question. this means, nothingchanges except hosting and deployment."
+
+**Decision.**
+
+- **Where production runs is an open question.** No production host, provider account, DNS, tunnel or deployment is set up now. [LB-28-A1](#lb-28-a1) and item 1 of [OWNER-2026-11-07-A](#owner-2026-11-07-a) are suspended; ADR-009 stays as a candidate analysis, not an accepted target. No Oracle, Cloudflare, Vercel Pro or Supabase Pro account or purchase is needed.
+- **Everything else is unchanged:** all product, security, test, review and release-evidence work for FIRST_SCHOOL_PORTAL_V1 continues, including K14 and the profile receipts.
+- **Local staging stays.** The `deploy/selfhost` compose stack runs on this Mac with synthetic data as the integration and journey-proof environment. It is a test harness, not a hosting decision.
+- **Release evidence that depends on the real host** (production provisioning, production restore drill, 72-hour production signals, in-country hosting counsel under ADR-009 precondition 2, sending-domain verification) waits until the owner picks a host.

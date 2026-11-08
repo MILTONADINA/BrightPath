@@ -1,5 +1,7 @@
 # FIRST_SCHOOL_PORTAL_V1 — re-plan, 2026-11-07
 
+> **Amended 2026-11-07 by [OWNER-2026-11-07-C](../owner-decisions/OWNER_DECISIONS_2026-11-07.md#owner-2026-11-07-c):** hosting and deployment are deferred. M1-M3 are unchanged. M4 becomes "release candidate, host-independent"; everything that needs a real host moves to M5, which is dated only once the owner picks a host.
+
 Approved in principle by the owner ([OWNER-2026-11-07-A](../owner-decisions/OWNER_DECISIONS_2026-11-07.md#owner-2026-11-07-a), item 4). It replaces the lapsed 2026-10 schedule.
 
 This plan is an estimate, not release evidence. A date here never satisfies a gate; only the receipts named in each milestone do. Every date assumes the owner-only items listed under each milestone arrive by the date shown. A missed owner item moves only the milestones that depend on it.

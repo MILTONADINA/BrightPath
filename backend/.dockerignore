@@ -9,3 +9,7 @@ logs
 *.local.json
 *.log
 error_log*.txt
+# Nested env files (for example test fixtures) are secrets too.
+**/.env
+**/.env.*
+**/*.local.json

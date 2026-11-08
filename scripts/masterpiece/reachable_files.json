@@ -3258,6 +3258,7 @@
 "backend/src/communication/sms/sms.controller.ts",
 "backend/src/communication/sms/sms.module.ts",
 "backend/src/communication/sms/sms.service.ts",
+"backend/src/config/supabase-internal-url.config.ts",
 "backend/src/consents/consent-batch-scope.helper.ts",
 "backend/src/consents/consent-transition.helper.ts",
 "backend/src/consents/consents.controller.ts",

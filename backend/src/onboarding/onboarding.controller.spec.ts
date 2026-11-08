@@ -15,10 +15,18 @@ import {
   InvitationPreviewResponseDto,
 } from './dto/invitation-preview-response.dto';
 
-// OWNER-INVITE-001: token digests are keyed by ENCRYPTION_KEY; tests need a key.
-process.env.ENCRYPTION_KEY = 'onboarding-invitation-test-key';
-
 describe('OnboardingController', () => {
+  // OWNER-INVITE-001: token digests are keyed by ENCRYPTION_KEY, and production
+  // fails closed without it. Scope the key to this suite so it cannot leak into
+  // other spec files that share the jest worker.
+  const previousEncryptionKey = process.env.ENCRYPTION_KEY;
+  beforeAll(() => {
+    process.env.ENCRYPTION_KEY = 'onboarding-invitation-test-key';
+  });
+  afterAll(() => {
+    if (previousEncryptionKey === undefined) delete process.env.ENCRYPTION_KEY;
+    else process.env.ENCRYPTION_KEY = previousEncryptionKey;
+  });
   // Proxy merging all sub-controllers so existing tests pass unchanged
   let controller: OnboardingController & OnboardingInvitationsController;
   let service: typeof mockService;

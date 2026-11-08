@@ -5114,7 +5114,7 @@ Distinguish offer, receipt, acceptance, allocation and service-completion events
 
 ### Acceptance BP-BLUEPRINT-0698-AC-001
 
-BP-BLUEPRINT-0698-AC-001: Use offer time as accepted/completed contribution time; projection retains each family-specific authoritative event distinctly.
+BP-BLUEPRINT-0698-AC-001: Offer, receipt, acceptance, allocation and service-completion events remain distinct and derive from the referenced aggregate; offer time is not used as accepted or completed contribution time, and the projection retains each family-specific authoritative event distinctly.
 
 ## BP-BLUEPRINT-0699-001
 
@@ -5214,7 +5214,7 @@ Create only private alumni eligibility from authorized academic outcomes and con
 
 ### Acceptance BP-BLUEPRINT-0708-AC-001
 
-BP-BLUEPRINT-0708-AC-001: Graduate a learner whose invitation is ignored; no searchable alumni profile or changed academic record results. Missing alumni purpose/legal basis or an unverified destination prevents eligibility invitation. Decline, expiry, bounce, ignore and later withdrawal create no searchable profile or changed academic record; a permitted eligibility record remains minimum and private.
+BP-BLUEPRINT-0708-AC-001: Graduate a learner whose invitation is ignored; no searchable alumni profile or changed academic record results. Missing alumni purpose/legal basis prevents eligibility invitation; an authorized invitation may be offered through a consented channel without disclosing the person's status to an unverified destination. Decline, expiry, bounce, ignore and later withdrawal create no searchable profile or changed academic record; a permitted eligibility record remains minimum and private.
 
 ## BP-BLUEPRINT-0709-001
 
@@ -5224,7 +5224,7 @@ Bind alumni identity explicitly and require reviewable field-specific publicatio
 
 ### Acceptance BP-BLUEPRINT-0709-AC-001
 
-BP-BLUEPRINT-0709-AC-001: Open a swapped/expired alumni invitation as another principal; reverify eligibility and collect explicit independent profile/purpose choices without copying student data. Replay an alumni invitation, swap the principal or submit a duplicate identity: no second or wrongly bound alumnus results. A verified graduate explicitly supplies fields and independent revocable choices; only an authorized reviewable field publication exposes them to the selected audience.
+BP-BLUEPRINT-0709-AC-001: Open a swapped/expired alumni invitation as another principal; reverify eligibility and collect explicit independent profile/purpose choices without copying student data. Replay an alumni invitation, swap the principal or submit a duplicate identity: no second or wrongly bound alumnus results. The graduate enters through a profile-approved identity ceremony; an emailed link is not itself proof of continuing identity or alumni authority. A verified graduate explicitly supplies fields and independent revocable choices; only an authorized reviewable field publication exposes them to the selected audience.
 
 ## BP-BLUEPRINT-0710-FUND-ALLOCATE-001
 
@@ -5390,11 +5390,11 @@ BP-BLUEPRINT-0720-AC-001: Post an unverified or expired job and infer applicant 
 
 Kind: ATOMIC_REQUIREMENT. Status: APPROVED_REQUIREMENT.
 
-Use a validated external job-application handoff and reserve hosted applications for a separate contract.
+The owner must choose and specify either an external job-application handoff or a BrightPath-hosted application lifecycle; until that owner decision is approved, "apply through portal" is not promised and the external-handoff requirement is not adopted.
 
 ### Acceptance BP-BLUEPRINT-0721-AC-001
 
-BP-BLUEPRINT-0721-AC-001: Open the job application action and verify a reviewed external destination notice/handoff; reject CV intake and status claims not covered by a hosted lifecycle. An external-application posting binds verified poster, school/audience, expiry, moderation, minimum title/company/description and abuse-reportable destination. The handoff clearly names the external identity/data/employer-access boundary and does not collect a CV or claim application status. Approved notice, retention/deletion, complaint/appeal and incident recovery govern the retained posting/handoff evidence; neither an alumnus nor a link proves destination safety.
+BP-BLUEPRINT-0721-AC-001: Once the owner has approved the external-handoff choice (owner decision required before this AC applies), open the job application action and verify a reviewed external destination notice/handoff; reject CV intake and status claims not covered by a hosted lifecycle. An external-application posting binds verified poster, school/audience, expiry, moderation, minimum title/company/description and abuse-reportable destination. The handoff clearly names the external identity/data/employer-access boundary and does not collect a CV or claim application status. Approved notice, retention/deletion, complaint/appeal and incident recovery govern the retained posting/handoff evidence; neither an alumnus nor a link proves destination safety.
 
 ## BP-BLUEPRINT-0722-001
 
@@ -16536,7 +16536,7 @@ Requirements: BP-BLUEPRINT-0697-001.
 
 Distinguish offer, receipt, acceptance, allocation and service-completion events.
 
-Acceptance: Use offer time as accepted/completed contribution time; projection retains each family-specific authoritative event distinctly.
+Acceptance: Offer, receipt, acceptance, allocation and service-completion events remain distinct and derive from the referenced aggregate; offer time is not used as accepted or completed contribution time, and the projection retains each family-specific authoritative event distinctly.
 
 Requirements: BP-BLUEPRINT-0698-001.
 
@@ -16616,7 +16616,7 @@ Requirements: BP-BLUEPRINT-0707-001.
 
 Create only private alumni eligibility from authorized academic outcomes and consented invitations.
 
-Acceptance: Graduate a learner whose invitation is ignored; no searchable alumni profile or changed academic record results. Missing alumni purpose/legal basis or an unverified destination prevents eligibility invitation. Decline, expiry, bounce, ignore and later withdrawal create no searchable profile or changed academic record; a permitted eligibility record remains minimum and private.
+Acceptance: Graduate a learner whose invitation is ignored; no searchable alumni profile or changed academic record results. Missing alumni purpose/legal basis prevents eligibility invitation; an authorized invitation may be offered through a consented channel without disclosing the person's status to an unverified destination. Decline, expiry, bounce, ignore and later withdrawal create no searchable profile or changed academic record; a permitted eligibility record remains minimum and private.
 
 Requirements: BP-BLUEPRINT-0708-001.
 
@@ -16624,7 +16624,7 @@ Requirements: BP-BLUEPRINT-0708-001.
 
 Bind alumni identity explicitly and require reviewable field-specific publication choices.
 
-Acceptance: Open a swapped/expired alumni invitation as another principal; reverify eligibility and collect explicit independent profile/purpose choices without copying student data. Replay an alumni invitation, swap the principal or submit a duplicate identity: no second or wrongly bound alumnus results. A verified graduate explicitly supplies fields and independent revocable choices; only an authorized reviewable field publication exposes them to the selected audience.
+Acceptance: Open a swapped/expired alumni invitation as another principal; reverify eligibility and collect explicit independent profile/purpose choices without copying student data. Replay an alumni invitation, swap the principal or submit a duplicate identity: no second or wrongly bound alumnus results. The graduate enters through a profile-approved identity ceremony; an emailed link is not itself proof of continuing identity or alumni authority. A verified graduate explicitly supplies fields and independent revocable choices; only an authorized reviewable field publication exposes them to the selected audience.
 
 Requirements: BP-BLUEPRINT-0709-001.
 
@@ -16736,9 +16736,9 @@ Requirements: BP-BLUEPRINT-0720-001, BP-BLUEPRINT-0721-001.
 
 ### Scenario BP-CAND-0721
 
-Use a validated external job-application handoff and reserve hosted applications for a separate contract.
+The owner must choose and specify either an external job-application handoff or a BrightPath-hosted application lifecycle; until that owner decision is approved, "apply through portal" is not promised and the external-handoff requirement is not adopted.
 
-Acceptance: Open the job application action and verify a reviewed external destination notice/handoff; reject CV intake and status claims not covered by a hosted lifecycle. An external-application posting binds verified poster, school/audience, expiry, moderation, minimum title/company/description and abuse-reportable destination. The handoff clearly names the external identity/data/employer-access boundary and does not collect a CV or claim application status. Approved notice, retention/deletion, complaint/appeal and incident recovery govern the retained posting/handoff evidence; neither an alumnus nor a link proves destination safety.
+Acceptance: Once the owner has approved the external-handoff choice (owner decision required before this AC applies), open the job application action and verify a reviewed external destination notice/handoff; reject CV intake and status claims not covered by a hosted lifecycle. An external-application posting binds verified poster, school/audience, expiry, moderation, minimum title/company/description and abuse-reportable destination. The handoff clearly names the external identity/data/employer-access boundary and does not collect a CV or claim application status. Approved notice, retention/deletion, complaint/appeal and incident recovery govern the retained posting/handoff evidence; neither an alumnus nor a link proves destination safety.
 
 Requirements: BP-BLUEPRINT-0721-001.
 

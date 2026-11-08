@@ -17,6 +17,7 @@ import {
 import { AppService } from './app.service';
 import { Public } from './auth/public.decorator';
 import { contactFormPausedError } from './contact/contact-form-paused';
+import { ContactPausedErrorResponseDto } from './contact/contact-paused-error.dto';
 
 export class ContactDto {
   @ApiProperty({ maxLength: 200 })
@@ -89,6 +90,7 @@ export class AppController {
     status: 410,
     description:
       'Contact form paused (CONTACT_FORM_PAUSED); nothing is stored or sent',
+    type: ContactPausedErrorResponseDto,
   })
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 429, description: 'Rate limit exceeded' })

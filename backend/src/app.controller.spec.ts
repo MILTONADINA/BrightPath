@@ -4,7 +4,6 @@ import { validate } from 'class-validator';
 import 'reflect-metadata';
 import { AppController, ContactDto } from './app.controller';
 import { AppService } from './app.service';
-import { ContactSubmissionService } from './contact-submission.service';
 import { EmailService } from './communication/email/email.service';
 import { PrismaService } from './prisma/prisma.service';
 import { CONTACT_FORM_PAUSED_CODE } from './contact/contact-form-paused';
@@ -37,7 +36,6 @@ describe('AppController', () => {
       controllers: [AppController],
       providers: [
         AppService,
-        ContactSubmissionService,
         {
           provide: EmailService,
           useValue: { sendEmail: mockEmailSend },

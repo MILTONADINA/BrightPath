@@ -8,7 +8,6 @@ import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { IdempotencyInterceptor } from './common/interceptors/idempotency.interceptor';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
-import { ContactSubmissionService } from './contact-submission.service';
 import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
 import { AcademicModule } from './academic/academic.module';
@@ -254,7 +253,6 @@ import { ImportModule } from './import/import.module';
   controllers: [AppController],
   providers: [
     AppService,
-    ContactSubmissionService,
     // INV-AUTHZ-028: no production profile is approved and the signed
     // operation-level authority envelope is still OPEN. This first global
     // guard contains every product route in deployed/production runtimes while

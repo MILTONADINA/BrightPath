@@ -1,28 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, fireEvent, waitFor } from '@testing-library/react';
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-
-const submitContactForm = vi.fn();
-vi.mock('@/lib/api/contact', () => ({
-  submitContactForm: (...args: unknown[]) => submitContactForm(...args),
-}));
-
-const toastSuccess = vi.fn();
-const toastError = vi.fn();
-vi.mock('sonner', () => ({
-  toast: { success: (...a: unknown[]) => toastSuccess(...a), error: (...a: unknown[]) => toastError(...a) },
-}));
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
 
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
@@ -36,61 +15,30 @@ vi.mock('@/components/ui/button', () => ({
   Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
 }));
 
-vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/label', () => ({
-  Label: ({ children, ...props }: any) => <div data-testid="label" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/textarea', () => ({
-  Textarea: ({ children, ...props }: any) => <div data-testid="textarea" {...props}>{children}</div>
-}));
-
 import Contact from '@/pages/Contact';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const wrap = (ui: React.ReactElement) => render(<MemoryRouter>{ui}</MemoryRouter>);
 
-describe('Contact', () => {
-  beforeEach(() => {
-    submitContactForm.mockReset();
-    toastSuccess.mockReset();
-    toastError.mockReset();
-  });
-
+// LB-08 interim (OWNER-LEGAL-001): POST /contact answers 410, so the page must
+// render no submit form and make no request.
+describe('Contact (paused, LB-08 interim)', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<Contact />);
     expect(container).toBeTruthy();
   });
 
-  it('POSTs the form to the backend and shows success on submit', async () => {
-    submitContactForm.mockResolvedValue({ success: true });
+  it('shows a paused notice instead of a form', () => {
     const { container } = wrap(<Contact />);
-    const form = container.querySelector('form')!;
-    expect(form).toBeTruthy();
 
-    fireEvent.submit(form);
-
-    await waitFor(() => expect(submitContactForm).toHaveBeenCalledTimes(1));
-    expect(submitContactForm).toHaveBeenCalledWith(
-      expect.objectContaining({ type: 'general' }),
-    );
-    await waitFor(() => expect(toastSuccess).toHaveBeenCalled());
-    expect(toastError).not.toHaveBeenCalled();
+    expect(screen.getByText('Contact form paused')).toBeTruthy();
+    expect(container.querySelector('form')).toBeNull();
+    expect(container.querySelector('input, textarea')).toBeNull();
   });
 
-  it('shows an error toast and does not clear on failed submit', async () => {
-    submitContactForm.mockRejectedValue(new Error('network'));
-    const { container } = wrap(<Contact />);
-    const form = container.querySelector('form')!;
+  it('shows the contact email as selectable mailto text', () => {
+    wrap(<Contact />);
 
-    fireEvent.submit(form);
-
-    await waitFor(() => expect(toastError).toHaveBeenCalled());
-    expect(toastSuccess).not.toHaveBeenCalled();
+    const link = screen.getByRole('link', { name: 'miltonadina@gmail.com' });
+    expect(link.getAttribute('href')).toBe('mailto:miltonadina@gmail.com');
   });
 });

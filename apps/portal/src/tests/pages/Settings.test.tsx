@@ -84,9 +84,6 @@ vi.mock('@/components/settings/DataPrivacy', () => ({
 vi.mock('@/components/settings/CommunicationSandboxToggle', () => ({
   CommunicationSandboxToggle: () => <div data-testid="comm-sandbox">CommunicationSandboxToggle</div>,
 }));
-vi.mock('@/components/settings/MonitoringSettings', () => ({
-  MonitoringSettings: () => <div data-testid="monitoring-settings">MonitoringSettings</div>,
-}));
 vi.mock('@/components/settings/IntegrationSettings', () => ({
   IntegrationSettings: () => <div data-testid="integration-settings">IntegrationSettings</div>,
 }));
@@ -139,7 +136,7 @@ describe('Settings page', () => {
     expect(screen.getByTestId('tab-trigger-notifications')).toBeInTheDocument();
     expect(screen.getByTestId('tab-trigger-security')).toBeInTheDocument();
     expect(screen.getByTestId('tab-trigger-integrations')).toBeInTheDocument();
-    expect(screen.getByTestId('tab-trigger-monitoring')).toBeInTheDocument();
+    expect(screen.queryByTestId('tab-trigger-monitoring')).not.toBeInTheDocument();
     expect(screen.getByTestId('tab-trigger-backup')).toBeInTheDocument();
     expect(screen.getByTestId('tab-trigger-audit')).toBeInTheDocument();
     expect(screen.getByTestId('tab-trigger-channels')).toBeInTheDocument();
@@ -157,7 +154,7 @@ describe('Settings page', () => {
     expect(screen.getByTestId('security-settings')).toBeInTheDocument();
     expect(screen.getByTestId('session-management')).toBeInTheDocument();
     expect(screen.getByTestId('integration-settings')).toBeInTheDocument();
-    expect(screen.getByTestId('monitoring-settings')).toBeInTheDocument();
+    expect(screen.queryByTestId('monitoring-settings')).not.toBeInTheDocument();
     expect(screen.getByTestId('backup-settings')).toBeInTheDocument();
     expect(screen.getByTestId('audit-log')).toBeInTheDocument();
     expect(screen.getByTestId('notification-channels')).toBeInTheDocument();

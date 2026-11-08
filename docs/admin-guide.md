@@ -331,9 +331,6 @@ VITE_SUPABASE_ANON_KEY=[key]
 # secret stores. Never use a VITE_-prefixed variable for payment credentials;
 # Vite publishes it in the browser bundle.
 
-# Monitoring
-VITE_SENTRY_DSN=***REMOVED***
-
 # Features
 VITE_ENABLE_ANALYTICS=true
 VITE_ENABLE_OFFLINE_MODE=true

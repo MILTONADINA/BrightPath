@@ -56,19 +56,13 @@ class ErrorBoundaryComponent extends Component<Props, State> {
   }
 
   logErrorToService = (error: Error, errorInfo: ErrorInfo) => {
-    // Forward to Sentry if initialised
-    import('@/lib/monitoring/sentry')
-      .then(({ captureSentryException }) => {
-        captureSentryException(error, errorInfo.componentStack);
-      })
-      .catch(() => {
-        // Sentry not available — fall back to console logging
-        prodConsole.error('Error logged to monitoring service:', {
-          error: error.toString(),
-          componentStack: errorInfo.componentStack,
-          timestamp: new Date().toISOString(),
-        });
-      });
+    // Browser error-reporting SDKs are off (LB-26 / OWNER-TELEMETRY-001);
+    // errors stay in the local production logger only.
+    prodConsole.error('Error logged to monitoring service:', {
+      error: error.toString(),
+      componentStack: errorInfo.componentStack,
+      timestamp: new Date().toISOString(),
+    });
   };
 
   handleReset = () => {

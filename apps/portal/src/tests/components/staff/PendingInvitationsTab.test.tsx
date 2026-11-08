@@ -1,5 +1,5 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -31,7 +31,8 @@ vi.mock('@/lib/production-logger', () => ({
   prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() },
 }));
 
-vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
+const toastSpy = vi.hoisted(() => vi.fn());
+vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: toastSpy }) }));
 
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
@@ -103,6 +104,7 @@ vi.mock('@/components/ui/confirmation-dialog', () => ({
 
 import { PendingInvitationsTab } from '@/components/staff/PendingInvitationsTab';
 import { fetchPendingInvitations } from '@/lib/api/staff';
+import { resendInvitation } from '@/lib/api/invitations';
 
 const wrap = (ui: React.ReactElement) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -158,5 +160,43 @@ describe('PendingInvitationsTab', () => {
     wrap(<PendingInvitationsTab />);
     expect(await screen.findByText('Failed to load pending invitations')).toBeTruthy();
     expect(screen.queryByText('No pending invitations')).toBeNull();
+  });
+
+  it('resend toast says a new link was sent and the old link no longer works', async () => {
+    vi.mocked(fetchPendingInvitations).mockResolvedValue([
+      {
+        id: 'inv-1',
+        tenant_id: 'tenant-1',
+        invited_by: 'user-1',
+        username: 'jane',
+        display_name: 'Jane Teacher',
+        email: 'jane@school.test',
+        phone: null,
+        role: 'teacher',
+        department_id: null,
+        class_id: null,
+        status: 'pending',
+        created_at: '2026-07-30T00:00:00.000Z',
+        expires_at: '2026-08-06T00:00:00.000Z',
+        accepted_at: null,
+        tenant_note: null,
+      } as never,
+    ]);
+    vi.mocked(resendInvitation).mockResolvedValue({ success: true });
+
+    wrap(<PendingInvitationsTab />);
+    fireEvent.click(await screen.findByLabelText('Resend invitation'));
+
+    await waitFor(() =>
+      expect(toastSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Invitation Resent',
+          description: 'A new invitation link was sent. The previous link no longer works.',
+        }),
+      ),
+    );
+    expect(toastSpy).not.toHaveBeenCalledWith(
+      expect.objectContaining({ description: 'Expiry extended by 72 hours' }),
+    );
   });
 });

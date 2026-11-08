@@ -44,7 +44,6 @@ Environment variables are managed via `.env` files. Never commit real secrets to
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `VITE_SENTRY_DSN` | Sentry error tracking | (disabled) |
 | `VITE_ENABLE_ANALYTICS` | Analytics toggle | `false` |
 
 ### Security

@@ -6,8 +6,14 @@ import { escapeHtml } from '../common/escape-html';
 import { USER_INVITATIONS_V2_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
 import {
   cancelPendingInvitation,
-  extendPendingInvitationForResend,
+  rotatePendingInvitationForResend,
 } from './invitation-resend.guard';
+import {
+  INVITATION_EXPIRY_HOURS,
+  INVITATION_EXPIRY_MS,
+  hashInvitationToken,
+  issueInvitationToken,
+} from './invitation-token.helper';
 
 /**
  * Tenant-scoped invitation listing + resend for the staff-management UI.
@@ -46,24 +52,27 @@ export class InvitationsManagementService {
   }
 
   /**
-   * Resend an invitation: preserve the last delivered token, extend expiry by
-   * 7 days, and report the provider result truthfully. Tenant-scoped.
+   * Re-issue an invitation: rotate the stored digest, set a fresh 72-hour
+   * expiry, and email the new token. The previously delivered link stops
+   * matching. Tenant-scoped.
    */
   async resend(id: string, tenantId: string | undefined, actorUserId?: string) {
     const tenant = this.assertTenant(tenantId);
-    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-    const invitation = await extendPendingInvitationForResend(
+    const token = issueInvitationToken();
+    const expiresAt = new Date(Date.now() + INVITATION_EXPIRY_MS);
+    const invitation = await rotatePendingInvitationForResend(
       this.prisma,
       id,
       tenant,
       actorUserId,
       expiresAt,
+      hashInvitationToken(token),
     );
     const result = await this.sendResendEmail(
       invitation.email,
       invitation.displayName,
       invitation.role,
-      invitation.token,
+      token,
     );
     const error =
       result.error ??
@@ -119,7 +128,7 @@ export class InvitationsManagementService {
       <p>Your invitation to join <strong>${escapeHtml(schoolName)}</strong> as a
       <strong>${escapeHtml(role ?? '')}</strong> has been resent.</p>
       <p><a href="${invitationUrl}">Accept your invitation</a></p>
-      <p>This invitation expires in 7 days.</p>
+      <p>This invitation expires in ${INVITATION_EXPIRY_HOURS} hours.</p>
     `;
 
     return this.emailService.sendEmail({

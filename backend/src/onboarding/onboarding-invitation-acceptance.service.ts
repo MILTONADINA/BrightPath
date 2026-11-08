@@ -11,6 +11,7 @@ import { recordInvitationAcceptanceAudit } from './onboarding-invitation-audit.h
 import { provisionInvitedPrincipal } from './onboarding-principal-invitation.helper';
 import { toInvitationAcceptanceFailure } from './onboarding-invitation-acceptance-failure.helper';
 import { USER_INVITATIONS_V2_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
+import { hashInvitationToken } from './invitation-token.helper';
 
 export interface AuthenticatedUser {
   sub: string;
@@ -35,7 +36,7 @@ export class OnboardingInvitationAcceptanceService {
     try {
       const invitation = await this.prisma.user_invitations_v2.findFirst({
         where: {
-          invitation_token: token,
+          invitation_token: hashInvitationToken(token),
           status: 'pending',
           expires_at: { gt: new Date() },
         },
@@ -54,8 +55,9 @@ export class OnboardingInvitationAcceptanceService {
   // would change the surfaced message contract (SG-29/BDB-12 reviewed).
   async acceptInvitation(user: AuthenticatedUser, dto: AcceptInvitationDto) {
     try {
+      const tokenHash = hashInvitationToken(dto.invitationToken);
       const invitation = await this.prisma.user_invitations_v2.findFirst({
-        where: { invitation_token: dto.invitationToken, status: 'pending' },
+        where: { invitation_token: tokenHash, status: 'pending' },
         omit: USER_INVITATIONS_V2_UNAPPLIED_OMIT,
       });
       if (!invitation)
@@ -95,7 +97,7 @@ export class OnboardingInvitationAcceptanceService {
         } = await acceptanceGuard.claimInvitation(
           tx,
           invitation,
-          dto.invitationToken,
+          tokenHash,
           acceptedAt,
         );
 

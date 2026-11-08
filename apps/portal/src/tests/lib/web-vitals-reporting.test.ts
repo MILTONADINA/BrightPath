@@ -16,15 +16,9 @@ vi.mock('@/lib/production-logger', () => ({
   prodConsole: { error: vi.fn(), warn: vi.fn(), log: vi.fn() },
 }));
 
-import { initWebVitals, webVitalsThresholds, rateMetric, logWebVitals } from '@/lib/web-vitals-reporting';
+import * as webVitalsReporting from '@/lib/web-vitals-reporting';
+import { webVitalsThresholds, rateMetric, logWebVitals } from '@/lib/web-vitals-reporting';
 import { prodConsole } from '@/lib/production-logger';
-import { onCLS, onFCP, onINP, onLCP, onTTFB } from 'web-vitals';
-
-const mockOnCLS = vi.mocked(onCLS);
-const mockOnFCP = vi.mocked(onFCP);
-const mockOnINP = vi.mocked(onINP);
-const mockOnLCP = vi.mocked(onLCP);
-const mockOnTTFB = vi.mocked(onTTFB);
 
 describe('web-vitals-reporting', () => {
   beforeEach(() => {
@@ -113,26 +107,9 @@ describe('web-vitals-reporting', () => {
     });
   });
 
-  describe('initWebVitals', () => {
-    it('registers callbacks for all web vitals', () => {
-      initWebVitals();
-      expect(mockOnCLS).toHaveBeenCalledTimes(1);
-      expect(mockOnLCP).toHaveBeenCalledTimes(1);
-      expect(mockOnFCP).toHaveBeenCalledTimes(1);
-      expect(mockOnINP).toHaveBeenCalledTimes(1);
-      expect(mockOnTTFB).toHaveBeenCalledTimes(1);
-    });
-
-    it('passes callback functions to each metric', () => {
-      initWebVitals();
-      expect(typeof mockOnCLS.mock.calls[0][0]).toBe('function');
-      expect(typeof mockOnLCP.mock.calls[0][0]).toBe('function');
-    });
-
-    it('handles errors gracefully', () => {
-      mockOnCLS.mockImplementationOnce(() => { throw new Error('fail'); });
-      expect(() => initWebVitals()).not.toThrow();
-      expect(prodConsole.error).toHaveBeenCalled();
+  describe('telemetry removed (LB-26 / OWNER-TELEMETRY-001)', () => {
+    it('exports no web-vitals initializer or analytics beacon', () => {
+      expect('initWebVitals' in webVitalsReporting).toBe(false);
     });
   });
 
@@ -157,25 +134,5 @@ describe('web-vitals-reporting', () => {
       });
     });
   });
-
-  describe('sendToAnalytics (via initWebVitals callback)', () => {
-    it('calls the analytics callback with metric data', () => {
-      initWebVitals();
-      // The callback passed to onCLS is sendToAnalytics
-      const sendToAnalytics = mockOnCLS.mock.calls[0][0];
-      expect(typeof sendToAnalytics).toBe('function');
-
-      // It should not throw when called
-      const metric = {
-        name: 'CLS' as const,
-        value: 0.05,
-        rating: 'good' as const,
-        delta: 0.01,
-        id: 'v1-123',
-        navigationType: 'navigate' as const,
-        entries: [],
-      };
-      expect(() => sendToAnalytics(metric)).not.toThrow();
-    });
-  });
 });
+

@@ -22,7 +22,6 @@ import { AuditLog } from "@/components/settings/AuditLog";
 import { NotificationChannels } from "@/components/settings/NotificationChannels";
 import { DataPrivacy } from "@/components/settings/DataPrivacy";
 import { CommunicationSandboxToggle } from "@/components/settings/CommunicationSandboxToggle";
-import { MonitoringSettings } from "@/components/settings/MonitoringSettings";
 import { IntegrationSettings } from "@/components/settings/IntegrationSettings";
 import { PlanSettings } from "@/components/settings/PlanSettings";
 import { CountrySettingsCard } from "@/components/settings/CountrySettingsCard";
@@ -134,7 +133,6 @@ const SettingsPage = () => {
                 Security
               </TabsTrigger>
               <TabsTrigger value="integrations" sx={{ fontSize: { sm: '0.875rem' }, minHeight: { sm: '36px' }, px: { sm: 1.5 } }}>Integrations</TabsTrigger>
-              <TabsTrigger value="monitoring" sx={{ fontSize: { sm: '0.875rem' }, minHeight: { sm: '36px' }, px: { sm: 1.5 } }}>Monitoring</TabsTrigger>
               <TabsTrigger value="backup" sx={{ fontSize: { sm: '0.875rem' }, minHeight: { sm: '36px' }, px: { sm: 1.5 } }}>
                 <Box component="span" sx={{ display: { sm: 'inline' } }}>Backup &amp; Restore</Box>
                 <Box component="span" sx={{ display: { sm: 'none' } }}>Backup</Box>
@@ -217,10 +215,6 @@ const SettingsPage = () => {
 
           <TabsContent value="integrations">
             <IntegrationSettings />
-          </TabsContent>
-
-          <TabsContent value="monitoring">
-            <MonitoringSettings />
           </TabsContent>
 
           <TabsContent value="backup">

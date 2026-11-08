@@ -82,7 +82,6 @@ VITE_SUPABASE_URL=https://xxx.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=eyJhb...
 
 # Optional
-VITE_SENTRY_DSN=***REMOVED***
 ```
 
 See [Environment Guide](../dev/ENVIRONMENT.md)

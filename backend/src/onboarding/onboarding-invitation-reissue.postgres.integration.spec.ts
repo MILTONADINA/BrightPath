@@ -136,6 +136,15 @@ describePg('persistCustomInvitation re-issue against real PostgreSQL', () => {
     await applyMigration(
       '20261108130000_erase_all_legacy_invitation_credentials.sql',
     );
+    // now() lands on a whole millisecond about once in a thousand runs, and then
+    // Prisma's millisecond round-trip would match by chance. Pin a sub-millisecond
+    // part, as a migration-stamped row normally has, so the proof is deterministic.
+    await pool.query(
+      `UPDATE public.user_invitations_v2
+          SET updated_at = date_trunc('milliseconds', updated_at) + interval '123 microseconds'
+        WHERE id = $1`,
+      [legacyId],
+    );
 
     const result = await persistCustomInvitation(
       prisma as unknown as PrismaService,

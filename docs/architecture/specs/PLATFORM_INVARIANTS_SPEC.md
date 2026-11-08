@@ -5261,7 +5261,7 @@ same change that introduces it.
 
 ### INV-CONC-039 — A pending-invitation re-issue, resend or cancel MUST guard on status and the current token, never on a timestamp
 
-**Applies to:** backend
+**Applies to:** backend, edge-functions
 
 **Normative:** A write that re-issues, resends or cancels a pending invitation
 MUST use an optimistic predicate on `status` together with the current
@@ -5276,7 +5276,11 @@ pending-invitation re-issue, resend or cancel path names `updated_at` (or anothe
 `timestamptz` column read from the same row) as its optimistic guard, or that
 drops the `status` or `invitation_token` predicate, observed by the real-PostgreSQL
 proof in `backend/src/onboarding/onboarding-invitation-reissue.postgres.integration.spec.ts`
-failing with a `ConflictException` on a legacy pending row that the migrations expired.
+failing with a `ConflictException` on a legacy pending row that the migrations expired;
+or an Edge Function re-issue (`supabase/functions/onboarding-group/index.ts`, the
+principal invitation) whose update does not filter on the `invitation_token` it
+read, so a concurrent retry rotates the token again and voids the link the other
+call emailed.
 
 **Why:** Migration `20261108120000_expire_legacy_pending_invitation_tokens.sql`
 stamps `updated_at` with `now()` (microsecond precision). Unit specs mock Prisma
@@ -5289,7 +5293,10 @@ resolution.
 `backend/src/onboarding/onboarding-invitation-reissue.postgres.integration.spec.ts`,
 executed by gate `[17]` through `scripts/run-migration-regression-gate.sh`, which
 runs the r124 finance Postgres regression runner (its `# INV-CONC-039` block,
-floored by `INVITATION_REISSUE_JEST_TEST_FLOOR`, with its selftest coverage).
+floored by `INVITATION_REISSUE_JEST_TEST_FLOOR`, with its selftest coverage);
+and, for the Edge path, the Deno test "a re-issue compare-and-sets on the digest it
+read" in `supabase/functions/onboarding-group/invitation-token-at-rest_test.ts`,
+run by `scripts/test-edge-functions.sh`.
 
 ---
 

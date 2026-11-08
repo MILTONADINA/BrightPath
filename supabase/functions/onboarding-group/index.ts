@@ -301,6 +301,14 @@ serve(async (req) => {
                   .eq("email", normalizedPrincipalEmail)
                   .eq("organization_id", provisionedSchool.id)
                   .in("status", ["pending", "expired"])
+                  // Compare-and-set on the digest read above, as the NestJS
+                  // re-issue does: a concurrent retry that already rotated
+                  // the token matches no row, so it cannot void the link the
+                  // other call emailed.
+                  .eq(
+                    "invitation_token",
+                    String(existingInvitation?.invitation_token),
+                  )
                   .select("id");
               invitationCreated = !reissueError && Array.isArray(reissued) &&
                 reissued.length === 1;

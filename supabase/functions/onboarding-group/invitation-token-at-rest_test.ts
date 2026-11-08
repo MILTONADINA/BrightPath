@@ -296,6 +296,30 @@ Deno.test("a retry re-issues: the stored digest is replaced by the digest of the
   );
 });
 
+Deno.test("a re-issue compare-and-sets on the digest it read, so a concurrent retry cannot void the emailed link", async () => {
+  const previousDigest = "b".repeat(64);
+  const run = await runGroupOnboarding({
+    insert: { error: DUPLICATE_INVITATION },
+    existing: {
+      invitation_token: previousDigest,
+      organization_id: SCHOOL_ID,
+      status: "pending",
+      expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+    },
+  });
+  const updateOp = run.ops.find((o) =>
+    o.table === "user_invitations_v2" && o.verb === "update"
+  );
+  const tokenFilter = updateOp?.filters.find((f) =>
+    f.column === "invitation_token"
+  );
+  assertEquals(
+    tokenFilter?.value,
+    previousDigest,
+    "the rotation must match only the digest that was read",
+  );
+});
+
 Deno.test("an expired pending principal invitation is re-issued with a fresh 72h token, like NestJS resend", async () => {
   const before = Date.now();
   const run = await runGroupOnboarding({

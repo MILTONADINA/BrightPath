@@ -9,9 +9,9 @@ const schema = Joi.object<Record<string, unknown>>({
   SUPABASE_SERVICE_ROLE_KEY: Joi.string().required(),
   ENCRYPTION_KEY: Joi.string().required(),
   FRONTEND_URL: Joi.string().required(),
-  NODE_ENV: Joi.string()
-    .valid('development', 'production', 'test')
-    .default('development'),
+  // No default (INV-SEC-057): @nestjs/config writes validated values back into
+  // process.env, so a 'development' default turned an unset NODE_ENV into dev mode.
+  NODE_ENV: Joi.string().valid('development', 'production', 'test'),
   PORT: Joi.number().default(3000),
 });
 

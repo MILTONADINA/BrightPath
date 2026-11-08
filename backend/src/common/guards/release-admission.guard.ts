@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { RELEASE_AUTHORITY_PROBE_KEY } from '../decorators/release-authority-probe.decorator';
+import { isExplicitDevelopmentOrTest } from '../runtime-environment';
 
 /**
  * Temporary fail-closed production boundary for ADR-007 / INV-AUTHZ-028.
@@ -49,7 +50,7 @@ export function isReleaseRestrictedRuntime(
   environment: Readonly<Record<string, string | undefined>>,
 ): boolean {
   return (
-    environment.NODE_ENV === 'production' ||
+    !isExplicitDevelopmentOrTest(environment.NODE_ENV) ||
     environment.VERCEL === '1' ||
     environment.VERCEL_ENV !== undefined
   );

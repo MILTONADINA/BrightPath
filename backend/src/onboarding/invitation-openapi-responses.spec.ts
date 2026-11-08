@@ -21,6 +21,24 @@ describe('invitation endpoints OpenAPI responses', () => {
     ).toContain('400');
   });
 
+  it('POST /onboarding/invitations documents 409 for a duplicate or conflicting invitation', () => {
+    expect(
+      documentedStatusCodes(
+        OnboardingInvitationsController.prototype.createInvitation,
+      ),
+    ).toContain('409');
+  });
+
+  it('POST /invitations/:id/resend documents what 200 means: re-issued, with success=false if the email was not delivered', () => {
+    const responses = Reflect.getMetadata(
+      'swagger/apiResponse',
+      InvitationsController.prototype.resend,
+    ) as Record<string, { description?: string }>;
+    const description = responses['200']?.description ?? '';
+    expect(description).toMatch(/success/);
+    expect(description).toMatch(/notification_error/);
+  });
+
   it('POST /invitations/:id/resend documents 400, 404 and 409', () => {
     const codes = documentedStatusCodes(InvitationsController.prototype.resend);
     expect(codes).toEqual(expect.arrayContaining(['200', '400', '404', '409']));

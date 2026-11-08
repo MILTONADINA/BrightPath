@@ -57,7 +57,10 @@ export class InvitationsController {
     summary:
       'Resend an invitation (re-issue token with a new 72h expiry + re-email)',
   })
-  @ApiOkResponse({ description: 'Invitation re-issued and re-sent' })
+  @ApiOkResponse({
+    description:
+      'Invitation re-issued with a new 72-hour token and re-sent. success is false, with notification_error set, when the email was not delivered; the previous link no longer works either way',
+  })
   @ApiBadRequestResponse({ description: 'Invalid invitation id' })
   @ApiNotFoundResponse({ description: 'Invitation not found in this tenant' })
   @ApiConflictResponse({

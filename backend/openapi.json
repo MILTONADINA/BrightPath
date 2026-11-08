@@ -69195,6 +69195,9 @@
           "403": {
             "description": "Forbidden"
           },
+          "409": {
+            "description": "An active or accepted invitation already exists for this email, or the email or username is already in use"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -69372,7 +69375,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Invitation re-issued and re-sent"
+            "description": "Invitation re-issued with a new 72-hour token and re-sent. success is false, with notification_error set, when the email was not delivered; the previous link no longer works either way"
           },
           "400": {
             "description": "Invalid invitation id"

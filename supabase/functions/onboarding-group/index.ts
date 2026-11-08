@@ -223,8 +223,9 @@ serve(async (req) => {
         // Persist the token in the same v2 store consumed by the live NestJS
         // preview/acceptance endpoints. The retired `user_invitations` table is
         // intentionally no longer readable by that flow.
-        // Only the SHA-256 digest is persisted (NestJS hashes the presented
-        // token before lookup); the raw token is emailed inside the link only.
+        // Only the keyed digest is persisted (NestJS hashes the presented token
+        // with the same key before lookup); the raw token is emailed inside the
+        // link only.
         let token = issueInvitationToken();
         const tokenDigest = await hashInvitationToken(token);
         const expiresAt = new Date(Date.now() + INVITATION_EXPIRY_MS);
@@ -265,23 +266,26 @@ serve(async (req) => {
               .eq("email", normalizedPrincipalEmail)
               .maybeSingle();
           const linkedSchoolId = existingInvitation?.organization_id;
-          // Expiry does not gate re-issue: an expired pending row is re-issued
+          // Expiry does not gate re-issue, and neither does the migration's
+          // status change: a legacy row expired by 20261108120000 is re-issued
           // with a fresh 72h token, exactly as NestJS resend does.
-          const pending = existingInvitation?.status === "pending";
+          const reissuable = existingInvitation?.status === "pending" ||
+            existingInvitation?.status === "expired";
           invitationAlreadyAccepted = existingInvitation?.status === "accepted";
           if (
             !existingInviteError &&
             linkedSchoolId === provisionedSchool.id &&
-            (pending || invitationAlreadyAccepted)
+            (reissuable || invitationAlreadyAccepted)
           ) {
             if (invitationAlreadyAccepted) {
               // Nothing is emailed for an accepted invitation.
               invitationCreated = true;
             } else {
-              // The stored value is a digest, so the pending token cannot be
-              // re-sent. Re-issue (OWNER-INVITE-001): replace the digest and
-              // restart the 72h clock, then email the new token. Only a row
-              // that is still pending for this school may be updated.
+              // The stored value is a keyed digest, so the previous token cannot
+              // be re-sent. Re-issue (OWNER-INVITE-001): replace the digest, set
+              // the row pending again and restart the 72h clock, then email the
+              // new token. Only a row for this school that is still pending or
+              // expired may be updated.
               token = issueInvitationToken();
               const reissuedDigest = await hashInvitationToken(token);
               const { data: reissued, error: reissueError } =
@@ -289,13 +293,14 @@ serve(async (req) => {
                   .from("user_invitations_v2")
                   .update({
                     invitation_token: reissuedDigest,
+                    status: "pending",
                     expires_at: new Date(Date.now() + INVITATION_EXPIRY_MS)
                       .toISOString(),
                   })
                   .eq("tenant_id", context.tenantId)
                   .eq("email", normalizedPrincipalEmail)
                   .eq("organization_id", provisionedSchool.id)
-                  .eq("status", "pending")
+                  .in("status", ["pending", "expired"])
                   .select("id");
               invitationCreated = !reissueError && Array.isArray(reissued) &&
                 reissued.length === 1;

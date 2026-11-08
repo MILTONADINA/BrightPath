@@ -1,10 +1,10 @@
 // OWNER-INVITE-001 + digest-only token storage for the group-onboarding writer.
 //
-// The live NestJS acceptance path looks tokens up by SHA-256 digest, so the
+// The live NestJS acceptance path looks tokens up by keyed digest, so the
 // principal invitation written here must persist only that digest and expire
 // 72 hours after issue. These tests drive the REAL handler and read the
 // queries it actually issued. The digest is computed here with WebCrypto,
-// independently of the implementation.
+// independently of the implementation (HMAC under ENCRYPTION_KEY).
 //
 // `crypto.randomUUID` is fixed for the duration of each run so the raw token is
 // known to the test. The success branch of the handler reads FRONTEND_URL, which
@@ -52,6 +52,10 @@ const RAW_TOKEN = FIXED_UUIDS.map((u) => u.replace(/-/g, "")).join("");
 Deno.env.set("SUPABASE_URL", "https://stub.supabase.test");
 Deno.env.set("SUPABASE_ANON_KEY", "anon-key-for-tests");
 Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "service-role-key-for-tests");
+const TEST_ENCRYPTION_KEY = "invitation-token-test-encryption-key";
+Deno.env.set("ENCRYPTION_KEY", TEST_ENCRYPTION_KEY);
+// What migration 20261108130000 writes over every legacy credential.
+const ERASED_TOKEN = "erased-invitation-token:00000000-0000-4000-8000-000000000000";
 
 const loaded = await loadEdgeHandler(new URL("./index.ts", import.meta.url), {
   "../_shared/release-contained-serve.ts": new URL(
@@ -103,6 +107,24 @@ async function sha256Hex(value: string): Promise<string> {
     new TextEncoder().encode(value),
   );
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+/** HMAC-SHA256 keyed by ENCRYPTION_KEY over a domain-separated token (OWNER-INVITE-001). */
+async function keyedDigest(token: string): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(TEST_ENCRYPTION_KEY),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const mac = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    new TextEncoder().encode(`invitation-token:v1\0${token}`),
+  );
+  return [...new Uint8Array(mac)].map((b) => b.toString(16).padStart(2, "0"))
     .join("");
 }
 
@@ -210,12 +232,12 @@ function invitationWrite(run: RunResult, verb: "insert" | "update") {
   return op.payload as Record<string, unknown>;
 }
 
-Deno.test("principal invitation persists only the SHA-256 digest of the issued token", async () => {
+Deno.test("principal invitation persists only the keyed digest of the issued token", async () => {
   const run = await runGroupOnboarding({});
   const stored = invitationWrite(run, "insert").invitation_token;
 
   assertMatch(String(stored), /^[0-9a-f]{64}$/);
-  assertEquals(stored, await sha256Hex(RAW_TOKEN));
+  assertEquals(stored, await keyedDigest(RAW_TOKEN));
   assert(
     !JSON.stringify(run.ops).includes(RAW_TOKEN),
     "the raw token must not appear in any query payload",
@@ -262,7 +284,7 @@ Deno.test("a retry re-issues: the stored digest is replaced by the digest of the
   });
   const rotated = invitationWrite(run, "update");
 
-  assertEquals(rotated.invitation_token, await sha256Hex(RAW_TOKEN));
+  assertEquals(rotated.invitation_token, await keyedDigest(RAW_TOKEN));
   assert(
     rotated.invitation_token !== "a".repeat(64),
     "the previous digest must be replaced so the old link stops matching",
@@ -287,7 +309,7 @@ Deno.test("an expired pending principal invitation is re-issued with a fresh 72h
   });
   const rotated = invitationWrite(run, "update");
 
-  assertEquals(rotated.invitation_token, await sha256Hex(RAW_TOKEN));
+  assertEquals(rotated.invitation_token, await keyedDigest(RAW_TOKEN));
   assert(
     rotated.invitation_token !== "a".repeat(64),
     "the expired digest must be replaced so the old link stops matching",
@@ -317,4 +339,59 @@ Deno.test("a failed token rotation is reported and no invitation email is sent",
   const schools = run.body.schools_created as Array<Record<string, unknown>>;
   assertEquals(schools[0].invitation_created, false);
   assertEquals(schools[0].principal_invited, false);
+});
+
+Deno.test("a principal invitation the migration expired is re-issued, not stranded (SCOPE-1)", async () => {
+  const run = await runGroupOnboarding({
+    insert: { error: DUPLICATE_INVITATION },
+    existing: {
+      invitation_token: ERASED_TOKEN,
+      organization_id: SCHOOL_ID,
+      status: "expired",
+      expires_at: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
+    },
+  });
+  const rotated = invitationWrite(run, "update");
+
+  assertEquals(rotated.status, "pending");
+  assertEquals(rotated.invitation_token, await keyedDigest(RAW_TOKEN));
+  const updateOp = run.ops.find((o) =>
+    o.table === "user_invitations_v2" && o.verb === "update"
+  );
+  const statusFilter = updateOp?.filters.find((f) => f.column === "status");
+  assert(
+    Array.isArray(statusFilter?.value) &&
+      statusFilter.value.includes("expired"),
+    "the re-issue must match expired rows, not only pending ones",
+  );
+});
+
+Deno.test("a principal invitation digest is keyed, never an unkeyed SHA-256 of the token (GOV-1)", async () => {
+  const run = await runGroupOnboarding({});
+  const stored = String(invitationWrite(run, "insert").invitation_token);
+
+  assertEquals(stored, await keyedDigest(RAW_TOKEN));
+  assert(
+    stored !== await sha256Hex(RAW_TOKEN),
+    "an unkeyed SHA-256 digest is offline-checkable against a known token",
+  );
+});
+
+Deno.test("no principal invitation is written when ENCRYPTION_KEY is unavailable (GOV-1)", async () => {
+  Deno.env.delete("ENCRYPTION_KEY");
+  try {
+    const run = await runGroupOnboarding({});
+
+    assertEquals(run.status, 400);
+    assertEquals(
+      run.ops.filter((o) =>
+        o.table === "user_invitations_v2" && o.verb === "insert"
+      ).length,
+      0,
+      "fail closed: no token may be persisted without the server key",
+    );
+    assertEquals(run.invocations, 0);
+  } finally {
+    Deno.env.set("ENCRYPTION_KEY", TEST_ENCRYPTION_KEY);
+  }
 });

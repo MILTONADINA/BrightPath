@@ -12,6 +12,9 @@ import { RateLimitService } from '../cache/rate-limit.service';
 import { ConfigService } from '@nestjs/config';
 import { hashInvitationToken } from './invitation-token.helper';
 
+// OWNER-INVITE-001: token digests are keyed by ENCRYPTION_KEY; tests need a key.
+process.env.ENCRYPTION_KEY = 'onboarding-invitation-test-key';
+
 describe('OnboardingService', () => {
   const otpActor = { userId: 'user-1', email: 'user@school.edu' };
   let service: OnboardingService;

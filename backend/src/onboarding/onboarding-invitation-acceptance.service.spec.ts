@@ -17,6 +17,9 @@ function rowMatchesWhere(
   });
 }
 
+// OWNER-INVITE-001: token digests are keyed by ENCRYPTION_KEY; tests need a key.
+process.env.ENCRYPTION_KEY = 'onboarding-invitation-test-key';
+
 describe('OnboardingInvitationAcceptanceService', () => {
   let service: OnboardingInvitationAcceptanceService;
 

@@ -23,10 +23,13 @@ Deno.test("issued tokens are 64 lowercase hex characters and unique", () => {
   assert(a !== b, "two issued tokens must differ");
 });
 
-Deno.test("token digest is SHA-256 hex, matching backend invitation-token.helper.ts", async () => {
-  // Known SHA-256 vector; the backend helper uses node:crypto createHash('sha256').
+
+// Known-answer vector: HMAC-SHA256 keyed by ENCRYPTION_KEY over "invitation-token:v1\0abc",
+// computed independently with node:crypto (OWNER-INVITE-001 keyed hash).
+Deno.test("token digest is a keyed HMAC-SHA256 under ENCRYPTION_KEY, matching backend invitation-token.helper.ts", async () => {
+  Deno.env.set("ENCRYPTION_KEY", "invitation-token-test-encryption-key");
   assertEquals(
     await hashInvitationToken("abc"),
-    "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+    "32f28dac1a1483e048368be0fb837453944bfe5f390bf23f93753690a361ef0f",
   );
 });

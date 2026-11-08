@@ -1,5 +1,4 @@
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
-import CloudIcon from "@mui/icons-material/Cloud";
 import DownloadIcon from "@mui/icons-material/Download";
 import SaveIcon from "@mui/icons-material/Save";
 import SendIcon from "@mui/icons-material/Send";
@@ -53,7 +52,6 @@ const GradeEntry = () => {
     grades,
     students,
     isOnline,
-    pendingCount,
     importDialogOpen,
     setImportDialogOpen,
     bulkUpsertMutation,
@@ -158,15 +156,6 @@ const GradeEntry = () => {
                 Offline
               </Badge>
             )}
-            {pendingCount > 0 && isOnline && (
-              <Badge
-                variant="secondary"
-                sx={{ display: "flex", alignItems: "center", gap: 0.5 }}
-              >
-                <CloudIcon sx={{ height: 12, width: 12 }} />
-                {pendingCount} pending
-              </Badge>
-            )}
             <Button
               variant="outline"
               onClick={() => { runAction(handleExport, "Failed to export grades"); }}
@@ -220,8 +209,7 @@ const GradeEntry = () => {
           <Alert>
             <WifiOffIcon sx={{ height: 16, width: 16 }} />
             <AlertDescription>
-              You're currently offline. Your changes will be saved locally and
-              synced automatically when you're back online.
+              You're currently offline. Nothing is saved until you reconnect.
             </AlertDescription>
           </Alert>
         )}

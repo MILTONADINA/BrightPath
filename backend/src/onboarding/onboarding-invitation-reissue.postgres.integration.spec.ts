@@ -131,7 +131,7 @@ describePg('persistCustomInvitation re-issue against real PostgreSQL', () => {
   it('re-issues a legacy row that the migrations expired and erased', async () => {
     const legacyId = await insertLegacyPendingRow();
     await applyMigration(
-      '20261108120000_expire_legacy_pending_invitation_tokens.sql',
+      '20261108121000_expire_legacy_pending_invitation_tokens.sql',
     );
     await applyMigration(
       '20261108130000_erase_all_legacy_invitation_credentials.sql',

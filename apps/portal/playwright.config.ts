@@ -23,8 +23,8 @@ export default defineConfig({
   },
   webServer: {
     // Vite's development server never emits the generated /sw.js worker.
-    // The dedicated offline command builds with VITE_ENABLE_PWA=true, then
-    // sets E2E_REQUIRE_SERVICE_WORKER=true so Playwright serves that build.
+    // The PWA-off command (test:e2e:offline) sets E2E_SERVE_BUILD=true so
+    // Playwright serves the production build it has just made.
     // Ordinary E2E remains on the development server and may honestly skip
     // the production-only service-worker assertion.
     command: productionBuildRequired ? 'pnpm preview --host 127.0.0.1 --port 8080' : 'pnpm dev',

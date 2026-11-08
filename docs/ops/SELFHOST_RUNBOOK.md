@@ -69,7 +69,7 @@ The tunnel connector runs inside the compose stack (`deploy/selfhost/docker-comp
 2. Add one public hostname, `api.<owner-domain>`, with service `http://caddy:8080`. That is the Caddy site address in `deploy/selfhost/Caddyfile`, reached over the compose network by service name.
 3. Leave every other hostname unrouted. The tunnel's default rule returns 404.
 
-Caddy is the only service the tunnel reaches. It routes `/auth/v1/*` and `/storage/v1/*` to the Supabase API gateway and everything else to `backend:3000` (the backend's `PORT`, `backend/src/main.ts:52`). No container publishes a host port, so nothing is reachable except through the tunnel. Check that with `docker compose ps`, which must show no `0.0.0.0:` or `[::]:` mapping. The development `docker-compose.yml` at the repository root publishes `"3000:3000"` and is not used on the server.
+Caddy is the only service the tunnel reaches. It routes `/auth/v1/*` and `/storage/v1/*` to the Supabase API gateway, `/api` and `/api/*` to `backend:3000` (the backend's `PORT`, `backend/src/main.ts:52`; every Nest route is under `/api/v1`), and everything else to the portal SPA served from `deploy/selfhost/portal-dist` (`deploy/selfhost/Caddyfile`). No container publishes a host port, so nothing is reachable except through the tunnel. Check that with `docker compose ps`, which must show no `0.0.0.0:` or `[::]:` mapping. The development `docker-compose.yml` at the repository root publishes `"3000:3000"` and is not used on the server.
 
 Known limits to confirm before cutover `[U]`: the Cloudflare proxy origin timeout (about 100 s per the strategy; confirm on the developers.cloudflare.com status-code page). Any request expected to exceed about 60 s must go through `job_queue` (ADR-009 "Architecture").
 
@@ -78,6 +78,8 @@ Known limits to confirm before cutover `[U]`: the Cloudflare proxy origin timeou
 The zone for `<owner-domain>` lives on Cloudflare DNS (free). Records: `api.<owner-domain>` (Tunnel CNAME, created by `route dns`), `app.<owner-domain>` (Pages), `www.<owner-domain>` (marketing). Do not point provider callbacks at provider hostnames; use the owner's domain (ADR-009 "Risks and controls", account concentration).
 
 ### 2.3 Pages (portal SPA and marketing)
+
+> **Which portal path is current.** Two portal hosting paths are documented. The Caddy-served portal on the same origin as the API (`deploy/selfhost/README.md`, "Portal build") is the one the self-host staging harness uses and tests (`deploy/selfhost/tests/regression.sh portal`). The Cloudflare Pages path below is an unexercised alternative. Hosting and deployment are deferred ([OWNER-2026-11-07-C](../product/owner-decisions/OWNER_DECISIONS_2026-11-07.md#owner-2026-11-07-c)); which path production uses is decided with the host.
 
 Portal SPA: `apps/portal`, built to `dist`. Deploy with Wrangler (`[U]`, not run):
 

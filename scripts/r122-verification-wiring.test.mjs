@@ -229,12 +229,12 @@ test('every current migration semantic suite is pinned at the current file and t
   const files = readdirSync(new URL('../supabase/migrations/tests/', import.meta.url)).filter(
     (name) => name.endsWith('.test.mjs')
   );
-  assert.equal(files.length, 46);
-  assert.match(migrationRunner, /MINIMUM_MIGRATION_FILES=46/);
-  assert.match(migrationRunner, /MINIMUM_PORTABLE_MIGRATION_TESTS=158/);
+  assert.equal(files.length, 51);
+  assert.match(migrationRunner, /MINIMUM_MIGRATION_FILES=51/);
+  assert.match(migrationRunner, /MINIMUM_PORTABLE_MIGRATION_TESTS=178/);
   assert.match(migrationRunner, /MINIMUM_R124_FINANCE_PGLITE_TESTS=46/);
   assert.match(migrationRunner, /MINIMUM_R124_SCHOOL_SCOPE_PGLITE_TESTS=5/);
-  assert.match(migrationRunner, /MINIMUM_MIGRATION_TESTS=209/);
+  assert.match(migrationRunner, /MINIMUM_MIGRATION_TESTS=229/);
   for (const file of files) {
     assert.ok(
       migrationRunner.includes(`supabase/migrations/tests/${file}`),
@@ -383,7 +383,7 @@ test('the invitation re-issue PostgreSQL proof is floored by its owning runner (
     ),
     'utf8'
   );
-  assert.match(proof, /20261108120000_expire_legacy_pending_invitation_tokens\.sql/);
+  assert.match(proof, /20261108121000_expire_legacy_pending_invitation_tokens\.sql/);
   assert.doesNotMatch(proof, /(?:test|describe|it)\.skip|(?:test|describe|it)\.only|SKIP:/);
 });
 

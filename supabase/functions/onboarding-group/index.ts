@@ -267,7 +267,7 @@ serve(async (req) => {
               .maybeSingle();
           const linkedSchoolId = existingInvitation?.organization_id;
           // Expiry does not gate re-issue, and neither does the migration's
-          // status change: a legacy row expired by 20261108120000 is re-issued
+          // status change: a legacy row expired by 20261108121000 is re-issued
           // with a fresh 72h token, exactly as NestJS resend does.
           const reissuable = existingInvitation?.status === "pending" ||
             existingInvitation?.status === "expired";

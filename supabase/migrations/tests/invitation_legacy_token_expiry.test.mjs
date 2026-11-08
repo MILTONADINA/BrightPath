@@ -10,7 +10,7 @@ const thisDirectory = dirname(fileURLToPath(import.meta.url));
 const migrationPath = join(
   thisDirectory,
   "..",
-  "20261108120000_expire_legacy_pending_invitation_tokens.sql",
+  "20261108121000_expire_legacy_pending_invitation_tokens.sql",
 );
 
 // Mirrors backend/src/onboarding/invitation-token.helper.ts hashInvitationToken.

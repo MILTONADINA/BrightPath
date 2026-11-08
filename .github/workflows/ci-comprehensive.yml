@@ -302,12 +302,12 @@ jobs:
           path: apps/portal/test-results/a11y/
           retention-days: 30
 
-  # Job 9: production-PWA offline proof — BLOCKING on pull requests and pushes.
-  # This is deliberately separate from the live-service E2E job below. Keeping
-  # it inside a main-push-only job made the PR gate look wired while never
-  # exercising the service worker before merge.
+  # Job 9: PWA-off proof (INV-CONTRACT-019 inverse) — BLOCKING on pull requests and pushes.
+  # FIRST_SCHOOL_PORTAL_V1 section 6 turns PWA mode off, so this job builds the
+  # portal and asserts it registers no service worker and emits no precache.
+  # It is deliberately separate from the live-service E2E job below.
   pwa-offline:
-    name: Production PWA works offline
+    name: Production portal has no service worker (PWA off)
     needs: setup
     runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     timeout-minutes: 15
@@ -321,7 +321,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Install Playwright browser
         run: pnpm --filter @brightpath/portal exec playwright install --with-deps chromium
-      - name: Prove the production PWA app shell works offline
+      - name: Prove the production portal registers no service worker (PWA off)
         run: pnpm --filter @brightpath/portal test:e2e:offline
         env:
           CI: true

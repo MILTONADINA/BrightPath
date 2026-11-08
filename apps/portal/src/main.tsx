@@ -17,7 +17,7 @@ window.__REACT_LOADED__ = true;
 import "./index.css";
 import App from "./App.tsx";
 import { setupGlobalErrorHandlers } from "./lib/error-handler/filters";
-import { activateWaitingServiceWorker } from "./lib/serviceWorker";
+import { purgeLegacyOfflineQueueData } from "./lib/offline/offline-purge";
 
 // Setup global error handlers to suppress browser extension errors
 // Must be called before any other code runs
@@ -84,93 +84,35 @@ if (import.meta.env.PROD || import.meta.env.VITE_ENABLE_WEB_VITALS === "true") {
   });
 }
 
-// Centralized Service Worker handling
+// LB-18 (FIRST_SCHOOL_PORTAL_V1 section 6): the portal is online-only and has no
+// service worker. Every load unregisters any worker an older build left behind
+// and deletes the offline-queue data that build stored. Neither step blocks start-up.
+void purgeLegacyOfflineQueueData();
 if ("serviceWorker" in navigator) {
-  const pwaEnabled = import.meta.env.VITE_ENABLE_PWA === "true";
-  const host = window.location.hostname;
-  // Allow service worker in test environment (detected via URL parameter or localStorage flag)
-  const urlParams = new URLSearchParams(window.location.search);
-  const isTestEnvironment =
-    urlParams.get("playwright") === "true" ||
-    urlParams.get("test") === "true" ||
-    localStorage.getItem("sw:test-mode") === "true";
-  // Only disable in dev if PWA is explicitly enabled and not in test mode
-  const isDevEnvironment =
-    (/localhost|127\.0\.0\.1/.test(host) || import.meta.env.DEV) &&
-    !isTestEnvironment &&
-    !pwaEnabled;
-
-  // Emergency kill switch via URL parameter or localStorage
-  const params = new URLSearchParams(window.location.search);
-  const swParam = params.get("sw");
-  if (swParam === "off") localStorage.setItem("sw:disable", "1");
-  if (swParam === "on") localStorage.removeItem("sw:disable");
-  const killSwitch = localStorage.getItem("sw:disable") === "1";
-
-  if (pwaEnabled && !isDevEnvironment && !killSwitch) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker
-        .register("/sw.js", { scope: "/" })
-        .then((registration) => {
-          activateWaitingServiceWorker(registration);
-          // Log registration success for debugging (especially in test environment)
-          // console.log removed
-          // Wait for service worker to be ready
-          return navigator.serviceWorker.ready;
-        })
-        .then(() => {
-            // console.log('Service Worker ready');
-          })
-        .catch((error: unknown) => {
-          // Enhanced error logging for debugging (especially in test environment)
-          if (isTestEnvironment || import.meta.env.DEV) {
-            import("@/lib/production-logger").then(({ prodConsole: pc }) => pc.error("[SW] Service Worker registration failed:", error)).catch(() => {});
+  navigator.serviceWorker
+    .getRegistrations()
+    .then((registrations: readonly ServiceWorkerRegistration[]) => {
+      for (const registration of registrations) {
+        registration.unregister().catch((error: unknown) => {
+          if (import.meta.env.DEV) {
+            import("@/lib/production-logger")
+              .then(({ prodConsole }) => {
+                prodConsole.warn("Service Worker unregistration failed:", error);
+              })
+              .catch(() => {});
           }
-          // Use production logger for service worker errors
-          import("@/lib/production-logger")
-            .then(({ prodConsole }) => {
-              prodConsole.error("Service Worker registration failed:", error);
-            })
-            .catch((e) => {
-              void e;
-            });
         });
+      }
+    })
+    .catch((error: unknown) => {
+      if (import.meta.env.DEV) {
+        import("@/lib/production-logger")
+          .then(({ prodConsole }) => {
+            prodConsole.warn("Failed to get service worker registrations:", error);
+          })
+          .catch(() => {});
+      }
     });
-  } else {
-    // Unregister any existing service workers if PWA is disabled or in a dev environment
-    navigator.serviceWorker
-      .getRegistrations()
-      .then((registrations: readonly ServiceWorkerRegistration[]) => {
-        for (const registration of registrations) {
-          registration.unregister().catch((error: unknown) => {
-            // Silently handle unregistration errors
-            if (import.meta.env.DEV) {
-              import("@/lib/production-logger")
-                .then(({ prodConsole }) => {
-                  prodConsole.warn(
-                    "Service Worker unregistration failed:",
-                    error
-                  );
-                })
-                .catch(() => {});
-            }
-          });
-        }
-      })
-      .catch((error) => {
-        // Silently handle getRegistrations errors
-        if (import.meta.env.DEV) {
-          import("@/lib/production-logger")
-            .then(({ prodConsole }) => {
-              prodConsole.warn(
-                "Failed to get service worker registrations:",
-                error
-              );
-            })
-            .catch(() => {});
-        }
-      });
-  }
 }
 
 const root = document.getElementById("root");

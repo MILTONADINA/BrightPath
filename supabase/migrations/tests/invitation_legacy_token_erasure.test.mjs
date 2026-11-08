@@ -25,7 +25,7 @@ const rawTokens = [pendingRaw, otherPendingRaw, acceptedRaw, cancelledRaw, expir
 
 test("OWNER-INVITE-001: every legacy invitation credential is erased after the 2026-11-08 migrations", async () => {
   const names = (await readdir(migrationsDirectory))
-    .filter((name) => /^202611081[23]\d{4}_.+\.sql$/.test(name))
+    .filter((name) => /^202611081[23]\d{4}_.*invitation.*\.sql$/.test(name))
     .sort();
   assert.ok(names.length >= 1, "expected the 2026-11-08 invitation migrations");
 

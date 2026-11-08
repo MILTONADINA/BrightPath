@@ -1,6 +1,7 @@
 import { APP_GUARD } from '@nestjs/core';
 import { BffIntakeGate } from './bff-intake.gate';
 import { BffWebSessionController } from './bff-web-session.controller';
+import { BFF_WEB_SESSION_RUNTIME } from './bff-web-session.runtime';
 
 // INV-SEC-035: while BFF_WEB_SESSION_ENABLED is off no BFF guard or route is
 // registered; with it true both are registered. Module decorators are evaluated
@@ -96,6 +97,28 @@ describe('BFF registration is decided at module construction (INV-SEC-035)', () 
       Reflect.getMetadata('controllers', auth) as unknown[]
     ).map((c) => c.name);
     expect(controllers).toContain(BffWebSessionController.name);
+  });
+
+  it('offline export (SWAGGER_EXPORT=true, switch off) documents the controller but registers no guard and no runtime', () => {
+    const { app, auth } = loadModules({
+      SWAGGER_EXPORT: 'true',
+      BFF_WEB_SESSION_ENABLED: undefined,
+    });
+    const providers = Reflect.getMetadata('providers', app) as unknown[];
+    expect(intakeGates(providers)).toHaveLength(0);
+    const controllers = Reflect.getMetadata('controllers', auth) as Array<{
+      name: string;
+    }>;
+    expect(controllers.map((c) => c.name)).toContain(
+      BffWebSessionController.name,
+    );
+    const runtimeProvider = (
+      Reflect.getMetadata('providers', auth) as Array<{
+        provide?: unknown;
+        useFactory?: () => unknown;
+      }>
+    ).find((p) => p.provide === BFF_WEB_SESSION_RUNTIME);
+    expect(runtimeProvider?.useFactory?.()).toBeNull();
   });
 
   it.each(['1', 'yes', 'TRUE', ' '])(

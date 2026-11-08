@@ -13,5 +13,7 @@ export const SKIP_IDEMPOTENCY_KEY = 'skipIdempotency';
  * anonymous namespace and a second session replaying the same
  * Idempotency-Key received the first session's cached principal and CSRF value.
  * Their replay safety comes from handle rotation and compare-and-set claims.
+ * The exemption is recorded in docs/architecture/specs/SECURITY_SPEC.md section
+ * 1.5 (session-ceremony exemption), which is the normative basis for it.
  */
 export const SkipIdempotency = () => SetMetadata(SKIP_IDEMPOTENCY_KEY, true);

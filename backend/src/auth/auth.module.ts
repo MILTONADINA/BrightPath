@@ -34,9 +34,14 @@ import { bffWebSessionRegistered, loadBffConfig } from './bff-config.helper';
 
 // INV-SEC-035: the BFF route exists only while BFF_WEB_SESSION_ENABLED=true.
 // Decided here, at module construction, so a disabled switch leaves no route.
-const bffWebSessionRoutes = bffWebSessionRegistered(process.env)
-  ? [BffWebSessionController]
-  : [];
+// The offline OpenAPI export (SWAGGER_EXPORT=true, non-serving entry only)
+// also registers the controller so backend/openapi.json documents it. That
+// process has no BFF runtime (null provider below), no BFF guard and no
+// listener, so every route still answers 404 there.
+const bffWebSessionRoutes =
+  bffWebSessionRegistered(process.env) || process.env.SWAGGER_EXPORT === 'true'
+    ? [BffWebSessionController]
+    : [];
 
 @Global()
 @Module({

@@ -7,6 +7,8 @@ import {
   UnauthorizedException,
   ValidationPipe,
   type INestApplication,
+  type ModuleMetadata,
+  type Provider,
 } from '@nestjs/common';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { IdempotencyInterceptor } from '../common/interceptors/idempotency.interceptor';
@@ -18,13 +20,17 @@ import type { Request } from 'express';
 import { sign } from 'jsonwebtoken';
 import { randomUUID } from 'node:crypto';
 import request = require('supertest');
-import type { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from './supabase.guard';
 import { SupabaseStrategy } from './supabase.strategy';
-import { BffSessionCrypto } from './bff-session-crypto.helper';
+import {
+  BffSessionCrypto,
+  type BffCredentialBinding,
+  type BffProviderCredentials,
+} from './bff-session-crypto.helper';
 import { BffHttpPolicy, BFF_COOKIE } from './bff-http-policy.helper';
 import { BffSessionAuthenticator } from './bff-session-authenticator';
 import { BffSessionLifecycle } from './bff-session-lifecycle.helper';
+import type { BffRefreshClaim } from './bff-session.store';
 import { BffIntakeGate } from './bff-intake.gate';
 import { BffWebSessionController } from './bff-web-session.controller';
 import {
@@ -66,14 +72,8 @@ class FakeStore {
     string,
     {
       state: 'ACTIVE' | 'REFRESHING' | 'DEAD';
-      binding: {
-        sessionId: string;
-        userId: string;
-        scope: 'tenant';
-        tenantId: string;
-        generation: number;
-      };
-      credentials: { accessToken: string; refreshToken: string };
+      binding: BffCredentialBinding;
+      credentials: BffProviderCredentials;
       idleExpiresAt: Date;
       absoluteExpiresAt: Date;
       attemptId?: string;
@@ -141,8 +141,8 @@ class FakeStore {
   }
 
   async finishRefresh(
-    claim: { binding: FakeRow['binding']; attemptId: string },
-    credentials: { accessToken: string; refreshToken: string },
+    claim: BffRefreshClaim,
+    credentials: BffProviderCredentials,
     idleExpiresAt: Date,
   ) {
     const found = [...this.rows.values()].find(
@@ -169,7 +169,7 @@ class FakeStore {
     return { handle, binding };
   }
 
-  async failRefresh(claim: { binding: FakeRow['binding'] }) {
+  async failRefresh(claim: BffRefreshClaim) {
     for (const row of this.rows.values()) {
       if (row.binding.sessionId === claim.binding.sessionId) row.state = 'DEAD';
     }
@@ -187,8 +187,6 @@ class FakeStore {
     if (row) row.idleExpiresAt = new Date(Date.now() - 1000);
   }
 }
-
-type FakeRow = FakeStore['rows'] extends Map<string, infer R> ? R : never;
 
 function accessToken(): string {
   return sign(
@@ -252,11 +250,11 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
 
   async function build(
     runtime: BffWebSessionRuntime | null,
-    extra: unknown[] = [],
-    imports: unknown[] = [],
+    extra: Provider[] = [],
+    imports: NonNullable<ModuleMetadata['imports']> = [],
   ) {
     const module = await Test.createTestingModule({
-      imports: [PassportModule, ...(imports as never[])],
+      imports: [PassportModule, ...imports],
       controllers: [BffWebSessionController, BoundaryController],
       providers: [
         { provide: BFF_WEB_SESSION_RUNTIME, useValue: runtime },
@@ -274,7 +272,7 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
 
   /** One shared Prisma double: lifecycle, strategy and account lookups agree. */
   function liveRuntime(): BffWebSessionRuntime {
-    const db = prisma as unknown as PrismaService;
+    const db: Pick<PrismaService, '$queryRaw'> = prisma;
     const authenticator = new BffSessionAuthenticator(store, strategy);
     return {
       policy,
@@ -296,7 +294,7 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
     };
   }
 
-  beforeEach(() => {
+  beforeEach(async () => {
     jest.resetAllMocks();
     effect.mockReset();
     process.env.SUPABASE_JWT_SECRET = secret;
@@ -314,7 +312,14 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
     });
     prisma.user_sessions.findMany.mockResolvedValue([]);
     prisma.$queryRaw.mockResolvedValue([{ id: userId }]);
-    strategy = new SupabaseStrategy(prisma as unknown as PrismaService);
+    // Built through Nest DI so the Prisma double is bound by its token, not cast.
+    const strategyModule = await Test.createTestingModule({
+      providers: [
+        SupabaseStrategy,
+        { provide: PrismaService, useValue: prisma },
+      ],
+    }).compile();
+    strategy = strategyModule.get(SupabaseStrategy);
     refreshCount = 0;
     providerStub = {
       password: jest.fn(async (_email: string, given: string) => {
@@ -346,6 +351,13 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
     else process.env.SUPABASE_URL = previous.url;
   });
 
+  /** Set-Cookie values; Node always delivers them as an array. */
+  function setCookies(res: { headers: Record<string, unknown> }): string[] {
+    const value = res.headers['set-cookie'];
+    if (!Array.isArray(value)) throw new Error('Set-Cookie header missing');
+    return value.map((v) => String(v));
+  }
+
   async function login(): Promise<{
     cookie: string;
     handle: string;
@@ -356,7 +368,7 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
       .set(browser)
       .send({ email: 'staff@school.example', password })
       .expect(200);
-    const setCookie = res.headers['set-cookie'] as unknown as string[];
+    const setCookie = setCookies(res);
     const match = COOKIE_RE.exec(setCookie[0]);
     expect(match).not.toBeNull();
     const handle = match![1];
@@ -385,7 +397,7 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
         .set(browser)
         .send({ email: 'staff@school.example', password })
         .expect(200);
-      const setCookie = res.headers['set-cookie'] as unknown as string[];
+      const setCookie = setCookies(res);
       expect(setCookie).toHaveLength(1);
       expect(setCookie[0]).toMatch(COOKIE_RE);
       expect(setCookie[0]).not.toMatch(/Domain=/i);
@@ -473,7 +485,7 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
         .post('/auth/web-session/refresh')
         .set(cookieHeaders(first.cookie, policy.csrfToken(first.handle)))
         .expect(200);
-      const setCookie = rotated.headers['set-cookie'] as unknown as string[];
+      const setCookie = setCookies(rotated);
       const next = COOKIE_RE.exec(setCookie[0])![1];
       expect(next).not.toBe(first.handle);
       expect(providerStub.refresh).toHaveBeenCalledTimes(1);
@@ -517,7 +529,7 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
         .post('/auth/web-session/logout')
         .set(cookieHeaders(session.cookie, policy.csrfToken(session.handle)))
         .expect(204);
-      const setCookie = res.headers['set-cookie'] as unknown as string[];
+      const setCookie = setCookies(res);
       expect(setCookie[0]).toContain(`${BFF_COOKIE}=;`);
       expect(setCookie[0]).toContain('Max-Age=0');
       expect(setCookie[0]).toContain('HttpOnly');
@@ -620,9 +632,7 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
         .post('/auth/web-session/refresh')
         .set(cookieHeaders(session.cookie, staleCsrf))
         .expect(200);
-      const next = COOKIE_RE.exec(
-        (rotated.headers['set-cookie'] as unknown as string[])[0],
-      )![1];
+      const next = COOKIE_RE.exec(setCookies(rotated)[0])![1];
       await request(app.getHttpServer())
         .post('/bff-fixture/effect')
         .set(cookieHeaders(`${BFF_COOKIE}=${next}`, staleCsrf))
@@ -734,7 +744,7 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
     });
   });
 
-  describe('idempotency isolation for session ceremonies (INV-CONC-008, ADR-005)', () => {
+  describe('idempotency isolation for session ceremonies (INV-CONC-008, ADR-005, SECURITY_SPEC 1.5 session-ceremony exemption)', () => {
     /** In-memory idempotency_keys double with the interceptor's Prisma calls. */
     function fakeIdempotencyKeys() {
       const rows = new Map<string, { response: unknown; expires_at: Date }>();
@@ -796,9 +806,7 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
           }),
         )
         .expect(200);
-      const bNext = COOKIE_RE.exec(
-        (second.headers['set-cookie'] as unknown as string[])[0],
-      )![1];
+      const bNext = COOKIE_RE.exec(setCookies(second)[0])![1];
       expect(second.body.csrfToken).toBe(policy.csrfToken(bNext));
       expect(second.body.csrfToken).not.toBe(first.body.csrfToken);
       expect(providerStub.refresh).toHaveBeenCalledTimes(2);
@@ -812,7 +820,7 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
         .set({ ...browser, 'Idempotency-Key': 'shared-client-key' })
         .send({ email: 'staff@school.example', password })
         .expect(200);
-      const setCookie = res.headers['set-cookie'] as unknown as string[];
+      const setCookie = setCookies(res);
       expect(setCookie).toBeDefined();
       expect(setCookie[0]).toMatch(COOKIE_RE);
       expect(providerStub.password).toHaveBeenCalledTimes(2);
@@ -841,6 +849,56 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
       await request(app.getHttpServer())
         .get('/auth/web-session/status')
         .set({ ...browser, Cookie: b.cookie })
+        .expect(401);
+      expect(idem.rows.size).toBe(0);
+    });
+
+    it('a replayed refresh with the same key on the same session does not rotate twice', async () => {
+      const session = await login();
+      const headers = cookieHeaders(
+        session.cookie,
+        policy.csrfToken(session.handle),
+        { 'Idempotency-Key': 'replay-key' },
+      );
+      const rotated = await request(app.getHttpServer())
+        .post('/auth/web-session/refresh')
+        .set(headers)
+        .expect(200);
+      const next = COOKIE_RE.exec(setCookies(rotated)[0])![1];
+      // The replay carries the dead handle: denied, and the provider is not called again.
+      await request(app.getHttpServer())
+        .post('/auth/web-session/refresh')
+        .set(headers)
+        .expect(401);
+      expect(providerStub.refresh).toHaveBeenCalledTimes(1);
+      await request(app.getHttpServer())
+        .get('/auth/web-session/status')
+        .set({ ...browser, Cookie: `${BFF_COOKIE}=${next}` })
+        .expect(200);
+      expect(idem.rows.size).toBe(0);
+    });
+
+    it('a replayed logout with the same key leaves the session revoked and creates no new session', async () => {
+      const session = await login();
+      const headers = cookieHeaders(
+        session.cookie,
+        policy.csrfToken(session.handle),
+        { 'Idempotency-Key': 'replay-key' },
+      );
+      await request(app.getHttpServer())
+        .post('/auth/web-session/logout')
+        .set(headers)
+        .expect(204);
+      const rowsAfterFirst = store.rows.size;
+      await request(app.getHttpServer())
+        .post('/auth/web-session/logout')
+        .set(headers)
+        .expect(204);
+      expect(store.rows.size).toBe(rowsAfterFirst);
+      expect(providerStub.refresh).not.toHaveBeenCalled();
+      await request(app.getHttpServer())
+        .get('/auth/web-session/status')
+        .set({ ...browser, Cookie: session.cookie })
         .expect(401);
       expect(idem.rows.size).toBe(0);
     });

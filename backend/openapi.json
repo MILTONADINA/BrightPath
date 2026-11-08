@@ -7933,6 +7933,214 @@
         ]
       }
     },
+    "/api/v1/auth/web-session/login": {
+      "post": {
+        "operationId": "BffWebSessionController_login",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BffLoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/BffSessionStatusDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request body."
+          },
+          "401": {
+            "description": "No live portal session, or the supplied credentials were rejected."
+          },
+          "403": {
+            "description": "Browser proof denied: origin, fetch metadata, CSRF or Bearer mixing."
+          },
+          "429": {
+            "description": "Rate limit exceeded for this client."
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "summary": "Portal password login; sets the opaque session cookie",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/web-session/status": {
+      "get": {
+        "operationId": "BffWebSessionController_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/BffSessionStatusDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No live portal session, or the supplied credentials were rejected."
+          },
+          "403": {
+            "description": "Browser proof denied: origin, fetch metadata, CSRF or Bearer mixing."
+          },
+          "429": {
+            "description": "Rate limit exceeded for this client."
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "summary": "Current portal principal and session CSRF value",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/web-session/refresh": {
+      "post": {
+        "operationId": "BffWebSessionController_refresh",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/BffSessionStatusDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No live portal session, or the supplied credentials were rejected."
+          },
+          "403": {
+            "description": "Browser proof denied: origin, fetch metadata, CSRF or Bearer mixing."
+          },
+          "429": {
+            "description": "Rate limit exceeded for this client."
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "summary": "Rotate the session handle (old handle is dead)",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/web-session/logout": {
+      "post": {
+        "operationId": "BffWebSessionController_logout",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Session revoked; cookie cleared"
+          },
+          "401": {
+            "description": "No live portal session, or the supplied credentials were rejected."
+          },
+          "403": {
+            "description": "Browser proof denied: origin, fetch metadata, CSRF or Bearer mixing."
+          },
+          "429": {
+            "description": "Rate limit exceeded for this client."
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "summary": "Revoke this portal session and clear the cookie",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
     "/api/v1/users/me/profile": {
       "get": {
         "operationId": "UsersController_getMyProfile",
@@ -86976,6 +87184,65 @@
           "assertionVerified",
           "exchangeTokenHash",
           "exchangeType"
+        ]
+      },
+      "BffLoginDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 320
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 1024
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "BffPrincipalDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenantId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "role": {
+            "type": "string"
+          },
+          "mustChangePassword": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "userId",
+          "tenantId",
+          "role",
+          "mustChangePassword"
+        ]
+      },
+      "BffSessionStatusDto": {
+        "type": "object",
+        "properties": {
+          "principal": {
+            "$ref": "#/components/schemas/BffPrincipalDto"
+          },
+          "csrfToken": {
+            "type": "string",
+            "description": "Session-bound CSRF value for unsafe requests (X-BP-CSRF)."
+          }
+        },
+        "required": [
+          "principal",
+          "csrfToken"
         ]
       },
       "UpdateProfileDto": {

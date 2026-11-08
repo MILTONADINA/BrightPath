@@ -113,6 +113,10 @@ describe('IdempotencyInterceptor', () => {
     path = '/api/v1/things',
     tenantId?: string,
     inputs: RequestInputs = {},
+    target: { handler: Function; controller: object } = {
+      handler: noHandler,
+      controller: NoController,
+    },
   ): ExecutionContext =>
     ({
       switchToHttp: () => ({
@@ -138,8 +142,8 @@ describe('IdempotencyInterceptor', () => {
           authorizedRoleRows: inputs.authorizedRoleRows,
         }),
       }),
-      getHandler: () => noHandler,
-      getClass: () => NoController,
+      getHandler: () => target.handler,
+      getClass: () => target.controller,
     }) as unknown as ExecutionContext;
 
   const mockCallHandler = (response: unknown): CallHandler => ({
@@ -229,11 +233,17 @@ describe('IdempotencyInterceptor', () => {
         'ceremony',
       )!;
       SkipIdempotency()(SessionController.prototype, 'ceremony', descriptor);
-      const ctx = {
-        ...mockExecutionContext('POST', { 'x-idempotency-key': 'shared' }),
-        getHandler: () => SessionController.prototype.ceremony,
-        getClass: () => SessionController,
-      } as unknown as ExecutionContext;
+      const ctx = mockExecutionContext(
+        'POST',
+        { 'x-idempotency-key': 'shared' },
+        '/api/v1/things',
+        undefined,
+        {},
+        {
+          handler: SessionController.prototype.ceremony,
+          controller: SessionController,
+        },
+      );
       const result = await lastValueFrom(
         interceptor.intercept(ctx, mockCallHandler({ csrfToken: 'x' })),
       );

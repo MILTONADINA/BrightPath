@@ -34,11 +34,11 @@
           }
         },
         "responses": {
-          "201": {
-            "description": "Contact form submitted"
-          },
           "400": {
             "description": "Validation failed"
+          },
+          "410": {
+            "description": "Contact form paused (CONTACT_FORM_PAUSED); nothing is stored or sent"
           },
           "429": {
             "description": "Rate limit exceeded"
@@ -47,7 +47,7 @@
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
         },
-        "summary": "Submit contact form (public, no auth)",
+        "summary": "Contact form (paused, LB-08 interim): always refused, stores nothing",
         "tags": [
           "App"
         ]

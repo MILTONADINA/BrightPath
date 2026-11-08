@@ -4,11 +4,13 @@
 # No secrets are copied or baked in; configuration arrives via the environment
 # at `docker run` time (DATABASE_URL, CRON_SECRET, etc.).
 #
-# Node 24 is the active LTS line; node:20 reached end-of-life in April 2026.
+# Base image pinned to an exact patch tag: node 24.22.1, upstream release 2026-10-20 (nodejs.org release index),
+# at least 2 weeks before the pin. The tag has linux/arm64 and linux/amd64 manifests (docker manifest inspect).
+# Bump deliberately.
 
 # Install the full dependency tree once. `prisma/` and `prisma.config.ts` are
 # copied before `npm ci` so the postinstall `prisma generate` finds the schema.
-FROM node:24-alpine AS deps
+FROM node:24.22.1-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY prisma ./prisma
@@ -18,19 +20,21 @@ RUN npm ci
 # Compile NestJS to dist/ (includes dist/main.js and dist/cli/run-cron.js).
 FROM deps AS build
 COPY . .
+# Explicit Prisma client generation (the deps stage postinstall also runs it, on the schema copied before npm ci).
+RUN npx prisma generate
 # nest build type-checks ~2,900 modules; the default Node heap OOMs inside the
 # container. Same heap the CI deploy workflow uses (backend-deploy.yml).
 RUN NODE_OPTIONS=--max-old-space-size=4096 npm run build
 
 # Production-only tree; its postinstall regenerates the Prisma client for it.
-FROM node:24-alpine AS prod-deps
+FROM node:24.22.1-alpine AS prod-deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY prisma ./prisma
 COPY prisma.config.ts ./
 RUN npm ci --omit=dev
 
-FROM node:24-alpine AS runtime
+FROM node:24.22.1-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production \
     PORT=3000

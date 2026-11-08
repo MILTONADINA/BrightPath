@@ -44,7 +44,7 @@ abstract class CreateFeePolicyDto
 
   /// Due offset: 1-31 for day_of_month, 1-366 for days_after_issue.
   @BuiltValueField(wireName: r'due_offset')
-  num? get dueOffset;
+  int? get dueOffset;
 
   /// Ordered discount precedence, highest first. Unique entries, at most 10.
   @BuiltValueField(wireName: r'discount_precedence')
@@ -124,7 +124,7 @@ class _$CreateFeePolicyDtoSerializer
       yield r'due_offset';
       yield serializers.serialize(
         object.dueOffset,
-        specifiedType: const FullType.nullable(num),
+        specifiedType: const FullType.nullable(int),
       );
     }
     if (object.discountPrecedence != null) {
@@ -221,8 +221,8 @@ class _$CreateFeePolicyDtoSerializer
         case r'due_offset':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(num),
-          ) as num?;
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
           if (valueDes == null) continue;
           result.dueOffset = valueDes;
           break;

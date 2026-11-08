@@ -172,6 +172,9 @@ export class FeePolicyService {
         ...patch,
         revision: { increment: 1 },
         updated_by: userId,
+        // The column has no Prisma @updatedAt (schema parity with the migration),
+        // so the write sets it explicitly.
+        updated_at: new Date(),
       },
     });
     if (written.count !== 1) {

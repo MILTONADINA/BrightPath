@@ -529,6 +529,9 @@ export 'package:brightpath_api/src/model/event_feed_item_dto.dart';
 export 'package:brightpath_api/src/model/event_feed_response_dto.dart';
 export 'package:brightpath_api/src/model/events_controller_list200_response.dart';
 export 'package:brightpath_api/src/model/exit_enrollment_dto.dart';
+export 'package:brightpath_api/src/model/fee_policy_page_meta_response_dto.dart';
+export 'package:brightpath_api/src/model/fee_policy_page_response_dto.dart';
+export 'package:brightpath_api/src/model/fee_policy_version_response_dto.dart';
 export 'package:brightpath_api/src/model/fee_reminder_rule_response_dto.dart';
 export 'package:brightpath_api/src/model/fee_reminder_rules_page_meta_dto.dart';
 export 'package:brightpath_api/src/model/fee_reminder_rules_page_response_dto.dart';
@@ -544,6 +547,8 @@ export 'package:brightpath_api/src/model/finance_analytics_controller_payment_me
 export 'package:brightpath_api/src/model/finance_create_fee_structure_dto.dart';
 export 'package:brightpath_api/src/model/finance_dashboard_controller_payment_plans200_response.dart';
 export 'package:brightpath_api/src/model/finance_dashboard_controller_payment_plans_detailed200_response.dart';
+export 'package:brightpath_api/src/model/finance_fee_policy_controller_create_fee_policy201_response.dart';
+export 'package:brightpath_api/src/model/finance_fee_policy_controller_list_fee_policies200_response.dart';
 export 'package:brightpath_api/src/model/finance_fee_reminders_controller_list_rules200_response.dart';
 export 'package:brightpath_api/src/model/finance_generation_page_meta_dto.dart';
 export 'package:brightpath_api/src/model/finance_invoices_controller_find_all_invoices200_response.dart';

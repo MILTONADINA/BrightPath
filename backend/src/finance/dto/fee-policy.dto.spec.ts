@@ -1,7 +1,11 @@
 import { BadRequestException, ValidationPipe } from '@nestjs/common';
 import { ClassConstructor, plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { CreateFeePolicyDto, UpdateFeePolicyDto } from './fee-policy.dto';
+import {
+  CreateFeePolicyDto,
+  FeePolicyListQueryDto,
+  UpdateFeePolicyDto,
+} from './fee-policy.dto';
 
 const ACADEMIC_YEAR_ID = '22222222-2222-4222-8222-222222222222';
 
@@ -127,5 +131,22 @@ describe('fee policy DTO null handling (NOT NULL columns answer 400, never 500)'
         { type: 'body', metatype: UpdateFeePolicyDto },
       ),
     ).resolves.toBeInstanceOf(UpdateFeePolicyDto);
+  });
+});
+
+describe('fee policy list query validation', () => {
+  it('accepts a page of exactly 100 items', async () => {
+    const errors = await errorsFor(FeePolicyListQueryDto, { limit: 100 });
+    expect(errors).toEqual([]);
+  });
+
+  it('rejects a page above 100 items at the DTO layer, before the service clamp', async () => {
+    const errors = await errorsFor(FeePolicyListQueryDto, { limit: 500 });
+    expect(errors.map((error) => error.property)).toContain('limit');
+  });
+
+  it('rejects a page size below 1', async () => {
+    const errors = await errorsFor(FeePolicyListQueryDto, { limit: 0 });
+    expect(errors.map((error) => error.property)).toContain('limit');
   });
 });

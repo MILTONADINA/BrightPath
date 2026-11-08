@@ -43,7 +43,7 @@ abstract class UpdateFeePolicyDto
 
   /// Due offset: 1-31 for day_of_month, 1-366 for days_after_issue.
   @BuiltValueField(wireName: r'due_offset')
-  num? get dueOffset;
+  int? get dueOffset;
 
   /// Ordered discount precedence, highest first. Unique entries, at most 10.
   @BuiltValueField(wireName: r'discount_precedence')
@@ -59,7 +59,7 @@ abstract class UpdateFeePolicyDto
 
   /// Draft revision the caller last read. A mismatch returns 409.
   @BuiltValueField(wireName: r'expected_revision')
-  num get expectedRevision;
+  int get expectedRevision;
 
   UpdateFeePolicyDto._();
 
@@ -119,7 +119,7 @@ class _$UpdateFeePolicyDtoSerializer
       yield r'due_offset';
       yield serializers.serialize(
         object.dueOffset,
-        specifiedType: const FullType.nullable(num),
+        specifiedType: const FullType.nullable(int),
       );
     }
     if (object.discountPrecedence != null) {
@@ -146,7 +146,7 @@ class _$UpdateFeePolicyDtoSerializer
     yield r'expected_revision';
     yield serializers.serialize(
       object.expectedRevision,
-      specifiedType: const FullType(num),
+      specifiedType: const FullType(int),
     );
   }
 
@@ -211,8 +211,8 @@ class _$UpdateFeePolicyDtoSerializer
         case r'due_offset':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(num),
-          ) as num?;
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
           if (valueDes == null) continue;
           result.dueOffset = valueDes;
           break;
@@ -240,8 +240,8 @@ class _$UpdateFeePolicyDtoSerializer
         case r'expected_revision':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.expectedRevision = valueDes;
           break;
         default:

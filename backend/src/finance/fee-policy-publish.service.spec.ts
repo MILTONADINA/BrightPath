@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { Test } from '@nestjs/testing';
 import { FeePolicyPublishService } from './fee-policy-publish.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
@@ -93,7 +94,7 @@ describe('FeePolicyPublishService (BP-FEE-POLICY-PUBLISH-001)', () => {
     fee_policy_versions: { findFirst: jest.Mock };
   };
 
-  beforeEach(() => {
+  beforeEach(async () => {
     tx = {
       $queryRaw: jest.fn().mockResolvedValue([]),
       fee_policy_versions: {
@@ -121,7 +122,13 @@ describe('FeePolicyPublishService (BP-FEE-POLICY-PUBLISH-001)', () => {
       $transaction: jest.fn((cb) => cb(tx)),
       fee_policy_versions: { findFirst: jest.fn().mockResolvedValue(null) },
     };
-    service = new FeePolicyPublishService(prisma as unknown as PrismaService);
+    const moduleRef = await Test.createTestingModule({
+      providers: [
+        FeePolicyPublishService,
+        { provide: PrismaService, useValue: prisma },
+      ],
+    }).compile();
+    service = moduleRef.get(FeePolicyPublishService);
   });
 
   const publish = (

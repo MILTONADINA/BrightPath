@@ -4,6 +4,7 @@ import {
   Post,
   Patch,
   Body,
+  Headers,
   Param,
   Query,
   UseGuards,
@@ -21,7 +22,7 @@ import { FeePolicyService } from './fee-policy.service';
 import { FeePolicyPublishService } from './fee-policy-publish.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
 import {
   CreateFeePolicyDto,
   FeePolicyListQueryDto,
@@ -31,22 +32,15 @@ import {
   PublishFeePolicyDto,
   UpdateFeePolicyDto,
 } from './dto/fee-policy.dto';
-import type { RoleScopedRequest } from '../auth/roles.guard';
 import { requireTenantId } from '../common/require-tenant-id';
-
-/** Draft-edit authority (BP-FEE-POLICY-DRAFT-001). */
-const FEE_POLICY_DRAFT_ROLES = [
-  UserRole.ADMIN,
-  UserRole.FINANCE,
-  UserRole.BURSAR,
-] as const;
-
-/**
- * Publication is a separate authority (BP-FEE-POLICY-PUBLISH-001, LB-06-F06).
- * A finance preparer holding draft-edit authority alone cannot publish.
- */
-const FEE_POLICY_PUBLISH_ROLES = [UserRole.ADMIN, UserRole.BURSAR] as const;
-
+import { requireActorId } from '../common/require-actor-id';
+import {
+  FEE_POLICY_DRAFT_ROLES,
+  FEE_POLICY_PUBLISH_ROLES,
+  FeePolicyMutationResponses,
+  FeePolicyRequest,
+  requireFeePolicyIdempotencyKey,
+} from './fee-policy-controller.helper';
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
@@ -61,14 +55,16 @@ export class FinanceFeePolicyController {
 
   @Post('fee-policy-drafts')
   @ApiOperation({ summary: 'Create a fee policy draft' })
-  @FeePolicyResponses([201, FeePolicyVersionResponseDto], 400, 404)
+  @FeePolicyMutationResponses([201, FeePolicyVersionResponseDto], 400, 404)
   @Roles(...FEE_POLICY_DRAFT_ROLES)
   createFeePolicy(
-    @Request() req: RoleScopedRequest,
+    @Request() req: FeePolicyRequest,
     @Body() data: CreateFeePolicyDto,
+    @Headers('idempotency-key') operationKey?: string,
   ) {
+    requireFeePolicyIdempotencyKey(operationKey);
     return this.policies.create(
-      req.user.sub,
+      requireActorId(req.user.sub),
       data,
       req.organizationScope,
       requireTenantId(req.user.tenant_id),
@@ -82,7 +78,7 @@ export class FinanceFeePolicyController {
   @FeePolicyResponses([200, FeePolicyPageResponseDto], 400)
   @Roles(...FEE_POLICY_DRAFT_ROLES)
   listFeePolicies(
-    @Request() req: RoleScopedRequest,
+    @Request() req: FeePolicyRequest,
     @Query() query: FeePolicyListQueryDto,
   ) {
     return this.policies.list(
@@ -97,7 +93,7 @@ export class FinanceFeePolicyController {
   @FeePolicyResponses([200, FeePolicyVersionResponseDto], 400, 404)
   @Roles(...FEE_POLICY_DRAFT_ROLES)
   getFeePolicy(
-    @Request() req: RoleScopedRequest,
+    @Request() req: FeePolicyRequest,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.policies.findOne(
@@ -111,15 +107,17 @@ export class FinanceFeePolicyController {
   @ApiOperation({
     summary: 'Edit a fee policy draft (published versions are immutable)',
   })
-  @FeePolicyResponses([200, FeePolicyVersionResponseDto], 400, 404, 409)
+  @FeePolicyMutationResponses([200, FeePolicyVersionResponseDto], 400, 404, 409)
   @Roles(...FEE_POLICY_DRAFT_ROLES)
   updateFeePolicy(
-    @Request() req: RoleScopedRequest,
+    @Request() req: FeePolicyRequest,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateFeePolicyDto,
+    @Headers('idempotency-key') operationKey?: string,
   ) {
+    requireFeePolicyIdempotencyKey(operationKey);
     return this.policies.update(
-      req.user.sub,
+      requireActorId(req.user.sub),
       id,
       data,
       req.organizationScope,
@@ -132,15 +130,17 @@ export class FinanceFeePolicyController {
     summary:
       'Publish one immutable version of a draft revision (approver must differ from the drafter)',
   })
-  @FeePolicyResponses([201, FeePolicyVersionResponseDto], 400, 404, 409)
+  @FeePolicyMutationResponses([201, FeePolicyVersionResponseDto], 400, 404, 409)
   @Roles(...FEE_POLICY_PUBLISH_ROLES)
   publishFeePolicy(
-    @Request() req: RoleScopedRequest,
+    @Request() req: FeePolicyRequest,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: PublishFeePolicyDto,
+    @Headers('idempotency-key') operationKey?: string,
   ) {
+    requireFeePolicyIdempotencyKey(operationKey);
     return this.publisher.publish(
-      req.user.sub,
+      requireActorId(req.user.sub),
       id,
       data,
       req.organizationScope,

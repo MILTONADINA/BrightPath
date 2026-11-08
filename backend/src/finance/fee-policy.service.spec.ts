@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
 import { FeePolicyService } from './fee-policy.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
@@ -86,7 +87,7 @@ describe('FeePolicyService (BP-FEE-POLICY-DRAFT-001)', () => {
     },
   };
 
-  beforeEach(() => {
+  beforeEach(async () => {
     jest.clearAllMocks();
     prisma.academic_years.findFirst.mockResolvedValue({ id: ACADEMIC_YEAR_ID });
     prisma.grade_levels.findFirst.mockImplementation(
@@ -106,7 +107,13 @@ describe('FeePolicyService (BP-FEE-POLICY-DRAFT-001)', () => {
       ...data,
     }));
     prisma.$transaction.mockImplementation(async (ops) => Promise.all(ops));
-    service = new FeePolicyService(prisma as unknown as PrismaService);
+    const moduleRef = await Test.createTestingModule({
+      providers: [
+        FeePolicyService,
+        { provide: PrismaService, useValue: prisma },
+      ],
+    }).compile();
+    service = moduleRef.get(FeePolicyService);
   });
 
   const createDto = (overrides: Record<string, unknown> = {}) => ({

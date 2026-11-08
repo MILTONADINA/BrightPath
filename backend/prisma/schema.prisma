@@ -273,6 +273,7 @@ model academic_years {
   staff_subject_assignments    staff_subject_assignments[]
 
   @@unique([tenant_id, name])
+  @@unique([id, tenant_id], map: "academic_years_id_tenant_key")
   @@index([created_at(sort: Desc)], map: "idx_academic_years_created_at")
   @@index([tenant_id], map: "idx_academic_years_tenant")
   @@schema("public")
@@ -2254,7 +2255,7 @@ model fee_policy_versions {
   id                    String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id             String          @db.Uuid
   policy_id             String          @db.Uuid
-  status                String          @db.Text
+  status                String
   revision              Int
   version_no            Int?
   organization_id       String?         @db.Uuid
@@ -2263,9 +2264,9 @@ model fee_policy_versions {
   cohort_grade_level_id String?         @db.Uuid
   cohort_all_grades     Boolean         @default(false)
   currency              String?         @db.VarChar(3)
-  due_rule              String?         @db.Text
+  due_rule              String?
   due_offset            Int?
-  discount_precedence   String[]        @default([]) @db.Text
+  discount_precedence   String[]        @default([])
   fee_structure_ids     String[]        @default([]) @db.Uuid
   lines                 Json            @default("[]")
   created_by            String          @db.Uuid
@@ -2273,10 +2274,10 @@ model fee_policy_versions {
   published_by          String?         @db.Uuid
   published_at          DateTime?       @db.Timestamptz(6)
   created_at            DateTime        @default(now()) @db.Timestamptz(6)
-  updated_at            DateTime        @default(now()) @updatedAt @db.Timestamptz(6)
-  academic_years        academic_years  @relation(fields: [academic_year_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  grade_levels          grade_levels?   @relation(fields: [cohort_grade_level_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  organizations         organizations?  @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  updated_at            DateTime        @default(now()) @db.Timestamptz(6)
+  academic_years        academic_years  @relation(fields: [academic_year_id, tenant_id], references: [id, tenant_id], map: "fee_policy_versions_academic_year_tenant_fk", onDelete: Cascade, onUpdate: NoAction)
+  grade_levels          grade_levels?   @relation(fields: [cohort_grade_level_id, tenant_id], references: [id, tenant_id], map: "fee_policy_versions_grade_level_tenant_fk", onDelete: Cascade, onUpdate: NoAction)
+  organizations         organizations?  @relation(fields: [organization_id, tenant_id], references: [id, tenant_id], map: "fee_policy_versions_organization_tenant_fk", onDelete: Cascade, onUpdate: NoAction)
   tenants               tenants         @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   invoices              invoices[]      @relation("invoice_fee_policy_version")
 
@@ -2368,6 +2369,7 @@ model grade_levels {
   student_enrollments    student_enrollments[]
 
   @@unique([tenant_id, organization_id, code])
+  @@unique([id, tenant_id], map: "grade_levels_id_tenant_key")
   @@index([created_at(sort: Desc)], map: "idx_grade_levels_created_at")
   @@index([organization_id], map: "idx_grade_levels_org")
   @@index([tenant_id], map: "idx_grade_levels_tenant")
@@ -3590,6 +3592,7 @@ model organizations {
   @@index([created_at(sort: Desc)], map: "idx_organizations_created_at")
   @@index([parent_organization_id], map: "idx_organizations_parent_organization_id_fk")
   @@unique([tenant_id, id], map: "idx_organizations_tenant_org_identity")
+  @@unique([id, tenant_id], map: "organizations_id_tenant_key")
   @@index([tenant_id], map: "idx_organizations_tenant")
   @@schema("public")
 }

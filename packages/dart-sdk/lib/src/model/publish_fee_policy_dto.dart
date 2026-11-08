@@ -17,7 +17,7 @@ abstract class PublishFeePolicyDto
     implements Built<PublishFeePolicyDto, PublishFeePolicyDtoBuilder> {
   /// Draft revision being published. Publishing freezes exactly this revision.
   @BuiltValueField(wireName: r'expected_revision')
-  num get expectedRevision;
+  int get expectedRevision;
 
   PublishFeePolicyDto._();
 
@@ -51,7 +51,7 @@ class _$PublishFeePolicyDtoSerializer
     yield r'expected_revision';
     yield serializers.serialize(
       object.expectedRevision,
-      specifiedType: const FullType(num),
+      specifiedType: const FullType(int),
     );
   }
 
@@ -83,8 +83,8 @@ class _$PublishFeePolicyDtoSerializer
         case r'expected_revision':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.expectedRevision = valueDes;
           break;
         default:

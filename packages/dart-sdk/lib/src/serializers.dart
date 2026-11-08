@@ -102,6 +102,10 @@ import 'package:brightpath_api/src/model/bank_transfer_dto.dart';
 import 'package:brightpath_api/src/model/batch_check_consents_dto.dart';
 import 'package:brightpath_api/src/model/batch_promote_dto.dart';
 import 'package:brightpath_api/src/model/batch_withdraw_enrollment_dto.dart';
+import 'package:brightpath_api/src/model/bff_login_dto.dart';
+import 'package:brightpath_api/src/model/bff_principal_dto.dart';
+import 'package:brightpath_api/src/model/bff_session_status_dto.dart';
+import 'package:brightpath_api/src/model/bff_web_session_controller_login200_response.dart';
 import 'package:brightpath_api/src/model/billing_contact_dto.dart';
 import 'package:brightpath_api/src/model/boarding_response_dto.dart';
 import 'package:brightpath_api/src/model/borrow_book_dto.dart';
@@ -1248,6 +1252,10 @@ part 'serializers.g.dart';
   BatchCheckConsentsDto,
   BatchPromoteDto,
   BatchWithdrawEnrollmentDto,
+  BffLoginDto,
+  BffPrincipalDto,
+  BffSessionStatusDto,
+  BffWebSessionControllerLogin200Response,
   BillingContactDto,
   BoardingResponseDto,
   BorrowBookDto,

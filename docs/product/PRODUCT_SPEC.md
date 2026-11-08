@@ -2074,7 +2074,7 @@ Offline promises name the exact journey, custody and loss boundary.
 
 ### Acceptance BP-BLUEPRINT-0017-AC-001
 
-BP-BLUEPRINT-0017-AC-001: For each enabled offline journey reject an envelope missing preload authority, partition, versions, item/byte limits or logout recovery; demonstrate the named portion after disconnect.
+BP-BLUEPRINT-0017-AC-001: For each enabled offline journey verify the profile defines preload, data budget, principal/tenant/school/schema partition, local custody/encryption, stale state, catalogue_operation_id, stable mutation intent_id, bound idempotency key, base version, conflict, capacity, logout/revocation, retention and recovery; reject an envelope missing preload authority, partition, versions, item/byte limits or logout recovery; demonstrate the named portion after disconnect.
 
 ## BP-BLUEPRINT-0022-001
 
@@ -2104,7 +2104,7 @@ Enabled locales and accessibility cover complete critical journeys.
 
 ### Acceptance BP-BLUEPRINT-0024-AC-001
 
-BP-BLUEPRINT-0024-AC-001: Exercise RTL, script glyphs, long localized names, scale, keyboard/switch/screen reader and 48dp native targets across login and recovery; untranslated critical text fails locale admission.
+BP-BLUEPRINT-0024-AC-001: Verify web targets meet WCAG 2.2 AA minimum and native flows have equivalent testable semantics, focus, scale, contrast, 48 dp targets, screen-reader/keyboard/switch behavior where applicable, reduced motion and accessible authentication. Exercise every enabled locale's full critical flows with RTL, script glyphs, script-aware fonts, long localized names and localized number/date/currency/name/address/phone behavior; untranslated critical text, or a locale without professional/context-competent review, fails locale admission.
 
 ## BP-BLUEPRINT-0029-001
 

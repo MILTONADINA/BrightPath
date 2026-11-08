@@ -153,6 +153,17 @@ export function loadBffConfig(env: Env): BffConfig {
   return { enabled, lifetime: policy, keys: keyset };
 }
 
+/**
+ * Registration switch for the BFF controller and intake guard (INV-SEC-035).
+ * Evaluated once at module construction from the validated config: true only
+ * for an explicit `BFF_WEB_SESSION_ENABLED=true`. Off, the routes and guard do
+ * not exist; a malformed value throws here, so boot refuses as it does in
+ * validateAppEnv.
+ */
+export function bffWebSessionRegistered(env: Env): boolean {
+  return loadBffConfig(env).enabled;
+}
+
 /** Reads key values by reference name at call time; for later slices. */
 export function resolveBffKeyVersions(
   config: BffConfig,

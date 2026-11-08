@@ -19,7 +19,7 @@ export class BffPrincipalDto {
   @ApiProperty({ format: 'uuid' })
   userId!: string;
 
-  @ApiProperty({ format: 'uuid', nullable: true })
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
   tenantId!: string | null;
 
   @ApiProperty()

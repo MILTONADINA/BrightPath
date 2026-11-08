@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { of, throwError, lastValueFrom } from 'rxjs';
 import { IdempotencyInterceptor } from './idempotency.interceptor';
+import { SkipIdempotency } from '../decorators/skip-idempotency.decorator';
 import { PrismaService } from '../../prisma/prisma.service';
 import { idempotencyFingerprint } from '../idempotency-fingerprint.helper';
 
@@ -103,6 +104,9 @@ describe('IdempotencyInterceptor', () => {
   });
   const AUTH_USER: RequestInputs = { userId: 'u' };
 
+  const noHandler = function handler() {};
+  class NoController {}
+
   const mockExecutionContext = (
     method: string,
     headers: Record<string, string> = {},
@@ -134,6 +138,8 @@ describe('IdempotencyInterceptor', () => {
           authorizedRoleRows: inputs.authorizedRoleRows,
         }),
       }),
+      getHandler: () => noHandler,
+      getClass: () => NoController,
     }) as unknown as ExecutionContext;
 
   const mockCallHandler = (response: unknown): CallHandler => ({
@@ -214,6 +220,29 @@ describe('IdempotencyInterceptor', () => {
   });
 
   describe('passthrough (no caching)', () => {
+    it('a route marked SkipIdempotency never reads or writes the cache, even with a key', async () => {
+      class SessionController {
+        ceremony() {}
+      }
+      const descriptor = Object.getOwnPropertyDescriptor(
+        SessionController.prototype,
+        'ceremony',
+      )!;
+      SkipIdempotency()(SessionController.prototype, 'ceremony', descriptor);
+      const ctx = {
+        ...mockExecutionContext('POST', { 'x-idempotency-key': 'shared' }),
+        getHandler: () => SessionController.prototype.ceremony,
+        getClass: () => SessionController,
+      } as unknown as ExecutionContext;
+      const result = await lastValueFrom(
+        interceptor.intercept(ctx, mockCallHandler({ csrfToken: 'x' })),
+      );
+      expect(result).toEqual({ csrfToken: 'x' });
+      expect(findFirst).not.toHaveBeenCalled();
+      expect(create).not.toHaveBeenCalled();
+      expect(update).not.toHaveBeenCalled();
+    });
+
     it('passes through when there is no idempotency key', async () => {
       const ctx = mockExecutionContext('POST', {});
       const result = await lastValueFrom(

@@ -15,10 +15,12 @@ import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
+import { SkipIdempotency } from '../common/decorators/skip-idempotency.decorator';
 import { BffRoute } from './bff-route-mode.decorator';
 import { Public } from './public.decorator';
 import { SupabaseGuard } from './supabase.guard';
 import { hasValidatedBffPrincipal } from './bff-request-intake.guard';
+import { BffSessionApiErrors } from './bff-web-session.swagger';
 import {
   BFF_WEB_SESSION_RUNTIME,
   type BffWebSessionRuntime,
@@ -32,11 +34,18 @@ import { BffLoginDto, BffSessionStatusDto } from './dto/bff-web-session.dto';
 
 /**
  * ADR-005 portal session endpoints, served under the global `api/v1` prefix.
- * Every route is gated by BffIntakeGate; with BFF_WEB_SESSION_ENABLED off the
- * gate answers 404 before any other guard runs.
+ * Registered by AuthModule only when BFF_WEB_SESSION_ENABLED=true (INV-SEC-035);
+ * when the switch is off these routes do not exist and answer 404 by default.
+ * When registered, every route is gated by BffIntakeGate.
+ *
+ * Session ceremonies opt out of the global idempotency cache (SkipIdempotency):
+ * their callers are identified only by the session cookie, which the
+ * interceptor cannot see, so a shared Idempotency-Key must never replay one
+ * session's response to another.
  */
 @ApiTags('Auth')
 @SkipSubscription()
+@SkipIdempotency()
 @Controller('auth/web-session')
 export class BffWebSessionController {
   constructor(
@@ -64,6 +73,7 @@ export class BffWebSessionController {
     summary: 'Portal password login; sets the opaque session cookie',
   })
   @ApiOkResponse({ type: BffSessionStatusDto })
+  @BffSessionApiErrors(400, 401, 403, 429)
   async login(
     @Body() dto: BffLoginDto,
     @Res({ passthrough: true }) res: Response,
@@ -81,6 +91,7 @@ export class BffWebSessionController {
   @BffRoute('principal')
   @ApiOperation({ summary: 'Current portal principal and session CSRF value' })
   @ApiOkResponse({ type: BffSessionStatusDto })
+  @BffSessionApiErrors(401, 403, 429)
   status(@Req() req: Request): BffSessionStatusDto {
     const runtime = this.live();
     const handle = this.handleOf(runtime, req);
@@ -97,6 +108,7 @@ export class BffWebSessionController {
   @HttpCode(200)
   @ApiOperation({ summary: 'Rotate the session handle (old handle is dead)' })
   @ApiOkResponse({ type: BffSessionStatusDto })
+  @BffSessionApiErrors(401, 403, 429)
   async refresh(
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
@@ -113,6 +125,7 @@ export class BffWebSessionController {
   @BffRoute('handle')
   @HttpCode(204)
   @ApiOperation({ summary: 'Revoke this portal session and clear the cookie' })
+  @BffSessionApiErrors(401, 403, 429)
   async logout(
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,

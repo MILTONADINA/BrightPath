@@ -30,7 +30,13 @@ import {
   BFF_WEB_SESSION_RUNTIME,
   createBffWebSessionRuntime,
 } from './bff-web-session.runtime';
-import { loadBffConfig } from './bff-config.helper';
+import { bffWebSessionRegistered, loadBffConfig } from './bff-config.helper';
+
+// INV-SEC-035: the BFF route exists only while BFF_WEB_SESSION_ENABLED=true.
+// Decided here, at module construction, so a disabled switch leaves no route.
+const bffWebSessionRoutes = bffWebSessionRegistered(process.env)
+  ? [BffWebSessionController]
+  : [];
 
 @Global()
 @Module({
@@ -50,7 +56,7 @@ import { loadBffConfig } from './bff-config.helper';
     AuthImpersonationController,
     AuthVerificationController,
     PasskeyController,
-    BffWebSessionController,
+    ...bffWebSessionRoutes,
   ],
   providers: [
     SupabaseStrategy,

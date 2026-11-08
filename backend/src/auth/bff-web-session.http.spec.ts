@@ -8,7 +8,9 @@ import {
   ValidationPipe,
   type INestApplication,
 } from '@nestjs/common';
-import { APP_GUARD } from '@nestjs/core';
+import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { IdempotencyInterceptor } from '../common/interceptors/idempotency.interceptor';
+import { PrismaService } from '../prisma/prisma.service';
 import { Test } from '@nestjs/testing';
 import { PassportModule } from '@nestjs/passport';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
@@ -729,6 +731,118 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
         .send({})
         .expect(401);
       expect(effect).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('idempotency isolation for session ceremonies (INV-CONC-008, ADR-005)', () => {
+    /** In-memory idempotency_keys double with the interceptor's Prisma calls. */
+    function fakeIdempotencyKeys() {
+      const rows = new Map<string, { response: unknown; expires_at: Date }>();
+      return {
+        rows,
+        create: jest.fn(async ({ data }: { data: any }) => {
+          if (rows.has(data.key)) {
+            throw Object.assign(new Error('unique'), { code: 'P2002' });
+          }
+          rows.set(data.key, {
+            response: data.response,
+            expires_at: data.expires_at,
+          });
+          return data;
+        }),
+        findFirst: jest.fn(
+          async ({ where }: { where: { key: string } }) =>
+            rows.get(where.key) ?? null,
+        ),
+        update: jest.fn(async ({ where, data }: { where: any; data: any }) => {
+          const row = rows.get(where.key);
+          if (!row) throw new Error('missing');
+          Object.assign(row, {
+            response: data.response,
+            expires_at: data.expires_at,
+          });
+          return row;
+        }),
+        updateMany: jest.fn(async () => ({ count: 0 })),
+      };
+    }
+
+    let idem: ReturnType<typeof fakeIdempotencyKeys>;
+
+    beforeEach(async () => {
+      idem = fakeIdempotencyKeys();
+      await build(liveRuntime(), [
+        { provide: APP_INTERCEPTOR, useClass: IdempotencyInterceptor },
+        { provide: PrismaService, useValue: { idempotency_keys: idem } },
+      ]);
+    });
+
+    it('a second session replaying the same Idempotency-Key runs its own refresh and never receives the first session response', async () => {
+      const a = await login();
+      const b = await login();
+      const first = await request(app.getHttpServer())
+        .post('/auth/web-session/refresh')
+        .set(
+          cookieHeaders(a.cookie, policy.csrfToken(a.handle), {
+            'Idempotency-Key': 'shared-client-key',
+          }),
+        )
+        .expect(200);
+      const second = await request(app.getHttpServer())
+        .post('/auth/web-session/refresh')
+        .set(
+          cookieHeaders(b.cookie, policy.csrfToken(b.handle), {
+            'Idempotency-Key': 'shared-client-key',
+          }),
+        )
+        .expect(200);
+      const bNext = COOKIE_RE.exec(
+        (second.headers['set-cookie'] as unknown as string[])[0],
+      )![1];
+      expect(second.body.csrfToken).toBe(policy.csrfToken(bNext));
+      expect(second.body.csrfToken).not.toBe(first.body.csrfToken);
+      expect(providerStub.refresh).toHaveBeenCalledTimes(2);
+      expect(idem.rows.size).toBe(0);
+    });
+
+    it('a second login replaying the same Idempotency-Key still issues its own cookie', async () => {
+      await login();
+      const res = await request(app.getHttpServer())
+        .post('/auth/web-session/login')
+        .set({ ...browser, 'Idempotency-Key': 'shared-client-key' })
+        .send({ email: 'staff@school.example', password })
+        .expect(200);
+      const setCookie = res.headers['set-cookie'] as unknown as string[];
+      expect(setCookie).toBeDefined();
+      expect(setCookie[0]).toMatch(COOKIE_RE);
+      expect(providerStub.password).toHaveBeenCalledTimes(2);
+      expect(idem.rows.size).toBe(0);
+    });
+
+    it('a second logout replaying the same Idempotency-Key still revokes its own session', async () => {
+      const a = await login();
+      const b = await login();
+      await request(app.getHttpServer())
+        .post('/auth/web-session/logout')
+        .set(
+          cookieHeaders(a.cookie, policy.csrfToken(a.handle), {
+            'Idempotency-Key': 'shared-client-key',
+          }),
+        )
+        .expect(204);
+      await request(app.getHttpServer())
+        .post('/auth/web-session/logout')
+        .set(
+          cookieHeaders(b.cookie, policy.csrfToken(b.handle), {
+            'Idempotency-Key': 'shared-client-key',
+          }),
+        )
+        .expect(204);
+      await request(app.getHttpServer())
+        .get('/auth/web-session/status')
+        .set({ ...browser, Cookie: b.cookie })
+        .expect(401);
+      expect(idem.rows.size).toBe(0);
     });
   });
 

@@ -7,12 +7,14 @@ import {
   Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import { Prisma } from '@prisma/client';
 import type { Request } from 'express';
 import { Observable, from, of, throwError } from 'rxjs';
 import { catchError, concatMap, map, switchMap } from 'rxjs/operators';
 import { PrismaService } from '../../prisma/prisma.service';
 import { idempotencyFingerprint } from '../idempotency-fingerprint.helper';
+import { SKIP_IDEMPOTENCY_KEY } from '../decorators/skip-idempotency.decorator';
 
 type IdempotencyEnvelope = {
   __idempotencyVersion: 2;
@@ -101,9 +103,20 @@ export class IdempotencyInterceptor implements NestInterceptor {
   // never collide with a real tenant_id (UUID), so anonymous keys are isolated
   // from every tenant's keys.
   private static readonly NO_TENANT = '__none__';
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly reflector: Reflector = new Reflector(),
+  ) {}
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
+    // Routes that opt out (ADR-005 session ceremonies) never touch the cache:
+    // their callers are not identified here, so a shared key would replay one
+    // caller's response to another. See SkipIdempotency.
+    const skip = this.reflector.getAllAndOverride<boolean | undefined>(
+      SKIP_IDEMPOTENCY_KEY,
+      [context.getHandler(), context.getClass()],
+    );
+    if (skip === true) return next.handle();
     const request = context.switchToHttp().getRequest<IdempotencyRequest>();
     // Accept the platform-standard `idempotency-key` (every payment client sends
     // exactly that) as well as the legacy `x-idempotency-key`. Reading only the

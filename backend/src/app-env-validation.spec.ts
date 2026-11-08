@@ -10,8 +10,8 @@ const BASE: Record<string, string> = {
 };
 
 describe('validateAppEnv base schema', () => {
-  it('defaults NODE_ENV to development', () => {
-    expect(validateAppEnv(BASE).NODE_ENV).toBe('development');
+  it('leaves an unset NODE_ENV unset so dev-only behaviour stays off (INV-SEC-057)', () => {
+    expect(validateAppEnv(BASE).NODE_ENV).toBeUndefined();
   });
 
   it.each(['development', 'production', 'test'])(

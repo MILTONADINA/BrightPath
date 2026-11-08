@@ -7,6 +7,7 @@ import {
   mintVerificationChallenge,
   sendVerificationCode,
 } from './auth-verification-challenge.helper';
+import { isExplicitDevelopmentOrTest } from '../common/runtime-environment';
 
 export interface GenerateCodeResult {
   success: boolean;
@@ -55,7 +56,7 @@ export class AuthVerificationService {
   // could "verify" an address they don't control. We send server-side and only
   // echo the code back in non-production (so local dev, where SMTP is simulated,
   // can still read it from the response/console).
-  private static readonly ECHO_CODE = process.env.NODE_ENV !== 'production';
+  private static readonly ECHO_CODE = isExplicitDevelopmentOrTest();
 
   constructor(
     private readonly prisma: PrismaService,

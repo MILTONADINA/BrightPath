@@ -211,7 +211,7 @@ services:
       DASHBOARD_PASSWORD: ${DASHBOARD_PASSWORD:-}
 
   backend:
-    # NestJS API. Image built from the repository backend/ context; Dockerfile.selfhost is added by the backend change.
+    # NestJS API. Image built from the repository backend/ context with backend/Dockerfile.selfhost.
     build:
       context: ../../backend
       dockerfile: Dockerfile.selfhost
@@ -239,6 +239,10 @@ services:
       # Must equal the public origin: the backend verifies iss = SUPABASE_URL + /auth/v1, and GoTrue issues
       # iss from GOTRUE_JWT_ISSUER (API_EXTERNAL_URL + /auth/v1, see auth). Server-side calls therefore hairpin through Cloudflare (see README).
       SUPABASE_URL: ${API_EXTERNAL_URL:-}
+      # Server-side REST origin for the backend's own data calls. Origin only: supabase-js appends /rest/v1.
+      # PostgREST is not on the public origin, so calls go to the Envoy gateway on the compose network.
+      # Unset in the backend falls back to SUPABASE_URL. Must be an http(s) URL (validated at startup).
+      SUPABASE_INTERNAL_URL: ${SUPABASE_INTERNAL_URL:-http://api-gw:8000}
       SUPABASE_ANON_KEY: ${ANON_KEY:-}
       SUPABASE_SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY:-}
       SUPABASE_JWT_SECRET: ${JWT_SECRET:-}

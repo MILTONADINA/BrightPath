@@ -3258,6 +3258,7 @@
 "backend/src/consents/user-consent-history.controller.ts",
 "backend/src/consents/user-consent-history.service.ts",
 "backend/src/contact-submission.service.ts",
+"backend/src/contact/contact-form-paused.ts",
 "backend/src/content/content-documents.controller.ts",
 "backend/src/content/content-documents.service.ts",
 "backend/src/content/content.module.ts",

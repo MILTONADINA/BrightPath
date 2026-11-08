@@ -6079,8 +6079,11 @@ authenticated roles against an administrator-only endpoint; rejected logout and
 denial events were silently lost.
 
 **Enforced by:**
-`backend/src/security/security-events.controller.spec.ts` and
-`apps/portal/src/tests/lib/auth/securityAuditLogger.test.ts`.
+`backend/src/security/security-events.controller.spec.ts`,
+`apps/portal/src/tests/lib/auth/securityAuditLogger.test.ts` and
+`backend/src/auth/impersonation-end-atomic.spec.ts` (an impersonation end and
+its audit row commit in one transaction, so a failed audit insert leaves the
+session open and retryable).
 
 ### INV-SEC-011 — Equivalent sensitive authorization mutations MUST share step-up
 

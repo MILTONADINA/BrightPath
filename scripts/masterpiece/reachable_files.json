@@ -3550,6 +3550,7 @@
 "backend/src/finance/dto/payment-plan-page-query.dto.ts",
 "backend/src/finance/dto/payment-plan-summary-response.dto.ts",
 "backend/src/finance/dto/payment-response-vocabulary.ts",
+"backend/src/finance/dto/payment-reversal-response.dto.ts",
 "backend/src/finance/dto/payment-transaction-query.dto.ts",
 "backend/src/finance/dto/payments-export-query.dto.ts",
 "backend/src/finance/dto/payments-gateway.dto.ts",

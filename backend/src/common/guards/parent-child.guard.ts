@@ -6,7 +6,8 @@ import {
   Logger,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { ROLE_HIERARCHY, type AppRole } from '../../auth/app-roles';
+import { type AppRole } from '../../auth/app-roles';
+import { LEARNER_ROLES } from '../../auth/role-sets';
 
 /**
  * ParentChildGuard
@@ -127,11 +128,7 @@ export class ParentChildGuard implements CanActivate {
   private isParentOrStudentOnly(roles: string[]): boolean {
     if (roles.length === 0) return false;
 
-    return roles.every((role) => {
-      const level = ROLE_HIERARCHY[role];
-      // Parent = 80, Student = 100. Staff roles are < 80.
-      return level !== undefined && level >= 80;
-    });
+    return roles.every((role) => LEARNER_ROLES.has(role));
   }
 
   /**
@@ -234,11 +231,8 @@ export async function validateParentChildAccess(
   userRoles: string[],
   tenantId?: string,
 ): Promise<void> {
-  // If user has any staff role (level < 80), allow access
-  const isParentOnly = userRoles.every((role) => {
-    const level = ROLE_HIERARCHY[role];
-    return level !== undefined && level >= 80;
-  });
+  // If user has any staff role (not in LEARNER_ROLES), allow access
+  const isParentOnly = userRoles.every((role) => LEARNER_ROLES.has(role));
 
   if (!isParentOnly || userRoles.length === 0) {
     return; // Staff can access any student

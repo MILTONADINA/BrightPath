@@ -8,7 +8,7 @@ import {
 import { PrismaService } from '../../prisma/prisma.service';
 import { Reflector } from '@nestjs/core';
 import { RolesGuard } from '../../auth/roles.guard';
-import { APP_ROLES } from '../../auth/app-roles';
+import { APP_ROLES, ROLE_HIERARCHY } from '../../auth/app-roles';
 import { ROLES_KEY } from '../../auth/roles.decorator';
 import { SKIP_ROLES_KEY } from '../../auth/skip-roles.decorator';
 
@@ -163,6 +163,20 @@ describe('ParentChildGuard', () => {
     await expect(guard.canActivate(context)).rejects.toThrow(
       ForbiddenException,
     );
+  });
+
+  it('treats a rank-only role (level >= 80, not in LEARNER_ROLES) as staff', async () => {
+    ROLE_HIERARCHY['rank_probe_role'] = 90;
+    try {
+      const context = createMockContext({
+        userRoles: ['rank_probe_role'],
+        params: { studentId: 'victim-student' },
+      });
+      await expect(guard.canActivate(context)).resolves.toBe(true);
+      expect(prisma.guardians.findFirst).not.toHaveBeenCalled();
+    } finally {
+      delete ROLE_HIERARCHY['rank_probe_role'];
+    }
   });
 
   // ============ PARENT ACCESS (LINKED) ============
@@ -562,6 +576,24 @@ describe('validateParentChildAccess', () => {
     );
 
     expect(prisma.guardians.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('does not treat a rank-only role (level >= 80, not in LEARNER_ROLES) as learner-only', async () => {
+    ROLE_HIERARCHY['rank_probe_role'] = 90;
+    try {
+      await expect(
+        validateParentChildAccess(
+          asPrisma(prisma),
+          'user-1',
+          'victim-student',
+          ['rank_probe_role'],
+          'tenant-1',
+        ),
+      ).resolves.toBeUndefined();
+      expect(prisma.guardians.findFirst).not.toHaveBeenCalled();
+    } finally {
+      delete ROLE_HIERARCHY['rank_probe_role'];
+    }
   });
 
   it('should allow linked parent', async () => {

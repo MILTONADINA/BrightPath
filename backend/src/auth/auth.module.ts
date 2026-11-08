@@ -25,6 +25,23 @@ import { SecurityLockoutService } from '../security/security-lockout.service';
 import { RecentReauthGuard } from './recent-reauth.guard';
 import { PasskeyController } from './passkey.controller';
 import { PasskeyService } from './passkey.service';
+import { BffWebSessionController } from './bff-web-session.controller';
+import {
+  BFF_WEB_SESSION_RUNTIME,
+  createBffWebSessionRuntime,
+} from './bff-web-session.runtime';
+import { bffWebSessionRegistered, loadBffConfig } from './bff-config.helper';
+
+// INV-SEC-035: the BFF route exists only while BFF_WEB_SESSION_ENABLED=true.
+// Decided here, at module construction, so a disabled switch leaves no route.
+// The offline OpenAPI export (SWAGGER_EXPORT=true, non-serving entry only)
+// also registers the controller so backend/openapi.json documents it. That
+// process has no BFF runtime (null provider below), no BFF guard and no
+// listener, so every route still answers 404 there.
+const bffWebSessionRoutes =
+  bffWebSessionRegistered(process.env) || process.env.SWAGGER_EXPORT === 'true'
+    ? [BffWebSessionController]
+    : [];
 
 @Global()
 @Module({
@@ -44,6 +61,7 @@ import { PasskeyService } from './passkey.service';
     AuthImpersonationController,
     AuthVerificationController,
     PasskeyController,
+    ...bffWebSessionRoutes,
   ],
   providers: [
     SupabaseStrategy,
@@ -57,6 +75,18 @@ import { PasskeyService } from './passkey.service';
     SecurityLockoutService,
     RecentReauthGuard,
     PasskeyService,
+    {
+      // ADR-005 runtime. Null unless BFF_WEB_SESSION_ENABLED=true (INV-SEC-035).
+      provide: BFF_WEB_SESSION_RUNTIME,
+      inject: [PrismaService, SupabaseStrategy],
+      useFactory: (prisma: PrismaService, strategy: SupabaseStrategy) =>
+        createBffWebSessionRuntime(
+          loadBffConfig(process.env),
+          process.env,
+          prisma,
+          strategy,
+        ),
+    },
     {
       provide: 'SUPABASE_CLIENT',
       useFactory: () => {
@@ -72,6 +102,7 @@ import { PasskeyService } from './passkey.service';
     PassportModule,
     RecentReauthGuard,
     'SUPABASE_CLIENT',
+    BFF_WEB_SESSION_RUNTIME,
   ],
 })
 export class AuthModule {}

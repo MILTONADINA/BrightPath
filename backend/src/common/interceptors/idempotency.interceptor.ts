@@ -7,6 +7,7 @@ import {
   Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import { Prisma } from '@prisma/client';
 import type { Request } from 'express';
 import { Observable, from, of, throwError } from 'rxjs';
@@ -102,9 +103,21 @@ export class IdempotencyInterceptor implements NestInterceptor {
   // never collide with a real tenant_id (UUID), so anonymous keys are isolated
   // from every tenant's keys.
   private static readonly NO_TENANT = '__none__';
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly reflector: Reflector = new Reflector(),
+  ) {}
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
+    // Routes or controllers that opt out (ADR-005 session ceremonies, the paused
+    // contact form) never touch the cache:
+    // their callers are not identified here, so a shared key would replay one
+    // caller's response to another. See SkipIdempotency.
+    const skip = this.reflector.getAllAndOverride<boolean | undefined>(
+      SKIP_IDEMPOTENCY_KEY,
+      [context.getHandler(), context.getClass()],
+    );
+    if (skip === true) return next.handle();
     const request = context.switchToHttp().getRequest<IdempotencyRequest>();
     // Accept the platform-standard `idempotency-key` (every payment client sends
     // exactly that) as well as the legacy `x-idempotency-key`. Reading only the
@@ -115,12 +128,6 @@ export class IdempotencyInterceptor implements NestInterceptor {
     const key = Array.isArray(headerVal) ? headerVal[0] : headerVal;
 
     if (!key || !IdempotencyInterceptor.MUTATIONS.includes(request.method)) {
-      return next.handle();
-    }
-    // Opted-out handlers (e.g. the paused contact form) reserve no row.
-    if (
-      Reflect.getMetadata(SKIP_IDEMPOTENCY_KEY, context.getHandler()) === true
-    ) {
       return next.handle();
     }
 

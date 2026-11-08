@@ -22,6 +22,8 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { requireTenantId } from '../common/require-tenant-id';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import { ImportHistoryQueryDto } from './dto/import-history-query.dto';
 import { ImportHistoryItemDto } from './dto/import-history-item.dto';
 import { loadImportHistoryPage } from './import-history.helper';
@@ -106,6 +108,19 @@ export class AdminController {
     // SupabaseStrategy.validate). Refuse an empty tenant so a misconfigured
     // token can't issue a destructive delete scoped to `tenant_id: ''`.
     const tenantId = requireTenantId(user.tenant_id);
+    // grade_revisions is an append-only ledger (20261107120000): its rows cannot be
+    // deleted, and grades are RESTRICT-referenced by it. A tenant with revisions
+    // therefore cannot be purged by this dev/test path. Refuse explicitly with a
+    // domain error instead of letting the FK surface as a 500 (no tenant id logged).
+    const revisionCount = await this.prisma.grade_revisions.count({
+      where: { tenant_id: tenantId },
+    });
+    if (revisionCount > 0) {
+      throw new DomainException(
+        ErrorCode.GRADE_LOCKED,
+        'Test data cleanup refused: this tenant has append-only grade revisions, which cannot be erased',
+      );
+    }
     try {
       // Delete test data in reverse dependency order.
       // Intentional HARD delete (not BDB-3 soft delete): this is the

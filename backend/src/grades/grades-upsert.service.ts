@@ -11,6 +11,8 @@ import { AuditService } from '../audit/audit.service';
 import { logGradeWrite, logGradeWrites } from './grade-audit.helper';
 import { assertAssessmentsAcceptGradeWrites } from './grades-assessment-write-lock.helper';
 import { upsertOneGrade } from './grade-upsert-one.helper';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 
 @Injectable()
 export class GradesUpsertService {
@@ -51,9 +53,18 @@ export class GradesUpsertService {
             tenant_id: data.tenant_id,
             deleted_at: { not: null },
           },
-          select: { id: true },
+          select: { id: true, withdrawn_at: true },
         });
         if (!tombstone) return tx.grades.create({ data: lockedData });
+        // A withdrawn grade returns only through an approved revision (the DB
+        // trigger grades_withdrawal_lock enforces the same rule).
+        if (tombstone.withdrawn_at) {
+          throw new DomainException(
+            ErrorCode.GRADE_LOCKED,
+            `Grade ${tombstone.id} was withdrawn and cannot be restored by an upsert`,
+            { gradeId: tombstone.id },
+          );
+        }
         return tx.grades.update({
           where: { id: tombstone.id },
           data: {

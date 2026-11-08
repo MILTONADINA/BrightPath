@@ -12,6 +12,7 @@ import {
   logLogout,
 } from "@/lib/auth/securityAuditLogger";
 import { backendApi } from "@/lib/api/backendApi";
+import { purgeLegacyOfflineQueueData } from "@/lib/offline/offline-purge";
 import { GENERIC_LOGIN_FAILURE } from "@/lib/auth/primary-auth-errors";
 import type { TenantSetupData } from "./auth-types";
 import { recordSuccessfulLogin } from "./auth-login-recording";
@@ -227,23 +228,10 @@ export async function flushClientSessionData(): Promise<void> {
   } catch (error) {
     prodConsole.error("Error clearing per-session storage:", error);
   }
-  // Offline mutation queue (IndexedDB) — queued tenant payloads must not persist
-  try {
-    const { offlineQueue } = await import("@/lib/offline/offlineQueue");
-    await offlineQueue.clearAll();
-  } catch (error) {
-    prodConsole.error("Error clearing offline queue:", error);
-  }
-  // Offline READ stores (IndexedDB: students/grades/invoices/attendance/messages)
-  // — R45: logout cleared the query cache + mutation queue but left the cached
-  // read stores intact, leaving the prior tenant's PII at rest on a shared device
-  // (recoverable via devtools; a stale single-item read could also surface it).
-  try {
-    const { offlineStorage } = await import("@/lib/offline/offlineStorage");
-    await offlineStorage.clearAll();
-  } catch (error) {
-    prodConsole.error("Error clearing offline read stores:", error);
-  }
+  // LB-18 / R45: the legacy offline queue, sync lock and read-cache databases
+  // (IndexedDB + localStorage) must not persist on a shared device. The purge
+  // deletes the read-cache database too, so no separate read-store flush runs.
+  await purgeLegacyOfflineQueueData();
   // CSRF token
   try {
     const { clearCSRFToken } = await import("@/lib/csrf");

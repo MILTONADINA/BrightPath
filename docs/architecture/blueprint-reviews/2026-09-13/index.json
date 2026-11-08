@@ -48,9 +48,9 @@
     },
     {
       "path": "docs/architecture/blueprint-reviews/2026-09-13/final-amendments.json",
-      "sha256": "cb54b9a0a3d7b564c12e3c3f7ebbb529b0092ed8a79abbf80920e28de91af98b",
+      "sha256": "e37a11949819e96a25e8b7246cb1d4cbb9e210326b16fba0ef8738bf9555c244",
       "original_retained_path": "/private/tmp/brightpath-blueprint-final-amendment-review-0513-0767-and-atoms.json",
-      "original_sha256": "cb54b9a0a3d7b564c12e3c3f7ebbb529b0092ed8a79abbf80920e28de91af98b",
+      "original_sha256": "e37a11949819e96a25e8b7246cb1d4cbb9e210326b16fba0ef8738bf9555c244",
       "serialization": "original bytes",
       "bytes": 350212
     },

@@ -1,0 +1,78 @@
+/**
+ * LB-18 (FIRST_SCHOOL_PORTAL_V1 section 6, offline boundary): the portal is
+ * online-only. The generic offline mutation queue and its replay were removed,
+ * but browsers that ran older builds still hold their IndexedDB databases and
+ * localStorage keys, and those can contain queued tenant payloads and request
+ * headers. This module deletes that data. main.tsx calls it on every load and
+ * flushClientSessionData calls it on logout, so the purge does not depend on a
+ * particular user returning to the same browser. Never throws.
+ */
+import { prodConsole } from "@/lib/production-logger";
+
+/** IndexedDB databases written by the removed queue and by the read caches. */
+export const LEGACY_OFFLINE_DB_NAMES = [
+  "offline-queue", // removed queue-manager: request headers, incl. bearer tokens
+  "BrightPathOfflineQueue", // removed offlineQueue manager: QueuedOperation rows
+  "brightpath-offline", // removed indexedDB.ts: sync queue store
+  "BrightPathDB", // offline-storage.ts read cache
+  "BrightPathOfflineDB", // offlineStorage read cache
+  "offlineAppDB", // useOfflineQuery read cache
+] as const;
+
+/** localStorage key prefixes written by the removed sync lock. */
+export const LEGACY_OFFLINE_STORAGE_PREFIXES = ["brightpath:offline-sync-lock:"] as const;
+
+/** Upper bound on one database deletion so a stuck request cannot hang start-up. */
+const DELETE_TIMEOUT_MS = 3000;
+
+function deleteDatabase(factory: IDBFactory, name: string): Promise<void> {
+  return new Promise<void>((resolve) => {
+    const timer = setTimeout(resolve, DELETE_TIMEOUT_MS);
+    const settle = () => {
+      clearTimeout(timer);
+      resolve();
+    };
+    try {
+      const request = factory.deleteDatabase(name);
+      request.onsuccess = settle;
+      request.onerror = () => {
+        prodConsole.warn(`[offline-purge] could not delete ${name}`);
+        settle();
+      };
+      // Blocked means another tab still holds a connection; the delete stays
+      // queued and completes when that connection closes, and the next load retries.
+      request.onblocked = () => {
+        prodConsole.warn(`[offline-purge] ${name} is open elsewhere; deletion pending`);
+        settle();
+      };
+    } catch (error: unknown) {
+      prodConsole.warn(`[offline-purge] delete ${name} threw`, error);
+      settle();
+    }
+  });
+}
+
+/** Delete legacy offline-queue IndexedDB databases and localStorage keys. Never rejects. */
+export async function purgeLegacyOfflineQueueData(): Promise<void> {
+  try {
+    const factory = typeof indexedDB === "undefined" ? undefined : indexedDB;
+    if (factory) {
+      await Promise.all(LEGACY_OFFLINE_DB_NAMES.map((name) => deleteDatabase(factory, name)));
+    }
+  } catch (error: unknown) {
+    prodConsole.warn("[offline-purge] IndexedDB purge failed", error);
+  }
+  try {
+    if (typeof localStorage === "undefined") return;
+    const doomed: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && LEGACY_OFFLINE_STORAGE_PREFIXES.some((prefix) => key.startsWith(prefix))) {
+        doomed.push(key);
+      }
+    }
+    for (const key of doomed) localStorage.removeItem(key);
+  } catch (error: unknown) {
+    prodConsole.warn("[offline-purge] localStorage purge failed", error);
+  }
+}

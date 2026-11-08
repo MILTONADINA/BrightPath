@@ -6594,9 +6594,9 @@ Recovery: Withdraw unsafe postings, stop the offending communication purpose and
 
 ## SOURCE-BP-CAND-0721
 
-Outcome: Use a validated external job-application handoff and reserve hosted applications for a separate contract.
+Outcome: Use a BrightPath-hosted job application lifecycle; the earlier choice is withdrawn (owner decision 2026-11-08).
 Source: BLUEPRINT.md; statement 6f56ab76cd5fae7e1935e2ab650ab8f3891c2e606c6b304c47f05815e42566a6; spans BP-SPAN-1234.
-Criterion: Open the job application action and verify a reviewed external destination notice/handoff; reject CV intake and status claims not covered by a hosted lifecycle. An external-application posting binds verified poster, school/audience, expiry, moderation, minimum title/company/description and abuse-reportable destination. The handoff clearly names the external identity/data/employer-access boundary and does not collect a CV or claim application status. Approved notice, retention/deletion, complaint/appeal and incident recovery govern the retained posting/handoff evidence; neither an alumnus nor a link proves destination safety.
+Criterion: Before "apply through portal" is exposed, verify that the approved hosted lifecycle specifies and tests identity, sensitive data, employer access, moderation, retention, status, notice, deletion, appeal and incident recovery, each with an executable adverse case, and that the job application action stays unavailable until that contract is approved and proved. Reject CV intake, application status and applicant-data use not covered by the approved hosted lifecycle. An application posting binds verified poster, school/audience, expiry, moderation, minimum title/company/description and abuse-reportable destination; neither an alumnus nor a link proves destination safety.
 Decision references: DECISION-eb9dacd7cd4cf5667ab2, DECISION-dd0868a418cb64b237e3, DECISION-783cbd9bc68025ecb690, DECISION-bf9e7dddc73cb9b83e46, DECISION-ad340e1fc227b38fd4ee.
 Signal: job_destination_denied, unsolicited_contact_denied and community_report_age
 Recovery: Withdraw unsafe postings, stop the offending communication purpose and provide report/appeal/exit without exposing applicants or silently changing consent.
@@ -7503,7 +7503,7 @@ Namespace references by actual evidence authority; configure independent cash cu
 Keep one canonical NestJS domain/authorization boundary; ADR-005 BFF for web and one native session authority for Flutter. Operational institutions remain ADR-006 school leaves. Taxonomy is versioned configuration, never authority.
 
 ## DECISION-eb9dacd7cd4cf5667ab2
-Choose moderated external job-application handoff for the alumni posting capability. Validate destinations, expiry, posting provenance, audience and abuse reporting; store no applicant CV or hosted hiring decision under this capability. Hosted applications require their own separately reconciled lifecycle rather than implicit expansion.
+Choose a BrightPath-hosted application lifecycle for the alumni posting capability (owner decision 2026-11-08; the earlier choice is withdrawn). Validate destinations, expiry, posting provenance, audience and abuse reporting; hosted applications are admitted only under the approved lifecycle contract of BP-BLUEPRINT-0721-001 (identity, sensitive data, employer access, moderation, retention, status, notice, deletion, appeal and incident recovery).
 
 ## DECISION-ee8f5ad7e668abb05488
 Use exact decimal/rational units for money, grades, credits, quantities and weighting; bind unit, currency and rounding stage to versioned policy. Retain authoritative instants alongside school-local calendar/timezone semantics; generic timestamps and cached totals are projections.
@@ -20160,7 +20160,7 @@ job_destination_denied, unsolicited_contact_denied and community_report_age
 Withdraw unsafe postings, stop the offending communication purpose and provide report/appeal/exit without exposing applicants or silently changing consent.
 
 ## PRODUCT-D1-BPB-ALUMNI-JOBS-COMMUNITY::verification
-Post malicious/expired destinations, attempt hosted CV upload, reuse newsletter consent for fundraising and expose unmoderated forums/media; assert external handoff boundaries and separate purposes.
+Post malicious/expired destinations, attempt hosted CV upload before the hosted-lifecycle contract is approved, reuse newsletter consent for fundraising and expose unmoderated forums/media; assert hosted lifecycle boundaries and separate purposes.
 
 ## PRODUCT-D2-BPB-ALUMNI-JOBS-COMMUNITY::approved_spec
 Work source only: exact proposed clauses and all referenced Blueprint spans must pass canonical semantic review before implementation; document task completion creates no approval.
@@ -20178,7 +20178,7 @@ job_destination_denied, unsolicited_contact_denied and community_report_age
 Withdraw unsafe postings, stop the offending communication purpose and provide report/appeal/exit without exposing applicants or silently changing consent.
 
 ## PRODUCT-D2-BPB-ALUMNI-JOBS-COMMUNITY::verification
-Post malicious/expired destinations, attempt hosted CV upload, reuse newsletter consent for fundraising and expose unmoderated forums/media; assert external handoff boundaries and separate purposes.
+Post malicious/expired destinations, attempt hosted CV upload before the hosted-lifecycle contract is approved, reuse newsletter consent for fundraising and expose unmoderated forums/media; assert hosted lifecycle boundaries and separate purposes.
 
 ## PRODUCT-D3-BPB-ALUMNI-JOBS-COMMUNITY::approved_spec
 Work source only: exact proposed clauses and all referenced Blueprint spans must pass canonical semantic review before implementation; document task completion creates no approval.
@@ -20196,7 +20196,7 @@ job_destination_denied, unsolicited_contact_denied and community_report_age
 Withdraw unsafe postings, stop the offending communication purpose and provide report/appeal/exit without exposing applicants or silently changing consent.
 
 ## PRODUCT-D3-BPB-ALUMNI-JOBS-COMMUNITY::verification
-Post malicious/expired destinations, attempt hosted CV upload, reuse newsletter consent for fundraising and expose unmoderated forums/media; assert external handoff boundaries and separate purposes.
+Post malicious/expired destinations, attempt hosted CV upload before the hosted-lifecycle contract is approved, reuse newsletter consent for fundraising and expose unmoderated forums/media; assert hosted lifecycle boundaries and separate purposes.
 
 ## PRODUCT-D4-BPB-ALUMNI-JOBS-COMMUNITY::approved_spec
 Work source only: exact proposed clauses and all referenced Blueprint spans must pass canonical semantic review before implementation; document task completion creates no approval.
@@ -20214,7 +20214,7 @@ job_destination_denied, unsolicited_contact_denied and community_report_age
 Withdraw unsafe postings, stop the offending communication purpose and provide report/appeal/exit without exposing applicants or silently changing consent.
 
 ## PRODUCT-D4-BPB-ALUMNI-JOBS-COMMUNITY::verification
-Post malicious/expired destinations, attempt hosted CV upload, reuse newsletter consent for fundraising and expose unmoderated forums/media; assert external handoff boundaries and separate purposes.
+Post malicious/expired destinations, attempt hosted CV upload before the hosted-lifecycle contract is approved, reuse newsletter consent for fundraising and expose unmoderated forums/media; assert hosted lifecycle boundaries and separate purposes.
 
 ## PRODUCT-D5-BPB-ALUMNI-JOBS-COMMUNITY::approved_spec
 Work source only: exact proposed clauses and all referenced Blueprint spans must pass canonical semantic review before implementation; document task completion creates no approval.
@@ -20232,7 +20232,7 @@ job_destination_denied, unsolicited_contact_denied and community_report_age
 Withdraw unsafe postings, stop the offending communication purpose and provide report/appeal/exit without exposing applicants or silently changing consent.
 
 ## PRODUCT-D5-BPB-ALUMNI-JOBS-COMMUNITY::verification
-Post malicious/expired destinations, attempt hosted CV upload, reuse newsletter consent for fundraising and expose unmoderated forums/media; assert external handoff boundaries and separate purposes.
+Post malicious/expired destinations, attempt hosted CV upload before the hosted-lifecycle contract is approved, reuse newsletter consent for fundraising and expose unmoderated forums/media; assert hosted lifecycle boundaries and separate purposes.
 
 ## PRODUCT-D1-BPB-ALUMNI-OUTCOMES-INTERNATIONAL::approved_spec
 Work source only: exact proposed clauses and all referenced Blueprint spans must pass canonical semantic review before implementation; document task completion creates no approval.

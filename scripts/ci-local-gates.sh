@@ -1081,9 +1081,9 @@ else
   echo "PASS: portal Vitest — $PORTAL_PASSED tests across $PORTAL_SHARDS isolated shards"
 fi
 
-# The production PWA check is a real blocking PR suite, not a workflow-shape
-# assertion. Its command builds the service-worker-enabled portal before
-# Playwright starts, so the browser cannot attach to a stale development build.
+# The PWA-off check (INV-CONTRACT-019 inverse) is a real blocking PR suite, not a
+# workflow-shape assertion. Its command builds the portal before the contract
+# check and the Playwright preview start, so neither can attach to a stale build.
 PORTAL_PWA_CONTRACT_MIN_TESTS=2
 PORTAL_PWA_MIN_TESTS=1
 # INV-SEC-053: playwright.config.ts refuses a missing publishable key or a

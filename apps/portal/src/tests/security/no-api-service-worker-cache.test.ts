@@ -14,7 +14,7 @@ import {
 } from '@/lib/legacy-sw-cache-purge';
 import { callsAtStartup, findCacheApiTextUse, findCacheApiUse, firstImportIsSideEffect, loadsOnlyModuleEntry } from './sw-guard-scan';
 import { LEGACY_PURGE_SCAN, findAppHtmlUse, findAppSourceCacheUse, isScannedAppFile } from './sw-guard-src';
-import { FOREIGN_ASSET_URLS, PINNED_GLOBS, compileRegexText, extractPwaConfig, matchedApiProbes } from './sw-guard-config';
+import { extractPwaConfig } from './sw-guard-config';
 
 const portalRoot = path.resolve(__dirname, '../../..');
 const publicDir = path.join(portalRoot, 'public');
@@ -91,43 +91,35 @@ describe('INV-SEC-047 portal service workers never cache /api/', () => {
 
   const cfg = extractPwaConfig(viteSource);
 
-  it('the VitePWA config is built only from the allowlisted grammar', () => {
+  // LB-18 / OWNER-UX-001: the portal is online-only and ships no service worker.
+  // The VitePWA runtime-cache, precache and navigateFallback rules these tests
+  // used to pin were deleted with the plugin, so they now assert their absence.
+  it('vite.config.ts builds no service worker: no VitePWA plugin and no vite-plugin-pwa import', () => {
+    expect(viteSource).not.toMatch(/VitePWA|vite-plugin-pwa/);
     expect(cfg.problems).toEqual([]);
-    expect(cfg.matchers.length).toBeGreaterThan(0);
   });
 
-  it('no runtimeCaching urlPattern can match a private-route URL', () => {
-    for (const m of cfg.matchers) expect(matchedApiProbes(m), 'matches private-route URLs').toEqual([]);
+  it('no runtimeCaching rule exists, so no urlPattern can match a private-route URL', () => {
+    expect(cfg.matchers).toEqual([]);
+    expect(cfg.matcherSources).toEqual([]);
   });
 
-  it('the production asset rule matches real same-origin root assets and no foreign-origin URL', () => {
-    expect(cfg.matchers.length).toBe(1);
-    expect(cfg.matchers.some((m) => m('https://x.test/assets/js/index-abc.js'))).toBe(true);
-    expect(cfg.matchers.some((m) => m('https://x.test/assets/css/index-abc.css'))).toBe(true);
-    for (const u of FOREIGN_ASSET_URLS) expect(cfg.matchers.some((m) => m(u)), u).toBe(false);
+  it('no precache glob list exists, so none can name an api path', () => {
+    expect(cfg.globs).toEqual([]);
   });
 
-  it('no precache glob names an api path and the glob list is the pinned one', () => {
-    expect(cfg.globs.filter((g) => /api/i.test(g))).toEqual([]);
-    expect(cfg.globs).toEqual(PINNED_GLOBS);
-  });
-
-  it('navigateFallback is pinned to /index.html', () => {
-    expect(cfg.navigateFallback).toBe('/index.html');
-  });
-
-  it('the compiled navigateFallbackDenylist really denies /api/x, /rest/x and /functions/x', () => {
-    const res = cfg.denylist.map(compileRegexText);
-    for (const u of ['/api/x', '/rest/x', '/functions/x']) expect(res.some((re) => re.test(u)), u).toBe(true);
+  it('no navigateFallback is configured', () => {
+    expect(cfg.navigateFallback).toBeUndefined();
+    expect(cfg.denylist).toEqual([]);
   });
 
   it('purge targets only the historic legacy names, never the PWA worker caches', async () => {
-    const live = ['brightpath-v1', 'brightpath-runtime', ...cfg.cacheNames, 'workbox-precache-v2-https://x.test/'];
+    const live = ['brightpath-v1', 'brightpath-runtime', 'workbox-precache-v2-https://x.test/'];
     const store = new Set(live);
     await purgeLegacyServiceWorkerCaches({ delete: async (n) => store.delete(n) });
-    expect([...store].sort()).toEqual([...cfg.cacheNames, 'workbox-precache-v2-https://x.test/'].sort());
-    expect(cfg.cacheNames.length).toBeGreaterThan(0);
-    expect([...LEGACY_SW_CACHE_NAMES].filter((n) => cfg.cacheNames.includes(n) || n.startsWith('workbox'))).toEqual([]);
+    expect([...store].sort()).toEqual(['workbox-precache-v2-https://x.test/'].sort());
+    expect(cfg.cacheNames).toEqual([]);
+    expect([...LEGACY_SW_CACHE_NAMES].filter((n) => n.startsWith('workbox'))).toEqual([]);
   });
 
   it('purge survives a rejecting delete and missing Cache Storage', async () => {

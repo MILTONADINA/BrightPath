@@ -3618,7 +3618,12 @@ counted as a successful create.
 
 ### INV-CONTRACT-019 — An offline-critical route MUST precache its executable closure
 
-**Applies to:** the portal PWA fallback
+**Applies to:** the portal PWA fallback, only when a release profile enables
+PWA mode. `docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md` line 243
+turns PWA mode off for that profile ("PWA mode is off for this profile: no
+service worker and no IndexedDB or localStorage business data"). While PWA mode
+is off, the clause's inverse applies: the built portal emits and registers no
+service worker and no precache manifest (see Enforced by).
 
 **Normative:** The install-time cache for every workflow designated usable on
 first launch offline MUST contain the emitted route chunk and every static
@@ -3637,13 +3642,17 @@ route and exceeding the install budget.
 outside the stale name allowlist. The service worker installed successfully but
 grade entry and attendance could not execute on first use offline.
 
-**Enforced by:** the fresh production-PWA build and blocking offline suite in
-gate `[21]`.
+**Enforced by:** gate `[21]`, whose `test:e2e:offline` command builds the
+portal and then runs the PWA-off inverse: a static scan of the emitted build
+(no service-worker script, no Workbox output, no service-worker registration or
+precache) and a browser check that the mounted app holds zero service-worker
+registrations. The precache closure proof below applies only when a profile
+enables PWA mode and is not run by gate `[21]`.
 
-**Regression evidence:**
+**Regression evidence (PWA-enabled profiles only):**
 `apps/portal/e2e/pwa-critical-precache.check.ts` verifies the emitted static
 closure and byte/entry budgets; `apps/portal/e2e/offline.spec.ts` exercises the
-installed service worker.
+installed service worker. Neither runs in gate `[21]` while PWA mode is off.
 
 ### INV-CONTRACT-020 — Every provisioning surface MUST use the canonical mutation contract
 
@@ -4656,7 +4665,9 @@ write overwrite a newer server decision without either participant seeing the
 loss.
 
 **Enforced by:** `backend/src/sync/sync-conflict-read.service.spec.ts` and
-`apps/portal/src/tests/hooks/useOfflineSync.helpers.test.ts`.
+`apps/portal/src/tests/lib/offline/no-offline-queue.test.ts`. The portal admits
+no replay queue under FIRST_SCHOOL_PORTAL_V1 (LB-18), so the native Drift queue
+enforces this clause through `apps/flutter/test/core/offline/sync_queue_conflict_resolution_test.dart`.
 
 ### INV-CONC-016 — Durable replay failures MUST remain recoverable
 
@@ -4674,7 +4685,10 @@ into a recovery panel, or keeping the sole conflict payload in component memory.
 evidence needed to retry or reconcile a rejected operation, converting a
 visible conflict into silent data loss.
 
-**Enforced by:** `apps/portal/src/tests/hooks/useOfflineSync.helpers.test.ts`.
+**Enforced by:** `apps/portal/src/tests/lib/offline/no-offline-queue.test.ts`. The portal admits
+no replay queue under FIRST_SCHOOL_PORTAL_V1 (LB-18), so the native Drift queue
+enforces this clause through `apps/flutter/test/core/offline/sync_queue_extended_persistence_test.dart`
+and `apps/flutter/test/core/offline/sync_queue_conflict_resolution_test.dart`.
 
 ### INV-CONC-017 — One coherent multi-target decision MUST commit coherently
 
@@ -4757,8 +4771,9 @@ intervening marks without opening either conflict UI.
 **Enforced by:**
 `backend/src/sync/sync-attendance-version-race.spec.ts`,
 `backend/src/attendance/attendance-record-version.helper.spec.ts`,
-`apps/portal/src/tests/hooks/useAttendanceConflicts.test.ts`, and
-`apps/portal/src/tests/hooks/useOfflineSync.helpers.test.ts`.
+`apps/portal/src/tests/hooks/useAttendanceConflicts.test.ts`,
+`apps/flutter/test/core/offline/sync_attendance_create_replay_test.dart`, and
+`apps/portal/src/tests/lib/offline/no-offline-queue.test.ts` (the portal admits no replay queue under FIRST_SCHOOL_PORTAL_V1, LB-18).
 
 ### INV-CONC-020 — Cross-system compensation MUST remain safe and repairable
 
@@ -5380,6 +5395,31 @@ quarantine/scan/attachment evidence. Live bucket, policy, general-operation,
 old-object and public-URL probes remain Owner Actions receipts; repository
 evidence alone is `FIXED_NOT_LIVE`, and `BP-FILE-001` remains an activation
 blocker.
+
+### INV-STORAGE-009 — The portal MUST NOT persist business data in IndexedDB
+
+**Applies to:** `apps/portal/src/**` non-test source and the portal start-up code.
+
+**Normative:** Under FIRST_SCHOOL_PORTAL_V1 section 6 the portal MUST ship no
+service worker and MUST NOT store IndexedDB or localStorage business data. No
+non-test portal module MUST reference IndexedDB (`indexedDB`, an IndexedDB type
+such as `IDBDatabase` or `IDBObjectStore`, or an IndexedDB wrapper package)
+except the legacy purge module `apps/portal/src/lib/offline/offline-purge.ts`,
+and that module MUST only delete databases left by older builds: it MUST NOT
+open a database, create an object store, or write a record. The guard fails
+closed.
+
+**Falsified by:** a non-test portal module outside the purge module that
+references IndexedDB; or a purge module that opens a database, creates an object
+store, or writes a record.
+
+**Why:** A read cache in `useOfflineQuery` wrote tenant records to IndexedDB on
+every successful query. Nothing in production imported it, but the code still
+shipped the write path that section 6 forbids.
+
+**Enforced by:** `apps/portal/src/tests/lib/offline/no-offline-queue.test.ts`
+(static IndexedDB surface guard, with a positive control that proves the guard
+detects a violation).
 
 ---
 
@@ -6417,7 +6457,7 @@ base64url, with every handle and encryption key across all versions distinct.
 feature specs (`**Status:** Draft`, line 6 of each) define it: setting it to `false` (or
 leaving it unset) turns the BFF config off (no cookie guard or route exists in this slice) without touching existing
 authentication (Bearer validation), and with it off the backend MUST boot without key or lifetime
-variables, even when they are empty or malformed. There is no second switch; the enable flag alone decides. Empty-string values of every
+variables, even when they are empty or malformed. There is no second switch; the enable flag alone decides. The offline OpenAPI export is the one documented exception: with `SWAGGER_EXPORT=true` in the non-serving export entry, the web-session controller is registered so `backend/openapi.json` documents its routes, but no BFF guard is registered, the runtime provider is null and nothing listens, so every route answers 404. Empty-string values of every
 BFF variable MUST pass the startup schema while the path is off. Secrets
 MUST be referenced by variable name; the loader decodes them at boot only to
 validate shape and distinctness, later slices read values by name at use, and
@@ -6494,7 +6534,10 @@ that cannot be contained during an incident, is an unreviewed attack surface.
 
 **Enforced by:** `backend/src/auth/bff-config.helper.spec.ts` and
 `backend/src/auth/bff-session-crypto.helper.spec.ts` and
-`backend/src/app-env-validation.spec.ts`, run by the `Run unit tests
+`backend/src/app-env-validation.spec.ts` and
+`backend/src/auth/bff-registration.spec.ts` (switch-off registration, offline-export exception) and
+`backend/src/auth/bff-web-session.http.spec.ts` (switch-off 404, cookie attributes, session-ceremony idempotency isolation) and
+`backend/src/auth/bff-web-session.runtime.spec.ts`, run by the `Run unit tests
 with coverage` step (`npm run test:cov`) of `.github/workflows/backend-deploy.yml`.
 The owner-decision env-name assertions run in
 `scripts/check-bff-config-contract.test.mjs` under local gate `[41]`, where the

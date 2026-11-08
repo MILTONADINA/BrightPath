@@ -24,7 +24,7 @@ export function isPrivilegedGradeRole(roles?: readonly string[]): boolean {
   return (roles ?? []).some((role) => PRIVILEGED_GRADE_ROLES.includes(role));
 }
 
-const organizationFromSection = (
+export const organizationFromSection = (
   section:
     | {
         classes: { organization_id: string } | null;

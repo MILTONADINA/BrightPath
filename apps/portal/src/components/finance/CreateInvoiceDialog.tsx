@@ -57,7 +57,7 @@ type InvoiceFormData = z.infer<typeof invoiceSchema>;
 export default function CreateInvoiceDialog() {
   const [open, setOpen] = useState(false);
   // R72-13: a STABLE idempotency key minted once per logical create. A double-
-  // click / offline-replay re-submits with the SAME key, so the backend returns
+  // click / retry re-submits with the SAME key, so the backend returns
   // the existing invoice instead of double-billing the student (the old
   // `INV-${Date.now()}` invoice_number minted a fresh value each submit, so the
   // tenant+invoice_number unique never collided on a retry). Regenerated only

@@ -2034,7 +2034,7 @@ Users receive public web, desktop administration and native phone journeys on th
 
 ### Acceptance BP-BLUEPRINT-0003-AC-001
 
-BP-BLUEPRINT-0003-AC-001: Inspect each built surface: marketing renders public SSR pages, portal renders administrative MUI flows, Flutter packages phone-native widgets, and PWA claims only its selected fallback journey; a WebView or desktop Flutter target fails.
+BP-BLUEPRINT-0003-AC-001: Inspect each built surface: marketing renders public SSR pages, portal renders administrative MUI flows, Flutter packages phone-native widgets, and PWA claims only its selected fallback journey; a WebView wrapper, MUI/Tailwind in Flutter or a desktop Flutter target fails, and marketing has no authenticated business-data or offline role.
 
 ## BP-BLUEPRINT-0006-001
 
@@ -2074,7 +2074,7 @@ Offline promises name the exact journey, custody and loss boundary.
 
 ### Acceptance BP-BLUEPRINT-0017-AC-001
 
-BP-BLUEPRINT-0017-AC-001: For each enabled offline journey reject an envelope missing preload authority, partition, versions, item/byte limits or logout recovery; demonstrate the named portion after disconnect.
+BP-BLUEPRINT-0017-AC-001: For each enabled offline journey reject an envelope missing preload authority, partition, versions, item/byte limits or logout recovery; demonstrate the named portion after disconnect; offline is never a blanket claim, and physical device loss before sync remains an explicit RPO limitation.
 
 ## BP-BLUEPRINT-0022-001
 
@@ -2104,7 +2104,7 @@ Enabled locales and accessibility cover complete critical journeys.
 
 ### Acceptance BP-BLUEPRINT-0024-AC-001
 
-BP-BLUEPRINT-0024-AC-001: Exercise RTL, script glyphs, long localized names, scale, keyboard/switch/screen reader and 48dp native targets across login and recovery; untranslated critical text fails locale admission.
+BP-BLUEPRINT-0024-AC-001: Exercise RTL, script glyphs, long localized names, scale, keyboard/switch/screen reader and 48dp native targets across every enabled language's complete critical journeys; untranslated critical text fails locale admission, and each language stays unavailable until its profile and human review evidence are complete.
 
 ## BP-BLUEPRINT-0029-001
 
@@ -2144,7 +2144,7 @@ Money preserves exact amount and currency across surfaces.
 
 ### Acceptance BP-BLUEPRINT-0032-AC-001
 
-BP-BLUEPRINT-0032-AC-001: Round-trip Decimal JSON strings and fractional boundary values; combining different currencies without a versioned conversion is rejected, and country defaults cannot reinterpret stored value.
+BP-BLUEPRINT-0032-AC-001: Every amount has explicit currency and exact arithmetic; round-trip Decimal JSON strings and fractional boundary values; combining different currencies without a versioned conversion is rejected, and country defaults cannot reinterpret stored value.
 
 ## BP-BLUEPRINT-0033-001
 
@@ -2454,7 +2454,7 @@ Reject ambiguous credentials and bind cookie/CORS/trusted origins to exact deplo
 
 ### Acceptance BP-BLUEPRINT-0383-AC-001
 
-BP-BLUEPRINT-0383-AC-001: Present Cookie plus Bearer together, spoof Origin/Forwarded headers and omit CSRF on an effectful BFF route; reject before credential selection or mutation.
+BP-BLUEPRINT-0383-AC-001: Present Cookie plus Bearer together, spoof Origin/Forwarded headers and omit CSRF on an effectful BFF route; reject before credential selection or mutation; CORS, cookie and trusted-origin configuration is exact per deployed origin/profile, never a wildcard or inferred from request headers.
 
 ## BP-BLUEPRINT-0387-001
 
@@ -6902,7 +6902,7 @@ Product research tests comprehensible and recoverable real workflows.
 
 ### Acceptance BP-JOURNEY-RESEARCH-AC-001
 
-BP-JOURNEY-RESEARCH-AC-001: A teacher/guardian/learner/admin journey study records consent-safe observations and failures; contradictory evidence changes reviewed specification and AC before UI behavior changes.
+BP-JOURNEY-RESEARCH-AC-001: A teacher/guardian/learner/admin journey study records consent-safe observations and failures; generated personas, market generalizations or owner preference are hypotheses, not observed-user evidence; when evidence changes behavior, reviewed specification and AC change before UI behavior changes.
 
 ## BP-JSON-EXTENSION-BOUNDARY-001
 
@@ -7042,7 +7042,7 @@ Phone and address rules are selected by exact country profile.
 
 ### Acceptance BP-LOCALE-CONTACT-AC-001
 
-BP-LOCALE-CONTACT-AC-001: A non-Kenyan valid phone/address is not rejected by a Kenyan regex; display formatting cannot change the stored verified contact identity or relationship authority.
+BP-LOCALE-CONTACT-AC-001: A non-Kenyan valid phone/address is not rejected by a Kenyan regex; phone/address validation and display come from the selected country/profile.
 
 ### Acceptance BP-LOCALE-CONTACT-AC-002
 
@@ -7056,7 +7056,7 @@ Sensitive demographic labels are configurable and purpose-minimized.
 
 ### Acceptance BP-LOCALE-DEMOGRAPHICS-AC-001
 
-BP-LOCALE-DEMOGRAPHICS-AC-001: A workflow cannot demand binary family, religion, gender or disability labels without its approved purpose; configurable labels never become authorization or adverse-decision proxies.
+BP-LOCALE-DEMOGRAPHICS-AC-001: A workflow cannot demand binary family, religion, gender or disability labels without its approved purpose; labels are configurable and purpose-bound, and the product does not hard-code a binary family.
 
 ## BP-LOCALE-NAMES-001
 
@@ -7746,7 +7746,7 @@ Accessibility is an executable cross-surface release criterion.
 
 ### Acceptance BP-UX-ACCESSIBILITY-AC-001
 
-BP-UX-ACCESSIBILITY-AC-001: Automated checks plus keyboard/screen-reader/text-scale/RTL tests catch inaccessible focus return, chart-only meaning, gesture-only action and target sizes below the declared minimum; critical defects block the journey.
+BP-UX-ACCESSIBILITY-AC-001: Automated checks plus keyboard/screen-reader/text-scale/RTL tests catch inaccessible focus return, chart-only meaning, gesture-only action and target sizes below WCAG 2.2 AA (web) or 48 dp (native touch targets); critical defects block the journey.
 
 ## BP-UX-ATTENDANCE-RESEARCH-001
 
@@ -7766,7 +7766,7 @@ Design approval and release acceptance are separate evidence gates.
 
 ### Acceptance BP-UX-DESIGN-RELEASE-GATES-AC-001
 
-BP-UX-DESIGN-RELEASE-GATES-AC-001: A reviewed wireflow may authorize implementation but cannot close release acceptance; missing locale/state/accessibility/recovery or representative task evidence blocks the claimed journey completion.
+BP-UX-DESIGN-RELEASE-GATES-AC-001: Before implementation, the accountable product/domain owner and applicable legal, privacy, security and accessibility owners approve every material journey decision; a reviewed wireflow may authorize implementation but cannot close release acceptance; missing locale/state/accessibility/recovery or representative task evidence blocks the claimed journey completion.
 
 ## BP-UX-DRAFT-FILE-001
 
@@ -7806,7 +7806,7 @@ Forms preserve clear input guidance without inferring consent or authority.
 
 ### Acceptance BP-UX-FORM-INPUT-AC-001
 
-BP-UX-FORM-INPUT-AC-001: Autofill cannot select a role, consent, payer/guardian link or destructive confirmation; labels and required rules remain understandable with color removed and backend DTO rejection preserves input.
+BP-UX-FORM-INPUT-AC-001: Autofill cannot select a role, consent, payment, guardian relationship, high-impact decision or destructive confirmation; labels and required rules remain understandable with color removed and backend DTO rejection preserves input.
 
 ## BP-UX-JOURNEY-PACKAGE-001
 
@@ -7826,7 +7826,7 @@ Locale activation includes fonts, direction, formatting and recovery content.
 
 ### Acceptance BP-UX-LOCALE-RENDERING-AC-001
 
-BP-UX-LOCALE-RENDERING-AC-001: Arabic mixed-direction identifiers and Ethiopic text render with reviewed fonts, complete error/recovery strings and correct number/date/currency behavior; Inter-only or machine translation is not proof.
+BP-UX-LOCALE-RENDERING-AC-001: Arabic uses correct RTL mirroring and mixed-direction isolation, identifiers and numbers follow their own direction, layout expansion is tested, and Arabic mixed-direction identifiers and Ethiopic text render with reviewed fonts, complete error/recovery strings and correct number/date/currency behavior; Inter-only or machine translation is not proof.
 
 ## BP-UX-NATIVE-TOKENS-001
 
@@ -7930,7 +7930,7 @@ Surface ownership follows admitted workflows instead of prototype presence.
 
 ### Acceptance BP-UX-WORKFLOW-SURFACE-AC-001
 
-BP-UX-WORKFLOW-SURFACE-AC-001: Portal setup/report workflows and Flutter daily operations appear only when admitted; existing health/LMS/HR prototypes cannot be enabled by navigation or a generic role.
+BP-UX-WORKFLOW-SURFACE-AC-001: Portal setup/report workflows and Flutter daily operations appear only when admitted; existing finance payment, health, security, boarding, LMS, HR and tertiary/TVET prototype screens cannot be enabled by navigation or a generic role and remain unavailable at every authoritative boundary until their atomic contracts and exact profile evidence are admitted.
 
 ### Acceptance BP-BLUEPRINT-0004-R01-AC-001
 
@@ -9758,7 +9758,7 @@ BP-BLUEPRINT-0328-R02-AC-001 (owner BP-FILE-CAPABILITY-CUSTODY-001): A single PU
 
 ### Acceptance BP-BLUEPRINT-0334-R01-AC-001
 
-BP-BLUEPRINT-0334-R01-AC-001 (owner BP-RELEASE-MANIFEST-001): A profile missing jurisdiction, institution, locale, device, identity, provider or journey/data owner bindings cannot activate; signed bytes and exact operation/artifact membership remain required.
+BP-BLUEPRINT-0334-R01-AC-001 (owner BP-RELEASE-MANIFEST-001): A profile missing jurisdiction, institution, locale, device, identity, provider or journey/data owner bindings cannot activate; signed bytes and exact operation/artifact membership remain required; no profile may activate before the outstanding owner decisions, exact-byte ADR-007 acceptance, a machine schema and a NestJS enforcer exist.
 
 ### Acceptance BP-BLUEPRINT-0334-R02-AC-001
 
@@ -9766,7 +9766,7 @@ BP-BLUEPRINT-0334-R02-AC-001 (owner BP-RELEASE-TRUST-001): A profile missing jur
 
 ### Acceptance BP-BLUEPRINT-0336-R01-AC-001
 
-BP-BLUEPRINT-0336-R01-AC-001 (owner BP-RELEASE-ACTIVATION-001): Missing/expired/invalidly signed profile and rollback attempts expose no executable operation; a staged recovery restores only the intended compatible artifact/profile combination.
+BP-BLUEPRINT-0336-R01-AC-001 (owner BP-RELEASE-ACTIVATION-001): Missing, expired, contradictory, invalidly signed or anti-rollback-invalid profile state exposes no executable operation; no capability may claim profile ENABLED until the trust boundary is implemented and independently verified; a staged recovery restores only the intended compatible artifact/profile combination.
 
 ### Acceptance BP-BLUEPRINT-0336-R02-AC-001
 
@@ -9850,7 +9850,7 @@ BP-BLUEPRINT-0352-R03-AC-001 (owner BP-PROGRESSION-GRADUATE-001): A changed grad
 
 ### Acceptance BP-BLUEPRINT-0356-R01-AC-001
 
-BP-BLUEPRINT-0356-R01-AC-001 (owner BP-RELEASE-OPERATIONS-001): A search/deep link/generated SDK cannot expose an unsupported country's operation, while its future requirement remains in the full-scope graph with honest unmet evidence tasks.
+BP-BLUEPRINT-0356-R01-AC-001 (owner BP-RELEASE-OPERATIONS-001): A search/deep link/generated SDK cannot expose an unsupported country's operation, while its future requirement remains in the full-scope graph with honest unmet evidence tasks; one country passing does not validate another, and one enabled provider/journey cannot imply an entire national or continental launch.
 
 ### Acceptance BP-BLUEPRINT-0360-R01-AC-001
 
@@ -9922,7 +9922,7 @@ BP-BLUEPRINT-0382-R02-AC-001 (owner BP-LEAD-FOLLOWUP-001): Enable public marketi
 
 ### Acceptance BP-BLUEPRINT-0384-R01-AC-001
 
-BP-BLUEPRINT-0384-R01-AC-001 (owner BP-RELEASE-TCB-001): Bootstrap must load a trusted key registry without first needing an enabled business profile; unknown key, insufficient quorum and older monotonic manifest generation deny activation.
+BP-BLUEPRINT-0384-R01-AC-001 (owner BP-RELEASE-TCB-001): Bootstrap must load a trusted key registry without first needing an enabled business profile; unknown key, insufficient quorum and older monotonic manifest generation deny activation; the trusted bootstrap base cannot use a wildcard or contain business-data access or effects merely to avoid the gate, and its definition includes key-compromise recovery.
 
 ### Acceptance BP-BLUEPRINT-0384-R02-AC-001
 
@@ -9930,7 +9930,7 @@ BP-BLUEPRINT-0384-R02-AC-001 (owner BP-RELEASE-TRUST-001): Bootstrap must load a
 
 ### Acceptance BP-BLUEPRINT-0385-R01-AC-001
 
-BP-BLUEPRINT-0385-R01-AC-001 (owner BP-RELEASE-OPERATIONS-001): Revoke an entitlement or provider gate after queueing; the delayed operation denies before effect despite its published route and previously valid profile.
+BP-BLUEPRINT-0385-R01-AC-001 (owner BP-RELEASE-OPERATIONS-001): Revoke an entitlement or provider gate after queueing; the delayed operation denies before effect despite its published route and previously valid profile. Before any business effect the exact published operation, a valid signed anti-rollback decision and current canonical authority are required, and no production capability or profile may claim ENABLED until the ADR, schema and authoritative NestJS enforcer are implemented and independently verified.
 
 ### Acceptance BP-BLUEPRINT-0385-R02-AC-001
 
@@ -10816,7 +10816,7 @@ Requirements: BP-BLUEPRINT-0002-001.
 
 Users receive public web, desktop administration and native phone journeys on their assigned surfaces.
 
-Acceptance: Inspect each built surface: marketing renders public SSR pages, portal renders administrative MUI flows, Flutter packages phone-native widgets, and PWA claims only its selected fallback journey; a WebView or desktop Flutter target fails.
+Acceptance: Inspect each built surface: marketing renders public SSR pages, portal renders administrative MUI flows, Flutter packages phone-native widgets, and PWA claims only its selected fallback journey; a WebView wrapper, MUI/Tailwind in Flutter or a desktop Flutter target fails, and marketing has no authenticated business-data or offline role.
 
 Requirements: BP-BLUEPRINT-0003-001, BP-LEAD-CAPTURE-001.
 
@@ -10928,7 +10928,7 @@ Requirements: BP-EVENT-FEED-READ-001, BP-PUSH-WAKE-001.
 
 Offline promises name the exact journey, custody and loss boundary.
 
-Acceptance: For each enabled offline journey reject an envelope missing preload authority, partition, versions, item/byte limits or logout recovery; demonstrate the named portion after disconnect.
+Acceptance: For each enabled offline journey reject an envelope missing preload authority, partition, versions, item/byte limits or logout recovery; demonstrate the named portion after disconnect; offline is never a blanket claim, and physical device loss before sync remains an explicit RPO limitation.
 
 Requirements: BP-BLUEPRINT-0017-001.
 
@@ -10984,7 +10984,7 @@ Requirements: BP-BLUEPRINT-0023-001.
 
 Enabled locales and accessibility cover complete critical journeys.
 
-Acceptance: Exercise RTL, script glyphs, long localized names, scale, keyboard/switch/screen reader and 48dp native targets across login and recovery; untranslated critical text fails locale admission.
+Acceptance: Exercise RTL, script glyphs, long localized names, scale, keyboard/switch/screen reader and 48dp native targets across every enabled language's complete critical journeys; untranslated critical text fails locale admission, and each language stays unavailable until its profile and human review evidence are complete.
 
 Requirements: BP-BLUEPRINT-0024-001.
 
@@ -11048,7 +11048,7 @@ Requirements: BP-BLUEPRINT-0031-001.
 
 Money preserves exact amount and currency across surfaces.
 
-Acceptance: Round-trip Decimal JSON strings and fractional boundary values; combining different currencies without a versioned conversion is rejected, and country defaults cannot reinterpret stored value.
+Acceptance: Every amount has explicit currency and exact arithmetic; round-trip Decimal JSON strings and fractional boundary values; combining different currencies without a versioned conversion is rejected, and country defaults cannot reinterpret stored value.
 
 Requirements: BP-BLUEPRINT-0032-001.
 
@@ -13466,7 +13466,7 @@ Requirements: BP-COUNTRY-PROFILE-EVIDENCE-001.
 
 Release profiles bind versioned policy and operating subprofiles.
 
-Acceptance: A profile missing jurisdiction, institution, locale, device, identity, provider or journey/data owner bindings cannot activate; signed bytes and exact operation/artifact membership remain required.
+Acceptance: A profile missing jurisdiction, institution, locale, device, identity, provider or journey/data owner bindings cannot activate; signed bytes and exact operation/artifact membership remain required; no profile may activate before the outstanding owner decisions, exact-byte ADR-007 acceptance, a machine schema and a NestJS enforcer exist.
 
 Requirements: BP-RELEASE-MANIFEST-001, BP-RELEASE-TRUST-001.
 
@@ -13482,7 +13482,7 @@ Requirements: BP-TARGET-PROFILE-PROPOSAL-001.
 
 Profile activation rejects missing, stale or rollback-invalid authority.
 
-Acceptance: Missing/expired/invalidly signed profile and rollback attempts expose no executable operation; a staged recovery restores only the intended compatible artifact/profile combination.
+Acceptance: Missing, expired, contradictory, invalidly signed or anti-rollback-invalid profile state exposes no executable operation; no capability may claim profile ENABLED until the trust boundary is implemented and independently verified; a staged recovery restores only the intended compatible artifact/profile combination.
 
 Requirements: BP-RELEASE-ACTIVATION-001, BP-RELEASE-OPERATIONS-001, BP-RELEASE-RECOVERY-001.
 
@@ -13498,7 +13498,7 @@ Requirements: BP-COUNTRY-RESEARCH-001.
 
 Product research tests comprehensible and recoverable real workflows.
 
-Acceptance: A teacher/guardian/learner/admin journey study records consent-safe observations and failures; contradictory evidence changes reviewed specification and AC before UI behavior changes.
+Acceptance: A teacher/guardian/learner/admin journey study records consent-safe observations and failures; generated personas, market generalizations or owner preference are hypotheses, not observed-user evidence; when evidence changes behavior, reviewed specification and AC change before UI behavior changes.
 
 Requirements: BP-JOURNEY-RESEARCH-001.
 
@@ -13514,7 +13514,7 @@ Requirements: BP-LOCALE-NAMES-001.
 
 Phone and address rules are selected by exact country profile.
 
-Acceptance: A non-Kenyan valid phone/address is not rejected by a Kenyan regex; display formatting cannot change the stored verified contact identity or relationship authority.
+Acceptance: A non-Kenyan valid phone/address is not rejected by a Kenyan regex; phone/address validation and display come from the selected country/profile.
 
 Requirements: BP-LOCALE-CONTACT-001.
 
@@ -13522,7 +13522,7 @@ Requirements: BP-LOCALE-CONTACT-001.
 
 Sensitive demographic labels are configurable and purpose-minimized.
 
-Acceptance: A workflow cannot demand binary family, religion, gender or disability labels without its approved purpose; configurable labels never become authorization or adverse-decision proxies.
+Acceptance: A workflow cannot demand binary family, religion, gender or disability labels without its approved purpose; labels are configurable and purpose-bound, and the product does not hard-code a binary family.
 
 Requirements: BP-LOCALE-DEMOGRAPHICS-001.
 
@@ -13642,7 +13642,7 @@ Requirements: BP-PROFILE-AC-MATRIX-001.
 
 Unsupported profiles stay unavailable without narrowing the overall target.
 
-Acceptance: A search/deep link/generated SDK cannot expose an unsupported country's operation, while its future requirement remains in the full-scope graph with honest unmet evidence tasks.
+Acceptance: A search/deep link/generated SDK cannot expose an unsupported country's operation, while its future requirement remains in the full-scope graph with honest unmet evidence tasks; one country passing does not validate another, and one enabled provider/journey cannot imply an entire national or continental launch.
 
 Requirements: BP-RELEASE-OPERATIONS-001, BP-COUNTRY-PROFILE-EVIDENCE-001.
 
@@ -13690,7 +13690,7 @@ Requirements: BP-ACCOUNT-MULTITENANT-001, BP-PRINCIPAL-BIND-001.
 
 Surface ownership follows admitted workflows instead of prototype presence.
 
-Acceptance: Portal setup/report workflows and Flutter daily operations appear only when admitted; existing health/LMS/HR prototypes cannot be enabled by navigation or a generic role.
+Acceptance: Portal setup/report workflows and Flutter daily operations appear only when admitted; existing finance payment, health, security, boarding, LMS, HR and tertiary/TVET prototype screens cannot be enabled by navigation or a generic role and remain unavailable at every authoritative boundary until their atomic contracts and exact profile evidence are admitted.
 
 Requirements: BP-UX-WORKFLOW-SURFACE-001.
 
@@ -13738,7 +13738,7 @@ Requirements: BP-UX-ATTENDANCE-RESEARCH-001.
 
 Forms preserve clear input guidance without inferring consent or authority.
 
-Acceptance: Autofill cannot select a role, consent, payer/guardian link or destructive confirmation; labels and required rules remain understandable with color removed and backend DTO rejection preserves input.
+Acceptance: Autofill cannot select a role, consent, payment, guardian relationship, high-impact decision or destructive confirmation; labels and required rules remain understandable with color removed and backend DTO rejection preserves input.
 
 Requirements: BP-UX-FORM-INPUT-001.
 
@@ -13770,7 +13770,7 @@ Requirements: BP-ERROR-CONTRACT-001, BP-UX-ERROR-RECOVERY-001.
 
 Accessibility is an executable cross-surface release criterion.
 
-Acceptance: Automated checks plus keyboard/screen-reader/text-scale/RTL tests catch inaccessible focus return, chart-only meaning, gesture-only action and target sizes below the declared minimum; critical defects block the journey.
+Acceptance: Automated checks plus keyboard/screen-reader/text-scale/RTL tests catch inaccessible focus return, chart-only meaning, gesture-only action and target sizes below WCAG 2.2 AA (web) or 48 dp (native touch targets); critical defects block the journey.
 
 Requirements: BP-UX-ACCESSIBILITY-001.
 
@@ -13778,7 +13778,7 @@ Requirements: BP-UX-ACCESSIBILITY-001.
 
 Locale activation includes fonts, direction, formatting and recovery content.
 
-Acceptance: Arabic mixed-direction identifiers and Ethiopic text render with reviewed fonts, complete error/recovery strings and correct number/date/currency behavior; Inter-only or machine translation is not proof.
+Acceptance: Arabic uses correct RTL mirroring and mixed-direction isolation, identifiers and numbers follow their own direction, layout expansion is tested, and Arabic mixed-direction identifiers and Ethiopic text render with reviewed fonts, complete error/recovery strings and correct number/date/currency behavior; Inter-only or machine translation is not proof.
 
 Requirements: BP-UX-LOCALE-RENDERING-001.
 
@@ -13818,7 +13818,7 @@ Requirements: BP-UX-PERFORMANCE-SEMANTICS-001.
 
 Design approval and release acceptance are separate evidence gates.
 
-Acceptance: A reviewed wireflow may authorize implementation but cannot close release acceptance; missing locale/state/accessibility/recovery or representative task evidence blocks the claimed journey completion.
+Acceptance: Before implementation, the accountable product/domain owner and applicable legal, privacy, security and accessibility owners approve every material journey decision; a reviewed wireflow may authorize implementation but cannot close release acceptance; missing locale/state/accessibility/recovery or representative task evidence blocks the claimed journey completion.
 
 Requirements: BP-UX-DESIGN-RELEASE-GATES-001.
 
@@ -13860,7 +13860,7 @@ Requirements: BP-LEAD-CAPTURE-001, BP-LEAD-FOLLOWUP-001.
 
 Reject ambiguous credentials and bind cookie/CORS/trusted origins to exact deployment configuration.
 
-Acceptance: Present Cookie plus Bearer together, spoof Origin/Forwarded headers and omit CSRF on an effectful BFF route; reject before credential selection or mutation.
+Acceptance: Present Cookie plus Bearer together, spoof Origin/Forwarded headers and omit CSRF on an effectful BFF route; reject before credential selection or mutation; CORS, cookie and trusted-origin configuration is exact per deployed origin/profile, never a wildcard or inferred from request headers.
 
 Requirements: BP-BLUEPRINT-0383-001.
 
@@ -13868,7 +13868,7 @@ Requirements: BP-BLUEPRINT-0383-001.
 
 Define a finite non-recursive signed release bootstrap with key compromise and anti-rollback recovery.
 
-Acceptance: Bootstrap must load a trusted key registry without first needing an enabled business profile; unknown key, insufficient quorum and older monotonic manifest generation deny activation.
+Acceptance: Bootstrap must load a trusted key registry without first needing an enabled business profile; unknown key, insufficient quorum and older monotonic manifest generation deny activation; the trusted bootstrap base cannot use a wildcard or contain business-data access or effects merely to avoid the gate, and its definition includes key-compromise recovery.
 
 Requirements: BP-RELEASE-TCB-001, BP-RELEASE-TRUST-001.
 
@@ -13876,7 +13876,7 @@ Requirements: BP-RELEASE-TCB-001, BP-RELEASE-TRUST-001.
 
 Require published operation, signed profile, current authority and healthy dependencies before business effects.
 
-Acceptance: Revoke an entitlement or provider gate after queueing; the delayed operation denies before effect despite its published route and previously valid profile.
+Acceptance: Revoke an entitlement or provider gate after queueing; the delayed operation denies before effect despite its published route and previously valid profile. Before any business effect the exact published operation, a valid signed anti-rollback decision and current canonical authority are required, and no production capability or profile may claim ENABLED until the ADR, schema and authoritative NestJS enforcer are implemented and independently verified.
 
 Requirements: BP-RELEASE-OPERATIONS-001, BP-RELEASE-ACTIVATION-001.
 

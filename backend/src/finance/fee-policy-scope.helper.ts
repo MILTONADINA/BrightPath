@@ -99,6 +99,7 @@ export async function loadUsableFeeStructures(
   },
 ) {
   if (input.fee_structure_ids.length === 0) return [];
+  const distinct = new Set(input.fee_structure_ids).size;
   const fees = await prisma.fee_structures.findMany({
     where: {
       id: { in: input.fee_structure_ids },
@@ -112,8 +113,8 @@ export async function loadUsableFeeStructures(
       ],
     },
     select: { id: true, name: true, category: true, amount: true },
+    take: distinct,
   });
-  const distinct = new Set(input.fee_structure_ids).size;
   if (fees.length !== distinct) {
     throw new BadRequestException(
       'One or more fee structures are not available to this fee policy',

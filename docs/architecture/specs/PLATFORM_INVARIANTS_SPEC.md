@@ -1389,6 +1389,22 @@ reversal whose combined durable cohort exceeded the captured cash.
 `backend/src/finance/refund-create.applied-reversal.spec.ts` (applied payment
 reversals reduce manual-refund headroom), and
 `supabase/functions/stripe-webhook/financial-lifecycle-behavior_test.ts`.
+Manual payment reversals are enforced in the database by migrations
+`20261107120200_payment_reversal_ledger.sql`,
+`20261107130000_payment_reversal_applied_requires_allocation.sql`,
+`20261108090000_payment_reversal_insert_and_note_guards.sql`,
+`20261108100000_payment_reversal_source_binding.sql`,
+`20261108120000_payment_reversal_source_binding_complete.sql` (reversal bound to
+its payment's currency, organization, completed and live status), and
+`20261108120100_payment_reversal_payment_money_lock.sql` (payment money columns
+immutable while a reversal is requested or applied, for every role). Their
+migration tests, payment_reversal_ledger.test.mjs and
+payment_reversal_source_money_binding.test.mjs under supabase/migrations/tests/,
+are required by and run through the migration regression gate
+`scripts/run-migration-regression-gate.sh` (gate `[17]`), which the r122 wiring
+test pins. Application-side behaviour is covered by
+`backend/src/finance/payment-reversal.service.spec.ts` and
+`backend/src/finance/finance-payment-reversals.controller.spec.ts`.
 
 ### INV-MONEY-017 — Derived money storage MUST have one write contract
 

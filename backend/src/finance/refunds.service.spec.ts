@@ -43,6 +43,9 @@ describe('RefundsService', () => {
       findFirst: jest.fn(),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
+    payment_reversals: {
+      aggregate: jest.fn().mockResolvedValue({ _sum: { amount: null } }),
+    },
     refunds: {
       findMany: jest.fn(),
       count: jest.fn().mockResolvedValue(0),

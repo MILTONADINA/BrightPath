@@ -140,6 +140,18 @@ export async function createManualRefundRequest(
       },
     });
     const totalRefunded = new Prisma.Decimal(refundedAgg._sum.amount ?? 0);
+    // An applied payment reversal already undid this money on the invoice
+    // (payment-reversal-decision.helper). Refunding it again would decrement
+    // amount_paid a second time, so applied reversals leave no headroom.
+    const reversedAgg = await tx.payment_reversals.aggregate({
+      _sum: { amount: true },
+      where: {
+        payment_id: dto.payment_id,
+        tenant_id: tenantId,
+        status: 'applied',
+      },
+    });
+    const appliedReversed = new Prisma.Decimal(reversedAgg._sum.amount ?? 0);
     const paymentAmount = new Prisma.Decimal(payment.amount ?? 0);
     let providerRefunded = new Prisma.Decimal(0);
     let activeDisputed = new Prisma.Decimal(0);
@@ -166,7 +178,8 @@ export async function createManualRefundRequest(
     const remaining = paymentAmount
       .minus(totalRefunded)
       .minus(providerRefunded)
-      .minus(activeDisputed);
+      .minus(activeDisputed)
+      .minus(appliedReversed);
     // A full-refund request resolves its amount from this same locked,
     // complete reversal cohort. It therefore cannot replay a stale gross
     // payment amount after a prior manual/provider/dispute reversal.
@@ -183,7 +196,7 @@ export async function createManualRefundRequest(
     if (requestedAmount.greaterThan(remaining)) {
       throw new BadRequestException(
         `Refund amount (${refundAmount}) exceeds remaining refundable amount (${remaining.toFixed(2)}). ` +
-          `Payment: ${paymentAmount.toFixed(2)}, already reversed: ${totalRefunded.plus(providerRefunded).plus(activeDisputed).toFixed(2)}`,
+          `Payment: ${paymentAmount.toFixed(2)}, already reversed: ${totalRefunded.plus(providerRefunded).plus(activeDisputed).plus(appliedReversed).toFixed(2)}`,
       );
     }
 

@@ -12,6 +12,10 @@ const migrationPath = resolve(
   process.env.MIGRATIONS_DIR ?? join(here, ".."),
   "20261107120200_payment_reversal_ledger.sql",
 );
+const appliedAllocationPath = resolve(
+  process.env.MIGRATIONS_DIR ?? join(here, ".."),
+  "20261107130000_payment_reversal_applied_requires_allocation.sql",
+);
 
 const IDS = {
   tenant: "10000000-0000-0000-0000-000000000001",
@@ -45,6 +49,7 @@ async function setup(t) {
     INSERT INTO public.payments VALUES ('${IDS.payment}');
   `);
   await db.exec(await readFile(migrationPath, "utf8"));
+  await db.exec(await readFile(appliedAllocationPath, "utf8"));
   return db;
 }
 
@@ -126,15 +131,51 @@ test("only one live reversal per payment; a rejected request does not block", as
 test("a decision changes only the status fields; decided facts and rows are immutable", async (t) => {
   const db = await setup(t);
   const id = await insertRequested(db);
+  // The decision writes its status and its allocation in one transaction.
+  await db.exec("BEGIN");
   await db.query(
     `UPDATE public.payment_reversals SET status='applied', decided_by=$2, decided_at=now() WHERE id=$1`,
     [id, IDS.approver],
   );
+  await db.query(
+    `INSERT INTO public.payment_reversal_allocations (tenant_id, reversal_id, invoice_id, amount)
+     VALUES ($1,$2,$3,'1234.56')`,
+    [IDS.tenant, id, IDS.invoice],
+  );
+  await db.exec("COMMIT");
   await expectError(
     db.query(`UPDATE public.payment_reversals SET amount = 1.00 WHERE id = $1`, [id]),
     /decided payment reversal is immutable/,
   );
   await expectError(db.query(`DELETE FROM public.payment_reversals WHERE id = $1`, [id]), /retained record/);
+});
+
+test("a forged applied row with no allocation is refused at commit", async (t) => {
+  const db = await setup(t);
+  const id = await insertRequested(db);
+  // The forged shape the database lens reproduced: status flips to applied
+  // through a service_role write that never writes the allocation or decrement.
+  await expectError(
+    db.exec(`BEGIN;
+      UPDATE public.payment_reversals SET status='applied', decided_by='${IDS.approver}', decided_at=now() WHERE id='${id}';
+      COMMIT;`),
+    /exactly one allocation equal to its amount/,
+  );
+  const after = await db.query(`SELECT status FROM public.payment_reversals WHERE id = $1`, [id]);
+  assert.equal(after.rows[0].status, "requested");
+});
+
+test("an applied row whose allocation does not equal its amount is refused at commit", async (t) => {
+  const db = await setup(t);
+  const id = await insertRequested(db);
+  await expectError(
+    db.exec(`BEGIN;
+      UPDATE public.payment_reversals SET status='applied', decided_by='${IDS.approver}', decided_at=now() WHERE id='${id}';
+      INSERT INTO public.payment_reversal_allocations (tenant_id, reversal_id, invoice_id, amount)
+        VALUES ('${IDS.tenant}', '${id}', '${IDS.invoice}', '1.00');
+      COMMIT;`),
+    /exactly one allocation equal to its amount/,
+  );
 });
 
 test("a requested row cannot have its amount rewritten before decision", async (t) => {

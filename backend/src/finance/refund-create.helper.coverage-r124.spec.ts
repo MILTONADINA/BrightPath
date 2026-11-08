@@ -39,6 +39,9 @@ function makeDb(overrides: Record<string, unknown> = {}) {
     payments: {
       findFirst: jest.fn().mockResolvedValue(payment),
     },
+    payment_reversals: {
+      aggregate: jest.fn().mockResolvedValue({ _sum: { amount: null } }),
+    },
     refunds: {
       aggregate: jest.fn().mockResolvedValue({ _sum: { amount: '0.00' } }),
       findFirst: jest.fn().mockResolvedValue(null),

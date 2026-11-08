@@ -40,6 +40,29 @@ describe('FinancePaymentReversalsController role separation (BP-PAYMENT-REVERSAL
   });
 });
 
+describe('payment reversal decision routes are rate-limited (BP-PAYMENT-REVERSAL-001)', () => {
+  const throttled = (method: keyof FinancePaymentReversalsController) => ({
+    limit: Reflect.getMetadata(
+      'THROTTLER:LIMITlong',
+      FinancePaymentReversalsController.prototype[method] as object,
+    ),
+    ttl: Reflect.getMetadata(
+      'THROTTLER:TTLlong',
+      FinancePaymentReversalsController.prototype[method] as object,
+    ),
+  });
+
+  it('applies the same long-window limit to request, approve and reject', () => {
+    for (const method of [
+      'requestReversal',
+      'approveReversal',
+      'rejectReversal',
+    ] as const) {
+      expect(throttled(method)).toEqual({ limit: 10, ttl: 60000 });
+    }
+  });
+});
+
 describe('payment reversal DTO and idempotency key', () => {
   it('rejects a blank reason before it reaches the database check', () => {
     const dto = Object.assign(new RequestPaymentReversalDto(), {

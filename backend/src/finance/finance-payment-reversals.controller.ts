@@ -117,6 +117,7 @@ export class FinancePaymentReversalsController {
   }
 
   @Post('payment-reversals/:id/reject')
+  @Throttle({ long: { ttl: 60000, limit: 10 } })
   @ApiOperation({ summary: 'Reject a requested payment reversal' })
   @ApiResponse({ status: 201, description: 'Reversal rejected' })
   @ApiResponse({

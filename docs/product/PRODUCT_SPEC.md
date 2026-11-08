@@ -10630,7 +10630,7 @@ BP-BLUEPRINT-0668-AC-001 (owner BP-ANALYTICS-EVENT-001): Send LMS activity while
 
 ### Acceptance BP-BLUEPRINT-0673-R01-AC-001
 
-BP-BLUEPRINT-0673-R01-AC-001 (owner BP-OFFLINE-PRELOAD-001): Known relationship revocation or expired signed authorization lease locks cached content immediately; a restart or stale wall clock cannot prolong the admitted lease.
+BP-BLUEPRINT-0673-R01-AC-001 (owner BP-OFFLINE-PRELOAD-001): Offline display is permitted only while a locally verifiable signed authorization lease/generation remains valid for the exact principal, tenant, school, resource/version and device, within the profile's declared maximum revoked-data exposure; known relationship revocation or expired signed authorization lease locks cached content immediately; a restart or stale wall clock cannot prolong the admitted lease.
 
 ### Acceptance BP-BLUEPRINT-0673-R02-AC-001
 
@@ -10638,7 +10638,7 @@ BP-BLUEPRINT-0673-R02-AC-001 (owner BP-OFFLINE-INTENT-001): Known relationship r
 
 ### Acceptance BP-BLUEPRINT-0674-AC-001
 
-BP-BLUEPRINT-0674-AC-001 (owner BP-OFFLINE-PRELOAD-001): Cache a signed private URL or queue a generic mutation in the service worker; PWA policy checks fail and logout/tenant switch locks or purges approved projections.
+BP-BLUEPRINT-0674-AC-001 (owner BP-OFFLINE-PRELOAD-001): Cache a signed private URL, or queue or replay a generic mutation request, in the service worker fails PWA policy checks; the service worker and IndexedDB may cache only the explicitly approved PWA projection under the same expiry/revocation contract, browser cache presence is not authorization, and logout, relationship revocation, tenant change or policy expiry locks or purges approved projections.
 
 ### Acceptance BP-BLUEPRINT-0710-R01-AC-001
 

@@ -80,4 +80,30 @@ describe('CreateInvitationDto', () => {
       expect(errors.some((e) => e.property === 'role')).toBe(true);
     },
   );
+
+  it('accepts the deprecated expires_in_hours at the fixed 72-hour window', async () => {
+    const dto = plainToInstance(CreateInvitationDto, {
+      email: 'teacher@school.edu',
+      role: 'org_admin',
+      expires_in_hours: 72,
+    });
+    const errors = await validate(dto, {
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    });
+    expect(errors).toHaveLength(0);
+  });
+
+  it.each([168, 1, 720, 73, '72'])(
+    'rejects expires_in_hours=%p because the invitation window is fixed at 72 hours',
+    async (value) => {
+      const dto = plainToInstance(CreateInvitationDto, {
+        email: 'teacher@school.edu',
+        role: 'org_admin',
+        expires_in_hours: value,
+      });
+      const errors = await validate(dto);
+      expect(errors.some((e) => e.property === 'expires_in_hours')).toBe(true);
+    },
+  );
 });

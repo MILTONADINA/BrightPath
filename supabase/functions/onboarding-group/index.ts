@@ -5,6 +5,11 @@ import { corsHeaders } from "../_shared/cors.ts";
 import { isDisabledProfileStatus } from "../_shared/profile-access.ts";
 import { authorizeGroupOnboarding } from "./authz.ts";
 import { dispatchPrincipalInvitation } from "./invitation-delivery.ts";
+import {
+  hashInvitationToken,
+  INVITATION_EXPIRY_MS,
+  issueInvitationToken,
+} from "./invitation-token.ts";
 import { provisionGroupOrganization } from "./organization-provisioning.ts";
 import {
   deriveSchoolProvisioningId,
@@ -218,9 +223,11 @@ serve(async (req) => {
         // Persist the token in the same v2 store consumed by the live NestJS
         // preview/acceptance endpoints. The retired `user_invitations` table is
         // intentionally no longer readable by that flow.
-        let token = crypto.randomUUID() +
-          crypto.randomUUID().replace(/-/g, "");
-        const expiresAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
+        // Only the SHA-256 digest is persisted (NestJS hashes the presented
+        // token before lookup); the raw token is emailed inside the link only.
+        let token = issueInvitationToken();
+        const tokenDigest = await hashInvitationToken(token);
+        const expiresAt = new Date(Date.now() + INVITATION_EXPIRY_MS);
         const normalizedPrincipalEmail = school.principal_email.trim()
           .toLowerCase();
         const usernameBase = normalizedPrincipalEmail.split("@", 1)[0]
@@ -235,8 +242,8 @@ serve(async (req) => {
             tenant_id: context.tenantId,
             organization_id: provisionedSchool.id,
             invited_by: context.userId,
-            invitation_token: token,
-            username: `${usernameBase}-${token.slice(0, 8)}`,
+            invitation_token: tokenDigest,
+            username: `${usernameBase}-${tokenDigest.slice(0, 8)}`,
             display_name: "Principal",
             expires_at: expiresAt.toISOString(),
             status: "pending",
@@ -266,8 +273,38 @@ serve(async (req) => {
             linkedSchoolId === provisionedSchool.id &&
             (pendingAndUsable || invitationAlreadyAccepted)
           ) {
-            token = existingInvitation.invitation_token;
-            invitationCreated = true;
+            if (invitationAlreadyAccepted) {
+              // Nothing is emailed for an accepted invitation.
+              invitationCreated = true;
+            } else {
+              // The stored value is a digest, so the pending token cannot be
+              // re-sent. Re-issue (OWNER-INVITE-001): replace the digest and
+              // restart the 72h clock, then email the new token. Only a row
+              // that is still pending for this school may be updated.
+              token = issueInvitationToken();
+              const reissuedDigest = await hashInvitationToken(token);
+              const { data: reissued, error: reissueError } =
+                await serviceClient
+                  .from("user_invitations_v2")
+                  .update({
+                    invitation_token: reissuedDigest,
+                    expires_at: new Date(Date.now() + INVITATION_EXPIRY_MS)
+                      .toISOString(),
+                  })
+                  .eq("tenant_id", context.tenantId)
+                  .eq("email", normalizedPrincipalEmail)
+                  .eq("organization_id", provisionedSchool.id)
+                  .eq("status", "pending")
+                  .select("id");
+              invitationCreated = !reissueError && Array.isArray(reissued) &&
+                reissued.length === 1;
+              if (!invitationCreated) {
+                console.error(
+                  `Failed to re-issue principal invitation for school ${provisionedSchool.id}`,
+                  { code: databaseErrorCode(reissueError) },
+                );
+              }
+            }
           } else {
             // INV-SEC-005: the principal's email address is PII and must never
             // be copied into the retained edge log — neither directly nor

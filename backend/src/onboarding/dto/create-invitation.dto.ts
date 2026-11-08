@@ -7,6 +7,7 @@ import {
   MaxLength,
 } from 'class-validator';
 import { CUSTOM_INVITATION_ROLE_INPUTS } from '../custom-invitation-role.policy';
+import { INVITATION_EXPIRY_HOURS } from '../invitation-token.helper';
 
 export class CreateInvitationDto {
   @ApiProperty({
@@ -52,4 +53,23 @@ export class CreateInvitationDto {
   @IsString()
   @MaxLength(20)
   phone?: string;
+
+  /**
+   * Deprecated and ignored: every invitation expires 72 hours after issue
+   * (OWNER-INVITE-001). Any other value is rejected so callers learn the
+   * window is fixed. default/minimum/maximum are kept as released because
+   * scripts/check-openapi-breaking.mjs treats changes to them as breaking.
+   */
+  @ApiPropertyOptional({
+    description:
+      'DEPRECATED. Invitations always expire 72 hours after issue; 72 is the only accepted value and any other value is rejected with 400.',
+    type: Number,
+    deprecated: true,
+    default: 168,
+    minimum: 1,
+    maximum: 720,
+  })
+  @IsOptional()
+  @IsIn([INVITATION_EXPIRY_HOURS])
+  expires_in_hours?: number;
 }

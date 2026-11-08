@@ -1,4 +1,5 @@
 import { ServiceUnavailableException } from '@nestjs/common';
+import { isExplicitDevelopmentOrTest } from '../common/runtime-environment';
 
 export interface PasskeyRelyingPartyConfig {
   rpId: string;
@@ -38,7 +39,7 @@ export function resolvePasskeyRelyingParty(
   env: NodeJS.ProcessEnv = process.env,
 ): PasskeyRelyingPartyConfig {
   try {
-    const production = env.NODE_ENV === 'production';
+    const production = !isExplicitDevelopmentOrTest(env.NODE_ENV);
     const frontend = env.FRONTEND_URL;
     if (!frontend) throw new Error('FRONTEND_URL is required');
     const frontendOrigin = canonicalOrigin(frontend, production);

@@ -12026,6 +12026,50 @@ there escapes the access controls of its authoritative store (see INV-SEC-005).
 **Enforced by:** `backend/src/common/log-redaction.util.spec.ts` and
 `backend/src/logs/logs-error-scrub.spec.ts`, run by the canonical backend Jest suite.
 
+
+### INV-SEC-057 — Development-only behaviour MUST require an explicit development or test environment
+
+**Applies to:** backend (every branch that enables behaviour reserved for local
+development or automated tests)
+
+**Normative:** Behaviour reserved for development or tests MUST run only when
+`NODE_ENV` is exactly `development` or `test`, decided by
+`isExplicitDevelopmentOrTest` (`backend/src/common/runtime-environment.ts`).
+That behaviour includes:
+- echoing a verification code in a response;
+- self-assigning roles;
+- purging test data;
+- simulating an email or SMS as delivered;
+- honouring a localhost credentialed origin;
+- returning internal 500 detail;
+- relaxed passkey origins;
+- skipping SMS dispatch governance;
+- leaving the release-restricted runtime (Swagger and other development
+  surfaces).
+
+An unset, empty, differently-cased, whitespace-padded or unrecognised value
+MUST behave as production. Environment validation MUST NOT default `NODE_ENV`,
+because `@nestjs/config` writes validated values back into `process.env`, and a
+default would turn an unset environment into development mode.
+
+**Falsified by:** a `NODE_ENV !== 'production'` or `NODE_ENV === 'production'`
+test that decides one of the behaviours above; a default for `NODE_ENV` in
+`validateAppEnv`; a boot with `NODE_ENV` unset after which `process.env.NODE_ENV`
+is `development`, the dev role route grants a role, or a generate response
+carries the code.
+
+**Why:** The schema defaulted `NODE_ENV` to `development`, and the config module
+wrote that default into `process.env`. Any deployment that forgot `NODE_ENV`
+therefore let every authenticated user self-assign tenant `admin` through
+`POST /auth/dev/assign-role`, and echoed email verification codes in the
+anonymous generate response. INV-SEC-037 covers only destructive edge
+utilities.
+
+**Enforced by:** `backend/src/common/runtime-environment.fail-closed.spec.ts`
+(real `validateAppEnv` plus the `@nestjs/config` write-back with `NODE_ENV`
+unset: no development write-back, dev role route 403, no echoed code, email
+non-delivery, release-restricted runtime; exact-match truth table);
+`backend/src/app-env-validation.spec.ts` (no `NODE_ENV` default).
 ### INV-VERIFY-086 — The self-host deploy tests MUST run in a local gate that asserts a non-empty test set
 
 **Applies to:** every `*.test.mjs` and `*.sh` file directly under `deploy/selfhost/tests/`,

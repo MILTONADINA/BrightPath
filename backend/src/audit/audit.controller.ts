@@ -12,6 +12,7 @@ import {
   ApiOperation,
   ApiBearerAuth,
   ApiOkResponse,
+  ApiBadRequestResponse,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
 } from '@nestjs/swagger';
@@ -20,9 +21,11 @@ import { AuditService } from './audit.service';
 import { AuditSearchService } from './audit-search.service';
 import { CreateAuditLogDto } from './dto/create-audit-log.dto';
 import { AuditSearchQueryDto } from './dto/audit-search-query.dto';
+import { AuditSearchResponseDto } from './dto/audit-search-response.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { CrossTenantResourceTarget } from '../auth/cross-tenant-resource-target.decorator';
 import { normalizeRole } from '../auth/app-roles';
 import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
@@ -76,6 +79,9 @@ export class AuditController {
    */
   @Get()
   @Roles(UserRole.PLATFORM_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN)
+  // tenant_id is a declared cross-tenant resource target: the guard lets it
+  // differ from the JWT tenant only for a global platform_admin row.
+  @CrossTenantResourceTarget({ query: ['tenant_id'] })
   @ApiOperation({
     summary:
       'Search audit facts: operator sees control-plane facts; school administrator sees their school',
@@ -83,14 +89,25 @@ export class AuditController {
   @ApiOkResponse({
     description:
       'Keyset page of audit metadata (no payload). meta.nextCursor is null on the last page.',
+    type: AuditSearchResponseDto,
+  })
+  @ApiBadRequestResponse({
+    description:
+      'Invalid query: unknown or malformed filter, malformed cursor, or school_id required when the caller holds roles in more than one school.',
   })
   async search(
     @Query() query: AuditSearchQueryDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const operator = (req.authorizedRoleRows ?? []).some(
-      (row) => normalizeRole(row.role) === UserRole.PLATFORM_ADMIN,
-    );
+    // Same global-operator test as roles.guard.ts: a platform_admin row with no
+    // organization, and no JWT tenant. A tenant- or school-scoped row is not an operator.
+    const operator =
+      !req.user?.tenant_id &&
+      (req.authorizedRoleRows ?? []).some(
+        (row) =>
+          normalizeRole(row.role) === UserRole.PLATFORM_ADMIN &&
+          row.organization_id == null,
+      );
     return this.auditSearch.search(
       {
         tenantId: req.user?.tenant_id ?? null,

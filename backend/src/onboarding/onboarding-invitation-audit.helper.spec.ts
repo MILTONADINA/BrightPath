@@ -38,10 +38,36 @@ describe('recordInvitationAcceptanceAudit school attribution', () => {
     );
   });
 
-  it('writes null (not a guessed school) when the invitation carries no school', async () => {
+  it('attributes the audit row to the role organization, not the invitation school column', async () => {
     const { prisma, create } = makePrisma();
     await recordInvitationAcceptanceAudit(prisma, logger, {
       ...base,
+      organizationId: 'school-2',
+      invitation: {
+        id: 'inv-3',
+        tenant_id: 'tenant-1',
+        school_id: 'school-1',
+        invited_by: 'admin-1',
+      },
+    });
+    expect(create.mock.calls[0][0].data.school_id).toBe('school-2');
+  });
+
+  it('records the school for an organization_id-only invitation (school_id unset)', async () => {
+    const { prisma, create } = makePrisma();
+    await recordInvitationAcceptanceAudit(prisma, logger, {
+      ...base,
+      organizationId: 'school-1',
+      invitation: { id: 'inv-4', tenant_id: 'tenant-1', invited_by: 'admin-1' },
+    });
+    expect(create.mock.calls[0][0].data.school_id).toBe('school-1');
+  });
+
+  it('writes null (not a guessed school) when the role carries no organization', async () => {
+    const { prisma, create } = makePrisma();
+    await recordInvitationAcceptanceAudit(prisma, logger, {
+      ...base,
+      organizationId: null,
       invitation: { id: 'inv-2', tenant_id: 'tenant-1', invited_by: 'admin-1' },
     });
     expect(create.mock.calls[0][0].data.school_id).toBeNull();

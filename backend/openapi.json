@@ -79426,7 +79426,39 @@
         ],
         "responses": {
           "200": {
-            "description": "Keyset page of audit metadata (no payload). meta.nextCursor is null on the last page."
+            "description": "Keyset page of audit metadata (no payload). meta.nextCursor is null on the last page.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AuditSearchResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query: unknown or malformed filter, malformed cursor, or school_id required when the caller holds roles in more than one school."
           },
           "401": {
             "description": "Unauthorized"
@@ -116494,6 +116526,101 @@
         },
         "required": [
           "action"
+        ]
+      },
+      "AuditSearchItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "school_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "action": {
+            "type": "string"
+          },
+          "resource_type": {
+            "type": "string"
+          },
+          "resource_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "status": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "school_id",
+          "user_id",
+          "action",
+          "resource_type",
+          "resource_id",
+          "status",
+          "created_at"
+        ]
+      },
+      "AuditSearchMetaDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Opaque cursor for the next page; null on the last page."
+          }
+        },
+        "required": [
+          "total",
+          "limit",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
+      "AuditSearchResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditSearchItemDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/AuditSearchMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
         ]
       },
       "EventFeedItemDto": {

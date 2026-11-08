@@ -30,6 +30,7 @@ const schema = `
     status VARCHAR(50) NOT NULL,
     error_message TEXT,
     created_at TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT audit_logs_pkey PRIMARY KEY (id)
   );
   INSERT INTO public.audit_logs (tenant_id, action, resource_type, status)
@@ -80,5 +81,46 @@ test('the migration is re-runnable (IF NOT EXISTS) and accepts a school-attribut
     [SCHOOL],
   );
   assert.equal(r.rows[0].n, 1);
+  await db.close();
+});
+
+// The write shape the backend emits (AuditService / onboarding audit helper:
+// every audit_logs column incl. updated_at) and the school-scoped read the
+// AuditSearchService issues (tenant_id AND school_id, newest first).
+test('a Prisma-shaped write persists school_id and the school search returns only that school', async () => {
+  const OTHER_SCHOOL = '20000000-0000-4000-8000-000000000002';
+  const OTHER_TENANT = '10000000-0000-4000-8000-000000000002';
+  const db = new PGlite();
+  await db.exec(schema);
+  await db.exec(await readFile(migrationPath, 'utf8'));
+  const insert = `
+    INSERT INTO public.audit_logs
+      (id, tenant_id, school_id, user_id, action, resource_type, resource_id,
+       changes, status, created_at, updated_at)
+    VALUES ($1, $2, $3, NULL, 'invitation_accepted', 'invitation', NULL,
+            '{"role":"teacher"}'::jsonb, 'success', $4::timestamptz, $4::timestamptz)`;
+  const rows = [
+    ['30000000-0000-4000-8000-000000000001', TENANT, SCHOOL, '2026-03-01T10:00:00Z'],
+    ['30000000-0000-4000-8000-000000000002', TENANT, SCHOOL, '2026-03-02T10:00:00Z'],
+    ['30000000-0000-4000-8000-000000000003', TENANT, null, '2026-03-03T10:00:00Z'],
+    ['30000000-0000-4000-8000-000000000004', TENANT, OTHER_SCHOOL, '2026-03-04T10:00:00Z'],
+    ['30000000-0000-4000-8000-000000000005', OTHER_TENANT, SCHOOL, '2026-03-05T10:00:00Z'],
+  ];
+  for (const [id, tenant, school, at] of rows) {
+    await db.query(insert, [id, tenant, school, at]);
+  }
+  const search = await db.query(
+    `SELECT id FROM public.audit_logs
+      WHERE tenant_id = $1 AND school_id = $2
+      ORDER BY created_at DESC, id DESC`,
+    [TENANT, SCHOOL],
+  );
+  assert.deepEqual(
+    search.rows.map((r) => r.id),
+    [
+      '30000000-0000-4000-8000-000000000002',
+      '30000000-0000-4000-8000-000000000001',
+    ],
+  );
   await db.close();
 });

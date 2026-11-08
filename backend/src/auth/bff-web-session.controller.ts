@@ -20,7 +20,7 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
-import { SkipIdempotency } from '../common/decorators/skip-idempotency.decorator';
+import { SkipIdempotency } from '../common/skip-idempotency.decorator';
 import { BffRoute } from './bff-route-mode.decorator';
 import { Public } from './public.decorator';
 import { SupabaseGuard } from './supabase.guard';

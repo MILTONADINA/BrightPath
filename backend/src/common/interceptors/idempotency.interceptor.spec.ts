@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { of, throwError, lastValueFrom } from 'rxjs';
 import { IdempotencyInterceptor } from './idempotency.interceptor';
-import { SkipIdempotency } from '../decorators/skip-idempotency.decorator';
+import { SkipIdempotency } from '../skip-idempotency.decorator';
 import { PrismaService } from '../../prisma/prisma.service';
 import { idempotencyFingerprint } from '../idempotency-fingerprint.helper';
 

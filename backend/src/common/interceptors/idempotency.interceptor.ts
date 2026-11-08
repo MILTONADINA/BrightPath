@@ -14,7 +14,7 @@ import { Observable, from, of, throwError } from 'rxjs';
 import { catchError, concatMap, map, switchMap } from 'rxjs/operators';
 import { PrismaService } from '../../prisma/prisma.service';
 import { idempotencyFingerprint } from '../idempotency-fingerprint.helper';
-import { SKIP_IDEMPOTENCY_KEY } from '../decorators/skip-idempotency.decorator';
+import { SKIP_IDEMPOTENCY_KEY } from '../skip-idempotency.decorator';
 
 type IdempotencyEnvelope = {
   __idempotencyVersion: 2;
@@ -109,7 +109,8 @@ export class IdempotencyInterceptor implements NestInterceptor {
   ) {}
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
-    // Routes that opt out (ADR-005 session ceremonies) never touch the cache:
+    // Routes or controllers that opt out (ADR-005 session ceremonies, the paused
+    // contact form) never touch the cache:
     // their callers are not identified here, so a shared key would replay one
     // caller's response to another. See SkipIdempotency.
     const skip = this.reflector.getAllAndOverride<boolean | undefined>(

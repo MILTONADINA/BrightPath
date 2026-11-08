@@ -133,6 +133,21 @@ export class BffHttpPolicy {
     }
   }
 
+  /**
+   * Login ceremony proof: no portal session exists yet, so there is no CSRF
+   * value. Origin and Fetch Metadata still deny cross-site form/fetch posts.
+   */
+  assertAnonymousUnsafe(request: HttpRequest): void {
+    const headers = request.headers;
+    if (
+      headers['sec-fetch-site'] !== 'same-origin' ||
+      !['cors', 'same-origin'].includes(String(headers['sec-fetch-mode'])) ||
+      headers['sec-fetch-dest'] !== 'empty' ||
+      headers.origin !== this.#origin
+    )
+      deny();
+  }
+
   csrfToken(handle: string): string {
     try {
       return this.crypto.csrfToken(handle, this.#origin);

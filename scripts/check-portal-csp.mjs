@@ -13,6 +13,7 @@ import process from 'node:process';
 // still matters as the fallback if the project's Root Directory is ever
 // repointed, so both are held to the same policy.
 const CONFIG_PATHS = ['vercel.json', 'apps/portal/vercel.json'];
+const PAGES_HEADERS_PATH = 'apps/portal/cloudflare/_headers';
 
 // BrightPath mounts Stripe's Payment Element and supports card redirects, but
 // does not mount Stripe's optional Address Element or Link UI. Keep this list
@@ -168,6 +169,19 @@ if (typeof value !== 'string' || value.trim() === '') {
 
 for (const configPath of CONFIG_PATHS) {
   await auditConfig(configPath);
+}
+
+// LB-26 / OWNER-TELEMETRY-001 (Option A): no browser telemetry host may appear in
+// any header file that ships a CSP, including the Cloudflare Pages copy, which
+// the JSON audit above does not parse.
+const TELEMETRY_HOSTS = ['posthog.com', 'sentry.io', 'ingest.sentry'];
+for (const headerPath of [...CONFIG_PATHS, PAGES_HEADERS_PATH]) {
+  const raw = await readFile(headerPath, 'utf8');
+  for (const host of TELEMETRY_HOSTS) {
+    if (raw.includes(host)) {
+      fail(`${headerPath}: names browser telemetry host "${host}" (telemetry is off)`);
+    }
+  }
 }
 
 if (process.exitCode) process.exit();

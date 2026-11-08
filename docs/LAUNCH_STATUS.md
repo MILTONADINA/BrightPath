@@ -56,7 +56,7 @@ Until both lift, no code path that requires the backend or CI verification can a
 | Portal | `bright-path-ten.vercel.app` | Vercel | 🟡 Deployed but data-dependent on backend |
 | Marketing | `marketing-plum-sigma.vercel.app` | Vercel | ✅ Static — works independently |
 | Database | `goyccjlekcczyyjipcqx.supabase.co` | Supabase | ✅ Healthy, 340+ tables, RLS enforced |
-| Error tracking | Sentry project `4510372980981760` | Sentry | ✅ Wired backend + portal + Flutter |
+| Error tracking | Sentry project `4510372980981760` | Sentry | ✅ Wired backend + Flutter; portal browser telemetry off (OWNER-TELEMETRY-001 Option A) |
 | SMS | Africa's Talking | sandbox | 🟡 sandbox only — production keys not active |
 | AI insights | Google Gemini 1.5 Flash | Google AI | ✅ free tier wired |
 | Push notifications | Firebase `brghtpath-e1f46` | Firebase | ✅ wired (FCM) |
@@ -142,7 +142,7 @@ Until both lift, no code path that requires the backend or CI verification can a
 | Nuclei scan | 🟡 Workflow configured (`nuclei-scan.yml`), not run against current state |
 | ZAP scan | 🟡 Workflow configured (`zap-scan.yml`), not run against current state |
 | Supabase HIBP password protection | 🔴 Project setting — not enabled (1-click pending) |
-| Portal CSP `script-src` (Q-11) | ✅ `'unsafe-inline'` removed 2026-05-28; tightened to `'self' + cdn.jsdelivr.net + us-assets.i.posthog.com` |
+| Portal CSP `script-src` (Q-11) | ✅ `'unsafe-inline'` removed 2026-05-28; tightened to `'self' + cdn.jsdelivr.net` plus the payment-provider origins (no PostHog or Sentry host, OWNER-TELEMETRY-001) |
 
 ---
 

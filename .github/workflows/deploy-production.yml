@@ -84,7 +84,6 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ secrets.PROD_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.PROD_SUPABASE_KEY }}
-          VITE_SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           VITE_MPESA_ENVIRONMENT: production
 
       - name: Deploy to Vercel (Production)
@@ -98,16 +97,6 @@ jobs:
           scope: ${{ secrets.VERCEL_ORG_ID }}
           alias-domains: bright-path-ten.vercel.app
           working-directory: apps/portal
-
-      - name: Create Sentry release
-        uses: getsentry/action-release@v3
-        env:
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-          SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
-          SENTRY_PROJECT: brightpath
-        with:
-          environment: production
-          version: ${{ github.event.inputs.version || github.sha }}
 
       - name: Notify team of deployment
         if: always()

@@ -135,7 +135,6 @@ export default defineConfig(({ mode }) => {
       "react",
       "react-dom",
       "sonner",
-      "@sentry/react",
       "web-vitals",
       // Pre-bundle zod to ensure it's available before react-hook-form
       "zod",

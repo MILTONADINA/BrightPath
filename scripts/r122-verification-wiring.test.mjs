@@ -231,10 +231,10 @@ test('every current migration semantic suite is pinned at the current file and t
   );
   assert.equal(files.length, 45);
   assert.match(migrationRunner, /MINIMUM_MIGRATION_FILES=45/);
-  assert.match(migrationRunner, /MINIMUM_PORTABLE_MIGRATION_TESTS=169/);
+  assert.match(migrationRunner, /MINIMUM_PORTABLE_MIGRATION_TESTS=172/);
   assert.match(migrationRunner, /MINIMUM_R124_FINANCE_PGLITE_TESTS=46/);
   assert.match(migrationRunner, /MINIMUM_R124_SCHOOL_SCOPE_PGLITE_TESTS=5/);
-  assert.match(migrationRunner, /MINIMUM_MIGRATION_TESTS=220/);
+  assert.match(migrationRunner, /MINIMUM_MIGRATION_TESTS=223/);
   for (const file of files) {
     assert.ok(
       migrationRunner.includes(`supabase/migrations/tests/${file}`),

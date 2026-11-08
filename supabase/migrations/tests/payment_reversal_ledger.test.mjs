@@ -20,11 +20,16 @@ const insertGuardPath = resolve(
   process.env.MIGRATIONS_DIR ?? join(here, ".."),
   "20261108090000_payment_reversal_insert_and_note_guards.sql",
 );
+const sourceBindingPath = resolve(
+  process.env.MIGRATIONS_DIR ?? join(here, ".."),
+  "20261108100000_payment_reversal_source_binding.sql",
+);
 
 const IDS = {
   tenant: "10000000-0000-0000-0000-000000000001",
   org: "20000000-0000-0000-0000-000000000001",
   student: "40000000-0000-0000-0000-000000000001",
+  otherStudent: "40000000-0000-0000-0000-000000000002",
   invoice: "80000000-0000-0000-0000-000000000001",
   payment: "90000000-0000-0000-0000-000000000001",
   preparer: "a0000000-0000-0000-0000-000000000001",
@@ -45,16 +50,26 @@ async function setup(t) {
     CREATE TABLE public.organizations (id UUID PRIMARY KEY);
     CREATE TABLE public.students (id UUID PRIMARY KEY);
     CREATE TABLE public.invoices (id UUID PRIMARY KEY);
-    CREATE TABLE public.payments (id UUID PRIMARY KEY);
+    -- Stub of the columns the source-binding trigger reads from payments.
+    CREATE TABLE public.payments (
+      id UUID PRIMARY KEY,
+      tenant_id UUID NOT NULL,
+      student_id UUID NOT NULL,
+      invoice_id UUID,
+      amount DECIMAL(15,2) NOT NULL,
+      payment_method VARCHAR(50) NOT NULL
+    );
     INSERT INTO public.tenants VALUES ('${IDS.tenant}');
     INSERT INTO public.organizations VALUES ('${IDS.org}');
-    INSERT INTO public.students VALUES ('${IDS.student}');
+    INSERT INTO public.students VALUES ('${IDS.student}'), ('${IDS.otherStudent}');
     INSERT INTO public.invoices VALUES ('${IDS.invoice}');
-    INSERT INTO public.payments VALUES ('${IDS.payment}');
+    INSERT INTO public.payments VALUES
+      ('${IDS.payment}', '${IDS.tenant}', '${IDS.student}', '${IDS.invoice}', 1234.56, 'cheque');
   `);
   await db.exec(await readFile(migrationPath, "utf8"));
   await db.exec(await readFile(appliedAllocationPath, "utf8"));
   await db.exec(await readFile(insertGuardPath, "utf8"));
+  await db.exec(await readFile(sourceBindingPath, "utf8"));
   return db;
 }
 
@@ -319,3 +334,53 @@ test("the decision records its note, and the decided note is then fixed", async 
   );
 });
 
+test("a reversal must match the amount, method and student of its payment", async (t) => {
+  const db = await setup(t);
+  await expectError(insertRequested(db, { amount: "1.00" }), /must match the amount, method and student/);
+  await expectError(
+    insertRequested(db, { payment_method: "bank_transfer" }),
+    /must match the amount, method and student/,
+  );
+  await expectError(
+    insertRequested(db, { student_id: IDS.otherStudent }),
+    /must match the amount, method and student/,
+  );
+  const kept = await db.query(`SELECT count(*)::int AS n FROM public.payment_reversals`);
+  assert.equal(kept.rows[0].n, 0);
+});
+
+test("a reversal of a payment stored with different spacing or case still binds", async (t) => {
+  const db = await setup(t);
+  // The application stores the trimmed, lower-cased method (planManualReversal).
+  await db.query(`UPDATE public.payments SET payment_method = ' Cheque ' WHERE id = $1`, [IDS.payment]);
+  const id = await insertRequested(db);
+  const row = await db.query(`SELECT status, payment_method FROM public.payment_reversals WHERE id = $1`, [id]);
+  assert.deepEqual(row.rows[0], { status: "requested", payment_method: "cheque" });
+});
+
+test("an allocation must credit the invoice of its payment", async (t) => {
+  const db = await setup(t);
+  const id = await insertRequested(db);
+  const otherInvoice = "80000000-0000-0000-0000-000000000002";
+  await db.query(`INSERT INTO public.invoices VALUES ($1)`, [otherInvoice]);
+  await db.exec("BEGIN");
+  await db.query(
+    `UPDATE public.payment_reversals SET status='applied', decided_by=$2, decided_at=now(), decision_note='Checked' WHERE id=$1`,
+    [id, IDS.approver],
+  );
+  await expectError(
+    db.query(
+      `INSERT INTO public.payment_reversal_allocations (tenant_id, reversal_id, invoice_id, amount)
+       VALUES ($1,$2,$3,'1234.56')`,
+      [IDS.tenant, id, otherInvoice],
+    ),
+    /credit the invoice of its payment/,
+  );
+  await db.exec("ROLLBACK");
+  const after = await db.query(
+    `SELECT r.status, (SELECT count(*)::int FROM public.payment_reversal_allocations a WHERE a.reversal_id = r.id) AS n
+       FROM public.payment_reversals r WHERE r.id = $1`,
+    [id],
+  );
+  assert.deepEqual(after.rows[0], { status: "requested", n: 0 });
+});

@@ -13973,6 +13973,9 @@
           "403": {
             "description": "Forbidden"
           },
+          "409": {
+            "description": "Live or applied payment reversal"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -14567,6 +14570,9 @@
           },
           "403": {
             "description": "Forbidden"
+          },
+          "409": {
+            "description": "Live or applied payment reversal"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"

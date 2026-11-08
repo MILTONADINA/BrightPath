@@ -1385,7 +1385,9 @@ reversal whose combined durable cohort exceeded the captured cash.
 **Enforced by:** behavioral and mutation coverage in
 `backend/src/finance/stripe-refund-reservation.helper.spec.ts`,
 `backend/src/finance/refund-exact-money.spec.ts`,
-`backend/src/finance/refunds.service.spec.ts`, and
+`backend/src/finance/refunds.service.spec.ts`,
+`backend/src/finance/refund-create.applied-reversal.spec.ts` (applied payment
+reversals reduce manual-refund headroom), and
 `supabase/functions/stripe-webhook/financial-lifecycle-behavior_test.ts`.
 
 ### INV-MONEY-017 — Derived money storage MUST have one write contract

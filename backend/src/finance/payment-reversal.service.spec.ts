@@ -22,6 +22,7 @@ import { randomUUID } from 'crypto';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { invoiceStatusForPaid } from './invoice-status';
+import { lockAndAssertInvoiceRelations } from './finance-exact-relation-guard.helper';
 import { PaymentReversalService } from './payment-reversal.service';
 
 jest.mock('./finance-exact-relation-guard.helper', () => ({
@@ -392,6 +393,35 @@ describe('PaymentReversalService (BP-PAYMENT-REVERSAL-001)', () => {
     ).rejects.toBeInstanceOf(NotFoundException);
     expect(h.state().payment_reversals[0].status).toBe('requested');
     expect(money(h.state().invoices[0].amount_paid)).toBe('1234.56');
+  });
+
+  it('negative: approval locks the invoice under the approver school scope (cross-school invoice denied)', async () => {
+    const h = await makeHarness();
+    const requested = await h.service.request(
+      TENANT_A,
+      PAYMENT,
+      PREPARER,
+      KEY,
+      'Invoice scope',
+      schoolScope,
+    );
+    const lockInvoice = jest.mocked(lockAndAssertInvoiceRelations);
+    lockInvoice.mockClear();
+    await h.service.approve(
+      TENANT_A,
+      requested.id,
+      APPROVER,
+      null,
+      schoolScope,
+    );
+    expect(lockInvoice).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        tenantId: TENANT_A,
+        invoiceId: INVOICE,
+        actorScope: schoolScope,
+      }),
+    );
   });
 
   it('negative: the preparer cannot approve their own reversal (self-approval denied)', async () => {

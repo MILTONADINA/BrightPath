@@ -113,6 +113,7 @@ export async function decidePaymentReversal(
         tenantId,
         invoiceId: plan.invoiceId,
         context: 'Payment reversal invoice',
+        actorScope,
       });
       const reversed = await reverseLockedInvoiceCreditForRefund(
         tx,

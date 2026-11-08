@@ -17,15 +17,16 @@ import {
   ApiParam,
   ApiQuery,
   ApiOkResponse,
+  ApiResponse,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
 } from '@nestjs/swagger';
-import { Prisma } from '@prisma/client';
 import { PaymentsService } from './payments.service';
 import { FinancePaymentsExtraService } from './finance-payments-extra.service';
 import { CreatePendingPaymentDto } from './dto/create-pending-payment.dto';
 import { PaginationQueryDto } from '../common/dto/pagination.dto';
 import { UpdatePaymentDto } from './dto/update-payment.dto';
+import { paymentUpdateData } from './finance-payment-update-data.helper';
 import { PaymentsExportQueryDto } from './dto/payments-export-query.dto';
 import { PaymentsExportQueryService } from './payments-export-query.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -132,19 +133,18 @@ export class FinancePaymentsExtraController {
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
   @ApiOperation({ summary: 'Update a payment' })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiOkResponse()
+  @ApiResponse({ status: 409, description: 'Live or applied payment reversal' })
   updatePayment(
     @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdatePaymentDto,
   ) {
-    const { payment_date, metadata, ...rest } = dto;
-    const data: Prisma.paymentsUncheckedUpdateInput = {
-      ...rest,
-      ...(payment_date ? { payment_date } : {}),
-      ...(metadata !== undefined
-        ? { metadata: metadata as Prisma.InputJsonValue }
-        : {}),
-    };
-    return this.payments.update(actorId(req), id, data, req.organizationScope);
+    return this.payments.update(
+      actorId(req),
+      id,
+      paymentUpdateData(dto),
+      req.organizationScope,
+    );
   }
 }

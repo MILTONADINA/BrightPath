@@ -3644,6 +3644,7 @@
 "backend/src/finance/finance-payment-gateways.service.ts",
 "backend/src/finance/finance-payment-history.controller.ts",
 "backend/src/finance/finance-payment-reversals.controller.ts",
+"backend/src/finance/finance-payment-update-data.helper.ts",
 "backend/src/finance/finance-payments-extra-read.helper.ts",
 "backend/src/finance/finance-payments-extra.controller.ts",
 "backend/src/finance/finance-payments-extra.service.ts",

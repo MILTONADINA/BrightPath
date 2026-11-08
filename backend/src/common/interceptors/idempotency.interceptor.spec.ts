@@ -134,6 +134,7 @@ describe('IdempotencyInterceptor', () => {
           authorizedRoleRows: inputs.authorizedRoleRows,
         }),
       }),
+      getHandler: () => () => undefined,
     }) as unknown as ExecutionContext;
 
   const mockCallHandler = (response: unknown): CallHandler => ({

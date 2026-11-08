@@ -1,4 +1,12 @@
 {
   "_provenance": "INV-CONTRACT-032: reviewed, intentional API breaks against backend/openapi.released.json. Each entry needs key (as printed by scripts/check-openapi-breaking.mjs), reason, clause (defined in PLATFORM_INVARIANTS_SPEC.md), approver and expires (YYYY-MM-DD, at most 180 days out). Entries are removed when the release refreshes the snapshot; a stale entry fails the gate.",
-  "exceptions": []
+  "exceptions": [
+    {
+      "key": "removed-success-response POST /api/v1/contact response 201 :: 2xx response removed",
+      "reason": "LB-08 interim (OWNER-LEGAL-001, Option A): the public contact form is paused, so POST /contact no longer answers 201; it answers 410 CONTACT_FORM_PAUSED and stores nothing. Intentional owner-decided removal of the 2xx success response.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "Milton Adina (owner, OWNER-LEGAL-001 Option A)",
+      "expires": "2027-02-05"
+    }
+  ]
 }

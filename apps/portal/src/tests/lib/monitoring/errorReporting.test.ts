@@ -17,9 +17,10 @@ vi.mock('@/lib/api/backendApi', () => ({
   backendApi: { post: vi.fn().mockResolvedValue({ data: null }) },
 }));
 
-// Mock @sentry/browser: any call here means browser error reporting was initialised (must not happen)
-vi.mock('@sentry/browser', async (importOriginal) => ({
-  ...await importOriginal<typeof import('@sentry/browser')>(),
+// The Sentry SDK is no longer a dependency (OWNER-TELEMETRY-001 Option A). This
+// hoisted stand-in keeps the "never initialised" assertions below meaningful:
+// any call here means browser error reporting was initialised (must not happen).
+const sentryStandIn = vi.hoisted(() => ({
   init: vi.fn(),
   captureException: vi.fn(),
   setContext: vi.fn(),
@@ -27,7 +28,9 @@ vi.mock('@sentry/browser', async (importOriginal) => ({
   setUser: vi.fn(),
   setTag: vi.fn(),
   addBreadcrumb: vi.fn(),
+  getCurrentScope: vi.fn(() => ({ clear: vi.fn() })),
 }));
+vi.mock('@sentry/browser', () => sentryStandIn);
 
 import {
   reportError,
@@ -38,7 +41,7 @@ import {
 } from '@/lib/monitoring/errorReporting';
 import { shouldIgnoreError } from '@/lib/error-handler';
 import { backendApi } from '@/lib/api/backendApi';
-import { captureException, getCurrentScope, init, setContext } from '@sentry/browser';
+const { captureException, getCurrentScope, init, setContext } = sentryStandIn;
 
 const mockShouldIgnore = vi.mocked(shouldIgnoreError);
 const mockPost = vi.mocked(backendApi.post);

@@ -47,10 +47,11 @@ export class AnalyticsService {
         }
       }
 
-      // Other product analytics use the configured, privacy-filtered PostHog
-      // client. The former path called an undeployed Supabase Edge Function,
-      // bypassed the NestJS boundary when enabled, and failed for every event
-      // in environments where the function did not exist.
+      // Other product analytics are switched off (OWNER-TELEMETRY-001 Option A):
+      // lib/posthog.ts is a no-op, so nothing leaves the portal here. The former
+      // path called an undeployed Supabase Edge Function, bypassed the NestJS
+      // boundary when enabled, and failed for every event in environments where
+      // the function did not exist.
       captureProductEvent(eventName, {
         ...properties,
         session_id: this.sessionId,

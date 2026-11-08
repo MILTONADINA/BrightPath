@@ -21,13 +21,8 @@
 
 ## Error Tracking ✅ **PRODUCTION READY**
 
-### Sentry Integration
-**Frontend Error Tracking:**
-- **React error boundaries** implemented
-- **Unhandled exceptions** automatically captured
-- **User context** included in error reports
-- **Performance monitoring** for Core Web Vitals
-- **Release tracking** for deployment correlation
+### Sentry Integration (backend and Flutter)
+**Portal (browser) telemetry is off** (OWNER-TELEMETRY-001 Option A): no Sentry SDK, PostHog or web-vitals beacon ships in the portal, and portal errors reach only the scrubbed backend error log (`POST /logs/errors`).
 
 **Backend Error Tracking:**  
 - **NestJS exception filters** integrated with Sentry
@@ -37,8 +32,8 @@
 
 **Configuration:**
 ```typescript
-// Sentry setup verified in package.json dependencies
-"@sentry/react": "^10.20.0"
+// Sentry setup verified in backend/package.json dependencies
+"@sentry/node": "^10.69.0"
 ```
 
 **Error Alerting:**
@@ -265,7 +260,7 @@ communication_delivery_total
 - ✅ **Alert Manager:** Alert routing and notification channels configured
 
 **Integration Status:**
-- ✅ **Frontend monitoring:** React error boundaries + Sentry
+- ✅ **Frontend monitoring:** React error boundaries (portal browser telemetry off, OWNER-TELEMETRY-001)
 - ✅ **Backend monitoring:** NestJS interceptors + metrics
 - ✅ **Database monitoring:** Query performance tracking
 - ✅ **Third-party monitoring:** Payment gateway and SMS provider monitoring

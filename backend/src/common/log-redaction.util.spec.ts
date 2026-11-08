@@ -40,6 +40,18 @@ describe('scrubLogText (INV-SEC-056)', () => {
   it('does not treat a plain eyJ-prefixed word as a JWT', () => {
     expect(scrubLogText('eyJust a word.')).toBe('eyJust a word.');
   });
+
+  it('masks a phone number in free text, keeping only its last four digits (INV-SEC-005)', () => {
+    expect(scrubLogText('Invalid recipient 254712345678 for school')).toBe(
+      'Invalid recipient ********5678 for school',
+    );
+  });
+
+  it('leaves short numeric error text untouched by the phone scrub', () => {
+    expect(scrubLogText('HTTP 429 after 3 attempts')).toBe(
+      'HTTP 429 after 3 attempts',
+    );
+  });
 });
 
 describe('scrubLogTextOrNull', () => {

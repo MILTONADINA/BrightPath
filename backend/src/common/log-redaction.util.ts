@@ -1,20 +1,24 @@
 /**
  * Redaction for text that is persisted to a log-like store (INV-SEC-056).
  *
- * Replaces email addresses, `Bearer <token>` credentials and JWT-shaped
- * strings. Pure functions, no I/O. Phone numbers are handled separately by
- * `scrubPhoneNumbers` in `pii-mask.util.ts`.
+ * Replaces email addresses, `Bearer <token>` credentials, JWT-shaped strings
+ * and phone numbers (via `scrubPhoneNumbers` in `pii-mask.util.ts`, INV-SEC-005).
+ * Pure functions, no I/O.
  */
+
+import { scrubPhoneNumbers } from './pii-mask.util';
 
 const BEARER_CREDENTIAL = /\bBearer\s+[A-Za-z0-9._~+/=-]+/gi;
 const JWT_SHAPED = /\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g;
 const EMAIL_ADDRESS = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 
 export function scrubLogText(text: string): string {
-  return text
-    .replace(BEARER_CREDENTIAL, 'Bearer [redacted]')
-    .replace(JWT_SHAPED, '[redacted-jwt]')
-    .replace(EMAIL_ADDRESS, '[redacted-email]');
+  return scrubPhoneNumbers(
+    text
+      .replace(BEARER_CREDENTIAL, 'Bearer [redacted]')
+      .replace(JWT_SHAPED, '[redacted-jwt]')
+      .replace(EMAIL_ADDRESS, '[redacted-email]'),
+  );
 }
 
 export function scrubLogTextOrNull(

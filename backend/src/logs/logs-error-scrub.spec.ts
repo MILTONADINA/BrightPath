@@ -67,6 +67,19 @@ describe('LogsController error persistence scrub (INV-SEC-056)', () => {
     expect(persisted).toContain('[redacted-email]');
   });
 
+  it('masks a phone number in the message before insert (INV-SEC-005)', async () => {
+    await controller.logError(req, {
+      message: 'SMS to 254712345678 failed',
+      severity: 'error',
+    } as any);
+
+    const persisted = JSON.stringify(
+      mockPrisma.$executeRaw.mock.calls[0].slice(1),
+    );
+    expect(persisted).not.toContain('254712345678');
+    expect(persisted).toContain('********5678');
+  });
+
   it('redacts the console line written when the report has no tenant context', async () => {
     const errorSpy = jest
       .spyOn((controller as any).logger, 'error')

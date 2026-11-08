@@ -3647,7 +3647,12 @@ counted as a successful create.
 
 ### INV-CONTRACT-019 — An offline-critical route MUST precache its executable closure
 
-**Applies to:** the portal PWA fallback
+**Applies to:** the portal PWA fallback, only when a release profile enables
+PWA mode. `docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md` line 243
+turns PWA mode off for that profile ("PWA mode is off for this profile: no
+service worker and no IndexedDB or localStorage business data"). While PWA mode
+is off, the clause's inverse applies: the built portal emits and registers no
+service worker and no precache manifest (see Enforced by).
 
 **Normative:** The install-time cache for every workflow designated usable on
 first launch offline MUST contain the emitted route chunk and every static
@@ -3666,13 +3671,17 @@ route and exceeding the install budget.
 outside the stale name allowlist. The service worker installed successfully but
 grade entry and attendance could not execute on first use offline.
 
-**Enforced by:** the fresh production-PWA build and blocking offline suite in
-gate `[21]`.
+**Enforced by:** gate `[21]`, whose `test:e2e:offline` command builds the
+portal and then runs the PWA-off inverse: a static scan of the emitted build
+(no service-worker script, no Workbox output, no service-worker registration or
+precache) and a browser check that the mounted app holds zero service-worker
+registrations. The precache closure proof below applies only when a profile
+enables PWA mode and is not run by gate `[21]`.
 
-**Regression evidence:**
+**Regression evidence (PWA-enabled profiles only):**
 `apps/portal/e2e/pwa-critical-precache.check.ts` verifies the emitted static
 closure and byte/entry budgets; `apps/portal/e2e/offline.spec.ts` exercises the
-installed service worker.
+installed service worker. Neither runs in gate `[21]` while PWA mode is off.
 
 ### INV-CONTRACT-020 — Every provisioning surface MUST use the canonical mutation contract
 
@@ -4685,7 +4694,9 @@ write overwrite a newer server decision without either participant seeing the
 loss.
 
 **Enforced by:** `backend/src/sync/sync-conflict-read.service.spec.ts` and
-`apps/portal/src/tests/hooks/useOfflineSync.helpers.test.ts`.
+`apps/portal/src/tests/lib/offline/no-offline-queue.test.ts`. The portal admits
+no replay queue under FIRST_SCHOOL_PORTAL_V1 (LB-18), so the native Drift queue
+enforces this clause through `apps/flutter/test/core/offline/sync_queue_conflict_resolution_test.dart`.
 
 ### INV-CONC-016 — Durable replay failures MUST remain recoverable
 
@@ -4703,7 +4714,10 @@ into a recovery panel, or keeping the sole conflict payload in component memory.
 evidence needed to retry or reconcile a rejected operation, converting a
 visible conflict into silent data loss.
 
-**Enforced by:** `apps/portal/src/tests/hooks/useOfflineSync.helpers.test.ts`.
+**Enforced by:** `apps/portal/src/tests/lib/offline/no-offline-queue.test.ts`. The portal admits
+no replay queue under FIRST_SCHOOL_PORTAL_V1 (LB-18), so the native Drift queue
+enforces this clause through `apps/flutter/test/core/offline/sync_queue_extended_persistence_test.dart`
+and `apps/flutter/test/core/offline/sync_queue_conflict_resolution_test.dart`.
 
 ### INV-CONC-017 — One coherent multi-target decision MUST commit coherently
 
@@ -4786,8 +4800,9 @@ intervening marks without opening either conflict UI.
 **Enforced by:**
 `backend/src/sync/sync-attendance-version-race.spec.ts`,
 `backend/src/attendance/attendance-record-version.helper.spec.ts`,
-`apps/portal/src/tests/hooks/useAttendanceConflicts.test.ts`, and
-`apps/portal/src/tests/hooks/useOfflineSync.helpers.test.ts`.
+`apps/portal/src/tests/hooks/useAttendanceConflicts.test.ts`,
+`apps/flutter/test/core/offline/sync_attendance_create_replay_test.dart`, and
+`apps/portal/src/tests/lib/offline/no-offline-queue.test.ts` (the portal admits no replay queue under FIRST_SCHOOL_PORTAL_V1, LB-18).
 
 ### INV-CONC-020 — Cross-system compensation MUST remain safe and repairable
 
@@ -5409,6 +5424,31 @@ quarantine/scan/attachment evidence. Live bucket, policy, general-operation,
 old-object and public-URL probes remain Owner Actions receipts; repository
 evidence alone is `FIXED_NOT_LIVE`, and `BP-FILE-001` remains an activation
 blocker.
+
+### INV-STORAGE-009 — The portal MUST NOT persist business data in IndexedDB
+
+**Applies to:** `apps/portal/src/**` non-test source and the portal start-up code.
+
+**Normative:** Under FIRST_SCHOOL_PORTAL_V1 section 6 the portal MUST ship no
+service worker and MUST NOT store IndexedDB or localStorage business data. No
+non-test portal module MUST reference IndexedDB (`indexedDB`, an IndexedDB type
+such as `IDBDatabase` or `IDBObjectStore`, or an IndexedDB wrapper package)
+except the legacy purge module `apps/portal/src/lib/offline/offline-purge.ts`,
+and that module MUST only delete databases left by older builds: it MUST NOT
+open a database, create an object store, or write a record. The guard fails
+closed.
+
+**Falsified by:** a non-test portal module outside the purge module that
+references IndexedDB; or a purge module that opens a database, creates an object
+store, or writes a record.
+
+**Why:** A read cache in `useOfflineQuery` wrote tenant records to IndexedDB on
+every successful query. Nothing in production imported it, but the code still
+shipped the write path that section 6 forbids.
+
+**Enforced by:** `apps/portal/src/tests/lib/offline/no-offline-queue.test.ts`
+(static IndexedDB surface guard, with a positive control that proves the guard
+detects a violation).
 
 ---
 
@@ -11907,6 +11947,42 @@ returns nothing, which reads as a pass unless the gate asserts a floor.
 **Enforced by:** gate `[71]` of `scripts/ci-local-gates.sh`, which runs
 `deploy/selfhost/tests/crontab-example.test.mjs` and `deploy/selfhost/tests/regression.sh`
 and fails when fewer than two test files are found.
+
+### INV-VERIFY-088 — The ci-local-gates PASS receipt MUST be bound to HEAD, the tree and the gate script, and MUST fail closed
+
+**Applies to:** `scripts/ci-local-gates-receipt.mjs`, the Tier A decision in
+`scripts/masterpiece/convergence_decision.py`, and the receipt stored under the
+git directory (never in the working tree).
+
+**Normative:** A ci-local-gates PASS is recorded only by
+`node scripts/ci-local-gates-receipt.mjs run`. It executes `bash scripts/ci-local-gates.sh`
+in a fresh process and writes a receipt only when that process exits 0, its final
+line is exactly `GATES: ALL PASS`, and the tree is clean and unchanged across the
+run. The receipt MUST record HEAD, the tree digest, the gate script path and content
+digest, and the SHA-256 of the log, and MUST carry a digest of its own contents.
+`check` MUST print `CI_LOCAL_GATES_RECEIPT CURRENT` only when every recorded value
+matches the current HEAD, tree, gate script and log; otherwise it MUST exit non-zero
+with the reason. Tier A MUST treat any result other than CURRENT as blocking, and a
+CURRENT receipt MUST NOT leave a PENDING-GATE row. The gate script MUST always be the
+repository's own `scripts/ci-local-gates.sh`; no environment variable may redirect
+`run` or `check` to another script.
+
+**Falsified by:** a receipt written after a failing run, a non-final `GATES: ALL PASS`
+line, or on a dirty tree or a tree that changed during the run; a `check` that prints
+CURRENT for another HEAD, an edited receipt or log, or a changed gate script; a `run`
+or `check` that an environment variable points at a script outside the repository; a
+Tier A decision that reports no pending row while the ci-local-gates receipt is not CURRENT.
+
+**Why:** Tier A hard-coded the ci-local-gates PASS as PENDING-GATE, so no module could
+reach COMPLETE on any HEAD. A receipt not bound to the exact HEAD and tree would let a
+PASS from an earlier commit certify a later one (INV-VERIFY-053).
+
+**Enforced by:** gate `[28b]` of `scripts/ci-local-gates.sh`, which runs
+`scripts/ci-local-gates-receipt.test.mjs` (stale HEAD, dirty tree, failing log,
+tampered receipt, tampered log, changed gate script, happy path, and no environment
+variable redirecting the gate script), and gate `[66]`, which runs
+`scripts/masterpiece/test_convergence_decision.py` and pins that a non-CURRENT
+ci-local-gates receipt blocks Tier A.
 
 ## Enforcement debt
 

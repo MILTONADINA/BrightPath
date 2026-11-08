@@ -24,7 +24,6 @@ import { walk } from './sw-guard-scan';
 const PINNED_IMPORTS: Record<string, { default?: string; names: string[] }> = {
   vite: { names: ['defineConfig', 'loadEnv', 'Connect'] },
   '@vitejs/plugin-react-swc': { default: 'react', names: [] },
-  'vite-plugin-pwa': { names: ['VitePWA'] },
   path: { default: 'path', names: [] },
   'node:fs': { names: ['readFileSync'] },
   'lovable-tagger': { names: ['componentTagger'] },
@@ -35,7 +34,9 @@ const BUILD_KEYS = ['rollupOptions', 'commonjsOptions', 'chunkSizeWarningLimit',
 const ROLLUP_KEYS = ['external', 'preserveEntrySignatures', 'output'];
 const OUTPUT_KEYS = ['chunkFileNames', 'entryFileNames', 'assetFileNames'];
 const INLINE_PLUGIN_KEYS = ['name', 'configureServer', 'configurePreviewServer'];
-const PLUGIN_CALLS = ['react', 'componentTagger', 'VitePWA'];
+// VitePWA is deliberately absent (LB-18 / OWNER-UX-001): importing vite-plugin-pwa
+// or calling VitePWA is an unreviewed module or plugin call.
+const PLUGIN_CALLS = ['react', 'componentTagger'];
 
 function keysOf(o: ts.ObjectLiteralExpression, allowed: string[], ctx: string, problems: string[]): Map<string, ts.Expression> {
   const out = new Map<string, ts.Expression>();

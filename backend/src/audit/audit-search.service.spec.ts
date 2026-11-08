@@ -1,0 +1,230 @@
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
+import { Test, TestingModule } from '@nestjs/testing';
+import {
+  AuditSearchService,
+  AUDIT_SEARCH_SELECT,
+  buildAuditSearchWhere,
+  type AuditSearchCaller,
+} from './audit-search.service';
+import { AuditSearchQueryDto } from './dto/audit-search-query.dto';
+import { CONTROL_PLANE_AUDIT_RESOURCE_TYPES } from './audit-search.constants';
+import { PrismaService } from '../prisma/prisma.service';
+
+const TENANT_A = '11111111-1111-4111-8111-111111111111';
+const TENANT_B = '22222222-2222-4222-8222-222222222222';
+const SCHOOL_A1 = 'aaaaaaa1-aaaa-4aaa-8aaa-aaaaaaaaaaa1';
+const SCHOOL_A2 = 'aaaaaaa2-aaaa-4aaa-8aaa-aaaaaaaaaaa2';
+const SCHOOL_B1 = 'bbbbbbb1-bbbb-4bbb-8bbb-bbbbbbbbbbb1';
+
+const schoolAdmin = (organizationIds: string[]): AuditSearchCaller => ({
+  tenantId: TENANT_A,
+  operator: false,
+  organizationIds,
+});
+const operator: AuditSearchCaller = {
+  tenantId: null,
+  operator: true,
+  organizationIds: [],
+};
+const query = (q: Partial<AuditSearchQueryDto> = {}): AuditSearchQueryDto =>
+  Object.assign(new AuditSearchQueryDto(), q);
+
+describe('AuditSearchService', () => {
+  let service: AuditSearchService;
+
+  const mockPrisma = {
+    audit_logs: {
+      findMany: jest.fn().mockResolvedValue([]),
+      count: jest.fn().mockResolvedValue(0),
+    },
+  };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        AuditSearchService,
+        { provide: PrismaService, useValue: mockPrisma },
+      ],
+    }).compile();
+    service = module.get(AuditSearchService);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  const lastWhere = () => mockPrisma.audit_logs.findMany.mock.calls[0][0].where;
+
+  describe('school administrator (positive)', () => {
+    it('scopes to the caller tenant AND the one school they hold a role in', async () => {
+      await service.search(schoolAdmin([SCHOOL_A1]), query());
+      expect(lastWhere()).toEqual(
+        expect.objectContaining({ tenant_id: TENANT_A, school_id: SCHOOL_A1 }),
+      );
+    });
+
+    it('selects metadata only: no changes/payload, ip or user agent', async () => {
+      await service.search(schoolAdmin([SCHOOL_A1]), query());
+      const select = mockPrisma.audit_logs.findMany.mock.calls[0][0].select;
+      expect(select).toEqual(AUDIT_SEARCH_SELECT);
+      expect(select).not.toHaveProperty('changes');
+      expect(select).not.toHaveProperty('ip_address');
+      expect(select).not.toHaveProperty('user_agent');
+      expect(select).not.toHaveProperty('error_message');
+    });
+
+    it('applies actor, action, entity and time-range filters', async () => {
+      await service.search(
+        schoolAdmin([SCHOOL_A1]),
+        query({
+          actor_id: '33333333-3333-4333-8333-333333333333',
+          action: 'UPDATE',
+          entity_type: 'Grade',
+          entity_id: '44444444-4444-4444-8444-444444444444',
+          created_from: '2026-01-01T00:00:00Z',
+          created_to: '2026-02-01T00:00:00Z',
+        }),
+      );
+      expect(lastWhere()).toEqual(
+        expect.objectContaining({
+          user_id: '33333333-3333-4333-8333-333333333333',
+          action: 'UPDATE',
+          resource_type: 'Grade',
+          resource_id: '44444444-4444-4444-8444-444444444444',
+          created_at: {
+            gte: new Date('2026-01-01T00:00:00Z'),
+            lt: new Date('2026-02-01T00:00:00Z'),
+          },
+        }),
+      );
+    });
+
+    it('takes the named school when it is inside caller scope (multi-school)', async () => {
+      await service.search(
+        schoolAdmin([SCHOOL_A1, SCHOOL_A2]),
+        query({ school_id: SCHOOL_A2 }),
+      );
+      expect(lastWhere().school_id).toBe(SCHOOL_A2);
+    });
+  });
+
+  describe('school administrator (negative)', () => {
+    it('denies a named school outside caller scope (cross-school) without querying', async () => {
+      await expect(
+        service.search(
+          schoolAdmin([SCHOOL_A1]),
+          query({ school_id: SCHOOL_B1 }),
+        ),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockPrisma.audit_logs.findMany).not.toHaveBeenCalled();
+    });
+
+    it('ignores a body/query tenant_id: tenant is always the JWT tenant (cross-tenant)', async () => {
+      await service.search(
+        schoolAdmin([SCHOOL_A1]),
+        query({ tenant_id: TENANT_B }),
+      );
+      expect(lastWhere().tenant_id).toBe(TENANT_A);
+      expect(lastWhere().tenant_id).not.toBe(TENANT_B);
+    });
+
+    it('denies when the caller holds no school-scoped role (tenant-wide only)', async () => {
+      await expect(
+        service.search(schoolAdmin([]), query()),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockPrisma.audit_logs.findMany).not.toHaveBeenCalled();
+    });
+
+    it('requires school_id when the caller holds more than one school', async () => {
+      await expect(
+        service.search(schoolAdmin([SCHOOL_A1, SCHOOL_A2]), query()),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(mockPrisma.audit_logs.findMany).not.toHaveBeenCalled();
+    });
+
+    it('denies a caller with no tenant context', () => {
+      expect(() =>
+        buildAuditSearchWhere(
+          { tenantId: null, operator: false, organizationIds: [SCHOOL_A1] },
+          query(),
+        ),
+      ).toThrow(ForbiddenException);
+    });
+  });
+
+  describe('platform operator (LB-06-F09 control-plane only)', () => {
+    it('restricts resource_type to the closed control-plane allowlist, across tenants', async () => {
+      await service.search(operator, query());
+      expect(lastWhere()).toEqual({
+        resource_type: { in: [...CONTROL_PLANE_AUDIT_RESOURCE_TYPES] },
+      });
+      expect(lastWhere()).not.toHaveProperty('tenant_id');
+      expect(lastWhere()).not.toHaveProperty('school_id');
+    });
+
+    it('returns no rows for an entity outside the allowlist (school content)', () => {
+      const where = buildAuditSearchWhere(
+        operator,
+        query({ entity_type: 'Grade' }),
+      );
+      expect(where.resource_type).toEqual({ in: [] });
+    });
+
+    it('keeps an allowlisted entity filter', () => {
+      const where = buildAuditSearchWhere(
+        operator,
+        query({ entity_type: 'Tenant' }),
+      );
+      expect(where.resource_type).toEqual({ in: ['Tenant'] });
+    });
+
+    it('never selects the payload column', async () => {
+      await service.search(operator, query());
+      expect(
+        mockPrisma.audit_logs.findMany.mock.calls[0][0].select,
+      ).not.toHaveProperty('changes');
+    });
+  });
+
+  describe('keyset pagination', () => {
+    it('caps the page at limit, orders deterministically and emits a cursor when more rows exist', async () => {
+      const rows = Array.from({ length: 3 }, (_, i) => ({
+        id: `row-${i}`,
+        created_at: new Date(2026, 0, 3 - i),
+      }));
+      mockPrisma.audit_logs.findMany.mockResolvedValueOnce(rows);
+      mockPrisma.audit_logs.count.mockResolvedValueOnce(9);
+
+      const page = await service.search(
+        schoolAdmin([SCHOOL_A1]),
+        query({ limit: 2 }),
+      );
+
+      const args = mockPrisma.audit_logs.findMany.mock.calls[0][0];
+      expect(args.take).toBe(3);
+      expect(args.orderBy).toEqual([{ created_at: 'desc' }, { id: 'desc' }]);
+      expect(page.data).toHaveLength(2);
+      expect(page.meta).toEqual(
+        expect.objectContaining({ total: 9, limit: 2, hasMore: true }),
+      );
+      expect(page.meta.nextCursor).toEqual(expect.any(String));
+    });
+
+    it('returns a null cursor on the last page', async () => {
+      mockPrisma.audit_logs.findMany.mockResolvedValueOnce([
+        { id: 'only', created_at: new Date() },
+      ]);
+      const page = await service.search(
+        schoolAdmin([SCHOOL_A1]),
+        query({ limit: 2 }),
+      );
+      expect(page.meta.hasMore).toBe(false);
+      expect(page.meta.nextCursor).toBeNull();
+    });
+
+    it('rejects a malformed cursor before querying', async () => {
+      await expect(
+        service.search(schoolAdmin([SCHOOL_A1]), query({ after: '%%%' })),
+      ).rejects.toThrow();
+      expect(mockPrisma.audit_logs.findMany).not.toHaveBeenCalled();
+    });
+  });
+});

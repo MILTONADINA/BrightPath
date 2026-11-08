@@ -4486,6 +4486,7 @@
 "backend/src/onboarding/invitation-preview.helper.ts",
 "backend/src/onboarding/invitation-resend.guard.ts",
 "backend/src/onboarding/invitation-role-ceiling.ts",
+"backend/src/onboarding/invitation-token.helper.ts",
 "backend/src/onboarding/invitation-username.ts",
 "backend/src/onboarding/invitations-management.service.ts",
 "backend/src/onboarding/invitations.controller.ts",

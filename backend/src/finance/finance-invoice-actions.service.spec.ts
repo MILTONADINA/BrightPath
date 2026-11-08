@@ -68,6 +68,7 @@ describe('FinanceInvoiceActionsService', () => {
       update: jest.Mock;
     };
     refunds: { findFirst: jest.Mock };
+    payment_reversals: { findFirst: jest.Mock };
     audit_logs: { create: jest.Mock };
     $queryRaw: jest.Mock;
     $executeRaw: jest.Mock;
@@ -129,6 +130,9 @@ describe('FinanceInvoiceActionsService', () => {
         update: jest.fn().mockResolvedValue({}),
       },
       refunds: { findFirst: jest.fn().mockResolvedValue(null) },
+      // #436: the ledger-shape guard (assertNoLiveOrAppliedReversal) reads
+      // payment_reversals on every credit-changing payment update.
+      payment_reversals: { findFirst: jest.fn().mockResolvedValue(null) },
       audit_logs: {
         create: jest.fn().mockResolvedValue({ id: 'audit-1' }),
       },

@@ -84,6 +84,11 @@ describe('fee-policy draft create replays under the idempotency interceptor', ()
     organizationScope: req.organizationScope,
   });
 
+  /**
+   * Nest hands the interceptor the real controller method and class; the
+   * Reflector reads SkipIdempotency metadata from both, so they must be the
+   * actual route targets, not undefined.
+   */
   const httpContext = (req: object): ExecutionContext => {
     const http = {
       getRequest: jest.fn().mockReturnValue(req),
@@ -91,8 +96,10 @@ describe('fee-policy draft create replays under the idempotency interceptor', ()
       getNext: jest.fn(),
     };
     return {
-      getClass: jest.fn(),
-      getHandler: jest.fn(),
+      getClass: jest.fn().mockReturnValue(FinanceFeePolicyController),
+      getHandler: jest
+        .fn()
+        .mockReturnValue(FinanceFeePolicyController.prototype.createFeePolicy),
       getArgs: jest.fn(),
       getArgByIndex: jest.fn(),
       switchToHttp: jest.fn().mockReturnValue(http),

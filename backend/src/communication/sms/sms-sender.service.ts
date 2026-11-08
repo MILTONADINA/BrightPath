@@ -4,6 +4,7 @@ import { EntitlementsService } from '../../entitlements/entitlements.service';
 import { SmsRecipient } from './sms-recipients.service';
 import { authorizeSmsDispatch } from './sms-dispatch-governance.helper';
 import type { SmsDispatchContext } from './sms-dispatch-governance.helper';
+import { isExplicitDevelopmentOrTest } from '../../common/runtime-environment';
 export interface SendSmsResult {
   success: boolean;
   messageId?: string;
@@ -66,9 +67,7 @@ export class SmsSenderService {
       recipients.length,
       dispatchContext,
       Boolean(
-        tenantId &&
-        process.env.NODE_ENV === 'production' &&
-        this.africastalking,
+        tenantId && !isExplicitDevelopmentOrTest() && this.africastalking,
       ),
     );
     if (authorization.error) {
@@ -79,7 +78,7 @@ export class SmsSenderService {
     }
     const governed = authorization.governed;
     const results: SendSmsResult[] = [];
-    const devSimAllowed = process.env.NODE_ENV !== 'production';
+    const devSimAllowed = isExplicitDevelopmentOrTest();
 
     for (const recipient of recipients) {
       try {

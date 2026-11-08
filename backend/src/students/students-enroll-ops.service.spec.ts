@@ -9,6 +9,10 @@ import { StudentsEnrollOpsService } from './students-enroll-ops.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { StudentsMutationsService } from './students-mutations.service';
 
+// Placement scoping is proven in student-school-placement.spec.ts; these
+// lifecycle cases run as a tenant-wide caller.
+const TENANT_WIDE = { tenantWide: true, organizationIds: [] as string[] };
+
 describe('StudentsEnrollOpsService', () => {
   let service: StudentsEnrollOpsService;
   const mockMutations = { create: jest.fn() };
@@ -224,7 +228,7 @@ describe('StudentsEnrollOpsService', () => {
     mockPrisma.student_enrollments.updateMany.mockResolvedValue({ count: 0 });
     mockPrisma.student_enrollments.create.mockResolvedValue({ id: 'enr-1' });
 
-    await service.assignToClass('p-1', 'c-1', 'u-1');
+    await service.assignToClass('p-1', 'c-1', 'u-1', TENANT_WIDE);
 
     expect(mockPrisma.$transaction).toHaveBeenCalled();
     expect(mockPrisma.student_enrollments.updateMany).toHaveBeenCalled();
@@ -251,9 +255,9 @@ describe('StudentsEnrollOpsService', () => {
     mockPrisma.class_sections.findFirst.mockResolvedValue({ id: 'sec-1' });
     mockPrisma.students.updateMany.mockResolvedValueOnce({ count: 0 });
 
-    await expect(service.assignToClass('p-1', 'c-1', 'u-1')).rejects.toThrow(
-      'deleted during assignment',
-    );
+    await expect(
+      service.assignToClass('p-1', 'c-1', 'u-1', TENANT_WIDE),
+    ).rejects.toThrow('deleted during assignment');
     expect(mockPrisma.students.updateMany).toHaveBeenCalledWith({
       where: {
         id: 'deleted-race-tag',
@@ -278,9 +282,9 @@ describe('StudentsEnrollOpsService', () => {
     const current = { id: 'enr-current', status: 'enrolled' };
     mockPrisma.student_enrollments.findFirst.mockResolvedValue(current);
 
-    await expect(service.assignToClass('p-1', 'c-1', 'u-1')).resolves.toEqual(
-      current,
-    );
+    await expect(
+      service.assignToClass('p-1', 'c-1', 'u-1', TENANT_WIDE),
+    ).resolves.toEqual(current);
 
     expect(mockPrisma.student_enrollments.findFirst).toHaveBeenCalledWith({
       where: {
@@ -309,9 +313,9 @@ describe('StudentsEnrollOpsService', () => {
       .mockResolvedValueOnce({ capacity: 40 });
     mockPrisma.student_enrollments.count.mockResolvedValue(40);
 
-    await expect(service.assignToClass('p-1', 'c-1', 'u-1')).rejects.toThrow(
-      'Class section is at full capacity',
-    );
+    await expect(
+      service.assignToClass('p-1', 'c-1', 'u-1', TENANT_WIDE),
+    ).rejects.toThrow('Class section is at full capacity');
 
     expect(mockPrisma.student_enrollments.updateMany).not.toHaveBeenCalled();
     expect(mockPrisma.student_enrollments.create).not.toHaveBeenCalled();
@@ -333,9 +337,9 @@ describe('StudentsEnrollOpsService', () => {
       new Error('P2002 unique violation'),
     );
 
-    await expect(service.assignToClass('p-1', 'c-1', 'u-1')).rejects.toThrow(
-      'P2002 unique violation',
-    );
+    await expect(
+      service.assignToClass('p-1', 'c-1', 'u-1', TENANT_WIDE),
+    ).rejects.toThrow('P2002 unique violation');
 
     // Both writes were attempted inside the single $transaction callback.
     expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
@@ -352,8 +356,8 @@ describe('StudentsEnrollOpsService', () => {
       academic_year_id: 'ay-1',
     });
     mockPrisma.class_sections.findFirst.mockResolvedValue(null);
-    await expect(service.assignToClass('p-1', 'c-1', 'u-1')).rejects.toThrow(
-      BadRequestException,
-    );
+    await expect(
+      service.assignToClass('p-1', 'c-1', 'u-1', TENANT_WIDE),
+    ).rejects.toThrow(BadRequestException);
   });
 });

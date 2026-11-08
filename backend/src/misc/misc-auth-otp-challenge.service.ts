@@ -8,6 +8,7 @@ import {
   consumePhoneOtpChallenge,
   issuePhoneOtpChallenge,
 } from './misc-auth-otp-challenge-write.helper';
+import { isExplicitDevelopmentOrTest } from '../common/runtime-environment';
 
 export interface SendOtpResult {
   /** verification_codes row id the client echoes back on verify. */
@@ -93,7 +94,7 @@ export class MiscAuthOtpChallengeService {
       undefined,
       tenantId,
     ];
-    if (process.env.NODE_ENV === 'production') {
+    if (!isExplicitDevelopmentOrTest()) {
       args.push(
         createSmsDispatchContext({
           actorId: `otp:user:${userId}`,

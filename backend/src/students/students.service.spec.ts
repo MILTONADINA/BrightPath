@@ -675,8 +675,13 @@ describe('StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_as
 
       // The grade_level is the REAL one read from class_sections — not the nil
       // sentinel that the old wrong-table `tx.classes` lookup always produced.
+      // ...and only when the section's class is in the new student's school.
       expect(txMocks.class_sections.findFirst).toHaveBeenCalledWith({
-        where: { id: 'class-1', tenant_id: 'tenant-1' },
+        where: {
+          id: 'class-1',
+          tenant_id: 'tenant-1',
+          classes: { is: { tenant_id: 'tenant-1', organization_id: 'org-1' } },
+        },
         select: { grade_level_id: true },
       });
       expect(txMocks.student_enrollments.create).toHaveBeenCalledWith({

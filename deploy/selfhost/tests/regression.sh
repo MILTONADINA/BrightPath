@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Regression checks for the self-hosted stack (review round 2 of PR #363).
-#   tests/regression.sh [binding|hardening|all|<test_function_name>]
+#   tests/regression.sh [binding|hardening|portal|all|<test_function_name>]
 #
-# Needs bash, git, openssl, python3 and docker. Caddy runs in the pinned image with --network none.
+# Needs bash, git, openssl, python3 and docker. Caddy runs in the pinned image with --network none,
+# except the portal set, which runs Caddy and a stub upstream on a throwaway --internal Docker network
+# (no route outside the host).
 # Uses throwaway data under a mktemp directory, stubs rclone/docker for the backup script, and never
 # starts the Supabase stack, touches live services or reads a real .env file.
 set -uo pipefail
@@ -24,6 +26,7 @@ trap cleanup EXIT
 
 BINDING_TESTS="test_b1_access_log_drops_query test_b1_runtime_log_has_no_token test_b1_runtime_headers_have_no_token test_b2_filled_templates_ignored test_b3_postgrest_not_public test_b4_offsite_targets_enforced test_b5_images_pinned"
 HARDENING_TESTS="test_l1_failed_encryption_publishes_nothing test_l1_success_publishes_verified_archive test_l2_signup_disabled_by_default test_l3_db_isolated_from_edge test_l4_secrets_not_on_argv test_drill_removal_failure_surfaces test_cleanup_rmdir_guarded test_caddy_postgrest_comment_matches_gap test_static_shell test_gotrue_issuer_matches_backend test_storage_bytes_round_trip test_snapshot_failure_publishes_nothing test_manifest_matches_dump_snapshot test_crontab_example_contract"
+PORTAL_TESTS="test_portal_dist_mount_read_only test_portal_index_no_cache test_portal_spa_fallback test_portal_api_routes_to_backend test_portal_headers_present test_portal_hashed_assets_immutable test_portal_csp_same_origin_only"
 
 # ---- helpers -------------------------------------------------------------
 
@@ -581,6 +584,191 @@ test_manifest_matches_dump_snapshot() {
   grep -q 'drill PASS' "$WORK/snap-drill.out"
 }
 
+# ---- portal static host: same origin as /api (ADR-005) ---------------------
+# Production Caddyfile over a fixture dist (test data only), stub upstreams on the backend and api-gw
+# aliases, all on a private --internal network. Nothing is published on a host port.
+
+PORTAL_CID=""
+STUB_CID=""
+PORTAL_NET=""
+
+portal_probe_start() { # sets PORTAL_CID, STUB_CID, PORTAL_NET; returns non-zero if Caddy never answers
+  local dist="$WORK/portal-dist" stub="$WORK/portal-stub"
+  mkdir -p "$dist/assets/js" "$stub"
+  printf '<!doctype html><title>PORTAL-INDEX-MARKER</title><script type="module" src="/assets/js/app-abc123.js"></script>\n' > "$dist/index.html"
+  printf 'console.log("PORTAL-ASSET-MARKER");\n' > "$dist/assets/js/app-abc123.js"
+  cat > "$stub/Caddyfile" <<'CADDY'
+{
+	auto_https off
+	admin off
+}
+:3000 {
+	respond "API-STUB {path}" 200
+}
+:8000 {
+	respond "GOTRUE-STUB {path}" 200
+}
+CADDY
+  PORTAL_NET="bp-selfhost-portal-$(openssl rand -hex 4)"
+  docker network create --internal "$PORTAL_NET" >/dev/null || return 1
+  STUB_CID="$(docker run -d --network "$PORTAL_NET" --network-alias backend --network-alias api-gw \
+    --platform linux/arm64 -v "$stub/Caddyfile:/etc/caddy/Caddyfile:ro" "$CADDY_IMAGE")" || return 1
+  PORTAL_CID="$(docker run -d --network "$PORTAL_NET" --platform linux/arm64 \
+    -v "$SELFHOST_DIR/Caddyfile:/etc/caddy/Caddyfile:ro" -v "$dist:/srv/portal:ro" "$CADDY_IMAGE")" || return 1
+  for _ in $(seq 1 30); do
+    if docker exec "$PORTAL_CID" wget -qO- -T 2 http://127.0.0.1:8080/api/v1/health 2>/dev/null | grep -q 'API-STUB'; then
+      return 0
+    fi
+    sleep 1
+  done
+  return 1
+}
+
+portal_probe_stop() { # removes only the containers and network this test created, by ID or name
+  [ -n "${PORTAL_CID:-}" ] && docker rm -f "$PORTAL_CID" >/dev/null 2>&1
+  [ -n "${STUB_CID:-}" ] && docker rm -f "$STUB_CID" >/dev/null 2>&1
+  [ -n "${PORTAL_NET:-}" ] && docker network rm "$PORTAL_NET" >/dev/null 2>&1
+  PORTAL_CID=""
+  STUB_CID=""
+  PORTAL_NET=""
+}
+
+portal_get() { # $1 = request path, $2 = result name; body in $WORK/$2.body, response headers in $WORK/$2.headers
+  docker exec "$PORTAL_CID" wget -q -S -O - -T 5 "http://127.0.0.1:8080$1" \
+    > "$WORK/$2.body" 2> "$WORK/$2.headers"
+}
+
+portal_header() { # $1 = result name, $2 = header name; prints the value with CR stripped
+  awk -v h="$2" '{
+    line = $0; sub(/\r$/, "", line)
+    name = line; sub(/:.*/, "", name); gsub(/^[ \t]+/, "", name)
+    if (tolower(name) == tolower(h)) { sub(/^[^:]*: */, "", line); print line; exit }
+  }' "$WORK/$1.headers"
+}
+
+expect_portal_header() { # $1 = result name, $2 = header name, $3 = exact expected value
+  local got
+  got="$(portal_header "$1" "$2")"
+  if [ "$got" != "$3" ]; then
+    echo "$2 on $1 is '$got', want '$3'" >&2
+    return 1
+  fi
+}
+
+test_portal_dist_mount_read_only() {
+  # Caddy must serve the prebuilt SPA from ./portal-dist, read-only, at the path the Caddyfile roots.
+  compose_json > "$WORK/compose.json"
+  python3 - "$WORK/compose.json" "$SELFHOST_DIR/Caddyfile" <<'PY2'
+import json, re, sys
+model = json.load(open(sys.argv[1]))
+vols = model["services"]["caddy"].get("volumes") or []
+hits = [v for v in vols if v.get("target") == "/srv/portal"]
+assert len(hits) == 1, f"caddy needs exactly one /srv/portal mount, got {hits}"
+v = hits[0]
+assert v.get("source", "").rstrip("/").endswith("/portal-dist"), f"/srv/portal not from portal-dist: {v}"
+assert v.get("read_only") is True, f"/srv/portal mount is writable: {v}"
+assert re.search(r"root \* /srv/portal", open(sys.argv[2]).read()), "Caddyfile does not root the SPA at /srv/portal"
+PY2
+}
+
+test_portal_csp_same_origin_only() {
+  trap portal_probe_stop EXIT
+  portal_probe_start || { echo "portal probe did not become ready" >&2; return 1; }
+  portal_get / csp-index
+  portal_get /students/12/grades csp-fallback
+  local r csp
+  for r in csp-index csp-fallback; do
+    csp="$(portal_header "$r" Content-Security-Policy)"
+    case "$csp" in
+      *"connect-src 'self';"*) ;;
+      *) echo "CSP on $r lacks connect-src 'self': '$csp'" >&2; return 1 ;;
+    esac
+    case "$csp" in
+      *"script-src 'self';"*) ;;
+      *) echo "CSP on $r lacks a self-only script-src: '$csp'" >&2; return 1 ;;
+    esac
+    case "$csp" in
+      *posthog*|*stripe*|*sentry*|*unsafe-eval*|*"*.supabase.co"*)
+        echo "CSP on $r admits a host or keyword v1 forbids: '$csp'" >&2; return 1 ;;
+    esac
+    case "$csp" in *"frame-ancestors 'none'"*) ;; *) echo "CSP on $r lacks frame-ancestors 'none'" >&2; return 1 ;; esac
+    local d
+    for d in "default-src 'self'" "object-src 'none'" "base-uri 'self'" "form-action 'self'" "frame-src 'none'" \
+             "img-src 'self' data: blob:" "font-src 'self' https://fonts.gstatic.com data:" "script-src-attr 'none'"; do
+      case "$csp" in *"$d"*) ;; *) echo "CSP on $r lacks \"$d\": '$csp'" >&2; return 1 ;; esac
+    done
+    local pp
+    pp="$(portal_header "$r" Permissions-Policy)"
+    for d in "geolocation=()" "microphone=()" "camera=()" "payment=()"; do
+      case "$pp" in *"$d"*) ;; *) echo "Permissions-Policy on $r lacks $d: '$pp'" >&2; return 1 ;; esac
+    done
+  done
+}
+
+test_portal_index_no_cache() {
+  trap portal_probe_stop EXIT
+  portal_probe_start || { echo "portal probe did not become ready" >&2; return 1; }
+  portal_get / index
+  grep -q 'PORTAL-INDEX-MARKER' "$WORK/index.body"
+  expect_portal_header index Cache-Control "no-cache"
+}
+
+test_portal_spa_fallback() {
+  trap portal_probe_stop EXIT
+  portal_probe_start || { echo "portal probe did not become ready" >&2; return 1; }
+  portal_get /students/12/grades fallback
+  grep -q 'PORTAL-INDEX-MARKER' "$WORK/fallback.body"
+  expect_portal_header fallback Cache-Control "no-cache"
+}
+
+test_portal_api_routes_to_backend() {
+  trap portal_probe_stop EXIT
+  portal_probe_start || { echo "portal probe did not become ready" >&2; return 1; }
+  portal_get /api/v1/health api
+  grep -q 'API-STUB /api/v1/health' "$WORK/api.body"
+  if grep -q 'PORTAL-INDEX-MARKER' "$WORK/api.body"; then
+    echo "/api/v1/health was served the SPA" >&2
+    return 1
+  fi
+  portal_get /api api-bare
+  grep -q 'API-STUB /api' "$WORK/api-bare.body"
+  portal_get /auth/v1/health auth
+  grep -q 'GOTRUE-STUB /auth/v1/health' "$WORK/auth.body"
+}
+
+test_portal_headers_present() {
+  trap portal_probe_stop EXIT
+  portal_probe_start || { echo "portal probe did not become ready" >&2; return 1; }
+  portal_get / hdr-index
+  portal_get /api/v1/health hdr-api
+  for r in hdr-index hdr-api; do
+    expect_portal_header "$r" X-Frame-Options DENY
+    expect_portal_header "$r" X-Content-Type-Options nosniff
+    expect_portal_header "$r" Referrer-Policy strict-origin-when-cross-origin
+    expect_portal_header "$r" Cross-Origin-Opener-Policy same-origin
+    expect_portal_header "$r" Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+    expect_portal_header "$r" Server ""
+  done
+}
+
+test_portal_hashed_assets_immutable() {
+  trap portal_probe_stop EXIT
+  portal_probe_start || { echo "portal probe did not become ready" >&2; return 1; }
+  portal_get /assets/js/app-abc123.js asset
+  grep -q 'PORTAL-ASSET-MARKER' "$WORK/asset.body"
+  expect_portal_header asset Cache-Control "public, max-age=31536000, immutable"
+  # A missing hashed asset must be a 404, not the SPA shell.
+  if portal_get /assets/js/missing-zzz.js missing; then
+    echo "missing asset returned success" >&2
+    return 1
+  fi
+  grep -q 'HTTP/1.1 404' "$WORK/missing.headers"
+  if grep -q 'PORTAL-INDEX-MARKER' "$WORK/missing.body"; then
+    echo "missing asset fell back to index.html" >&2
+    return 1
+  fi
+}
+
 # ---- runner --------------------------------------------------------------
 
 PASS=0
@@ -603,7 +791,8 @@ run_test() {
 case "$SELECTION" in
   binding) TO_RUN="$BINDING_TESTS" ;;
   hardening) TO_RUN="$HARDENING_TESTS" ;;
-  all) TO_RUN="$BINDING_TESTS $HARDENING_TESTS" ;;
+  portal) TO_RUN="$PORTAL_TESTS" ;;
+  all) TO_RUN="$BINDING_TESTS $HARDENING_TESTS $PORTAL_TESTS" ;;
   *) TO_RUN="$SELECTION" ;;
 esac
 

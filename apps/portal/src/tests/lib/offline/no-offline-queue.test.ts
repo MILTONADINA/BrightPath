@@ -1,0 +1,233 @@
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import path from 'node:path';
+import { renderHook, act } from '@testing-library/react';
+import { toast } from 'sonner';
+
+vi.mock('sonner', () => ({
+  toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
+}));
+
+import { useAttendanceConflicts } from '@/hooks/useAttendanceConflicts';
+import { useOnlineStatus } from '@/hooks/useOnlineStatus';
+import * as offlineQueryModule from '@/hooks/useOfflineQuery';
+import { flushClientSessionData } from '@/contexts/auth-helpers';
+import { LEGACY_OFFLINE_DB_NAMES } from '@/lib/offline/offline-purge';
+import type { AttendanceDraft } from '@/pages/attendance-marking-guard';
+
+/**
+ * LB-18 guard: the generic offline mutation queue and its replay must not come
+ * back under FIRST_SCHOOL_PORTAL_V1 (section 6, online-only). Enforces
+ * INV-CONC-015, INV-CONC-016 and INV-CONC-019 for the portal: the portal admits
+ * no replay queue, so a failed mutation is reported and never stored.
+ */
+const SRC = path.resolve(__dirname, '../../..');
+
+const REMOVED_FILES = [
+  'lib/offline/queue-manager.ts',
+  'lib/offline/offline-replay.ts',
+  'lib/offline/offlineQueue/manager.ts',
+  'lib/offline/syncQueue.ts',
+  'lib/offline/sync-service.ts',
+  'lib/offline/background-sync.ts',
+  'lib/offline/indexedDB.ts',
+  'lib/offline/offline-preload.helper.ts',
+  'lib/offline/offline-storage.ts',
+  'lib/offlineQueue.ts',
+  'lib/serviceWorker.ts',
+  'hooks/useOfflineSync/useOfflineSync.ts',
+  'hooks/useOfflineSync/helpers.ts',
+  'hooks/useOfflineSync/tenantSyncLock.ts',
+  'components/pwa/SyncStatusPanel.tsx',
+  'components/pwa/SyncOperationsList.tsx',
+  'components/offline/SyncStatusIndicator.tsx',
+  'components/offline/ConflictResolutionDialog.tsx',
+];
+
+/** Module-path suffixes that no production import may name. */
+const REMOVED_MODULE_SUFFIXES = [
+  'queue-manager',
+  'offline-replay',
+  'lib/offline/offlineQueue',
+  'lib/offlineQueue',
+  'offline/syncQueue',
+  'sync-service',
+  'background-sync',
+  'offline/indexedDB',
+  'offline-preload.helper',
+  'offline/offline-storage',
+  'hooks/useOfflineSync',
+  'SyncStatusPanel',
+  'SyncOperationsList',
+  'SyncStatusIndicator',
+  'offline/ConflictResolutionDialog',
+];
+
+const IMPORT_SPECIFIER = /(?:\bfrom\s*|\bimport\s*\(\s*|\bvi\.mock\s*\(\s*|\bimport\s+)['"]([^'"]+)['"]/g;
+
+function productionSourceFiles(dir: string, out: string[] = []): string[] {
+  for (const entry of readdirSync(dir)) {
+    const full = path.join(dir, entry);
+    if (statSync(full).isDirectory()) {
+      if (entry !== 'tests') productionSourceFiles(full, out);
+    } else if (/\.(?:ts|tsx)$/.test(entry) && !/\.test\./.test(entry)) {
+      out.push(full);
+    }
+  }
+  return out;
+}
+
+describe('no generic offline mutation queue (LB-18)', () => {
+  it('the removed queue, replay and sync modules are absent', () => {
+    const present = REMOVED_FILES.filter((rel) => existsSync(path.join(SRC, rel)));
+    expect(present).toEqual([]);
+  });
+
+  it('no production module imports a removed queue or replay module', () => {
+    const offenders: string[] = [];
+    for (const file of productionSourceFiles(SRC)) {
+      const text = readFileSync(file, 'utf8');
+      for (const match of text.matchAll(IMPORT_SPECIFIER)) {
+        const specifier = match[1];
+        if (REMOVED_MODULE_SUFFIXES.some((suffix) => specifier.endsWith(suffix))) {
+          offenders.push(`${path.relative(SRC, file)} -> ${specifier}`);
+        }
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it('the read-cache hook module exports no mutation queue (useOfflineMutation is gone)', () => {
+    expect(Object.keys(offlineQueryModule).sort()).toEqual(['useOfflineQuery']);
+  });
+});
+
+/**
+ * Records every localStorage write and every IndexedDB open made during a test.
+ * setup-tests.ts installs an in-memory Storage instance (not Storage.prototype),
+ * so the spy is put on that instance. A positive control proves it is live: a
+ * "nothing was written" assertion means nothing if the spy cannot see a write.
+ */
+function spyPersistence() {
+  const setItem = vi.spyOn(localStorage, 'setItem');
+  const idbOpen = vi.fn();
+  vi.stubGlobal('indexedDB', { open: idbOpen, deleteDatabase: vi.fn() });
+  localStorage.setItem('__persistence_probe__', '1');
+  localStorage.removeItem('__persistence_probe__');
+  if (setItem.mock.calls.length !== 1) throw new Error('localStorage write spy is not live');
+  setItem.mockClear();
+  return { setItem, idbOpen };
+}
+
+const buildOptions = (overrides?: Partial<Parameters<typeof useAttendanceConflicts>[0]>) => ({
+  classId: 'cls1',
+  date: '2026-04-09',
+  sessionType: 'morning',
+  sessionId: undefined,
+  attendance: {
+    stu1: { status: 'present', remarks: '' },
+    stu2: { status: 'absent', remarks: 'sick' },
+  } satisfies AttendanceDraft,
+  studentIds: ['stu1', 'stu2'],
+  setAttendance: vi.fn(),
+  existingSessions: [],
+  createAttendanceSession: vi.fn().mockResolvedValue({ id: 'sess1' }),
+  bulkUpsertAttendance: vi.fn().mockResolvedValue(undefined),
+  isOnline: true,
+  ...overrides,
+});
+
+describe('a failed mutation is reported and never queued (LB-18, INV-CONC-015/016)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('a save that fails with a lost connection shows an error and writes nothing to storage', async () => {
+    vi.mocked(toast.error).mockClear();
+    const persistence = spyPersistence();
+    const createAttendanceSession = vi.fn().mockRejectedValue(new Error('Network Error: fetch failed'));
+    const bulkUpsertAttendance = vi.fn();
+    const { result } = renderHook(() =>
+      useAttendanceConflicts(buildOptions({ isOnline: true, createAttendanceSession, bulkUpsertAttendance })),
+    );
+
+    await act(async () => {
+      await result.current.handleSave();
+    });
+
+    expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/not saved: the connection was lost/i));
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(persistence.setItem).not.toHaveBeenCalled();
+    expect(persistence.idbOpen).not.toHaveBeenCalled();
+  });
+
+  it('an offline save is refused with an error and writes nothing to storage', async () => {
+    vi.mocked(toast.error).mockClear();
+    const persistence = spyPersistence();
+    const createAttendanceSession = vi.fn();
+    const { result } = renderHook(() =>
+      useAttendanceConflicts(buildOptions({ isOnline: false, createAttendanceSession })),
+    );
+
+    await act(async () => {
+      await result.current.handleSave();
+    });
+
+    expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/not saved: you are offline/i));
+    expect(createAttendanceSession).not.toHaveBeenCalled();
+    expect(persistence.setItem).not.toHaveBeenCalled();
+    expect(persistence.idbOpen).not.toHaveBeenCalled();
+  });
+
+  it('reconnecting replays nothing: no request is sent and no write is retried', async () => {
+    vi.mocked(toast.error).mockClear();
+    const persistence = spyPersistence();
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
+    const createAttendanceSession = vi.fn().mockRejectedValue(new Error('fetch failed'));
+    const bulkUpsertAttendance = vi.fn();
+    const { result } = renderHook(() =>
+      useAttendanceConflicts(buildOptions({ isOnline: false, createAttendanceSession, bulkUpsertAttendance })),
+    );
+    const { result: status } = renderHook(() => useOnlineStatus());
+    await act(async () => {
+      await result.current.handleSave();
+    });
+    const callsBefore = createAttendanceSession.mock.calls.length + bulkUpsertAttendance.mock.calls.length;
+
+    await act(async () => {
+      window.dispatchEvent(new Event('online'));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(status.current).toBe(true);
+    expect(createAttendanceSession.mock.calls.length + bulkUpsertAttendance.mock.calls.length).toBe(callsBefore);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(persistence.setItem).not.toHaveBeenCalled();
+    expect(persistence.idbOpen).not.toHaveBeenCalled();
+  });
+});
+
+describe('stored legacy queues are purged on logout (LB-18)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('flushClientSessionData deletes every legacy queue and read-cache database', async () => {
+    const deleted: string[] = [];
+    vi.stubGlobal('indexedDB', {
+      deleteDatabase(name: string) {
+        deleted.push(name);
+        const request: { onsuccess?: () => void } = {};
+        queueMicrotask(() => request.onsuccess?.());
+        return request;
+      },
+    });
+
+    await flushClientSessionData();
+
+    expect(deleted.sort()).toEqual([...LEGACY_OFFLINE_DB_NAMES].sort());
+  });
+});

@@ -85,9 +85,9 @@ vi.mock('@/lib/posthog', () => ({
   trackEvent: vi.fn(),
 }));
 
-const mockOfflineQueueClearAll = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
-vi.mock('@/lib/offline/offlineQueue', () => ({
-  offlineQueue: { clearAll: mockOfflineQueueClearAll },
+const mockPurgeLegacyOfflineQueueData = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
+vi.mock('@/lib/offline/offline-purge', () => ({
+  purgeLegacyOfflineQueueData: mockPurgeLegacyOfflineQueueData,
 }));
 
 // R45: logout must ALSO flush the offline READ stores (students/grades/…), not
@@ -879,7 +879,7 @@ describe('AuthContext', () => {
 
       expect(supabase.auth.signOut).toHaveBeenNthCalledWith(1);
       expect(supabase.auth.signOut).toHaveBeenNthCalledWith(2, { scope: 'local' });
-      expect(mockOfflineQueueClearAll).toHaveBeenCalled();
+      expect(mockPurgeLegacyOfflineQueueData).toHaveBeenCalled();
       expect(mockNavigate).toHaveBeenCalledWith('/', { replace: true });
     });
 
@@ -896,7 +896,7 @@ describe('AuthContext', () => {
         }),
       ).rejects.toThrow('local unavailable');
 
-      expect(mockOfflineQueueClearAll).not.toHaveBeenCalled();
+      expect(mockPurgeLegacyOfflineQueueData).not.toHaveBeenCalled();
       expect(mockOfflineStorageClearAll).not.toHaveBeenCalled();
       expect(mockNavigate).not.toHaveBeenCalled();
     });
@@ -922,7 +922,7 @@ describe('AuthContext', () => {
         await result.current.signOut();
       });
 
-      expect(mockOfflineQueueClearAll).toHaveBeenCalled();
+      expect(mockPurgeLegacyOfflineQueueData).toHaveBeenCalled();
     });
 
     it('should flush the offline READ stores on logout (R45 — data-at-rest)', async () => {

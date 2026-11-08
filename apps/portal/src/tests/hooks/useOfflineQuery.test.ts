@@ -49,7 +49,7 @@ vi.mock('idb', () => {
   return { openDB: vi.fn().mockResolvedValue(mockDb) };
 });
 
-import { useOfflineQuery, useOfflineMutation } from '@/hooks/useOfflineQuery';
+import { useOfflineQuery } from '@/hooks/useOfflineQuery';
 import { STORES } from '@/lib/offline/offlineStorage';
 
 const wrapper = ({ children }: { children: React.ReactNode }) => {
@@ -117,34 +117,5 @@ describe('useOfflineQuery', () => {
     await vi.waitFor(() => {
       expect(queryFn).toHaveBeenCalled();
     });
-  });
-});
-
-describe('useOfflineMutation', () => {
-  it('returns mutate, isPending, error, isOffline', () => {
-    const mutationFn = vi.fn().mockResolvedValue({ id: 'result1' });
-    const { result } = renderHook(() => useOfflineMutation(mutationFn));
-    expect(result.current).toHaveProperty('mutate');
-    expect(result.current).toHaveProperty('isPending');
-    expect(result.current).toHaveProperty('error');
-    expect(result.current).toHaveProperty('isOffline');
-  });
-
-  it('isPending is false initially', () => {
-    const mutationFn = vi.fn().mockResolvedValue({});
-    const { result } = renderHook(() => useOfflineMutation(mutationFn));
-    expect(result.current.isPending).toBe(false);
-  });
-
-  it('isOffline is false when online', () => {
-    const mutationFn = vi.fn().mockResolvedValue({});
-    const { result } = renderHook(() => useOfflineMutation(mutationFn));
-    expect(result.current.isOffline).toBe(false);
-  });
-
-  it('mutate is a function', () => {
-    const mutationFn = vi.fn().mockResolvedValue({});
-    const { result } = renderHook(() => useOfflineMutation(mutationFn));
-    expect(typeof result.current.mutate).toBe('function');
   });
 });

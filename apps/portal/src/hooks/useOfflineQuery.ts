@@ -1,34 +1,17 @@
 /**
- * Offline-Aware Query Hook
- * Integrates IndexedDB offline storage with React Query
+ * Offline-Aware READ Query Hook (read cache only).
+ * Integrates IndexedDB offline storage with React Query.
+ *
+ * LB-18 (FIRST_SCHOOL_PORTAL_V1 section 6): the portal is online-only. This
+ * module never queues a mutation; the former useOfflineMutation queue was
+ * removed. Its legacy IndexedDB `offlineAppDB` is purged by offline-purge.ts.
  */
 
-import { useState, useCallback } from "react";
 import { useQuery, UseQueryOptions, UseQueryResult } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { offlineStorage, STORES } from "@/lib/offline/offlineStorage";
-import { isOffline, useIsOnline } from "@/lib/offlineMode";
+import { isOffline } from "@/lib/offlineMode";
 import { prodConsole } from "@/lib/production-logger";
-import { toast } from "sonner";
-import { openDB } from "idb";
-
-// IndexedDB configuration for mutations
-const DB_NAME = "offlineAppDB";
-const DB_VERSION = 1;
-const MUTATIONS_STORE = "mutations";
-
-// In-memory queue for quick access
-const offlineQueue: Array<{
-  id: string;
-  fn: (variables: unknown) => Promise<unknown>;
-  variables: unknown;
-  timestamp: number;
-  retries: number;
-}> = [];
-
-function getOfflineQueue() {
-  return offlineQueue;
-}
 
 type StoreName = typeof STORES[keyof typeof STORES];
 
@@ -144,71 +127,3 @@ export function useOfflineQuery<TData = unknown>({
     ...options,
   });
 }
-
-/**
- * Mutation hook with offline support
- * Automatically queues mutations when offline and syncs when back online
- */
-export function useOfflineMutation<TData = unknown, TVariables = unknown>(
-  mutationFn: (variables: TVariables) => Promise<TData>,
-  options?: {
-    onSuccess?: (data: TData, variables: TVariables) => void;
-    onError?: (error: Error, variables: TVariables) => void;
-    onSettled?: () => void;
-  }
-) {
-  const [isPending, setIsPending] = useState(false);
-  const [error, setError] = useState<Error | null>(null);
-  const isOnline = useIsOnline();
-
-  const mutate = useCallback(
-    async (variables: TVariables) => {
-      setIsPending(true);
-      setError(null);
-
-      try {
-        if (!isOnline) {
-          // Queue mutation for later sync
-          const queuedMutation = {
-            id: crypto.randomUUID(),
-            fn: mutationFn,
-            variables,
-            timestamp: Date.now(),
-            retries: 0,
-          };
-
-          // Store in IndexedDB for persistence
-          const db = await openDB(DB_NAME, DB_VERSION);
-          await db.add(MUTATIONS_STORE, queuedMutation);
-
-          // Also store in memory queue
-          const queue = getOfflineQueue();
-          queue.push(queuedMutation);
-
-          toast.info("Action queued - will sync when online");
-          options?.onSuccess?.(null as TData, variables);
-        } else {
-          // Execute immediately when online
-          const data = await mutationFn(variables);
-          options?.onSuccess?.(data, variables);
-        }
-      } catch (err) {
-        const error = err instanceof Error ? err : new Error("Mutation failed");
-        setError(error);
-        options?.onError?.(error, variables);
-      } finally {
-        setIsPending(false);
-        options?.onSettled?.();
-      }
-    },
-    [mutationFn, isOnline, options]
-  );
-
-  return {
-    mutate,
-    isPending,
-    error,
-    isOffline: !isOnline,
-  };
-}
-

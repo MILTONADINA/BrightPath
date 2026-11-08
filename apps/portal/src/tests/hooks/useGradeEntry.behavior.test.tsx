@@ -35,7 +35,6 @@ const hookState: {
   isOnline: true,
 };
 
-const queueOperation = vi.fn(async () => 'queued-id');
 const mutateAsync = vi.fn(async (_rows: GradeUpsertRow[]) => []);
 const statusMutateAsync = vi.fn(async () => ({}));
 
@@ -53,12 +52,8 @@ vi.mock('@/hooks/useEnrollments', () => ({
   useClassEnrollments: () => ({ data: hookState.enrollments, isLoading: false }),
 }));
 
-vi.mock('@/hooks/useOfflineSync', () => ({
-  useOfflineSync: () => ({
-    isOnline: hookState.isOnline,
-    queueOperation,
-    pendingCount: 0,
-  }),
+vi.mock('@/hooks/useOffline', () => ({
+  useNetworkStatus: () => ({ isOnline: hookState.isOnline }),
 }));
 
 vi.mock('@/lib/exportUtils', () => ({ exportAssessmentGrades: vi.fn() }));
@@ -74,10 +69,9 @@ vi.mock('sonner', () => ({
 import { useGradeEntry } from '@/hooks/useGradeEntry/useGradeEntry';
 import {
   toGradeData,
-  toOfflineGradeSyncRow,
-  queueGradesOffline,
   type GradeUpsertRow,
 } from '@/hooks/useGradeEntry/helpers';
+import { toast } from 'sonner';
 
 const ASSESSMENT = {
   id: 'a1',
@@ -88,10 +82,8 @@ const ASSESSMENT = {
   status: 'draft',
 };
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 beforeEach(() => {
-  queueOperation.mockClear();
   mutateAsync.mockClear();
   statusMutateAsync.mockClear();
   hookState.assessment = { ...ASSESSMENT };
@@ -174,10 +166,11 @@ describe('useGradeEntry — prefill from saved grades (HIGH regression A)', () =
   });
 });
 
-// ── (B) offline fan-out ─────────────────────────────────────────────────────
+// ── (B) offline: refused with an explicit error, never queued (LB-18) ──────
 
-describe('useGradeEntry — offline queue fan-out (HIGH regression B)', () => {
+describe('useGradeEntry — offline saves are refused, not queued (LB-18)', () => {
   beforeEach(() => {
+    vi.mocked(toast.error).mockClear();
     hookState.isOnline = false;
     hookState.enrollments = [{ student_id: 's1' }, { student_id: 's2' }];
     hookState.existingGrades = [
@@ -186,7 +179,7 @@ describe('useGradeEntry — offline queue fan-out (HIGH regression B)', () => {
     ];
   });
 
-  it('handleSaveGrades queues ONE operation PER grade with a single-object payload', async () => {
+  it('handleSaveGrades shows an explicit error and writes nothing', async () => {
     const { result } = renderHook(() => useGradeEntry('a1'));
     await waitFor(() => expect(result.current.grades.s2?.score).toBe(90));
 
@@ -194,29 +187,11 @@ describe('useGradeEntry — offline queue fan-out (HIGH regression B)', () => {
       await result.current.handleSaveGrades();
     });
 
-    // Was 1 call carrying an ARRAY (which /sync/record/grades 400s on).
-    expect(queueOperation).toHaveBeenCalledTimes(2);
-    for (const [op] of queueOperation.mock.calls as unknown as Array<
-      [{ type: string; table: string; data: Record<string, unknown> }]
-    >) {
-      expect(op.type).toBe('create');
-      expect(op.table).toBe('grades');
-      expect(Array.isArray(op.data)).toBe(false);
-      expect(typeof op.data).toBe('object');
-      // SyncPushGradeDto is validated with forbidNonWhitelisted: the client
-      // record UUID is required and the FK is class_section_id, not class_id.
-      expect(op.data.id).toMatch(UUID_RE);
-      expect(op.data.class_section_id).toBe(ASSESSMENT.class_id);
-      expect(op.data).not.toHaveProperty('class_id');
-      expect(typeof op.data.marks_obtained).toBe('number');
-    }
-    const studentIds = (
-      queueOperation.mock.calls as unknown as Array<[{ data: { student_id: string } }]>
-    ).map(([op]) => op.data.student_id);
-    expect(studentIds.sort()).toEqual(['s1', 's2']);
+    expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/not saved: you are offline/i));
+    expect(mutateAsync).not.toHaveBeenCalled();
   });
 
-  it('handleSaveDraft queues ONE operation PER grade too', async () => {
+  it('handleSaveDraft shows an explicit error and writes nothing', async () => {
     const { result } = renderHook(() => useGradeEntry('a1'));
     await waitFor(() => expect(result.current.grades.s2?.score).toBe(90));
 
@@ -224,31 +199,11 @@ describe('useGradeEntry — offline queue fan-out (HIGH regression B)', () => {
       await result.current.handleSaveDraft();
     });
 
-    expect(queueOperation).toHaveBeenCalledTimes(2);
-    expect(
-      (queueOperation.mock.calls as unknown as Array<[{ data: unknown }]>).every(
-        ([op]) => !Array.isArray(op.data)
-      )
-    ).toBe(true);
+    expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/not saved: you are offline/i));
+    expect(mutateAsync).not.toHaveBeenCalled();
   });
 
-  it('queues only durable grade rows offline and defers verification until reconnect', async () => {
-    const { result } = renderHook(() => useGradeEntry('a1'));
-    await waitFor(() => expect(result.current.grades.s2?.score).toBe(90));
-
-    await act(async () => {
-      await result.current.handleSaveGrades(true);
-    });
-
-    const calls = queueOperation.mock.calls as unknown as Array<
-      [{ table: string; data: unknown }]
-    >;
-    expect(calls.filter(([op]) => op.table === 'grades')).toHaveLength(2);
-    expect(calls.filter(([op]) => op.table === 'assessments')).toHaveLength(0);
-    expect(statusMutateAsync).not.toHaveBeenCalled();
-  });
-
-  it('the network-error fallback path also fans out per grade', async () => {
+  it('a connection lost mid-save is reported as not saved, never queued', async () => {
     hookState.isOnline = true;
     mutateAsync.mockRejectedValueOnce(new Error('Network Error: fetch failed'));
 
@@ -259,54 +214,7 @@ describe('useGradeEntry — offline queue fan-out (HIGH regression B)', () => {
       await result.current.handleSaveGrades();
     });
 
-    expect(queueOperation).toHaveBeenCalledTimes(2);
-  });
-});
-
-// ── helper-level unit coverage ──────────────────────────────────────────────
-
-describe('offline grade sync-row mapping', () => {
-  const row: GradeUpsertRow = {
-    assessment_id: 'a1',
-    student_id: 's1',
-    subject_id: 'subj-1',
-    class_id: 'class-1',
-    term_id: 'term-1',
-    marks_obtained: 40,
-    max_marks: 100,
-    letter_grade: 'F',
-    remarks: 'retake',
-  };
-
-  it('renames class_id → class_section_id and adds a v4 id', () => {
-    const mapped = toOfflineGradeSyncRow(row);
-    expect(mapped).toEqual({
-      id: expect.stringMatching(UUID_RE),
-      assessment_id: 'a1',
-      student_id: 's1',
-      subject_id: 'subj-1',
-      class_section_id: 'class-1',
-      term_id: 'term-1',
-      marks_obtained: 40,
-      max_marks: 100,
-      letter_grade: 'F',
-      remarks: 'retake',
-    });
-    expect(mapped).not.toHaveProperty('class_id');
-  });
-
-  it('gives every record a distinct id', () => {
-    expect(toOfflineGradeSyncRow(row).id).not.toBe(toOfflineGradeSyncRow(row).id);
-  });
-
-  it('queueGradesOffline emits one op per row and nothing for an empty batch', async () => {
-    const q = vi.fn();
-    await queueGradesOffline(q, [row, { ...row, student_id: 's2' }]);
-    expect(q).toHaveBeenCalledTimes(2);
-
-    q.mockClear();
-    await queueGradesOffline(q, []);
-    expect(q).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/connection was lost/i));
   });
 });
 

@@ -4656,7 +4656,9 @@ write overwrite a newer server decision without either participant seeing the
 loss.
 
 **Enforced by:** `backend/src/sync/sync-conflict-read.service.spec.ts` and
-`apps/portal/src/tests/hooks/useOfflineSync.helpers.test.ts`.
+`apps/portal/src/tests/lib/offline/no-offline-queue.test.ts`. The portal admits
+no replay queue under FIRST_SCHOOL_PORTAL_V1 (LB-18), so the native Drift queue
+enforces this clause through `apps/flutter/test/core/offline/sync_queue_conflict_resolution_test.dart`.
 
 ### INV-CONC-016 — Durable replay failures MUST remain recoverable
 
@@ -4674,7 +4676,10 @@ into a recovery panel, or keeping the sole conflict payload in component memory.
 evidence needed to retry or reconcile a rejected operation, converting a
 visible conflict into silent data loss.
 
-**Enforced by:** `apps/portal/src/tests/hooks/useOfflineSync.helpers.test.ts`.
+**Enforced by:** `apps/portal/src/tests/lib/offline/no-offline-queue.test.ts`. The portal admits
+no replay queue under FIRST_SCHOOL_PORTAL_V1 (LB-18), so the native Drift queue
+enforces this clause through `apps/flutter/test/core/offline/sync_queue_extended_persistence_test.dart`
+and `apps/flutter/test/core/offline/sync_queue_conflict_resolution_test.dart`.
 
 ### INV-CONC-017 — One coherent multi-target decision MUST commit coherently
 
@@ -4757,8 +4762,9 @@ intervening marks without opening either conflict UI.
 **Enforced by:**
 `backend/src/sync/sync-attendance-version-race.spec.ts`,
 `backend/src/attendance/attendance-record-version.helper.spec.ts`,
-`apps/portal/src/tests/hooks/useAttendanceConflicts.test.ts`, and
-`apps/portal/src/tests/hooks/useOfflineSync.helpers.test.ts`.
+`apps/portal/src/tests/hooks/useAttendanceConflicts.test.ts`,
+`apps/flutter/test/core/offline/sync_attendance_create_replay_test.dart`, and
+`apps/portal/src/tests/lib/offline/no-offline-queue.test.ts` (the portal admits no replay queue under FIRST_SCHOOL_PORTAL_V1, LB-18).
 
 ### INV-CONC-020 — Cross-system compensation MUST remain safe and repairable
 

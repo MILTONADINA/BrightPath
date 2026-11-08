@@ -3,8 +3,7 @@
  * Provides persistent offline storage for application data.
  *
  * PWA-layer offline storage for the admin portal, used by useOfflineQuery hook.
- * For new offline-first features, prefer indexedDB.ts (OfflineCache) and
- * sync-service.ts (DataSyncService) in this directory.
+ * The portal is online-only (LB-18): this read cache holds no queued writes.
  */
 
 import { prodConsole } from "@/lib/production-logger";

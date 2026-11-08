@@ -7,7 +7,7 @@ import {
   useUpdateAssessmentStatus,
 } from "@/hooks/useGrades";
 import { useClassEnrollments } from "@/hooks/useEnrollments";
-import { useOfflineSync } from "@/hooks/useOfflineSync";
+import { useNetworkStatus } from "@/hooks/useOffline";
 import { trackEvent } from "@/lib/posthog";
 import { toast } from "sonner";
 import type { GradeScaleItem } from "@/lib/api/grades";
@@ -18,10 +18,14 @@ import {
   buildGradeEntryEvent,
   buildGradesToSave,
   computeGradeOnScoreChange,
-  queueGradesOffline,
   resolveMaxMarks,
   toGradeData,
 } from "./helpers";
+
+const GRADES_NOT_SAVED_OFFLINE =
+  "Grades not saved: you are offline. Reconnect and save again.";
+const GRADES_NOT_SAVED_CONNECTION_LOST =
+  "Grades not saved: the connection was lost. Reconnect and save again.";
 
 /**
  * @param gradeBands the SCHOOL'S grade scale (GET /grading/scale/effective),
@@ -46,7 +50,7 @@ export function useGradeEntry(
   const { data: stats } = useAssessmentStats(assessmentId || "");
   const bulkUpsertMutation = useBulkUpsertGrades();
   const updateStatusMutation = useUpdateAssessmentStatus();
-  const { isOnline, queueOperation, pendingCount } = useOfflineSync();
+  const { isOnline } = useNetworkStatus();
   const { handleExport, isExporting } = useAssessmentGradeExport(
     existingGrades,
     assessment,
@@ -110,10 +114,8 @@ export function useGradeEntry(
     if (gradesToSave.length === 0) return;
 
     if (!isOnline) {
-      // One queued op PER grade: the sync worker POSTs each op's `data` as a
-      // single record, so an array batch 400s and is dropped after 3 retries.
-      await queueGradesOffline(queueOperation, gradesToSave);
-      toast.info("Grades saved offline", { description: "Will sync when back online" });
+      // LB-18: online-only. Nothing is queued; the user is told the save did not happen.
+      toast.error(GRADES_NOT_SAVED_OFFLINE);
       return;
     }
 
@@ -132,8 +134,7 @@ export function useGradeEntry(
         !navigator.onLine ||
         (error instanceof Error && error.message?.includes("fetch"))
       ) {
-        await queueGradesOffline(queueOperation, gradesToSave);
-        toast.info("Network error - saved offline");
+        toast.error(GRADES_NOT_SAVED_CONNECTION_LOST);
       } else {
         toast.error(`Failed to save draft: ${errorMessage}`);
       }
@@ -142,7 +143,6 @@ export function useGradeEntry(
     assessmentId,
     grades,
     isOnline,
-    queueOperation,
     bulkUpsertMutation,
     assessment,
     updateStatusMutation,
@@ -196,12 +196,8 @@ export function useGradeEntry(
     }
 
     if (!isOnline) {
-      await queueGradesOffline(queueOperation, gradesToSave);
-      if (submitForVerification) {
-        toast.info('Grades saved offline. Connect to submit the assessment for verification.');
-        return;
-      }
-      toast.success("Grades saved offline", { description: "Will sync when back online" });
+      // LB-18: online-only. Nothing is queued; the user is told the save did not happen.
+      toast.error(GRADES_NOT_SAVED_OFFLINE);
       return;
     }
 
@@ -223,8 +219,7 @@ export function useGradeEntry(
         !navigator.onLine ||
         (error instanceof Error && error.message?.includes("fetch"))
       ) {
-        await queueGradesOffline(queueOperation, gradesToSave);
-        toast.info("Network error - saved offline");
+        toast.error(GRADES_NOT_SAVED_CONNECTION_LOST);
       } else {
         toast.error(`Failed to save grades: ${errorMessage}`);
       }
@@ -275,7 +270,6 @@ export function useGradeEntry(
     grades,
     students,
     isOnline,
-    pendingCount,
     importDialogOpen,
     setImportDialogOpen,
     bulkUpsertMutation,

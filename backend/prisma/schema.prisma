@@ -924,6 +924,7 @@ model audit_logs {
   action        String        @db.VarChar(255)
   resource_type String        @db.VarChar(100)
   resource_id   String?       @db.Uuid
+  school_id     String?       @db.Uuid
   changes       Json?
   ip_address    String?       @db.Inet
   user_agent    String?
@@ -934,6 +935,7 @@ model audit_logs {
   tenants       tenants       @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   users         public_users? @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
+  @@index([tenant_id, school_id, created_at(sort: Desc)], map: "idx_audit_logs_tenant_school_created")
   @@index([action, created_at(sort: Desc)], map: "idx_audit_logs_action")
   @@index([created_at(sort: Desc)], map: "idx_audit_logs_created_at")
   @@index([resource_type, resource_id], map: "idx_audit_logs_resource")
@@ -2365,6 +2367,7 @@ model grades {
   terms                           terms          @relation(fields: [term_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   users_grades_verified_byTousers public_users?  @relation("grades_verified_byTousers", fields: [verified_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   deleted_at                      DateTime?      @db.Timestamptz(6)
+  withdrawn_at                    DateTime?      @db.Timestamptz(6)
 
   @@unique([student_id, subject_id, assessment_id, term_id])
   @@index([assessment_id], map: "idx_grades_assessment")
@@ -2377,6 +2380,39 @@ model grades {
   @@index([tenant_id], map: "idx_grades_tenant_id_fk")
   @@index([term_id], map: "idx_grades_term")
   @@index([verified_by], map: "idx_grades_verified_by_fk")
+  @@schema("public")
+}
+
+/// Append-only grade correction/withdrawal ledger (BP-GRADE-CORRECT-001,
+/// BP-GRADE-WITHDRAW-001). Content is immutable and rows are never deleted
+/// (trigger grade_revisions_append_only). Backend-only; RLS deny-all for client roles.
+model grade_revisions {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String    @db.Uuid
+  organization_id      String?   @db.Uuid
+  grade_id             String    @db.Uuid
+  action               String    @db.Text
+  status               String    @default("PENDING") @db.Text
+  prior_marks_obtained Decimal   @db.Decimal(6, 2)
+  prior_max_marks      Int
+  prior_letter_grade   String?   @db.VarChar(5)
+  prior_remarks        String?
+  new_marks_obtained   Decimal?  @db.Decimal(6, 2)
+  new_max_marks        Int?
+  new_letter_grade     String?   @db.VarChar(5)
+  new_remarks          String?
+  reason               String
+  client_key           String    @db.Uuid
+  requested_by         String    @db.Uuid
+  requested_at         DateTime  @default(now()) @db.Timestamptz(6)
+  decided_by           String?   @db.Uuid
+  decided_at           DateTime? @db.Timestamptz(6)
+
+  @@unique([tenant_id, requested_by, client_key], map: "grade_revisions_client_key_unique")
+  @@index([tenant_id, grade_id, requested_at(sort: Desc)], map: "grade_revisions_grade_history_idx")
+  @@index([grade_id], map: "grade_revisions_grade_id_fk_idx")
+  @@index([requested_by], map: "grade_revisions_requested_by_fk_idx")
+  @@index([decided_by], map: "grade_revisions_decided_by_fk_idx")
   @@schema("public")
 }
 

@@ -143,11 +143,15 @@ export function extractPwaConfig(source: string): PwaConfig {
     if (ts.isIdentifier(n) && (n.text === 'registerRoute' || n.text === 'importScripts')) r.problems.push(`${n.text} is not scanned`);
   });
   r.problems.push(...checkViteConfigGrammar(sf));
-  checkSelectorIsFilterOnly(sf, r.problems);
+  // LB-18 / OWNER-UX-001: the portal ships no service worker, so the VitePWA
+  // call is absent and there is no pinned config to check. The whole-file
+  // grammar above still rejects vite-plugin-pwa imports and any new plugin call.
+  if (calls.length === 0) return r;
   if (calls.length !== 1) {
-    r.problems.push(`expected exactly one VitePWA call, found ${calls.length}`);
+    r.problems.push(`expected at most one VitePWA call, found ${calls.length}`);
     return r;
   }
+  checkSelectorIsFilterOnly(sf, r.problems);
   const arg = calls[0].arguments[0];
   if (!arg || !ts.isObjectLiteralExpression(arg)) {
     r.problems.push('VitePWA argument is not an object literal');

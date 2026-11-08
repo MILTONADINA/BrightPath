@@ -27,6 +27,10 @@ import {
 } from './sync-grade-revival';
 import { assertAssessmentsAcceptGradeWrites } from '../grades/grades-assessment-write-lock.helper';
 import { gradeReplayEffectMatches } from './sync-grade-replay-equality';
+import {
+  gradeWithdrawnConflict,
+  isGradeWithdrawalRefusal,
+} from './sync-grade-withdrawal';
 import { ATTENDANCE_RECORD_STATUS } from '../attendance/attendance-record-status';
 
 export interface SyncUpsertResult {
@@ -403,6 +407,21 @@ export async function upsertGrade(
     if (existing) {
       assertSameGradeIdentity(existing, dto);
 
+      // A withdrawn grade is refused before any revival capability is issued, so
+      // no sync client can be handed a token for it. Object-level authz still
+      // runs first, so an unauthorized caller learns nothing new from the 409.
+      if (existing.withdrawn_at) {
+        await assertSyncGradeMutable(
+          prisma,
+          tenantId,
+          existing.subject_id,
+          existing.entered_by,
+          userId,
+          roles,
+        );
+        throw gradeWithdrawnConflict(existing);
+      }
+
       const tombstoneCapability = existing.deleted_at
         ? {
             tenantId,
@@ -508,22 +527,32 @@ export async function upsertGrade(
         userId,
         roles,
       );
-      const u = await tx.grades.update({
-        where: { id: existing.id },
-        // Explicit create/overwrite intent resurrects a soft-deleted tombstone
-        // (deleted_at:null), mirroring the online GradesUpsertService. No-intent
-        // tombstone replays returned above and never reach this update.
-        //
-        // Only touch `points` when the payload EXPLICITLY carries it — an
-        // offline edit that omits points (the common case) must preserve the
-        // server-held value, not overwrite it with null.
-        data: {
-          ...data,
-          ...(dto.points !== undefined ? { points: dto.points } : {}),
-          deleted_at: null,
-          updated_at: new Date(),
-        },
-      });
+      let u: { updated_at: Date };
+      try {
+        u = await tx.grades.update({
+          where: { id: existing.id },
+          // Explicit create/overwrite intent resurrects a soft-deleted tombstone
+          // (deleted_at:null), mirroring the online GradesUpsertService. No-intent
+          // tombstone replays returned above and never reach this update.
+          //
+          // Only touch `points` when the payload EXPLICITLY carries it — an
+          // offline edit that omits points (the common case) must preserve the
+          // server-held value, not overwrite it with null.
+          data: {
+            ...data,
+            ...(dto.points !== undefined ? { points: dto.points } : {}),
+            deleted_at: null,
+            updated_at: new Date(),
+          },
+        });
+      } catch (error) {
+        // The grade was withdrawn after the read above. The DB trigger refuses
+        // the revival, so report a 409 conflict rather than an internal error.
+        if (isGradeWithdrawalRefusal(error)) {
+          throw gradeWithdrawnConflict(existing);
+        }
+        throw error;
+      }
       logSync(audit, tenantId, userId, 'UPDATE', existing.id, 'Grade');
       return result(existing.id, u.updated_at, false);
     }

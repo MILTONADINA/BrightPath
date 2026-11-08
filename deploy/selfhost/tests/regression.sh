@@ -676,6 +676,16 @@ test_portal_csp_same_origin_only() {
         echo "CSP on $r admits a host or keyword v1 forbids: '$csp'" >&2; return 1 ;;
     esac
     case "$csp" in *"frame-ancestors 'none'"*) ;; *) echo "CSP on $r lacks frame-ancestors 'none'" >&2; return 1 ;; esac
+    local d
+    for d in "default-src 'self'" "object-src 'none'" "base-uri 'self'" "form-action 'self'" "frame-src 'none'" \
+             "img-src 'self' data: blob:" "font-src 'self' https://fonts.gstatic.com data:" "script-src-attr 'none'"; do
+      case "$csp" in *"$d"*) ;; *) echo "CSP on $r lacks \"$d\": '$csp'" >&2; return 1 ;; esac
+    done
+    local pp
+    pp="$(portal_header "$r" Permissions-Policy)"
+    for d in "geolocation=()" "microphone=()" "camera=()" "payment=()"; do
+      case "$pp" in *"$d"*) ;; *) echo "Permissions-Policy on $r lacks $d: '$pp'" >&2; return 1 ;; esac
+    done
   done
 }
 

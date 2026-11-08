@@ -10,7 +10,15 @@ import {
   HttpStatus,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiBadRequestResponse,
+  ApiConflictResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+} from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -48,6 +56,13 @@ export class InvitationsController {
   @ApiOperation({
     summary:
       'Resend an invitation (re-issue token with a new 72h expiry + re-email)',
+  })
+  @ApiOkResponse({ description: 'Invitation re-issued and re-sent' })
+  @ApiBadRequestResponse({ description: 'Invalid invitation id' })
+  @ApiNotFoundResponse({ description: 'Invitation not found in this tenant' })
+  @ApiConflictResponse({
+    description:
+      'Invitation is not pending, has no email, or changed concurrently; only pending invitations can be resent',
   })
   resend(
     @Request() req: AuthenticatedRequest,

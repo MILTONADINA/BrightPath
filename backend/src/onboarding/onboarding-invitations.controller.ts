@@ -14,6 +14,7 @@ import {
   ApiTags,
   ApiOperation,
   ApiBearerAuth,
+  ApiBadRequestResponse,
   ApiCreatedResponse,
   ApiExtraModels,
   ApiOkResponse,
@@ -62,6 +63,10 @@ export class OnboardingInvitationsController {
   @ApiForbiddenResponse({ description: 'Forbidden' })
   @ApiOperation({ summary: 'Create an invitation for a new user' })
   @ApiCreatedResponse({ type: CreateInvitationResponseDto })
+  @ApiBadRequestResponse({
+    description:
+      'Validation failed, including expires_in_hours other than 72 (OWNER-INVITE-001)',
+  })
   @Roles(UserRole.OWNER, UserRole.PLATFORM_ADMIN)
   async createInvitation(
     @Request() req: AuthenticatedRequest,

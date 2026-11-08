@@ -69186,6 +69186,9 @@
               }
             }
           },
+          "400": {
+            "description": "Validation failed, including expires_in_hours other than 72 (OWNER-INVITE-001)"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -69369,13 +69372,22 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Invitation re-issued and re-sent"
+          },
+          "400": {
+            "description": "Invalid invitation id"
           },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
             "description": "Forbidden"
+          },
+          "404": {
+            "description": "Invitation not found in this tenant"
+          },
+          "409": {
+            "description": "Invitation is not pending, has no email, or changed concurrently; only pending invitations can be resent"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"

@@ -17,7 +17,11 @@ const migrationsDir = join(here, '..');
 const TENANT = '10000000-0000-4000-8000-000000000001';
 const OTHER_TENANT = '10000000-0000-4000-8000-000000000002';
 const YEAR = '20000000-0000-4000-8000-000000000001';
+const OTHER_YEAR = '20000000-0000-4000-8000-000000000002';
 const GRADE = '30000000-0000-4000-8000-000000000001';
+const OTHER_GRADE = '30000000-0000-4000-8000-000000000002';
+const ORG = '70000000-0000-4000-8000-000000000001';
+const OTHER_ORG = '70000000-0000-4000-8000-000000000002';
 const USER = '40000000-0000-4000-8000-000000000001';
 const POLICY = '50000000-0000-4000-8000-000000000001';
 const OTHER_POLICY = '50000000-0000-4000-8000-000000000002';
@@ -42,8 +46,9 @@ const baseSchema = `
     tenant_id uuid NOT NULL REFERENCES public.tenants(id),
     invoice_number text NOT NULL);
   INSERT INTO public.tenants (id) VALUES ('${TENANT}'), ('${OTHER_TENANT}');
-  INSERT INTO public.academic_years (id, tenant_id) VALUES ('${YEAR}', '${TENANT}');
-  INSERT INTO public.grade_levels (id, tenant_id) VALUES ('${GRADE}', '${TENANT}');
+  INSERT INTO public.organizations (id, tenant_id) VALUES ('${ORG}', '${TENANT}'), ('${OTHER_ORG}', '${OTHER_TENANT}');
+  INSERT INTO public.academic_years (id, tenant_id) VALUES ('${YEAR}', '${TENANT}'), ('${OTHER_YEAR}', '${OTHER_TENANT}');
+  INSERT INTO public.grade_levels (id, tenant_id) VALUES ('${GRADE}', '${TENANT}'), ('${OTHER_GRADE}', '${OTHER_TENANT}');
 `;
 
 const draftValues = (overrides = {}) => ({
@@ -218,7 +223,12 @@ test('an invoice may reference only a fee policy version of its own tenant', asy
   const { rows: [version] } = await insertVersion(db, publishedValues());
   const { rows: [otherVersion] } = await insertVersion(
     db,
-    publishedValues({ tenant_id: OTHER_TENANT, policy_id: OTHER_POLICY }),
+    publishedValues({
+      tenant_id: OTHER_TENANT,
+      policy_id: OTHER_POLICY,
+      academic_year_id: OTHER_YEAR,
+      cohort_grade_level_id: OTHER_GRADE,
+    }),
   );
 
   await db.query(
@@ -312,5 +322,55 @@ test('updated_at moves on every draft edit', async () => {
     [POLICY],
   );
   assert.equal(row.moved, true);
+  await db.close();
+});
+
+test('a draft cannot reference another tenant academic year, grade level or organization (BP-FEE-POLICY-DRAFT-001 tenant integrity)', async () => {
+  const db = await freshDb();
+  // Control: the same tenant's own references are accepted.
+  await insertVersion(db, draftValues({ organization_id: ORG }));
+  await db.query(`DELETE FROM public.fee_policy_versions WHERE policy_id = $1`, [POLICY]);
+  await expectReject(
+    insertVersion(db, draftValues({ academic_year_id: OTHER_YEAR })),
+    /fee_policy_versions_academic_year_tenant_fk/,
+  );
+  await expectReject(
+    insertVersion(db, draftValues({ cohort_grade_level_id: OTHER_GRADE })),
+    /fee_policy_versions_grade_level_tenant_fk/,
+  );
+  await expectReject(
+    insertVersion(db, draftValues({ organization_id: OTHER_ORG })),
+    /fee_policy_versions_organization_tenant_fk/,
+  );
+  await db.close();
+});
+
+test('an authenticated invoice writer cannot reference a draft version (RLS must not hide the published check)', async () => {
+  const db = await freshDb();
+  const { rows: [draft] } = await insertVersion(db, draftValues());
+  await db.exec('GRANT INSERT, SELECT ON public.invoices TO authenticated');
+  await db.exec('SET ROLE authenticated');
+  await expectReject(
+    db.query(
+      `INSERT INTO public.invoices (tenant_id, invoice_number, fee_policy_version_id) VALUES ($1, 'INV-A', $2)`,
+      [TENANT, draft.id],
+    ),
+    /only a published fee policy version/,
+  );
+  await db.exec('RESET ROLE');
+  await db.close();
+});
+
+test('client roles hold no table privileges on fee_policy_versions; the guard pins search_path', async () => {
+  const db = await freshDb();
+  const { rows: [privileges] } = await db.query(
+    `SELECT has_table_privilege('anon', 'public.fee_policy_versions', 'SELECT') OR has_table_privilege('anon', 'public.fee_policy_versions', 'INSERT') OR has_table_privilege('anon', 'public.fee_policy_versions', 'UPDATE') OR has_table_privilege('anon', 'public.fee_policy_versions', 'DELETE') AS anon,
+            has_table_privilege('authenticated', 'public.fee_policy_versions', 'SELECT') OR has_table_privilege('authenticated', 'public.fee_policy_versions', 'INSERT') OR has_table_privilege('authenticated', 'public.fee_policy_versions', 'UPDATE') OR has_table_privilege('authenticated', 'public.fee_policy_versions', 'DELETE') AS authenticated`,
+  );
+  assert.deepEqual(privileges, { anon: false, authenticated: false });
+  const { rows: [fn] } = await db.query(
+    `SELECT proconfig FROM pg_proc WHERE proname = 'fee_policy_versions_guard'`,
+  );
+  assert.ok(fn.proconfig.some((setting) => setting.startsWith('search_path=')));
   await db.close();
 });

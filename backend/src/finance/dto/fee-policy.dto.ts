@@ -1,11 +1,14 @@
 import {
   ApiBadRequestResponse,
   ApiConflictResponse,
+  ApiCreatedResponse,
   ApiNotFoundResponse,
+  ApiOkResponse,
   ApiProperty,
   ApiPropertyOptional,
 } from '@nestjs/swagger';
 import { applyDecorators } from '@nestjs/common';
+import type { Type } from '@nestjs/common';
 import {
   ArrayMaxSize,
   ArrayUnique,
@@ -23,6 +26,11 @@ import {
   Min,
   ValidateIf,
 } from 'class-validator';
+
+export {
+  FeePolicyPageResponseDto,
+  FeePolicyVersionResponseDto,
+} from './fee-policy-response.dto';
 
 export const FEE_POLICY_DUE_RULES = [
   'day_of_month',
@@ -71,8 +79,10 @@ class FeePolicyDraftFieldsDto {
   due_rule?: (typeof FEE_POLICY_DUE_RULES)[number] | null;
 
   @ApiPropertyOptional({
-    type: Number,
+    type: 'integer',
     nullable: true,
+    minimum: 1,
+    maximum: 366,
     description:
       'Due offset: 1-31 for day_of_month, 1-366 for days_after_issue.',
   })
@@ -84,6 +94,7 @@ class FeePolicyDraftFieldsDto {
 
   @ApiPropertyOptional({
     type: [String],
+    maxItems: 10,
     description:
       'Ordered discount precedence, highest first. Unique entries, at most 10.',
   })
@@ -99,6 +110,8 @@ class FeePolicyDraftFieldsDto {
 
   @ApiPropertyOptional({
     type: [String],
+    maxItems: 100,
+    items: { type: 'string', format: 'uuid' },
     description: 'Fee structure IDs included in the policy. At most 100.',
   })
   // NOT NULL in the database: explicit null is a 400, not a 500.
@@ -148,6 +161,7 @@ export class UpdateFeePolicyDto extends FeePolicyDraftFieldsDto {
   name?: string;
 
   @ApiProperty({
+    type: 'integer',
     description: 'Draft revision the caller last read. A mismatch returns 409.',
     minimum: 1,
   })
@@ -158,6 +172,7 @@ export class UpdateFeePolicyDto extends FeePolicyDraftFieldsDto {
 
 export class PublishFeePolicyDto {
   @ApiProperty({
+    type: 'integer',
     description:
       'Draft revision being published. Publishing freezes exactly this revision.',
     minimum: 1,
@@ -195,18 +210,27 @@ export class FeePolicyListQueryDto {
 }
 
 /**
- * Method-level 4xx documentation for the fee-policy operations. The controller
- * class carries 401 and 403; each operation lists the 400, 404 and 409 it returns.
+ * Method-level response documentation for the fee-policy operations. The success
+ * response is explicit because method-level response decorators suppress Nest's
+ * default 200/201 entry. The controller class carries 401 and 403; each
+ * operation lists the 400, 404 and 409 it returns.
  */
-export function FeePolicyErrors(...statuses: Array<400 | 404 | 409>) {
+export type FeePolicySuccess = readonly [200 | 201, Type<unknown>];
+
+export function FeePolicyResponses(
+  success: FeePolicySuccess,
+  ...statuses: Array<400 | 404 | 409>
+) {
+  const [status, type] = success;
   return applyDecorators(
-    ...statuses.map((status) => {
-      if (status === 400) {
+    status === 201 ? ApiCreatedResponse({ type }) : ApiOkResponse({ type }),
+    ...statuses.map((code) => {
+      if (code === 400) {
         return ApiBadRequestResponse({
           description: 'Validation, contract or fee-availability error',
         });
       }
-      if (status === 404) {
+      if (code === 404) {
         return ApiNotFoundResponse({
           description: 'Not found in this tenant and school scope',
         });

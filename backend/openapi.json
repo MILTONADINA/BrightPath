@@ -15156,6 +15156,38 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FeePolicyVersionResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
           "400": {
             "description": "Validation, contract or fee-availability error"
           },
@@ -15228,6 +15260,38 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FeePolicyPageResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
           "400": {
             "description": "Validation, contract or fee-availability error"
           },
@@ -15266,6 +15330,38 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FeePolicyVersionResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
           "400": {
             "description": "Validation, contract or fee-availability error"
           },
@@ -15315,6 +15411,38 @@
           }
         },
         "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FeePolicyVersionResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
           "400": {
             "description": "Validation, contract or fee-availability error"
           },
@@ -15369,6 +15497,38 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FeePolicyVersionResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
           "400": {
             "description": "Validation, contract or fee-availability error"
           },
@@ -89979,11 +90139,14 @@
             "description": "Due rule: day of month, or days after the issue date."
           },
           "due_offset": {
-            "type": "number",
+            "type": "integer",
             "nullable": true,
+            "minimum": 1,
+            "maximum": 366,
             "description": "Due offset: 1-31 for day_of_month, 1-366 for days_after_issue."
           },
           "discount_precedence": {
+            "maxItems": 10,
             "description": "Ordered discount precedence, highest first. Unique entries, at most 10.",
             "type": "array",
             "items": {
@@ -89991,11 +90154,13 @@
             }
           },
           "fee_structure_ids": {
-            "description": "Fee structure IDs included in the policy. At most 100.",
-            "type": "array",
+            "maxItems": 100,
             "items": {
-              "type": "string"
-            }
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Fee structure IDs included in the policy. At most 100.",
+            "type": "array"
           },
           "name": {
             "type": "string",
@@ -90016,6 +90181,196 @@
         "required": [
           "name",
           "academic_year_id"
+        ]
+      },
+      "FeePolicyVersionResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "policy_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published"
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "version_no": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "academic_year_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "cohort_grade_level_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "cohort_all_grades": {
+            "type": "boolean"
+          },
+          "currency": {
+            "type": "string",
+            "nullable": true,
+            "example": "KES"
+          },
+          "due_rule": {
+            "type": "string",
+            "enum": [
+              "day_of_month",
+              "days_after_issue"
+            ],
+            "nullable": true
+          },
+          "due_offset": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 366
+          },
+          "discount_precedence": {
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "fee_structure_ids": {
+            "maxItems": 100,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "created_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "updated_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "published_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "published_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "policy_id",
+          "status",
+          "revision",
+          "version_no",
+          "organization_id",
+          "academic_year_id",
+          "name",
+          "cohort_grade_level_id",
+          "cohort_all_grades",
+          "currency",
+          "due_rule",
+          "due_offset",
+          "discount_precedence",
+          "fee_structure_ids",
+          "lines",
+          "created_by",
+          "updated_by",
+          "published_by",
+          "published_at",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "FeePolicyPageMetaResponseDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "minimum": 0
+          },
+          "limit": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "total",
+          "limit",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
+      "FeePolicyPageResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeePolicyVersionResponseDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/FeePolicyPageMetaResponseDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
         ]
       },
       "UpdateFeePolicyDto": {
@@ -90046,11 +90401,14 @@
             "description": "Due rule: day of month, or days after the issue date."
           },
           "due_offset": {
-            "type": "number",
+            "type": "integer",
             "nullable": true,
+            "minimum": 1,
+            "maximum": 366,
             "description": "Due offset: 1-31 for day_of_month, 1-366 for days_after_issue."
           },
           "discount_precedence": {
+            "maxItems": 10,
             "description": "Ordered discount precedence, highest first. Unique entries, at most 10.",
             "type": "array",
             "items": {
@@ -90058,11 +90416,13 @@
             }
           },
           "fee_structure_ids": {
-            "description": "Fee structure IDs included in the policy. At most 100.",
-            "type": "array",
+            "maxItems": 100,
             "items": {
-              "type": "string"
-            }
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Fee structure IDs included in the policy. At most 100.",
+            "type": "array"
           },
           "name": {
             "type": "string",
@@ -90070,7 +90430,7 @@
             "maxLength": 255
           },
           "expected_revision": {
-            "type": "number",
+            "type": "integer",
             "description": "Draft revision the caller last read. A mismatch returns 409.",
             "minimum": 1
           }
@@ -90083,7 +90443,7 @@
         "type": "object",
         "properties": {
           "expected_revision": {
-            "type": "number",
+            "type": "integer",
             "description": "Draft revision being published. Publishing freezes exactly this revision.",
             "minimum": 1
           }

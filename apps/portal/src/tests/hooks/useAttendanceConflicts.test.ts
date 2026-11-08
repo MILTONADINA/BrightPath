@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
+import { toast } from 'sonner';
 
 vi.mock('sonner', () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
@@ -20,15 +21,13 @@ const buildOptions = (
   attendance: {
     stu1: { status: 'present', remarks: '' },
     stu2: { status: 'absent', remarks: 'sick' },
-  },
+  } satisfies AttendanceDraft,
   studentIds: ['stu1', 'stu2'],
   setAttendance: vi.fn(),
   existingSessions: [],
   createAttendanceSession: vi.fn().mockResolvedValue({ id: 'sess1' }),
   bulkUpsertAttendance: vi.fn().mockResolvedValue(undefined),
   isOnline: true,
-  queueOperation: vi.fn(),
-  pendingCount: 0,
   ...overrides,
 });
 
@@ -65,22 +64,35 @@ describe('useAttendanceConflicts', () => {
     expect(typeof result.current.handleConflictResolution).toBe('function');
   });
 
-  it('queues operations when offline', async () => {
-    const queueOperation = vi.fn();
-    const opts = buildOptions({ isOnline: false, queueOperation });
+  it('refuses an offline save with an explicit error and writes nothing (LB-18)', async () => {
+    vi.mocked(toast.error).mockClear();
+    const createAttendanceSession = vi.fn();
+    const bulkUpsertAttendance = vi.fn();
+    const opts = buildOptions({ isOnline: false, createAttendanceSession, bulkUpsertAttendance });
     const { result } = renderHook(() => useAttendanceConflicts(opts));
     await act(async () => {
       await result.current.handleSave();
     });
-    expect(queueOperation).toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/not saved: you are offline/i));
+    expect(createAttendanceSession).not.toHaveBeenCalled();
+    expect(bulkUpsertAttendance).not.toHaveBeenCalled();
+  });
+
+  it('reports a connection lost mid-save as not saved, never queued (LB-18)', async () => {
+    vi.mocked(toast.error).mockClear();
+    const createAttendanceSession = vi.fn().mockRejectedValue(new Error('Network Error: fetch failed'));
+    const opts = buildOptions({ isOnline: true, sessionId: undefined, createAttendanceSession });
+    const { result } = renderHook(() => useAttendanceConflicts(opts));
+    await act(async () => {
+      await result.current.handleSave();
+    });
+    expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/connection was lost/i));
   });
 
   it('refuses to persist a roster containing an unauthored mark', async () => {
-    const queueOperation = vi.fn();
     const createAttendanceSession = vi.fn();
     const opts = buildOptions({
       isOnline: false,
-      queueOperation,
       createAttendanceSession,
       attendance: {
         stu1: { status: 'present', remarks: '' },
@@ -93,147 +105,7 @@ describe('useAttendanceConflicts', () => {
       await result.current.handleSave();
     });
 
-    expect(queueOperation).not.toHaveBeenCalled();
     expect(createAttendanceSession).not.toHaveBeenCalled();
-  });
-
-  // R4-01 regression: the offline branch MUST persist the attendance_records op
-  // through queueOperation. Previously MarkAttendance passed a no-op stub, so
-  // these records were silently discarded while a success toast still showed.
-  // Here we assert the records op is actually handed to the queue.
-  //
-  // MED sync-push-authz fix: the queued payload MUST conform to the backend
-  // SyncPushAttendanceDto — a SINGLE attendance_records object with a
-  // client-generated UUID `id` and the full roster under `entries[]`. The hook
-  // must NOT queue a separate attendance_sessions op nor ship a raw records
-  // array carrying the literal "pending" session_id (those never persist on
-  // reconnect — the array fails the per-table DTO/FK validation).
-  it('queues a single SyncPushAttendanceDto-shaped attendance_records op when offline', async () => {
-    const queueOperation = vi.fn();
-    const opts = buildOptions({
-      isOnline: false,
-      sessionId: undefined,
-      queueOperation,
-    });
-    const { result } = renderHook(() => useAttendanceConflicts(opts));
-    await act(async () => {
-      await result.current.handleSave();
-    });
-
-    // No separate attendance_sessions op — the backend derives the parent
-    // record from the record `id`.
-    const sessionCall = queueOperation.mock.calls.find(
-      ([op]) => op.table === 'attendance_sessions',
-    );
-    expect(sessionCall).toBeUndefined();
-
-    // Exactly one attendance_records op carrying the full roster as entries.
-    const recordsCalls = queueOperation.mock.calls.filter(
-      ([op]) => op.table === 'attendance_records',
-    );
-    expect(recordsCalls).toHaveLength(1);
-    const [op] = recordsCalls[0];
-    expect(op.type).toBe('create');
-    const data = op.data as {
-      id: string;
-      class_id: string;
-      date: string;
-      status: string;
-      entries: Array<{ student_id: string; status: string }>;
-    };
-    // Client-generated UUID id (no literal "pending"), tenant/marked_by derived
-    // server-side.
-    expect(data.id).toMatch(
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
-    );
-    expect(data.class_id).toBe('cls1');
-    expect(data.date).toBe('2026-04-09');
-    expect(data.status).toBe('submitted');
-    expect(data).not.toHaveProperty('_base_updated_at');
-    expect(data.entries).toEqual([
-      { student_id: 'stu1', status: 'present' },
-      { student_id: 'stu2', status: 'absent' },
-    ]);
-    // No legacy array payload and no "pending" session_id leaked through.
-    expect(Array.isArray(op.data)).toBe(false);
-    expect(JSON.stringify(op.data)).not.toContain('pending');
-  });
-
-  // The network-error fallback branch must queue the SAME DTO-shaped payload,
-  // not the legacy records array.
-  it('queues a SyncPushAttendanceDto-shaped op on network-error fallback', async () => {
-    const queueOperation = vi.fn();
-    const bulkUpsertAttendance = vi
-      .fn()
-      .mockRejectedValue(new Error('failed to fetch'));
-    const opts = buildOptions({
-      isOnline: true,
-      sessionId: 'sess-existing',
-      existingSessions: [
-        {
-          id: 'sess-existing',
-          class_id: 'cls1',
-          date: '2026-04-09',
-          updated_at: '2026-04-09T08:15:00.000Z',
-        },
-      ],
-      bulkUpsertAttendance,
-      queueOperation,
-    });
-    const { result } = renderHook(() => useAttendanceConflicts(opts));
-    await act(async () => {
-      await result.current.handleSave();
-    });
-    const recordsCall = queueOperation.mock.calls.find(
-      ([op]) => op.table === 'attendance_records',
-    );
-    expect(recordsCall).toBeTruthy();
-    expect(recordsCall![0]).toMatchObject({
-      type: 'update',
-      conflictResolution: 'manual',
-    });
-    const data = recordsCall![0].data as {
-      id: string;
-      _base_updated_at: string;
-      entries: unknown[];
-    };
-    expect(Array.isArray(recordsCall![0].data)).toBe(false);
-    expect(data.id).toBe('sess-existing');
-    expect(data._base_updated_at).toBe('2026-04-09T08:15:00.000Z');
-    expect(Array.isArray(data.entries)).toBe(true);
-    expect(data.entries).toHaveLength(2);
-  });
-
-  it('queues an existing offline register with its observed server version', async () => {
-    const queueOperation = vi.fn();
-    const opts = buildOptions({
-      isOnline: false,
-      sessionId: 'sess-existing',
-      existingSessions: [
-        {
-          id: 'sess-existing',
-          class_id: 'cls1',
-          date: '2026-04-09',
-          updated_at: '2026-04-09T07:30:00.000Z',
-        },
-      ],
-      queueOperation,
-    });
-    const { result } = renderHook(() => useAttendanceConflicts(opts));
-
-    await act(async () => {
-      await result.current.handleSave();
-    });
-
-    expect(queueOperation).toHaveBeenCalledWith({
-      type: 'update',
-      table: 'attendance_records',
-      conflictResolution: 'manual',
-      data: expect.objectContaining({
-        id: 'sess-existing',
-        _base_updated_at: '2026-04-09T07:30:00.000Z',
-      }),
-    });
   });
 
   it('calls createAttendanceSession when online and no sessionId', async () => {

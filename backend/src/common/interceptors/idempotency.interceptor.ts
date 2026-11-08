@@ -13,6 +13,7 @@ import { Observable, from, of, throwError } from 'rxjs';
 import { catchError, concatMap, map, switchMap } from 'rxjs/operators';
 import { PrismaService } from '../../prisma/prisma.service';
 import { idempotencyFingerprint } from '../idempotency-fingerprint.helper';
+import { SKIP_IDEMPOTENCY_KEY } from '../skip-idempotency.decorator';
 
 type IdempotencyEnvelope = {
   __idempotencyVersion: 2;
@@ -114,6 +115,12 @@ export class IdempotencyInterceptor implements NestInterceptor {
     const key = Array.isArray(headerVal) ? headerVal[0] : headerVal;
 
     if (!key || !IdempotencyInterceptor.MUTATIONS.includes(request.method)) {
+      return next.handle();
+    }
+    // Opted-out handlers (e.g. the paused contact form) reserve no row.
+    if (
+      Reflect.getMetadata(SKIP_IDEMPOTENCY_KEY, context.getHandler()) === true
+    ) {
       return next.handle();
     }
 

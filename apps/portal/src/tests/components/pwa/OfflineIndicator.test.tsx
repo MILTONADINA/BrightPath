@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,8 +13,9 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-vi.mock('@/hooks/useOfflineSync', () => ({
-  useOfflineSync: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+const netState = vi.hoisted(() => ({ isOnline: true }));
+vi.mock('@/hooks/useOffline', () => ({
+  useNetworkStatus: () => ({ isOnline: netState.isOnline }),
 }));
 
 vi.mock('@/hooks/queries/useBackendHealth', () => ({
@@ -32,9 +33,17 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
-describe('OfflineIndicator', () => {
-  it('renders OfflineIndicator without crashing', () => {
+describe('OfflineIndicator (LB-18: no pending or syncing state)', () => {
+  it('renders nothing while online and the backend is healthy', () => {
+    netState.isOnline = true;
     const { container } = wrap(<OfflineIndicator />);
-    expect(container).toBeTruthy();
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('shows the offline state with no pending count', () => {
+    netState.isOnline = false;
+    wrap(<OfflineIndicator />);
+    expect(screen.getByText('Offline')).toBeTruthy();
+    expect(screen.queryByText(/pending/i)).toBeNull();
   });
 });

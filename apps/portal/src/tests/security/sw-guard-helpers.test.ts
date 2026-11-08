@@ -7,26 +7,14 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { callsAtStartup, findCacheApiTextUse, findCacheApiUse, firstImportIsSideEffect, loadsOnlyModuleEntry } from './sw-guard-scan';
 import { findAppHtmlUse, findAppSourceCacheUse, isScannedAppFile } from './sw-guard-src';
-import { API_PROBES, FOREIGN_ASSET_URLS, compileMatcher, compileRegexText, extractPwaConfig, matchedApiProbes } from './sw-guard-config';
+import { extractPwaConfig } from './sw-guard-config';
 
 const viteSource = readFileSync(path.resolve(__dirname, '../../../vite.config.ts'), 'utf8');
-const pwa = (workbox: string, extra = '') => `VitePWA({ registerType: "prompt", workbox: { ${workbox} }${extra} })`;
-/** The reviewed urlPattern, read from the AST (not a regex over source text). */
-const REAL_MATCHER = extractPwaConfig(viteSource).matcherSources[0];
-if (!REAL_MATCHER) throw new Error('pinned urlPattern matcher not found in vite.config.ts');
-/** The real config with only the runtimeCaching urlPattern replaced (everything else stays valid). */
-const withMatcher = (text: string) => viteSource.replace(REAL_MATCHER, () => text);
-/** The real matcher source with one exact snippet replaced. */
-function mutateMatcher(from: string, to: string): string {
-  if (!REAL_MATCHER.includes(from)) throw new Error(`snippet not in matcher: ${from}`);
-  return REAL_MATCHER.replace(from, () => to);
-}
 /** The real config with one exact snippet replaced; fails loudly if the snippet moved. */
 function mutate(from: string, to: string): string {
   if (!viteSource.includes(from)) throw new Error(`snippet not in vite.config.ts: ${from}`);
   return viteSource.replace(from, () => to);
 }
-const rc = (lit: string) => pwa(`runtimeCaching: [{ urlPattern: ${lit}, handler: 'CacheFirst' }], navigateFallbackDenylist: [/^\\/api/]`);
 
 describe('Cache API script scan fails closed', () => {
   it('regex literal containing // does not hide caches.open', () => {
@@ -189,138 +177,8 @@ describe('application-source cache scan is a positive global-object grammar', ()
   });
 });
 
-describe('VitePWA config scan fails closed', () => {
-  it('the production config is clean and its rule matches no private-route probe', () => {
-    const c = extractPwaConfig(viteSource);
-    expect(c.problems).toEqual([]);
-    c.matchers.forEach((m) => expect(matchedApiProbes(m)).toEqual([]));
-  });
-
-  it.each([
-    ['file extension', '/\\.(?:json|csv|pdf)$/'],
-    ['auth path', '/\\/api\\/v1\\/auth\\/me/'],
-    ['bare api', '/\\/api/'],
-    ['class with slash', '/[/]api/'],
-    ['v2 path', '/\\/api\\/v2\\/reports/'],
-    ['uppercase', '/\\/API\\//i'],
-    ['uppercase no flag', '/\\/API\\//'],
-    ['old assets rule (round 3)', '/\\/assets\\/.*\\.(?:css|js|png|svg|ico|woff2?)$/'],
-    ['deep assets', '/\\/assets\\/[^/]+$/'],
-    ['xml', '/\\.xml$/'],
-    ['query string', '/\\?token=/'],
-    ['api host', '/^https:\\/\\/api\\./'],
-    ['rest route', '/\\/rest\\/v1\\//'],
-    ['storage signed', '/\\/storage\\/v1\\/object\\/sign\\//'],
-  ])('rejects the %s pattern (unanchored, so not on the allowlist)', (_n, lit) => {
-    const { problems } = extractPwaConfig(rc(lit));
-    expect(problems.length).toBeGreaterThan(0);
-  });
-
-  const LEAKS: [string, string][] = [
-    ['alternation leak', mutateMatcher('woff2?)$/', 'woff2?)$|\\/api\\//')],
-    ['alternation of graphql (round 5)', mutateMatcher('woff2?)$/', 'woff2?)$|\\/graphql/')],
-    ['alternation of signed paths (round 5)', mutateMatcher('woff2?)$/', 'woff2?)$|\\/sign\\//')],
-    ['alternation of /me (round 5)', mutateMatcher('woff2?)$/', 'woff2?)$|\\/me$/')],
-    ['alternation of extension', mutateMatcher('woff2?)$/', 'woff2?)$|\\.xml$/')],
-    ['alternation of rest', mutateMatcher('woff2?)$/', 'woff2?)$|^\\/rest/')],
-    ['unanchored path', mutateMatcher('/^\\/assets', '/\\/assets')],
-    ['dropped origin check (round 5)', mutateMatcher('sameOrigin && ', '')],
-    ['origin check replaced by true', mutateMatcher('sameOrigin && ', 'true && ')],
-    ['broad catch-all', '({ sameOrigin, url }) => sameOrigin'],
-  ];
-  it.each(LEAKS)('the pinned matcher rejects the %s', (_n, text) => {
-    expect(extractPwaConfig(withMatcher(text)).problems.length).toBeGreaterThan(0);
-  });
-
-  it('the probes themselves match what they claim (nothing vacuous)', () => {
-    expect(API_PROBES).toEqual(expect.arrayContaining([
-      '/api', 'https://x.test/api/v1/assets/a.png', '/api/assets/x.js', '/API/v2/x.xml?token=x',
-      'https://api.x.test/rest/x/assets/x.js', '/storage/students',
-    ]));
-  });
-
-  it('and the probes themselves catch the leaky matchers (so the pin is not the only defence)', () => {
-    const leaks = LEAKS.filter(([n]) => ['alternation leak', 'alternation of extension', 'alternation of rest', 'broad catch-all'].includes(n));
-    for (const [n, text] of leaks) expect(matchedApiProbes(compileMatcher(text)).length, n).toBeGreaterThan(0);
-    for (const [n, text] of LEAKS.filter(([k]) => k.startsWith('dropped') || k.startsWith('origin'))) {
-      expect(FOREIGN_ASSET_URLS.some((u) => compileMatcher(text)(u)), n).toBe(true);
-    }
-  });
-
-  it('the real matcher rejects every foreign-origin asset URL and accepts same-origin ones', () => {
-    const m = compileMatcher(REAL_MATCHER);
-    for (const u of FOREIGN_ASSET_URLS) expect(m(u), u).toBe(false);
-    for (const u of ['/assets/js/a-1.js', 'https://x.test/assets/css/a.css', 'https://x.test/assets/img/a.png']) expect(m(u), u).toBe(true);
-    for (const u of ['/api/x', '/assets/x.json', '/assets/', '/assetsx/a.js', '/x/assets/a.js', '/assets/a.js.map']) expect(m(u), u).toBe(false);
-  });
-
-  it.each([
-    ['additionalManifestEntries', pwa('additionalManifestEntries: [{url:"/api/me"}], runtimeCaching: [], navigateFallbackDenylist: []')],
-    ['globPatterns key via spread', pwa('...extra, runtimeCaching: [], navigateFallbackDenylist: []')],
-    ['injectManifest strategy', pwa('runtimeCaching: [], navigateFallbackDenylist: []', ', strategies: "injectManifest", srcDir: "src", filename: "sw.ts"')],
-    ['importScripts option', pwa('importScripts: ["x.js"], runtimeCaching: [], navigateFallbackDenylist: []')],
-    ['swSrc', pwa('swSrc: "x.js", runtimeCaching: [], navigateFallbackDenylist: []')],
-    ['computed key', pwa('["runtime"+"Caching"]: [], runtimeCaching: [], navigateFallbackDenylist: []')],
-    ['quoted extra key', pwa('"additionalManifestEntries": [], runtimeCaching: [], navigateFallbackDenylist: []')],
-    ['shorthand runtimeCaching', pwa('runtimeCaching, navigateFallbackDenylist: []')],
-    ['non-literal urlPattern', pwa("runtimeCaching: [{ urlPattern: new RegExp('x'), handler: 'CacheFirst' }], navigateFallbackDenylist: []")],
-    ['function urlPattern', pwa("runtimeCaching: [{ urlPattern: ({url}) => true, handler: 'CacheFirst' }], navigateFallbackDenylist: []")],
-    ['spread rule', pwa('runtimeCaching: [rule], navigateFallbackDenylist: []')],
-    ['rule plugins', pwa("runtimeCaching: [{ urlPattern: /^x/, handler: 'CacheFirst', options: { plugins: [p] } }], navigateFallbackDenylist: []")],
-    ['rule method key', pwa("runtimeCaching: [{ urlPattern: /^x/, handler: 'CacheFirst', method: 'POST' }], navigateFallbackDenylist: []")],
-    ['non-literal denylist', pwa('runtimeCaching: [], navigateFallbackDenylist: denyList')],
-    ['missing denylist', pwa('runtimeCaching: []')],
-    ['missing runtimeCaching', pwa('navigateFallbackDenylist: []')],
-    ['extra top-level option', 'VitePWA({ workbox: { runtimeCaching: [], navigateFallbackDenylist: [] }, includeAssets: ["api/**"] })'],
-    ['unknown manifest transform', pwa('manifestTransforms: [add], runtimeCaching: [], navigateFallbackDenylist: []')],
-    ['two VitePWA calls', `${rc('/^x/')}; ${rc('/^y/')}`],
-    ['no VitePWA call', 'x({})'],
-  ])('reports a problem for %s', (_n, src) => {
-    expect(extractPwaConfig(src).problems.length).toBeGreaterThan(0);
-  });
-
-  it.each([
-    ['manifest transform appends /api/me (round 4)', mutate("manifest: selectCriticalOfflineManifest(entries, path.resolve(__dirname, 'dist')),", "manifest: [...selectCriticalOfflineManifest(entries, path.resolve(__dirname, 'dist')), { url: '/api/me', revision: null }],")],
-    ['manifest transform is a different function', mutate("manifest: selectCriticalOfflineManifest(entries, path.resolve(__dirname, 'dist')),", 'manifest: entries,')],
-    ['second manifest transform', mutate('manifestTransforms: [', "manifestTransforms: [async (entries) => ({ manifest: [{ url: '/api/me' }], warnings: [] }),")],
-    ['navigateFallback /api/me (round 4)', mutate("navigateFallback: '/index.html'", "navigateFallback: '/api/me'")],
-    ['globPatterns **/* (round 4)', mutate("'assets/js/*.js',", "'assets/js/*.js', '**/*',")],
-    ['glob swapped', mutate("'load-fonts.js',", "'**/*.json',")],
-    ['selector pushes onto entries', mutate('const queue: string[] = [];', "const queue: string[] = []; entries.push({ url: '/api/me' } as T);")],
-    ['selector returns a new array', mutate('return entries.filter((entry) => {', "return [{ url: '/api/me' } as T].concat(entries).filter((entry) => {")],
-    ['devOptions enabled', mutate('devOptions: { enabled: false }', 'devOptions: { enabled: true }')],
-    ['registerType autoUpdate', mutate('registerType: "prompt"', 'registerType: "autoUpdate"')],
-    ['manifest api value', mutate('start_url: "/"', 'start_url: "/api/me"')],
-    ['manifest spread', mutate('display: "standalone",', '...x,')],
-    ['workbox import', mutate("import path from \"path\";", "import path from \"path\";\nimport * as wb from \"workbox-build\";")],
-  ])('rejects the %s', (_n, src) => {
-    expect(extractPwaConfig(src).problems.length).toBeGreaterThan(0);
-  });
-
-  it('the denylist regexes, once compiled, really deny /api/x, /rest/x and /functions/x', () => {
-    const res = extractPwaConfig(viteSource).denylist.map(compileRegexText);
-    for (const u of ['/api/x', '/rest/x', '/functions/x']) expect(res.some((re) => re.test(u)), u).toBe(true);
-    const gutted = extractPwaConfig(mutate('/^\\/api/, ', '/^\\/apix/, ')).denylist.map(compileRegexText);
-    expect(gutted.some((re) => re.test('/api/x'))).toBe(false);
-  });
-
-  it('the denylist is read from the AST, even when an entry contains ]', () => {
-    const c = extractPwaConfig(pwa("runtimeCaching: [], navigateFallbackDenylist: [/^\\/[a]/, /^\\/api/, /^\\/rest/]"));
-    expect(c.denylist).toEqual(['/^\\/[a]/', '/^\\/api/', '/^\\/rest/']);
-  });
-
-  it('a multi-line nested array does not truncate the scan', () => {
-    const c = extractPwaConfig(pwa(`runtimeCaching: [
-      { urlPattern: ${REAL_MATCHER}, handler: 'x', options: { expiration: { a: 1 }, cacheableResponse: { statuses: [0, 200] } } },
-      { urlPattern: ({ sameOrigin }) => sameOrigin, handler: 'NetworkFirst' },
-    ], navigateFallbackDenylist: []`));
-    expect(c.matchers.length).toBe(1);
-    expect(c.problems.some((p) => p.includes('pinned same-origin asset matcher'))).toBe(true);
-  });
-});
-
 describe('vite.config.ts whole-file grammar fails closed (round 5)', () => {
-  const IMPORT_FS = 'import { readFileSync } from "node:fs";';
+  const IMPORT_FS = 'import path from "path";';
   const HOOK_ANCHOR = "name: 'security-headers',";
   const TOP_ANCHOR = '  return {\n    server: {';
   it('the production config has no grammar problem', () => {
@@ -337,12 +195,12 @@ describe('vite.config.ts whole-file grammar fails closed (round 5)', () => {
     ['vite-plugin-static-copy', mutate(IMPORT_FS, `${IMPORT_FS}\nimport { viteStaticCopy } from "vite-plugin-static-copy";`)],
     ['any other plugin import', mutate(IMPORT_FS, `${IMPORT_FS}\nimport other from "some-plugin";`)],
     ['side-effect import', mutate(IMPORT_FS, `${IMPORT_FS}\nimport "x";`)],
-    ['fs renameSync', mutate(IMPORT_FS, 'import { readFileSync, renameSync } from "node:fs";')],
-    ['fs cp', mutate(IMPORT_FS, 'import { readFileSync, cp } from "node:fs";')],
-    ['fs symlinkSync', mutate(IMPORT_FS, 'import { readFileSync, symlinkSync } from "node:fs";')],
+    ['fs renameSync', mutate(IMPORT_FS, `${IMPORT_FS}\nimport { renameSync } from "node:fs";`)],
+    ['fs cp', mutate(IMPORT_FS, `${IMPORT_FS}\nimport { cp } from "node:fs";`)],
+    ['fs symlinkSync', mutate(IMPORT_FS, `${IMPORT_FS}\nimport { symlinkSync } from "node:fs";`)],
     ['fs-extra outputFileSync', mutate(IMPORT_FS, `${IMPORT_FS}\nimport { outputFileSync } from "fs-extra";`)],
-    ['whole fs module', mutate(IMPORT_FS, 'import fs from "fs";')],
-    ['namespace fs', mutate(IMPORT_FS, 'import * as fs from "node:fs";')],
+    ['whole fs module', mutate(IMPORT_FS, `${IMPORT_FS}\nimport fs from "fs";`)],
+    ['namespace fs', mutate(IMPORT_FS, `${IMPORT_FS}\nimport * as fs from "node:fs";`)],
     ['fs.promises by require', mutate('const addSecurityHeaders', "const w = require('fs');\nconst addSecurityHeaders")],
     ['global access', mutate('const addSecurityHeaders', "const w = globalThis;\nconst addSecurityHeaders")],
     ['process binding', mutate('const addSecurityHeaders', "const w = process.binding('fs');\nconst addSecurityHeaders")],

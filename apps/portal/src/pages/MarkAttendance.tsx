@@ -1,7 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import CloudIcon from "@mui/icons-material/Cloud";
 import PersonOffIcon from "@mui/icons-material/PersonOff";
 import SaveIcon from "@mui/icons-material/Save";
 import WifiOffIcon from "@mui/icons-material/WifiOff";
@@ -15,7 +14,7 @@ import { useAttendance } from "@/hooks/useAttendance";
 import { useClassEnrollments } from "@/hooks/useEnrollments";
 import { ConflictResolutionDialog } from "@/components/attendance/ConflictResolutionDialog";
 import { useAttendanceConflicts } from "@/hooks/useAttendanceConflicts";
-import { useOfflineSync } from "@/hooks/useOfflineSync";
+import { useNetworkStatus } from "@/hooks/useOffline";
 import Box from "@mui/material/Box";
 import { AttendanceTable, AttendanceStatsCards } from "./MarkAttendanceTable";
 import { formatDbDate } from "@/lib/db-calendar-date";
@@ -61,11 +60,9 @@ const MarkAttendance = () => {
     [enrollments],
   );
 
-  // Wire the SHARED offline queue (same hook useGradeEntry uses) so offline /
-  // network-error attendance is actually persisted to IndexedDB and synced when
-  // back online. A no-op stub here silently DISCARDED every offline save while
-  // still showing a green "saved offline" toast (R4-01).
-  const { isOnline, queueOperation, pendingCount } = useOfflineSync();
+  // LB-18: the portal is online-only. An offline save is refused with an
+  // explicit error by useAttendanceConflicts; nothing is queued locally.
+  const { isOnline } = useNetworkStatus();
   const existingSession = existingSessions?.find(
     (record) => record.class_id === classId && record.date.slice(0, 10) === date,
   );
@@ -87,16 +84,6 @@ const MarkAttendance = () => {
     createAttendanceSession,
     bulkUpsertAttendance,
     isOnline,
-    queueOperation: (op) => {
-      // useOfflineSync.queueOperation is async (persists to IndexedDB); the
-      // conflict hook fires it fire-and-forget, so swallow the promise here
-      // while still surfacing failures to the production logger.
-      void Promise.resolve(queueOperation(op)).catch(async (err) => {
-        const { prodConsole } = await import("@/lib/production-logger");
-        prodConsole.error("Failed to queue offline attendance op:", err);
-      });
-    },
-    pendingCount,
   });
 
   useEffect(() => {
@@ -230,12 +217,6 @@ const MarkAttendance = () => {
                 Offline
               </Badge>
             )}
-            {pendingCount > 0 && isOnline && (
-              <Badge variant="secondary" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                <CloudIcon sx={{ height: 12, width: 12 }} />
-                {pendingCount} pending
-              </Badge>
-            )}
             <Button onClick={() => { Promise.resolve(handleSave()).catch((error: unknown) => { toast.error(error instanceof Error ? error.message : "Failed to save attendance"); }); }} disabled={isCreating || !attendanceComplete} sx={{ minHeight: '44px' }}>
               <SaveIcon sx={{ mr: 1, height: 16, width: 16 }} />
               {isCreating ? "Saving..." : "Save Attendance"}
@@ -247,7 +228,7 @@ const MarkAttendance = () => {
           <Alert>
             <WifiOffIcon sx={{ height: 16, width: 16 }} />
             <AlertDescription>
-              You're currently offline. Your changes will be saved locally and synced automatically when you're back online.
+              You're currently offline. Nothing is saved until you reconnect.
             </AlertDescription>
           </Alert>
         )}

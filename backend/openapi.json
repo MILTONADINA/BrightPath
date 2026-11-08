@@ -34,11 +34,18 @@
           }
         },
         "responses": {
-          "201": {
-            "description": "Contact form submitted"
-          },
           "400": {
             "description": "Validation failed"
+          },
+          "410": {
+            "description": "Contact form paused (CONTACT_FORM_PAUSED); nothing is stored or sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactPausedErrorResponseDto"
+                }
+              }
+            }
           },
           "429": {
             "description": "Rate limit exceeded"
@@ -47,7 +54,7 @@
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
         },
-        "summary": "Submit contact form (public, no auth)",
+        "summary": "Contact form (paused, LB-08 interim): always refused, stores nothing",
         "tags": [
           "App"
         ]
@@ -79326,6 +79333,165 @@
         "tags": [
           "Audit"
         ]
+      },
+      "get": {
+        "operationId": "AuditController_search",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size (1-100, default 50)",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor returned as meta.nextCursor by the previous page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "created_from",
+            "required": false,
+            "in": "query",
+            "description": "Earliest created_at (inclusive), ISO 8601",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "created_to",
+            "required": false,
+            "in": "query",
+            "description": "Latest created_at (exclusive), ISO 8601",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "actor_id",
+            "required": false,
+            "in": "query",
+            "description": "Acting user id (actor)",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "action",
+            "required": false,
+            "in": "query",
+            "description": "Exact action, e.g. UPDATE",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          },
+          {
+            "name": "entity_type",
+            "required": false,
+            "in": "query",
+            "description": "Exact resource_type (entity)",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "entity_id",
+            "required": false,
+            "in": "query",
+            "description": "Resource id (entity)",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "school_id",
+            "required": false,
+            "in": "query",
+            "description": "School to search. Required for school administrators when they hold more than one school; must be a school they hold a role in. Ignored for the platform operator.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "tenant_id",
+            "required": false,
+            "in": "query",
+            "description": "Tenant to search. Platform operator only; ignored for school administrators.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Keyset page of audit metadata (no payload). meta.nextCursor is null on the last page.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AuditSearchResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query: unknown or malformed filter, malformed cursor, or school_id required when the caller holds roles in more than one school."
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Search audit facts: operator sees control-plane facts; school administrator sees their school",
+        "tags": [
+          "Audit"
+        ]
       }
     },
     "/api/v1/events": {
@@ -82480,6 +82646,78 @@
           "name",
           "email",
           "message"
+        ]
+      },
+      "ContactPausedErrorBodyDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "CONTACT_FORM_PAUSED"
+            ],
+            "example": "CONTACT_FORM_PAUSED",
+            "description": "Stable discriminator for the paused public contact form"
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable text; carries no submitted data"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      },
+      "ContactPausedErrorMetaDto": {
+        "type": "object",
+        "properties": {
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/contact"
+          },
+          "method": {
+            "type": "string",
+            "example": "POST"
+          }
+        },
+        "required": [
+          "timestamp",
+          "path",
+          "method"
+        ]
+      },
+      "ContactPausedErrorResponseDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              false
+            ]
+          },
+          "data": {
+            "type": "object",
+            "nullable": true,
+            "example": null,
+            "description": "Always null on an error response; carries no data"
+          },
+          "error": {
+            "$ref": "#/components/schemas/ContactPausedErrorBodyDto"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ContactPausedErrorMetaDto"
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "error",
+          "meta"
         ]
       },
       "SmsRecipientDto": {
@@ -116373,6 +116611,101 @@
         },
         "required": [
           "action"
+        ]
+      },
+      "AuditSearchItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "school_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "action": {
+            "type": "string"
+          },
+          "resource_type": {
+            "type": "string"
+          },
+          "resource_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "status": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "school_id",
+          "user_id",
+          "action",
+          "resource_type",
+          "resource_id",
+          "status",
+          "created_at"
+        ]
+      },
+      "AuditSearchMetaDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Opaque cursor for the next page; null on the last page."
+          }
+        },
+        "required": [
+          "total",
+          "limit",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
+      "AuditSearchResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditSearchItemDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/AuditSearchMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
         ]
       },
       "EventFeedItemDto": {

@@ -536,13 +536,15 @@ try {
 // 5.2 Error Tracking
 console.log('   🐛 Checking error tracking...');
 try {
+  // INV-SEC-054 (LB-26): browser error-reporting SDKs are off by design, so the
+  // Sentry file must stay absent. Its presence is the regression to flag.
   const sentryConfig = path.join(__dirname, '..', 'src/lib/monitoring/sentry.ts');
-  if (fs.existsSync(sentryConfig)) {
-    operations.checks.errorTracking = { status: 'pass', message: 'Sentry configured' };
+  if (!fs.existsSync(sentryConfig)) {
+    operations.checks.errorTracking = { status: 'pass', message: 'Browser telemetry off (INV-SEC-054); errors go to /logs/errors' };
     operations.score += 5;
   } else {
-    operations.checks.errorTracking = { status: 'warning', message: 'Error tracking not configured' };
-    operations.recommendations.push('Set up error tracking (Sentry)');
+    operations.checks.errorTracking = { status: 'warning', message: 'Portal Sentry config present; INV-SEC-054 requires removal' };
+    operations.recommendations.push('Remove the portal Sentry config (INV-SEC-054)');
     operations.score += 2;
   }
 } catch (error) {

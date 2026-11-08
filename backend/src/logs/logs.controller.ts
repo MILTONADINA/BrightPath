@@ -111,13 +111,16 @@ export class LogsController {
   logDebug(@Request() req: AuthenticatedRequest, @Body() data: LogDebugDto) {
     const userId = req.user?.sub ?? 'anon';
     const level = data.level || 'debug';
+    // INV-SEC-056: stdout is a log-like store, so the debug path gets the same redaction as logError.
+    const message = `[frontend:${userId}] ${scrubLogText(data.message)}`;
+    const context = scrubLogValue(data.context);
 
     if (level === 'warn') {
-      this.logger.warn(`[frontend:${userId}] ${data.message}`, data.context);
+      this.logger.warn(message, context);
     } else if (level === 'info') {
-      this.logger.log(`[frontend:${userId}] ${data.message}`, data.context);
+      this.logger.log(message, context);
     } else {
-      this.logger.debug(`[frontend:${userId}] ${data.message}`, data.context);
+      this.logger.debug(message, context);
     }
 
     return { success: true };

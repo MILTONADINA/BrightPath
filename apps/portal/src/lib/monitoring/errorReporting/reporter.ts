@@ -15,8 +15,9 @@ class ErrorReporter {
 
     // Browser error-reporting SDKs are off (LB-26 / OWNER-TELEMETRY-001).
     // Errors are logged locally and sent to /logs/errors, which redacts email
-    // addresses, bearer tokens and JWT-shaped strings before it persists them
-    // (INV-SEC-056). Opaque query-string values in metadata.url are not redacted.
+    // addresses, bearer tokens, JWT-shaped strings and token-like query
+    // parameters in metadata.url (INV-SEC-056) before it persists them. Query
+    // keys outside that list, such as session=, are not redacted.
     this.isInitialized = true;
   }
 

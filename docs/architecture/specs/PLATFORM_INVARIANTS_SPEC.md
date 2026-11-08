@@ -11894,13 +11894,15 @@ digest, and the SHA-256 of the log, and MUST carry a digest of its own contents.
 `check` MUST print `CI_LOCAL_GATES_RECEIPT CURRENT` only when every recorded value
 matches the current HEAD, tree, gate script and log; otherwise it MUST exit non-zero
 with the reason. Tier A MUST treat any result other than CURRENT as blocking, and a
-CURRENT receipt MUST NOT leave a PENDING-GATE row. The stub override
-`CI_LOCAL_GATES_TEST_SCRIPT` is honoured only inside a `node:test` process.
+CURRENT receipt MUST NOT leave a PENDING-GATE row. The gate script MUST always be the
+repository's own `scripts/ci-local-gates.sh`; no environment variable may redirect
+`run` or `check` to another script.
 
 **Falsified by:** a receipt written after a failing run, a non-final `GATES: ALL PASS`
 line, or on a dirty tree or a tree that changed during the run; a `check` that prints
-CURRENT for another HEAD, an edited receipt or log, or a changed gate script; a Tier A
-decision that reports no pending row while the ci-local-gates receipt is not CURRENT.
+CURRENT for another HEAD, an edited receipt or log, or a changed gate script; a `run`
+or `check` that an environment variable points at a script outside the repository; a
+Tier A decision that reports no pending row while the ci-local-gates receipt is not CURRENT.
 
 **Why:** Tier A hard-coded the ci-local-gates PASS as PENDING-GATE, so no module could
 reach COMPLETE on any HEAD. A receipt not bound to the exact HEAD and tree would let a
@@ -11908,8 +11910,8 @@ PASS from an earlier commit certify a later one (INV-VERIFY-053).
 
 **Enforced by:** gate `[28b]` of `scripts/ci-local-gates.sh`, which runs
 `scripts/ci-local-gates-receipt.test.mjs` (stale HEAD, dirty tree, failing log,
-tampered receipt, tampered log, changed gate script, happy path, and the override
-refused outside `node:test`), and gate `[66]`, which runs
+tampered receipt, tampered log, changed gate script, happy path, and no environment
+variable redirecting the gate script), and gate `[66]`, which runs
 `scripts/masterpiece/test_convergence_decision.py` and pins that a non-CURRENT
 ci-local-gates receipt blocks Tier A.
 

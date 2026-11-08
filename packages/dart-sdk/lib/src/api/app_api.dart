@@ -11,6 +11,7 @@ import 'package:dio/dio.dart';
 import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/app_version_controller_version_check200_response.dart';
 import 'package:brightpath_api/src/model/contact_dto.dart';
+import 'package:brightpath_api/src/model/contact_paused_error_response_dto.dart';
 import 'package:brightpath_api/src/model/version_check_error_response_dto.dart';
 
 class AppApi {
@@ -60,7 +61,7 @@ class AppApi {
     return _response;
   }
 
-  /// Submit contact form (public, no auth)
+  /// Contact form (paused, LB-08 interim): always refused, stores nothing
   ///
   ///
   /// Parameters:

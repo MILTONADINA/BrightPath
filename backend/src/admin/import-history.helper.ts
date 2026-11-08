@@ -16,9 +16,11 @@ type ImportAuditRow = {
 
 /**
  * One page of the tenant's import audit rows, newest first. Explicit tenant
- * predicate (Prisma bypasses RLS); audit_logs has no school column, so the
- * route is tenant-wide only. `id` is the tie-break so rows sharing a timestamp
- * are not repeated or dropped across pages.
+ * predicate (Prisma bypasses RLS). audit_logs now has a nullable school_id
+ * (20261107120100), but import outcomes are written without one
+ * (writeImportOutcome sets no school_id), so the route is tenant-wide only: a
+ * school predicate would match no import rows. `id` is the tie-break so rows
+ * sharing a timestamp are not repeated or dropped across pages.
  */
 export async function loadImportHistoryPage(
   prisma: PrismaService,

@@ -21,6 +21,12 @@ export interface AuditLogParams {
   resourceType: string;
   // Optional: tenant-wide reads (list endpoints) have no single resource id.
   resourceId?: string;
+  /**
+   * The school the fact belongs to, when the writer knows it (school-scoped
+   * search matches on it). Omit when unknown: the row keeps school_id NULL and
+   * is not visible to a school-administrator search.
+   */
+  schoolId?: string;
   changes?: Record<string, unknown>;
   ipAddress?: string;
   userAgent?: string;
@@ -84,6 +90,7 @@ export class AuditService {
           action: params.action,
           resource_type: params.resourceType,
           resource_id: params.resourceId,
+          school_id: params.schoolId,
           changes: (params.changes ?? {}) as Prisma.InputJsonValue,
           ip_address: params.ipAddress,
           user_agent: params.userAgent,

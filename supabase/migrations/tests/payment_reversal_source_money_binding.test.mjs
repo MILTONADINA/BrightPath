@@ -10,7 +10,7 @@ import { PGlite } from "@electric-sql/pglite";
 // (DB-1), and a payment's money columns must be immutable while a reversal is
 // requested or applied, for every role including service_role (DB-2).
 // Runs in-process (no shared stack). Each reproducer fails without its
-// migration: 20261108120000 for DB-1, 20261108120100 for DB-2.
+// migration: 20261108150000 for DB-1, 20261108150100 for DB-2.
 const here = dirname(fileURLToPath(import.meta.url));
 const migrationDir = process.env.MIGRATIONS_DIR ?? join(here, "..");
 const chain = [
@@ -18,8 +18,8 @@ const chain = [
   "20261107130000_payment_reversal_applied_requires_allocation.sql",
   "20261108090000_payment_reversal_insert_and_note_guards.sql",
   "20261108100000_payment_reversal_source_binding.sql",
-  "20261108120000_payment_reversal_source_binding_complete.sql",
-  "20261108120100_payment_reversal_payment_money_lock.sql",
+  "20261108150000_payment_reversal_source_binding_complete.sql",
+  "20261108150100_payment_reversal_payment_money_lock.sql",
 ];
 
 const IDS = {

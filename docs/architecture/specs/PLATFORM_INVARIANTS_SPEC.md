@@ -1394,9 +1394,9 @@ Manual payment reversals are enforced in the database by migrations
 `20261107130000_payment_reversal_applied_requires_allocation.sql`,
 `20261108090000_payment_reversal_insert_and_note_guards.sql`,
 `20261108100000_payment_reversal_source_binding.sql`,
-`20261108120000_payment_reversal_source_binding_complete.sql` (reversal bound to
+`20261108150000_payment_reversal_source_binding_complete.sql` (reversal bound to
 its payment's currency, organization, completed and live status), and
-`20261108120100_payment_reversal_payment_money_lock.sql` (payment money columns
+`20261108150100_payment_reversal_payment_money_lock.sql` (payment money columns
 immutable while a reversal is requested or applied, for every role). Their
 migration tests, payment_reversal_ledger.test.mjs and
 payment_reversal_source_money_binding.test.mjs under supabase/migrations/tests/,

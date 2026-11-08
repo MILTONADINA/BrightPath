@@ -30,12 +30,12 @@ reachable only on the compose network, by storage and by any internal caller. Bu
 - Oracle Always Free A1 (ARM64), with Docker and the compose plugin. Confirm the home-region
   capacity and the commercial-use terms first (final-strategy §4.1). [U]
 - Images are built on a Mac and pulled on the VM. The VM never builds. [U] The registry choice is open.
-- backend/Dockerfile.selfhost must exist. Another change adds it. It is not in this directory yet.
-- Blocking gap for business data: backend/src/supabase/supabase.service.ts builds its REST client from
-  SUPABASE_URL, which is the public origin. With /rest/v1 off the public origin, the backend's table
-  reads and writes fail until the backend takes a separate internal REST URL (for example
-  http://api-gw:8000/rest/v1 or http://rest:3000 on the compose network). That change is in backend/,
-  not in this directory, and is not made here.
+- backend/Dockerfile.selfhost: the backend image (pinned node:24.22.1-alpine, non-root node user, HEALTHCHECK
+  on /api/v1/health). Build context is backend/, with .dockerignore keeping .env files out.
+- Business data path: backend/src/supabase/supabase.service.ts builds its REST client from
+  SUPABASE_INTERNAL_URL when set, else SUPABASE_URL (the public origin, which does not route /rest/v1).
+  Compose sets SUPABASE_INTERNAL_URL to http://api-gw:8000 (the origin only; supabase-js appends /rest/v1).
+  It is validated as an http(s) URL at startup. Code: backend/src/config/supabase-internal-url.config.ts.
 
 ## Bring-up [U]
 
@@ -140,7 +140,6 @@ supabase/postgres:17.6.1.136 containers, removed afterwards.
 
 ## Open items
 
-- backend/Dockerfile.selfhost is not yet in the repository.
 - Full migration apply against a live GoTrue and Storage has not been run. Earlier, a bare
   database applied 43 migrations, then failed at auth.jwt(), which only GoTrue creates. [U]
 - The backend connects as postgres (BYPASSRLS, not superuser), like service_role. Migrations,

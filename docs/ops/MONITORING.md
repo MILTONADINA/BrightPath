@@ -6,38 +6,19 @@
 
 | Layer | Tool | Purpose |
 |-------|------|---------|
-| Error Tracking | Sentry | Exception capture |
+| Error Tracking | Backend error reports (`error_logs`, INV-SEC-056) | Exception capture |
 | Logging | Console + Supabase | Structured logs |
 | Metrics | Supabase Dashboard | DB/API metrics |
 | Uptime | External (Recommended) | Availability |
 
 ---
 
-## Sentry Integration
+## Error Reporting
 
-### Configuration
-
-```typescript
-// main.tsx
-Sentry.init({
-  dsn: import.meta.env.VITE_SENTRY_DSN,
-  environment: import.meta.env.MODE,
-  release: 'brightpath@' + APP_VERSION,
-});
-```
-
-### Error Capture
-
-```typescript
-try {
-  await riskyOperation();
-} catch (error) {
-  Sentry.captureException(error, {
-    tags: { feature: 'payments' },
-    extra: { userId: user.id }
-  });
-}
-```
+Browser telemetry is off (LB-26, INV-SEC-054): the portal initialises no Sentry,
+PostHog or web-vitals SDK. Browser errors are posted to `POST /logs/errors`,
+scrubbed server-side (INV-SEC-056) and stored in `error_logs`. The backend uses
+`@sentry/node` only when `SENTRY_DSN` is set.
 
 ---
 
@@ -118,11 +99,8 @@ Monitor via Supabase Dashboard:
 
 ### Web Vitals
 
-```typescript
-// Tracked automatically
-import { initWebVitals } from '@/lib/web-vitals';
-initWebVitals();
-```
+No browser web-vitals beacon is sent (INV-SEC-054). Field performance is measured
+in staging on the named low-end device (LB-24).
 
 ### Metrics Tracked
 

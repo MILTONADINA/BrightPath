@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { Logger } from '@nestjs/common';
 import { LogsController } from './logs.controller';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -6,6 +7,18 @@ import { RolesGuard } from '../auth/roles.guard';
 import { LogErrorDto } from './dto/logs.dto';
 
 const JWT = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1In0.c2lnbmF0dXJl';
+
+type LogErrorRequest = Parameters<LogsController['logError']>[0];
+
+function requestFor(user?: {
+  sub?: string;
+  tenant_id?: string;
+}): LogErrorRequest {
+  return Object.assign(
+    new Request('https://api.example.test/logs/errors', { method: 'POST' }),
+    { user },
+  );
+}
 
 describe('LogsController error persistence scrub (INV-SEC-056)', () => {
   let controller: LogsController;
@@ -28,10 +41,10 @@ describe('LogsController error persistence scrub (INV-SEC-056)', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  const req: any = { user: { sub: 'u1', tenant_id: 't1' } };
+  const req = requestFor({ sub: 'u1', tenant_id: 't1' });
 
   it('redacts an email, a bearer token and a JWT in message, stack and metadata before insert', async () => {
-    await controller.logError(req, {
+    const report: LogErrorDto = {
       message: 'Reset failed for parent@example.org',
       error_type: 'AuthError',
       stack_trace: `Error: 401 Authorization: Bearer s3cr3t-token\n    at ${JWT}`,
@@ -40,7 +53,8 @@ describe('LogsController error persistence scrub (INV-SEC-056)', () => {
         url: `https://app.example.test/reset?token=${JWT}`,
         headers: { authorization: 'Bearer abc.def.ghi' },
       },
-    } as any);
+    };
+    await controller.logError(req, report);
 
     expect(mockPrisma.$executeRaw).toHaveBeenCalledTimes(1);
     const bound = mockPrisma.$executeRaw.mock.calls[0].slice(1);
@@ -55,11 +69,31 @@ describe('LogsController error persistence scrub (INV-SEC-056)', () => {
     expect(persisted).not.toContain(JWT);
   });
 
+  it('redacts opaque token and code values in a URL query and fragment before insert', async () => {
+    const report: LogErrorDto = {
+      message: 'Callback failed',
+      metadata: {
+        url: 'https://app.example.test/auth/callback?token=tok-Q7v2&code=cod-X9p4#access_token=acc-R3m8',
+      },
+    };
+    await controller.logError(req, report);
+
+    const persisted = JSON.stringify(
+      mockPrisma.$executeRaw.mock.calls[0].slice(1),
+    );
+    expect(persisted).not.toContain('tok-Q7v2');
+    expect(persisted).not.toContain('cod-X9p4');
+    expect(persisted).not.toContain('acc-R3m8');
+    expect(persisted).toContain('token=[redacted]');
+    expect(persisted).toContain('access_token=[redacted]');
+  });
+
   it('redacts secrets used as metadata keys, not only as values', async () => {
-    await controller.logError(req, {
+    const report: LogErrorDto = {
       message: 'boom',
       metadata: { 'owner@example.com': 'ok' },
-    } as any);
+    };
+    await controller.logError(req, report);
 
     const persisted = JSON.stringify(
       mockPrisma.$executeRaw.mock.calls[0].slice(1),
@@ -84,11 +118,12 @@ describe('LogsController error persistence scrub (INV-SEC-056)', () => {
 
   it('redacts the console line written when the report has no tenant context', async () => {
     const errorSpy = jest
-      .spyOn((controller as any).logger, 'error')
+      .spyOn(Logger.prototype, 'error')
       .mockImplementation(() => undefined);
-    const anonymous: any = { user: undefined };
+    const anonymous = requestFor(undefined);
 
-    await controller.logError(anonymous, { message: `leaked ${JWT}` } as any);
+    const report: LogErrorDto = { message: `leaked ${JWT}` };
+    await controller.logError(anonymous, report);
 
     expect(mockPrisma.$executeRaw).not.toHaveBeenCalled();
     expect(errorSpy).toHaveBeenCalledWith('[frontend] leaked [redacted-jwt]');

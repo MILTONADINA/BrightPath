@@ -31,6 +31,16 @@ describe('scrubLogText (INV-SEC-056)', () => {
     expect(scrubbed).not.toContain('eyJ');
   });
 
+  it('redacts opaque token-like values in a URL query and fragment, keeping the key', () => {
+    expect(
+      scrubLogText(
+        'https://app.example.test/auth/callback?token=tok-Q7v2&code=cod-X9p4#access_token=acc-R3m8&refresh_token=ref-K5t1&type=recovery',
+      ),
+    ).toBe(
+      'https://app.example.test/auth/callback?token=[redacted]&code=[redacted]#access_token=[redacted]&refresh_token=[redacted]&type=recovery',
+    );
+  });
+
   it('leaves ordinary error text untouched', () => {
     expect(scrubLogText('TypeError: cannot read properties of undefined')).toBe(
       'TypeError: cannot read properties of undefined',

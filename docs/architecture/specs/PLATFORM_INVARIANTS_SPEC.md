@@ -11887,7 +11887,7 @@ gate `[21]` of `scripts/ci-local-gates.sh` through the portal Vitest shards, and
 gate `[29]`, which runs `scripts/check-portal-csp.mjs` and fails on telemetry
 hosts in every header file.
 
-### INV-SEC-056 — `/logs/errors` MUST redact bearer tokens, JWT-shaped strings and email addresses before it persists a report
+### INV-SEC-056 — `/logs/errors` MUST redact bearer tokens, JWT-shaped strings, token-like URL parameters and email addresses before it persists a report
 
 **Applies to:** `backend/src/logs/logs.controller.ts` and
 `backend/src/common/log-redaction.util.ts`.
@@ -11896,11 +11896,16 @@ hosts in every header file.
 stack trace and each string inside its metadata or context) MUST pass the
 log-redaction scrub before it is written to `error_logs`. The scrub MUST replace
 email addresses, `Bearer <token>` credentials and JWT-shaped strings (three
-base64url segments whose first segment begins `eyJ`). The persisted value MUST
-NOT retain the original secret.
+base64url segments whose first segment begins `eyJ`). The scrub MUST also replace
+the value of any token-like parameter in a URL query or fragment (`token`,
+`code`, `state`, `access_token`, `refresh_token`, `id_token`, `code_verifier`,
+`otp`, `key`, `secret`, `signature`, `sig`, `password`, `client_secret`,
+`api_key`, `apikey`), keeping the key and writing `[redacted]`, whether or not
+the value is JWT-shaped. The persisted value MUST NOT retain the original secret.
 
 **Falsified by:** an insert whose `error_message`, `error_stack` or `context`
-contains a raw email address, a `Bearer` token or a JWT-shaped string.
+contains a raw email address, a `Bearer` token, a JWT-shaped string, or a
+token-like URL parameter value (for example `?token=abc&code=xyz#access_token=...`).
 
 **Why:** The browser error reporter sends its error text to this endpoint, and
 stack traces and messages routinely carry request headers, query strings and

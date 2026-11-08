@@ -548,6 +548,8 @@ approval, promotion and emergency-disable authority. A name, commit, checksum,
 self-declared public key or successful signature by an unauthorized key proves
 nothing.
 
+Short-lived branches are `feature/*` only. This is an explicit authority conflict (BP-BLUEPRINT-0025), resolved by the owner on 2026-11-08 in favour of feature/* only: the blueprint span's `fix/*` and `chore/*` prefixes are retired by AGENTS.md and docs/ops/BRANCHING_STRATEGY.md. Production promotion preserves reviewed ancestry and is reconciled back to dev, and a release manifest cannot bypass branch/ruleset/CI provenance.
+
 `BP-RELEASE-TCB-001` — The ADR identifies the minimal bootstrap/public/meta-
 control trusted computing base: schema validator, signature/key-registry reader,
 monotonic admission-state store, atomic activator, operation gate, exact-artifact
@@ -2520,7 +2522,7 @@ BP-BLUEPRINT-0399-AC-001: Call each legacy multipart/public-URL publication path
 
 Kind: CONTROL_PREREQUISITE. Status: APPROVED_REQUIREMENT.
 
-For private ingest, the confirmed reservation remains quarantined while NestJS promotes the exact verified version/digest to an immutable destination that the staging capability cannot mutate. Scan and attachment use only that promoted exact version after retained provider evidence proves the separation. Failure or ambiguity remains quarantined.
+For private ingest, the confirmed reservation remains quarantined while NestJS promotes the exact verified version/digest to an immutable destination that the staging capability cannot mutate. Scan and attachment use only that promoted exact version after retained provider evidence proves the separation. Failure or ambiguity remains quarantined. The owner confirmed option (b) on 2026-11-08: promotion of the exact verified version to an address the staging capability cannot mutate. Option (a), provider-enforced immutability, and option (c), expiry plus unchanged-byte re-verification, are not the selected mechanism.
 
 ### Acceptance BP-BLUEPRINT-0402-IMMUTABLE-AC-001
 
@@ -2970,11 +2972,11 @@ BP-BLUEPRINT-0486-AC-001: Overlap two runs across daylight-saving/calendar chang
 
 Kind: CONTROL_PREREQUISITE. Status: APPROVED_REQUIREMENT.
 
-Reconcile distinct SaaS, account/session and signed release-control atomic contracts.
+Reconcile distinct SaaS, account/session and signed release-control atomic contracts. Every family named by the controlled-draft span remains disabled and PENDING_OWNER_DECISION until ADR-007 is accepted; this requirement approves none of them. SaaS families: plan/trial/subscription creation, provider/manual billing, renewal, past-due/suspension/cancellation, grace, appeal, data access/export/retention and reactivation. Account/session families: account/principal status, identity link/unlink/contact change, compromise, device/session inventory, multi-tenant selection, staff exit and minor/adult authority transition. Signed release-control families: the release-manifest schema, keys/quorum, non-recursive bootstrap boundary, artifact/surface selection, protected-branch provenance, anti-rollback, tenant/cohort activation, old-client coexistence and emergency disable/recovery.
 
 ### Acceptance BP-BLUEPRINT-0487-AC-001
 
-BP-BLUEPRINT-0487-AC-001: Try to use a SaaS family label to activate unrelated account/link/release operations; each exact atomic contract and its separate authority remain required.
+BP-BLUEPRINT-0487-AC-001: Try to use a SaaS family label to activate unrelated account/link/release operations; each exact atomic contract and its separate authority remain required. Each listed family stays disabled and PENDING_OWNER_DECISION until ADR-007 is accepted.
 
 ## BP-BLUEPRINT-0488-001
 
@@ -3120,11 +3122,11 @@ BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-AC-001: Configure one verified leaf merchan
 
 Kind: CONTROL_PREREQUISITE. Status: APPROVED_REQUIREMENT.
 
-Predicate every tertiary record and effect by its exact tenant, school, resource and operation.
+Predicate every protected record and effect by its exact tenant, leaf school, resource and operation. Every protected record is logically scoped to its exact leaf school in the shared multi-tenant storage model; this does not assert a database per school. Principal/capability checks are scoped to the exact tenant, leaf school, resource, relationship and operation.
 
 ### Acceptance BP-BLUEPRINT-0502-AC-001
 
-BP-BLUEPRINT-0502-AC-001: Query or mutate a tertiary record with correct tenant but another school/resource; the service-role path explicitly predicates all applicable scopes and denies.
+BP-BLUEPRINT-0502-AC-001: Query or mutate any protected record or effect with correct tenant but another leaf school, resource or operation; the service-role path explicitly predicates the exact tenant, leaf school, resource and operation and denies.
 
 ## BP-BLUEPRINT-0503-001
 
@@ -5390,11 +5392,11 @@ BP-BLUEPRINT-0720-AC-001: Post an unverified or expired job and infer applicant 
 
 Kind: ATOMIC_REQUIREMENT. Status: APPROVED_REQUIREMENT.
 
-The owner must choose and specify either an external job-application handoff or a BrightPath-hosted application lifecycle; until that owner decision is approved, "apply through portal" is not promised and the external-handoff requirement is not adopted.
+BrightPath hosts the alumni job application lifecycle (owner decision 2026-11-08); an external application handoff is not adopted. The hosted lifecycle must specify and test identity, sensitive data, employer access, moderation, retention, status, notice, deletion, appeal and incident recovery. Until that hosted-lifecycle contract is approved and proved, "apply through portal" stays unavailable and is not promised. A discovery-level posting candidate contains: job title, company, description; a validated, abuse-reportable application destination; and verified posting principal, school/audience scope, expiry and moderation provenance. BrightPath never claims an external job or destination is safe merely because an alumnus supplied it.
 
 ### Acceptance BP-BLUEPRINT-0721-AC-001
 
-BP-BLUEPRINT-0721-AC-001: Once the owner has approved the external-handoff choice (owner decision required before this AC applies), open the job application action and verify a reviewed external destination notice/handoff; reject CV intake and status claims not covered by a hosted lifecycle. An external-application posting binds verified poster, school/audience, expiry, moderation, minimum title/company/description and abuse-reportable destination. The handoff clearly names the external identity/data/employer-access boundary and does not collect a CV or claim application status. Approved notice, retention/deletion, complaint/appeal and incident recovery govern the retained posting/handoff evidence; neither an alumnus nor a link proves destination safety.
+BP-BLUEPRINT-0721-AC-001: Before "apply through portal" is exposed, verify that the approved hosted lifecycle specifies and tests identity, sensitive data, employer access, moderation, retention, status, notice, deletion, appeal and incident recovery, each with an executable adverse case, and that the job application action stays unavailable until that contract is approved and proved. Reject CV intake, application status and applicant-data use not covered by the approved hosted lifecycle. An application posting binds verified poster, school/audience, expiry, moderation, minimum title/company/description and abuse-reportable destination; neither an alumnus nor a link proves destination safety.
 
 ## BP-BLUEPRINT-0722-001
 
@@ -8018,7 +8020,7 @@ BP-BLUEPRINT-0021-R01-AC-001 (owner BP-IDENTIFIER-CONTRACT-001): Swap catalogue 
 
 ### Acceptance BP-BLUEPRINT-0025-R01-AC-001
 
-BP-BLUEPRINT-0025-R01-AC-001 (owner BP-RELEASE-TRUST-001): A release with correct binaries but broken dev-to-main merge ancestry or missing main-to-dev reconciliation must fail provenance admission.
+BP-BLUEPRINT-0025-R01-AC-001 (owner BP-RELEASE-TRUST-001): A release with correct binaries but broken dev-to-main merge ancestry or missing main-to-dev reconciliation must fail provenance admission. A short-lived branch outside feature/* (including fix/* and chore/*) must fail branch admission.
 
 ### Acceptance BP-BLUEPRINT-0026-R01-AC-001
 
@@ -10990,9 +10992,9 @@ Requirements: BP-BLUEPRINT-0024-001.
 
 ### Scenario BP-CAND-0025
 
-Promotion preserves reviewed ancestry and integration history.
+Promotion preserves reviewed ancestry and integration history. Short-lived branches are feature/* only (owner decision 2026-11-08; fix/* and chore/* are retired by AGENTS.md and docs/ops/BRANCHING_STRATEGY.md).
 
-Acceptance: A release with correct binaries but broken dev-to-main merge ancestry or missing main-to-dev reconciliation must fail provenance admission.
+Acceptance: A release with correct binaries but broken dev-to-main merge ancestry or missing main-to-dev reconciliation must fail provenance admission. A short-lived branch outside feature/* (including fix/* and chore/*) must fail branch admission.
 
 Requirements: BP-RELEASE-TRUST-001.
 
@@ -14016,7 +14018,7 @@ Requirements: BP-FILE-SCAN-001, BP-FILE-ATTACH-001, BP-FILE-CLEANUP-001.
 
 ### Scenario BP-CAND-0402
 
-Promote verified bytes to a capability-inaccessible immutable version before scan and attachment.
+Promote verified bytes to a capability-inaccessible immutable version before scan and attachment. The owner confirmed option (b) on 2026-11-08: promotion of the exact verified version to an address the staging capability cannot mutate. Option (a), provider-enforced immutability, and option (c), expiry plus unchanged-byte re-verification, are not the selected mechanism.
 
 Acceptance: Replay and overwrite the still-live staging capability after scan; the promoted immutable version read/attached by the application must remain byte-identical.
 
@@ -14742,9 +14744,9 @@ Requirements: BP-BLUEPRINT-0486-001.
 
 ### Scenario BP-CAND-0487
 
-Reconcile distinct SaaS, account/session and signed release-control atomic contracts.
+Reconcile distinct SaaS, account/session and signed release-control atomic contracts. Every family named by the controlled-draft span remains disabled and PENDING_OWNER_DECISION until ADR-007 is accepted; this requirement approves none of them. SaaS families: plan/trial/subscription creation, provider/manual billing, renewal, past-due/suspension/cancellation, grace, appeal, data access/export/retention and reactivation. Account/session families: account/principal status, identity link/unlink/contact change, compromise, device/session inventory, multi-tenant selection, staff exit and minor/adult authority transition. Signed release-control families: the release-manifest schema, keys/quorum, non-recursive bootstrap boundary, artifact/surface selection, protected-branch provenance, anti-rollback, tenant/cohort activation, old-client coexistence and emergency disable/recovery.
 
-Acceptance: Try to use a SaaS family label to activate unrelated account/link/release operations; each exact atomic contract and its separate authority remain required.
+Acceptance: Try to use a SaaS family label to activate unrelated account/link/release operations; each exact atomic contract and its separate authority remain required. Each listed family stays disabled and PENDING_OWNER_DECISION until ADR-007 is accepted.
 
 Requirements: BP-BLUEPRINT-0487-001, BP-SAAS-CANCEL-001, BP-SAAS-PAST-DUE-001, BP-SAAS-REACTIVATE-001, BP-SAAS-RENEW-001.
 
@@ -14880,9 +14882,9 @@ Requirements: BP-BLUEPRINT-0501-001, BP-TRANSFER-INTERNAL-001, BP-REPORT-VIEW-00
 
 ### Scenario BP-CAND-0502
 
-Predicate every tertiary record and effect by its exact tenant, school, resource and operation.
+Predicate every protected record and effect by its exact tenant, leaf school, resource and operation. Every protected record is logically scoped to its exact leaf school in the shared multi-tenant storage model; this does not assert a database per school. Principal/capability checks are scoped to the exact tenant, leaf school, resource, relationship and operation.
 
-Acceptance: Query or mutate a tertiary record with correct tenant but another school/resource; the service-role path explicitly predicates all applicable scopes and denies.
+Acceptance: Query or mutate any protected record or effect with correct tenant but another leaf school, resource or operation; the service-role path explicitly predicates the exact tenant, leaf school, resource and operation and denies.
 
 Requirements: BP-BLUEPRINT-0502-001.
 
@@ -16736,9 +16738,9 @@ Requirements: BP-BLUEPRINT-0720-001, BP-BLUEPRINT-0721-001.
 
 ### Scenario BP-CAND-0721
 
-The owner must choose and specify either an external job-application handoff or a BrightPath-hosted application lifecycle; until that owner decision is approved, "apply through portal" is not promised and the external-handoff requirement is not adopted.
+BrightPath hosts the alumni job application lifecycle (owner decision 2026-11-08); an external application handoff is not adopted. The hosted lifecycle must specify and test identity, sensitive data, employer access, moderation, retention, status, notice, deletion, appeal and incident recovery. Until that hosted-lifecycle contract is approved and proved, "apply through portal" stays unavailable and is not promised. A discovery-level posting candidate contains: job title, company, description; a validated, abuse-reportable application destination; and verified posting principal, school/audience scope, expiry and moderation provenance. BrightPath never claims an external job or destination is safe merely because an alumnus supplied it.
 
-Acceptance: Once the owner has approved the external-handoff choice (owner decision required before this AC applies), open the job application action and verify a reviewed external destination notice/handoff; reject CV intake and status claims not covered by a hosted lifecycle. An external-application posting binds verified poster, school/audience, expiry, moderation, minimum title/company/description and abuse-reportable destination. The handoff clearly names the external identity/data/employer-access boundary and does not collect a CV or claim application status. Approved notice, retention/deletion, complaint/appeal and incident recovery govern the retained posting/handoff evidence; neither an alumnus nor a link proves destination safety.
+Acceptance: Before "apply through portal" is exposed, verify that the approved hosted lifecycle specifies and tests identity, sensitive data, employer access, moderation, retention, status, notice, deletion, appeal and incident recovery, each with an executable adverse case, and that the job application action stays unavailable until that contract is approved and proved. Reject CV intake, application status and applicant-data use not covered by the approved hosted lifecycle. An application posting binds verified poster, school/audience, expiry, moderation, minimum title/company/description and abuse-reportable destination; neither an alumnus nor a link proves destination safety.
 
 Requirements: BP-BLUEPRINT-0721-001.
 

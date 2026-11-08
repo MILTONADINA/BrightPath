@@ -375,6 +375,26 @@ export async function startDashboard({ root = rootDefault, evidenceDir, port = 4
   } };
 }
 
+export const SHUTDOWN_DEADLINE_MS = 30000;
+
+// INV-VERIFY-087: the heartbeat proves the event loop is alive, not that close()
+// progresses. A close() that never settles must end in a nonzero exit within a
+// fixed bound, never in an endless heartbeat that holds the parent's wait open.
+export async function stopWithDeadline(close, { deadlineMs = SHUTDOWN_DEADLINE_MS,
+  log = message => console.log(message), fail = message => console.error(message),
+  exit = code => process.exit(code), intervalMs = 1000 } = {}) {
+  log(SHUTDOWN_HEARTBEAT);
+  const heartbeat = setInterval(() => log(SHUTDOWN_HEARTBEAT), intervalMs);
+  const deadline = setTimeout(() => {
+    clearInterval(heartbeat);
+    fail('viewer shutdown exceeded its deadline; forcing exit');
+    exit(1);
+  }, deadlineMs);
+  try { await close(); }
+  catch (error) { fail(safeError(error)); process.exitCode = 1; }
+  finally { clearInterval(heartbeat); clearTimeout(deadline); }
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const options = {};
@@ -394,11 +414,7 @@ async function main() {
   const stop = async () => {
     if (stopping) return;
     stopping = true;
-    console.log(SHUTDOWN_HEARTBEAT);
-    const heartbeat = setInterval(() => console.log(SHUTDOWN_HEARTBEAT), 1000);
-    try { await viewer.close(); }
-    catch (error) { console.error(safeError(error)); process.exitCode = 1; }
-    finally { clearInterval(heartbeat); }
+    await stopWithDeadline(() => viewer.close());
   };
   process.on('SIGINT', stop);
   process.on('SIGTERM', stop);

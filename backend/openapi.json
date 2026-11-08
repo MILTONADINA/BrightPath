@@ -33804,6 +33804,276 @@
         ]
       }
     },
+    "/api/v1/grades/{id}/revisions": {
+      "post": {
+        "operationId": "GradesRevisionController_requestRevision",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateGradeRevisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Revision recorded as PENDING",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/GradeRevisionResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed id or body, or an empty reason"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Grade not found in this tenant"
+          },
+          "409": {
+            "description": "Grade is not published, a revision is already pending, or the client key was used for a different request"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Propose a reasoned correction or withdrawal of a published grade (PENDING until approved)",
+        "tags": [
+          "Grades"
+        ]
+      },
+      "get": {
+        "operationId": "GradesRevisionController_listRevisions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Rows to return (max 100)",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Grade revisions, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/GradeRevisionResponseDto"
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed id or limit (limit must be 1 to 100)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Grade not found in this tenant"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List grade revisions, newest first (staff only; prior values stay visible as history)",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
+    "/api/v1/grades/{id}/revisions/{revisionId}/decision": {
+      "post": {
+        "operationId": "GradesRevisionController_decideRevision",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "revisionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideGradeRevisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Revision decided (APPROVED or REJECTED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/GradeRevisionResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed id or decision"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Grade or revision not found in this tenant"
+          },
+          "409": {
+            "description": "Revision already decided, grade changed since the request, or no corrected value to apply"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Approve or reject a pending grade revision (approver other than the requester)",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
     "/api/v1/staff/leave/requests": {
       "post": {
         "operationId": "LeaveController_createRequest",
@@ -79327,6 +79597,165 @@
         "tags": [
           "Audit"
         ]
+      },
+      "get": {
+        "operationId": "AuditController_search",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size (1-100, default 50)",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor returned as meta.nextCursor by the previous page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "created_from",
+            "required": false,
+            "in": "query",
+            "description": "Earliest created_at (inclusive), ISO 8601",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "created_to",
+            "required": false,
+            "in": "query",
+            "description": "Latest created_at (exclusive), ISO 8601",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "actor_id",
+            "required": false,
+            "in": "query",
+            "description": "Acting user id (actor)",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "action",
+            "required": false,
+            "in": "query",
+            "description": "Exact action, e.g. UPDATE",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          },
+          {
+            "name": "entity_type",
+            "required": false,
+            "in": "query",
+            "description": "Exact resource_type (entity)",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "entity_id",
+            "required": false,
+            "in": "query",
+            "description": "Resource id (entity)",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "school_id",
+            "required": false,
+            "in": "query",
+            "description": "School to search. Required for school administrators when they hold more than one school; must be a school they hold a role in. Ignored for the platform operator.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "tenant_id",
+            "required": false,
+            "in": "query",
+            "description": "Tenant to search. Platform operator only; ignored for school administrators.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Keyset page of audit metadata (no payload). meta.nextCursor is null on the last page.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AuditSearchResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query: unknown or malformed filter, malformed cursor, or school_id required when the caller holds roles in more than one school."
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Search audit facts: operator sees control-plane facts; school administrator sees their school",
+        "tags": [
+          "Audit"
+        ]
       }
     },
     "/api/v1/events": {
@@ -96453,6 +96882,12 @@
             "format": "date-time",
             "description": "Always null: the query excludes soft-deleted grades."
           },
+          "withdrawn_at": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "description": "Always null: withdrawn grades are soft-deleted and the query excludes them."
+          },
           "subjects": {
             "$ref": "#/components/schemas/StudentGradeSubjectDto"
           },
@@ -97260,6 +97695,168 @@
             ]
           }
         }
+      },
+      "CreateGradeRevisionDto": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "CORRECT",
+              "WITHDRAW"
+            ],
+            "description": "CORRECT appends a reasoned new value; WITHDRAW removes the published grade from the current view"
+          },
+          "client_key": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client idempotency key. A retry with the same key returns the same revision."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Mandatory reason for the correction or withdrawal",
+            "maxLength": 500
+          },
+          "marks_obtained": {
+            "type": "number",
+            "description": "Corrected marks (CORRECT only)"
+          },
+          "letter_grade": {
+            "type": "string",
+            "description": "Corrected letter grade (CORRECT only)"
+          },
+          "remarks": {
+            "type": "string",
+            "description": "Corrected remarks (CORRECT only)"
+          }
+        },
+        "required": [
+          "action",
+          "client_key",
+          "reason"
+        ]
+      },
+      "GradeRevisionResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "grade_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "CORRECT",
+              "WITHDRAW"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "REJECTED"
+            ]
+          },
+          "prior_marks_obtained": {
+            "type": "string",
+            "description": "Decimal(6,2) serialized as a JSON string."
+          },
+          "prior_max_marks": {
+            "type": "number"
+          },
+          "prior_letter_grade": {
+            "type": "string",
+            "nullable": true
+          },
+          "prior_remarks": {
+            "type": "string",
+            "nullable": true
+          },
+          "new_marks_obtained": {
+            "type": "string",
+            "nullable": true,
+            "description": "Decimal(6,2) serialized as a JSON string."
+          },
+          "new_max_marks": {
+            "type": "number",
+            "nullable": true
+          },
+          "new_letter_grade": {
+            "type": "string",
+            "nullable": true
+          },
+          "new_remarks": {
+            "type": "string",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string"
+          },
+          "client_key": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requested_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requested_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decided_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "decided_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "grade_id",
+          "action",
+          "status",
+          "prior_marks_obtained",
+          "prior_max_marks",
+          "reason",
+          "client_key",
+          "requested_by",
+          "requested_at"
+        ]
+      },
+      "DecideGradeRevisionDto": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "APPROVE",
+              "REJECT"
+            ]
+          }
+        },
+        "required": [
+          "decision"
+        ]
       },
       "CreateLeaveRequestDto": {
         "type": "object",
@@ -116446,6 +117043,101 @@
         },
         "required": [
           "action"
+        ]
+      },
+      "AuditSearchItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "school_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "action": {
+            "type": "string"
+          },
+          "resource_type": {
+            "type": "string"
+          },
+          "resource_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "status": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "school_id",
+          "user_id",
+          "action",
+          "resource_type",
+          "resource_id",
+          "status",
+          "created_at"
+        ]
+      },
+      "AuditSearchMetaDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Opaque cursor for the next page; null on the last page."
+          }
+        },
+        "required": [
+          "total",
+          "limit",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
+      "AuditSearchResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditSearchItemDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/AuditSearchMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
         ]
       },
       "EventFeedItemDto": {

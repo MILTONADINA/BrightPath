@@ -110,6 +110,14 @@ export class StudentGradeDetailedDto {
     description: 'Always null: the query excludes soft-deleted grades.',
   })
   deleted_at!: string | null;
+  @ApiPropertyOptional({
+    nullable: true,
+    type: String,
+    format: 'date-time',
+    description:
+      'Always null: withdrawn grades are soft-deleted and the query excludes them.',
+  })
+  withdrawn_at!: string | null;
   @ApiProperty({ type: StudentGradeSubjectDto })
   subjects!: StudentGradeSubjectDto;
   @ApiProperty({ type: StudentGradeAssessmentDto })

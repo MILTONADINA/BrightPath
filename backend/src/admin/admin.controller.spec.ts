@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { AdminController } from './admin.controller';
 import { PrismaService } from '../prisma/prisma.service';
+import { ErrorCode } from '../common/errors/error-codes';
 
 describe('AdminController', () => {
   let controller: AdminController;
@@ -23,6 +24,7 @@ describe('AdminController', () => {
           useValue: {
             audit_logs: { findMany: jest.fn() },
             grades: { deleteMany: jest.fn() },
+            grade_revisions: { count: jest.fn().mockResolvedValue(0) },
             attendance_entries: { deleteMany: jest.fn() },
             invoices: { deleteMany: jest.fn() },
             $transaction: jest.fn(),
@@ -123,6 +125,23 @@ describe('AdminController', () => {
       const result = await controller.cleanupTestData(mockUser);
 
       expect(result.success).toBe(true);
+      process.env.NODE_ENV = originalEnv;
+    });
+
+    it('refuses the purge with GRADE_LOCKED when the tenant has append-only grade revisions', async () => {
+      const originalEnv = process.env.NODE_ENV;
+      process.env.NODE_ENV = 'test';
+      prisma.grade_revisions.count.mockResolvedValue(2);
+
+      await expect(controller.cleanupTestData(mockUser)).rejects.toMatchObject({
+        code: ErrorCode.GRADE_LOCKED,
+      });
+      expect(prisma.grade_revisions.count).toHaveBeenCalledWith({
+        where: { tenant_id: 'tenant-1' },
+      });
+      // Nothing is deleted: the ledger blocks the FK, so the purge must not start.
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+      expect(prisma.grades.deleteMany).not.toHaveBeenCalled();
       process.env.NODE_ENV = originalEnv;
     });
   });

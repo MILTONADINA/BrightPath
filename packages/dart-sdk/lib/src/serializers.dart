@@ -278,6 +278,7 @@ import 'package:brightpath_api/src/model/create_fuel_log_dto.dart';
 import 'package:brightpath_api/src/model/create_full_refund_dto.dart';
 import 'package:brightpath_api/src/model/create_grade_dto.dart';
 import 'package:brightpath_api/src/model/create_grade_level_dto.dart';
+import 'package:brightpath_api/src/model/create_grade_revision_dto.dart';
 import 'package:brightpath_api/src/model/create_guardian_dto.dart';
 import 'package:brightpath_api/src/model/create_hearing_dto.dart';
 import 'package:brightpath_api/src/model/create_hod_announcement_dto.dart';
@@ -373,6 +374,7 @@ import 'package:brightpath_api/src/model/credit_note_response_dto.dart';
 import 'package:brightpath_api/src/model/current_user_roles_response_dto.dart';
 import 'package:brightpath_api/src/model/custody_event_dto.dart';
 import 'package:brightpath_api/src/model/dashboard_stats_response_dto.dart';
+import 'package:brightpath_api/src/model/decide_grade_revision_dto.dart';
 import 'package:brightpath_api/src/model/decide_transfer_dto.dart';
 import 'package:brightpath_api/src/model/dedup_guardian_dto.dart';
 import 'package:brightpath_api/src/model/dedup_staff_dto.dart';
@@ -499,12 +501,15 @@ import 'package:brightpath_api/src/model/get_parents_by_ids_dto.dart';
 import 'package:brightpath_api/src/model/grade_attachment_dto.dart';
 import 'package:brightpath_api/src/model/grade_entry_dto.dart';
 import 'package:brightpath_api/src/model/grade_level_overview_row_dto.dart';
+import 'package:brightpath_api/src/model/grade_revision_response_dto.dart';
 import 'package:brightpath_api/src/model/grade_scale_band_dto.dart';
 import 'package:brightpath_api/src/model/grade_scale_item_dto.dart';
 import 'package:brightpath_api/src/model/grade_submission_dto.dart';
 import 'package:brightpath_api/src/model/grades_controller_get_student_detailed200_response.dart';
 import 'package:brightpath_api/src/model/grades_create_assessment_dto.dart';
 import 'package:brightpath_api/src/model/grades_create_enrollment_dto.dart';
+import 'package:brightpath_api/src/model/grades_revision_controller_list_revisions200_response.dart';
+import 'package:brightpath_api/src/model/grades_revision_controller_request_revision201_response.dart';
 import 'package:brightpath_api/src/model/grades_update_assessment_dto.dart';
 import 'package:brightpath_api/src/model/grades_update_assessment_status_dto.dart';
 import 'package:brightpath_api/src/model/grades_update_enrollment_dto.dart';
@@ -1419,6 +1424,7 @@ part 'serializers.g.dart';
   CreateFullRefundDto,
   CreateGradeDto,
   CreateGradeLevelDto,
+  CreateGradeRevisionDto,
   CreateGuardianDto,
   CreateHearingDto,
   CreateHodAnnouncementDto,
@@ -1514,6 +1520,7 @@ part 'serializers.g.dart';
   CurrentUserRolesResponseDto,
   CustodyEventDto,
   DashboardStatsResponseDto,
+  DecideGradeRevisionDto,
   DecideTransferDto,
   DedupGuardianDto,
   DedupStaffDto,
@@ -1640,12 +1647,15 @@ part 'serializers.g.dart';
   GradeAttachmentDto,
   GradeEntryDto,
   GradeLevelOverviewRowDto,
+  GradeRevisionResponseDto,
   GradeScaleBandDto,
   GradeScaleItemDto,
   GradeSubmissionDto,
   GradesControllerGetStudentDetailed200Response,
   GradesCreateAssessmentDto,
   GradesCreateEnrollmentDto,
+  GradesRevisionControllerListRevisions200Response,
+  GradesRevisionControllerRequestRevision201Response,
   GradesUpdateAssessmentDto,
   GradesUpdateAssessmentStatusDto,
   GradesUpdateEnrollmentDto,

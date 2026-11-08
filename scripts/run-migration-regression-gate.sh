@@ -3,11 +3,11 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-readonly MINIMUM_MIGRATION_FILES=45
-readonly MINIMUM_PORTABLE_MIGRATION_TESTS=160
+readonly MINIMUM_MIGRATION_FILES=49
+readonly MINIMUM_PORTABLE_MIGRATION_TESTS=176
 readonly MINIMUM_R124_FINANCE_PGLITE_TESTS=46
 readonly MINIMUM_R124_SCHOOL_SCOPE_PGLITE_TESTS=5
-readonly MINIMUM_MIGRATION_TESTS=211
+readonly MINIMUM_MIGRATION_TESTS=227
 readonly R124_FINANCE_PGLITE_FILE="supabase/migrations/tests/r124_finance_relation_coherence.test.mjs"
 readonly R124_SCHOOL_SCOPE_PGLITE_FILE="supabase/migrations/tests/r124_school_authorization_scope.test.mjs"
 readonly R124_FINANCE_POSTGRES_FILE="supabase/migrations/tests/r124_finance_writer_lock_concurrency.test.mjs"
@@ -18,6 +18,10 @@ readonly REQUIRED_MIGRATION_FILES=(
   supabase/migrations/tests/audit_logs_school_id.test.mjs
   supabase/migrations/tests/bpa_transport.postgres.test.mjs
   supabase/migrations/tests/bpa_transport.test.mjs
+  supabase/migrations/tests/grade_revisions_truncate_guard.test.mjs
+  supabase/migrations/tests/grade_revisions_withdrawal_assertions.test.mjs
+  supabase/migrations/tests/grade_revisions_withdrawal_lock.test.mjs
+  supabase/migrations/tests/grade_revisions_withdrawal_ledger_guard.test.mjs
   supabase/migrations/tests/import_audit_outcome_unique.test.mjs
   supabase/migrations/tests/r100_atomic_stripe_financial_lifecycle.test.mjs
   supabase/migrations/tests/r101_assessment_grade_max_marks.test.mjs

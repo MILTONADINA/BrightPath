@@ -4959,6 +4959,7 @@
 "backend/src/students/student-guardians-detail-include.ts",
 "backend/src/students/student-membership-release.helper.ts",
 "backend/src/students/student-records-api.decorator.ts",
+"backend/src/students/student-school-placement.helper.ts",
 "backend/src/students/student-soft-delete.helper.ts",
 "backend/src/students/student-status-transition.helper.ts",
 "backend/src/students/student-transaction.helper.ts",

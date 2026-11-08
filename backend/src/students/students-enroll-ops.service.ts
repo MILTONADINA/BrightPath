@@ -18,6 +18,8 @@ import { runStudentSerializableTransaction } from './student-transaction.helper'
 import { StudentsMutationsService } from './students-mutations.service';
 import { buildLegacyStudentCreateDto } from './legacy-student-import.helper';
 import { lockLiveStudentForAssignment } from './live-student-assignment.helper';
+import { resolveSchoolScopedClassPlacement } from './student-school-placement.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 
 /**
  * Students Enroll-Ops Service
@@ -119,29 +121,21 @@ export class StudentsEnrollOpsService {
    * Resolves the class's current section + grade level, then upserts an active
    * enrollment row, withdrawing any other active enrollment first.
    */
-  async assignToClass(profileId: string, classId: string, userId: string) {
+  async assignToClass(
+    profileId: string,
+    classId: string,
+    userId: string,
+    scope: ActorOrganizationScope,
+  ) {
     const { tenantId } = await this.resolveContext(userId);
-
-    const student = await this.prisma.students.findFirst({
-      where: { profile_id: profileId, tenant_id: tenantId, deleted_at: null },
-      select: { id: true },
-    });
-    if (!student) {
-      throw new NotFoundException('Student not found for profile');
-    }
-
-    const classRow = await this.prisma.classes.findFirst({
-      where: { id: classId, tenant_id: tenantId },
-      select: { grade_level_id: true, academic_year_id: true },
-    });
-    if (!classRow) {
-      throw new NotFoundException('Class not found');
-    }
-
-    const section = await this.prisma.class_sections.findFirst({
-      where: { tenant_id: tenantId, class_id: classId },
-      select: { id: true },
-    });
+    const { student, classRow, section } =
+      await resolveSchoolScopedClassPlacement(
+        this.prisma,
+        tenantId,
+        profileId,
+        classId,
+        scope,
+      );
     if (!section) {
       throw new BadRequestException('Class has no section to enrol into');
     }

@@ -3,6 +3,10 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { ContentDocumentsService } from './content-documents.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { APP_ROLES } from '../auth/app-roles';
+import {
+  atTimestampVersion,
+  timestampMatchesVersion,
+} from '../common/timestamp-version';
 
 describe('ContentDocumentsService', () => {
   let service: ContentDocumentsService;
@@ -57,7 +61,7 @@ describe('ContentDocumentsService', () => {
         tenant_id: 't1',
         deleted_at: null,
         access_level: 'staff',
-        updated_at: observedAt,
+        updated_at: atTimestampVersion(observedAt),
       },
       data: expect.objectContaining({ deleted_at: expect.any(Date) }),
     });
@@ -136,7 +140,7 @@ describe('ContentDocumentsService', () => {
           (where.access_level === undefined ||
             where.access_level === current.access_level) &&
           (where.updated_at === undefined ||
-            where.updated_at.getTime() === current.updated_at.getTime())
+            timestampMatchesVersion(current.updated_at, where.updated_at))
             ? 1
             : 0,
       }),

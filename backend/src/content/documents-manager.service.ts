@@ -19,6 +19,7 @@ import {
 import { listVisibleDocuments } from './documents-list.helper';
 import type { ListDocumentsQueryDto } from './dto/list-documents-query.dto';
 import type { DocumentListResponseDto } from './dto/document-response.dto';
+import { atTimestampVersion } from '../common/timestamp-version';
 
 export type { DocumentAccessLogDto } from './document-access-log.helper';
 
@@ -175,7 +176,7 @@ export class DocumentsManagerService {
           tenant_id: tenantId,
           deleted_at: null,
           access_level: existing.access_level,
-          updated_at: existing.updated_at,
+          updated_at: atTimestampVersion(existing.updated_at),
         },
         data,
       });

@@ -3,6 +3,7 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
 import { SyncPushClinicVisitDto } from './dto/sync-push-clinic.dto';
 import { upsertClinicVisit } from './sync-clinic.runner';
+import { timestampMatchesVersion } from '../common/timestamp-version';
 
 type Visit = {
   id: string;
@@ -115,8 +116,8 @@ describe('upsertClinicVisit optimistic concurrency', () => {
           const row = findRow(where);
           if (
             !row ||
-            (where.updated_at instanceof Date &&
-              row.updated_at.getTime() !== where.updated_at.getTime())
+            (where.updated_at !== undefined &&
+              !timestampMatchesVersion(row.updated_at, where.updated_at))
           ) {
             return [];
           }

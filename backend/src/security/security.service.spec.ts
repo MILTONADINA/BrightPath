@@ -10,6 +10,7 @@ import { SecurityMfaService } from './security-mfa.service';
 import { SecurityLockoutService } from './security-lockout.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { EncryptionService } from '../common/encryption.service';
+import { atTimestampVersion } from '../common/timestamp-version';
 
 describe('SecurityService', () => {
   let service: SecurityService;
@@ -409,7 +410,7 @@ describe('SecurityService', () => {
         where: {
           id: 'u1',
           status: 'locked',
-          updated_at: oldLock,
+          updated_at: atTimestampVersion(oldLock),
         },
         data: expect.objectContaining({ status: 'active' }),
       });
@@ -841,13 +842,14 @@ describe('SecurityService', () => {
   describe('enableMFA', () => {
     it('should update existing MFA record', async () => {
       const updatedAt = new Date('2026-08-24T10:00:00.000Z');
+      const verifiedAt = new Date('2026-08-24T09:30:00.123Z');
       prisma.user_mfa.findFirst.mockResolvedValue({
         id: 'mfa-1',
         user_id: 'u1',
         method: 'totp',
         is_enabled: true,
         secret_encrypted: 'enc:old',
-        verified_at: new Date(),
+        verified_at: verifiedAt,
         created_at: new Date(),
         updated_at: updatedAt,
       });
@@ -863,8 +865,8 @@ describe('SecurityService', () => {
             method: 'totp',
             is_enabled: true,
             secret_encrypted: 'enc:old',
-            verified_at: expect.any(Date),
-            updated_at: updatedAt,
+            verified_at: atTimestampVersion(verifiedAt),
+            updated_at: atTimestampVersion(updatedAt),
           }),
           // secret is encrypted at rest (mock prefixes 'enc:')
           data: expect.objectContaining({

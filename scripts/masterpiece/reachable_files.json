@@ -3128,6 +3128,7 @@
 "backend/src/common/student-taught-by-staff.helper.ts",
 "backend/src/common/tenant-timezone.util.ts",
 "backend/src/common/time-of-day.helper.ts",
+"backend/src/common/timestamp-version.ts",
 "backend/src/common/utc-calendar-day.ts",
 "backend/src/communication/announcement-audience.guard.ts",
 "backend/src/communication/announcement-organization-scope.helper.ts",

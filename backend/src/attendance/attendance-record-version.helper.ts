@@ -2,6 +2,7 @@ import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { toTimeOfDay } from '../common/time-of-day.helper';
 import { assertParentRegistersNotApproved } from './attendance-approved-register-guard';
+import { atTimestampVersion } from '../common/timestamp-version';
 
 /**
  * Advance the version of every attendance aggregate whose entries changed.
@@ -32,7 +33,7 @@ export async function advanceAttendanceRecordVersions(
         where: {
           id: record.id,
           tenant_id: tenantId,
-          updated_at: record.updated_at,
+          updated_at: atTimestampVersion(record.updated_at),
         },
         data: {
           updated_at: new Date(Math.max(now, record.updated_at.getTime() + 1)),

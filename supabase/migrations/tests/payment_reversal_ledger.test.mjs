@@ -10,7 +10,7 @@ import { PGlite } from "@electric-sql/pglite";
 const here = dirname(fileURLToPath(import.meta.url));
 const migrationPath = resolve(
   process.env.MIGRATIONS_DIR ?? join(here, ".."),
-  "20261107120000_payment_reversal_ledger.sql",
+  "20261107120200_payment_reversal_ledger.sql",
 );
 
 const IDS = {

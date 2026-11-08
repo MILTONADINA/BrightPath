@@ -3992,7 +3992,7 @@ model refunds {
 }
 
 /// BP-PAYMENT-REVERSAL-001: append-only compensating reversal of one manual payment.
-/// Mirrors supabase/migrations/20261107120000_payment_reversal_ledger.sql. Scalar-only
+/// Mirrors supabase/migrations/20261107120200_payment_reversal_ledger.sql. Scalar-only
 /// on purpose; every query must carry the explicit tenant (and school) predicate.
 model payment_reversals {
   id              String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid

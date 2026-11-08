@@ -3618,7 +3618,12 @@ counted as a successful create.
 
 ### INV-CONTRACT-019 — An offline-critical route MUST precache its executable closure
 
-**Applies to:** the portal PWA fallback
+**Applies to:** the portal PWA fallback, only when a release profile enables
+PWA mode. `docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md` line 243
+turns PWA mode off for that profile ("PWA mode is off for this profile: no
+service worker and no IndexedDB or localStorage business data"). While PWA mode
+is off, the clause's inverse applies: the built portal emits and registers no
+service worker and no precache manifest (see Enforced by).
 
 **Normative:** The install-time cache for every workflow designated usable on
 first launch offline MUST contain the emitted route chunk and every static
@@ -3637,13 +3642,17 @@ route and exceeding the install budget.
 outside the stale name allowlist. The service worker installed successfully but
 grade entry and attendance could not execute on first use offline.
 
-**Enforced by:** the fresh production-PWA build and blocking offline suite in
-gate `[21]`.
+**Enforced by:** gate `[21]`, whose `test:e2e:offline` command builds the
+portal and then runs the PWA-off inverse: a static scan of the emitted build
+(no service-worker script, no Workbox output, no service-worker registration or
+precache) and a browser check that the mounted app holds zero service-worker
+registrations. The precache closure proof below applies only when a profile
+enables PWA mode and is not run by gate `[21]`.
 
-**Regression evidence:**
+**Regression evidence (PWA-enabled profiles only):**
 `apps/portal/e2e/pwa-critical-precache.check.ts` verifies the emitted static
 closure and byte/entry budgets; `apps/portal/e2e/offline.spec.ts` exercises the
-installed service worker.
+installed service worker. Neither runs in gate `[21]` while PWA mode is off.
 
 ### INV-CONTRACT-020 — Every provisioning surface MUST use the canonical mutation contract
 

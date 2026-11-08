@@ -68,6 +68,20 @@ describe('purgeLegacyOfflineQueueData (LB-18)', () => {
     expect(deleted.length).toBe(LEGACY_OFFLINE_DB_NAMES.length);
   });
 
+  it('pins the exact legacy list, so dropping any entry fails here (LB-18 regression)', () => {
+    // Hard-coded on purpose: comparing against the module's own export lets a
+    // dropped database name pass silently (the purge would then leave it on disk).
+    expect([...LEGACY_OFFLINE_DB_NAMES]).toEqual([
+      'offline-queue',
+      'BrightPathOfflineQueue',
+      'brightpath-offline',
+      'BrightPathDB',
+      'BrightPathOfflineDB',
+      'offlineAppDB',
+    ]);
+    expect([...LEGACY_OFFLINE_STORAGE_PREFIXES]).toEqual(['brightpath:offline-sync-lock:']);
+  });
+
   it('is run on every app load before React mounts (main.tsx)', () => {
     const mainSource = readFileSync(
       path.resolve(__dirname, '../../../main.tsx'),

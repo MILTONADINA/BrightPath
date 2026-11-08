@@ -8,10 +8,9 @@
  *     back empty the next day and the progress card read 0.
  *
  * (B) The offline save queued the WHOLE grade ARRAY as ONE sync operation.
- *     useOfflineSync/helpers.ts::processSingleOperation POSTs `operation.data`
- *     as a SINGLE record to /sync/record/grades, so the batch 400'd and was
- *     permanently discarded after 3 retries — after the teacher was told
- *     "Grades saved offline".
+ *     The generic offline queue that replayed it was removed (LB-18, portal
+ *     online-only), so the regression is now that the portal refuses the save
+ *     instead of storing it. The array-as-one-record defect is kept as history.
  *
  * Unlike the logic-focused useGradeEntry.test.ts, every heavy transitive
  * dependency is vi.mock'd here, so the real hook is exercised. The unique

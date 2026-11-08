@@ -611,6 +611,12 @@
     "INV-SEC-053": [
       "c2"
     ],
+    "INV-SEC-054": [
+      "c2"
+    ],
+    "INV-SEC-056": [
+      "c2"
+    ],
     "INV-STORAGE-001": [
       "c9"
     ],
@@ -1053,7 +1059,7 @@
       "c9"
     ]
   },
-  "contract_id": "1772f8a313f4fd71c2c61e30f02d073701d4220d62564e7263fb67ecb868a347",
+  "contract_id": "402de6515fb8ccc94fbf75ae9656268b7af02f00ad4c57f1dee3e103c2d17343",
   "historical_entries": [
     {
       "authoritative_successors": [
@@ -1103,7 +1109,7 @@
         },
         {
           "path": "docs/deployment/DEPLOYMENT_GUIDE.md",
-          "sha256": "bbc2b2d8cd53522ed756fe9968dd55d96e8a6933012684dd750669bb418eb97d"
+          "sha256": "6a7c6318782f1669acbba85c458ece96eb9cee32dab5032075acc5961a8ce7e8"
         }
       ],
       "non_executable_proof": "UNREFERENCED_MARKDOWN_CONTROL_V1",
@@ -1146,7 +1152,7 @@
       "non_normative_proof": "HISTORICAL_BANNER_WITH_SUCCESSOR_V1",
       "path": "docs/LAUNCH_STATUS.md",
       "retention_reason": "Retained as a dated launch snapshot; it is not a current readiness claim.",
-      "sha256": "ca58bf4a25a90f9e0b9b3e5ebe276b437ca93d5ad1f9236b7a1876ecdc6c3bde",
+      "sha256": "69d7e2e7b853d04936985600313defb063352405ebc97a534bc01190cc6036b1",
       "status": "superseded"
     },
     {
@@ -1388,25 +1394,25 @@
       "historical-control": 9,
       "mechanically-derived": 6,
       "opaque": 43,
-      "semantic": 15357
+      "semantic": 15347
     },
-    "classified_sha256": "904405c2773c6682f6447b9eebb4a9b5f11cabd6d960de9b5202558fcdafc972",
-    "count": 15415,
+    "classified_sha256": "2c6132e23ce6c338b4e5b24b40d194a31848f1c3dd9a8b4bc138663d364ffee3",
+    "count": 15405,
     "lens_counts": {
       "c1": 1461,
       "c2": 531,
       "c3": 173,
       "c4": 459,
-      "c5": 5146,
-      "c6": 3961,
+      "c5": 5131,
+      "c6": 3965,
       "c7": 1770,
       "c8": 629,
-      "c9": 1227
+      "c9": 1228
     },
-    "paths_sha256": "113e8ba3dfe3742b872e8bf8109eafdd33aba5775be1995238a94e72a749aa04"
+    "paths_sha256": "f68ab19c1f8f55493f5269bbbe04eb52266e32aa7ec118d1eefd8c8be77124ac"
   },
   "specification": {
     "path": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
-    "sha256": "1dc05b25b8196353db8a32b00bcdf4a88f69c1da5bf40ca3b57c625027eaa419"
+    "sha256": "f6cc4baadfc4fcfe94d51662b3b121168a3ecd26b4a2a447d387207bfd126a2d"
   }
 }

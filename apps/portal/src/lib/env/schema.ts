@@ -20,7 +20,6 @@ export const envSchema = z.object({
 
   // Optional configuration
   VITE_API_BASE_URL: z.string().url().optional(),
-  VITE_SENTRY_DSN: z.string().url().optional(),
   VITE_ENV: z.string().optional(),
   VITE_APP_VERSION: z.string().optional(),
   VITE_ENABLE_AXE_AUTO: z.string().optional(),

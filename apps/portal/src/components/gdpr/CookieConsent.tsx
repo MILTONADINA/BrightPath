@@ -1,6 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
 import { useState, useEffect } from "react";
-import { prodConsole } from "@/lib/production-logger";
 import Box from "@mui/material/Box";
 import CloseIcon from "@mui/icons-material/Close";
 import { Button } from "@/components/ui/button";
@@ -83,15 +82,6 @@ export function CookieConsent() {
       if (typeof window !== 'undefined') {
         (window as { 'ga-disable'?: boolean })['ga-disable'] = true;
       }
-    }
-
-    // Initialize Sentry only if analytics consented
-    if (prefs.analytics && import.meta.env.PROD) {
-      import('@/lib/monitoring/sentry')
-        .then(({ initSentry }) => initSentry())
-        .catch((error: unknown) => {
-          prodConsole.error('Failed to initialize Sentry after consent:', error);
-        });
     }
   };
 
@@ -182,7 +172,7 @@ export function CookieConsent() {
                     Analytics Cookies
                   </Label>
                   <Box component="p" sx={{  fontSize: '0.875rem' ,  color: 'text.secondary'  }}>
-                    Help us understand how you use our service (Sentry, Web Vitals).
+                    Help us understand how you use our service.
                   </Box>
                 </Box>
               </Box>

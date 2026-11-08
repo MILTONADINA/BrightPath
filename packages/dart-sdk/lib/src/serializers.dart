@@ -87,6 +87,10 @@ import 'package:brightpath_api/src/model/assignment_page_meta_dto.dart';
 import 'package:brightpath_api/src/model/assignment_page_response_dto.dart';
 import 'package:brightpath_api/src/model/attendance_report_response_dto.dart';
 import 'package:brightpath_api/src/model/attendance_student_stat_dto.dart';
+import 'package:brightpath_api/src/model/audit_controller_search200_response.dart';
+import 'package:brightpath_api/src/model/audit_search_item_dto.dart';
+import 'package:brightpath_api/src/model/audit_search_meta_dto.dart';
+import 'package:brightpath_api/src/model/audit_search_response_dto.dart';
 import 'package:brightpath_api/src/model/auth_controller_get_current_user_roles200_response.dart';
 import 'package:brightpath_api/src/model/auto_enroll_core_dto.dart';
 import 'package:brightpath_api/src/model/available_principal_response_dto.dart';
@@ -1224,6 +1228,10 @@ part 'serializers.g.dart';
   AssignmentPageResponseDto,
   AttendanceReportResponseDto,
   AttendanceStudentStatDto,
+  AuditControllerSearch200Response,
+  AuditSearchItemDto,
+  AuditSearchMetaDto,
+  AuditSearchResponseDto,
   AuthControllerGetCurrentUserRoles200Response,
   AutoEnrollCoreDto,
   AvailablePrincipalResponseDto,

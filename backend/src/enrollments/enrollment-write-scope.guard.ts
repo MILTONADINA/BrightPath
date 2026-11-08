@@ -132,6 +132,7 @@ export class EnrollmentWriteScopeGuard implements CanActivate {
     }
     const rows = await this.prisma.student_enrollments.findMany({
       where,
+      take: wanted.length,
       select: { students: { select: { id: true, organization_id: true } } },
     });
     const students = rows.flatMap((row) =>
@@ -162,6 +163,7 @@ export class EnrollmentWriteScopeGuard implements CanActivate {
     }
     const students = await this.prisma.students.findMany({
       where,
+      take: wanted.length,
       select: { id: true, organization_id: true },
     });
     return (

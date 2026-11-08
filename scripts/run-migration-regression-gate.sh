@@ -3,11 +3,11 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-readonly MINIMUM_MIGRATION_FILES=45
-readonly MINIMUM_PORTABLE_MIGRATION_TESTS=173
+readonly MINIMUM_MIGRATION_FILES=46
+readonly MINIMUM_PORTABLE_MIGRATION_TESTS=177
 readonly MINIMUM_R124_FINANCE_PGLITE_TESTS=46
 readonly MINIMUM_R124_SCHOOL_SCOPE_PGLITE_TESTS=5
-readonly MINIMUM_MIGRATION_TESTS=224
+readonly MINIMUM_MIGRATION_TESTS=228
 readonly R124_FINANCE_PGLITE_FILE="supabase/migrations/tests/r124_finance_relation_coherence.test.mjs"
 readonly R124_SCHOOL_SCOPE_PGLITE_FILE="supabase/migrations/tests/r124_school_authorization_scope.test.mjs"
 readonly R124_FINANCE_POSTGRES_FILE="supabase/migrations/tests/r124_finance_writer_lock_concurrency.test.mjs"
@@ -15,6 +15,7 @@ readonly R124_SCHOOL_SCOPE_POSTGRES_FILE="supabase/migrations/tests/r124_school_
 readonly R124_BULK_IMPORT_POSTGRES_FILE="supabase/migrations/tests/r124_bulk_import_jobs.postgres.test.mjs"
 readonly BPA_TRANSPORT_POSTGRES_FILE="supabase/migrations/tests/bpa_transport.postgres.test.mjs"
 readonly REQUIRED_MIGRATION_FILES=(
+  supabase/migrations/tests/audit_logs_school_id.test.mjs
   supabase/migrations/tests/bpa_transport.postgres.test.mjs
   supabase/migrations/tests/bpa_transport.test.mjs
   supabase/migrations/tests/fee_policy_versions.test.mjs

@@ -92,6 +92,7 @@ import { SubscriptionGuard } from './common/guards/subscription.guard';
 import { AppThrottlerGuard } from './common/guards/app-throttler.guard';
 import { MustChangePasswordGuard } from './auth/must-change-password.guard';
 import { MfaPolicyGuard } from './auth/mfa-policy.guard';
+import { BffIntakeGate } from './auth/bff-intake.gate';
 import { ReleaseAdmissionGuard } from './common/guards/release-admission.guard';
 import { EventsModule } from './events/events.module';
 import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
@@ -260,6 +261,10 @@ import { ImportModule } from './import/import.module';
     // guard contains every product route in deployed/production runtimes while
     // retaining only explicitly marked tenant-data-free health probes.
     { provide: APP_GUARD, useClass: ReleaseAdmissionGuard },
+    // ADR-005 web-session intake (AUTH-WEB-AC-004). Inert unless
+    // BFF_WEB_SESSION_ENABLED=true; placed before the throttler so per-user
+    // metering and every policy guard see the cookie principal.
+    { provide: APP_GUARD, useClass: BffIntakeGate },
     // Global rate limiting guard (Batch 1.2). AppThrottlerGuard meters per
     // authenticated user (JWT sub) instead of per-IP so shared-NAT school
     // routers don't let devices starve each other's budget (finding [4]).

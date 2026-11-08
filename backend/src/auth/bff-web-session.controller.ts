@@ -1,0 +1,124 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Inject,
+  NotFoundException,
+  Post,
+  Req,
+  Res,
+  UnauthorizedException,
+  UseGuards,
+} from '@nestjs/common';
+import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
+import type { Request, Response } from 'express';
+import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
+import { BffRoute } from './bff-route-mode.decorator';
+import { Public } from './public.decorator';
+import { SupabaseGuard } from './supabase.guard';
+import { hasValidatedBffPrincipal } from './bff-request-intake.guard';
+import {
+  BFF_WEB_SESSION_RUNTIME,
+  type BffWebSessionRuntime,
+} from './bff-web-session.runtime';
+import {
+  issueSession,
+  principalSummary,
+  type BffPrincipal,
+} from './bff-web-session.response';
+import { BffLoginDto, BffSessionStatusDto } from './dto/bff-web-session.dto';
+
+/**
+ * ADR-005 portal session endpoints, served under the global `api/v1` prefix.
+ * Every route is gated by BffIntakeGate; with BFF_WEB_SESSION_ENABLED off the
+ * gate answers 404 before any other guard runs.
+ */
+@ApiTags('Auth')
+@SkipSubscription()
+@Controller('auth/web-session')
+export class BffWebSessionController {
+  constructor(
+    @Inject(BFF_WEB_SESSION_RUNTIME)
+    private readonly runtime: BffWebSessionRuntime | null,
+  ) {}
+
+  private live(): BffWebSessionRuntime {
+    if (!this.runtime) throw new NotFoundException();
+    return this.runtime;
+  }
+
+  private handleOf(runtime: BffWebSessionRuntime, req: Request): string {
+    const handle = runtime.policy.sessionHandle(req);
+    if (handle === null) throw new UnauthorizedException();
+    return handle;
+  }
+
+  @Post('login')
+  @Public()
+  @BffRoute('login')
+  @HttpCode(200)
+  @Throttle({ long: { ttl: 60000, limit: 10 } })
+  @ApiOperation({
+    summary: 'Portal password login; sets the opaque session cookie',
+  })
+  @ApiOkResponse({ type: BffSessionStatusDto })
+  async login(
+    @Body() dto: BffLoginDto,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<BffSessionStatusDto> {
+    const runtime = this.live();
+    const session = await runtime.lifecycle.passwordLogin(
+      dto.email,
+      dto.password,
+    );
+    return issueSession(runtime, session, res);
+  }
+
+  @Get('status')
+  @UseGuards(SupabaseGuard)
+  @BffRoute('principal')
+  @ApiOperation({ summary: 'Current portal principal and session CSRF value' })
+  @ApiOkResponse({ type: BffSessionStatusDto })
+  status(@Req() req: Request): BffSessionStatusDto {
+    const runtime = this.live();
+    const handle = this.handleOf(runtime, req);
+    if (!hasValidatedBffPrincipal(req)) throw new UnauthorizedException();
+    return {
+      principal: principalSummary(req.user as BffPrincipal),
+      csrfToken: runtime.policy.csrfToken(handle),
+    };
+  }
+
+  @Post('refresh')
+  @Public()
+  @BffRoute('handle')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Rotate the session handle (old handle is dead)' })
+  @ApiOkResponse({ type: BffSessionStatusDto })
+  async refresh(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<BffSessionStatusDto> {
+    const runtime = this.live();
+    const session = await runtime.lifecycle.refresh(
+      this.handleOf(runtime, req),
+    );
+    return issueSession(runtime, session, res);
+  }
+
+  @Post('logout')
+  @Public()
+  @BffRoute('handle')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Revoke this portal session and clear the cookie' })
+  async logout(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<void> {
+    const runtime = this.live();
+    await runtime.lifecycle.logout(this.handleOf(runtime, req));
+    res.setHeader('Set-Cookie', runtime.policy.clearCookie());
+  }
+}

@@ -25,6 +25,12 @@ import { SecurityLockoutService } from '../security/security-lockout.service';
 import { RecentReauthGuard } from './recent-reauth.guard';
 import { PasskeyController } from './passkey.controller';
 import { PasskeyService } from './passkey.service';
+import { BffWebSessionController } from './bff-web-session.controller';
+import {
+  BFF_WEB_SESSION_RUNTIME,
+  createBffWebSessionRuntime,
+} from './bff-web-session.runtime';
+import { loadBffConfig } from './bff-config.helper';
 
 @Global()
 @Module({
@@ -44,6 +50,7 @@ import { PasskeyService } from './passkey.service';
     AuthImpersonationController,
     AuthVerificationController,
     PasskeyController,
+    BffWebSessionController,
   ],
   providers: [
     SupabaseStrategy,
@@ -57,6 +64,18 @@ import { PasskeyService } from './passkey.service';
     SecurityLockoutService,
     RecentReauthGuard,
     PasskeyService,
+    {
+      // ADR-005 runtime. Null unless BFF_WEB_SESSION_ENABLED=true (INV-SEC-035).
+      provide: BFF_WEB_SESSION_RUNTIME,
+      inject: [PrismaService, SupabaseStrategy],
+      useFactory: (prisma: PrismaService, strategy: SupabaseStrategy) =>
+        createBffWebSessionRuntime(
+          loadBffConfig(process.env),
+          process.env,
+          prisma,
+          strategy,
+        ),
+    },
     {
       provide: 'SUPABASE_CLIENT',
       useFactory: () => {
@@ -72,6 +91,7 @@ import { PasskeyService } from './passkey.service';
     PassportModule,
     RecentReauthGuard,
     'SUPABASE_CLIENT',
+    BFF_WEB_SESSION_RUNTIME,
   ],
 })
 export class AuthModule {}

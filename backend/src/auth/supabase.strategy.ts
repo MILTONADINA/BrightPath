@@ -21,6 +21,7 @@ import {
   resolveEffectiveImpersonation,
   shouldApplyImpersonation,
 } from './impersonation-context.helper';
+import { atNullableTimestampVersion } from '../common/timestamp-version';
 
 /**
  * JWT Authentication Strategy for Supabase
@@ -141,7 +142,7 @@ export class SupabaseStrategy extends PassportStrategy(
             id: userId,
             tenant_id,
             status: 'locked',
-            updated_at: profile.updated_at,
+            updated_at: atNullableTimestampVersion(profile.updated_at),
           },
           data: { status: 'active' },
         });

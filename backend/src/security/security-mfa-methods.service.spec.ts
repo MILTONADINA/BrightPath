@@ -4,6 +4,7 @@ import { SecurityMfaService } from './security-mfa.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { EncryptionService } from '../common/encryption.service';
 import { deriveAppliedMfaFactorVersion } from '../auth/user-mfa-version-fallback.helper';
+import { atTimestampVersion } from '../common/timestamp-version';
 
 /**
  * Focused coverage for the by-id MFA-method operations added for the portal's
@@ -165,13 +166,14 @@ describe('SecurityMfaService (methods by id)', () => {
     it('clears stale verification when rotating an existing MFA secret', async () => {
       mockEncryption.encrypt.mockReturnValue('encrypted-new-secret');
       const updatedAt = new Date('2026-08-24T10:00:00.000Z');
+      const verifiedAt = new Date('2026-08-24T09:30:00.123Z');
       mockPrisma.user_mfa.findFirst.mockResolvedValue({
         id: 'mfa-1',
         user_id: 'user-1',
         method: 'totp',
         is_enabled: true,
         secret_encrypted: 'encrypted-old-secret',
-        verified_at: new Date(),
+        verified_at: verifiedAt,
         created_at: new Date(),
         updated_at: updatedAt,
         version: 3,
@@ -187,8 +189,8 @@ describe('SecurityMfaService (methods by id)', () => {
           method: 'totp',
           is_enabled: true,
           secret_encrypted: 'encrypted-old-secret',
-          verified_at: expect.any(Date),
-          updated_at: updatedAt,
+          verified_at: atTimestampVersion(verifiedAt),
+          updated_at: atTimestampVersion(updatedAt),
         },
         data: {
           is_enabled: true,
@@ -224,7 +226,7 @@ describe('SecurityMfaService (methods by id)', () => {
       expect(claim.where).toMatchObject({
         id: 'mfa-1',
         secret_encrypted: 'encrypted-old-secret',
-        updated_at: updatedAt,
+        updated_at: atTimestampVersion(updatedAt),
       });
       expect(claim.where).not.toHaveProperty('version');
       expect(claim.data).not.toHaveProperty('version');
@@ -281,7 +283,7 @@ describe('SecurityMfaService (methods by id)', () => {
         is_enabled: true,
         secret_encrypted: 'cipher-tagged',
         verified_at: null,
-        updated_at: expected.updatedAt,
+        updated_at: atTimestampVersion(expected.updatedAt),
       });
       expect(arg.data.verified_at).toBeInstanceOf(Date);
       expect(out).toMatchObject({

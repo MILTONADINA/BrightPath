@@ -1,5 +1,6 @@
 import { ConflictException } from '@nestjs/common';
 import type { PrismaService } from '../prisma/prisma.service';
+import { atNullableTimestampVersion } from '../common/timestamp-version';
 
 const APPLIED_MFA_SELECT = {
   id: true,
@@ -44,8 +45,8 @@ async function rotateEnrollment(
     method: current.method,
     is_enabled: current.is_enabled,
     secret_encrypted: current.secret_encrypted,
-    verified_at: current.verified_at,
-    updated_at: current.updated_at,
+    verified_at: atNullableTimestampVersion(current.verified_at),
+    updated_at: atNullableTimestampVersion(current.updated_at),
   };
   const appliedData = {
     is_enabled: true,

@@ -4,6 +4,7 @@ import { AuditService } from '../audit/audit.service';
 import { assertNoConflict, throwSyncConflict } from './sync-upsert.helpers';
 import { SyncPushSecurityRoundDto } from './dto/sync-push-security-round.dto';
 import { SyncUpsertResult } from './sync-upsert.runners';
+import { atTimestampVersion } from '../common/timestamp-version';
 
 // Privileged roles that may update ANY round in the tenant; a plain SECURITY
 // officer is confined to their own rounds (officer_id). Mirrors the per-record
@@ -89,7 +90,7 @@ export async function upsertSecurityRound(
       where: {
         id: existing.id,
         tenant_id: tenantId,
-        updated_at: existing.updated_at,
+        updated_at: atTimestampVersion(existing.updated_at),
       },
       data: { ...data, updated_at: updatedAt },
     });

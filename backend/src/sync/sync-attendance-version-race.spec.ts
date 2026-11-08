@@ -4,6 +4,10 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
 import { SyncPushAttendanceDto } from './dto/sync-push-attendance.dto';
 import { upsertAttendance } from './sync-upsert.runners';
+import {
+  atTimestampVersion,
+  timestampMatchesVersion,
+} from '../common/timestamp-version';
 
 describe('offline attendance version replay', () => {
   const TENANT = '11111111-1111-4111-8111-111111111111';
@@ -74,7 +78,7 @@ describe('offline attendance version replay', () => {
           where.class_id === record.class_id &&
           where.date.getTime() === record.date.getTime() &&
           (where.updated_at === undefined ||
-            where.updated_at.getTime() === record.updated_at.getTime());
+            timestampMatchesVersion(record.updated_at, where.updated_at));
         if (!matches) return [];
         Object.assign(record, data);
         return [{ ...record }];
@@ -148,7 +152,9 @@ describe('offline attendance version replay', () => {
     expect(db.entry).toMatchObject({ status: 'late', notes: 'writer B' });
     expect(db.attendanceRecords.updateManyAndReturn).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ updated_at: BASE }),
+        where: expect.objectContaining({
+          updated_at: atTimestampVersion(BASE),
+        }),
       }),
     );
   });

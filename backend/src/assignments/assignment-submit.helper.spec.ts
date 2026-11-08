@@ -3,6 +3,7 @@ import {
   saveStudentAssignmentDraft,
   submitStudentAssignment,
 } from './assignment-submit.helper';
+import { atTimestampVersion } from '../common/timestamp-version';
 
 const TENANT = 't-submit-helper';
 const ASG_ID = 'asg-submit-helper';
@@ -77,7 +78,7 @@ describe('assignment-submit.helper', () => {
           id: existing.id,
           tenant_id: TENANT,
           status: 'submitted',
-          updated_at: existing.updated_at,
+          updated_at: atTimestampVersion(existing.updated_at),
           graded_at: null,
         },
         data: expect.objectContaining({

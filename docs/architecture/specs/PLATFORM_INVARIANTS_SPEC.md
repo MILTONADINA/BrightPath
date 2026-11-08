@@ -5347,6 +5347,47 @@ run by `scripts/test-edge-functions.sh`.
 
 ---
 
+### INV-CONC-040 — A timestamp compare-and-set token MUST be compared at the precision the reader observed
+
+**Applies to:** backend
+
+**Normative:** Where a write uses a timestamp the application read back from the
+database (typically `updated_at`, stamped by `now()`, `CURRENT_TIMESTAMP` or the
+`set_updated_at` trigger) as its optimistic-concurrency token, the write predicate
+MUST match the half-open window `[observed, observed + 1 ms)` through
+`atTimestampVersion` / `atNullableTimestampVersion` in
+`backend/src/common/timestamp-version.ts`, and MUST NOT compare that column by
+equality. A stale token still matches no row, so a concurrent writer still wins;
+two writes inside the same millisecond are indistinguishable, which is the
+inherent resolution of a timestamp token. A timestamp the application itself
+writes at millisecond precision (for example `graded_at` or an idempotency
+`expires_at`) round-trips exactly and is outside this clause. INV-CONC-039 is the
+invitation-specific instance, resolved there by a non-timestamp token.
+
+**Falsified by:** a Prisma `update`/`updateMany`/`updateManyAndReturn`/`delete`
+predicate (inline `where`, or a named `*Where` object passed to one) that sets
+`updated_at` equal to a value read back from the row; or a microsecond-faithful
+store in which a second edit of the same row, or an expired lockout's auto-unlock,
+is refused as a conflict with no concurrent writer.
+
+**Why:** PostgreSQL `timestamptz(6)` keeps microseconds and a JS `Date` keeps
+milliseconds, so an equality predicate on a read-back `updated_at` matched no row
+for about 999 of every 1000 stored values. Proven against PostgreSQL 16 through
+Prisma 7 with `@prisma/adapter-pg`: the equality compare-and-set updated 0 rows on
+every edit, the window updated 1, and a stale replay updated 0. The effect was
+that a second attendance-register edit and an offline attendance sync push
+returned 409, an MFA factor could not be marked verified, and a locked account
+never auto-unlocked. Unit specs mocked Prisma with millisecond fakes and could not
+observe it.
+
+**Enforced by:** `backend/src/common/timestamp-version.spec.ts` (a
+microsecond-faithful fake table driving the real attendance version helper and the
+real `SecurityLockoutService`, plus a sweep that fails on any equality
+`updated_at` in a write predicate across `backend/src`), executed by the backend
+Jest suite in the canonical backend verification.
+
+---
+
 ## INV-STORAGE — externally stored bytes and mutation outcomes
 
 ### INV-STORAGE-001 — A storage mutation's resolved failure MUST be observed

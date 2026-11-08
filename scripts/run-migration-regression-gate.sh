@@ -3,11 +3,11 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-readonly MINIMUM_MIGRATION_FILES=44
-readonly MINIMUM_PORTABLE_MIGRATION_TESTS=156
+readonly MINIMUM_MIGRATION_FILES=46
+readonly MINIMUM_PORTABLE_MIGRATION_TESTS=158
 readonly MINIMUM_R124_FINANCE_PGLITE_TESTS=46
 readonly MINIMUM_R124_SCHOOL_SCOPE_PGLITE_TESTS=5
-readonly MINIMUM_MIGRATION_TESTS=207
+readonly MINIMUM_MIGRATION_TESTS=209
 readonly R124_FINANCE_PGLITE_FILE="supabase/migrations/tests/r124_finance_relation_coherence.test.mjs"
 readonly R124_SCHOOL_SCOPE_PGLITE_FILE="supabase/migrations/tests/r124_school_authorization_scope.test.mjs"
 readonly R124_FINANCE_POSTGRES_FILE="supabase/migrations/tests/r124_finance_writer_lock_concurrency.test.mjs"
@@ -18,6 +18,8 @@ readonly REQUIRED_MIGRATION_FILES=(
   supabase/migrations/tests/bpa_transport.postgres.test.mjs
   supabase/migrations/tests/bpa_transport.test.mjs
   supabase/migrations/tests/import_audit_outcome_unique.test.mjs
+  supabase/migrations/tests/invitation_legacy_token_erasure.test.mjs
+  supabase/migrations/tests/invitation_legacy_token_expiry.test.mjs
   supabase/migrations/tests/r100_atomic_stripe_financial_lifecycle.test.mjs
   supabase/migrations/tests/r101_assessment_grade_max_marks.test.mjs
   supabase/migrations/tests/r101_atomic_stripe_subscription_lifecycle.test.mjs

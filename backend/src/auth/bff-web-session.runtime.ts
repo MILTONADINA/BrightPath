@@ -1,0 +1,96 @@
+import type { PrismaService } from '../prisma/prisma.service';
+import type { SupabaseStrategy } from './supabase.strategy';
+import {
+  BffConfigError,
+  resolveBffKeyVersions,
+  type BffConfig,
+} from './bff-config.helper';
+import { BffSessionCrypto } from './bff-session-crypto.helper';
+import { BffHttpPolicy } from './bff-http-policy.helper';
+import { BffSessionStore } from './bff-session.store';
+import { BffProviderExchange } from './bff-provider-exchange.helper';
+import { BffSessionAuthenticator } from './bff-session-authenticator';
+import { BffSessionLifecycle } from './bff-session-lifecycle.helper';
+
+/** Injection token. Its value is null whenever BFF_WEB_SESSION_ENABLED is off. */
+export const BFF_WEB_SESSION_RUNTIME = 'BFF_WEB_SESSION_RUNTIME';
+
+/** Owner-supplied attempt windows (not configured by bff-config). */
+const LOGIN_ATTEMPT_MS = 60_000;
+const REFRESH_ATTEMPT_MS = 30_000;
+const PROVIDER_TIMEOUT_MS = 10_000;
+
+export interface BffWebSessionRuntime {
+  readonly policy: BffHttpPolicy;
+  readonly authenticator: BffSessionAuthenticator;
+  readonly lifecycle: BffSessionLifecycle;
+  readonly idleMs: number;
+}
+
+type Env = Record<string, string | undefined>;
+
+/**
+ * Composes the already-tested BFF building blocks from validated config.
+ * Returns null when disabled, touching no key, origin or provider variable.
+ * Misconfiguration throws BffConfigError naming variables only (boot fails).
+ */
+export function createBffWebSessionRuntime(
+  config: BffConfig,
+  env: Env,
+  db: Pick<PrismaService, '$queryRaw'>,
+  strategy: Pick<SupabaseStrategy, 'validateProviderAccessToken'>,
+): BffWebSessionRuntime | null {
+  if (!config.enabled) return null;
+  if (!config.lifetime || !config.keys) {
+    throw new BffConfigError(['BFF_WEB_SESSION_ENABLED']);
+  }
+  const lifetime = config.lifetime;
+  const crypto = new BffSessionCrypto(
+    config.keys.activeKeyId,
+    resolveBffKeyVersions(config, env),
+  );
+  const policy = wrapConfig(
+    ['BFF_PORTAL_ORIGIN'],
+    () =>
+      new BffHttpPolicy(
+        env.BFF_PORTAL_ORIGIN ?? '',
+        lifetime.absoluteSeconds,
+        crypto,
+      ),
+  );
+  const provider = wrapConfig(
+    ['SUPABASE_URL', 'SUPABASE_ANON_KEY'],
+    () =>
+      new BffProviderExchange(
+        env.SUPABASE_URL ?? '',
+        env.SUPABASE_ANON_KEY ?? '',
+        PROVIDER_TIMEOUT_MS,
+      ),
+  );
+  const store = new BffSessionStore(db, crypto);
+  const authenticator = new BffSessionAuthenticator(store, strategy);
+  const idleMs = lifetime.idleSeconds * 1000;
+  const lifecycle = new BffSessionLifecycle(
+    db,
+    store,
+    provider,
+    strategy,
+    authenticator,
+    {
+      idleMs,
+      absoluteMs: lifetime.absoluteSeconds * 1000,
+      loginAttemptMs: LOGIN_ATTEMPT_MS,
+      refreshAttemptMs: REFRESH_ATTEMPT_MS,
+    },
+  );
+  return { policy, authenticator, lifecycle, idleMs };
+}
+
+function wrapConfig<T>(variables: string[], build: () => T): T {
+  try {
+    return build();
+  } catch {
+    // Constructor messages can echo nothing secret, but never leak them either.
+    throw new BffConfigError(variables);
+  }
+}

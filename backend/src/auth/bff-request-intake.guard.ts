@@ -16,8 +16,8 @@ export function hasValidatedBffPrincipal(request: { user?: unknown }): boolean {
 }
 
 /**
- * Register BEFORE global subscription/password/MFA guards when activation is
- * approved. Deliberately not registered in AppModule/AuthModule yet.
+ * Composed by BffIntakeGate (app.module) before subscription, password and MFA
+ * guards; not registered as a global guard on its own.
  */
 export class BffRequestIntakeGuard implements CanActivate {
   constructor(

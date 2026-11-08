@@ -6456,7 +6456,7 @@ base64url, with every handle and encryption key across all versions distinct.
 feature specs (`**Status:** Draft`, line 6 of each) define it: setting it to `false` (or
 leaving it unset) turns the BFF config off (no cookie guard or route exists in this slice) without touching existing
 authentication (Bearer validation), and with it off the backend MUST boot without key or lifetime
-variables, even when they are empty or malformed. There is no second switch; the enable flag alone decides. Empty-string values of every
+variables, even when they are empty or malformed. There is no second switch; the enable flag alone decides. The offline OpenAPI export is the one documented exception: with `SWAGGER_EXPORT=true` in the non-serving export entry, the web-session controller is registered so `backend/openapi.json` documents its routes, but no BFF guard is registered, the runtime provider is null and nothing listens, so every route answers 404. Empty-string values of every
 BFF variable MUST pass the startup schema while the path is off. Secrets
 MUST be referenced by variable name; the loader decodes them at boot only to
 validate shape and distinctness, later slices read values by name at use, and
@@ -6533,7 +6533,10 @@ that cannot be contained during an incident, is an unreviewed attack surface.
 
 **Enforced by:** `backend/src/auth/bff-config.helper.spec.ts` and
 `backend/src/auth/bff-session-crypto.helper.spec.ts` and
-`backend/src/app-env-validation.spec.ts`, run by the `Run unit tests
+`backend/src/app-env-validation.spec.ts` and
+`backend/src/auth/bff-registration.spec.ts` (switch-off registration, offline-export exception) and
+`backend/src/auth/bff-web-session.http.spec.ts` (switch-off 404, cookie attributes, session-ceremony idempotency isolation) and
+`backend/src/auth/bff-web-session.runtime.spec.ts`, run by the `Run unit tests
 with coverage` step (`npm run test:cov`) of `.github/workflows/backend-deploy.yml`.
 The owner-decision env-name assertions run in
 `scripts/check-bff-config-contract.test.mjs` under local gate `[41]`, where the

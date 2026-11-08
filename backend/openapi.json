@@ -7940,6 +7940,214 @@
         ]
       }
     },
+    "/api/v1/auth/web-session/login": {
+      "post": {
+        "operationId": "BffWebSessionController_login",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BffLoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/BffSessionStatusDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request body."
+          },
+          "401": {
+            "description": "No live portal session, or the supplied credentials were rejected."
+          },
+          "403": {
+            "description": "Browser proof denied: origin, fetch metadata, CSRF or Bearer mixing."
+          },
+          "429": {
+            "description": "Rate limit exceeded for this client."
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "summary": "Portal password login; sets the opaque session cookie",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/web-session/status": {
+      "get": {
+        "operationId": "BffWebSessionController_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/BffSessionStatusDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No live portal session, or the supplied credentials were rejected."
+          },
+          "403": {
+            "description": "Browser proof denied: origin, fetch metadata, CSRF or Bearer mixing."
+          },
+          "429": {
+            "description": "Rate limit exceeded for this client."
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "summary": "Current portal principal and session CSRF value",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/web-session/refresh": {
+      "post": {
+        "operationId": "BffWebSessionController_refresh",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/BffSessionStatusDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No live portal session, or the supplied credentials were rejected."
+          },
+          "403": {
+            "description": "Browser proof denied: origin, fetch metadata, CSRF or Bearer mixing."
+          },
+          "429": {
+            "description": "Rate limit exceeded for this client."
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "summary": "Rotate the session handle (old handle is dead)",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/web-session/logout": {
+      "post": {
+        "operationId": "BffWebSessionController_logout",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Session revoked; cookie cleared"
+          },
+          "401": {
+            "description": "No live portal session, or the supplied credentials were rejected."
+          },
+          "403": {
+            "description": "Browser proof denied: origin, fetch metadata, CSRF or Bearer mixing."
+          },
+          "429": {
+            "description": "Rate limit exceeded for this client."
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "summary": "Revoke this portal session and clear the cookie",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
     "/api/v1/users/me/profile": {
       "get": {
         "operationId": "UsersController_getMyProfile",
@@ -33799,6 +34007,276 @@
           }
         ],
         "summary": "Per-term academic performance summary",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
+    "/api/v1/grades/{id}/revisions": {
+      "post": {
+        "operationId": "GradesRevisionController_requestRevision",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateGradeRevisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Revision recorded as PENDING",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/GradeRevisionResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed id or body, or an empty reason"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Grade not found in this tenant"
+          },
+          "409": {
+            "description": "Grade is not published, a revision is already pending, or the client key was used for a different request"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Propose a reasoned correction or withdrawal of a published grade (PENDING until approved)",
+        "tags": [
+          "Grades"
+        ]
+      },
+      "get": {
+        "operationId": "GradesRevisionController_listRevisions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Rows to return (max 100)",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Grade revisions, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/GradeRevisionResponseDto"
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed id or limit (limit must be 1 to 100)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Grade not found in this tenant"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List grade revisions, newest first (staff only; prior values stay visible as history)",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
+    "/api/v1/grades/{id}/revisions/{revisionId}/decision": {
+      "post": {
+        "operationId": "GradesRevisionController_decideRevision",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "revisionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideGradeRevisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Revision decided (APPROVED or REJECTED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/GradeRevisionResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed id or decision"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Grade or revision not found in this tenant"
+          },
+          "409": {
+            "description": "Revision already decided, grade changed since the request, or no corrected value to apply"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Approve or reject a pending grade revision (approver other than the requester)",
         "tags": [
           "Grades"
         ]
@@ -87222,6 +87700,65 @@
           "exchangeType"
         ]
       },
+      "BffLoginDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 320
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 1024
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "BffPrincipalDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenantId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "role": {
+            "type": "string"
+          },
+          "mustChangePassword": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "userId",
+          "tenantId",
+          "role",
+          "mustChangePassword"
+        ]
+      },
+      "BffSessionStatusDto": {
+        "type": "object",
+        "properties": {
+          "principal": {
+            "$ref": "#/components/schemas/BffPrincipalDto"
+          },
+          "csrfToken": {
+            "type": "string",
+            "description": "Session-bound CSRF value for unsafe requests (X-BP-CSRF)."
+          }
+        },
+        "required": [
+          "principal",
+          "csrfToken"
+        ]
+      },
       "UpdateProfileDto": {
         "type": "object",
         "properties": {
@@ -96618,6 +97155,12 @@
             "format": "date-time",
             "description": "Always null: the query excludes soft-deleted grades."
           },
+          "withdrawn_at": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "description": "Always null: withdrawn grades are soft-deleted and the query excludes them."
+          },
           "subjects": {
             "$ref": "#/components/schemas/StudentGradeSubjectDto"
           },
@@ -97425,6 +97968,168 @@
             ]
           }
         }
+      },
+      "CreateGradeRevisionDto": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "CORRECT",
+              "WITHDRAW"
+            ],
+            "description": "CORRECT appends a reasoned new value; WITHDRAW removes the published grade from the current view"
+          },
+          "client_key": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client idempotency key. A retry with the same key returns the same revision."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Mandatory reason for the correction or withdrawal",
+            "maxLength": 500
+          },
+          "marks_obtained": {
+            "type": "number",
+            "description": "Corrected marks (CORRECT only)"
+          },
+          "letter_grade": {
+            "type": "string",
+            "description": "Corrected letter grade (CORRECT only)"
+          },
+          "remarks": {
+            "type": "string",
+            "description": "Corrected remarks (CORRECT only)"
+          }
+        },
+        "required": [
+          "action",
+          "client_key",
+          "reason"
+        ]
+      },
+      "GradeRevisionResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "grade_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "CORRECT",
+              "WITHDRAW"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "REJECTED"
+            ]
+          },
+          "prior_marks_obtained": {
+            "type": "string",
+            "description": "Decimal(6,2) serialized as a JSON string."
+          },
+          "prior_max_marks": {
+            "type": "number"
+          },
+          "prior_letter_grade": {
+            "type": "string",
+            "nullable": true
+          },
+          "prior_remarks": {
+            "type": "string",
+            "nullable": true
+          },
+          "new_marks_obtained": {
+            "type": "string",
+            "nullable": true,
+            "description": "Decimal(6,2) serialized as a JSON string."
+          },
+          "new_max_marks": {
+            "type": "number",
+            "nullable": true
+          },
+          "new_letter_grade": {
+            "type": "string",
+            "nullable": true
+          },
+          "new_remarks": {
+            "type": "string",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string"
+          },
+          "client_key": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requested_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requested_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decided_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "decided_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "grade_id",
+          "action",
+          "status",
+          "prior_marks_obtained",
+          "prior_max_marks",
+          "reason",
+          "client_key",
+          "requested_by",
+          "requested_at"
+        ]
+      },
+      "DecideGradeRevisionDto": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "APPROVE",
+              "REJECT"
+            ]
+          }
+        },
+        "required": [
+          "decision"
+        ]
       },
       "CreateLeaveRequestDto": {
         "type": "object",

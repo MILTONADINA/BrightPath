@@ -1162,7 +1162,6 @@
     "POST /api/v1/consents/batch-check 200 ConsentsController_batchCheckConsents",
     "POST /api/v1/consents/history 201 UserConsentHistoryController_recordOwn",
     "POST /api/v1/consents/revoke 201 ConsentsController_revokeConsent",
-    "POST /api/v1/contact 201 AppController_submitContactForm",
     "POST /api/v1/conversations 201 ConversationsCrudController_createConversation",
     "POST /api/v1/conversations/parent-teacher/{conversationId}/close 200 ConversationsParentTeacherController_closeConversation",
     "POST /api/v1/conversations/parent-teacher/{conversationId}/read 200 ConversationsParentTeacherController_markRead",

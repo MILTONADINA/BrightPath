@@ -34,11 +34,18 @@
           }
         },
         "responses": {
-          "201": {
-            "description": "Contact form submitted"
-          },
           "400": {
             "description": "Validation failed"
+          },
+          "410": {
+            "description": "Contact form paused (CONTACT_FORM_PAUSED); nothing is stored or sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactPausedErrorResponseDto"
+                }
+              }
+            }
           },
           "429": {
             "description": "Rate limit exceeded"
@@ -47,7 +54,7 @@
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
         },
-        "summary": "Submit contact form (public, no auth)",
+        "summary": "Contact form (paused, LB-08 interim): always refused, stores nothing",
         "tags": [
           "App"
         ]
@@ -82747,6 +82754,78 @@
           "name",
           "email",
           "message"
+        ]
+      },
+      "ContactPausedErrorBodyDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "CONTACT_FORM_PAUSED"
+            ],
+            "example": "CONTACT_FORM_PAUSED",
+            "description": "Stable discriminator for the paused public contact form"
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable text; carries no submitted data"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      },
+      "ContactPausedErrorMetaDto": {
+        "type": "object",
+        "properties": {
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/contact"
+          },
+          "method": {
+            "type": "string",
+            "example": "POST"
+          }
+        },
+        "required": [
+          "timestamp",
+          "path",
+          "method"
+        ]
+      },
+      "ContactPausedErrorResponseDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              false
+            ]
+          },
+          "data": {
+            "type": "object",
+            "nullable": true,
+            "example": null,
+            "description": "Always null on an error response; carries no data"
+          },
+          "error": {
+            "$ref": "#/components/schemas/ContactPausedErrorBodyDto"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ContactPausedErrorMetaDto"
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "error",
+          "meta"
         ]
       },
       "SmsRecipientDto": {

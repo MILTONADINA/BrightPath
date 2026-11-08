@@ -346,6 +346,47 @@ test('the transport custody migration has a portable PGlite floor and an isolate
   assert.doesNotMatch(proof, /(?:test|describe)\.skip|SKIP:/);
 });
 
+test('the invitation re-issue PostgreSQL proof is floored by its owning runner (INV-CONC-039)', () => {
+  assert.match(
+    financePostgresRunner,
+    /INVITATION_REISSUE_POSTGRES_DATABASE="brightpath_invitation_reissue_proof"/
+  );
+  assert.match(
+    financePostgresRunner,
+    /INVITATION_REISSUE_JEST_TEST_FILE="src\/onboarding\/onboarding-invitation-reissue\.postgres\.integration\.spec\.ts"/
+  );
+  assert.match(financePostgresRunner, /INVITATION_REISSUE_JEST_TEST_FLOOR=1\b/);
+  assert.match(
+    financePostgresRunner,
+    /"backend\/\$INVITATION_REISSUE_JEST_TEST_FILE"/
+  );
+  assert.match(
+    financePostgresRunner,
+    /createdb[\s\S]*"\$INVITATION_REISSUE_POSTGRES_DATABASE"/
+  );
+  assert.match(
+    financePostgresRunner,
+    /BP_INVITATION_REISSUE_POSTGRES_URL="\$INVITATION_REISSUE_POSTGRES_URL"/
+  );
+  assert.match(
+    financePostgresRunner,
+    /require_jest_floor \\\s*\n\s*"invitation re-issue PostgreSQL proof \(INV-CONC-039\)"/
+  );
+  assert.match(
+    financePostgresRunner,
+    /invitation re-issue Jest floor rejected a complete suite/
+  );
+  const proof = readFileSync(
+    new URL(
+      '../backend/src/onboarding/onboarding-invitation-reissue.postgres.integration.spec.ts',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  assert.match(proof, /20261108120000_expire_legacy_pending_invitation_tokens\.sql/);
+  assert.doesNotMatch(proof, /(?:test|describe|it)\.skip|(?:test|describe|it)\.only|SKIP:/);
+});
+
 test('the full-schema PostgreSQL proof executes every high-risk production finance writer with an exact floor', () => {
   assert.match(
     financePostgresRunner,

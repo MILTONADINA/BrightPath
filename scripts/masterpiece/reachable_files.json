@@ -3519,6 +3519,7 @@
 "backend/src/finance/dto/create-refund.dto.ts",
 "backend/src/finance/dto/create-subscription-addon.dto.ts",
 "backend/src/finance/dto/credit-note-redemption.dto.ts",
+"backend/src/finance/dto/fee-policy-response.dto.ts",
 "backend/src/finance/dto/fee-policy.dto.ts",
 "backend/src/finance/dto/fee-reminder-rule.dto.ts",
 "backend/src/finance/dto/finance-analytics-response.dto.ts",

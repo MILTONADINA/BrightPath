@@ -2830,6 +2830,7 @@
 "backend/src/audit/audit.module.ts",
 "backend/src/audit/audit.service.ts",
 "backend/src/audit/dto/audit-search-query.dto.ts",
+"backend/src/audit/dto/audit-search-response.dto.ts",
 "backend/src/audit/dto/create-audit-log.dto.ts",
 "backend/src/audit/import-audit-write.helper.ts",
 "backend/src/audit/import-audit.constants.ts",

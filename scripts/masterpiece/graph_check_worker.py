@@ -52,6 +52,9 @@ VIEWER_SAMPLE_SECONDS = 5
 VIEWER_SHUTDOWN_HEARTBEAT = "BrightPath read-only local graph shutdown: active"
 VIEWER_STOP_IDLE_SECONDS = 10
 VIEWER_STOP_POLL_SECONDS = 0.25
+# INV-VERIFY-087: heartbeats prove liveness, not progress, so they may extend
+# shutdown only up to this absolute bound, measured from terminate().
+VIEWER_STOP_MAX_SECONDS = 120
 
 
 def viewer_report_shape_valid(value):
@@ -180,6 +183,7 @@ class LiveViewer:
         if process.poll() is None:
             process.terminate()
             last_heartbeat = time.monotonic()
+            deadline = last_heartbeat + VIEWER_STOP_MAX_SECONDS
             while process.poll() is None:
                 try:
                     line = self.lines.get(timeout=VIEWER_STOP_POLL_SECONDS)
@@ -192,11 +196,14 @@ class LiveViewer:
                 # Heartbeats prove only that the event loop still responds,
                 # not that cleanup has progressed. Preserve completion-driven
                 # waiting while they arrive; escalate after heartbeat silence.
-                if now - last_heartbeat >= VIEWER_STOP_IDLE_SECONDS:
+                expired = now >= deadline
+                if expired or now - last_heartbeat >= VIEWER_STOP_IDLE_SECONDS:
                     if process.poll() is None:
                         process.kill()
                         process.wait(timeout=5)
                         self.errors.append("viewer required forced termination")
+                        if expired:
+                            self.errors.append("viewer shutdown exceeded its absolute deadline")
                     break
         if process.returncode != 0:
             self.errors.append("viewer exited nonzero during controlled restart/stop")

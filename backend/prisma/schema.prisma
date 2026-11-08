@@ -2248,7 +2248,7 @@ model faculties {
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 /// BP-FEE-POLICY-DRAFT-001 / BP-FEE-POLICY-PUBLISH-001. Mirrors
-/// supabase/migrations/20261107120000_fee_policy_versions.sql. Partial unique
+/// supabase/migrations/20261107120300_fee_policy_versions.sql. Partial unique
 /// indexes, check constraints and the immutability trigger live in the migration.
 model fee_policy_versions {
   id                    String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid

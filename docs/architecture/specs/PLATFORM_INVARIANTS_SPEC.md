@@ -2469,7 +2469,8 @@ legitimate teachers.
 
 **Enforced by:**
 `backend/src/assignments/assignment-grade-authz.spec.ts`,
-`backend/src/assignments/assignment-hod-relationship-scope.spec.ts`, and the
+`backend/src/assignments/assignment-hod-relationship-scope.spec.ts`,
+`backend/src/enrollments/enrollment-write-teacher-relationship.spec.ts`, and the
 academic relationship-policy behavioral suites.
 
 ### INV-AUTHZ-008 — Paid provider effects MUST reserve an authoritative plan grant

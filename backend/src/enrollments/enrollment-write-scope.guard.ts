@@ -12,6 +12,10 @@ import { requestSchoolScope } from '../common/guards/school-scoped-resource.guar
 import { requiredOrganizationRecordScopeWhere } from '../common/organization-scope.helper';
 import { requireRequestTenantId } from '../common/guards/request-user-id';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  holdsTeacherBoundRow,
+  teachingRelationshipHolds,
+} from './enrollment-write-teaching.helper';
 
 /** The DTOs' `ArrayMaxSize(100)`: the most ids one list in a write body may carry. */
 const MAX_LIST_ITEMS = 100;
@@ -110,21 +114,33 @@ export class EnrollmentWriteScopeGuard implements CanActivate {
   ) {
     const wanted = [...new Set(ids)];
     if (wanted.length === 0) return true;
-    const found = await this.prisma.student_enrollments.count({
-      where: {
-        id: { in: wanted },
-        tenant_id: tenantId,
-        deleted_at: null,
-        students: {
-          is: {
-            tenant_id: tenantId,
-            deleted_at: null,
-            ...requiredOrganizationRecordScopeWhere(requestSchoolScope(req)),
-          },
+    const where = {
+      id: { in: wanted },
+      tenant_id: tenantId,
+      deleted_at: null,
+      students: {
+        is: {
+          tenant_id: tenantId,
+          deleted_at: null,
+          ...requiredOrganizationRecordScopeWhere(requestSchoolScope(req)),
         },
       },
+    };
+    if (!holdsTeacherBoundRow(req)) {
+      const found = await this.prisma.student_enrollments.count({ where });
+      return found === wanted.length;
+    }
+    const rows = await this.prisma.student_enrollments.findMany({
+      where,
+      select: { students: { select: { id: true, organization_id: true } } },
     });
-    return found === wanted.length;
+    const students = rows.flatMap((row) =>
+      row.students ? [row.students] : [],
+    );
+    return (
+      students.length === wanted.length &&
+      (await teachingRelationshipHolds(this.prisma, req, tenantId, students))
+    );
   }
 
   private async allStudentsInScope(
@@ -134,15 +150,24 @@ export class EnrollmentWriteScopeGuard implements CanActivate {
   ) {
     const wanted = [...new Set(ids)];
     if (wanted.length === 0) return true;
-    const found = await this.prisma.students.count({
-      where: {
-        id: { in: wanted },
-        tenant_id: tenantId,
-        deleted_at: null,
-        ...requiredOrganizationRecordScopeWhere(requestSchoolScope(req)),
-      },
+    const where = {
+      id: { in: wanted },
+      tenant_id: tenantId,
+      deleted_at: null,
+      ...requiredOrganizationRecordScopeWhere(requestSchoolScope(req)),
+    };
+    if (!holdsTeacherBoundRow(req)) {
+      const found = await this.prisma.students.count({ where });
+      return found === wanted.length;
+    }
+    const students = await this.prisma.students.findMany({
+      where,
+      select: { id: true, organization_id: true },
     });
-    return found === wanted.length;
+    return (
+      students.length === wanted.length &&
+      (await teachingRelationshipHolds(this.prisma, req, tenantId, students))
+    );
   }
 
   private async allSectionsInScope(

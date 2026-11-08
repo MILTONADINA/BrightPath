@@ -2664,7 +2664,7 @@ Verify restrictive security headers on the actual Vercel/CDN response topology.
 
 ### Acceptance BP-BLUEPRINT-0424-AC-001
 
-BP-BLUEPRINT-0424-AC-001: Inspect exact deployed CDN and application responses, including errors; broad unused provider origins and missing sensitive cache controls fail the release response-policy evidence.
+BP-BLUEPRINT-0424-AC-001: Inspect exact deployed CDN and application responses, including errors; broad unused provider origins and missing sensitive cache controls fail the release response-policy evidence; the deployed responses must also carry CSP nonce/hash, HSTS only after domain/subdomain lifecycle approval, frame protection, nosniff, Referrer-Policy and Permissions-Policy.
 
 ## BP-BLUEPRINT-0425-001
 
@@ -2680,11 +2680,11 @@ BP-BLUEPRINT-0425-AC-001: Rotate a field-encryption key while restoring old back
 
 Kind: CONTROL_PREREQUISITE. Status: APPROVED_REQUIREMENT.
 
-Keep provider secrets in approved server stores with inventory, rotation and compromise recovery.
+Keep provider secrets in approved server stores with inventory, rotation and compromise recovery. Supabase JWKS/signing validation follows the provider rotation contract; NestJS has no invented JWT secret.
 
 ### Acceptance BP-BLUEPRINT-0428-AC-001
 
-BP-BLUEPRINT-0428-AC-001: Build every client with secret canaries and rotate server provider credentials; no canary enters artifacts/logs and consumers recover through the approved store/version contract.
+BP-BLUEPRINT-0428-AC-001: Build every client with secret canaries and rotate server provider credentials; no canary enters artifacts/logs and consumers recover through the approved store/version contract; Supabase JWKS/signing validation follows the provider rotation contract and NestJS has no invented JWT secret.
 
 ## BP-BLUEPRINT-0429-001
 
@@ -2714,7 +2714,7 @@ A consent-dependent operation requires a valid specific informed versioned grant
 
 ### Acceptance BP-BLUEPRINT-0434-CONSENT-AC-001
 
-BP-BLUEPRINT-0434-CONSENT-AC-001: Accept the authorized subject/representative grant for its exact purpose, then change purpose, authority or withdraw before queued processing. Only the original valid scope is admitted and withdrawn processing stops at the declared boundary while independently authorized lawful exceptions remain explicit.
+BP-BLUEPRINT-0434-CONSENT-AC-001: Accept the authorized subject/representative grant for its exact purpose, then change purpose, authority or withdraw before queued processing. Only the original valid scope is admitted and withdrawn processing stops at the declared boundary while independently authorized lawful exceptions remain explicit. A grant that is invalid, not specific or informed for its exact purpose, not versioned, or lacks age/representative authority is denied before queued processing.
 
 ## BP-BLUEPRINT-0434-DISCLOSURE-001
 
@@ -2734,7 +2734,7 @@ Use operation-specific retries and rehearse outage, restore and mixed-version re
 
 ### Acceptance BP-BLUEPRINT-0436-AC-001
 
-BP-BLUEPRINT-0436-AC-001: Timeout an effect after provider success and restore a prior database snapshot; reconcile the original effect instead of reissuing it and measure actual RTO/RPO.
+BP-BLUEPRINT-0436-AC-001: Timeout an effect after provider success and restore a prior database snapshot; reconcile the original effect instead of reissuing it, measure actual RTO/RPO, and rehearse migration, mixed-version, feature-disable and provider-outage recovery with named signals, runbook and rehearsed evidence.
 
 ## BP-BLUEPRINT-0437-001
 
@@ -2780,11 +2780,11 @@ BP-BLUEPRINT-0444-AC-001: Replay non-identity OAuth state under another browser/
 
 Kind: CONTROL_PREREQUISITE. Status: APPROVED_REQUIREMENT.
 
-Replace unsafe browser integration OAuth/Bearer branches and specify the reserved security clause.
+Replace unsafe browser integration OAuth/Bearer branches and specify the reserved security clause. These prototypes remain unavailable and undiscoverable in release until both the gap and implementation violations are closed.
 
 ### Acceptance BP-BLUEPRINT-0445-AC-001
 
-BP-BLUEPRINT-0445-AC-001: Search the delegated-OAuth path for browser-built authorization URLs and Bearer provider calls; state/PKCE/code exchange must be bound server-side and no token-return workaround is permitted.
+BP-BLUEPRINT-0445-AC-001: Search the delegated-OAuth path for browser-built authorization URLs and Bearer provider calls; state/PKCE/code exchange must be bound server-side and no token-return workaround is permitted. The prototypes remain unavailable and undiscoverable in release until both the gap and implementation violations are closed.
 
 ## BP-BLUEPRINT-0446-001
 
@@ -2794,7 +2794,7 @@ Bind provider storage integration to quarantine, immutable-byte promotion and re
 
 ### Acceptance BP-BLUEPRINT-0446-AC-001
 
-BP-BLUEPRINT-0446-AC-001: Confirm valid storage bytes then attempt scan/attachment after staging overwrite; only the independently proved immutable promoted version can become usable.
+BP-BLUEPRINT-0446-AC-001: Confirm valid storage bytes then attempt scan/attachment after staging overwrite; only the independently proved immutable promoted version can become usable. Range, cache, disposition, active content, partial transfer, orphan cleanup, retention, legal hold and provider outage are tested, and resumable/TUS transfer stays unavailable while API-FILE-002 is open.
 
 ## BP-BLUEPRINT-0447-001
 
@@ -2804,7 +2804,7 @@ Constrain retained Edge Functions to authorized backend/provider callers and che
 
 ### Acceptance BP-BLUEPRINT-0447-AC-001
 
-BP-BLUEPRINT-0447-AC-001: Have supabase-js resolve a write with {error} and no thrown exception; the operation must detect and retain failure, never report success.
+BP-BLUEPRINT-0447-AC-001: Have supabase-js resolve a write with {error} and no thrown exception; the operation must detect and retain failure, never report success. Retained Edge Functions are callable only by authorized backend/provider callers and are gated by tenant and effect checks.
 
 ## BP-BLUEPRINT-0450-MANDATE-001
 
@@ -2854,7 +2854,7 @@ Version regulator, accounting and institutional exchange schemas and correction 
 
 ### Acceptance BP-BLUEPRINT-0457-AC-001
 
-BP-BLUEPRINT-0457-AC-001: Use an expired regulator schema or incorrect effective identifier mapping; exchange refuses and returns a typed correction rather than claiming successful submission.
+BP-BLUEPRINT-0457-AC-001: Use an expired regulator schema or incorrect effective identifier mapping; exchange refuses and returns a typed correction rather than claiming successful submission. Each exchange also requires the authoritative schema version and effective date, legal owner, correction/rejection semantics, minimum disclosure, signing/encryption, sandbox/certification, mixed-version migration and reconciliation evidence; a missing item refuses submission.
 
 ## BP-BLUEPRINT-0458-001
 
@@ -2870,11 +2870,11 @@ BP-BLUEPRINT-0458-AC-001: Export CSV manually to an unverified recipient or impo
 
 Kind: ATOMIC_REQUIREMENT. Status: APPROVED_REQUIREMENT.
 
-Verify tenant webhook destinations and secrets with SSRF/DNS-rebinding protection on every attempt.
+Verify tenant webhook destinations and secrets with SSRF/DNS-rebinding protection on every attempt. Webhook controls, routes and delivery effects remain unavailable at their authoritative boundary and are not advertised unless admitted under a dedicated outcome/AC, threat model, implementation evidence and release admission; if admitted, a tenant may configure only allowlisted event types and an HTTPS destination proven through an authorized verification ceremony.
 
 ### Acceptance BP-BLUEPRINT-0459-AC-001
 
-BP-BLUEPRINT-0459-AC-001: Resolve an approved hostname to a public address at registration and metadata/link-local at dispatch; deny the later delivery and prevent redirect-based escape.
+BP-BLUEPRINT-0459-AC-001: Resolve an approved hostname to a public address at registration and metadata/link-local at dispatch; deny the later delivery and prevent redirect-based escape. Until webhooks are admitted, every webhook route and delivery effect is unavailable and not advertised; once admitted, tenants may configure only allowlisted event types and HTTPS destinations proven through an authorized verification ceremony.
 
 ## BP-BLUEPRINT-0460-001
 
@@ -2904,7 +2904,7 @@ Exercise provider authentication, routing, callback races, quotas, disable and r
 
 ### Acceptance BP-BLUEPRINT-0462-AC-001
 
-BP-BLUEPRINT-0462-AC-001: Exercise account/environment substitution, callback-before-request, replay, quota exhaustion and revocation in the exact allowed provider sandbox; every expected denial and reconciliation is independently recorded.
+BP-BLUEPRINT-0462-AC-001: Exercise account/environment substitution, callback-before-request, replay, quota exhaustion and revocation, credential/key rotation, signature canonicalization, SSRF, duplicate/reordered/late callbacks, timeout after effect, partial batch, provider outage, disable/re-enable, subscription/profile revocation, privacy deletion, migration and manual recovery in the exact allowed provider sandbox; every expected denial and reconciliation is independently recorded.
 
 ## BP-BLUEPRINT-0464-001
 
@@ -3044,7 +3044,7 @@ Configure age, guardian, calendar, grading and attendance policy without institu
 
 ### Acceptance BP-BLUEPRINT-0497-AC-001
 
-BP-BLUEPRINT-0497-AC-001: Place a minor in a tertiary profile and an adult without a guardian grant in a school profile; apply current subject/relationship policy rather than taxonomy stereotypes.
+BP-BLUEPRINT-0497-AC-001: Place a minor in a tertiary profile and an adult without a guardian grant in a school profile; apply current subject/relationship policy rather than taxonomy stereotypes. Attendance modality, academic calendar and each portal capability are explicit profile contracts, and no institution-type branch enables features in place of server-side capability and relationship authorization.
 
 ## BP-BLUEPRINT-0498-001
 
@@ -3074,7 +3074,7 @@ Version polytechnic duration, credit, grading, practical and attachment rules.
 
 ### Acceptance BP-BLUEPRINT-0500-AC-001
 
-BP-BLUEPRINT-0500-AC-001: Configure a programme outside the example duration/grade scale; correct versioned curriculum rules govern and example values are never fallback defaults.
+BP-BLUEPRINT-0500-AC-001: Configure a programme outside the example duration/grade scale; correct versioned curriculum rules govern and example values are never fallback defaults. Practical-evidence weighting is profile-defined, and attachments are required only where the approved programme/accreditor requires them.
 
 ## BP-BLUEPRINT-0501-001
 
@@ -7126,11 +7126,11 @@ BP-NATIVE-OFFLINE-BOUNDARY-AC-001: Flutter installation cannot enable every offl
 
 Kind: CONTROL_PREREQUISITE. Status: APPROVED_REQUIREMENT.
 
-Native credentials have one protected authority without duplicate durable copies.
+Native credentials have one protected authority without duplicate durable copies. Credentials never enter URLs, logs, analytics, crash reports, ordinary browser storage, SQLite/SharedPreferences or offline mutation bodies.
 
 ### Acceptance BP-NATIVE-PROVIDER-CUSTODY-AC-001
 
-BP-NATIVE-PROVIDER-CUSTODY-AC-001: For the proposed refresh-only design, inspect platform storage after login, refresh, restart and background work: no reusable access token may persist and no credential may appear in SharedPreferences, SQLite, logs, crash reports, analytics, URLs or queued offline mutation bodies; if the selected SDK cannot satisfy this, native activation remains disabled.
+BP-NATIVE-PROVIDER-CUSTODY-AC-001: For the proposed refresh-only design, inspect platform storage after login, refresh, restart and background work: no reusable access token may persist; credentials must not appear in URLs, logs, analytics, crash reports, ordinary browser storage, SQLite/SharedPreferences or offline mutation bodies; if the selected SDK cannot satisfy this, native activation remains disabled.
 
 ## BP-OFFLINE-APPROVAL-DRAFT-001
 
@@ -10214,7 +10214,7 @@ BP-BLUEPRINT-0456-R03-AC-001 (owner BP-SESSION-REPLAY-CAPTURE-001): Place grade,
 
 ### Acceptance BP-BLUEPRINT-0463-AC-001
 
-BP-BLUEPRINT-0463-AC-001 (owner BP-OPS-SIGNAL-001): Simulate provider acceptance without final outcome; the dashboard shows request/acceptance separately and alerts on unresolved reconciliation age rather than reporting completion.
+BP-BLUEPRINT-0463-AC-001 (owner BP-OPS-SIGNAL-001): Simulate provider acceptance without final outcome; the dashboard shows request/acceptance separately and alerts on unresolved reconciliation age rather than reporting completion. Production completion is not reported until the objective user outcome and recovery path are observed; dashboards distinguish provider request, acceptance, authoritative outcome and reconciliation age, with owner/runbook alerts.
 
 ### Acceptance BP-BLUEPRINT-0467-R01-AC-001
 
@@ -10862,9 +10862,9 @@ Requirements: BP-BLUEPRINT-0008-001.
 
 ### Scenario BP-CAND-0009
 
-Native credentials have one protected authority without duplicate durable copies.
+Native credentials have one protected authority without duplicate durable copies. Credentials never enter URLs, logs, analytics, crash reports, ordinary browser storage, SQLite/SharedPreferences or offline mutation bodies.
 
-Acceptance: For the proposed refresh-only design, inspect platform storage after login, refresh, restart and background work: no reusable access token may persist and no credential may appear in SharedPreferences, SQLite, logs, crash reports, analytics, URLs or queued offline mutation bodies; if the selected SDK cannot satisfy this, native activation remains disabled.
+Acceptance: For the proposed refresh-only design, inspect platform storage after login, refresh, restart and background work: no reusable access token may persist; credentials must not appear in URLs, logs, analytics, crash reports, ordinary browser storage, SQLite/SharedPreferences or offline mutation bodies; if the selected SDK cannot satisfy this, native activation remains disabled.
 
 Requirements: BP-NATIVE-PROVIDER-CUSTODY-001.
 
@@ -14208,7 +14208,7 @@ Requirements: BP-BLUEPRINT-0423-001.
 
 Verify restrictive security headers on the actual Vercel/CDN response topology.
 
-Acceptance: Inspect exact deployed CDN and application responses, including errors; broad unused provider origins and missing sensitive cache controls fail the release response-policy evidence.
+Acceptance: Inspect exact deployed CDN and application responses, including errors; broad unused provider origins and missing sensitive cache controls fail the release response-policy evidence; the deployed responses must also carry CSP nonce/hash, HSTS only after domain/subdomain lifecycle approval, frame protection, nosniff, Referrer-Policy and Permissions-Policy.
 
 Requirements: BP-BLUEPRINT-0424-001.
 
@@ -14238,9 +14238,9 @@ Requirements: BP-FILE-REVOCATION-BOUNDARY-001.
 
 ### Scenario BP-CAND-0428
 
-Keep provider secrets in approved server stores with inventory, rotation and compromise recovery.
+Keep provider secrets in approved server stores with inventory, rotation and compromise recovery. Supabase JWKS/signing validation follows the provider rotation contract; NestJS has no invented JWT secret.
 
-Acceptance: Build every client with secret canaries and rotate server provider credentials; no canary enters artifacts/logs and consumers recover through the approved store/version contract.
+Acceptance: Build every client with secret canaries and rotate server provider credentials; no canary enters artifacts/logs and consumers recover through the approved store/version contract; Supabase JWKS/signing validation follows the provider rotation contract and NestJS has no invented JWT secret.
 
 Requirements: BP-BLUEPRINT-0428-001.
 
@@ -14292,7 +14292,7 @@ Execute identity-verified privacy rights across copies while preserving legally 
 
 Acceptance: Submit a rights request as an unrelated guardian and then as the verified subject with a legal hold; deny the former and return a copy-by-copy completed or lawful-restriction receipt for the latter.
 
-Additional exact case: Accept the authorized subject/representative grant for its exact purpose, then change purpose, authority or withdraw before queued processing. Only the original valid scope is admitted and withdrawn processing stops at the declared boundary while independently authorized lawful exceptions remain explicit.
+Additional exact case: Accept the authorized subject/representative grant for its exact purpose, then change purpose, authority or withdraw before queued processing. Only the original valid scope is admitted and withdrawn processing stops at the declared boundary while independently authorized lawful exceptions remain explicit. A grant that is invalid, not specific or informed for its exact purpose, not versioned, or lacks age/representative authority is denied before queued processing.
 
 Additional exact case: Attempt linkage and adjacent-cohort differencing under a reviewed synthetic disclosure fixture. Identifiable output is suppressed/denied or relabeled and restricted; the approved non-identifying projection succeeds under the exact configured disclosure rule.
 
@@ -14310,7 +14310,7 @@ Requirements: BP-EXPORT-DOWNLOAD-001.
 
 Use operation-specific retries and rehearse outage, restore and mixed-version recovery.
 
-Acceptance: Timeout an effect after provider success and restore a prior database snapshot; reconcile the original effect instead of reissuing it and measure actual RTO/RPO.
+Acceptance: Timeout an effect after provider success and restore a prior database snapshot; reconcile the original effect instead of reissuing it, measure actual RTO/RPO, and rehearse migration, mixed-version, feature-disable and provider-outage recovery with named signals, runbook and rehearsed evidence.
 
 Requirements: BP-BLUEPRINT-0436-001.
 
@@ -14384,9 +14384,9 @@ Requirements: BP-BLUEPRINT-0444-001.
 
 ### Scenario BP-CAND-0445
 
-Replace unsafe browser integration OAuth/Bearer branches and specify the reserved security clause.
+Replace unsafe browser integration OAuth/Bearer branches and specify the reserved security clause. These prototypes remain unavailable and undiscoverable in release until both the gap and implementation violations are closed.
 
-Acceptance: Search the delegated-OAuth path for browser-built authorization URLs and Bearer provider calls; state/PKCE/code exchange must be bound server-side and no token-return workaround is permitted.
+Acceptance: Search the delegated-OAuth path for browser-built authorization URLs and Bearer provider calls; state/PKCE/code exchange must be bound server-side and no token-return workaround is permitted. The prototypes remain unavailable and undiscoverable in release until both the gap and implementation violations are closed.
 
 Requirements: BP-BLUEPRINT-0445-001.
 
@@ -14394,7 +14394,7 @@ Requirements: BP-BLUEPRINT-0445-001.
 
 Bind provider storage integration to quarantine, immutable-byte promotion and reauthorized retrieval.
 
-Acceptance: Confirm valid storage bytes then attempt scan/attachment after staging overwrite; only the independently proved immutable promoted version can become usable.
+Acceptance: Confirm valid storage bytes then attempt scan/attachment after staging overwrite; only the independently proved immutable promoted version can become usable. Range, cache, disposition, active content, partial transfer, orphan cleanup, retention, legal hold and provider outage are tested, and resumable/TUS transfer stays unavailable while API-FILE-002 is open.
 
 Requirements: BP-BLUEPRINT-0446-001.
 
@@ -14402,7 +14402,7 @@ Requirements: BP-BLUEPRINT-0446-001.
 
 Constrain retained Edge Functions to authorized backend/provider callers and check every effect result.
 
-Acceptance: Have supabase-js resolve a write with {error} and no thrown exception; the operation must detect and retain failure, never report success.
+Acceptance: Have supabase-js resolve a write with {error} and no thrown exception; the operation must detect and retain failure, never report success. Retained Edge Functions are callable only by authorized backend/provider callers and are gated by tenant and effect checks.
 
 Requirements: BP-BLUEPRINT-0447-001.
 
@@ -14496,7 +14496,7 @@ Requirements: BP-ANALYTICS-EVENT-001, BP-CRASH-EVENT-001, BP-SESSION-REPLAY-CAPT
 
 Version regulator, accounting and institutional exchange schemas and correction authority.
 
-Acceptance: Use an expired regulator schema or incorrect effective identifier mapping; exchange refuses and returns a typed correction rather than claiming successful submission.
+Acceptance: Use an expired regulator schema or incorrect effective identifier mapping; exchange refuses and returns a typed correction rather than claiming successful submission. Each exchange also requires the authoritative schema version and effective date, legal owner, correction/rejection semantics, minimum disclosure, signing/encryption, sandbox/certification, mixed-version migration and reconciliation evidence; a missing item refuses submission.
 
 Requirements: BP-BLUEPRINT-0457-001.
 
@@ -14510,9 +14510,9 @@ Requirements: BP-BLUEPRINT-0458-001.
 
 ### Scenario BP-CAND-0459
 
-Verify tenant webhook destinations and secrets with SSRF/DNS-rebinding protection on every attempt.
+Verify tenant webhook destinations and secrets with SSRF/DNS-rebinding protection on every attempt. Webhook controls, routes and delivery effects remain unavailable at their authoritative boundary and are not advertised unless admitted under a dedicated outcome/AC, threat model, implementation evidence and release admission; if admitted, a tenant may configure only allowlisted event types and an HTTPS destination proven through an authorized verification ceremony.
 
-Acceptance: Resolve an approved hostname to a public address at registration and metadata/link-local at dispatch; deny the later delivery and prevent redirect-based escape.
+Acceptance: Resolve an approved hostname to a public address at registration and metadata/link-local at dispatch; deny the later delivery and prevent redirect-based escape. Until webhooks are admitted, every webhook route and delivery effect is unavailable and not advertised; once admitted, tenants may configure only allowlisted event types and HTTPS destinations proven through an authorized verification ceremony.
 
 Requirements: BP-BLUEPRINT-0459-001.
 
@@ -14536,7 +14536,7 @@ Requirements: BP-BLUEPRINT-0461-001.
 
 Exercise provider authentication, routing, callback races, quotas, disable and recovery boundaries.
 
-Acceptance: Exercise account/environment substitution, callback-before-request, replay, quota exhaustion and revocation in the exact allowed provider sandbox; every expected denial and reconciliation is independently recorded.
+Acceptance: Exercise account/environment substitution, callback-before-request, replay, quota exhaustion and revocation, credential/key rotation, signature canonicalization, SSRF, duplicate/reordered/late callbacks, timeout after effect, partial batch, provider outage, disable/re-enable, subscription/profile revocation, privacy deletion, migration and manual recovery in the exact allowed provider sandbox; every expected denial and reconciliation is independently recorded.
 
 Requirements: BP-BLUEPRINT-0462-001.
 
@@ -14544,7 +14544,7 @@ Requirements: BP-BLUEPRINT-0462-001.
 
 Observe provider request, acceptance, outcome and reconciliation age separately.
 
-Acceptance: Simulate provider acceptance without final outcome; the dashboard shows request/acceptance separately and alerts on unresolved reconciliation age rather than reporting completion.
+Acceptance: Simulate provider acceptance without final outcome; the dashboard shows request/acceptance separately and alerts on unresolved reconciliation age rather than reporting completion. Production completion is not reported until the objective user outcome and recovery path are observed; dashboards distinguish provider request, acceptance, authoritative outcome and reconciliation age, with owner/runbook alerts.
 
 Requirements: BP-OPS-SIGNAL-001.
 
@@ -14828,7 +14828,7 @@ Requirements: BP-BLUEPRINT-0496-001, BP-TERTIARY-FACULTY-VERSION-001, BP-TERTIAR
 
 Configure age, guardian, calendar, grading and attendance policy without institution-type assumptions.
 
-Acceptance: Place a minor in a tertiary profile and an adult without a guardian grant in a school profile; apply current subject/relationship policy rather than taxonomy stereotypes.
+Acceptance: Place a minor in a tertiary profile and an adult without a guardian grant in a school profile; apply current subject/relationship policy rather than taxonomy stereotypes. Attendance modality, academic calendar and each portal capability are explicit profile contracts, and no institution-type branch enables features in place of server-side capability and relationship authorization.
 
 Requirements: BP-BLUEPRINT-0497-001.
 
@@ -14854,7 +14854,7 @@ Requirements: BP-BLUEPRINT-0499-001, BP-PROFESSIONAL-REGISTRATION-PREPARE-001.
 
 Version polytechnic duration, credit, grading, practical and attachment rules.
 
-Acceptance: Configure a programme outside the example duration/grade scale; correct versioned curriculum rules govern and example values are never fallback defaults.
+Acceptance: Configure a programme outside the example duration/grade scale; correct versioned curriculum rules govern and example values are never fallback defaults. Practical-evidence weighting is profile-defined, and attachments are required only where the approved programme/accreditor requires them.
 
 Requirements: BP-BLUEPRINT-0500-001.
 

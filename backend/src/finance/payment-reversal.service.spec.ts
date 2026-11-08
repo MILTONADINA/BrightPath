@@ -138,8 +138,19 @@ function matchValue(actual: unknown, expected: unknown): boolean {
   }
   if (actual instanceof Prisma.Decimal)
     return actual.equals(expected as string);
+  // Postgres compares uuid columns case-insensitively; mirror that for ids.
+  if (
+    typeof actual === 'string' &&
+    typeof expected === 'string' &&
+    UUID_SHAPE.test(expected)
+  ) {
+    return actual.toLowerCase() === expected.toLowerCase();
+  }
   return actual === expected;
 }
+
+const UUID_SHAPE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function matches(row: Row, where: Row | undefined): boolean {
   if (!where) return true;
@@ -500,6 +511,31 @@ describe('PaymentReversalService (BP-PAYMENT-REVERSAL-001)', () => {
     await expect(
       h.service.request(TENANT_A, PAYMENT, PREPARER, KEY, 'Different terms'),
     ).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('positive: a same-key replay with an uppercase payment id replays (SCOPE-1)', async () => {
+    // Postgres returns uuids in lowercase; the path id may arrive in any case.
+    const MIXED = '4444aaaa-4444-4444-8444-44444444444a';
+    const MIXED_KEY = `reversal:${MIXED}:cheque-004512`;
+    const h = await makeHarness({
+      payments: [{ ...freshDb().payments[0], id: MIXED }],
+    });
+    const first = await h.service.request(
+      TENANT_A,
+      MIXED,
+      PREPARER,
+      MIXED_KEY,
+      'Same terms',
+    );
+    const replay = await h.service.request(
+      TENANT_A,
+      MIXED.toUpperCase(),
+      PREPARER,
+      MIXED_KEY,
+      'Same terms',
+    );
+    expect(replay.id).toBe(first.id);
+    expect(h.state().payment_reversals).toHaveLength(1);
   });
 
   it('negative: a second live reversal for the same payment is refused', async () => {

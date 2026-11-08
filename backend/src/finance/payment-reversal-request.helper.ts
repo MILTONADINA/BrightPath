@@ -29,7 +29,10 @@ export async function requestPaymentReversal(
   prisma: PrismaService,
   args: RequestPaymentReversalArgs,
 ) {
-  const { tenantId, paymentId, actorScope } = args;
+  const { tenantId, actorScope } = args;
+  // SCOPE-1: one canonical (lowercase) payment id for the lookup, the replay
+  // comparison and the stored row, so an uppercase path id replays the same key.
+  const paymentId = args.paymentId.toLowerCase();
   return prisma.$transaction(async (tx) => {
     await lockAndAssertPaymentRelations(tx, {
       tenantId,

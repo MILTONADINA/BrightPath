@@ -24,6 +24,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import {
   CreateFeePolicyDto,
+  FeePolicyErrors,
   FeePolicyListQueryDto,
   PublishFeePolicyDto,
   UpdateFeePolicyDto,
@@ -56,8 +57,9 @@ export class FinanceFeePolicyController {
     private readonly publisher: FeePolicyPublishService,
   ) {}
 
-  @Post('fee-policies')
+  @Post('fee-policy-drafts')
   @ApiOperation({ summary: 'Create a fee policy draft' })
+  @FeePolicyErrors(400, 404)
   @Roles(...FEE_POLICY_DRAFT_ROLES)
   createFeePolicy(
     @Request() req: RoleScopedRequest,
@@ -71,10 +73,11 @@ export class FinanceFeePolicyController {
     );
   }
 
-  @Get('fee-policies')
+  @Get('fee-policy-drafts')
   @ApiOperation({
     summary: 'List fee policy drafts and published versions (max 100 per page)',
   })
+  @FeePolicyErrors(400)
   @Roles(...FEE_POLICY_DRAFT_ROLES)
   listFeePolicies(
     @Request() req: RoleScopedRequest,
@@ -87,8 +90,9 @@ export class FinanceFeePolicyController {
     );
   }
 
-  @Get('fee-policies/:id')
+  @Get('fee-policy-drafts/:id')
   @ApiOperation({ summary: 'Get a fee policy draft or published version' })
+  @FeePolicyErrors(400, 404)
   @Roles(...FEE_POLICY_DRAFT_ROLES)
   getFeePolicy(
     @Request() req: RoleScopedRequest,
@@ -101,10 +105,11 @@ export class FinanceFeePolicyController {
     );
   }
 
-  @Patch('fee-policies/:id')
+  @Patch('fee-policy-drafts/:id')
   @ApiOperation({
     summary: 'Edit a fee policy draft (published versions are immutable)',
   })
+  @FeePolicyErrors(400, 404, 409)
   @Roles(...FEE_POLICY_DRAFT_ROLES)
   updateFeePolicy(
     @Request() req: RoleScopedRequest,
@@ -120,11 +125,12 @@ export class FinanceFeePolicyController {
     );
   }
 
-  @Post('fee-policies/:id/publish')
+  @Post('fee-policy-drafts/:id/publish')
   @ApiOperation({
     summary:
       'Publish one immutable version of a draft revision (approver must differ from the drafter)',
   })
+  @FeePolicyErrors(400, 404, 409)
   @Roles(...FEE_POLICY_PUBLISH_ROLES)
   publishFeePolicy(
     @Request() req: RoleScopedRequest,

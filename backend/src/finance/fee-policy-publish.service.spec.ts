@@ -25,6 +25,30 @@ const knownRequestError = (code: string) =>
     clientVersion: 'test',
   });
 
+/** Evaluates the subset of Prisma `where` used by this module against plain rows. */
+const rowMatches = (row: Record<string, unknown>, where: object): boolean =>
+  Object.entries(where).every(([key, expected]) => {
+    if (key === 'OR') {
+      return (expected as object[]).some((branch) => rowMatches(row, branch));
+    }
+    if (expected !== null && typeof expected === 'object' && 'in' in expected) {
+      return (expected as { in: unknown[] }).in.includes(row[key]);
+    }
+    return row[key] === expected;
+  });
+
+/** Renders a tagged-template call to text so the SQL shape can be asserted. */
+const renderTaggedSql = (strings: TemplateStringsArray, values: unknown[]) =>
+  strings.reduce((text, part, index) => {
+    if (index >= values.length) return text + part;
+    const value = values[index];
+    const fragment =
+      typeof value === 'object' && value !== null && 'sql' in value
+        ? String((value as { sql: unknown }).sql)
+        : '?';
+    return text + part + fragment;
+  }, '');
+
 const draftRow = (overrides: Record<string, unknown> = {}) => ({
   id: DRAFT_ID,
   tenant_id: TENANT,
@@ -64,7 +88,10 @@ describe('FeePolicyPublishService (BP-FEE-POLICY-PUBLISH-001)', () => {
     };
     fee_structures: { findMany: jest.Mock };
   };
-  let prisma: { $transaction: jest.Mock };
+  let prisma: {
+    $transaction: jest.Mock;
+    fee_policy_versions: { findFirst: jest.Mock };
+  };
 
   beforeEach(() => {
     tx = {
@@ -90,7 +117,10 @@ describe('FeePolicyPublishService (BP-FEE-POLICY-PUBLISH-001)', () => {
         ]),
       },
     };
-    prisma = { $transaction: jest.fn((cb) => cb(tx)) };
+    prisma = {
+      $transaction: jest.fn((cb) => cb(tx)),
+      fee_policy_versions: { findFirst: jest.fn().mockResolvedValue(null) },
+    };
     service = new FeePolicyPublishService(prisma as unknown as PrismaService);
   });
 
@@ -153,6 +183,40 @@ describe('FeePolicyPublishService (BP-FEE-POLICY-PUBLISH-001)', () => {
     expect(tx.fee_policy_versions.create).toHaveBeenCalledWith({
       data: expect.objectContaining({ version_no: 3 }),
     });
+  });
+
+  it('numbers versions only from this tenant (cross-tenant aggregate, BP-FEE-POLICY-PUBLISH-001)', async () => {
+    // Another tenant's published row carries the same policy_id; it must not raise this tenant's sequence.
+    const rows = [
+      {
+        tenant_id: OTHER_TENANT,
+        policy_id: DRAFT_ID,
+        status: 'published',
+        organization_id: null,
+        version_no: 7,
+      },
+    ];
+    tx.fee_policy_versions.aggregate.mockImplementation(async ({ where }) => {
+      const versions = rows
+        .filter((row) => rowMatches(row, where))
+        .map((row) => row.version_no);
+      return {
+        _max: { version_no: versions.length ? Math.max(...versions) : null },
+      };
+    });
+    await publish();
+    expect(tx.fee_policy_versions.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ version_no: 1 }),
+    });
+  });
+
+  it('takes the draft row lock only inside the caller school scope', async () => {
+    await publish(APPROVER, 3, TENANT, {
+      tenantWide: false,
+      organizationIds: [ORG_A],
+    });
+    const [strings, ...values] = tx.$queryRaw.mock.calls[0];
+    expect(renderTaggedSql(strings, values)).toContain('organization_id = ANY');
   });
 
   it('denies a draft-only drafter publishing their own draft (separation of duties)', async () => {
@@ -220,7 +284,49 @@ describe('FeePolicyPublishService (BP-FEE-POLICY-PUBLISH-001)', () => {
     expect(tx.fee_policy_versions.create).not.toHaveBeenCalled();
   });
 
-  it('turns a concurrent duplicate publish of the same revision into one conflict (PUBLISH-AC-001)', async () => {
+  it('returns the frozen version when a concurrent publish of the same revision wins (PUBLISH-AC-001)', async () => {
+    const frozen = {
+      id: 'frozen-v1',
+      status: 'published',
+      revision: 3,
+      version_no: 1,
+    };
+    tx.fee_policy_versions.create.mockRejectedValue(knownRequestError('P2002'));
+    prisma.fee_policy_versions.findFirst
+      .mockResolvedValueOnce({ policy_id: DRAFT_ID })
+      .mockResolvedValueOnce(frozen);
+
+    await expect(publish()).resolves.toBe(frozen);
+    expect(prisma.fee_policy_versions.findFirst).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          policy_id: DRAFT_ID,
+          tenant_id: TENANT,
+          status: 'published',
+          revision: 3,
+        }),
+      }),
+    );
+  });
+
+  it('reads the frozen version only inside the caller school scope', async () => {
+    tx.fee_policy_versions.create.mockRejectedValue(knownRequestError('P2002'));
+    prisma.fee_policy_versions.findFirst
+      .mockResolvedValueOnce({ policy_id: DRAFT_ID })
+      .mockResolvedValueOnce({ id: 'frozen-v1' });
+
+    await publish(APPROVER, 3, TENANT, {
+      tenantWide: false,
+      organizationIds: [ORG_A],
+    });
+    expect(prisma.fee_policy_versions.findFirst).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ organization_id: { in: [ORG_A] } }),
+      }),
+    );
+  });
+
+  it('turns a concurrent duplicate publish into a conflict when no frozen version is visible yet', async () => {
     tx.fee_policy_versions.create.mockRejectedValue(knownRequestError('P2002'));
     await expect(publish()).rejects.toThrow(ConflictException);
   });

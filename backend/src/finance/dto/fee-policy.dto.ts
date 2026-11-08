@@ -1,4 +1,11 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  ApiBadRequestResponse,
+  ApiConflictResponse,
+  ApiNotFoundResponse,
+  ApiProperty,
+  ApiPropertyOptional,
+} from '@nestjs/swagger';
+import { applyDecorators } from '@nestjs/common';
 import {
   ArrayMaxSize,
   ArrayUnique,
@@ -14,6 +21,7 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateIf,
 } from 'class-validator';
 
 export const FEE_POLICY_DUE_RULES = [
@@ -38,7 +46,8 @@ class FeePolicyDraftFieldsDto {
     description:
       'Explicit all-grades cohort. Set this or cohort_grade_level_id, never both.',
   })
-  @IsOptional()
+  // NOT NULL in the database: @ValidateIf (not @IsOptional, which skips null) so explicit null is a 400.
+  @ValidateIf((_, value) => value !== undefined)
   @IsBoolean()
   cohort_all_grades?: boolean;
 
@@ -78,7 +87,8 @@ class FeePolicyDraftFieldsDto {
     description:
       'Ordered discount precedence, highest first. Unique entries, at most 10.',
   })
-  @IsOptional()
+  // NOT NULL in the database: explicit null is a 400, not a 500.
+  @ValidateIf((_, value) => value !== undefined)
   @IsArray()
   @ArrayMaxSize(10)
   @ArrayUnique()
@@ -91,7 +101,8 @@ class FeePolicyDraftFieldsDto {
     type: [String],
     description: 'Fee structure IDs included in the policy. At most 100.',
   })
-  @IsOptional()
+  // NOT NULL in the database: explicit null is a 400, not a 500.
+  @ValidateIf((_, value) => value !== undefined)
   @IsArray()
   @ArrayMaxSize(100)
   @ArrayUnique()
@@ -128,7 +139,8 @@ export class CreateFeePolicyDto extends FeePolicyDraftFieldsDto {
 /** Scope (tenant, organization, academic year) is fixed at creation. */
 export class UpdateFeePolicyDto extends FeePolicyDraftFieldsDto {
   @ApiPropertyOptional({ description: 'Policy name', maxLength: 255 })
-  @IsOptional()
+  // NOT NULL in the database: explicit null is a 400, not a 500.
+  @ValidateIf((_, value) => value !== undefined)
   @IsString()
   @IsNotEmpty()
   @MaxLength(255)
@@ -180,4 +192,28 @@ export class FeePolicyListQueryDto {
   @IsString()
   @MaxLength(512)
   after?: string;
+}
+
+/**
+ * Method-level 4xx documentation for the fee-policy operations. The controller
+ * class carries 401 and 403; each operation lists the 400, 404 and 409 it returns.
+ */
+export function FeePolicyErrors(...statuses: Array<400 | 404 | 409>) {
+  return applyDecorators(
+    ...statuses.map((status) => {
+      if (status === 400) {
+        return ApiBadRequestResponse({
+          description: 'Validation, contract or fee-availability error',
+        });
+      }
+      if (status === 404) {
+        return ApiNotFoundResponse({
+          description: 'Not found in this tenant and school scope',
+        });
+      }
+      return ApiConflictResponse({
+        description: 'Stale revision or concurrent change; reload and retry',
+      });
+    }),
+  );
 }

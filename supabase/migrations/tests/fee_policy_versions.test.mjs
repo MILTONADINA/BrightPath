@@ -5,14 +5,14 @@
 // version is complete, one published version per policy revision, and an
 // invoice may reference only a version of its own tenant.
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const migrationPath = join(here, '..', '20261107120300_fee_policy_versions.sql');
+const migrationsDir = join(here, '..');
 
 const TENANT = '10000000-0000-4000-8000-000000000001';
 const OTHER_TENANT = '10000000-0000-4000-8000-000000000002';
@@ -22,10 +22,14 @@ const USER = '40000000-0000-4000-8000-000000000001';
 const POLICY = '50000000-0000-4000-8000-000000000001';
 const OTHER_POLICY = '50000000-0000-4000-8000-000000000002';
 
-// Minimal parent tables with the columns the migration references.
+// Minimal parent tables with the columns the migration references. service_role
+// gets Supabase's default table grants (ALL), so the REVOKE in the migration is
+// what must remove TRUNCATE.
 const baseSchema = `
   CREATE ROLE anon;
   CREATE ROLE authenticated;
+  CREATE ROLE service_role;
+  ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO service_role;
   CREATE TABLE public.tenants (id uuid PRIMARY KEY);
   CREATE TABLE public.organizations (
     id uuid PRIMARY KEY, tenant_id uuid NOT NULL REFERENCES public.tenants(id));
@@ -94,10 +98,19 @@ async function expectReject(promise, pattern) {
   });
 }
 
+async function feePolicyMigrations() {
+  const names = (await readdir(migrationsDir))
+    .filter((name) => /^20261107120\d{3}_fee_policy.*\.sql$/.test(name))
+    .sort();
+  return Promise.all(names.map((name) => readFile(join(migrationsDir, name), 'utf8')));
+}
+
 async function freshDb() {
   const db = new PGlite();
   await db.exec(baseSchema);
-  await db.exec(await readFile(migrationPath, 'utf8'));
+  for (const sql of await feePolicyMigrations()) {
+    await db.exec(sql);
+  }
   return db;
 }
 
@@ -233,5 +246,71 @@ test('RLS is enabled and client roles are denied by an explicit policy', async (
   );
   assert.equal(rows.length, 1);
   assert.equal(rows[0].policyname, 'fee_policy_versions_deny_direct');
+  await db.close();
+});
+
+test('published versions survive TRUNCATE, including by service_role (BP-FEE-POLICY-PUBLISH-001 retained record)', async () => {
+  const db = await freshDb();
+  await insertVersion(db, publishedValues());
+  const { rows: [privileges] } = await db.query(
+    `SELECT has_table_privilege('service_role', 'public.fee_policy_versions', 'TRUNCATE') AS service,
+            has_table_privilege('anon', 'public.fee_policy_versions', 'TRUNCATE') AS anon,
+            has_table_privilege('authenticated', 'public.fee_policy_versions', 'TRUNCATE') AS authenticated`,
+  );
+  assert.deepEqual(privileges, { service: false, anon: false, authenticated: false });
+
+  // Truncating both tables satisfies the invoices foreign key, so only the guard can refuse it.
+  await db.exec('SET ROLE service_role');
+  await expectReject(
+    db.query('TRUNCATE public.fee_policy_versions, public.invoices'),
+    /permission denied|retained record/,
+  );
+  await db.exec('RESET ROLE');
+  await expectReject(
+    db.query('TRUNCATE public.fee_policy_versions, public.invoices'),
+    /fee_policy_versions is a retained record \(TRUNCATE\)/,
+  );
+  const { rows: [count] } = await db.query(
+    `SELECT count(*)::int AS n FROM public.fee_policy_versions WHERE status = 'published'`,
+  );
+  assert.equal(count.n, 1);
+  await db.close();
+});
+
+test('an invoice may reference only a published fee policy version, never a draft', async () => {
+  const db = await freshDb();
+  const { rows: [draft] } = await insertVersion(db, draftValues());
+  await expectReject(
+    db.query(
+      `INSERT INTO public.invoices (tenant_id, invoice_number, fee_policy_version_id) VALUES ($1, 'INV-D', $2)`,
+      [TENANT, draft.id],
+    ),
+    /only a published fee policy version/,
+  );
+  await db.query(`INSERT INTO public.invoices (tenant_id, invoice_number) VALUES ($1, 'INV-N')`, [TENANT]);
+  await expectReject(
+    db.query(
+      `UPDATE public.invoices SET fee_policy_version_id = $1 WHERE invoice_number = 'INV-N'`,
+      [draft.id],
+    ),
+    /only a published fee policy version/,
+  );
+  await db.close();
+});
+
+test('updated_at moves on every draft edit', async () => {
+  const db = await freshDb();
+  await insertVersion(db, draftValues({ updated_at: '2020-01-01T00:00:00Z' }));
+  await db.query(
+    `UPDATE public.fee_policy_versions SET name = 'Term 1 (revised)', revision = 2
+      WHERE policy_id = $1 AND status = 'draft'`,
+    [POLICY],
+  );
+  const { rows: [row] } = await db.query(
+    `SELECT updated_at > '2020-01-01T00:00:00Z'::timestamptz AS moved
+       FROM public.fee_policy_versions WHERE policy_id = $1 AND status = 'draft'`,
+    [POLICY],
+  );
+  assert.equal(row.moved, true);
   await db.close();
 });

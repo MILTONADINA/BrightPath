@@ -263,6 +263,7 @@ import 'package:brightpath_api/src/model/create_exeat_request_dto.dart';
 import 'package:brightpath_api/src/model/create_facility_dto.dart';
 import 'package:brightpath_api/src/model/create_faculty_dto.dart';
 import 'package:brightpath_api/src/model/create_feature_flag_dto.dart';
+import 'package:brightpath_api/src/model/create_fee_policy_dto.dart';
 import 'package:brightpath_api/src/model/create_fee_profile_dto.dart';
 import 'package:brightpath_api/src/model/create_fee_reminder_rule_dto.dart';
 import 'package:brightpath_api/src/model/create_fee_structure_dto.dart';
@@ -710,6 +711,7 @@ import 'package:brightpath_api/src/model/process_requisition_dto.dart';
 import 'package:brightpath_api/src/model/promote_enrollments_dto.dart';
 import 'package:brightpath_api/src/model/publish_assessments_dto.dart';
 import 'package:brightpath_api/src/model/publish_bulk_grades_dto.dart';
+import 'package:brightpath_api/src/model/publish_fee_policy_dto.dart';
 import 'package:brightpath_api/src/model/publish_route_dto.dart';
 import 'package:brightpath_api/src/model/pwa_install_dto.dart';
 import 'package:brightpath_api/src/model/rate_limit_check_dto.dart';
@@ -1023,6 +1025,7 @@ import 'package:brightpath_api/src/model/update_exam_slot_dto.dart';
 import 'package:brightpath_api/src/model/update_facility_dto.dart';
 import 'package:brightpath_api/src/model/update_faculty_dto.dart';
 import 'package:brightpath_api/src/model/update_feature_flag_dto.dart';
+import 'package:brightpath_api/src/model/update_fee_policy_dto.dart';
 import 'package:brightpath_api/src/model/update_fee_reminder_rule_dto.dart';
 import 'package:brightpath_api/src/model/update_fee_structure_dto.dart';
 import 'package:brightpath_api/src/model/update_grade_dto.dart';
@@ -1397,6 +1400,7 @@ part 'serializers.g.dart';
   CreateFacilityDto,
   CreateFacultyDto,
   CreateFeatureFlagDto,
+  CreateFeePolicyDto,
   CreateFeeProfileDto,
   CreateFeeReminderRuleDto,
   CreateFeeStructureDto,
@@ -1844,6 +1848,7 @@ part 'serializers.g.dart';
   PromoteEnrollmentsDto,
   PublishAssessmentsDto,
   PublishBulkGradesDto,
+  PublishFeePolicyDto,
   PublishRouteDto,
   PwaInstallDto,
   RateLimitCheckDto,
@@ -2157,6 +2162,7 @@ part 'serializers.g.dart';
   UpdateFacilityDto,
   UpdateFacultyDto,
   UpdateFeatureFlagDto,
+  UpdateFeePolicyDto,
   UpdateFeeReminderRuleDto,
   UpdateFeeStructureDto,
   UpdateGradeDto,

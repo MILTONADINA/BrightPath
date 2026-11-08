@@ -28,6 +28,14 @@ export function feePolicyWriteScopeWhere(
   return { organization_id: { in: scope.organizationIds } };
 }
 
+/** Raw-SQL twin of feePolicyWriteScopeWhere, for row locks taken before the scoped read. */
+export function feePolicyWriteScopeSql(
+  scope?: ActorOrganizationScope,
+): Prisma.Sql {
+  if (!scope || scope.tenantWide) return Prisma.empty;
+  return Prisma.sql`AND organization_id = ANY(${scope.organizationIds}::uuid[])`;
+}
+
 export async function assertAcademicYearInTenant(
   prisma: FeePolicyReader,
   tenantId: string,
@@ -40,17 +48,41 @@ export async function assertAcademicYearInTenant(
   if (!row) throw new NotFoundException('Academic year not found');
 }
 
-export async function assertCohortInTenant(
+/**
+ * The cohort grade level must be in the tenant. A school-scoped actor may also
+ * use only the policy's own school or a tenant-wide grade level; a tenant-wide
+ * actor keeps the tenant-only rule.
+ */
+export async function assertCohortInScope(
   prisma: FeePolicyReader,
   tenantId: string,
+  scope: ActorOrganizationScope | undefined,
+  organizationId: string | null,
   gradeLevelId: string | null | undefined,
 ): Promise<void> {
   if (!gradeLevelId) return;
   const row = await prisma.grade_levels.findFirst({
-    where: { id: gradeLevelId, tenant_id: tenantId },
+    where: {
+      id: gradeLevelId,
+      tenant_id: tenantId,
+      ...cohortGradeLevelScopeWhere(scope, organizationId),
+    },
     select: { id: true },
   });
   if (!row) throw new NotFoundException('Grade level not found');
+}
+
+function cohortGradeLevelScopeWhere(
+  scope: ActorOrganizationScope | undefined,
+  organizationId: string | null,
+): Prisma.grade_levelsWhereInput {
+  if (!scope || scope.tenantWide) return {};
+  return {
+    OR: [
+      { organization_id: organizationId ?? { in: scope.organizationIds } },
+      { organization_id: null },
+    ],
+  };
 }
 
 /**

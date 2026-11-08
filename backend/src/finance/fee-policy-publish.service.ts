@@ -16,6 +16,7 @@ import {
   FeePolicyDraftShape,
 } from './fee-policy-validation.helper';
 import {
+  feePolicyWriteScopeSql,
   feePolicyWriteScopeWhere,
   loadUsableFeeStructures,
 } from './fee-policy-scope.helper';
@@ -60,10 +61,41 @@ export class FeePolicyPublishService {
         error instanceof Prisma.PrismaClientKnownRequestError &&
         (error.code === 'P2002' || error.code === 'P2034')
       ) {
+        // A concurrent publisher froze this revision first: return that version.
+        const frozen = await this.findFrozenVersion(
+          id,
+          dto.expected_revision,
+          scope,
+          tenantId,
+        );
+        if (frozen) return frozen;
         throw new ConflictException(CONFLICT_MESSAGE);
       }
       throw error;
     }
+  }
+
+  /** The published version of this draft's policy at this revision, if one is committed and in scope. */
+  private async findFrozenVersion(
+    id: string,
+    revision: number,
+    scope: ActorOrganizationScope | undefined,
+    tenantId: string,
+  ) {
+    const draft = await this.prisma.fee_policy_versions.findFirst({
+      where: { id, tenant_id: tenantId, ...feePolicyWriteScopeWhere(scope) },
+      select: { policy_id: true },
+    });
+    if (!draft) return null;
+    return this.prisma.fee_policy_versions.findFirst({
+      where: {
+        policy_id: draft.policy_id,
+        tenant_id: tenantId,
+        status: 'published',
+        revision,
+        ...feePolicyWriteScopeWhere(scope),
+      },
+    });
   }
 
   private async publishInTransaction(
@@ -74,7 +106,7 @@ export class FeePolicyPublishService {
     scope: ActorOrganizationScope | undefined,
     tenantId: string,
   ) {
-    await tx.$queryRaw`SELECT id FROM public.fee_policy_versions WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid AND status = 'draft' FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM public.fee_policy_versions WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid AND status = 'draft' ${feePolicyWriteScopeSql(scope)} FOR UPDATE`;
 
     const draft = await tx.fee_policy_versions.findFirst({
       where: {
@@ -97,7 +129,12 @@ export class FeePolicyPublishService {
       fee_structure_ids: draft.fee_structure_ids,
     });
     const latest = await tx.fee_policy_versions.aggregate({
-      where: { policy_id: draft.policy_id, status: 'published' },
+      where: {
+        tenant_id: tenantId,
+        policy_id: draft.policy_id,
+        status: 'published',
+        ...feePolicyWriteScopeWhere(scope),
+      },
       _max: { version_no: true },
     });
 

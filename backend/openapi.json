@@ -15141,7 +15141,7 @@
         ]
       }
     },
-    "/api/v1/finance/fee-policies": {
+    "/api/v1/finance/fee-policy-drafts": {
       "post": {
         "operationId": "FinanceFeePolicyController_createFeePolicy",
         "parameters": [],
@@ -15156,14 +15156,17 @@
           }
         },
         "responses": {
-          "201": {
-            "description": ""
+          "400": {
+            "description": "Validation, contract or fee-availability error"
           },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
             "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not found in this tenant and school scope"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -15225,8 +15228,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": ""
+          "400": {
+            "description": "Validation, contract or fee-availability error"
           },
           "401": {
             "description": "Unauthorized"
@@ -15249,7 +15252,7 @@
         ]
       }
     },
-    "/api/v1/finance/fee-policies/{id}": {
+    "/api/v1/finance/fee-policy-drafts/{id}": {
       "get": {
         "operationId": "FinanceFeePolicyController_getFeePolicy",
         "parameters": [
@@ -15263,14 +15266,17 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": ""
+          "400": {
+            "description": "Validation, contract or fee-availability error"
           },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
             "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not found in this tenant and school scope"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -15309,14 +15315,20 @@
           }
         },
         "responses": {
-          "200": {
-            "description": ""
+          "400": {
+            "description": "Validation, contract or fee-availability error"
           },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
             "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not found in this tenant and school scope"
+          },
+          "409": {
+            "description": "Stale revision or concurrent change; reload and retry"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -15333,7 +15345,7 @@
         ]
       }
     },
-    "/api/v1/finance/fee-policies/{id}/publish": {
+    "/api/v1/finance/fee-policy-drafts/{id}/publish": {
       "post": {
         "operationId": "FinanceFeePolicyController_publishFeePolicy",
         "parameters": [
@@ -15357,14 +15369,20 @@
           }
         },
         "responses": {
-          "201": {
-            "description": ""
+          "400": {
+            "description": "Validation, contract or fee-availability error"
           },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
             "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not found in this tenant and school scope"
+          },
+          "409": {
+            "description": "Stale revision or concurrent change; reload and retry"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"

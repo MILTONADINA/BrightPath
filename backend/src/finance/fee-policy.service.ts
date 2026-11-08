@@ -19,7 +19,7 @@ import {
 } from './fee-policy-validation.helper';
 import {
   assertAcademicYearInTenant,
-  assertCohortInTenant,
+  assertCohortInScope,
   feePolicyReadScopeWhere,
   feePolicyWriteScopeWhere,
   loadUsableFeeStructures,
@@ -47,9 +47,11 @@ export class FeePolicyService {
       tenantId,
       dto.academic_year_id,
     );
-    await assertCohortInTenant(
+    await assertCohortInScope(
       this.prisma,
       tenantId,
+      scope,
+      organizationId,
       dto.cohort_grade_level_id,
     );
 
@@ -131,9 +133,11 @@ export class FeePolicyService {
 
     const patch = definedFields(fields);
     if (patch.cohort_grade_level_id !== undefined) {
-      await assertCohortInTenant(
+      await assertCohortInScope(
         this.prisma,
         tenantId,
+        scope,
+        draft.organization_id,
         patch.cohort_grade_level_id,
       );
     }

@@ -16,7 +16,28 @@ const FEE_ID = '66666666-6666-4666-8666-666666666666';
 const DRAFT_ID = '77777777-7777-4777-8777-777777777777';
 const ORG_A = '55555555-5555-4555-8555-555555555555';
 const ORG_B = '88888888-8888-4888-8888-888888888888';
+const GRADE_OTHER_SCHOOL = '44444444-4444-4444-8444-444444444444';
+const GRADE_TENANT_WIDE = '45454545-4545-4545-8545-454545454545';
 const USER = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+
+/** Grade levels in two schools and one tenant-wide level, to exercise the school predicate. */
+const gradeRows = [
+  { id: GRADE_LEVEL_ID, tenant_id: TENANT, organization_id: ORG_A },
+  { id: GRADE_OTHER_SCHOOL, tenant_id: TENANT, organization_id: ORG_B },
+  { id: GRADE_TENANT_WIDE, tenant_id: TENANT, organization_id: null },
+];
+
+/** Evaluates the subset of Prisma `where` used by this module against plain rows. */
+const rowMatches = (row: Record<string, unknown>, where: object): boolean =>
+  Object.entries(where).every(([key, expected]) => {
+    if (key === 'OR') {
+      return (expected as object[]).some((branch) => rowMatches(row, branch));
+    }
+    if (expected !== null && typeof expected === 'object' && 'in' in expected) {
+      return (expected as { in: unknown[] }).in.includes(row[key]);
+    }
+    return row[key] === expected;
+  });
 
 const tenantWide: ActorOrganizationScope = {
   tenantWide: true,
@@ -68,7 +89,10 @@ describe('FeePolicyService (BP-FEE-POLICY-DRAFT-001)', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     prisma.academic_years.findFirst.mockResolvedValue({ id: ACADEMIC_YEAR_ID });
-    prisma.grade_levels.findFirst.mockResolvedValue({ id: GRADE_LEVEL_ID });
+    prisma.grade_levels.findFirst.mockImplementation(
+      async ({ where }) =>
+        gradeRows.find((row) => rowMatches(row, where)) ?? null,
+    );
     prisma.organizations.findFirst.mockResolvedValue({ id: ORG_A });
     prisma.fee_structures.findMany.mockResolvedValue([
       {
@@ -176,6 +200,48 @@ describe('FeePolicyService (BP-FEE-POLICY-DRAFT-001)', () => {
       ).rejects.toThrow(BadRequestException);
       expect(prisma.fee_policy_versions.create).not.toHaveBeenCalled();
     });
+
+    it('refuses a grade level of another school in the same tenant (cross-school cohort)', async () => {
+      await expect(
+        service.create(
+          USER,
+          createDto({ cohort_grade_level_id: GRADE_OTHER_SCHOOL }),
+          schoolA,
+          TENANT,
+        ),
+      ).rejects.toThrow(NotFoundException);
+      expect(prisma.fee_policy_versions.create).not.toHaveBeenCalled();
+    });
+
+    it('lets a school-scoped caller cohort its own school or a tenant-wide grade level', async () => {
+      await expect(
+        service.create(
+          USER,
+          createDto({ cohort_grade_level_id: GRADE_LEVEL_ID }),
+          schoolA,
+          TENANT,
+        ),
+      ).resolves.toBeDefined();
+      await expect(
+        service.create(
+          USER,
+          createDto({ cohort_grade_level_id: GRADE_TENANT_WIDE }),
+          schoolA,
+          TENANT,
+        ),
+      ).resolves.toBeDefined();
+    });
+
+    it('keeps tenant-wide actors tenant-only: any grade level of the tenant is accepted', async () => {
+      await expect(
+        service.create(
+          USER,
+          createDto({ cohort_grade_level_id: GRADE_OTHER_SCHOOL }),
+          tenantWide,
+          TENANT,
+        ),
+      ).resolves.toBeDefined();
+    });
   });
 
   describe('update', () => {
@@ -260,6 +326,23 @@ describe('FeePolicyService (BP-FEE-POLICY-DRAFT-001)', () => {
           where: expect.objectContaining({ organization_id: { in: [ORG_A] } }),
         }),
       );
+    });
+
+    it('refuses to move a school draft cohort to another school grade level (cross-school)', async () => {
+      prisma.fee_policy_versions.findFirst.mockResolvedValueOnce(
+        draftRow({ organization_id: ORG_A }),
+      );
+      prisma.fee_policy_versions.updateMany.mockResolvedValue({ count: 1 });
+      await expect(
+        service.update(
+          USER,
+          DRAFT_ID,
+          { expected_revision: 2, cohort_grade_level_id: GRADE_OTHER_SCHOOL },
+          schoolA,
+          TENANT,
+        ),
+      ).rejects.toThrow(NotFoundException);
+      expect(prisma.fee_policy_versions.updateMany).not.toHaveBeenCalled();
     });
 
     it('rejects a stale revision with a conflict', async () => {

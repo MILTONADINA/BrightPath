@@ -184,6 +184,55 @@ function classDeclarationFor(
     : undefined;
 }
 
+/**
+ * Classes contributed by a spread entry (`...routes`). The spread must reach an
+ * array literal through identifiers and conditional expressions, for example a
+ * switch-gated route list. Every branch is inspected, so a member that cannot
+ * be resolved yields undefined and fails closed.
+ */
+function spreadClassesFor(
+  checker: ts.TypeChecker,
+  expression: ts.Expression,
+  visited = new Set<ts.Node>(),
+): Array<ts.ClassDeclaration | undefined> | undefined {
+  if (visited.has(expression)) return undefined;
+  visited.add(expression);
+  let candidate = expression;
+  while (ts.isParenthesizedExpression(candidate)) {
+    candidate = candidate.expression;
+  }
+  if (ts.isArrayLiteralExpression(candidate)) {
+    const classes: Array<ts.ClassDeclaration | undefined> = [];
+    for (const item of candidate.elements) {
+      if (!ts.isSpreadElement(item)) {
+        classes.push(classDeclarationFor(checker, item));
+        continue;
+      }
+      const nested = spreadClassesFor(checker, item.expression, visited);
+      if (!nested) return undefined;
+      classes.push(...nested);
+    }
+    return classes;
+  }
+  if (ts.isConditionalExpression(candidate)) {
+    const whenTrue = spreadClassesFor(checker, candidate.whenTrue, visited);
+    const whenFalse = spreadClassesFor(checker, candidate.whenFalse, visited);
+    return whenTrue && whenFalse ? [...whenTrue, ...whenFalse] : undefined;
+  }
+  if (!ts.isIdentifier(candidate)) return undefined;
+  const declarations = aliasedSymbol(checker, candidate)?.declarations ?? [];
+  const variable = declarations.find(ts.isVariableDeclaration);
+  return variable?.initializer
+    ? spreadClassesFor(checker, variable.initializer, visited)
+    : undefined;
+}
+
+function isResolvedClass(
+  declaration: ts.ClassDeclaration | undefined,
+): declaration is ts.ClassDeclaration {
+  return declaration !== undefined;
+}
+
 function isStringLike(type: ts.Type): boolean {
   if (type.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown)) return false;
   if (type.isUnion()) return type.types.some(isStringLike);
@@ -378,13 +427,22 @@ function scanControllerContracts(): ScanResult {
           );
         } else {
           for (const element of controllersProperty.initializer.elements) {
-            const resolvedClass = classDeclarationFor(checker, element);
-            if (!resolvedClass || !controllers.has(resolvedClass)) {
+            const entries = ts.isSpreadElement(element)
+              ? spreadClassesFor(checker, element.expression)
+              : [classDeclarationFor(checker, element)];
+            const resolvedClasses = (entries ?? []).filter(isResolvedClass);
+            if (
+              !entries ||
+              resolvedClasses.length !== entries.length ||
+              resolvedClasses.some(
+                (declaration) => !controllers.has(declaration),
+              )
+            ) {
               unsupportedShapes.push(
                 `${locationOf(source, element)} registered controller cannot be resolved`,
               );
             } else {
-              resolvedControllers.push(resolvedClass);
+              resolvedControllers.push(...resolvedClasses);
             }
           }
         }

@@ -10,6 +10,8 @@ import helmet from 'helmet';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
 import { createBrightPathOpenApiDocument } from './openapi-response-envelope';
 import { isReleaseRestrictedRuntime } from './common/guards/release-admission.guard';
+import { BFF_COOKIE } from './auth/bff-http-policy.helper';
+import { BFF_SESSION_SECURITY } from './auth/bff-web-session.swagger';
 import { resolveTrustProxyHops } from './server-runtime.helper';
 
 // Single source of truth for runtime app configuration, shared by the
@@ -191,6 +193,17 @@ function maybeSetupSwagger(
         description: 'Supabase JWT token',
       },
       'supabase-jwt',
+    )
+    .addCookieAuth(
+      BFF_COOKIE,
+      {
+        type: 'apiKey',
+        in: 'cookie',
+        name: BFF_COOKIE,
+        description:
+          'ADR-005 portal session cookie, set by POST /api/v1/auth/web-session/login',
+      },
+      BFF_SESSION_SECURITY,
     )
     .addServer('http://localhost:3000', 'Local development')
     .addServer(SWAGGER_PROD_SERVER, 'Production')

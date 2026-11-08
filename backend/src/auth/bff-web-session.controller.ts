@@ -12,6 +12,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import {
+  ApiCookieAuth,
   ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
@@ -25,7 +26,10 @@ import { BffRoute } from './bff-route-mode.decorator';
 import { Public } from './public.decorator';
 import { SupabaseGuard } from './supabase.guard';
 import { hasValidatedBffPrincipal } from './bff-request-intake.guard';
-import { BffSessionApiErrors } from './bff-web-session.swagger';
+import {
+  BffSessionApiErrors,
+  BFF_SESSION_SECURITY,
+} from './bff-web-session.swagger';
 import {
   BFF_WEB_SESSION_RUNTIME,
   type BffWebSessionRuntime,
@@ -78,7 +82,7 @@ export class BffWebSessionController {
     summary: 'Portal password login; sets the opaque session cookie',
   })
   @ApiOkResponse({ type: BffSessionStatusDto })
-  @BffSessionApiErrors(400, 401, 403, 429)
+  @BffSessionApiErrors(400, 429)
   async login(
     @Body() dto: BffLoginDto,
     @Res({ passthrough: true }) res: Response,
@@ -94,6 +98,7 @@ export class BffWebSessionController {
   @Get('status')
   @UseGuards(SupabaseGuard)
   @BffRoute('principal')
+  @ApiCookieAuth(BFF_SESSION_SECURITY)
   @ApiOperation({ summary: 'Current portal principal and session CSRF value' })
   @ApiOkResponse({ type: BffSessionStatusDto })
   @BffSessionApiErrors(401, 403, 429)
@@ -111,6 +116,7 @@ export class BffWebSessionController {
   @Public()
   @BffRoute('handle')
   @HttpCode(200)
+  @ApiCookieAuth(BFF_SESSION_SECURITY)
   @ApiOperation({ summary: 'Rotate the session handle (old handle is dead)' })
   @ApiOkResponse({ type: BffSessionStatusDto })
   @BffSessionApiErrors(401, 403, 429)
@@ -129,6 +135,7 @@ export class BffWebSessionController {
   @Public()
   @BffRoute('handle')
   @HttpCode(204)
+  @ApiCookieAuth(BFF_SESSION_SECURITY)
   @ApiOperation({ summary: 'Revoke this portal session and clear the cookie' })
   @ApiNoContentResponse({ description: 'Session revoked; cookie cleared' })
   @BffSessionApiErrors(401, 403, 429)

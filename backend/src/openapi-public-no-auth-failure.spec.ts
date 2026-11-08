@@ -6,7 +6,10 @@ type Operation = {
   responses?: Record<string, unknown>;
 };
 
-type Document = { paths: Record<string, Record<string, unknown>> };
+type Document = {
+  paths: Record<string, Record<string, unknown>>;
+  components?: { securitySchemes?: Record<string, unknown> };
+};
 
 const METHODS = ['delete', 'get', 'head', 'options', 'patch', 'post', 'put'];
 
@@ -55,5 +58,27 @@ describe('OpenAPI: operations without a security requirement', () => {
       expect(op.responses).toHaveProperty('401');
       expect(op.responses).toHaveProperty('403');
     }
+  });
+
+  // ADR-005: web-session routes that need the BFF session cookie declare its
+  // scheme (they are @Public only to skip the bearer guard). Login is anonymous
+  // and declares no security, so it documents no 401/403 (see the first test).
+  it('declares the BFF session cookie where a session is required and login stays anonymous', () => {
+    expect(document.components?.securitySchemes?.['bff-session']).toEqual({
+      type: 'apiKey',
+      in: 'cookie',
+      name: '__Host-bp_session',
+      description: expect.any(String),
+    });
+    for (const [method, path] of [
+      ['get', '/api/v1/auth/web-session/status'],
+      ['post', '/api/v1/auth/web-session/refresh'],
+      ['post', '/api/v1/auth/web-session/logout'],
+    ] as const) {
+      expect(operation(path, method).security).toEqual([{ 'bff-session': [] }]);
+    }
+    expect(
+      operation('/api/v1/auth/web-session/login', 'post').security ?? [],
+    ).toEqual([]);
   });
 });

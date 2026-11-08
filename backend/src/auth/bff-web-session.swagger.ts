@@ -9,6 +9,12 @@ import {
 /** Client-error statuses a web-session route can answer (ADR-005). */
 export type BffSessionErrorStatus = 400 | 401 | 403 | 429;
 
+/**
+ * OpenAPI security scheme for the BFF session cookie (ADR-005). Declared once in
+ * the document (app-setup.ts) and referenced by every route that needs a session.
+ */
+export const BFF_SESSION_SECURITY = 'bff-session';
+
 const DESCRIPTIONS: Record<BffSessionErrorStatus, string> = {
   400: 'Malformed request body.',
   401: 'No live portal session, or the supplied credentials were rejected.',

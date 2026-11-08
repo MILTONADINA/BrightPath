@@ -5,6 +5,11 @@ import { corsHeaders } from "../_shared/cors.ts";
 import { isDisabledProfileStatus } from "../_shared/profile-access.ts";
 import { authorizeGroupOnboarding } from "./authz.ts";
 import { dispatchPrincipalInvitation } from "./invitation-delivery.ts";
+import {
+  hashInvitationToken,
+  INVITATION_EXPIRY_MS,
+  issueInvitationToken,
+} from "./invitation-token.ts";
 import { provisionGroupOrganization } from "./organization-provisioning.ts";
 import {
   deriveSchoolProvisioningId,
@@ -218,9 +223,12 @@ serve(async (req) => {
         // Persist the token in the same v2 store consumed by the live NestJS
         // preview/acceptance endpoints. The retired `user_invitations` table is
         // intentionally no longer readable by that flow.
-        let token = crypto.randomUUID() +
-          crypto.randomUUID().replace(/-/g, "");
-        const expiresAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
+        // Only the keyed digest is persisted (NestJS hashes the presented token
+        // with the same key before lookup); the raw token is emailed inside the
+        // link only.
+        let token = issueInvitationToken();
+        const tokenDigest = await hashInvitationToken(token);
+        const expiresAt = new Date(Date.now() + INVITATION_EXPIRY_MS);
         const normalizedPrincipalEmail = school.principal_email.trim()
           .toLowerCase();
         const usernameBase = normalizedPrincipalEmail.split("@", 1)[0]
@@ -235,8 +243,8 @@ serve(async (req) => {
             tenant_id: context.tenantId,
             organization_id: provisionedSchool.id,
             invited_by: context.userId,
-            invitation_token: token,
-            username: `${usernameBase}-${token.slice(0, 8)}`,
+            invitation_token: tokenDigest,
+            username: `${usernameBase}-${tokenDigest.slice(0, 8)}`,
             display_name: "Principal",
             expires_at: expiresAt.toISOString(),
             status: "pending",
@@ -258,16 +266,59 @@ serve(async (req) => {
               .eq("email", normalizedPrincipalEmail)
               .maybeSingle();
           const linkedSchoolId = existingInvitation?.organization_id;
-          const pendingAndUsable = existingInvitation?.status === "pending" &&
-            new Date(existingInvitation.expires_at).getTime() > Date.now();
+          // Expiry does not gate re-issue, and neither does the migration's
+          // status change: a legacy row expired by 20261108121000 is re-issued
+          // with a fresh 72h token, exactly as NestJS resend does.
+          const reissuable = existingInvitation?.status === "pending" ||
+            existingInvitation?.status === "expired";
           invitationAlreadyAccepted = existingInvitation?.status === "accepted";
           if (
             !existingInviteError &&
             linkedSchoolId === provisionedSchool.id &&
-            (pendingAndUsable || invitationAlreadyAccepted)
+            (reissuable || invitationAlreadyAccepted)
           ) {
-            token = existingInvitation.invitation_token;
-            invitationCreated = true;
+            if (invitationAlreadyAccepted) {
+              // Nothing is emailed for an accepted invitation.
+              invitationCreated = true;
+            } else {
+              // The stored value is a keyed digest, so the previous token cannot
+              // be re-sent. Re-issue (OWNER-INVITE-001): replace the digest, set
+              // the row pending again and restart the 72h clock, then email the
+              // new token. Only a row for this school that is still pending or
+              // expired may be updated.
+              token = issueInvitationToken();
+              const reissuedDigest = await hashInvitationToken(token);
+              const { data: reissued, error: reissueError } =
+                await serviceClient
+                  .from("user_invitations_v2")
+                  .update({
+                    invitation_token: reissuedDigest,
+                    status: "pending",
+                    expires_at: new Date(Date.now() + INVITATION_EXPIRY_MS)
+                      .toISOString(),
+                  })
+                  .eq("tenant_id", context.tenantId)
+                  .eq("email", normalizedPrincipalEmail)
+                  .eq("organization_id", provisionedSchool.id)
+                  .in("status", ["pending", "expired"])
+                  // Compare-and-set on the digest read above, as the NestJS
+                  // re-issue does: a concurrent retry that already rotated
+                  // the token matches no row, so it cannot void the link the
+                  // other call emailed.
+                  .eq(
+                    "invitation_token",
+                    String(existingInvitation?.invitation_token),
+                  )
+                  .select("id");
+              invitationCreated = !reissueError && Array.isArray(reissued) &&
+                reissued.length === 1;
+              if (!invitationCreated) {
+                console.error(
+                  `Failed to re-issue principal invitation for school ${provisionedSchool.id}`,
+                  { code: databaseErrorCode(reissueError) },
+                );
+              }
+            }
           } else {
             // INV-SEC-005: the principal's email address is PII and must never
             // be copied into the retained edge log — neither directly nor

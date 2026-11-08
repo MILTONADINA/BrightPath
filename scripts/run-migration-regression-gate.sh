@@ -3,11 +3,11 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-readonly MINIMUM_MIGRATION_FILES=52
-readonly MINIMUM_PORTABLE_MIGRATION_TESTS=202
+readonly MINIMUM_MIGRATION_FILES=54
+readonly MINIMUM_PORTABLE_MIGRATION_TESTS=204
 readonly MINIMUM_R124_FINANCE_PGLITE_TESTS=46
 readonly MINIMUM_R124_SCHOOL_SCOPE_PGLITE_TESTS=5
-readonly MINIMUM_MIGRATION_TESTS=253
+readonly MINIMUM_MIGRATION_TESTS=255
 readonly R124_FINANCE_PGLITE_FILE="supabase/migrations/tests/r124_finance_relation_coherence.test.mjs"
 readonly R124_SCHOOL_SCOPE_PGLITE_FILE="supabase/migrations/tests/r124_school_authorization_scope.test.mjs"
 readonly R124_FINANCE_POSTGRES_FILE="supabase/migrations/tests/r124_finance_writer_lock_concurrency.test.mjs"
@@ -24,6 +24,8 @@ readonly REQUIRED_MIGRATION_FILES=(
   supabase/migrations/tests/grade_revisions_withdrawal_lock.test.mjs
   supabase/migrations/tests/grade_revisions_withdrawal_ledger_guard.test.mjs
   supabase/migrations/tests/import_audit_outcome_unique.test.mjs
+  supabase/migrations/tests/invitation_legacy_token_erasure.test.mjs
+  supabase/migrations/tests/invitation_legacy_token_expiry.test.mjs
   supabase/migrations/tests/payment_reversal_ledger.test.mjs
   supabase/migrations/tests/payment_reversal_source_money_binding.test.mjs
   supabase/migrations/tests/payment_reversal_money_binding_race.postgres.test.mjs

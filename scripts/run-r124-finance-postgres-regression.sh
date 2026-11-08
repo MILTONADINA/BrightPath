@@ -22,6 +22,10 @@ readonly PASSKEY_POSTGRES_DATABASE="brightpath_r124_passkey_inventory_proof"
 readonly NATURAL_KEY_LOCK_POSTGRES_DATABASE="brightpath_natural_key_lock_proof"
 readonly NATURAL_KEY_LOCK_JEST_TEST_FILE="src/common/natural-key-lock.postgres.integration.spec.ts"
 readonly NATURAL_KEY_LOCK_JEST_TEST_FLOOR=5
+# INV-CONC-039: one behavioural case registers only against the owned database.
+readonly INVITATION_REISSUE_POSTGRES_DATABASE="brightpath_invitation_reissue_proof"
+readonly INVITATION_REISSUE_JEST_TEST_FILE="src/onboarding/onboarding-invitation-reissue.postgres.integration.spec.ts"
+readonly INVITATION_REISSUE_JEST_TEST_FLOOR=1
 readonly BFF_POSTGRES_DATABASE="brightpath_bff_session_test"
 readonly BFF_JEST_TEST_FILE="src/auth/bff-session-store.integration.spec.ts"
 readonly BFF_JEST_TEST_FLOOR=32 # 31 actual database cases plus one admission case
@@ -269,6 +273,17 @@ selftest() {
     echo "FAIL: the natural-key lock Jest floor admitted a shrunken suite"
     return 1
   fi
+  require_jest_floor selftest 0 "$INVITATION_REISSUE_JEST_TEST_FLOOR" \
+      "$INVITATION_REISSUE_JEST_TEST_FLOOR" \
+      "$INVITATION_REISSUE_JEST_TEST_FLOOR" >/dev/null || {
+    echo "FAIL: the invitation re-issue Jest floor rejected a complete suite"
+    return 1
+  }
+  if require_jest_floor selftest 0 "$INVITATION_REISSUE_JEST_TEST_FLOOR" \
+      "0" "0" >/dev/null; then
+    echo "FAIL: the invitation re-issue Jest floor admitted a skipped suite"
+    return 1
+  fi
   require_plain_balance_contract "NEVER:null:null" || {
     echo "FAIL: the balance-contract check rejected the canonical plain column"
     return 1
@@ -277,7 +292,7 @@ selftest() {
     echo "FAIL: the balance-contract check admitted a generated column"
     return 1
   fi
-  echo "PASS: PostgreSQL regression runner selftest (19 mutation cases)"
+  echo "PASS: PostgreSQL regression runner selftest (20 mutation cases)"
 }
 
 if [ "${1:-}" = "--selftest" ]; then
@@ -314,6 +329,7 @@ for _required_file in \
     "supabase/migrations/20260906020000_durable_bff_sessions.sql" \
     "backend/$IMPORT_RECOVERY_JEST_TEST_FILE" \
     "backend/$PASSKEY_JEST_TEST_FILE" \
+    "backend/$INVITATION_REISSUE_JEST_TEST_FILE" \
     "backend/$JEST_TEST_FILE" \
     "backend/$WRITER_JEST_TEST_FILE" \
     "$WRITER_SUPABASE_IDENTITIES_FIXTURE" \
@@ -624,6 +640,39 @@ if ! require_jest_floor \
   exit 1
 fi
 
+# INV-CONC-039: the invitation re-issue must run against real PostgreSQL 17
+# with the migration's microsecond updated_at, not the mocked Prisma unit spec.
+if ! docker exec "$CONTAINER_NAME" \
+    createdb -U "$POSTGRES_USER" -O "$POSTGRES_USER" \
+      "$INVITATION_REISSUE_POSTGRES_DATABASE" >/dev/null 2>&1; then
+  echo "FAIL: cannot create the owned invitation re-issue proof database"
+  exit 1
+fi
+INVITATION_REISSUE_POSTGRES_URL="postgresql://$POSTGRES_USER:$POSTGRES_PASSWORD@127.0.0.1:$HOST_PORT/$INVITATION_REISSUE_POSTGRES_DATABASE"
+INVITATION_REISSUE_JEST_OUT=$(cd backend && \
+  BP_INVITATION_REISSUE_POSTGRES_URL="$INVITATION_REISSUE_POSTGRES_URL" \
+  ./node_modules/.bin/jest \
+    --config ./test/jest-integration.json \
+    --runInBand \
+    --runTestsByPath "$INVITATION_REISSUE_JEST_TEST_FILE" \
+    --colors=false 2>&1)
+INVITATION_REISSUE_JEST_STATUS=$?
+INVITATION_REISSUE_JEST_PASSES=$(printf '%s\n' "$INVITATION_REISSUE_JEST_OUT" \
+  | sed -nE 's/^Tests:[[:space:]]+([0-9]+) passed, ([0-9]+) total$/\1/p' \
+  | tail -1)
+INVITATION_REISSUE_JEST_TESTS=$(printf '%s\n' "$INVITATION_REISSUE_JEST_OUT" \
+  | sed -nE 's/^Tests:[[:space:]]+([0-9]+) passed, ([0-9]+) total$/\2/p' \
+  | tail -1)
+if ! require_jest_floor \
+    "invitation re-issue PostgreSQL proof (INV-CONC-039)" \
+    "$INVITATION_REISSUE_JEST_STATUS" \
+    "$INVITATION_REISSUE_JEST_TEST_FLOOR" \
+    "$INVITATION_REISSUE_JEST_TESTS" \
+    "$INVITATION_REISSUE_JEST_PASSES"; then
+  printf '%s\n' "$INVITATION_REISSUE_JEST_OUT"
+  exit 1
+fi
+
 JEST_OUT=$(cd backend && \
   R124_POSTGRES_URL="$POSTGRES_URL" \
   DATABASE_URL="$POSTGRES_URL" \
@@ -777,4 +826,5 @@ echo "PASS: actual production import coordinator/store PostgreSQL proof ($IMPORT
 echo "PASS: actual passkey PostgreSQL snapshot and authority proof ($PASSKEY_JEST_PASSES/$PASSKEY_JEST_TESTS tests, floor $PASSKEY_JEST_TEST_FLOOR)"
 echo "PASS: actual production-helper PostgreSQL proof ($JEST_PASSES/$JEST_TESTS tests, floor $JEST_TEST_FLOOR)"
 echo "PASS: natural-key advisory lock PostgreSQL proof ($NATURAL_KEY_LOCK_JEST_PASSES/$NATURAL_KEY_LOCK_JEST_TESTS tests, floor $NATURAL_KEY_LOCK_JEST_TEST_FLOOR)"
+echo "PASS: invitation re-issue PostgreSQL proof ($INVITATION_REISSUE_JEST_PASSES/$INVITATION_REISSUE_JEST_TESTS tests, floor $INVITATION_REISSUE_JEST_TEST_FLOOR)"
 echo "PASS: production finance-writer call-graph PostgreSQL proof ($WRITER_JEST_PASSES/$WRITER_JEST_TESTS tests, floor $WRITER_JEST_TEST_FLOOR)"

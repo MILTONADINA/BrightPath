@@ -14,6 +14,8 @@ import {
   ApiTags,
   ApiOperation,
   ApiBearerAuth,
+  ApiBadRequestResponse,
+  ApiConflictResponse,
   ApiCreatedResponse,
   ApiExtraModels,
   ApiOkResponse,
@@ -62,6 +64,14 @@ export class OnboardingInvitationsController {
   @ApiForbiddenResponse({ description: 'Forbidden' })
   @ApiOperation({ summary: 'Create an invitation for a new user' })
   @ApiCreatedResponse({ type: CreateInvitationResponseDto })
+  @ApiBadRequestResponse({
+    description:
+      'Validation failed, including expires_in_hours other than 72 (OWNER-INVITE-001)',
+  })
+  @ApiConflictResponse({
+    description:
+      'An active or accepted invitation already exists for this email, or the email or username is already in use',
+  })
   @Roles(UserRole.OWNER, UserRole.PLATFORM_ADMIN)
   async createInvitation(
     @Request() req: AuthenticatedRequest,

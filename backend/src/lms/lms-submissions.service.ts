@@ -9,6 +9,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SubmitAssignmentDto } from './dto/submit-assignment.dto';
 import { mapSubmission, type LmsSubmissionView } from './lms-assignment.helper';
 import { assertLmsSubmitAllowed } from './lms-submit-policy.helper';
+import { atTimestampVersion } from '../common/timestamp-version';
 
 /**
  * LmsSubmissionsService — the student-facing "submit my work" path for an LMS
@@ -130,7 +131,7 @@ export class LmsSubmissionsService {
         tenant_id: tenantId,
         student_id: student.id,
         status: existing.status,
-        updated_at: existing.updated_at,
+        updated_at: atTimestampVersion(existing.updated_at),
         graded_at: existing.graded_at,
       },
       data,

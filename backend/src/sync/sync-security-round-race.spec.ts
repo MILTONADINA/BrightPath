@@ -3,6 +3,7 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
 import { SyncPushSecurityRoundDto } from './dto/sync-push-security-round.dto';
 import { upsertSecurityRound } from './sync-security-round.runner';
+import { timestampMatchesVersion } from '../common/timestamp-version';
 
 type Round = {
   id: string;
@@ -114,8 +115,8 @@ describe('upsertSecurityRound optimistic concurrency', () => {
           const row = find(where);
           if (
             !row ||
-            (where.updated_at instanceof Date &&
-              row.updated_at.getTime() !== where.updated_at.getTime())
+            (where.updated_at !== undefined &&
+              !timestampMatchesVersion(row.updated_at, where.updated_at))
           ) {
             return [];
           }

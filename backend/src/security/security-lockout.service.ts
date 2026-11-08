@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { resolveLockoutPolicy } from './lockout-policy.helper';
 import { revokeAllUserSessions } from '../auth/session-tracking.helper';
+import { atTimestampVersion } from '../common/timestamp-version';
 
 @Injectable()
 export class SecurityLockoutService {
@@ -76,7 +77,7 @@ export class SecurityLockoutService {
             where: {
               id: userId,
               status: 'locked',
-              updated_at: profile.updated_at,
+              updated_at: atTimestampVersion(profile.updated_at),
             },
             data: { status: 'active', updated_at: new Date() },
           });

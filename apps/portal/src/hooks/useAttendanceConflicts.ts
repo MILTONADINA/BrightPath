@@ -5,7 +5,11 @@ import {
   isMarkedAttendanceStatus,
   requireCompleteAttendanceEntries,
 } from '@/pages/attendance-marking-guard';
-import type { QueuedOperation } from '@/lib/offline/offlineQueue';
+
+const ATTENDANCE_NOT_SAVED_OFFLINE =
+  'Attendance not saved: you are offline. Reconnect and save again.';
+const ATTENDANCE_NOT_SAVED_CONNECTION_LOST =
+  'Attendance not saved: the connection was lost. Reconnect and save again.';
 
 export type AttendanceEntry = {
   student_id: string;
@@ -56,10 +60,6 @@ interface UseAttendanceConflictsOptions {
   }) => Promise<{ id: string; updated_at?: string }>;
   bulkUpsertAttendance: (records: unknown[]) => Promise<void>;
   isOnline: boolean;
-  queueOperation: (
-    op: Omit<QueuedOperation, 'id' | 'timestamp' | 'retries' | 'status'>,
-  ) => void;
-  pendingCount: number;
 }
 
 export function useAttendanceConflicts({
@@ -73,7 +73,6 @@ export function useAttendanceConflicts({
   createAttendanceSession,
   bulkUpsertAttendance,
   isOnline,
-  queueOperation,
 }: UseAttendanceConflictsOptions) {
   const [previousAttendance, setPreviousAttendance] =
     useState<AttendanceDraft>({});
@@ -114,44 +113,9 @@ export function useAttendanceConflicts({
       remarks: entry.remarks || null,
     }));
 
-    // Queue one versioned SyncPushAttendanceDto. The backend derives the parent
-    // record and upserts the explicitly marked roster under entries[].
-    const observedSession = currentSessionId
-      ? existingSessions?.find((candidate) => candidate.id === currentSessionId)
-      : undefined;
-    let observedBaseUpdatedAt = observedSession?.updated_at;
-
-    const buildSyncRecord = () => {
-      if (currentSessionId && !observedBaseUpdatedAt) {
-        throw new Error(
-          'Cannot queue an existing attendance register without its server version',
-        );
-      }
-      return {
-        id: currentSessionId ?? crypto.randomUUID(),
-        class_id: classId,
-        date,
-        status: 'submitted' as const,
-        ...(observedBaseUpdatedAt
-          ? { _base_updated_at: observedBaseUpdatedAt }
-          : {}),
-        entries: markedEntries.map((entry) => ({
-          student_id: entry.student_id,
-          status: entry.status,
-        })),
-      };
-    };
-
     if (!isOnline) {
-      queueOperation({
-        type: currentSessionId ? 'update' : 'create',
-        table: 'attendance_records',
-        data: buildSyncRecord(),
-        conflictResolution: 'manual',
-      });
-      toast.success('Attendance saved offline', {
-        description: "Changes will sync when you're back online",
-      });
+      // LB-18: online-only. Nothing is queued; the user is told the save did not happen.
+      toast.error(ATTENDANCE_NOT_SAVED_OFFLINE);
       return;
     }
 
@@ -163,7 +127,6 @@ export function useAttendanceConflicts({
           entries: [],
         });
         currentSessionId = session.id;
-        observedBaseUpdatedAt = session.updated_at;
         setSessionId(session.id);
       }
 
@@ -214,15 +177,7 @@ export function useAttendanceConflicts({
         });
         setConflictDialogOpen(true);
       } else if (!navigator.onLine || errorMessage?.includes('fetch')) {
-        queueOperation({
-          type: currentSessionId ? 'update' : 'create',
-          table: 'attendance_records',
-          data: buildSyncRecord(),
-          conflictResolution: 'manual',
-        });
-        toast.success('Network error - saved offline', {
-          description: 'Changes will sync when connection is restored',
-        });
+        toast.error(ATTENDANCE_NOT_SAVED_CONNECTION_LOST);
       } else {
         toast.error('Failed to save attendance. Please try again.');
       }
@@ -237,7 +192,6 @@ export function useAttendanceConflicts({
     existingSessions,
     createAttendanceSession,
     bulkUpsertAttendance,
-    queueOperation,
     previousAttendance,
     setAttendance,
   ]);

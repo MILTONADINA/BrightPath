@@ -1,54 +1,58 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { renderHook } from '@testing-library/react';
-
-vi.mock('@/lib/offline/queue-manager', () => ({
-  offlineQueue: {
-    getPendingCount: vi.fn().mockResolvedValue(2),
-    addRequest: vi.fn().mockResolvedValue(undefined),
-    getCachedData: vi.fn().mockResolvedValue(null),
-    cacheData: vi.fn().mockResolvedValue(undefined),
-  },
-}));
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { renderHook, act } from '@testing-library/react';
 
 vi.mock('@/lib/production-logger', () => ({
   prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn() },
 }));
 
-// Provide navigator.onLine
-Object.defineProperty(navigator, 'onLine', {
-  writable: true,
-  value: true,
-});
+import { useNetworkStatus, useNetworkQuality } from '@/hooks/useOffline';
 
-import {
-  useNetworkStatus,
-  useNetworkQuality,
-  useCachedData,
-} from '@/hooks/useOffline';
-
-describe('useNetworkStatus', () => {
+describe('useNetworkStatus (LB-18: online-only, no queue)', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    Object.defineProperty(navigator, 'onLine', { configurable: true, writable: true, value: true });
   });
 
-  it('returns isOnline and pendingRequests', () => {
-    const { result } = renderHook(() => useNetworkStatus());
-    expect(result.current).toHaveProperty('isOnline');
-    expect(result.current).toHaveProperty('pendingRequests');
-  });
-
-  it('isOnline reflects navigator.onLine', () => {
+  it('reports connectivity only: no pending-queue fields', () => {
     const { result } = renderHook(() => useNetworkStatus());
     expect(typeof result.current.isOnline).toBe('boolean');
+    expect(result.current).not.toHaveProperty('pendingRequests');
   });
 
-  it('pendingRequests is a number', () => {
+  it('tracks online and offline events', () => {
     const { result } = renderHook(() => useNetworkStatus());
-    expect(typeof result.current.pendingRequests).toBe('number');
+    act(() => {
+      window.dispatchEvent(new Event('offline'));
+    });
+    expect(result.current.isOnline).toBe(false);
+    act(() => {
+      window.dispatchEvent(new Event('online'));
+    });
+    expect(result.current.isOnline).toBe(true);
+  });
+
+  it('sends no request when connectivity returns', () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
+    try {
+      renderHook(() => useNetworkStatus());
+      act(() => {
+        window.dispatchEvent(new Event('offline'));
+      });
+      act(() => {
+        window.dispatchEvent(new Event('online'));
+      });
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 
 describe('useNetworkQuality', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it('returns quality state', () => {
     const { result } = renderHook(() => useNetworkQuality());
     expect(['slow', 'fast', 'unknown']).toContain(result.current);
@@ -58,30 +62,5 @@ describe('useNetworkQuality', () => {
     const { result } = renderHook(() => useNetworkQuality());
     // In jsdom, navigator.connection is not available
     expect(result.current).toBe('unknown');
-  });
-});
-
-describe('useCachedData', () => {
-  it('returns data, loading, and updateCache', () => {
-    const { result } = renderHook(() => useCachedData('test-key'));
-    expect(result.current).toHaveProperty('data');
-    expect(result.current).toHaveProperty('loading');
-    expect(result.current).toHaveProperty('updateCache');
-  });
-
-  it('starts in loading state', () => {
-    const { result } = renderHook(() => useCachedData('test-key'));
-    // Initially loading=true before async effect resolves
-    expect(typeof result.current.loading).toBe('boolean');
-  });
-
-  it('updateCache is a function', () => {
-    const { result } = renderHook(() => useCachedData('test-key'));
-    expect(typeof result.current.updateCache).toBe('function');
-  });
-
-  it('accepts a custom ttlSeconds parameter', () => {
-    const { result } = renderHook(() => useCachedData('my-key', 7200));
-    expect(result.current).toBeDefined();
   });
 });

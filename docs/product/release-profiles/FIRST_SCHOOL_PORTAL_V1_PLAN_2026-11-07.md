@@ -79,16 +79,17 @@ Each change has its own review-gate record.
 
 - **K14 reconciled:** the blind second review is reconciled with the first. The PROFILE-R1/R2 receipts are issued for the owner's approval.
 - **Preflight:** PREFLIGHT_CHECKLIST.md is completed for v1.
-- **Device measurement:** the profile's journeys are measured on a current low-end Android device under an adverse network.
+- **Device measurement:** the profile's journeys are measured in Chrome on the owner's Android phone against staging, under an adverse network.
 - **Production stack:** production is provisioned on Oracle Always Free behind Cloudflare. Resend is verified for the school's sending domain.
 
 **Owner items:**
 
 | Item | Needed by |
 |---|---|
-| First school's legal name and country (LB-04) | 2026-11-14, so locale, currency and ADR-009 precondition 2 are settled |
 | Oracle Cloud, Cloudflare and Resend accounts created and signed in | 2026-11-21 |
-| A low-end Android device available | 2026-11-24 |
+| Owner's Android phone available for the Chrome-on-staging measurement ([OWNER-2026-11-07-B](../owner-decisions/OWNER_DECISIONS_2026-11-07.md#owner-2026-11-07-b)) | 2026-11-24 |
+
+The first school's identity is not needed before shipping ([OWNER-2026-11-07-B](../owner-decisions/OWNER_DECISIONS_2026-11-07.md#owner-2026-11-07-b)): it is captured at onboarding, and ADR-009 precondition 2 must clear before that school's real data is entered.
 | Approval of the receipt PR | — |
 
 ### M5 — First school live: target 2026-12-01 at the earliest
@@ -99,7 +100,7 @@ Each change has its own review-gate record.
 - The school's administrator has accepted their invitation.
 - Production signals (health, backup, restore) are green for 72 hours.
 
-**Owner items:** the school's agreement and go-live date.
+**Owner items:** the school's agreement and go-live date; at onboarding, the school's legal name and country, and clearance of ADR-009 precondition 2 for that country before real data is entered.
 
 ## What would move these dates
 

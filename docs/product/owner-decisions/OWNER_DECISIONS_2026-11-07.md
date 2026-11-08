@@ -45,4 +45,16 @@ The four items approved:
 3. **Native apps and the App Store are out of v1**, as FIRST_SCHOOL_PORTAL_V1 already states. iOS simulator testing starts with release 2, after the native session-storage ADR decision.
 4. **Dates.** The 2026-10 schedule has lapsed. Staging and launch dates are re-planned from the 2026-11-07 implementation census in [FIRST_SCHOOL_PORTAL_V1_PLAN_2026-11-07.md](../release-profiles/FIRST_SCHOOL_PORTAL_V1_PLAN_2026-11-07.md).
 
-**Still owner-only** (Claude cannot create accounts or enter passwords): the first school's legal name and country (LB-04); Oracle Cloud, Cloudflare and Resend sign-ups; a low-end Android device for the device/network measurement.
+**Still owner-only** (Claude cannot create accounts or enter passwords): Oracle Cloud, Cloudflare and Resend sign-ups.
+
+### OWNER-2026-11-07-B
+
+**No school information before shipping; Android testing through the owner's phone.**
+
+Status: **DECIDED** by the owner in chat on 2026-11-07, verbatim: "i have android that can be tested through closed beta , for school. i cant have any school infor before shipping."
+
+**Decision.**
+
+- **v1 ships school-agnostic.** No school identity, locale or currency is built in or configured before shipping. The first school's legal name, country, locale and currency are captured at tenant onboarding by the platform operator and school administrator. LB-04 moves from a pre-ship input to an onboarding input.
+- **ADR-009 precondition 2** (in-country hosting counsel) is evaluated when the first school's country is known, and must clear **before that school's real data is entered**, not before shipping. Until then production holds synthetic data only.
+- **Device measurement** (CLAUDE.md rule 7) for FIRST_SCHOOL_PORTAL_V1 uses the owner's Android phone running Chrome against staging, since v1 is portal-only. A Play Console closed beta applies to the native app in release 2.

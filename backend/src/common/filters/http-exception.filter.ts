@@ -11,6 +11,7 @@ import { Request, Response } from 'express';
 import { DomainException } from '../errors/domain.exception';
 import { SentryService } from '../monitoring/sentry.service';
 import { mapPrismaError } from './prisma-error.mapper';
+import { isExplicitDevelopmentOrTest } from '../runtime-environment';
 
 /**
  * Global exception filter — formats all errors in standard API response format.
@@ -155,7 +156,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
 
     // Don't expose internal error details in production
     if (
-      process.env.NODE_ENV === 'production' &&
+      !isExplicitDevelopmentOrTest() &&
       status === HttpStatus.INTERNAL_SERVER_ERROR
     ) {
       message = 'An unexpected error occurred. Please try again later.';

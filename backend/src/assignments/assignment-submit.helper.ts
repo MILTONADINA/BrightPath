@@ -8,6 +8,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateSubmissionDto } from './dto/create-submission.dto';
 import { SaveDraftDto } from './dto/save-draft.dto';
 import { assertStudentEnrolledInAssignmentClass } from './assignment-grade-authz';
+import { atTimestampVersion } from '../common/timestamp-version';
 
 /**
  * A GRADED submission is final — block any edit (submit or draft-save) that
@@ -76,7 +77,7 @@ async function persistStudentSubmission(
       id: existing.id,
       tenant_id: tenantId,
       status: existing.status,
-      updated_at: existing.updated_at,
+      updated_at: atTimestampVersion(existing.updated_at),
       graded_at: existing.graded_at,
     },
     data: data as never,

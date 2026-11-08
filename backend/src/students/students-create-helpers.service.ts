@@ -5,6 +5,7 @@ import { MedicalRecordsEncryptionService } from '../medical-records/medical-reco
 import { PrismaService } from '../prisma/prisma.service';
 import { assertEnrollmentTargetsInTenant } from '../enrollments/enrollment-tenant-guard';
 import { assertSectionHasCapacity } from '../enrollments/enrollment-capacity-guard';
+import { findStudentSchoolSection } from './student-school-placement.helper';
 import { ENROLLMENT_STATUS_ENROLLED } from './enrollment-status';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -140,6 +141,7 @@ export class StudentsCreateHelpersService {
     studentId: string,
     data: CreateStudentDto,
     tenant_id: string,
+    organizationId: string,
   ): Promise<void> {
     const { class_section_id, academic_year_id } = data;
     if (Boolean(class_section_id) !== Boolean(academic_year_id)) {
@@ -154,25 +156,23 @@ export class StudentsCreateHelpersService {
     // write (mirrors EnrollmentsMutationsService — R9-02). class_section_id FKs
     // class_sections and academic_year_id is a NOT-NULL FK; a foreign or invalid
     // id 404s the whole enrollment so a tenant-A creator can never plant a
-    // tenant-B FK that later leaks that tenant's section/grade/year via the
-    // enrollment-read includes.
+    // tenant-B FK that leaks that tenant's section/grade/year via read includes.
     await assertEnrollmentTargetsInTenant(this.prisma, tenant_id, {
       classSectionId: class_section_id,
       academicYearId: academic_year_id,
     });
 
-    // Derive grade_level_id from the VALIDATED class_sections row (NOT the
-    // unrelated `classes` table — querying that always returned null for a real
-    // section id and silently stamped the nil sentinel).
-    const section = await tx.class_sections.findFirst({
-      where: { id: class_section_id, tenant_id },
-      select: { grade_level_id: true },
-    });
+    const section = await findStudentSchoolSection(
+      tx,
+      tenant_id,
+      organizationId,
+      class_section_id,
+    );
     // grade_level_id is a NOT-NULL FK on student_enrollments but nullable on
     // class_sections. Stamping the nil-UUID sentinel here guaranteed an FK
     // violation that rolled back the whole student create with a raw 500 — a
     // section with no grade level cannot be enrolled, so reject cleanly up front.
-    if (!section?.grade_level_id) {
+    if (!section.grade_level_id) {
       throw new DomainException(
         ErrorCode.VALIDATION_FIELD_INVALID,
         'Selected class section has no grade level; assign one before enrolling',

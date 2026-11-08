@@ -4,6 +4,10 @@ import { DocumentsManagerService } from './documents-manager.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { APP_ROLES } from '../auth/app-roles';
+import {
+  atTimestampVersion,
+  timestampMatchesVersion,
+} from '../common/timestamp-version';
 
 const ROW = {
   id: 'd1',
@@ -455,7 +459,7 @@ describe('DocumentsManagerService', () => {
           tenant_id: 't1',
           deleted_at: null,
           access_level: 'public',
-          updated_at: ROW.updated_at,
+          updated_at: atTimestampVersion(ROW.updated_at),
         },
         data: expect.objectContaining({
           title: 'New',
@@ -584,7 +588,7 @@ describe('DocumentsManagerService', () => {
             (where.access_level === undefined ||
               where.access_level === current.access_level) &&
             (where.updated_at === undefined ||
-              where.updated_at.getTime() === current.updated_at.getTime())
+              timestampMatchesVersion(current.updated_at, where.updated_at))
               ? 1
               : 0,
         }),

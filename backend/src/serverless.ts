@@ -5,6 +5,7 @@ import express from 'express';
 import { AppModule } from './app.module';
 import { configureApp } from './app-setup';
 import { SentryService } from './common/monitoring/sentry.service';
+import { isExplicitDevelopmentOrTest } from './common/runtime-environment';
 
 // Vercel Fluid Compute serverless entry for the NestJS API.
 // The Nest app is bootstrapped once per warm instance (Fluid Compute reuses
@@ -60,7 +61,7 @@ function resolveCorsOrigin(origin?: string): string | null {
   // hostile page on a victim's machine is still a localhost origin, and CORS
   // here is credentialed.
   if (
-    process.env.NODE_ENV !== 'production' &&
+    isExplicitDevelopmentOrTest() &&
     /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(normalized)
   )
     return origin;

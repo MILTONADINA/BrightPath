@@ -2,6 +2,7 @@ import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { SyncUpsertService } from './sync-upsert.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { atTimestampVersion } from '../common/timestamp-version';
 
 const U = {
   id: 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d',
@@ -381,7 +382,7 @@ describe('SyncUpsertService', () => {
           tenant_id: TENANT,
           class_id: U.class,
           date: new Date('2026-06-02T00:00:00.000Z'),
-          updated_at: new Date(PAST),
+          updated_at: atTimestampVersion(new Date(PAST)),
         }),
       }),
     );

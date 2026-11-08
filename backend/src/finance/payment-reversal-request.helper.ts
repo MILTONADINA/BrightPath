@@ -1,0 +1,102 @@
+import { ConflictException, NotFoundException } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { PrismaService } from '../prisma/prisma.service';
+import { lockAndAssertPaymentRelations } from './finance-exact-relation-guard.helper';
+import { paymentOrganizationWhere } from './finance-organization-scope.helper';
+import {
+  assertNoAllocationLedger,
+  assertNoLiveRefunds,
+  paymentReversalDigest,
+  planManualReversal,
+} from './payment-reversal-core.helper';
+
+export interface RequestPaymentReversalArgs {
+  tenantId: string;
+  paymentId: string;
+  reason: string;
+  idempotencyKey: string;
+  requestedBy: string;
+  actorScope?: ActorOrganizationScope;
+}
+
+/**
+ * Record one reversal request for a manual payment as a new append-only row.
+ * The original payment row is only read. Runs under the payment lock, so two
+ * concurrent requests serialize and the second sees the first.
+ */
+export async function requestPaymentReversal(
+  prisma: PrismaService,
+  args: RequestPaymentReversalArgs,
+) {
+  const { tenantId, paymentId, actorScope } = args;
+  return prisma.$transaction(async (tx) => {
+    await lockAndAssertPaymentRelations(tx, {
+      tenantId,
+      paymentId,
+      context: 'Payment reversal request',
+      actorScope,
+    });
+    const payment = await tx.payments.findFirst({
+      where: {
+        id: paymentId,
+        tenant_id: tenantId,
+        deleted_at: null,
+        ...paymentOrganizationWhere(actorScope, tenantId),
+      },
+    });
+    if (!payment) throw new NotFoundException('Payment not found');
+
+    const digest = paymentReversalDigest(paymentId, args.reason);
+    const existing = await tx.payment_reversals.findFirst({
+      where: { tenant_id: tenantId, idempotency_key: args.idempotencyKey },
+    });
+    if (existing) {
+      if (
+        existing.payment_id === paymentId &&
+        existing.request_digest === digest
+      ) {
+        return { row: existing, replayed: true };
+      }
+      throw new ConflictException(
+        'Idempotency key was already used for a different payment reversal',
+      );
+    }
+
+    const live = await tx.payment_reversals.findFirst({
+      where: {
+        tenant_id: tenantId,
+        payment_id: paymentId,
+        status: { in: ['requested', 'applied'] },
+      },
+      select: { id: true },
+    });
+    if (live) {
+      throw new ConflictException(
+        'Payment already has a live reversal request or applied reversal',
+      );
+    }
+
+    const plan = planManualReversal(payment);
+    await assertNoAllocationLedger(tx, tenantId, paymentId);
+    await assertNoLiveRefunds(tx, tenantId, paymentId);
+
+    const row = await tx.payment_reversals.create({
+      data: {
+        tenant_id: tenantId,
+        organization_id: payment.organization_id,
+        payment_id: paymentId,
+        student_id: payment.student_id,
+        amount: plan.amount,
+        currency: plan.currency,
+        payment_method: plan.paymentMethod,
+        reason: args.reason,
+        status: 'requested',
+        idempotency_key: args.idempotencyKey,
+        request_digest: digest,
+        requested_by: args.requestedBy,
+      } satisfies Prisma.payment_reversalsUncheckedCreateInput,
+    });
+    return { row, replayed: false };
+  });
+}

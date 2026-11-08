@@ -21731,6 +21731,180 @@
         ]
       }
     },
+    "/api/v1/finance/payments/{id}/reversals": {
+      "post": {
+        "operationId": "FinancePaymentReversalsController_requestReversal",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "description": "reversal:<paymentId>:<token>; a replay returns the same request",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestPaymentReversalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Reversal requested"
+          },
+          "400": {
+            "description": "Invalid key, or payment is not manual"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Payment not found in scope"
+          },
+          "409": {
+            "description": "Live reversal, refund or allocation conflict"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Request a reversal of one manual payment (append-only, idempotent)",
+        "tags": [
+          "Finance"
+        ]
+      }
+    },
+    "/api/v1/finance/payment-reversals/{id}/approve": {
+      "post": {
+        "operationId": "FinancePaymentReversalsController_approveReversal",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApprovePaymentReversalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Reversal applied"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Approver is the preparer"
+          },
+          "404": {
+            "description": "Reversal not found in scope"
+          },
+          "409": {
+            "description": "Reversal is not requested, or state changed"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Approve a requested payment reversal and apply it to the invoice",
+        "tags": [
+          "Finance"
+        ]
+      }
+    },
+    "/api/v1/finance/payment-reversals/{id}/reject": {
+      "post": {
+        "operationId": "FinancePaymentReversalsController_rejectReversal",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectPaymentReversalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Reversal rejected"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Decider is the preparer"
+          },
+          "404": {
+            "description": "Reversal not found in scope"
+          },
+          "409": {
+            "description": "Reversal is not requested"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Reject a requested payment reversal",
+        "tags": [
+          "Finance"
+        ]
+      }
+    },
     "/api/v1/finance/reports/by-term": {
       "get": {
         "operationId": "FinanceReportsController_reportByTerm",
@@ -92831,6 +93005,45 @@
             "maxLength": 500
           }
         }
+      },
+      "RequestPaymentReversalDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Why the payment is being reversed (mis-recorded payment, or a cheque or transfer returned by the bank)",
+            "example": "Cheque 004512 returned unpaid by the bank",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "ApprovePaymentReversalDto": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "description": "Optional note recorded with the approval",
+            "example": "Bank return advice checked against the receipt",
+            "maxLength": 500
+          }
+        }
+      },
+      "RejectPaymentReversalDto": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "description": "Why the reversal request is rejected",
+            "example": "Payment was recorded against the correct learner",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "note"
+        ]
       },
       "TermCurrencyTotalDto": {
         "type": "object",

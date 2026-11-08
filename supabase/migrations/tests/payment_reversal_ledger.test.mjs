@@ -1,0 +1,161 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import { PGlite } from "@electric-sql/pglite";
+
+// BP-PAYMENT-REVERSAL-001: the reversal ledger enforces its own invariants in
+// PostgreSQL, independent of the application. Runs in-process (no shared stack).
+const here = dirname(fileURLToPath(import.meta.url));
+const migrationPath = resolve(
+  process.env.MIGRATIONS_DIR ?? join(here, ".."),
+  "20261107120000_payment_reversal_ledger.sql",
+);
+
+const IDS = {
+  tenant: "10000000-0000-0000-0000-000000000001",
+  org: "20000000-0000-0000-0000-000000000001",
+  student: "40000000-0000-0000-0000-000000000001",
+  invoice: "80000000-0000-0000-0000-000000000001",
+  payment: "90000000-0000-0000-0000-000000000001",
+  preparer: "a0000000-0000-0000-0000-000000000001",
+  approver: "a0000000-0000-0000-0000-000000000002",
+};
+
+async function setup(t) {
+  const db = new PGlite();
+  t.after(() => db.close());
+  await db.exec(`
+    CREATE ROLE anon;
+    CREATE ROLE authenticated;
+    CREATE TABLE public.tenants (id UUID PRIMARY KEY);
+    CREATE TABLE public.organizations (id UUID PRIMARY KEY);
+    CREATE TABLE public.students (id UUID PRIMARY KEY);
+    CREATE TABLE public.invoices (id UUID PRIMARY KEY);
+    CREATE TABLE public.payments (id UUID PRIMARY KEY);
+    INSERT INTO public.tenants VALUES ('${IDS.tenant}');
+    INSERT INTO public.organizations VALUES ('${IDS.org}');
+    INSERT INTO public.students VALUES ('${IDS.student}');
+    INSERT INTO public.invoices VALUES ('${IDS.invoice}');
+    INSERT INTO public.payments VALUES ('${IDS.payment}');
+  `);
+  await db.exec(await readFile(migrationPath, "utf8"));
+  return db;
+}
+
+async function insertRequested(db, overrides = {}) {
+  const row = {
+    tenant_id: IDS.tenant,
+    payment_id: IDS.payment,
+    student_id: IDS.student,
+    amount: "1234.56",
+    currency: "KES",
+    payment_method: "cheque",
+    reason: "Cheque returned",
+    idempotency_key: `reversal:${IDS.payment}:cheque-1`,
+    request_digest: "a".repeat(64),
+    requested_by: IDS.preparer,
+    ...overrides,
+  };
+  const cols = Object.keys(row);
+  const values = cols.map((c, i) => `$${i + 1}`);
+  const result = await db.query(
+    `INSERT INTO public.payment_reversals (${cols.join(",")}) VALUES (${values.join(",")}) RETURNING id`,
+    cols.map((c) => row[c]),
+  );
+  return result.rows[0].id;
+}
+
+async function expectError(promise, pattern) {
+  await assert.rejects(promise, (error) => {
+    assert.match(String(error.message), pattern);
+    return true;
+  });
+}
+
+test("ledger tables enable RLS and deny direct client access", async (t) => {
+  const db = await setup(t);
+  const rls = await db.query(`
+    SELECT relname, relrowsecurity FROM pg_class
+    WHERE relname IN ('payment_reversals','payment_reversal_allocations')
+    ORDER BY relname`);
+  assert.deepEqual(rls.rows, [
+    { relname: "payment_reversal_allocations", relrowsecurity: true },
+    { relname: "payment_reversals", relrowsecurity: true },
+  ]);
+  const policies = await db.query(`
+    SELECT tablename, policyname FROM pg_policies
+    WHERE tablename IN ('payment_reversals','payment_reversal_allocations')
+    ORDER BY tablename`);
+  assert.equal(policies.rows.length, 2);
+});
+
+test("a requester can never decide their own reversal (DB-level separation)", async (t) => {
+  const db = await setup(t);
+  await expectError(
+    db.query(`INSERT INTO public.payment_reversals
+      (tenant_id, payment_id, student_id, amount, currency, payment_method, reason,
+       status, idempotency_key, request_digest, requested_by, decided_by, decided_at)
+      VALUES ($1,$2,$3,'1234.56','KES','cheque','Returned','applied',$4,$5,$6,$6,now())`,
+      [IDS.tenant, IDS.payment, IDS.student, `reversal:${IDS.payment}:self-1`, "b".repeat(64), IDS.preparer]),
+    /payment_reversals_separation_check/,
+  );
+});
+
+test("only one live reversal per payment; a rejected request does not block", async (t) => {
+  const db = await setup(t);
+  const first = await insertRequested(db);
+  await expectError(
+    insertRequested(db, { idempotency_key: `reversal:${IDS.payment}:cheque-2` }),
+    /payment_reversals_one_live_per_payment/,
+  );
+  await db.query(
+    `UPDATE public.payment_reversals SET status='rejected', decided_by=$2, decided_at=now(), decision_note='no'
+     WHERE id=$1`,
+    [first, IDS.approver],
+  );
+  const second = await insertRequested(db, { idempotency_key: `reversal:${IDS.payment}:cheque-3` });
+  assert.ok(second);
+});
+
+test("a decision changes only the status fields; decided facts and rows are immutable", async (t) => {
+  const db = await setup(t);
+  const id = await insertRequested(db);
+  await db.query(
+    `UPDATE public.payment_reversals SET status='applied', decided_by=$2, decided_at=now() WHERE id=$1`,
+    [id, IDS.approver],
+  );
+  await expectError(
+    db.query(`UPDATE public.payment_reversals SET amount = 1.00 WHERE id = $1`, [id]),
+    /decided payment reversal is immutable/,
+  );
+  await expectError(db.query(`DELETE FROM public.payment_reversals WHERE id = $1`, [id]), /retained record/);
+});
+
+test("a requested row cannot have its amount rewritten before decision", async (t) => {
+  const db = await setup(t);
+  const id = await insertRequested(db);
+  await expectError(
+    db.query(`UPDATE public.payment_reversals SET amount = 1.00 WHERE id = $1`, [id]),
+    /facts are immutable/,
+  );
+});
+
+test("allocation rows are append-only and reference only their reversal", async (t) => {
+  const db = await setup(t);
+  const id = await insertRequested(db);
+  await db.query(
+    `INSERT INTO public.payment_reversal_allocations (tenant_id, reversal_id, invoice_id, amount)
+     VALUES ($1,$2,$3,'1234.56')`,
+    [IDS.tenant, id, IDS.invoice],
+  );
+  await expectError(
+    db.query(`UPDATE public.payment_reversal_allocations SET amount = 1 WHERE reversal_id = $1`, [id]),
+    /retained record/,
+  );
+  await expectError(
+    db.query(`DELETE FROM public.payment_reversal_allocations WHERE reversal_id = $1`, [id]),
+    /retained record/,
+  );
+});

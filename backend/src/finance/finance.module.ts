@@ -56,6 +56,8 @@ import { FinancePlatformWritesController } from './finance-platform-writes.contr
 import { FinancePlatformWritesService } from './finance-platform-writes.service';
 import { FinanceRefundsController } from './finance-refunds.controller';
 import { FinanceRefundsWorkflowController } from './finance-refunds-workflow.controller';
+import { FinancePaymentReversalsController } from './finance-payment-reversals.controller';
+import { PaymentReversalService } from './payment-reversal.service';
 import { FinanceReportsController } from './finance-reports.controller';
 import { FinanceReconciliationController } from './finance-reconciliation.controller';
 
@@ -163,6 +165,7 @@ import { SubscriptionMpesaPaymentService } from './subscription-mpesa-payment.se
     FinanceOrgMgmtController,
     FinanceRefundsController,
     FinanceRefundsWorkflowController,
+    FinancePaymentReversalsController,
     FinanceReportsController,
     FinanceReconciliationController,
     PaymentCleanupCronController,
@@ -221,6 +224,7 @@ import { SubscriptionMpesaPaymentService } from './subscription-mpesa-payment.se
     RefundsService,
     RefundsQueryService,
     RefundsWorkflowService,
+    PaymentReversalService,
     PaymentCleanupService,
     PaymentCleanupCoreService,
     PaymentCleanupResolverService,

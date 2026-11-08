@@ -47,6 +47,7 @@ describe('PaymentsService', () => {
       count: jest.fn(),
     },
     refunds: { findFirst: jest.fn() },
+    payment_reversals: { findFirst: jest.fn().mockResolvedValue(null) },
     invoices: {
       findFirst: jest.fn(),
       update: jest.fn(),

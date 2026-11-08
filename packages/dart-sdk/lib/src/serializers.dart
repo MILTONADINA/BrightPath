@@ -59,6 +59,7 @@ import 'package:brightpath_api/src/model/app_version_controller_version_check200
 import 'package:brightpath_api/src/model/apply_credit_note_dto.dart';
 import 'package:brightpath_api/src/model/appoint_prefect_dto.dart';
 import 'package:brightpath_api/src/model/approve_grade_dto.dart';
+import 'package:brightpath_api/src/model/approve_payment_reversal_dto.dart';
 import 'package:brightpath_api/src/model/approve_refund_dto.dart';
 import 'package:brightpath_api/src/model/assessment_roster_response_dto.dart';
 import 'package:brightpath_api/src/model/assessment_roster_student_dto.dart';
@@ -472,6 +473,7 @@ import 'package:brightpath_api/src/model/finance_generation_page_meta_dto.dart';
 import 'package:brightpath_api/src/model/finance_invoices_controller_find_all_invoices200_response.dart';
 import 'package:brightpath_api/src/model/finance_invoices_controller_get_stats200_response.dart';
 import 'package:brightpath_api/src/model/finance_invoices_controller_get_summary_stats200_response.dart';
+import 'package:brightpath_api/src/model/finance_payment_reversals_controller_request_reversal201_response.dart';
 import 'package:brightpath_api/src/model/finance_payments_controller_find_all_payments200_response.dart';
 import 'package:brightpath_api/src/model/finance_payments_extra_controller_export_payments_page200_response.dart';
 import 'package:brightpath_api/src/model/finance_platform_invoices_controller_list_all200_response.dart';
@@ -682,6 +684,7 @@ import 'package:brightpath_api/src/model/payment_plan_installment_response_dto.d
 import 'package:brightpath_api/src/model/payment_plan_schedule_item_response_dto.dart';
 import 'package:brightpath_api/src/model/payment_plan_student_response_dto.dart';
 import 'package:brightpath_api/src/model/payment_plan_summary_response_dto.dart';
+import 'package:brightpath_api/src/model/payment_reversal_response_dto.dart';
 import 'package:brightpath_api/src/model/payments_gateway_controller_by_reference200_response.dart';
 import 'package:brightpath_api/src/model/platform_controller_get_payment_issues200_response.dart';
 import 'package:brightpath_api/src/model/platform_controller_get_platform_metrics200_response.dart';
@@ -773,6 +776,7 @@ import 'package:brightpath_api/src/model/register_for_event_dto.dart';
 import 'package:brightpath_api/src/model/register_subject_combination_dto.dart';
 import 'package:brightpath_api/src/model/reject_exeat_dto.dart';
 import 'package:brightpath_api/src/model/reject_leave_request_dto.dart';
+import 'package:brightpath_api/src/model/reject_payment_reversal_dto.dart';
 import 'package:brightpath_api/src/model/reorder_stops_dto.dart';
 import 'package:brightpath_api/src/model/repeat_enrollment_dto.dart';
 import 'package:brightpath_api/src/model/replace_timetable_entries_dto.dart';
@@ -784,6 +788,7 @@ import 'package:brightpath_api/src/model/report_template_body_dto.dart';
 import 'package:brightpath_api/src/model/request_data_deletion_dto.dart';
 import 'package:brightpath_api/src/model/request_data_erasure_dto.dart';
 import 'package:brightpath_api/src/model/request_data_export_dto.dart';
+import 'package:brightpath_api/src/model/request_payment_reversal_dto.dart';
 import 'package:brightpath_api/src/model/request_upload_url_dto.dart';
 import 'package:brightpath_api/src/model/resend_verification_dto.dart';
 import 'package:brightpath_api/src/model/resolve_alert_dto.dart';
@@ -1217,6 +1222,7 @@ part 'serializers.g.dart';
   ApplyCreditNoteDto,
   AppointPrefectDto,
   ApproveGradeDto,
+  ApprovePaymentReversalDto,
   ApproveRefundDto,
   AssessmentRosterResponseDto,
   AssessmentRosterStudentDto,
@@ -1630,6 +1636,7 @@ part 'serializers.g.dart';
   FinanceInvoicesControllerFindAllInvoices200Response,
   FinanceInvoicesControllerGetStats200Response,
   FinanceInvoicesControllerGetSummaryStats200Response,
+  FinancePaymentReversalsControllerRequestReversal201Response,
   FinancePaymentsControllerFindAllPayments200Response,
   FinancePaymentsExtraControllerExportPaymentsPage200Response,
   FinancePlatformInvoicesControllerListAll200Response,
@@ -1840,6 +1847,7 @@ part 'serializers.g.dart';
   PaymentPlanScheduleItemResponseDto,
   PaymentPlanStudentResponseDto,
   PaymentPlanSummaryResponseDto,
+  PaymentReversalResponseDto,
   PaymentsGatewayControllerByReference200Response,
   PlatformControllerGetPaymentIssues200Response,
   PlatformControllerGetPlatformMetrics200Response,
@@ -1931,6 +1939,7 @@ part 'serializers.g.dart';
   RegisterSubjectCombinationDto,
   RejectExeatDto,
   RejectLeaveRequestDto,
+  RejectPaymentReversalDto,
   ReorderStopsDto,
   RepeatEnrollmentDto,
   ReplaceTimetableEntriesDto,
@@ -1942,6 +1951,7 @@ part 'serializers.g.dart';
   RequestDataDeletionDto,
   RequestDataErasureDto,
   RequestDataExportDto,
+  RequestPaymentReversalDto,
   RequestUploadUrlDto,
   ResendVerificationDto,
   ResolveAlertDto,

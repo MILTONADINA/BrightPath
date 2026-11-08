@@ -15,7 +15,9 @@ import {
   ApiTags,
   ApiOperation,
   ApiBearerAuth,
+  ApiOkResponse,
   ApiParam,
+  ApiResponse,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
 } from '@nestjs/swagger';
@@ -102,6 +104,8 @@ export class FinanceInvoiceActionsController {
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'Verify / reject a payment receipt' })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiOkResponse()
+  @ApiResponse({ status: 409, description: 'Live or applied payment reversal' })
   verifyReceipt(
     @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,

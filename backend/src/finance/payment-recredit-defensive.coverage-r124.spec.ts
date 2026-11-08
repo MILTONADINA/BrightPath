@@ -83,6 +83,7 @@ function txFor(existing: Existing) {
       update: jest.fn().mockResolvedValue({ id: PAYMENT }),
     },
     refunds: { findFirst: jest.fn().mockResolvedValue(null) },
+    payment_reversals: { findFirst: jest.fn().mockResolvedValue(null) },
     invoices: { findFirst: jest.fn() },
   };
 }

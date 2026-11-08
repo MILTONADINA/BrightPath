@@ -1371,6 +1371,12 @@ durable constituent ledger resolves the same identity without double-counting
 it. Manual and provider entry points MUST enforce the same equation before any
 external provider request or local reversal asset can commit.
 
+Manual payment reversals MUST serialise with money writes on the source payment
+row. The reversal source binding and the payment money guard each take that row
+lock (FOR NO KEY UPDATE) before they read the payment amount or check for live
+or applied reversals. A reversal insert and a payment money update, each open
+while the other reads the payment, MUST NOT both commit a mismatched pair.
+
 **Falsified by:** accepting a manual `20.00` refund and an active `40.00`
 dispute, then reserving a provider refund above `40.00` against a `100.00`
 capture; or releasing dispute headroom twice when a reinstatement event is
@@ -1384,8 +1390,31 @@ reversal whose combined durable cohort exceeded the captured cash.
 **Enforced by:** behavioral and mutation coverage in
 `backend/src/finance/stripe-refund-reservation.helper.spec.ts`,
 `backend/src/finance/refund-exact-money.spec.ts`,
-`backend/src/finance/refunds.service.spec.ts`, and
+`backend/src/finance/refunds.service.spec.ts`,
+`backend/src/finance/refund-create.applied-reversal.spec.ts` (applied payment
+reversals reduce manual-refund headroom), and
 `supabase/functions/stripe-webhook/financial-lifecycle-behavior_test.ts`.
+Manual payment reversals are enforced in the database by migrations
+`20261107120200_payment_reversal_ledger.sql`,
+`20261107130000_payment_reversal_applied_requires_allocation.sql`,
+`20261108090000_payment_reversal_insert_and_note_guards.sql`,
+`20261108100000_payment_reversal_source_binding.sql`,
+`20261108150000_payment_reversal_source_binding_complete.sql` (reversal bound to
+its payment's currency, organization, completed and live status), and
+`20261108150100_payment_reversal_payment_money_lock.sql` (payment money columns
+immutable while a reversal is requested or applied, for every role), and
+`20261108210000_payment_reversal_money_binding_row_lock.sql` (binding and money
+guard serialise on the payment row; the money guard is SECURITY DEFINER so an
+authenticated money update gets the guard's error, not a payment_reversals
+permission error). Their migration tests, payment_reversal_ledger.test.mjs and
+payment_reversal_source_money_binding.test.mjs under supabase/migrations/tests/,
+the real-PostgreSQL race proof payment_reversal_money_binding_race.postgres.test.mjs
+(run by scripts/run-r124-finance-postgres-regression.sh on PostgreSQL 17), are
+required by and run through the migration regression gate
+`scripts/run-migration-regression-gate.sh` (gate `[17]`), which the r122 wiring
+test pins. Application-side behaviour is covered by
+`backend/src/finance/payment-reversal.service.spec.ts` and
+`backend/src/finance/finance-payment-reversals.controller.spec.ts`.
 
 ### INV-MONEY-017 — Derived money storage MUST have one write contract
 

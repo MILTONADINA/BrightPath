@@ -1,4 +1,8 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { applyPaymentUpdate } from './payment-recredit';
 
@@ -31,10 +35,13 @@ const makeTx = (overrides: {
   // a re-pointed target invoice's existence check (creditInvoice-independent)
   target?: unknown;
   processedRefund?: unknown;
+  // a requested or applied payment reversal (BP-PAYMENT-REVERSAL-001)
+  liveReversal?: unknown;
 }): {
   $queryRaw: jest.Mock;
   payments: { findFirst: jest.Mock; update: jest.Mock };
   refunds: { findFirst: jest.Mock };
+  payment_reversals: { findFirst: jest.Mock };
   credit_notes: { updateMany: jest.Mock };
   invoices: { findFirst: jest.Mock; update: jest.Mock; updateMany: jest.Mock };
 } => {
@@ -71,6 +78,9 @@ const makeTx = (overrides: {
     },
     refunds: {
       findFirst: jest.fn().mockResolvedValue(overrides.processedRefund ?? null),
+    },
+    payment_reversals: {
+      findFirst: jest.fn().mockResolvedValue(overrides.liveReversal ?? null),
     },
     credit_notes: {
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
@@ -194,6 +204,7 @@ describe('applyPaymentUpdate (R6-20)', () => {
           ),
         },
         refunds: { findFirst: jest.fn().mockResolvedValue(null) },
+        payment_reversals: { findFirst: jest.fn().mockResolvedValue(null) },
         invoices: {
           findFirst: jest.fn(async () => ({
             amount_paid: shared.invoicePaid,
@@ -565,6 +576,7 @@ describe('applyPaymentUpdate (R6-20)', () => {
         update: jest.fn().mockResolvedValue({ id: 'p-1', updated: true }),
       },
       refunds: { findFirst: jest.fn().mockResolvedValue(null) },
+      payment_reversals: { findFirst: jest.fn().mockResolvedValue(null) },
       invoices: {
         findFirst: jest.fn(() => {
           const snapshot = { amount_paid: paid, total_amount: total };
@@ -966,6 +978,58 @@ describe('applyPaymentUpdate (R6-20)', () => {
       expect(tx.payments.update).not.toHaveBeenCalled();
     },
   );
+
+  it('BP-PAYMENT-REVERSAL-001: refuses amount or status changes while a reversal is live or applied, with no write', async () => {
+    const tx = makeTx({
+      existing: {
+        amount: 1000,
+        status: 'completed',
+        invoice_id: 'A',
+        student_id: 's1',
+        metadata: {},
+      },
+      invoices: { A: { amount_paid: 1000, total_amount: 2000 } },
+      liveReversal: { id: 'reversal-1' },
+    });
+
+    await expect(
+      applyPaymentUpdate(tx as never, T, 'p-1', { amount: 900 }),
+    ).rejects.toThrow(ConflictException);
+    await expect(
+      applyPaymentUpdate(tx as never, T, 'p-1', { status: 'failed' }),
+    ).rejects.toThrow(ConflictException);
+    expect(tx.payment_reversals.findFirst).toHaveBeenCalledWith({
+      where: {
+        tenant_id: T,
+        payment_id: 'p-1',
+        status: { in: ['requested', 'applied'] },
+      },
+      select: { id: true },
+    });
+    expect(tx.invoices.updateMany).not.toHaveBeenCalled();
+    expect(tx.payments.update).not.toHaveBeenCalled();
+  });
+
+  it('BP-PAYMENT-REVERSAL-001 (R3): refuses a payment_method change while a reversal is live or applied, with no write', async () => {
+    const tx = makeTx({
+      existing: {
+        amount: 1000,
+        status: 'completed',
+        invoice_id: 'A',
+        student_id: 's1',
+        payment_method: 'cheque',
+        metadata: {},
+      },
+      invoices: { A: { amount_paid: 1000, total_amount: 2000 } },
+      liveReversal: { id: 'reversal-1' },
+    });
+
+    await expect(
+      applyPaymentUpdate(tx as never, T, 'p-1', { payment_method: 'cash' }),
+    ).rejects.toThrow(ConflictException);
+    expect(tx.payment_reversals.findFirst).toHaveBeenCalled();
+    expect(tx.payments.update).not.toHaveBeenCalled();
+  });
 
   it('rejects ledger changes when processed refund history exists, even if soft-deleted', async () => {
     const tx = makeTx({

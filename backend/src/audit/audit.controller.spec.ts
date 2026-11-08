@@ -2,9 +2,12 @@ import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AuditController } from './audit.controller';
 import { AuditService } from './audit.service';
+import { AuditSearchService } from './audit-search.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 import { CreateAuditLogDto } from './dto/create-audit-log.dto';
+import { AuditSearchQueryDto } from './dto/audit-search-query.dto';
 
 describe('AuditController', () => {
   let controller: AuditController;
@@ -12,11 +15,17 @@ describe('AuditController', () => {
   const mockAuditService = {
     record: jest.fn().mockResolvedValue({ id: 'audit-1' }),
   };
+  const mockAuditSearch = {
+    search: jest.fn().mockResolvedValue({ data: [], meta: {} }),
+  };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [AuditController],
-      providers: [{ provide: AuditService, useValue: mockAuditService }],
+      providers: [
+        { provide: AuditService, useValue: mockAuditService },
+        { provide: AuditSearchService, useValue: mockAuditSearch },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -84,5 +93,73 @@ describe('AuditController', () => {
     const arg = mockAuditService.record.mock.calls[0][0];
     expect(arg.tenantId).toBe('real-tenant');
     expect(arg.tenantId).not.toBe('attacker-tenant');
+  });
+
+  describe('GET /audit-logs (search)', () => {
+    const searchReq = (
+      extra: Record<string, unknown>,
+      user?: Record<string, unknown>,
+    ) =>
+      ({
+        user: user ?? { sub: 'user-1', tenant_id: 'tenant-1' },
+        ...extra,
+      }) as any;
+    const query = Object.assign(new AuditSearchQueryDto(), {});
+
+    it('admits only platform_admin, admin and school_admin on the route (wrong role denied)', () => {
+      const roles = Reflect.getMetadata(
+        ROLES_KEY,
+        AuditController.prototype.search,
+      );
+      expect(roles).toEqual([
+        UserRole.PLATFORM_ADMIN,
+        UserRole.ADMIN,
+        UserRole.SCHOOL_ADMIN,
+      ]);
+      expect(roles).not.toContain(UserRole.TEACHER);
+      expect(roles).not.toContain(UserRole.PARENT);
+    });
+
+    it('passes operator=true only for a global platform_admin role row', async () => {
+      await controller.search(
+        query,
+        searchReq(
+          {
+            authorizedRoleRows: [
+              { role: 'platform_admin', organization_id: null },
+            ],
+            organizationScope: { tenantWide: true, organizationIds: [] },
+          },
+          { sub: 'op-1', tenant_id: null },
+        ),
+      );
+      expect(mockAuditSearch.search).toHaveBeenCalledWith(
+        { tenantId: null, operator: true, organizationIds: [] },
+        query,
+      );
+    });
+
+    it('passes a school administrator their JWT tenant and school scope, not operator', async () => {
+      await controller.search(
+        query,
+        searchReq({
+          authorizedRoleRows: [
+            { role: 'school_admin', organization_id: 'school-1' },
+          ],
+          organizationScope: {
+            tenantWide: false,
+            organizationIds: ['school-1'],
+          },
+        }),
+      );
+      expect(mockAuditSearch.search).toHaveBeenCalledWith(
+        {
+          tenantId: 'tenant-1',
+          operator: false,
+          organizationIds: ['school-1'],
+        },
+        query,
+      );
+    });
   });
 });

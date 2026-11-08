@@ -25,6 +25,8 @@ export async function recordInvitationAcceptanceAudit(
         action: 'invitation_accepted',
         resource_type: 'invitation',
         resource_id: args.invitation.id,
+        // Server-side school of the invitation row (never a client value).
+        school_id: args.invitation.school_id ?? null,
         status: 'success',
         changes: {
           role: args.acceptedRole,

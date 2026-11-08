@@ -1,17 +1,29 @@
-import { Controller, Post, Body, Req, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
   ApiBearerAuth,
+  ApiOkResponse,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { AuditService } from './audit.service';
+import { AuditSearchService } from './audit-search.service';
 import { CreateAuditLogDto } from './dto/create-audit-log.dto';
+import { AuditSearchQueryDto } from './dto/audit-search-query.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { normalizeRole } from '../auth/app-roles';
 import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
 
@@ -28,7 +40,10 @@ import { requireTenantId } from '../common/require-tenant-id';
 @Controller('audit-logs')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AuditController {
-  constructor(private readonly auditService: AuditService) {}
+  constructor(
+    private readonly auditService: AuditService,
+    private readonly auditSearch: AuditSearchService,
+  ) {}
 
   @Post()
   @Roles(
@@ -52,5 +67,37 @@ export class AuditController {
       ipAddress: req.ip,
       userAgent: req.headers['user-agent'],
     });
+  }
+
+  /**
+   * Search audit facts. Platform operator: control-plane facts only, across
+   * tenants (LB-06-F09). School administrator: their tenant and school only.
+   * The route roles admit nobody else; the service enforces the scope.
+   */
+  @Get()
+  @Roles(UserRole.PLATFORM_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN)
+  @ApiOperation({
+    summary:
+      'Search audit facts: operator sees control-plane facts; school administrator sees their school',
+  })
+  @ApiOkResponse({
+    description:
+      'Keyset page of audit metadata (no payload). meta.nextCursor is null on the last page.',
+  })
+  async search(
+    @Query() query: AuditSearchQueryDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    const operator = (req.authorizedRoleRows ?? []).some(
+      (row) => normalizeRole(row.role) === UserRole.PLATFORM_ADMIN,
+    );
+    return this.auditSearch.search(
+      {
+        tenantId: req.user?.tenant_id ?? null,
+        operator,
+        organizationIds: req.organizationScope?.organizationIds ?? [],
+      },
+      query,
+    );
   }
 }

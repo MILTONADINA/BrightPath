@@ -20160,7 +20160,7 @@ job_destination_denied, unsolicited_contact_denied and community_report_age
 Withdraw unsafe postings, stop the offending communication purpose and provide report/appeal/exit without exposing applicants or silently changing consent.
 
 ## PRODUCT-D1-BPB-ALUMNI-JOBS-COMMUNITY::verification
-Post malicious/expired destinations, attempt hosted CV upload, reuse newsletter consent for fundraising and expose unmoderated forums/media; assert hosted lifecycle boundaries and separate purposes.
+Post malicious/expired destinations, attempt hosted CV upload before the hosted-lifecycle contract is approved, reuse newsletter consent for fundraising and expose unmoderated forums/media; assert hosted lifecycle boundaries and separate purposes.
 
 ## PRODUCT-D2-BPB-ALUMNI-JOBS-COMMUNITY::approved_spec
 Work source only: exact proposed clauses and all referenced Blueprint spans must pass canonical semantic review before implementation; document task completion creates no approval.
@@ -20178,7 +20178,7 @@ job_destination_denied, unsolicited_contact_denied and community_report_age
 Withdraw unsafe postings, stop the offending communication purpose and provide report/appeal/exit without exposing applicants or silently changing consent.
 
 ## PRODUCT-D2-BPB-ALUMNI-JOBS-COMMUNITY::verification
-Post malicious/expired destinations, attempt hosted CV upload, reuse newsletter consent for fundraising and expose unmoderated forums/media; assert hosted lifecycle boundaries and separate purposes.
+Post malicious/expired destinations, attempt hosted CV upload before the hosted-lifecycle contract is approved, reuse newsletter consent for fundraising and expose unmoderated forums/media; assert hosted lifecycle boundaries and separate purposes.
 
 ## PRODUCT-D3-BPB-ALUMNI-JOBS-COMMUNITY::approved_spec
 Work source only: exact proposed clauses and all referenced Blueprint spans must pass canonical semantic review before implementation; document task completion creates no approval.
@@ -20196,7 +20196,7 @@ job_destination_denied, unsolicited_contact_denied and community_report_age
 Withdraw unsafe postings, stop the offending communication purpose and provide report/appeal/exit without exposing applicants or silently changing consent.
 
 ## PRODUCT-D3-BPB-ALUMNI-JOBS-COMMUNITY::verification
-Post malicious/expired destinations, attempt hosted CV upload, reuse newsletter consent for fundraising and expose unmoderated forums/media; assert hosted lifecycle boundaries and separate purposes.
+Post malicious/expired destinations, attempt hosted CV upload before the hosted-lifecycle contract is approved, reuse newsletter consent for fundraising and expose unmoderated forums/media; assert hosted lifecycle boundaries and separate purposes.
 
 ## PRODUCT-D4-BPB-ALUMNI-JOBS-COMMUNITY::approved_spec
 Work source only: exact proposed clauses and all referenced Blueprint spans must pass canonical semantic review before implementation; document task completion creates no approval.
@@ -20214,7 +20214,7 @@ job_destination_denied, unsolicited_contact_denied and community_report_age
 Withdraw unsafe postings, stop the offending communication purpose and provide report/appeal/exit without exposing applicants or silently changing consent.
 
 ## PRODUCT-D4-BPB-ALUMNI-JOBS-COMMUNITY::verification
-Post malicious/expired destinations, attempt hosted CV upload, reuse newsletter consent for fundraising and expose unmoderated forums/media; assert hosted lifecycle boundaries and separate purposes.
+Post malicious/expired destinations, attempt hosted CV upload before the hosted-lifecycle contract is approved, reuse newsletter consent for fundraising and expose unmoderated forums/media; assert hosted lifecycle boundaries and separate purposes.
 
 ## PRODUCT-D5-BPB-ALUMNI-JOBS-COMMUNITY::approved_spec
 Work source only: exact proposed clauses and all referenced Blueprint spans must pass canonical semantic review before implementation; document task completion creates no approval.
@@ -20232,7 +20232,7 @@ job_destination_denied, unsolicited_contact_denied and community_report_age
 Withdraw unsafe postings, stop the offending communication purpose and provide report/appeal/exit without exposing applicants or silently changing consent.
 
 ## PRODUCT-D5-BPB-ALUMNI-JOBS-COMMUNITY::verification
-Post malicious/expired destinations, attempt hosted CV upload, reuse newsletter consent for fundraising and expose unmoderated forums/media; assert hosted lifecycle boundaries and separate purposes.
+Post malicious/expired destinations, attempt hosted CV upload before the hosted-lifecycle contract is approved, reuse newsletter consent for fundraising and expose unmoderated forums/media; assert hosted lifecycle boundaries and separate purposes.
 
 ## PRODUCT-D1-BPB-ALUMNI-OUTCOMES-INTERNATIONAL::approved_spec
 Work source only: exact proposed clauses and all referenced Blueprint spans must pass canonical semantic review before implementation; document task completion creates no approval.

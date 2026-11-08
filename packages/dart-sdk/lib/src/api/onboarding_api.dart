@@ -132,7 +132,7 @@ class OnboardingApi {
     return _response;
   }
 
-  /// Resend an invitation (re-issue token with a new 72h expiry + re-email)
+  /// Resend an invitation (extend expiry + re-email)
   ///
   ///
   /// Parameters:

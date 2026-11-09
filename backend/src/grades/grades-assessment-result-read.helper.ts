@@ -5,6 +5,11 @@ import {
 } from '../assessments/assessment-read.helper';
 import { exhaustIdCursorPages } from './grades-complete-read.helper';
 import { currentAssessmentGradeWhere } from './grades-learner-visibility.helper';
+import { toCursorPage } from '../common/keyset-pagination.helper';
+import {
+  cappedListWindow,
+  type CappedListPage,
+} from './grades-capped-list.helper';
 
 async function assertReadable(
   prisma: PrismaService,
@@ -20,23 +25,31 @@ export async function getReadableAssessmentGrades(
   id: string,
   tenantId: string,
   caller?: AssessmentReadCaller,
+  page?: CappedListPage,
 ) {
   await assertReadable(prisma, id, tenantId, caller);
-  return prisma.grades.findMany({
-    where: currentAssessmentGradeWhere(id, tenantId),
-    include: {
-      students: {
-        select: {
-          id: true,
-          first_name: true,
-          last_name: true,
-          admission_number: true,
+  const where = currentAssessmentGradeWhere(id, tenantId);
+  const { limit, take, cursorArgs } = cappedListWindow(page);
+  const [rows, total] = await Promise.all([
+    prisma.grades.findMany({
+      where,
+      include: {
+        students: {
+          select: {
+            id: true,
+            first_name: true,
+            last_name: true,
+            admission_number: true,
+          },
         },
       },
-    },
-    orderBy: { students: { last_name: 'asc' } },
-    take: 100,
-  });
+      orderBy: [{ students: { last_name: 'asc' } }, { id: 'asc' }],
+      ...cursorArgs,
+      take,
+    }),
+    prisma.grades.count({ where }),
+  ]);
+  return toCursorPage(rows, limit, total);
 }
 
 export async function getReadableAssessmentScores(

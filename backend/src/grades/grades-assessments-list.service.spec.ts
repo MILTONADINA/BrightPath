@@ -191,7 +191,7 @@ describe('GradesAssessmentsListService', () => {
         },
       ]);
       const result = await service.workflowList('t1');
-      expect(result).toEqual([
+      expect(result.data).toEqual([
         expect.objectContaining({
           id: 'a1',
           status: 'verified',
@@ -221,7 +221,7 @@ describe('GradesAssessmentsListService', () => {
         },
       ]);
       const result = await service.workflowList('t1');
-      expect(result[0]).toEqual(
+      expect(result.data[0]).toEqual(
         expect.objectContaining({
           status: 'draft',
           workflow_status: 'draft',
@@ -250,7 +250,7 @@ describe('GradesAssessmentsListService', () => {
         },
       ]);
       const result = await service.workflowList('t1');
-      expect(result[0].workflow_status).toBe('submitted');
+      expect(result.data[0].workflow_status).toBe('submitted');
     });
   });
 

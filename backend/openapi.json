@@ -33281,7 +33281,29 @@
     "/api/v1/grades/assessments/workflow": {
       "get": {
         "operationId": "AssessmentsListController_workflow",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Items per page (max 100)",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Cursor for the next page (opaque string from the previous meta.nextCursor)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Assessments with workflow status"
@@ -33346,6 +33368,27 @@
             "in": "path",
             "schema": {
               "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Items per page (max 100)",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Cursor for the next page (opaque string from the previous meta.nextCursor)",
+            "schema": {
               "type": "string"
             }
           }
@@ -33456,25 +33499,49 @@
         "operationId": "GradesAssessmentsController_findAll",
         "parameters": [
           {
-            "name": "termId",
-            "required": true,
+            "name": "limit",
+            "required": false,
             "in": "query",
+            "description": "Items per page (max 100)",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Cursor for the next page (opaque string from the previous meta.nextCursor)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "termId",
+            "required": false,
+            "in": "query",
+            "description": "Filter by academic term",
             "schema": {
               "type": "string"
             }
           },
           {
             "name": "classId",
-            "required": true,
+            "required": false,
             "in": "query",
+            "description": "Filter by class section",
             "schema": {
               "type": "string"
             }
           },
           {
             "name": "subjectId",
-            "required": true,
+            "required": false,
             "in": "query",
+            "description": "Filter by subject",
             "schema": {
               "type": "string"
             }
@@ -34449,6 +34516,27 @@
             "description": "Filter by term/semester",
             "schema": {
               "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Items per page (max 100)",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Cursor for the next page (opaque string from the previous meta.nextCursor)",
+            "schema": {
               "type": "string"
             }
           }

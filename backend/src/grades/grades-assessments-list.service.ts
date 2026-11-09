@@ -7,6 +7,8 @@ import {
   assessmentReadScopeWhere,
   type AssessmentReadCaller,
 } from '../assessments/assessment-read.helper';
+import { type CappedListPage } from './grades-capped-list.helper';
+import { workflowAssessmentPage } from './grades-assessments-workflow-page.helper';
 
 /** Read-only, organization-scoped assessment lists and portal aggregates. */
 @Injectable()
@@ -61,43 +63,15 @@ export class GradesAssessmentsListService {
    * their workflow status so reviewers (HOD / exam officer / principal) can act
    * on pending items. Shaped as a flat list; empty array when none exist.
    */
-  async workflowList(tenantId: string, caller?: AssessmentReadCaller) {
+  async workflowList(
+    tenantId: string,
+    caller?: AssessmentReadCaller,
+    page?: CappedListPage,
+  ) {
     const where: Prisma.assessmentsWhereInput = caller
       ? await assessmentReadScopeWhere(this.prisma, tenantId, caller)
       : { tenant_id: tenantId };
-    const rows = await this.prisma.assessments.findMany({
-      where,
-      select: {
-        id: true,
-        name: true,
-        type: true,
-        status: true,
-        workflow_status: true,
-        is_published: true,
-        max_marks: true,
-        due_date: true,
-        created_at: true,
-        subjects: { select: { name: true } },
-        classes: { select: { name: true } },
-        terms: { select: { name: true } },
-      },
-      orderBy: { created_at: 'desc' },
-      take: 100,
-    });
-    return rows.map((r) => ({
-      id: r.id,
-      name: r.name,
-      type: r.type,
-      status: r.status ?? 'draft',
-      workflow_status: r.workflow_status ?? r.status ?? 'draft',
-      is_published: r.is_published,
-      max_marks: r.max_marks,
-      due_date: r.due_date,
-      created_at: r.created_at,
-      subject_name: r.subjects?.name ?? null,
-      class_name: r.classes?.name ?? null,
-      term_name: r.terms?.name ?? null,
-    }));
+    return workflowAssessmentPage(this.prisma, where, page);
   }
 
   /**

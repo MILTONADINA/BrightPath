@@ -4,7 +4,7 @@ import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/lib/api/grades', () => ({
-  fetchStudentEnrollments: vi.fn().mockResolvedValue([]),
+  fetchStudentEnrollments: vi.fn().mockResolvedValue({ data: [], meta: { total: 0, limit: 100, hasMore: false, nextCursor: null } }),
   createCourseEnrollment: vi.fn().mockResolvedValue({ id: 'enroll-1' }),
   updateEnrollmentGrade: vi.fn().mockResolvedValue({ id: 'enroll-1', letter_grade: 'A' }),
   fetchStudentGPA: vi.fn().mockResolvedValue([]),

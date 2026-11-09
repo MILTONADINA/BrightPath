@@ -19,6 +19,7 @@ import {
 import { GradesService } from '../grades.service';
 import { GradesAssessmentsListService } from '../grades-assessments-list.service';
 import { ListAssessmentsQueryDto } from '../dto/list-assessments.dto';
+import { CappedListQueryDto } from '../dto/capped-list-query.dto';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
 import { Roles, UserRole } from '../../auth/roles.decorator';
@@ -91,9 +92,10 @@ export class AssessmentsListController {
   )
   @ApiOperation({ summary: 'Assessment workflow / approval list' })
   @ApiResponse({ status: 200, description: 'Assessments with workflow status' })
-  workflow(@Req() req: AuthenticatedRequest) {
+  workflow(@Query() q: CappedListQueryDto, @Req() req: AuthenticatedRequest) {
     const tenantId = requireTenantId(req.user.tenant_id);
-    return this.listService.workflowList(tenantId, assessmentRouteCaller(req));
+    const caller = assessmentRouteCaller(req);
+    return this.listService.workflowList(tenantId, caller, q);
   }
 
   @Get('workflow-stats')
@@ -120,14 +122,12 @@ export class AssessmentsListController {
   @ApiParam({ name: 'id', format: 'uuid' })
   getGrades(
     @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: CappedListQueryDto,
     @Req() req: AuthenticatedRequest,
   ) {
     const tenantId = requireTenantId(req.user.tenant_id);
-    return this.gradesService.getAssessmentGrades(
-      id,
-      tenantId,
-      assessmentRouteCaller(req),
-    );
+    const caller = assessmentRouteCaller(req);
+    return this.gradesService.getAssessmentGrades(id, tenantId, caller, query);
   }
 
   @Get(':id/scores')

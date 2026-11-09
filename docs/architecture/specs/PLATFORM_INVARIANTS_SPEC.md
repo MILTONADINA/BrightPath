@@ -687,11 +687,15 @@ totals from a page reports a plausible but false population.
 `backend/src/finance/payment-plan-completeness.spec.ts`,
 `backend/src/finance/refunds-query-pagination.spec.ts`,
 `backend/src/finance/finance-fee-reminders.service.spec.ts`,
+`backend/src/grades/grades-convergence.repro.spec.ts` (grade enrollment, assessment,
+assessment-grade and workflow lists walked to exhaustion via `meta.nextCursor`),
 `apps/portal/src/tests/pages/platform/SupportTicketsDashboard.test.tsx`,
 `apps/portal/src/tests/hooks/usePaymentPlans.test.ts`,
 `apps/portal/src/tests/hooks/useInvoicesContinuation.test.ts`,
-`apps/portal/src/tests/hooks/queries/useRefundsContinuation.test.ts`, and
-`apps/portal/src/tests/hooks/useFeeReminderRulesContinuation.test.tsx`.
+`apps/portal/src/tests/hooks/queries/useRefundsContinuation.test.ts`,
+`apps/portal/src/tests/hooks/useFeeReminderRulesContinuation.test.tsx`, and
+`apps/portal/src/tests/hooks/useCourseCredits.test.ts` /
+`apps/portal/src/tests/lib/api/grades.test.ts` (course-enrollment cursor forwarding).
 
 ### INV-TRUTH-023 — Optimistic durable state MUST expose acknowledgement and recovery
 
@@ -2886,7 +2890,9 @@ approval workflows in `backend/src/assessments/assessment-status-graph.spec.ts`,
 `backend/src/assessments/assessment-status-guard.spec.ts`,
 `backend/src/assessments/assessment-status-atomicity.spec.ts`,
 `backend/src/assessments/assessment-delete-status.spec.ts` and
-`backend/src/grades/grades.service.spec.ts` (generic status flip).
+`backend/src/grades/grades.service.spec.ts` (generic status flip),
+`backend/src/grades/grades-assessments-workflow.null-status.repro.spec.ts` (NULL-status
+source CAS on the grades-side flip).
 
 ### INV-AUTHZ-024 — A role-specific discovery route MUST expose only its required identity
 

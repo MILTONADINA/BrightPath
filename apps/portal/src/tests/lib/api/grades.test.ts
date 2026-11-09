@@ -763,17 +763,17 @@ describe('grades API', () => {
 
   describe('fetchStudentEnrollments', () => {
     it('should GET /grades/students/:id/enrollments using the studentId in the path (not the tenant id)', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'e1', status: 'enrolled' }] });
+      mockGet.mockResolvedValue({ data: { data: [{ id: 'e1', status: 'enrolled' }], meta: { total: 1, limit: 100, hasMore: false, nextCursor: null } } });
 
       const result = await fetchStudentEnrollments('ten1', 's1');
       expect(mockGet).toHaveBeenCalledWith('/grades/students/s1/enrollments', {
         params: undefined,
       });
-      expect(result[0].status).toBe('enrolled');
+      expect(result.data[0].status).toBe('enrolled');
     });
 
     it('should forward an optional termId as a query param', async () => {
-      mockGet.mockResolvedValue({ data: [] });
+      mockGet.mockResolvedValue({ data: { data: [], meta: { total: 0, limit: 100, hasMore: false, nextCursor: null } } });
 
       await fetchStudentEnrollments('ten1', 's1', 't1');
       expect(mockGet).toHaveBeenCalledWith('/grades/students/s1/enrollments', {
@@ -781,11 +781,21 @@ describe('grades API', () => {
       });
     });
 
-    it('should return [] when the backend responds 404', async () => {
+    it('should forward the keyset cursor as after (INV-TRUTH-022 pages one at a time)', async () => {
+      mockGet.mockResolvedValue({ data: { data: [], meta: { total: 0, limit: 100, hasMore: false, nextCursor: null } } });
+
+      await fetchStudentEnrollments('ten1', 's1', 't1', 'cursor-abc');
+      expect(mockGet).toHaveBeenCalledWith('/grades/students/s1/enrollments', {
+        params: { termId: 't1', after: 'cursor-abc' },
+      });
+    });
+
+    it('should return an empty page when the backend responds 404', async () => {
       mockGet.mockRejectedValue(make404());
 
       const result = await fetchStudentEnrollments('ten1', 's1');
-      expect(result).toEqual([]);
+      expect(result.data).toEqual([]);
+      expect(result.meta.hasMore).toBe(false);
     });
   });
 

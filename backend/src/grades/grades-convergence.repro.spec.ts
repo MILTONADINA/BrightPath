@@ -106,6 +106,53 @@ function matches(row: Row | null, where: Where | undefined): boolean {
   return true;
 }
 
+type OrderSpec = Row | Row[];
+type PageArgs = {
+  where?: Where;
+  take?: number;
+  skip?: number;
+  cursor?: { id: string };
+  orderBy?: OrderSpec;
+};
+
+const cmpValues = (x: unknown, y: unknown): number => {
+  if (x === y) return 0;
+  if (x === null || x === undefined) return -1;
+  if (y === null || y === undefined) return 1;
+  const xv = x instanceof Date ? x.getTime() : (x as string | number);
+  const yv = y instanceof Date ? y.getTime() : (y as string | number);
+  return xv < yv ? -1 : xv > yv ? 1 : 0;
+};
+
+// Prisma orderBy: scalar 'asc'|'desc' or a nested to-one relation sort object.
+function compareBy(a: Row, b: Row, spec: Row): number {
+  for (const [key, dir] of Object.entries(spec)) {
+    let c = 0;
+    if (typeof dir === 'string') {
+      c = cmpValues(a[key], b[key]) * (dir === 'desc' ? -1 : 1);
+    } else if (isObj(dir)) {
+      c = compareBy(
+        (isObj(a[key]) ? a[key] : {}) as Row,
+        (isObj(b[key]) ? b[key] : {}) as Row,
+        dir,
+      );
+    }
+    if (c !== 0) return c;
+  }
+  return 0;
+}
+
+function sortRows(rows: Row[], orderBy: OrderSpec | undefined): Row[] {
+  const specs = orderBy === undefined ? [] : Array.isArray(orderBy) ? orderBy : [orderBy];
+  return [...rows].sort((a, b) => {
+    for (const spec of specs) {
+      const c = compareBy(a, b, spec);
+      if (c !== 0) return c;
+    }
+    return 0;
+  });
+}
+
 const avgOf = (rows: Row[]): number | null => {
   const xs = rows.map((r) => Number(r.percentage)).filter(Number.isFinite);
   return xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : null;
@@ -129,10 +176,19 @@ function makeDb(seed: Seed, hooks: Hooks = {}) {
     },
     findUnique: async (args: { where: Where }) =>
       rowsOf(name).find((r) => matches(r, args.where)) ?? null,
-    findMany: async (args: { where?: Where; take?: number } = {}) => {
-      const hits = pick(name, args.where);
-      return args.take === undefined ? hits : hits.slice(0, args.take);
+    // Keyset-faithful: orderBy (incl. relation sorts), then cursor + skip, then take.
+    findMany: async (args: PageArgs = {}) => {
+      const sorted = sortRows(pick(name, args.where), args.orderBy);
+      let start = 0;
+      if (args.cursor) {
+        const at = sorted.findIndex((r) => r.id === args.cursor?.id);
+        if (at < 0) throw new Error(`fixture: cursor ${args.cursor.id} not in ${name}`);
+        start = at + (args.skip ?? 0);
+      }
+      const end = args.take === undefined ? undefined : start + args.take;
+      return sorted.slice(start, end);
     },
+    count: async (args: { where?: Where } = {}) => pick(name, args.where).length,
     updateMany: async (args: { where?: Where; data: Row }) => {
       const hits = pick(name, args.where);
       hits.forEach((r) => applyData(r, args.data));
@@ -471,12 +527,35 @@ describe('grades-enrollments.service.ts:67 enrollment list silently capped at 10
       courses: null,
     }));
     const { prisma } = makeDb({ profiles: [{ id: 'u1', tenant_id: T1 }], student_course_enrollments: rows });
-    const out = await new GradesEnrollmentsService(prisma).listEnrollments('u1', 's1');
-    expect(out).toHaveLength(1001);
+    const svc = new GradesEnrollmentsService(prisma);
+    const out = await collectAllPages((after) =>
+      svc.listEnrollments('u1', 's1', undefined, undefined, { after }),
+    );
+    expect(out.rows).toHaveLength(1001);
+    expect(out.total).toBe(1001);
   });
 });
 
 // ─── capped lists ──────────────────────────────────────────────────────────
+
+/** Walks an envelope's cursor until hasMore is false; fails loudly on a loop. */
+async function collectAllPages<T>(
+  fetchPage: (after?: string) => Promise<{
+    data: T[];
+    meta: { total: number; hasMore: boolean; nextCursor: string | null };
+  }>,
+): Promise<{ rows: T[]; total: number }> {
+  const rows: T[] = [];
+  let after: string | undefined;
+  for (let i = 0; i < 1000; i++) {
+    const page = await fetchPage(after);
+    rows.push(...page.data);
+    if (!page.meta.hasMore) return { rows, total: page.meta.total };
+    if (!page.meta.nextCursor) throw new Error('fixture: hasMore without cursor');
+    after = page.meta.nextCursor;
+  }
+  throw new Error('fixture: pagination did not terminate');
+}
 
 describe('grades-assessments.service.ts:72 assessment list silently capped at 100', () => {
   it('returns every assessment in the tenant when there are 101', async () => {
@@ -487,11 +566,15 @@ describe('grades-assessments.service.ts:72 assessment list silently capped at 10
       created_at: new Date(i),
     }));
     const { prisma } = makeDb({ assessments: rows });
-    const out = await new GradesAssessmentsService(
+    const svc = new GradesAssessmentsService(
       prisma,
       null as unknown as GradesCrudService,
-    ).findAllAssessments(T1);
-    expect(out).toHaveLength(101);
+    );
+    const out = await collectAllPages((after) =>
+      svc.findAllAssessments(T1, undefined, undefined, { after }),
+    );
+    expect(out.rows).toHaveLength(101);
+    expect(out.total).toBe(101);
   });
 });
 
@@ -501,8 +584,11 @@ describe('grades-assessment-result-read.helper.ts:38 assessment grades silently 
       grade({ id: `g${i}`, student_id: `s${i}`, marks_obtained: 50, percentage: 50 }),
     );
     const { prisma } = makeDb({ grades: rows });
-    const out = await getReadableAssessmentGrades(prisma, 'as1', T1);
-    expect(out).toHaveLength(101);
+    const out = await collectAllPages((after) =>
+      getReadableAssessmentGrades(prisma, 'as1', T1, undefined, { after }),
+    );
+    expect(out.rows).toHaveLength(101);
+    expect(out.total).toBe(101);
   });
 });
 
@@ -521,9 +607,11 @@ describe('grades-assessments-list.service.ts:85 workflow list capped while stats
     }));
     const { prisma } = makeDb({ assessments: rows });
     const svc = new GradesAssessmentsListService(prisma);
-    const list = await svc.workflowList(T1);
+    const list = await collectAllPages((after) =>
+      svc.workflowList(T1, undefined, { after }),
+    );
     const stats = await svc.workflowStats(T1);
-    expect(list).toHaveLength(stats.total);
+    expect(list.rows).toHaveLength(stats.total);
   });
 });
 

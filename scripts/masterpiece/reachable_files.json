@@ -5412,6 +5412,7 @@
 "backend/src/users/users-admin.controller.ts",
 "backend/src/users/users-admin.roles.ts",
 "backend/src/users/users-consent-merge.helper.ts",
+"backend/src/users/users-create-school.helper.ts",
 "backend/src/users/users-deprovision.controller.ts",
 "backend/src/users/users-deprovision.helper.ts",
 "backend/src/users/users-directory-page.helper.ts",

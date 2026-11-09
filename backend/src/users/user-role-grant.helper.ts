@@ -1,3 +1,4 @@
+import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertRoleTargetInTenant } from '../auth/role-mutation-policy';
 import { scopeFromRoleRows } from '../common/organization-scope.helper';
@@ -6,6 +7,7 @@ import {
   resolveGrantOrganizationId,
 } from '../auth/role-grant-scope.helper';
 import { resolveUserRoleAdminRows } from './user-role-admin-authority.helper';
+import { profileOrganizationAuthorityWhere } from './users-profile-organization-scope.helper';
 import { withUserRoleMembershipTransaction } from './user-role-membership-transaction.helper';
 
 const GRANT_SELECT = {
@@ -63,8 +65,22 @@ export async function assignRoleInActorScope(
         tenantId,
         actorUserId,
       );
+      const actorScope = scopeFromRoleRows(actorRows);
+      // INV-TENANCY-002: the target profile must sit inside the actor's school
+      // scope, exactly as the PUT replacement path checks it
+      // (user-role-set-replacement.helper.ts). A school-A admin granting to a
+      // school-B user gets the same 404 as "no such user".
+      const target = await tx.profiles.findFirst({
+        where: {
+          id: targetUserId,
+          tenant_id: tenantId,
+          ...profileOrganizationAuthorityWhere(actorScope),
+        },
+        select: { id: true },
+      });
+      if (!target) throw new NotFoundException('User not found in tenant');
       const organizationId = resolveGrantOrganizationId(
-        scopeFromRoleRows(actorRows),
+        actorScope,
         requestedOrganizationId,
       );
       const role = assertActorCanMutateRoleInOrganization(

@@ -90008,6 +90008,11 @@
             "type": "string",
             "description": "Tenant ID",
             "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "description": "School the profile is filed under. Required when the creator is scoped to several schools; must be within the creator scope (or the tenant, for a tenant-wide creator).",
+            "format": "uuid"
           }
         },
         "required": [

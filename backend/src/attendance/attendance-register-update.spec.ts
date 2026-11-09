@@ -2,7 +2,6 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { AttendanceRecordsService } from './attendance-records.service';
-import { AuditService } from '../audit/audit.service';
 
 /**
  * Convergence repro (module attendance, cycles 1-2). These specs are expected
@@ -88,7 +87,6 @@ describe('AttendanceRecordsService.updateRecord — repro (convergence attendanc
     });
     const svc = new AttendanceRecordsService(
       prisma as unknown as PrismaService,
-      new AuditService(prisma as unknown as PrismaService),
     );
 
     await svc.updateRecord(
@@ -113,6 +111,28 @@ describe('AttendanceRecordsService.updateRecord — repro (convergence attendanc
     );
   });
 
+  it('a failed approval audit insert fails the approval (INV-SEC-010 fail closed)', async () => {
+    const prisma = registerUpdatePrisma({
+      record: {
+        id: 'rec-1',
+        class_id: 'class-1',
+        date: new Date('2026-03-10T00:00:00Z'),
+        status: 'submitted',
+      },
+      entries: [],
+      enrollments: [],
+    });
+    prisma.audit_logs.create.mockRejectedValueOnce(new Error('audit down'));
+    const svc = new AttendanceRecordsService(
+      prisma as unknown as PrismaService,
+    );
+    await expect(
+      svc.updateRecord('rec-1', { status: 'approved' }, 'tenant-1', 'admin-1', [
+        'admin',
+      ]),
+    ).rejects.toThrow('audit down');
+  });
+
   it('moving a register date earlier than an entry student enrolment is rejected (INV-TIME-004)', async () => {
     const prisma = registerUpdatePrisma({
       record: {
@@ -132,7 +152,6 @@ describe('AttendanceRecordsService.updateRecord — repro (convergence attendanc
     });
     const svc = new AttendanceRecordsService(
       prisma as unknown as PrismaService,
-      new AuditService(prisma as unknown as PrismaService),
     );
 
     const error = await svc

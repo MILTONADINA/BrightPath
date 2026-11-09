@@ -1,5 +1,4 @@
 import { Prisma } from '@prisma/client';
-import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { ATTENDANCE_RECORD_STATUS } from './attendance-record-status';
@@ -50,25 +49,29 @@ export async function assertRegisterEntriesEnrolledOnDate(
 }
 
 /**
- * INV-AUTHZ-038: approving a register writes the official-record status, so the
- * approval leaves an audit row attributed to the approving actor. Awaited so the
- * row is written before the response (a fire-and-forget write can be dropped on
- * serverless). Other status changes are not audited here.
+ * INV-AUTHZ-038 / INV-SEC-010: approving a register writes the official-record
+ * status, so the approval writes its audit row attributed to the approving actor
+ * on the SAME transaction client as the status UPDATE. A failed audit insert
+ * rolls the approval back (fail closed); a committed approval always has its row.
+ * Other status changes are not audited here.
  */
 export async function auditRegisterApproval(
-  audit: AuditService,
+  tx: Prisma.TransactionClient,
   recordId: string,
   tenantId: string,
   status: string | undefined,
   userId: string | undefined,
 ): Promise<void> {
   if (status !== ATTENDANCE_RECORD_STATUS.APPROVED) return;
-  await audit.logAwait({
-    tenantId,
-    userId: userId ?? null,
-    action: 'UPDATE',
-    resourceType: 'AttendanceRecord',
-    resourceId: recordId,
-    changes: { status: ATTENDANCE_RECORD_STATUS.APPROVED },
+  await tx.audit_logs.create({
+    data: {
+      tenant_id: tenantId,
+      user_id: userId ?? null,
+      action: 'UPDATE',
+      resource_type: 'AttendanceRecord',
+      resource_id: recordId,
+      changes: { status: ATTENDANCE_RECORD_STATUS.APPROVED },
+      status: 'success',
+    },
   });
 }

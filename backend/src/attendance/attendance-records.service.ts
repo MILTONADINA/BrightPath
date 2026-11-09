@@ -22,7 +22,6 @@ import {
   auditRegisterApproval,
 } from './attendance-register-update.helper';
 import { assertCanApproveAttendanceRecord } from './attendance-approval-authz.helper';
-import { AuditService } from '../audit/audit.service';
 import { upsertSingleAttendanceEntryWithVersion } from './attendance-record-version.helper';
 import {
   findAttendanceRecord,
@@ -32,10 +31,7 @@ import {
 
 @Injectable()
 export class AttendanceRecordsService {
-  constructor(
-    private prisma: PrismaService,
-    private audit: AuditService,
-  ) {}
+  constructor(private prisma: PrismaService) {}
   // Delegates to the shared helper (tenant + object-level ownership authz +
   // insert) so this service stays under the 200-line cap; `roles` threads the
   // caller's roles for the assertCanMarkClass gate (privileged bypass).
@@ -119,7 +115,7 @@ export class AttendanceRecordsService {
       this.prisma,
       async (tx) => {
         if (data.date !== undefined) await assertRegisterEntriesEnrolledOnDate(tx, id, tenantId, new Date(data.date)); // prettier-ignore
-        return tx.attendance_records.updateMany({
+        const result = await tx.attendance_records.updateMany({
           where: {
             id,
             tenant_id: tenantId,
@@ -131,6 +127,8 @@ export class AttendanceRecordsService {
             ...(data.notes !== undefined ? { notes: data.notes } : {}),
           },
         });
+        if (result.count > 0) await auditRegisterApproval(tx, id, tenantId, data.status, userId); // prettier-ignore
+        return result;
       },
     );
     if (updated.count === 0) {
@@ -138,7 +136,6 @@ export class AttendanceRecordsService {
         'Attendance register is approved or changed concurrently and cannot be changed',
       );
     }
-    await auditRegisterApproval(this.audit, id, tenantId, data.status, userId);
     const record = await this.prisma.attendance_records.findFirst({
       where: { id, tenant_id: tenantId },
       include: {

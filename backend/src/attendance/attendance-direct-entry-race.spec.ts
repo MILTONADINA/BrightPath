@@ -3,7 +3,6 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AttendanceRecordsService } from './attendance-records.service';
 import { AttendanceBulkService } from './attendance-bulk.service';
-import { AuditService } from '../audit/audit.service';
 
 /**
  * Convergence repro (module attendance, cycles 1-2) for the direct-entry
@@ -104,7 +103,6 @@ describe('AttendanceRecordsService.upsertEntry — assignment race repro (conver
     const { prisma, entries } = directEntryPrisma(store, false);
     const svc = new AttendanceRecordsService(
       prisma as unknown as PrismaService,
-      new AuditService(prisma as unknown as PrismaService),
     );
 
     await svc.upsertEntry(entry, 'tenant-1', 'teacher-1', ['teacher']);
@@ -117,7 +115,6 @@ describe('AttendanceRecordsService.upsertEntry — assignment race repro (conver
     const { prisma, entries } = directEntryPrisma(store, true);
     const svc = new AttendanceRecordsService(
       prisma as unknown as PrismaService,
-      new AuditService(prisma as unknown as PrismaService),
     );
 
     // The check reads the assignment while it still exists; the revocation

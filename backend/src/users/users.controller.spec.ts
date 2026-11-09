@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { UsersController } from './users.controller';
 import { UsersPreferencesController } from './users-preferences.controller';
 import { UsersAdminController } from './users-admin.controller';
+import { UsersDeprovisionController } from './users-deprovision.controller';
 import { UsersService } from './users.service';
 import { UsersRolesService } from './users-roles.service';
 import { UsersLocalePreferencesService } from './users-locale-preferences.service';
@@ -9,6 +10,7 @@ import { UsersAccessibilityPreferencesService } from './users-accessibility-pref
 import { SecurityService } from '../security/security.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { RecentReauthGuard } from '../auth/recent-reauth.guard';
 import { SKIP_ROLES_KEY } from '../auth/skip-roles.decorator';
 
 describe('UsersController', () => {
@@ -50,6 +52,7 @@ describe('UsersController', () => {
         UsersController,
         UsersPreferencesController,
         UsersAdminController,
+        UsersDeprovisionController,
       ],
       providers: [
         {
@@ -82,6 +85,8 @@ describe('UsersController', () => {
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
       .useValue({ canActivate: () => true })
+      .overrideGuard(RecentReauthGuard)
+      .useValue({ canActivate: () => true })
       .compile();
 
     const base = module.get<UsersController>(UsersController);
@@ -89,6 +94,9 @@ describe('UsersController', () => {
       UsersPreferencesController,
     );
     const admin = module.get<UsersAdminController>(UsersAdminController);
+    const deprovision = module.get<UsersDeprovisionController>(
+      UsersDeprovisionController,
+    );
     controller = Object.assign(
       Object.create(null),
       base,
@@ -96,7 +104,7 @@ describe('UsersController', () => {
       admin,
     ) as any;
     // Bind methods from each sub-controller to their own instance for correct `this`
-    for (const ctrl of [base, preferences, admin]) {
+    for (const ctrl of [base, preferences, admin, deprovision]) {
       for (const key of Object.getOwnPropertyNames(
         Object.getPrototypeOf(ctrl),
       )) {
@@ -231,6 +239,13 @@ describe('UsersController', () => {
   });
 
   describe('markPasswordChanged', () => {
+    // INV-SEC-058: the acknowledgement is valid only while a forced change is
+    // pending. These cases exercise that path, so the flag is pending here; the
+    // refusal when it is not pending is covered by users-password-changed.spec.ts.
+    beforeEach(() => {
+      mockUsersService.getMustChangePassword.mockResolvedValue(true);
+    });
+
     it('rejects an empty acknowledgement without clearing the flag', async () => {
       const mockSecurity = (controller as any).securityService;
 

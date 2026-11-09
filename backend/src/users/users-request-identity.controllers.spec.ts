@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common/constants';
 import { RouteParamtypes } from '@nestjs/common/enums/route-paramtypes.enum';
 import { UsersAdminController } from './users-admin.controller';
+import { UsersDeprovisionController } from './users-deprovision.controller';
 
 /**
  * Every handler below derives tenant and/or actor from the verified JWT. A
@@ -25,9 +26,9 @@ const CONTROLLERS: ReadonlyArray<readonly [Type<object>, readonly Row[]]> = [
       ['findAll', true, false],
       ['findOne', true, false],
       ['update', true, false],
-      ['remove', true, false],
     ],
   ],
+  [UsersDeprovisionController, [['remove', true, false]]],
 ];
 
 // Any call into a dependency fails the test: nothing may be reached. Reading

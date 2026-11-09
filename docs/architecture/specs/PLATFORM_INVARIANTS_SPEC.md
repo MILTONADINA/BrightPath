@@ -1678,6 +1678,10 @@ is checked by
 the migration regression gate; that structural check is not runtime
 tenant-isolation or deployment evidence.
 Edge reminder dispatch role-row pairing is covered by
+`supabase/functions/send-payment-reminder/role-gate_test.ts`. Profile writes inside
+role replacement are school-scoped and covered by
+`backend/src/users/user-role-set-profile-scope.spec.ts`. Repository-wide
+
 `supabase/functions/send-payment-reminder/role-gate_test.ts`. Student class
 placement (PATCH `/students/:id/class` and the initial enrolment on POST
 `/students`) refuses a student outside the caller's schools and a class or
@@ -6109,8 +6113,10 @@ parallel role-context surface allowed equal-level administrator grants from a
 stolen but otherwise valid session.
 
 **Enforced by:**
-`backend/src/auth/role-context-reauth-wiring.spec.ts` and
-`backend/src/auth/recent-reauth.guard.spec.ts`.
+`backend/src/auth/role-context-reauth-wiring.spec.ts`,
+`backend/src/auth/recent-reauth.guard.spec.ts` and
+`backend/src/users/users-admin-remove-reauth.spec.ts` (DELETE /users/:id, which
+deprovisions the same user_roles rows, carries the same step-up).
 
 ### INV-SEC-012 — A direct authentication boundary MUST enforce principal lifecycle state
 
@@ -12076,6 +12082,52 @@ there escapes the access controls of its authoritative store (see INV-SEC-005).
 
 **Enforced by:** `backend/src/common/log-redaction.util.spec.ts` and
 `backend/src/logs/logs-error-scrub.spec.ts`, run by the canonical backend Jest suite.
+
+### INV-DATA-006 — A partial update to a stored JSON object MUST merge the keys it owns
+
+**Applies to:** backend
+
+**Normative:** A write that changes some keys of a stored JSON object MUST read
+the stored object and merge the supplied keys over it. It MUST NOT replace the
+whole column with the supplied value, because keys owned by other writers and
+acceptance records would be erased. A stored value that is not a JSON object
+MUST NOT be merged into; the merge treats it as no keys to preserve, and the
+supplied keys still override by name.
+
+**Falsified by:** a change to one key of a stored object (for example one consent
+category) that removes a key the write did not supply (for example a photo consent
+or an acceptance timestamp) from the persisted row.
+
+**Why:** Prisma JSON columns are overwritten by the literal value on update. A
+single consent change erased recorded acceptance timestamps, which are legally
+relevant records.
+
+**Enforced by:** `backend/src/users/users-profile-consents.spec.ts`, which seeds a
+stored consent object with keys the write does not supply and asserts they survive
+`UsersProfileService.updateProfileConsents`.
+
+### INV-SEC-058 — A forced-password-change acknowledgement MUST write the credential only while a change is pending
+
+**Applies to:** backend
+
+**Normative:** The route that acknowledges a forced password rotation
+(`POST /users/me/password-changed`) MUST read the caller's
+`profiles.must_change_password` flag before it writes the Auth credential, and
+MUST refuse with a closed error code and no credential write unless the flag is
+set. The route is exempt from the forced-change guard so that a flagged user can
+clear the flag; that exemption MUST NOT make it a general password change for an
+account with no forced change pending.
+
+**Falsified by:** a live authenticated session whose `must_change_password` is
+false replacing its Auth password through the acknowledgement route.
+
+**Why:** Without the flag check, the forced-change exemption lets any signed-in
+session rotate its own credential through this route. The controller documents
+the route's only purpose as acknowledging a forced rotation.
+
+**Enforced by:** `backend/src/users/users-password-changed.spec.ts` (refusal and no
+credential write when no change is pending), with the pending-path behaviour
+covered by `backend/src/users/users.controller.spec.ts`.
 
 
 ### INV-SEC-057 — Development-only behaviour MUST require an explicit development or test environment

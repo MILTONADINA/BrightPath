@@ -33306,7 +33306,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Assessments with workflow status"
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/GradesWorkflowPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -33395,7 +33424,36 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/GradesAssessmentGradesPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -33549,7 +33607,36 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/GradesAssessmentsPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -34543,7 +34630,36 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/GradesEnrollmentsPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -98890,6 +99006,209 @@
           "grades"
         ]
       },
+      "GradesWorkflowRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "workflow_status": {
+            "type": "string"
+          },
+          "is_published": {
+            "type": "boolean"
+          },
+          "max_marks": {
+            "type": "number"
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "subject_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "class_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "term_name": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type",
+          "status",
+          "workflow_status",
+          "is_published",
+          "max_marks",
+          "due_date",
+          "created_at",
+          "subject_name",
+          "class_name",
+          "term_name"
+        ]
+      },
+      "CappedListMetaDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "description": "Exact count of rows matching the same filter"
+          },
+          "limit": {
+            "type": "number",
+            "description": "Page size applied (max 100)"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "total",
+          "limit",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
+      "GradesWorkflowPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GradesWorkflowRowDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/CappedListMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "GradesLearnerSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "first_name": {
+            "type": "string"
+          },
+          "last_name": {
+            "type": "string"
+          },
+          "admission_number": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "first_name",
+          "last_name",
+          "admission_number"
+        ]
+      },
+      "GradesAssessmentGradeRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assessment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "marks_obtained": {
+            "type": "string"
+          },
+          "max_marks": {
+            "type": "number"
+          },
+          "percentage": {
+            "type": "string",
+            "nullable": true
+          },
+          "letter_grade": {
+            "type": "string",
+            "nullable": true
+          },
+          "points": {
+            "type": "number",
+            "nullable": true
+          },
+          "remarks": {
+            "type": "string",
+            "nullable": true
+          },
+          "students": {
+            "$ref": "#/components/schemas/GradesLearnerSummaryDto"
+          }
+        },
+        "required": [
+          "id",
+          "student_id",
+          "assessment_id",
+          "marks_obtained",
+          "max_marks",
+          "percentage",
+          "letter_grade",
+          "points",
+          "remarks",
+          "students"
+        ]
+      },
+      "GradesAssessmentGradesPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GradesAssessmentGradeRowDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/CappedListMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
       "GradesCreateAssessmentDto": {
         "type": "object",
         "properties": {
@@ -98961,6 +99280,101 @@
         },
         "required": [
           "name"
+        ]
+      },
+      "GradesAssessmentRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "workflow_status": {
+            "type": "string",
+            "nullable": true
+          },
+          "is_published": {
+            "type": "boolean"
+          },
+          "max_marks": {
+            "type": "number"
+          },
+          "weight": {
+            "type": "string",
+            "nullable": true
+          },
+          "term_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "class_section_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "subject_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "name",
+          "type",
+          "status",
+          "workflow_status",
+          "is_published",
+          "max_marks",
+          "weight",
+          "term_id",
+          "class_section_id",
+          "subject_id",
+          "due_date",
+          "created_at"
+        ]
+      },
+      "GradesAssessmentsPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GradesAssessmentRowDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/CappedListMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
         ]
       },
       "GradesUpdateAssessmentDto": {
@@ -99286,6 +99700,71 @@
           "min_score",
           "max_score",
           "points"
+        ]
+      },
+      "GradesEnrollmentRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "course_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "course_name": {
+            "type": "string"
+          },
+          "course_code": {
+            "type": "string"
+          },
+          "credit_hours": {
+            "type": "number"
+          },
+          "grade": {
+            "type": "string"
+          },
+          "grade_points": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string"
+          },
+          "enrolled_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "student_id",
+          "course_id",
+          "credit_hours",
+          "status",
+          "enrolled_at"
+        ]
+      },
+      "GradesEnrollmentsPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GradesEnrollmentRowDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/CappedListMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
         ]
       },
       "GradesCreateEnrollmentDto": {

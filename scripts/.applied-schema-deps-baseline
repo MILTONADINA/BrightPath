@@ -1,36 +1,5 @@
 {
   "rpcs": [],
-  "tables": [
-    "dunning_dispatches",
-    "file_upload_intents",
-    "session_reauth_proofs"
-  ],
-  "columns": [
-    "activity_sessions.attendance_present_count",
-    "activity_sessions.attendance_total_count",
-    "activity_sessions.cancellation_reason",
-    "activity_sessions.status",
-    "batch_operations.updated_at",
-    "communication_recipients.updated_at",
-    "contract_overrides.updated_at",
-    "currency_rates.updated_at",
-    "department_delegations.permission_key",
-    "departments.school_id",
-    "email_whitelist.updated_at",
-    "fee_reminder_logs.updated_at",
-    "ip_whitelist.updated_at",
-    "organization_institutions.updated_at",
-    "parent_verifications.updated_at",
-    "profiles.school_id",
-    "resource_permissions.updated_at",
-    "risk_alerts.updated_at",
-    "rubric_criteria.updated_at",
-    "rubric_levels.updated_at",
-    "subjects.department_id",
-    "submission_rubric_scores.updated_at",
-    "subscription_invoices.plan_instance_id",
-    "subscription_payments.updated_at",
-    "user_mfa.version",
-    "workflow_executions.updated_at"
-  ]
+  "tables": [],
+  "columns": []
 }

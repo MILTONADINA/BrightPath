@@ -1643,7 +1643,8 @@ exactly this.
 **Enforced by:** `scripts/check-prisma-applied-native-types.mjs`
 (gate `[47]`) compares every Prisma native date/money type whose column exists
 in the baseline plus vendored applied DDL; applied-column existence is gate
-`[43]`.
+`[43]` (whole migration chain before ship, production ledger under `--prod-ledger`
+at ship time; OWNER-2026-11-08-LOCAL, INV-CONTRACT-008).
 
 ### INV-TIME-003 — A calendar day spanning a read-modify-write MUST be resolved once
 
@@ -3625,11 +3626,23 @@ of `DECIMAL(10,6)`.
 **Applies to:** backend, supabase/functions
 
 **Normative:** A table, column or
-database function a shipped code path calls MUST exist in the APPLIED schema —
+database function a shipped code path calls MUST exist in the APPLIED schema.
+Owner decision OWNER-2026-11-08-LOCAL: until ship, hosted Supabase is not
+touched and the "applied schema" is the repository's WHOLE migration chain
+(`supabase/migrations/*.sql`, as proven by a from-scratch local PostgreSQL replay,
+`scripts/check-migration-replay.sh`), so shipped code may depend only on schema
+objects that chain creates, including dynamic DDL the parsers model. The
+production-ledger comparison — the baseline
 `backend/prisma/migrations/0_baseline/migration.sql` plus
-`backend/prisma/applied-ddl.sql`. `supabase/migrations/` contains migrations
-that are NOT yet applied to production; a code path that needs one of them is
-broken in production the moment it deploys, however correct it looks in review.
+`backend/prisma/applied-ddl.sql`, i.e. migrations at or before
+`APPLIED_THROUGH` — is a SHIP-TIME check run by the release runbook with
+`--prod-ledger` before code is deployed (the runbook applies the full chain
+before code). Under `--prod-ledger`, a migration after the ledger head is NOT
+yet applied to production; a code path that needs one of them is broken in
+production the moment it deploys, however correct it looks in review, and
+stays admissible only inside the canonical boundary below. The deployment-catalog
+fixture labels (`PENDING-MIGRATION-COVERAGE`) are likewise audited only in
+`--prod-ledger` mode.
 The sole admissible queued-schema path is an operation enclosed by the imported
 canonical `requireAppliedSchema(feature, migration, callback)` boundary: every
 entry point to that operation MUST propagate its named fail-closed 503 and MUST
@@ -3664,15 +3677,23 @@ migrations after the cutoff. A captured payment gets function-not-found, the
 invoice stays uncredited, and the provider retries forever.
 
 **Enforced by:**
-`scripts/check-applied-schema-deps.mjs` (gate `[43]`) covers literal and
+`scripts/check-applied-schema-deps.mjs` (gate `[43]`, whole-chain by default;
+`--prod-ledger` is the ship-time mode, selftested in both modes) covers literal and
 constant-indirected RPCs, custom functions and tables in raw SQL, and top-level
 Prisma delegates/columns; `scripts/scan-unapplied-schema-deps.mjs` (gate
-`[52]`) covers supabase-js PostgREST chains and nested Prisma relation
-projections against the same applied catalog. Both accept only the real imported
+`[52]`, same two modes) covers supabase-js PostgREST chains and nested Prisma
+relation projections against the same applied catalog; both read columns added
+by the narrow dynamic `updated_at` DO-block backfill
+(`backfilledColumnsFor` in `scripts/vendor-applied-ddl.mjs`). Both accept only the real imported
 fail-closed boundaries and mutation-test the same-name spoof, wrong-module
 import, and unguarded sibling shapes; their missing-function-to-named-503
 behavior is executed by `backend/src/common/common-edge-coverage.spec.ts` and
-`supabase/functions/_shared/pending-schema_test.ts`. Gate `[43]` audits
+`supabase/functions/_shared/pending-schema_test.ts`. The local real-PostgreSQL
+finance-writer proof (run by `scripts/run-migration-regression-gate.sh`, gate
+`[17]`) replays the WHOLE migration chain derived from the directory, never a
+hand-listed subset (OWNER-2026-11-08-LOCAL); its fixture reset skips triggers
+only inside the disposable test transaction, so the retained-record guards stay
+in the production DDL. Gate `[43]` audits
 post-migration fixtures against the deployment catalog even when their
 production caller is safely guarded. Pending raw-warden ownership reads and
 writes, including the exact migration named by their 503, are covered by
@@ -4599,7 +4620,7 @@ with no written clause behind it.
 **Enforced by:** the central Prisma proxy `applyAssessmentSoftDelete` (applied
 in the `PrismaService` constructor), whose presence and shape are checked by the
 schema-deps guard
-`scripts/check-applied-schema-deps.mjs` at gate `[43]` (`assessmentPrismaProxyIsGuarded` and its
+`scripts/check-applied-schema-deps.mjs` at gate `[43]` (mode-independent; ledger scope per INV-CONTRACT-008 / OWNER-2026-11-08-LOCAL; `assessmentPrismaProxyIsGuarded` and its
 selftest, which refuses an unwrapped client and a bare unproxied
 `PrismaClient`); the same gate also holds the pending-migration file-existence check: every
 `PENDING_MIGRATION` value in the backend pending-schema helper must name a file
@@ -8267,7 +8288,8 @@ non-vacuity; parser-specific positive/negative and mutation canaries run through
 `.claude/semgrep/brightpath-invariants.yml` (gate `[8]`),
 `.claude/hooks/checkout-path.test.mjs` (gate `[18]`),
 `scripts/test-flutter-workflow-guards.sh` (gate `[22]`),
-`scripts/check-applied-schema-deps.mjs` (gate `[43]`),
+`scripts/check-applied-schema-deps.mjs` (gate `[43]`; both the whole-chain and
+`--prod-ledger` modes carry positive/negative canaries per OWNER-2026-11-08-LOCAL),
 `scripts/check-controller-dto-bindings.mjs` (gate `[46]`), and
 `scripts/scan-unapplied-schema-deps.mjs` (gate `[52]`).
 

@@ -2,11 +2,8 @@ import {
   Injectable,
   NotFoundException,
   ForbiddenException,
-  Inject,
-  forwardRef,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { AuditService } from '../audit/audit.service';
 import { Prisma } from '@prisma/client';
 import { createManualPayment } from './manual-payment-create.helper';
 import { normalizePaymentDateFieldForWrite } from './payment-date-guard';
@@ -16,10 +13,7 @@ import { reconcilePaymentWrite } from './payment-reconcile-write.helper';
 
 @Injectable()
 export class PaymentsWriteService {
-  constructor(
-    private prisma: PrismaService,
-    @Inject(forwardRef(() => AuditService)) private auditService: AuditService,
-  ) {}
+  constructor(private prisma: PrismaService) {}
   async create(
     userId: string,
     data: Prisma.paymentsUncheckedCreateInput,
@@ -55,30 +49,15 @@ export class PaymentsWriteService {
     const outcome = await createManualPayment(
       this.prisma,
       tenantId,
+      userId,
       {
         ...data,
         organization_id: student.organization_id,
       },
       actorScope,
     );
-    const payment = outcome.payment;
-
-    if (outcome.created) {
-      await this.auditService.logAwait({
-        tenantId,
-        userId,
-        action: 'CREATE',
-        resourceType: 'Payment',
-        resourceId: payment.id,
-        changes: {
-          amount: data.amount,
-          invoiceId: data.invoice_id,
-          method: data.payment_method,
-        },
-      });
-    }
-
-    return payment;
+    // The CREATE audit row is written inside createManualPayment's transaction.
+    return outcome.payment;
   }
   async reconcile(
     userId: string,
@@ -99,28 +78,15 @@ export class PaymentsWriteService {
         tenantId,
         paymentId,
         receiptNumber,
+        userId,
         actorScope,
       }),
     );
 
-    // Audit AFTER the transaction commits, not inside it: auditService.log writes
-    // on a separate connection, so a tx that rolls back after crediting (e.g. a
-    // late constraint failure) would otherwise leave a phantom 'reconcile' audit
-    // row for money movement that never persisted. Only the committed, actually-
-    // reconciled path (reconciled=true) records the audit.
+    // The reconcile audit row is written inside reconcilePaymentWrite's
+    // transaction, so a rolled-back reconcile leaves no audit row and a
+    // committed one always has it.
     if ('reconciled' in outcome && outcome.reconciled) {
-      await this.auditService.logAwait({
-        tenantId,
-        userId,
-        action: 'UPDATE',
-        resourceType: 'Payment',
-        resourceId: paymentId,
-        changes: {
-          action: 'reconcile',
-          receiptNumber,
-          newInvoiceStatus: outcome.newInvoiceStatus,
-        },
-      });
       return { success: true };
     }
 

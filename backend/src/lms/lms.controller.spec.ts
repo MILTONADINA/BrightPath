@@ -45,7 +45,11 @@ describe('LmsController', () => {
         user: { sub: 'u1' },
         userRoles: ['admin'],
       };
-      const result = await controller.getMaterialsDetailed(req, 'class-1');
+      const result = await controller.getMaterialsDetailed(req, {
+        classId: 'class-1',
+        limit: 25,
+        after: 'cur-1',
+      });
 
       expect(result).toBe(rows);
       expect(materialsQuery.listDetailed).toHaveBeenCalledWith({
@@ -53,6 +57,8 @@ describe('LmsController', () => {
         userId: 'u1',
         userRoles: ['admin'],
         classId: 'class-1',
+        limit: 25,
+        after: 'cur-1',
       });
     });
 
@@ -81,6 +87,8 @@ describe('LmsController', () => {
         userId: 'u1',
         userRoles: [],
         classId: undefined,
+        limit: 100,
+        after: undefined,
       });
     });
 

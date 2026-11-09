@@ -1,4 +1,5 @@
 import { backendApi } from '../backendApi';
+import { fetchAllMaterialRows } from '../lms/material-pages';
 import { fetchAllStudentAttendanceRows } from '../student-portal/attendance-pages';
 import { fetchAllStudentGradeRows, fetchStudentGradePage } from '../grades/student-grade-pages';
 import { fetchAllRows } from '../pagination';
@@ -209,24 +210,11 @@ export async function fetchStudentAttendanceSummary(studentId: string) {
  *
  * Served by CourseMaterialsController.byClass (GET /academic/materials?classId=…),
  * which filters course_materials by class_id and tenant-scopes via req.user.tenant_id.
- * The page envelope is returned intact so callers can see meta.hasMore and
- * follow meta.nextCursor; the list is never presented as complete from one page.
+ * Follows meta.nextCursor until meta.hasMore is false; past the materialization
+ * ceiling it throws rather than returning a partial list as complete.
  */
-export interface StudentMaterialsPage {
-  data: LearningMaterial[];
-  meta: {
-    total: number;
-    limit: number;
-    hasMore: boolean;
-    nextCursor: string | null;
-  };
-}
-
-export async function fetchStudentMaterials(classId: string): Promise<StudentMaterialsPage> {
-  const { data } = await backendApi.get<StudentMaterialsPage>('/academic/materials', {
-    params: { classId },
-  });
-  return data;
+export async function fetchStudentMaterials(classId: string): Promise<LearningMaterial[]> {
+  return fetchAllMaterialRows<LearningMaterial>('/academic/materials', { classId }, 'Class materials');
 }
 
 /**

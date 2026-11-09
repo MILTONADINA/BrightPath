@@ -10,7 +10,7 @@ import {
   ApiTags,
   ApiOperation,
   ApiResponse,
-  ApiQuery,
+  ApiOkResponse,
   ApiBearerAuth,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
@@ -24,11 +24,14 @@ import {
   ACADEMIC_COURSE_MATERIAL_READ_ROLES,
   ACADEMIC_COURSE_MATERIAL_WRITE_ROLES,
 } from './academic-course-material-policy.roles';
+import {
+  CourseMaterialsByClassPageDto,
+  CourseMaterialsByClassQueryDto,
+  CourseMaterialsByCoursesPageDto,
+  CourseMaterialsByCoursesQueryDto,
+} from './dto/course-materials-by-courses.dto';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
-import { CourseMaterialClassQueryDto } from './dto/course-material-class-query.dto';
-import { CourseMaterialPageResponseDto } from './dto/course-material-page-response.dto';
-import { toIdCursorPage } from '../common/id-cursor-page.helper';
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -51,26 +54,23 @@ export class CourseMaterialsController {
   @Get()
   @Roles(...ACADEMIC_COURSE_MATERIAL_READ_ROLES)
   @ApiOperation({ summary: 'List course materials for a class section' })
-  @ApiResponse({
-    status: 200,
-    description:
-      'One page of course materials: { data, meta: { total, limit, hasMore, nextCursor } }',
-    type: CourseMaterialPageResponseDto,
-  })
+  @ApiOkResponse({ type: CourseMaterialsByClassPageDto })
   @ApiResponse({ status: 400, description: 'Invalid class id or cursor' })
   async byClass(
     @Request() req: AuthenticatedRequest,
-    @Query() query: CourseMaterialClassQueryDto = {},
-  ) {
+    @Query() query: CourseMaterialsByClassQueryDto = {},
+  ): Promise<CourseMaterialsByClassPageDto> {
     const tenantId = requireTenantId(req.user?.tenant_id);
     const id = (query.classId ?? '').trim();
-    const limit = Math.min(Math.max(query.limit ?? 100, 1), 100);
-    if (id.length === 0) return toIdCursorPage([], limit, 0);
+    if (id.length === 0) {
+      const limit = query.limit ?? 100;
+      return {
+        data: [],
+        meta: { total: 0, limit, hasMore: false, nextCursor: null },
+      };
+    }
     if (!UUID_RE.test(id)) {
       throw new BadRequestException('classId must be a valid UUID');
-    }
-    if (query.after && !UUID_RE.test(query.after)) {
-      throw new BadRequestException('cursor must be a valid material id');
     }
 
     // The query service pairs staff authority with its role-row school. A
@@ -82,7 +82,7 @@ export class CourseMaterialsController {
       userRoles: req.userRoles ?? [],
       classId: id,
       staffCapabilityRoles: ACADEMIC_COURSE_MATERIAL_WRITE_ROLES,
-      limit,
+      limit: query.limit ?? 100,
       after: query.after,
     });
   }
@@ -90,35 +90,39 @@ export class CourseMaterialsController {
   @Get('by-courses')
   @Roles(...ACADEMIC_COURSE_MATERIAL_READ_ROLES)
   @ApiOperation({ summary: 'List course materials for a set of courses' })
-  @ApiQuery({
-    name: 'courseIds',
-    description: 'Comma-separated list of course UUIDs',
-  })
-  @ApiResponse({ status: 200, description: 'List of course materials' })
-  @ApiResponse({ status: 400, description: 'Invalid course ids' })
+  @ApiOkResponse({ type: CourseMaterialsByCoursesPageDto })
+  @ApiResponse({ status: 400, description: 'Invalid course ids or cursor' })
   async byCourses(
     @Request() req: AuthenticatedRequest,
-    @Query('courseIds') courseIds?: string,
-  ) {
+    @Query() query: CourseMaterialsByCoursesQueryDto = {},
+  ): Promise<CourseMaterialsByCoursesPageDto> {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    const ids = (courseIds ?? '')
+    const ids = (query.courseIds ?? '')
       .split(',')
       .map((id) => id.trim())
       .filter((id) => id.length > 0);
 
-    if (ids.length === 0) return [];
+    if (ids.length === 0) {
+      const limit = query.limit ?? 100;
+      return {
+        data: [],
+        meta: { total: 0, limit, hasMore: false, nextCursor: null },
+      };
+    }
     if (ids.some((id) => !UUID_RE.test(id))) {
       throw new BadRequestException('courseIds must be valid UUIDs');
     }
 
     // Same enrollment + visibility gate as byClass, constrained to the
-    // requested course ids; a non-enrolled student receives [].
+    // requested course ids; a non-enrolled student receives an empty page.
     return this.materialsQuery.listRawForCourses({
       tenantId,
       userId: requireActorId(req.user?.sub),
       userRoles: req.userRoles ?? [],
       courseIds: ids,
       staffCapabilityRoles: ACADEMIC_COURSE_MATERIAL_WRITE_ROLES,
+      limit: query.limit ?? 100,
+      after: query.after,
     });
   }
 }

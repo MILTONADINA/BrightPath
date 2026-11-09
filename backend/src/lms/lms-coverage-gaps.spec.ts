@@ -240,7 +240,10 @@ describe('LMS old coverage gap contracts', () => {
           userRoles: [],
           classId: 'class-a',
         }),
-      ).resolves.toMatchObject({ data: [] });
+      ).resolves.toEqual({
+        data: [],
+        meta: { total: 0, limit: 100, hasMore: false, nextCursor: null },
+      });
       expect(prisma.course_materials.findMany).not.toHaveBeenCalled();
     });
 

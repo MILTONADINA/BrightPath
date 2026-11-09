@@ -1,6 +1,5 @@
 import { BadRequestException, ValidationPipe } from '@nestjs/common';
-import { CourseMaterialsController } from './course-materials.controller';
-import { CourseMaterialClassQueryDto } from './dto/course-material-class-query.dto';
+import { CourseMaterialsByClassQueryDto } from './dto/course-materials-by-courses.dto';
 import { LmsMaterialsQueryService } from '../lms/lms-materials-query.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -17,7 +16,7 @@ const ROW_COUNT = 501;
 type Row = { id: string; display_order: number; created_at: Date };
 
 // Rows already sorted by the production orderBy (display_order asc, created_at
-// desc, id asc); the fake honours take, cursor and skip like the database.
+// desc, id desc); the fake honours take, cursor and skip like the database.
 const rows: Row[] = Array.from({ length: ROW_COUNT }, (_, i) => ({
   id: `m-${String(i).padStart(4, '0')}`,
   display_order: i,
@@ -74,8 +73,14 @@ describe('class materials are paged to exhaustion, never silently capped (INV-TR
       total: ROW_COUNT,
       limit: 100,
       hasMore: true,
-      nextCursor: 'm-0099',
+      nextCursor: expect.any(String),
     });
+    // Version-3 cursor: points at the first row NOT yet returned (m-0100).
+    expect(
+      JSON.parse(
+        Buffer.from(page.meta.nextCursor as string, 'base64url').toString(),
+      ),
+    ).toMatchObject({ id: 'm-0100', position: 'at' });
     expect(findMany.mock.calls[0][0].take).toBe(101);
     expect(count).toHaveBeenCalledWith({
       where: findMany.mock.calls[0][0].where,
@@ -97,8 +102,8 @@ describe('class materials are paged to exhaustion, never silently capped (INV-TR
     expect(seen).toEqual(rows.map((r) => r.id));
     expect(pages).toBe(6);
     expect(findMany.mock.calls[1][0]).toMatchObject({
-      cursor: { id: 'm-0099' },
-      skip: 1,
+      cursor: { id: 'm-0100' },
+      skip: 0,
     });
   });
 
@@ -108,37 +113,35 @@ describe('class materials are paged to exhaustion, never silently capped (INV-TR
     expect(findMany.mock.calls[0][0].orderBy).toEqual([
       { display_order: 'asc' },
       { created_at: 'desc' },
-      { id: 'asc' },
+      { id: 'desc' },
     ]);
   });
 });
 
-describe('controller bounds the page and validates the cursor', () => {
-  it('clamps limit to the 100-row ceiling before it reaches the service', async () => {
-    const service = { listRawForClass: jest.fn().mockResolvedValue({}) };
-    const controller = new CourseMaterialsController(service as never);
-    await controller.byClass(
-      { user: { sub: 'u1', tenant_id: TENANT }, userRoles: ['admin'] } as never,
-      { classId: CLASS_ID, limit: 500 },
-    );
-    expect(service.listRawForClass).toHaveBeenCalledWith(
-      expect.objectContaining({ limit: 100 }),
-    );
+describe('the service bounds the page and validates the cursor', () => {
+  it('clamps limit to the 100-row ceiling before it reaches the database', async () => {
+    const { service, findMany } = buildService();
+    await service.listRawForClass({ ...caller, limit: 500 });
+    expect(findMany.mock.calls[0][0].take).toBe(101);
   });
 
-  it('rejects a non-UUID cursor with 400 and never queries', async () => {
-    const service = { listRawForClass: jest.fn() };
-    const controller = new CourseMaterialsController(service as never);
+  it('rejects a malformed cursor with 400 and never queries', async () => {
+    const { service, findMany, count } = buildService();
     await expect(
-      controller.byClass(
-        {
-          user: { sub: 'u1', tenant_id: TENANT },
-          userRoles: ['admin'],
-        } as never,
-        { classId: CLASS_ID, after: 'not-a-uuid' },
+      service.listRawForClass({ ...caller, after: 'not-a-cursor' }),
+    ).rejects.toThrow(BadRequestException);
+    expect(findMany).not.toHaveBeenCalled();
+    expect(count).not.toHaveBeenCalled();
+  });
+
+  it('the DTO refuses limit above 100', async () => {
+    const pipe = new ValidationPipe({ transform: true });
+    await expect(
+      pipe.transform(
+        { classId: CLASS_ID, limit: '500' },
+        { type: 'query', metatype: CourseMaterialsByClassQueryDto, data: '' },
       ),
     ).rejects.toThrow(BadRequestException);
-    expect(service.listRawForClass).not.toHaveBeenCalled();
   });
 });
 
@@ -150,7 +153,7 @@ describe('the global forbidNonWhitelisted pipe accepts the class-materials query
   });
   const meta = {
     type: 'query' as const,
-    metatype: CourseMaterialClassQueryDto,
+    metatype: CourseMaterialsByClassQueryDto,
     data: '',
   };
 

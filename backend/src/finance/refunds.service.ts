@@ -1,6 +1,5 @@
-import { Injectable, Inject, forwardRef } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { AuditService } from '../audit/audit.service';
 import { CreateRefundDto } from './dto/create-refund.dto';
 import { CreateFullRefundDto } from './dto/create-full-refund.dto';
 import { RefundsQueryService } from './refunds-query.service';
@@ -13,8 +12,6 @@ import { createManualRefundRequest } from './refund-create.helper';
 export class RefundsService {
   constructor(
     private readonly prisma: PrismaService,
-    @Inject(forwardRef(() => AuditService))
-    private readonly auditService: AuditService,
     private readonly query: RefundsQueryService,
     private readonly workflow: RefundsWorkflowService,
   ) {}
@@ -115,21 +112,6 @@ export class RefundsService {
     deletedBy: string,
     actorScope?: ActorOrganizationScope,
   ) {
-    const updated = await softDeleteRefund(
-      this.prisma,
-      id,
-      tenantId,
-      actorScope,
-    );
-
-    await this.auditService.logAwait({
-      tenantId,
-      userId: deletedBy,
-      action: 'DELETE',
-      resourceType: 'Refund',
-      resourceId: id,
-      changes: { action: 'soft_delete' },
-    });
-    return updated;
+    return softDeleteRefund(this.prisma, id, tenantId, deletedBy, actorScope);
   }
 }

@@ -925,6 +925,18 @@ renamed or deleted. Wording outside the vocabulary passes this gate.
 
 **Enforced by:** `backend/src/attendance/attendance-teacher-dashboard-scope.spec.ts`
 
+### INV-TRUTH-040 — A backend write path MUST NOT fabricate a value for an unknown fact in an official record
+
+**Applies to:** backend (staff records written by onboarding principal acceptance, staff creation, staff profile provisioning and staff import)
+
+**Normative:** A backend write path that persists an official record MUST NOT substitute a placeholder, sample or default value for a fact the caller did not supply. An unknown fact MUST be stored as null, or the write MUST be refused. A supplied value MUST be stored as supplied. For `staff.date_of_birth` the column is nullable (`supabase/migrations/20261108220000_staff_date_of_birth_nullable.sql`); the migration deliberately does not rewrite existing rows, because a real person can share the placeholder date.
+
+**Falsified by:** a staff insert that writes `new Date('1990-01-01')` (or any literal date) when `date_of_birth` is absent; a write that defaults an unknown field to a plausible value so the record looks complete.
+
+**Why:** dob-a. Four backend paths stored 1990-01-01 as the date of birth of every principal, staff member and imported staff record that lacked one, so official HR records asserted a birth date nobody had recorded. The NOT NULL column forced the invention.
+
+**Enforced by:** `backend/src/onboarding/onboarding-principal-invitation.helper.spec.ts`, `backend/src/staff/staff-core-create.helper.spec.ts`, `backend/src/misc/misc-staff-profile-provisioning.helper.spec.ts` and `backend/src/misc/misc-staff-import-write.service.spec.ts`. Each asserts that the written `date_of_birth` is null when none is supplied; the staff-core and profile-provisioning specs also assert that a supplied date is stored. The import-record step has no supplied-date input (`StaffImportStaffRecordDto`), so its positive control is covered by the profile step that accepts one.
+
 ---
 
 ## INV-MONEY — amounts, currencies, provider units

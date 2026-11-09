@@ -77,7 +77,10 @@ export async function checkOpenapiFreshness(repoRoot = scriptRoot) {
             incremental: false,
           },
           include: [resolve(backendRoot, 'src/**/*.ts')],
-          exclude: [resolve(backendRoot, 'src/**/*.spec.ts')],
+          exclude: [
+            resolve(backendRoot, 'src/**/*.spec.ts'),
+            resolve(backendRoot, 'src/**/*.spec-helper.ts'),
+          ],
         },
         null,
         2,

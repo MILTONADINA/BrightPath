@@ -869,7 +869,7 @@ describe('FinanceInvoiceActionsService', () => {
     ).rejects.toThrow('refunded');
     expect(prisma.payments.updateMany).not.toHaveBeenCalled();
     expect(prisma.invoices.updateMany).not.toHaveBeenCalled();
-    expect(audit.log).not.toHaveBeenCalled();
+    expect(prisma.audit_logs.create).not.toHaveBeenCalled();
   });
 
   it('does not report completion when a concurrent refund wins the exact-state claim', async () => {
@@ -886,7 +886,7 @@ describe('FinanceInvoiceActionsService', () => {
       service.verifyReceipt(U, 'pay-1', { status: 'completed' }),
     ).rejects.toThrow('changed to refunded');
     expect(prisma.invoices.updateMany).not.toHaveBeenCalled();
-    expect(audit.log).not.toHaveBeenCalled();
+    expect(prisma.audit_logs.create).not.toHaveBeenCalled();
   });
 
   it('allows a verified intake receipt to complete and credit once', async () => {
@@ -1061,20 +1061,24 @@ describe('FinanceInvoiceActionsService', () => {
     });
     await service.verifyReceipt(U, 'pay-1', { status: 'completed' });
     // Mirrors PaymentsWriteService.reconcile's audit shape exactly.
-    expect(audit.log).toHaveBeenCalledTimes(1);
-    expect(audit.log).toHaveBeenCalledWith({
-      tenantId: T,
-      userId: U,
-      action: 'UPDATE',
-      resourceType: 'Payment',
-      resourceId: 'pay-1',
-      changes: {
-        action: 'verify-receipt',
-        newStatus: 'completed',
-        // completion credits (does not reverse) the invoice.
-        creditReversed: false,
-      },
+    expect(prisma.audit_logs.create).toHaveBeenCalledTimes(1);
+    expect(prisma.audit_logs.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        tenant_id: T,
+        user_id: U,
+        action: 'UPDATE',
+        resource_type: 'Payment',
+        resource_id: 'pay-1',
+        status: 'success',
+        changes: {
+          action: 'verify-receipt',
+          newStatus: 'completed',
+          // completion credits (does not reverse) the invoice.
+          creditReversed: false,
+        },
+      }),
     });
+    expect(audit.log).not.toHaveBeenCalled();
   });
 
   it('verifyReceipt does NOT audit a completion whose claim lost (count 0, idempotent re-verify)', async () => {
@@ -1087,7 +1091,7 @@ describe('FinanceInvoiceActionsService', () => {
     // and — like reconcile — no fresh audit row for a no-op transition.
     prisma.payments.updateMany.mockResolvedValueOnce({ count: 0 });
     await service.verifyReceipt(U, 'pay-1', { status: 'completed' });
-    expect(audit.log).not.toHaveBeenCalled();
+    expect(prisma.audit_logs.create).not.toHaveBeenCalled();
   });
 
   it('verifyReceipt audits the chargeback/fraud downgrade (credit reversal) branch', async () => {
@@ -1106,19 +1110,22 @@ describe('FinanceInvoiceActionsService', () => {
       status: 'rejected',
       notes: 'chargeback',
     });
-    expect(audit.log).toHaveBeenCalledTimes(1);
-    expect(audit.log).toHaveBeenCalledWith({
-      tenantId: T,
-      userId: U,
-      action: 'UPDATE',
-      resourceType: 'Payment',
-      resourceId: 'pay-1',
-      changes: {
-        action: 'verify-receipt',
-        newStatus: 'rejected',
-        // completed → non-money backs out the prior invoice credit.
-        creditReversed: true,
-      },
+    expect(prisma.audit_logs.create).toHaveBeenCalledTimes(1);
+    expect(prisma.audit_logs.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        tenant_id: T,
+        user_id: U,
+        action: 'UPDATE',
+        resource_type: 'Payment',
+        resource_id: 'pay-1',
+        status: 'success',
+        changes: {
+          action: 'verify-receipt',
+          newStatus: 'rejected',
+          // completed → non-money backs out the prior invoice credit.
+          creditReversed: true,
+        },
+      }),
     });
   });
 
@@ -1131,17 +1138,35 @@ describe('FinanceInvoiceActionsService', () => {
       amount: 250,
     });
     await service.verifyReceipt(U, 'pay-1', { status: 'rejected' });
-    expect(audit.log).toHaveBeenCalledWith(
-      expect.objectContaining({
+    expect(prisma.audit_logs.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
         action: 'UPDATE',
-        resourceType: 'Payment',
-        resourceId: 'pay-1',
+        resource_type: 'Payment',
+        resource_id: 'pay-1',
         changes: expect.objectContaining({
           newStatus: 'rejected',
           creditReversed: false,
         }),
       }),
+    });
+  });
+
+  it('verifyReceipt fails the money transaction when its audit row cannot be written', async () => {
+    prisma.payments.findFirst.mockResolvedValue({
+      invoice_id: 'inv-1',
+      status: 'verified',
+      amount: 250,
+    });
+    prisma.audit_logs.create.mockRejectedValueOnce(
+      new Error('audit persistence unavailable'),
     );
+
+    // The audit row is written on the transaction client, so its failure
+    // propagates out of the callback and rolls the receipt change back.
+    await expect(
+      service.verifyReceipt(U, 'pay-1', { status: 'rejected' }),
+    ).rejects.toThrow('audit persistence unavailable');
+    expect(audit.log).not.toHaveBeenCalled();
   });
 
   it('every action forbids a user without a tenant', async () => {

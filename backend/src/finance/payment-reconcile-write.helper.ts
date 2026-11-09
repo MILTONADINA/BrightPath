@@ -30,6 +30,8 @@ export async function reconcilePaymentWrite(
     tenantId: string;
     paymentId: string;
     receiptNumber: string;
+    /** Acting user; attributes the in-transaction audit row. */
+    userId: string;
     actorScope?: ActorOrganizationScope;
   },
 ) {
@@ -177,6 +179,23 @@ export async function reconcilePaymentWrite(
     invoiceId: invoiceLock.invoiceId,
     context: 'Payment reconciliation invoice final state',
     actorScope,
+  });
+  // Audit inside the money transaction: the credit and its audit row commit or
+  // roll back together, so a reconciled payment can never lack its row.
+  await tx.audit_logs.create({
+    data: {
+      tenant_id: tenantId,
+      user_id: args.userId,
+      action: 'UPDATE',
+      resource_type: 'Payment',
+      resource_id: paymentId,
+      changes: {
+        action: 'reconcile',
+        receiptNumber,
+        newInvoiceStatus,
+      },
+      status: 'success',
+    },
   });
   return {
     success: true as const,

@@ -68,6 +68,7 @@ describe('canonical sub-unit settlement', () => {
       deleted_at: null,
     };
     const tx = {
+      audit_logs: { create: jest.fn().mockResolvedValue({}) },
       tenants: {
         findUnique: jest.fn().mockResolvedValue({ currency: 'USD' }),
       },
@@ -96,7 +97,7 @@ describe('canonical sub-unit settlement', () => {
     } as unknown as Parameters<typeof createManualPayment>[0];
 
     await expect(
-      createManualPayment(prisma, TENANT, {
+      createManualPayment(prisma, TENANT, 'user-1', {
         student_id: STUDENT,
         amount: '0.01',
         currency: 'USD',

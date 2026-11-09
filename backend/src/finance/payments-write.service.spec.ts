@@ -56,6 +56,7 @@ describe('PaymentsWriteService', () => {
       create: jest.fn().mockResolvedValue({}),
       deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
+    audit_logs: { create: jest.fn().mockResolvedValue({}) },
     $queryRaw: jest.fn().mockResolvedValue([{ pg_advisory_xact_lock: null }]),
     $transaction: jest.fn((callback: any) => callback(mockPrisma)),
   };
@@ -127,9 +128,12 @@ describe('PaymentsWriteService', () => {
           data: expect.objectContaining({ tenant_id: tenantId }),
         }),
       );
-      expect(auditLog).toHaveBeenCalledWith(
-        expect.objectContaining({ action: 'CREATE', resourceType: 'Payment' }),
-      );
+      expect(mockPrisma.audit_logs.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          action: 'CREATE',
+          resource_type: 'Payment',
+        }),
+      });
       // No invoice_id ⇒ no invoice credit.
       expect(mockPrisma.invoices.updateMany).not.toHaveBeenCalled();
     });
@@ -181,13 +185,13 @@ describe('PaymentsWriteService', () => {
       );
 
       expect(mockPrisma.payments.create).toHaveBeenCalledTimes(1);
-      expect(auditLog).toHaveBeenCalledTimes(1);
-      expect(auditLog).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(mockPrisma.audit_logs.create).toHaveBeenCalledTimes(1);
+      expect(mockPrisma.audit_logs.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
           action: 'CREATE',
-          resourceId: 'payment-stable',
+          resource_id: 'payment-stable',
         }),
-      );
+      });
     });
 
     it('serializes the tenant/reference duplicate decision before reading or inserting', async () => {
@@ -440,7 +444,7 @@ describe('PaymentsWriteService', () => {
           status: 'completed',
         } as any),
       ).rejects.toThrow(/terminal|credit/i);
-      expect(auditLog).not.toHaveBeenCalled();
+      expect(mockPrisma.audit_logs.create).not.toHaveBeenCalled();
     });
 
     it('inherits an NGN invoice currency instead of the payments KES default', async () => {
@@ -745,7 +749,7 @@ describe('PaymentsWriteService', () => {
       ).rejects.toThrow(/refunded.*reconcil/i);
       expect(mockPrisma.payments.updateMany).not.toHaveBeenCalled();
       expect(mockPrisma.invoices.updateMany).not.toHaveBeenCalled();
-      expect(auditLog).not.toHaveBeenCalled();
+      expect(mockPrisma.audit_logs.create).not.toHaveBeenCalled();
     });
 
     it('throws BadRequestException for payment without invoice', async () => {
@@ -803,7 +807,7 @@ describe('PaymentsWriteService', () => {
         message: 'Payment already reconciled',
       });
       expect(mockPrisma.invoices.updateMany).not.toHaveBeenCalled();
-      expect(auditLog).not.toHaveBeenCalled();
+      expect(mockPrisma.audit_logs.create).not.toHaveBeenCalled();
     });
 
     it('reports a lost claim when the payment changed to a different receipt', async () => {
@@ -827,7 +831,7 @@ describe('PaymentsWriteService', () => {
         service.reconcile(userId, 'p1', 'NEW-RECEIPT'),
       ).rejects.toThrow('changed while reconciling');
       expect(mockPrisma.invoices.updateMany).not.toHaveBeenCalled();
-      expect(auditLog).not.toHaveBeenCalled();
+      expect(mockPrisma.audit_logs.create).not.toHaveBeenCalled();
     });
 
     it('sets invoice to partial when not fully paid', async () => {
@@ -964,9 +968,12 @@ describe('PaymentsWriteService', () => {
         where: { id: 'inv-1', tenant_id: tenantId, deleted_at: null },
         data: expect.objectContaining({ status: 'paid' }),
       });
-      expect(auditLog).toHaveBeenCalledWith(
-        expect.objectContaining({ action: 'UPDATE', resourceType: 'Payment' }),
-      );
+      expect(mockPrisma.audit_logs.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          action: 'UPDATE',
+          resource_type: 'Payment',
+        }),
+      });
     });
 
     it('rejects when a pending payment targets an invoice that became terminal', async () => {
@@ -987,7 +994,7 @@ describe('PaymentsWriteService', () => {
       await expect(
         service.reconcile(userId, 'p1', 'REC-terminal'),
       ).rejects.toThrow(/terminal|credit/i);
-      expect(auditLog).not.toHaveBeenCalled();
+      expect(mockPrisma.audit_logs.create).not.toHaveBeenCalled();
     });
 
     it('R62: rejects a reconcile that would over-collect the invoice (symmetric with create)', async () => {
@@ -1010,7 +1017,7 @@ describe('PaymentsWriteService', () => {
         service.reconcile(userId, 'p1', 'REC-001'),
       ).rejects.toBeInstanceOf(BadRequestException);
       // The phantom audit is never written (the tx rolls back before commit).
-      expect(auditLog).not.toHaveBeenCalled();
+      expect(mockPrisma.audit_logs.create).not.toHaveBeenCalled();
     });
 
     it('does NOT double-credit when the compare-and-set claim is lost (R9-08)', async () => {
@@ -1031,7 +1038,7 @@ describe('PaymentsWriteService', () => {
       });
       // No winning claim ⇒ invoice is never credited and no audit row is written.
       expect(mockPrisma.invoices.updateMany).not.toHaveBeenCalled();
-      expect(auditLog).not.toHaveBeenCalled();
+      expect(mockPrisma.audit_logs.create).not.toHaveBeenCalled();
     });
 
     it('handles null invoice amount fallbacks (|| 0 arms)', async () => {

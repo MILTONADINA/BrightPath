@@ -1,5 +1,4 @@
-import { Inject, Injectable, forwardRef } from '@nestjs/common';
-import { AuditService } from '../audit/audit.service';
+import { Injectable } from '@nestjs/common';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { decidePaymentReversal } from './payment-reversal-decision.helper';
@@ -8,11 +7,7 @@ import { requestPaymentReversal } from './payment-reversal-request.helper';
 /** BP-PAYMENT-REVERSAL-001: governed reversal of one manual payment (LB-06-F04). */
 @Injectable()
 export class PaymentReversalService {
-  constructor(
-    private readonly prisma: PrismaService,
-    @Inject(forwardRef(() => AuditService))
-    private readonly auditService: AuditService,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   async request(
     tenantId: string,
@@ -22,7 +17,7 @@ export class PaymentReversalService {
     reason: string,
     actorScope?: ActorOrganizationScope,
   ) {
-    const { row, replayed } = await requestPaymentReversal(this.prisma, {
+    const { row } = await requestPaymentReversal(this.prisma, {
       tenantId,
       paymentId,
       reason,
@@ -30,16 +25,6 @@ export class PaymentReversalService {
       requestedBy,
       actorScope,
     });
-    if (!replayed) {
-      await this.auditService.logAwait({
-        tenantId,
-        userId: requestedBy,
-        action: 'CREATE',
-        resourceType: 'PaymentReversal',
-        resourceId: row.id,
-        changes: { status: 'requested', amount: String(row.amount) },
-      });
-    }
     return row;
   }
 
@@ -71,7 +56,7 @@ export class PaymentReversalService {
     note: string | null,
     actorScope?: ActorOrganizationScope,
   ) {
-    const { row, replayed } = await decidePaymentReversal(this.prisma, {
+    const { row } = await decidePaymentReversal(this.prisma, {
       tenantId,
       id,
       deciderId,
@@ -79,16 +64,6 @@ export class PaymentReversalService {
       note,
       actorScope,
     });
-    if (!replayed) {
-      await this.auditService.logAwait({
-        tenantId,
-        userId: deciderId,
-        action: 'UPDATE',
-        resourceType: 'PaymentReversal',
-        resourceId: id,
-        changes: { action: decision, previousStatus: 'requested' },
-      });
-    }
     return row;
   }
 }

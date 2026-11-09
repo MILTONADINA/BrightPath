@@ -67,6 +67,7 @@ export async function softDeleteRefund(
   prisma: PrismaService,
   id: string,
   tenantId: string,
+  deletedBy: string,
   actorScope?: ActorOrganizationScope,
 ) {
   return prisma.$transaction(async (tx) => {
@@ -93,6 +94,20 @@ export async function softDeleteRefund(
         ...refundOrganizationWhere(actorScope, tenantId),
       },
       data: { deleted_at: new Date(), updated_at: new Date() },
+    });
+    // Tombstone audit on the same transaction client (INV-MONEY-018): the
+    // soft delete changes the refundable headroom, so it must not commit
+    // without its audit row.
+    await tx.audit_logs.create({
+      data: {
+        tenant_id: tenantId,
+        user_id: deletedBy,
+        action: 'DELETE',
+        resource_type: 'Refund',
+        resource_id: id,
+        changes: { action: 'soft_delete' },
+        status: 'success',
+      },
     });
     return tx.refunds.findFirst({
       where: {

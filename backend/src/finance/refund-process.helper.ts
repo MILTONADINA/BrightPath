@@ -1,6 +1,5 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
-import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { refundOrganizationWhere } from './finance-organization-scope.helper';
 import {
@@ -18,10 +17,13 @@ import { lockRefundRow } from './refund-row-lock.helper';
 import { assertRefundRelationIdentity } from './refund-relation-identity.helper';
 import { lockAndAssertPaymentRelations } from './finance-exact-relation-guard.helper';
 
-/** Process a manual refund as one organization-scoped accounting transaction. */
+/**
+ * Process a manual refund as one organization-scoped accounting transaction.
+ * The processed-refund audit row is written on the same transaction client, so
+ * the money change and its audit row commit or roll back together.
+ */
 export async function processManualRefund(
   prisma: PrismaService,
-  auditService: AuditService,
   id: string,
   tenantId: string,
   processedBy: string,
@@ -108,20 +110,23 @@ export async function processManualRefund(
       context: 'Manual refund final state',
     });
 
-    auditService.log({
-      tenantId,
-      userId: processedBy,
-      action: 'UPDATE',
-      resourceType: 'Refund',
-      resourceId: id,
-      changes: {
-        action: 'process',
-        previousStatus: 'approved',
-        amount: refundAmount,
-        paymentId: refund.payment_id,
-        invoiceBalanceReversed,
-        cumulativeRefunded: paymentRefundState.cumulativeAmount,
-        fullyRefunded: paymentRefundState.fullyRefunded,
+    await tx.audit_logs.create({
+      data: {
+        tenant_id: tenantId,
+        user_id: processedBy,
+        action: 'UPDATE',
+        resource_type: 'Refund',
+        resource_id: id,
+        changes: {
+          action: 'process',
+          previousStatus: 'approved',
+          amount: refundAmount,
+          paymentId: refund.payment_id,
+          invoiceBalanceReversed,
+          cumulativeRefunded: paymentRefundState.cumulativeAmount,
+          fullyRefunded: paymentRefundState.fullyRefunded,
+        },
+        status: 'success',
       },
     });
     return updated;

@@ -397,8 +397,8 @@ describePg('production finance writer call graphs on real PostgreSQL', () => {
     };
 
     const settled = await Promise.allSettled([
-      createManualPayment(service(), IDS.tenant, request),
-      createManualPayment(service(), IDS.tenant, request),
+      createManualPayment(service(), IDS.tenant, IDS.actor, request),
+      createManualPayment(service(), IDS.tenant, IDS.actor, request),
     ]);
     expect(settled.every((result) => result.status === 'fulfilled')).toBe(true);
     const results = settled.flatMap((result) =>

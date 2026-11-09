@@ -4,7 +4,6 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { AuditService } from '../audit/audit.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { SendInvoiceReminderDto } from './dto/send-invoice-reminder.dto';
 import { VoidInvoiceDto } from './dto/void-invoice.dto';
@@ -29,7 +28,6 @@ import { lockAndAssertPaymentRelations } from './finance-exact-relation-guard.he
 export class FinanceInvoiceActionsService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly audit: AuditService,
     private readonly supabase: SupabaseService,
   ) {}
 
@@ -134,7 +132,7 @@ export class FinanceInvoiceActionsService {
     if (!t) throw new ForbiddenException('No tenant context');
     return this.prisma.$transaction(async (tx) => {
       const notesPatch = dto.notes !== undefined ? { notes: dto.notes } : {};
-      const ax = { audit: this.audit, t, userId, receiptId };
+      const ax = { tx, t, userId, receiptId };
       if (dto.status === 'completed') {
         const result = await completeReceipt(
           tx,
@@ -144,7 +142,7 @@ export class FinanceInvoiceActionsService {
           actorScope,
         );
         if (result.changed) {
-          emitReceiptAudit(ax, result.previousStatus, 'completed');
+          await emitReceiptAudit(ax, result.previousStatus, 'completed');
         }
         return { success: true, id: receiptId, status: 'completed' };
       }
@@ -181,7 +179,7 @@ export class FinanceInvoiceActionsService {
         receipt,
         notesPatch,
       );
-      emitReceiptAudit(ax, receipt.status, status);
+      await emitReceiptAudit(ax, receipt.status, status);
       return { success: true, id: receiptId, status };
     });
   }

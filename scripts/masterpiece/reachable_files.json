@@ -5037,6 +5037,7 @@
 "backend/src/students/students-create-with-profile.service.ts",
 "backend/src/students/students-enroll-ops.controller.ts",
 "backend/src/students/students-enroll-ops.service.ts",
+"backend/src/students/students-guardian-link.helper.ts",
 "backend/src/students/students-import-row.controller.ts",
 "backend/src/students/students-import-row.service.ts",
 "backend/src/students/students-lifecycle.controller.ts",

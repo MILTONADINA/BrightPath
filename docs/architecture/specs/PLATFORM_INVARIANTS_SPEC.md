@@ -204,7 +204,9 @@ parser self-tests, and tracked-source mutation proof); gate `[5]` separately
 rejects unbounded Prisma reads, with a documented marker for the cases where
 completeness is required. The workflow implementation and its mutation proof
 are also covered by `scripts/code-quality-subgates.py` and
-`scripts/test_code_quality_subgates.py`.
+`scripts/test_code_quality_subgates.py`. The `GET /users` directory envelope
+(bounded, newest-first, with a same-predicate total) and the profile-role sweep
+keyset are regression-tested by `backend/src/users/users-directory-completeness.spec.ts`.
 
 ### INV-TRUTH-005 — A placeholder MUST NOT become persisted state
 
@@ -323,7 +325,9 @@ even though every individual HTTP response was internally valid.
 `backend/src/events/events.gateway.spec.ts`,
 `backend/src/financial/financial.service.spec.ts`, and
 `backend/src/clinic-visits/clinic-visits.service.spec.ts` plus
-`backend/src/students/students.service.spec.ts`. Edge report materializations are
+`backend/src/students/students.service.spec.ts`. The users-directory profile-role
+sweep (offset-free id keyset, complete snapshot under concurrent renames) is
+covered by `backend/src/users/users-directory-completeness.spec.ts`. Edge report materializations are
 covered by `supabase/functions/_shared/stable-keyset-read_test.ts` and
 `supabase/functions/_shared/report-pagination-wiring_test.ts`: they bind one
 request-start creation cutoff, advance a unique keyset, and publish only after
@@ -691,7 +695,9 @@ totals from a page reports a plausible but false population.
 `apps/portal/src/tests/hooks/usePaymentPlans.test.ts`,
 `apps/portal/src/tests/hooks/useInvoicesContinuation.test.ts`,
 `apps/portal/src/tests/hooks/queries/useRefundsContinuation.test.ts`, and
-`apps/portal/src/tests/hooks/useFeeReminderRulesContinuation.test.tsx`.
+`apps/portal/src/tests/hooks/useFeeReminderRulesContinuation.test.tsx`, and
+`backend/src/users/users-directory-completeness.spec.ts` (the users directory
+page envelope: bounded, newest-first, cursor-continued, with a same-predicate total).
 
 ### INV-TRUTH-023 — Optimistic durable state MUST expose acknowledgement and recovery
 

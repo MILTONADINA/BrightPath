@@ -43,6 +43,7 @@ function matches(row: Row, where: Where): boolean {
     if (typeof value === 'object') {
       const op = value as Record<string, unknown>;
       if ('in' in op) return (op.in as unknown[]).includes(cell);
+      if ('gt' in op) return String(cell) > String(op.gt);
       if ('not' in op) return op.not === null ? cell !== null : cell !== op.not;
       throw new Error(`unmodelled where operator in ${key}`);
     }
@@ -53,6 +54,12 @@ function matches(row: Row, where: Where): boolean {
 const byNameThenId = (a: Row, b: Row): number => {
   const ka = `${String(a.full_name)}\u0000${String(a.id)}`;
   const kb = `${String(b.full_name)}\u0000${String(b.id)}`;
+  return ka < kb ? -1 : ka > kb ? 1 : 0;
+};
+
+const byIdOnly = (a: Row, b: Row): number => {
+  const ka = String(a.id);
+  const kb = String(b.id);
   return ka < kb ? -1 : ka > kb ? 1 : 0;
 };
 
@@ -69,6 +76,10 @@ describe('users directory completeness (INV-TRUTH-004)', () => {
         findMany: jest.fn(
           async ({ where, take }: { where: Where; take?: number }) =>
             rows.filter((r) => matches(r, where)).slice(0, take ?? rows.length),
+        ),
+        count: jest.fn(
+          async ({ where }: { where: Where }) =>
+            rows.filter((r) => matches(r, where)).length,
         ),
       },
     };
@@ -101,12 +112,14 @@ describe('tenant profile sweep snapshot (INV-TRUTH-007)', () => {
         findMany: jest.fn(
           async ({
             where,
-            skip,
+            skip = 0,
             take,
+            orderBy,
           }: {
             where: Where;
-            skip: number;
+            skip?: number;
             take: number;
+            orderBy?: unknown;
           }) => {
             calls += 1;
             // Rename a not-yet-read profile to sort before the first page.
@@ -116,7 +129,7 @@ describe('tenant profile sweep snapshot (INV-TRUTH-007)', () => {
             }
             return rows
               .filter((r) => matches(r, where))
-              .sort(byNameThenId)
+              .sort(Array.isArray(orderBy) ? byNameThenId : byIdOnly)
               .slice(skip, skip + take)
               .map(clone);
           },

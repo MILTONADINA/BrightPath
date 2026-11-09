@@ -8,6 +8,7 @@ import {
   UseGuards,
   ParseUUIDPipe,
   BadRequestException,
+  Query,
   Request,
 } from '@nestjs/common';
 import {
@@ -27,6 +28,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { CreateUserDto, UpdateUserDto } from './dto/create-user.dto';
+import { ListUsersQueryDto } from './dto/list-users-query.dto';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import {
   USER_ADMIN_ROLES,
@@ -82,9 +84,10 @@ export class UsersAdminController {
   findAll(
     @CurrentUser() user: UsersAdminPrincipal,
     @Request() req?: RoleScopedRequest,
+    @Query() query?: ListUsersQueryDto,
   ) {
     const tenantId = requireTenantId(user.tenant_id);
-    return this.usersService.findAll(tenantId, req?.organizationScope);
+    return this.usersService.findAll(tenantId, req?.organizationScope, query);
   }
   @Get(':id/roles')
   @SkipRoles()

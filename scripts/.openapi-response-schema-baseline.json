@@ -765,7 +765,6 @@
     "GET /api/v1/students/{id}/activities 200 StudentsPagesController_activities",
     "GET /api/v1/students/{id}/class-section 200 StudentsPagesController_classSection",
     "GET /api/v1/students/{id}/courses-count 200 StudentsProfileController_getCoursesCount",
-    "GET /api/v1/students/{id}/transcript-history 200 StudentsTranscriptController_getHistory",
     "GET /api/v1/students/{id}/transcript-info 200 StudentsTranscriptController_getInfo",
     "GET /api/v1/sync/conflicts/{table}/{id} 200 SyncConflictReadController_read",
     "GET /api/v1/teacher/activity-feed 200 TeacherActivityController_getActivityFeed",

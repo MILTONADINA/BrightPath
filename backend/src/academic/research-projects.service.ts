@@ -6,6 +6,7 @@ import {
 } from './dto/research-project.dto';
 import { assertLiveProgramEnrollment } from './research-project-enrollment-guard';
 import { deleteResearchProject } from './research-project-delete.helper';
+import { academicCalendarDate } from './academic-calendar-day.helper';
 import {
   assertResearchProjectOrganization,
   assertResearchStaffInOrganization,
@@ -92,7 +93,9 @@ export class ResearchProjectsService {
         supervisor_id: dto.supervisor_id,
         co_supervisor_id: dto.co_supervisor_id ?? null,
         status: dto.status ?? 'proposal',
-        proposal_date: dto.proposal_date ? new Date(dto.proposal_date) : null,
+        proposal_date: dto.proposal_date
+          ? academicCalendarDate(dto.proposal_date, 'proposal_date')
+          : null,
         keywords: dto.keywords ?? [],
       },
     });
@@ -168,10 +171,10 @@ export class ResearchProjectsService {
         co_supervisor_id: dto.co_supervisor_id,
         status: dto.status,
         proposal_date: dto.proposal_date
-          ? new Date(dto.proposal_date)
+          ? academicCalendarDate(dto.proposal_date, 'proposal_date')
           : undefined,
         submission_date: dto.submission_date
-          ? new Date(dto.submission_date)
+          ? academicCalendarDate(dto.submission_date, 'submission_date')
           : undefined,
         keywords: dto.keywords,
         updated_at: new Date(),

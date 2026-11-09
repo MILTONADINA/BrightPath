@@ -1016,6 +1016,24 @@ chosen depended on storage order.
 
 ---
 
+### INV-TRUTH-038 — A period-scoped official record MUST print the record that governs the period
+
+**Applies to:** backend
+
+**Normative:** A printed official record scoped to one period (a report card or
+transcript for one term) MUST resolve each printed attribute from the record that
+governs the requested period. When the period-keyed link is absent, the lookup
+MUST fall back to the enrollment governing that period's academic year, and MUST
+NOT print a placeholder while such a governing record exists.
+
+**Falsified by:** a report card for a student enrolled in the requested year
+printing `N/A` as the class because the enrollment carries no term key.
+
+**Why:** Enrollment writers leave `term_id` NULL, so every single card printed
+`N/A` for the class; the period-keyed read matched nothing.
+
+**Enforced by:** `backend/src/academic/report-cards/report-cards-term-class.spec.ts`.
+
 ## INV-MONEY — amounts, currencies, provider units
 
 ### INV-MONEY-001 — Money MUST be rendered with the currency it is in
@@ -1704,6 +1722,25 @@ behavioral coverage in the Financial Report Card tests and
 `apps/portal/src/tests/lib/date/tenant-day.test.ts`.
 
 ---
+
+### INV-TIME-008 — A @db.Date column MUST store the calendar day the client wrote
+
+**Applies to:** backend, edge
+
+**Normative:** A value written to a `@db.Date` column from a client-supplied
+datetime carrying an offset MUST be stored as the calendar day the client wrote.
+The day MUST be validated as a real Gregorian day before any ordering check. The
+offset MUST NOT be applied before the day is taken, and no runtime conversion may
+shift the day.
+
+**Falsified by:** storing `2026-03-01T00:30:00+02:00` as `2026-02-28` in a
+`@db.Date` column, or accepting `2026-02-30` as a calendar day.
+
+**Why:** Research proposal and submission dates, academic year bounds and term
+bounds were stored one day early for offset clients, because the converted Date
+carried the previous UTC day.
+
+**Enforced by:** `backend/src/academic/academic-calendar-dates.spec.ts`.
 
 ## INV-TENANCY — tenant and organization isolation
 
@@ -5600,6 +5637,23 @@ real `SecurityLockoutService`, plus a sweep that fails on any equality
 Jest suite in the canonical backend verification.
 
 ---
+
+### INV-CONC-042 — A transfer MUST close the source placement in the same transaction as the target
+
+**Applies to:** backend
+
+**Normative:** A create that moves a student from a source placement to a target
+placement MUST close the open source placement in the same serialized transaction
+that creates the target. The student MUST NOT be open in both placements at once.
+A repeated request that finds the target already open MUST still close the source.
+
+**Falsified by:** a transfer create that stamps `transfer_from_class_id` on the new
+row while the source placement keeps `exited_at` NULL.
+
+**Why:** A transfer left the student open in both classes, so class rosters and
+capacity counts double-counted the student.
+
+**Enforced by:** `backend/src/academic/academic-enrollment-transfer.spec.ts`.
 
 ## INV-STORAGE — externally stored bytes and mutation outcomes
 

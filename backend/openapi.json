@@ -13731,6 +13731,27 @@
         "operationId": "CourseMaterialsController_byClass",
         "parameters": [
           {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Number of items per page",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Cursor for forward pagination (opaque string from previous response)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "classId",
             "required": true,
             "in": "query",
@@ -13742,10 +13763,39 @@
         ],
         "responses": {
           "200": {
-            "description": "List of course materials"
+            "description": "One page of course materials: { data, meta: { total, limit, hasMore, nextCursor } }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CourseMaterialPageResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
-            "description": "Invalid class id"
+            "description": "Invalid class id or cursor"
           },
           "401": {
             "description": "Unauthorized"
@@ -91192,6 +91242,103 @@
           },
           "meta": {
             "$ref": "#/components/schemas/AcademicCursorPageMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "CourseMaterialRowResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "course_id": {
+            "type": "object",
+            "format": "uuid",
+            "nullable": true
+          },
+          "class_id": {
+            "type": "object",
+            "format": "uuid",
+            "nullable": true
+          },
+          "material_type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "object",
+            "nullable": true
+          },
+          "file_url": {
+            "type": "object",
+            "nullable": true
+          },
+          "external_url": {
+            "type": "object",
+            "nullable": true
+          },
+          "visibility": {
+            "type": "object",
+            "nullable": true
+          },
+          "display_order": {
+            "type": "integer",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "material_type",
+          "title"
+        ]
+      },
+      "CourseMaterialPageMetaDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "total",
+          "limit",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
+      "CourseMaterialPageResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CourseMaterialRowResponseDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/CourseMaterialPageMetaDto"
           }
         },
         "required": [

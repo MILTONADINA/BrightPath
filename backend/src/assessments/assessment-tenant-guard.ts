@@ -332,7 +332,6 @@ export async function dedupeOrCreateAssessment(
     date: assessmentDate,
     description: data.description,
     course_id: data.course_id,
-    status: clampCreateAssessmentStatus(data.status),
   };
   return prisma.$transaction(async (tx) => {
     await lockAssessmentNaturalKey(tx, naturalKey);

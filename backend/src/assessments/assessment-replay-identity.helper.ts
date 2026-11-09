@@ -1,7 +1,9 @@
 import { ConflictException } from '@nestjs/common';
 
 /**
- * The effect-defining inputs of one assessment create (INV-CONC-008). A create
+ * The effect-defining inputs of one assessment create (INV-CONC-008). Status is
+ * excluded: it evolves through the workflow after the create, so an identical
+ * retry after an approval is still a replay. A create
  * that matches an existing natural key may be acknowledged as a replay only
  * when every one of these equals the stored row; otherwise it is a conflict,
  * never the prior effect.
@@ -15,7 +17,6 @@ export interface AssessmentReplayInput {
   date: Date | null;
   description: string | null | undefined;
   course_id: string | null | undefined;
-  status: string;
 }
 
 /** Stored-row shape the replay comparison reads (Prisma decimals are objects). */
@@ -32,7 +33,6 @@ const REPLAY_FIELDS = [
   'date',
   'description',
   'course_id',
-  'status',
 ] as const satisfies readonly (keyof AssessmentReplayInput)[];
 
 /** Canonical comparable form: null for absent, epoch ms for dates, number for decimals. */

@@ -2793,6 +2793,7 @@
 "backend/src/attendance/attendance.module.ts",
 "backend/src/attendance/attendance.service.ts",
 "backend/src/attendance/dto/attendance-query.dto.ts",
+"backend/src/attendance/dto/attendance-session-page-response.dto.ts",
 "backend/src/attendance/dto/attendance-session.dto.ts",
 "backend/src/attendance/dto/bulk-mark-attendance.dto.ts",
 "backend/src/attendance/dto/create-attendance-record.dto.ts",

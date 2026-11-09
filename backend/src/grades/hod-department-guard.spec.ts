@@ -299,6 +299,15 @@ describe('assertHodDepartmentAuthority', () => {
         action: 'verify-hod',
       }),
     ).resolves.toBeUndefined();
-    expect(audit.record).not.toHaveBeenCalled();
+    // INV-SEC-010: the allowed decision is recorded (this previously asserted
+    // the absence of the audit row, which encoded the dropped-audit defect).
+    expect(audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tenantId: 't-1',
+        userId: 'u-1',
+        action: 'verify-hod',
+        resourceId: 'a-1',
+      }),
+    );
   });
 });

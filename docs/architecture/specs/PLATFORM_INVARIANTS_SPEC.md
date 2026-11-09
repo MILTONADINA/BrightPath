@@ -137,6 +137,11 @@ unassigned-profile body, as proved by
 `backend/src/onboarding/onboarding-profile-status.repro.spec.ts`; the portal
 tenant poller keeps polling through that error (`apps/portal/src/tests/lib/api/setup.test.ts`).
 
+Repository-wide rendering decisions remain detection-only. The usage-meter write
+path refuses a failed counter write with an error rather than a 2xx success, as
+proved by `backend/src/finance/finance-tenant-billing-refusal.spec.ts` and
+`backend/src/finance/billing.controller.spec.ts`.
+
 ### INV-TRUTH-002 — A displayed figure MUST be derived from the viewer's data
 
 **Applies to:** portal, flutter
@@ -714,7 +719,13 @@ totals from a page reports a plausible but false population.
 `backend/src/finance/finance-fee-reminders.service.spec.ts`,
 `backend/src/academic/research-projects.service.spec.ts`,
 `backend/src/academic/terms.service.spec.ts`,
+
+`backend/src/finance/finance-message-templates.service.spec.ts`,
+`backend/src/finance/finance-procurement.service.spec.ts`,
+`backend/src/finance/finance-growing-list-pagination.spec.ts`,
+`backend/src/finance/finance-cursor-pages.dto.spec.ts`,
 `apps/portal/src/tests/pages/platform/SupportTicketsDashboard.test.tsx`,
+`apps/portal/src/tests/components/communication/MessageTemplates.test.tsx`,
 `apps/portal/src/tests/hooks/usePaymentPlans.test.ts`,
 `apps/portal/src/tests/hooks/useInvoicesContinuation.test.ts`,
 `apps/portal/src/tests/hooks/queries/useRefundsContinuation.test.ts`,
@@ -1798,7 +1809,8 @@ and is covered by `backend/src/students/student-soft-delete.helper.spec.ts`.
 
 `tenant_id`. The bulk grade upsert's unique selector is pinned by
 `backend/src/grades/grades-bulk-upsert.spec.ts`, which fails if a same-key row
-owned by another tenant is written.
+owned by another tenant is written. The promotion back-link write is pinned by
+`backend/src/enrollments/enrollment-promotion-claim.spec.ts`.
 
 ### INV-TENANCY-002 — Organization scope is not tenant scope
 
@@ -1850,7 +1862,10 @@ Edge reminder dispatch role-row pairing is covered by
 role replacement are school-scoped and covered by
 `backend/src/users/user-role-set-profile-scope.spec.ts`. Repository-wide
 
-`supabase/functions/send-payment-reminder/role-gate_test.ts`. Student class
+`supabase/functions/send-payment-reminder/role-gate_test.ts`. The audit search
+(GET /audit-logs) maps the caller's organization ids to schools.id before it
+filters audit_logs.school_id, so a school administrator sees their own school's
+rows, in `backend/src/audit/audit-search-school-id-space.spec.ts`. Student class
 placement (PATCH `/students/:id/class` and the initial enrolment on POST
 `/students`) refuses a student outside the caller's schools and a class or
 section outside the student's school in
@@ -2333,7 +2348,12 @@ permission-check refusal for an admin naming another subject is covered by
 
 delegation tests in `backend/src/common/request-identity.spec.ts`. The grades
 enrollment refusal for a caller with no tenant is proven by
-`backend/src/grades/grades-enrollments-tenancy.spec.ts`.
+`backend/src/grades/grades-enrollments-tenancy.spec.ts`. Service-level
+refusal of a tenant-less caller on the subscription read path is covered by
+`backend/src/finance/finance-subscriptions.service.spec.ts` and
+`backend/src/finance/finance-tenant-billing-refusal.spec.ts`.
+The dev self-assign refusal of a
+tenantless caller is covered by `backend/src/auth/auth-dev.controller.spec.ts`.
 
 
 ---
@@ -2474,6 +2494,12 @@ null body). These specs
 are collected by the backend jest suite and cover the swept set only: the
 students, enrolments, classes, school-profile and subject by-id reads. A school-owned read in
 another module is not covered until its spec is added to this list.
+
+students, enrolments, classes and school-profile reads. A school-owned read in
+another module is not covered until its spec is added to this list. The caller-keyed permission check
+(`POST /auth/roles/permissions/check`) is outside the swept set;
+`backend/src/auth/roles-permissions-tenant-grant.spec.ts` proves it discloses no
+other user's global grant.
 
 ### INV-TENANCY-020 — School-wide attendance figures are school-leadership figures
 
@@ -2715,7 +2741,8 @@ legitimate teachers.
 **Enforced by:**
 `backend/src/assignments/assignment-grade-authz.spec.ts`,
 `backend/src/assignments/assignment-hod-relationship-scope.spec.ts`,
-`backend/src/enrollments/enrollment-write-teacher-relationship.spec.ts`, and the
+`backend/src/enrollments/enrollment-write-teacher-relationship.spec.ts`,
+`backend/src/enrollments/enrollment-write-section-teaching.spec.ts`, and the
 academic relationship-policy behavioral suites.
 
 ### INV-AUTHZ-008 — Paid provider effects MUST reserve an authoritative plan grant
@@ -3064,7 +3091,9 @@ shortcuts for the same teaching workflow.
 
 **Enforced by:**
 `backend/src/teacher/teacher.service.spec.ts`,
-`backend/src/assessments/assessment-read.helper.spec.ts`, and
+`backend/src/assessments/assessment-read.helper.spec.ts`,
+`backend/src/assessments/assessment-read-null-class.spec.ts`,
+`backend/src/assessments/assessment-read-timetable-scope.spec.ts`, and
 `backend/src/grades/grades-assessment-reads.service.spec.ts`.
 
 ### INV-AUTHZ-022 — One request MUST use one immutable authorization snapshot
@@ -3119,7 +3148,9 @@ approval workflows in `backend/src/assessments/assessment-status-graph.spec.ts`,
 `backend/src/assessments/assessment-status-guard.spec.ts`,
 `backend/src/assessments/assessment-status-atomicity.spec.ts`,
 `backend/src/assessments/assessment-delete-status.spec.ts` and
-`backend/src/grades/grades.service.spec.ts` (generic status flip).
+`backend/src/grades/grades.service.spec.ts` (generic status flip), and
+`backend/src/assessments/assessment-status-release-grade-stamp.spec.ts`
+(release stamps grade release evidence in the same transaction).
 
 ### INV-AUTHZ-024 — A role-specific discovery route MUST expose only its required identity
 
@@ -4073,6 +4104,28 @@ is checked by `backend/src/openapi-nullable-string-contract.spec.ts`; actual
 nullable scalar export and preservation are checked by
 `backend/src/openapi-nullable-response-export.spec.ts`.
 
+### INV-CONTRACT-043 — A client-callable write MUST publish the schema of the row it echoes
+
+**Applies to:** backend client-callable write endpoints whose success response
+echoes a persisted row (for example POST /audit-logs)
+
+**Normative:** A successful response that returns the row a client-callable
+write persisted MUST name a concrete OpenAPI schema matching the emitted row.
+A description-only success response MUST NOT leave a generated client without a
+type for the record it just created.
+
+**Falsified by:** a POST whose 201 response declares only a description while
+the handler returns the Prisma row it stored.
+
+**Why:** POST /audit-logs returned the raw audit_logs row with no published
+schema, so the generated TypeScript and Dart clients could not type the record
+they receive.
+
+**Enforced by:** gate `[56]`, `scripts/check-openapi-response-schemas.mjs`,
+enumerates every non-204 2xx response and fails a description-only success
+response outside its shrink-only debt set; the POST /audit-logs decorator is
+pinned by `backend/src/audit/audit-post-response-schema.spec.ts`.
+
 ### INV-CONTRACT-024 — A financial relation must remain one coherent authoritative cohort
 
 **Applies to:** backend and edge finance reads, writes, pages, reports,
@@ -4650,7 +4703,9 @@ reservation/completion/indeterminate cases in
 `backend/src/common/interceptors/idempotency.interceptor.spec.ts`, and
 resolved-error cases in
 `apps/portal/src/tests/lib/database/transactions.test.ts` preserve the repaired
-backend and portal instances. Subscription provider reservation, exact
+backend and portal instances. Single-create enrolment writes its CREATE audit in
+the same serializable transaction as the row, so a failed audit rolls the create
+back: `backend/src/enrollments/enrollment-create-audit.spec.ts`. Subscription provider reservation, exact
 compare-and-set handoff, callback-alias recovery, and rejection-only release are
 exercised by
 `backend/src/finance/subscription-collection-lifecycle.helper.spec.ts`,
@@ -4660,6 +4715,11 @@ marker/effect ordering otherwise remains `UNENFORCED` and is swept by the audit
 loop. The onboarding invitation acceptance audit is written inside the grant
 transaction and its failure is refused, as exercised by
 `backend/src/onboarding/onboarding-invitation-acceptance-integrity.spec.ts`.
+
+loop. Finance fee-reminder batches carry no duplicate queued claim key, and a
+platform subscription-invoice resend replays its completed operation key
+instead of sending again, as proved by
+`backend/src/finance/finance-adjudication-writes.spec.ts`.
 
 ### INV-CONC-003 — supabase-js resolves with an error; it never throws
 
@@ -4841,7 +4901,8 @@ use a price the operator did not submit.
 `backend/src/finance/finance-payments-extra.service.spec.ts`,
 `backend/src/common/interceptors/idempotency.interceptor.spec.ts`, and
 `backend/src/finance/finance-reminder-delivery.helper.spec.ts` prove request-,
-principal-, recipient-, and rendered-content-bound replay identities.
+principal-, recipient-, and rendered-content-bound replay identities. The assessment create replay identity
+is proven by `backend/src/assessments/assessment-create-collision.spec.ts`.
 
 ### INV-CONC-009 — Durable queue coordination MUST survive disposable workers
 
@@ -5018,7 +5079,8 @@ writes can commit a prefix of that intent and then hide the partial result,
 leaving persisted targets in a state the user never approved.
 
 **Enforced by:**
-`backend/src/parents/parents-consent-batch.helper.spec.ts` and
+`backend/src/parents/parents-consent-batch.helper.spec.ts`,
+`backend/src/enrollments/enrollment-promotion-claim.spec.ts`, and
 `apps/portal/src/tests/hooks/useParentalConsent.test.ts`.
 
 ### INV-CONC-018 — Retryable partial batches MUST preserve item identity
@@ -5664,6 +5726,28 @@ microsecond-faithful fake table driving the real attendance version helper and t
 real `SecurityLockoutService`, plus a sweep that fails on any equality
 `updated_at` in a write predicate across `backend/src`), executed by the backend
 Jest suite in the canonical backend verification.
+
+### INV-CONC-043 — A quota check and a quota reservation MUST apply the same limit
+
+**Applies to:** backend
+
+**Normative:** A metered operation's pre-flight check and its reservation MUST
+resolve the same limit, including for an operation key with no configured limit,
+where the shared default applies to both paths. A reservation whose count exceeds
+the whole limit MUST be refused before any counter write, and the reservation MUST
+be one conditional write so a concurrent writer cannot exceed the limit.
+
+**Falsified by:** a reservation that writes a counter for a key the check path
+meters without applying a limit; or a reservation that succeeds for a count the
+check path denies.
+
+**Why:** `recordUsage` in `backend/src/finance/billing-rate-limit.service.ts`
+skipped the limit for an unknown operation while `checkRateLimit` denied the same
+request against a 100/month default, so the reservation path let a tenant exceed a
+quota that the check path enforced.
+
+**Enforced by:** `backend/src/finance/billing-rate-limit.service.spec.ts` (an
+over-quota unknown-operation reservation is refused before any counter write).
 
 ---
 
@@ -6334,7 +6418,9 @@ vocabulary is enforced on both create and correction DTOs, including production
 mobile-money writer values, by
 `backend/src/finance/dto/payment-method-vocabulary.spec.ts`. Gate `[54]` also
 serves INV-CONTRACT-038 for the `GET /app/version-check` query binding; the
-rules that gate cannot see are stated in that clause.
+rules that gate cannot see are stated in that clause. The batch-withdraw
+`reason` shares the single withdraw's validated contract (non-empty, at most 500
+characters) and is pinned by `backend/src/enrollments/enrollment-batch-withdraw-dto.spec.ts`.
 
 ### INV-SEC-009 — A security diagnostic MUST measure the control it names
 
@@ -6380,10 +6466,24 @@ denial events were silently lost.
 
 **Enforced by:**
 `backend/src/security/security-events.controller.spec.ts`,
-`apps/portal/src/tests/lib/auth/securityAuditLogger.test.ts` and
+`apps/portal/src/tests/lib/auth/securityAuditLogger.test.ts`,
+`backend/src/grades/assessment-approval-audit.spec.ts`,
+`backend/src/grades/hod-department-guard.spec.ts`, and
 `backend/src/auth/impersonation-end-atomic.spec.ts` (an impersonation end and
 its audit row commit in one transaction, so a failed audit insert leaves the
-session open and retryable).
+session open and retryable). The subscription-plan delete writes its audit row on
+the same transaction as the delete and fails closed when that row cannot be
+written, as proved by `backend/src/finance/finance-adjudication-writes.spec.ts`
+and `backend/src/finance/finance-platform-writes.service.spec.ts`; and the enrolment CREATE audit names the authenticated actor rather than `system`
+(`backend/src/enrollments/enrollment-create-audit.spec.ts`). Also: The READ access-audit path is covered by
+`backend/src/audit/audit-read-persist-swallow.spec.ts` (a failed insert rejects,
+so decrypted PHI is not released without its access row), the R70 contract in
+`backend/src/audit/audit.service.spec.ts` (warn-only for best-effort mutations;
+READ and money failures reject), the money-event path by
+`backend/src/audit/audit-money-log-dead-catch.spec.ts` (a failed money audit is
+reported at error level and surfaces through `logAwait`), and the enrolment
+CREATE actor by `backend/src/enrollments/enrollment-create-audit-actor.spec.ts`
+(the audit actor is a uuid or null, never the literal `system`).
 
 ### INV-SEC-011 — Equivalent sensitive authorization mutations MUST share step-up
 
@@ -6435,7 +6535,9 @@ registration until their JWT expired.
 `supabase/functions/_shared/edge-principal_test.ts` and focused wiring cases in
 the affected Edge function suites. Long-lived backend transport revalidation is
 covered by `backend/src/events/events.gateway.spec.ts` and
-`backend/src/events/events.service.spec.ts`.
+`backend/src/events/events.service.spec.ts`. The impersonation target lifecycle
+(a locked or disabled target refused at start and on every effective request)
+is covered by `backend/src/auth/impersonation-lifecycle-authority.spec.ts`.
 
 ### INV-SEC-013 — Destructive confirmation MUST be the exact validated literal
 
@@ -11423,7 +11525,11 @@ lets the blocking set shrink without evidence.
 `.claude/agents/verification-gatekeeper.md` requires each binding finding's severity to be derived from its
 category under the closed rubric and rejects any tenant, money, auth or session,
 or official-record finding rated below high. The category-to-family derivation has
-no mechanical check and is not counted.
+no mechanical check and is not counted. Behavioral regression specs for the
+official-record enrolment audits and the DELETE status predicate (completed,
+withdrawn and transferred history is never soft-deleted):
+`backend/src/enrollments/enrollment-create-audit.spec.ts` and
+`backend/src/enrollments/enrollment-mutations-history.spec.ts`.
 
 ### INV-VERIFY-069 — Full detection cycles MUST be capped, with residuals reported and not gated
 
@@ -12596,6 +12702,52 @@ legacy import routed the same text to the encrypted record. Two intake paths for
 the same datum must not disagree about where it is stored.
 
 **Enforced by:** `backend/src/students/students-create-with-profile-medical.spec.ts`
+
+### INV-SEC-059 — An impersonation session MUST re-verify the impersonating actor's authority on every effective request
+
+**Applies to:** backend
+
+**Normative:** An impersonation session is an opaque server-stored credential
+bound to an actor and a target. Every effective request that resolves it MUST,
+before it writes its audit row or admits the request, re-read the actor's
+`user_roles` rows and require an impersonation-authorizing grant that covers the
+target: an `admin` or `owner` row of the session's tenant whose `organization_id`
+is NULL or equals the target's school, or a tenant-less, organization-less
+`platform_admin` row. The target's lifecycle state (INV-SEC-012) MUST be checked
+on the same request. A request that lacks the grant MUST be refused with the same
+closed response as an inactive session.
+
+**Falsified by:** an effective request that admits an impersonation session whose
+impersonating admin holds no admin/owner or platform role row (a demoted admin, or
+a row in another tenant or school), or that writes its audit row before that check.
+
+**Why:** the start path checks the admin's role once. A session lived until it
+expired or ended, so an admin demoted, or moved to another school, kept acting as
+the target after losing the authority that opened the session.
+
+**Enforced by:** `backend/src/auth/impersonation-lifecycle-authority.spec.ts`
+(refusal after demotion, a row in another tenant, and a row for another school;
+the covering row still admitted) and `backend/src/auth/impersonation-context.helper.spec.ts`.
+
+### INV-SEC-060 — A user-supplied value interpolated into an outbound HTML email MUST be escaped
+
+**Applies to:** backend
+
+**Normative:** A stored or user-supplied value (a display name, a message, a title)
+interpolated into an HTML email body MUST pass through `escapeHtml`
+(`backend/src/common/escape-html.ts`) before it enters the markup, so the recipient
+receives it as text.
+
+**Falsified by:** a template interpolation of a stored `full_name` (or another
+user-supplied field) into an email `html` body without `escapeHtml`, such as the
+resume-signup email before this clause.
+
+**Why:** the resume-signup email interpolated `full_name` raw. Whether that is
+exploitable depends on the writer of `full_name`, which lies outside `backend/src`;
+an escape at the sink removes that dependency.
+
+**Enforced by:** `backend/src/auth/signup-intents-resume-email.spec.ts` (markup is
+sent as escaped text, and an ordinary name stays readable).
 
 ### INV-VERIFY-086 — The self-host deploy tests MUST run in a local gate
 

@@ -25,10 +25,11 @@ import {
 } from './procurement-organization-scope.helper';
 import { resolveTenantCurrency } from '../financial/financial-currency.helper';
 import { PURCHASE_REQUISITIONS_UNAPPLIED_OMIT } from './procurement-applied-schema.helper';
+import { emptyCursorPage } from '../common/keyset-pagination.helper';
 import {
   listCompletePurchaseOrders,
-  listCompleteRequisitions,
   listCompleteSuppliers,
+  listRequisitionPage,
 } from './procurement-list.helper';
 
 /** Procurement: requisitions (CRUD-lite), purchase orders, suppliers, stats. */
@@ -51,10 +52,11 @@ export class FinanceProcurementService {
     userId: string,
     limit = 20,
     actorScope?: ActorOrganizationScope,
+    after?: string,
   ) {
     const t = await this.tenant(userId);
-    if (!t) return [];
-    return listCompleteRequisitions(this.prisma, t, limit, actorScope);
+    if (!t) return emptyCursorPage(Math.min(Math.max(limit, 1), 100));
+    return listRequisitionPage(this.prisma, t, limit, after, actorScope);
   }
 
   async createRequisition(

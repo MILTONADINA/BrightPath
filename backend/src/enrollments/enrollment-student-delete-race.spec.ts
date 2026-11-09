@@ -85,13 +85,21 @@ describe('enrollment create versus student deletion', () => {
         },
       ),
     };
-    const create = insertEnrollmentWithCapacity(prisma, {
-      student_id: 'student-race',
-      class_section_id: 'section-race',
-      grade_level_id: 'grade-race',
-      academic_year_id: 'year-race',
-      tenant_id: 'tenant-race',
-    });
+    const audit = {
+      logAwait: jest.fn().mockResolvedValue(undefined),
+    } as never;
+    const create = insertEnrollmentWithCapacity(
+      prisma,
+      {
+        student_id: 'student-race',
+        class_section_id: 'section-race',
+        grade_level_id: 'grade-race',
+        academic_year_id: 'year-race',
+        tenant_id: 'tenant-race',
+      },
+      audit,
+      null,
+    );
     await guardReached;
     const deletion = (async () => {
       await acquireRow();
@@ -163,13 +171,18 @@ describe('enrollment create versus student deletion', () => {
     };
 
     await expect(
-      insertEnrollmentWithCapacity(prisma, {
-        student_id: 'student-live',
-        class_section_id: 'section-live',
-        grade_level_id: 'grade-live',
-        academic_year_id: 'year-live',
-        tenant_id: 'tenant-live',
-      }),
+      insertEnrollmentWithCapacity(
+        prisma,
+        {
+          student_id: 'student-live',
+          class_section_id: 'section-live',
+          grade_level_id: 'grade-live',
+          academic_year_id: 'year-live',
+          tenant_id: 'tenant-live',
+        },
+        { logAwait: jest.fn().mockResolvedValue(undefined) } as never,
+        null,
+      ),
     ).resolves.toEqual(created);
     expect(tx.student_enrollments.create).toHaveBeenCalledTimes(1);
   });

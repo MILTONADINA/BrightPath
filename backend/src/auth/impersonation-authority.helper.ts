@@ -16,6 +16,17 @@ export interface ImpersonationAuthority {
 
 const TARGET_UNAVAILABLE = 'Target user is not available for impersonation';
 
+/**
+ * INV-SEC-012: a locked or disabled account must not be the subject of a new or
+ * continuing impersonation. Shared by the start path and the effective-session path.
+ */
+export const UNAVAILABLE_TARGET_STATUSES: readonly string[] = [
+  'locked',
+  'suspended',
+  'archived',
+  'disabled',
+];
+
 function denyUnavailableTarget(): never {
   throw new ForbiddenException(TARGET_UNAVAILABLE);
 }
@@ -45,9 +56,13 @@ export async function resolveImpersonationAuthority(
       tenant_id: true,
       organization_id: true,
       school_id: true,
+      status: true,
     },
   });
   if (!targetProfile) denyUnavailableTarget();
+  if (UNAVAILABLE_TARGET_STATUSES.includes(targetProfile.status ?? '')) {
+    denyUnavailableTarget();
+  }
   const effectiveTenantId = targetProfile.tenant_id;
   if (!effectiveTenantId) denyUnavailableTarget();
 

@@ -63,6 +63,10 @@ function matches(r: Row, where: Record<string, unknown>): boolean {
       if (!(cond as { in: unknown[] }).in.includes(value)) return false;
       continue;
     }
+    if (cond && typeof cond === 'object' && 'not' in cond) {
+      if ((cond as { not: unknown }).not === value) return false;
+      continue;
+    }
     if (value !== cond) return false;
   }
   return true;
@@ -227,9 +231,9 @@ describe('promotion active natural key (F0745, remaining path)', () => {
       TARGET_YEAR,
     );
 
-    expect(prisma.student_enrollments.createMany).toHaveBeenCalledWith({
-      data: [],
-    });
+    // INV-CONC-017: the blocked source row is never claimed, so nothing is inserted.
+    expect(prisma.student_enrollments.createMany).not.toHaveBeenCalled();
+    expect(table.find((r) => r.id === 'src-1-fx')?.status).toBe('enrolled');
     const live = liveInYear(table, 'student-1-fx', TARGET_YEAR);
     expect(live).toHaveLength(1);
     expect(live[0].id).toBe('other-1-fx');
@@ -281,9 +285,8 @@ describe('promotion active natural key (F0745, remaining path)', () => {
 
     await service.promote(TENANT, FROM_SECTION, TO_SECTION, GRADE, TARGET_YEAR);
 
-    expect(prisma.student_enrollments.createMany).toHaveBeenCalledWith({
-      data: [],
-    });
+    // INV-CONC-017: the blocked source row is never claimed, so nothing is inserted.
+    expect(prisma.student_enrollments.createMany).not.toHaveBeenCalled();
   });
 
   it('PRESERVATION: the normal year-to-year promotion still runs end to end', async () => {

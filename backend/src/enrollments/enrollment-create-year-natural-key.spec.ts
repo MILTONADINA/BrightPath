@@ -134,7 +134,10 @@ async function makeService(rows: EnrollmentRow[]) {
       EnrollmentsMutationsService,
       EnrollmentsQueryService,
       { provide: PrismaService, useValue: harness.prisma },
-      { provide: AuditService, useValue: { log: jest.fn() } },
+      {
+        provide: AuditService,
+        useValue: { log: jest.fn(), logAwait: jest.fn() },
+      },
     ],
   }).compile();
   return {

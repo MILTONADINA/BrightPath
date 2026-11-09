@@ -40,7 +40,7 @@ export function useFeeRemindersData() {
   const statsQuery = useFeeReminderStats();
   const logsQuery = useFeeReminderLogs({ limit: 50 });
   const { data: rules, isLoading: rulesLoading } = rulesQuery;
-  const { data: templates } = templatesQuery;
+  const templates = templatesQuery.data?.data;
   const { data: stats } = statsQuery;
   const { data: logs } = logsQuery;
 

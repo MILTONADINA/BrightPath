@@ -20,8 +20,16 @@ export interface AuditSearchCaller {
   tenantId: string | null;
   /** Platform operator (LB-06-F09): control-plane facts only, across tenants. */
   operator: boolean;
-  /** Schools the caller holds a role in (school administrator path). */
+  /** Organization ids the caller holds a role in (user_roles.organization_id). */
   organizationIds: string[];
+}
+
+/** The caller's search scope in audit_logs terms: school ids, not organization ids. */
+export interface AuditSearchScope {
+  tenantId: string | null;
+  operator: boolean;
+  /** schools.id values the caller may read (audit_logs.school_id is schools.id). */
+  schoolIds: string[];
 }
 
 /**
@@ -72,7 +80,7 @@ function resolveSchoolId(
  * RLS, so this where clause is the only isolation on this path.
  */
 export function buildAuditSearchWhere(
-  caller: AuditSearchCaller,
+  caller: AuditSearchScope,
   query: AuditSearchQueryDto,
 ): Prisma.audit_logsWhereInput {
   const where: Prisma.audit_logsWhereInput = {};
@@ -92,7 +100,7 @@ export function buildAuditSearchWhere(
     }
     where.tenant_id = caller.tenantId;
     // NULL school rows are never matched: they cannot be attributed to a school.
-    where.school_id = resolveSchoolId(query.school_id, caller.organizationIds);
+    where.school_id = resolveSchoolId(query.school_id, caller.schoolIds);
     if (query.entity_type) where.resource_type = query.entity_type;
   }
 
@@ -112,8 +120,38 @@ export function buildAuditSearchWhere(
 export class AuditSearchService {
   constructor(private readonly prisma: PrismaService) {}
 
+  /**
+   * Map the caller's organization ids to the school ids audit_logs stores.
+   * schools.organization_id is UNIQUE (schema.prisma), so each organization
+   * yields at most one school and `take` is bounded by the caller's roles.
+   */
+  private async resolveScope(
+    caller: AuditSearchCaller,
+  ): Promise<AuditSearchScope> {
+    if (caller.operator || !caller.tenantId || !caller.organizationIds.length) {
+      return {
+        tenantId: caller.tenantId,
+        operator: caller.operator,
+        schoolIds: [],
+      };
+    }
+    const schools = await this.prisma.schools.findMany({
+      where: {
+        tenant_id: caller.tenantId,
+        organization_id: { in: caller.organizationIds },
+      },
+      select: { id: true },
+      take: caller.organizationIds.length,
+    });
+    return {
+      tenantId: caller.tenantId,
+      operator: false,
+      schoolIds: schools.map((school) => school.id),
+    };
+  }
+
   async search(caller: AuditSearchCaller, query: AuditSearchQueryDto) {
-    const where = buildAuditSearchWhere(caller, query);
+    const where = buildAuditSearchWhere(await this.resolveScope(caller), query);
     const limit = query.limit ?? 50;
     const cursor = decodeCreatedAtCursor(query.after);
 

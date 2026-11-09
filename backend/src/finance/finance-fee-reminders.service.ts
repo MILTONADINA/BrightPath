@@ -13,6 +13,11 @@ import {
   listFeeReminderRulesPage,
   type FeeReminderRulesPageRequest,
 } from './fee-reminder-rules-page.helper';
+import {
+  feeReminderLogsBounded,
+  feeReminderLogsPage,
+} from './fee-reminder-logs-page.helper';
+import type { FeeReminderLogsQueryDto } from './dto/fee-reminder-logs-query.dto';
 
 type RuleRow = {
   id: string;
@@ -136,23 +141,16 @@ export class FinanceFeeRemindersService {
     return { success: true };
   }
 
+  /** One cursor page of logs (INV-TRUTH-022); HTTP callers use this. */
+  async logsPage(userId: string, query: FeeReminderLogsQueryDto) {
+    return feeReminderLogsPage(this.prisma, await this.tenant(userId), query);
+  }
+
+  /** Bounded array of the newest logs; HTTP callers use logsPage. */
   async listLogs(userId: string, ruleId?: string, limit = 100) {
     const t = await this.tenant(userId);
     if (!t) return [];
-    const rows = await this.prisma.fee_reminder_logs.findMany({
-      where: { tenant_id: t, ...(ruleId ? { rule_id: ruleId } : {}) },
-      take: Math.min(Math.max(limit, 1), 500),
-      orderBy: { sent_at: 'desc' },
-    });
-    return rows.map((r) => ({
-      id: r.id,
-      rule_id: r.rule_id,
-      student_id: r.student_id,
-      sent_at: r.sent_at,
-      channel: r.channel,
-      status: r.status ?? 'pending',
-      error: undefined,
-    }));
+    return feeReminderLogsBounded(this.prisma, t, ruleId, limit);
   }
 
   async stats(userId: string) {

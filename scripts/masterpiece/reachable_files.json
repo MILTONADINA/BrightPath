@@ -2462,6 +2462,7 @@
 "backend/src/academic/report-cards/report-cards.helpers.ts",
 "backend/src/academic/report-cards/report-cards.module.ts",
 "backend/src/academic/report-cards/report-cards.service.ts",
+"backend/src/academic/research-project-delete.helper.ts",
 "backend/src/academic/research-project-enrollment-guard.ts",
 "backend/src/academic/research-project-organization-scope.helper.ts",
 "backend/src/academic/research-project-read-shape.helper.ts",

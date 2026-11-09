@@ -16,6 +16,7 @@ import { APP_ROLES, normalizeRole } from './app-roles';
 import { PrismaService } from '../prisma/prisma.service';
 import { DevAssignRoleDto } from './dto/auth.dto';
 import { isExplicitDevelopmentOrTest } from '../common/runtime-environment';
+import { requireTenantId } from '../common/require-tenant-id';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
@@ -44,7 +45,9 @@ export class AuthDevController {
       );
     }
     const userId = req.user.sub;
-    const tenantId = req.user.tenant_id || null;
+    // INV-TENANCY-012: a tenantless caller is refused, never written as a NULL-tenant
+    // role row (a global grant). requireTenantId throws 403 when the claim is absent.
+    const tenantId = requireTenantId(req.user.tenant_id);
     const requestedRole = data.role || APP_ROLES.ADMIN;
     const role = normalizeRole(requestedRole);
     if (!role) {

@@ -1297,16 +1297,18 @@ describe('AuthController', () => {
       process.env.NODE_ENV = originalEnv;
     });
 
-    it('should skip the audit write when tenant_id is missing', async () => {
+    it('should refuse a tenantless caller before any role write (INV-TENANCY-012)', async () => {
       process.env.NODE_ENV = 'development';
       mockPrisma.$queryRaw.mockResolvedValue([]);
       mockPrisma.$executeRaw.mockResolvedValue(1);
 
-      await controller.devAssignRole(mockReq({ tenant_id: undefined }) as any, {
-        role: 'admin',
-      });
-      // audit_logs.tenant_id is NOT NULL — only the user_roles insert runs.
-      expect(mockPrisma.$executeRaw).toHaveBeenCalledTimes(1);
+      // A NULL-tenant user_roles row is a global grant: no insert may run.
+      await expect(
+        controller.devAssignRole(mockReq({ tenant_id: undefined }) as any, {
+          role: 'admin',
+        }),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockPrisma.$executeRaw).not.toHaveBeenCalled();
     });
 
     it('should write the audit row when tenant_id is present', async () => {

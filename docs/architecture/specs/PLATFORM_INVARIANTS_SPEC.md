@@ -2153,7 +2153,8 @@ longer records that the value may be absent.
 positive and negative fixture in `scripts/tests/semgrep-gates-regression.sh`;
 helper behavior is covered by
 `backend/src/common/require-request-identity.spec.ts` and the request-level
-delegation tests in `backend/src/common/request-identity.spec.ts`.
+delegation tests in `backend/src/common/request-identity.spec.ts`. The dev self-assign refusal of a
+tenantless caller is covered by `backend/src/auth/auth-dev.controller.spec.ts`.
 
 
 ---
@@ -2283,7 +2284,10 @@ chain over real routes by
 `backend/src/common/dto/page-window.dto.spec.ts`. These specs
 are collected by the backend jest suite and cover the swept set only: the
 students, enrolments, classes and school-profile reads. A school-owned read in
-another module is not covered until its spec is added to this list.
+another module is not covered until its spec is added to this list. The caller-keyed permission check
+(`POST /auth/roles/permissions/check`) is outside the swept set;
+`backend/src/auth/roles-permissions-tenant-grant.spec.ts` proves it discloses no
+other user's global grant.
 
 ### INV-TENANCY-020 — School-wide attendance figures are school-leadership figures
 
@@ -6151,7 +6155,9 @@ registration until their JWT expired.
 `supabase/functions/_shared/edge-principal_test.ts` and focused wiring cases in
 the affected Edge function suites. Long-lived backend transport revalidation is
 covered by `backend/src/events/events.gateway.spec.ts` and
-`backend/src/events/events.service.spec.ts`.
+`backend/src/events/events.service.spec.ts`. The impersonation target lifecycle
+(a locked or disabled target refused at start and on every effective request)
+is covered by `backend/src/auth/impersonation-lifecycle-authority.spec.ts`.
 
 ### INV-SEC-013 — Destructive confirmation MUST be the exact validated literal
 
@@ -12182,6 +12188,53 @@ utilities.
 unset: no development write-back, dev role route 403, no echoed code, email
 non-delivery, release-restricted runtime; exact-match truth table);
 `backend/src/app-env-validation.spec.ts` (no `NODE_ENV` default).
+
+### INV-SEC-059 — An impersonation session MUST re-verify the impersonating actor's authority on every effective request
+
+**Applies to:** backend
+
+**Normative:** An impersonation session is an opaque server-stored credential
+bound to an actor and a target. Every effective request that resolves it MUST,
+before it writes its audit row or admits the request, re-read the actor's
+`user_roles` rows and require an impersonation-authorizing grant that covers the
+target: an `admin` or `owner` row of the session's tenant whose `organization_id`
+is NULL or equals the target's school, or a tenant-less, organization-less
+`platform_admin` row. The target's lifecycle state (INV-SEC-012) MUST be checked
+on the same request. A request that lacks the grant MUST be refused with the same
+closed response as an inactive session.
+
+**Falsified by:** an effective request that admits an impersonation session whose
+impersonating admin holds no admin/owner or platform role row (a demoted admin, or
+a row in another tenant or school), or that writes its audit row before that check.
+
+**Why:** the start path checks the admin's role once. A session lived until it
+expired or ended, so an admin demoted, or moved to another school, kept acting as
+the target after losing the authority that opened the session.
+
+**Enforced by:** `backend/src/auth/impersonation-lifecycle-authority.spec.ts`
+(refusal after demotion, a row in another tenant, and a row for another school;
+the covering row still admitted) and `backend/src/auth/impersonation-context.helper.spec.ts`.
+
+### INV-SEC-060 — A user-supplied value interpolated into an outbound HTML email MUST be escaped
+
+**Applies to:** backend
+
+**Normative:** A stored or user-supplied value (a display name, a message, a title)
+interpolated into an HTML email body MUST pass through `escapeHtml`
+(`backend/src/common/escape-html.ts`) before it enters the markup, so the recipient
+receives it as text.
+
+**Falsified by:** a template interpolation of a stored `full_name` (or another
+user-supplied field) into an email `html` body without `escapeHtml`, such as the
+resume-signup email before this clause.
+
+**Why:** the resume-signup email interpolated `full_name` raw. Whether that is
+exploitable depends on the writer of `full_name`, which lies outside `backend/src`;
+an escape at the sink removes that dependency.
+
+**Enforced by:** `backend/src/auth/signup-intents-resume-email.spec.ts` (markup is
+sent as escaped text, and an ordinary name stays readable).
+
 ### INV-VERIFY-086 — The self-host deploy tests MUST run in a local gate that asserts a non-empty test set
 
 **Applies to:** every `*.test.mjs` and `*.sh` file directly under `deploy/selfhost/tests/`,

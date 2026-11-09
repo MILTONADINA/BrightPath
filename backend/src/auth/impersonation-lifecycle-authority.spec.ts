@@ -215,4 +215,15 @@ describe('effective impersonation request (INV-SEC-012, INV-SEC-059)', () => {
     );
     expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
   });
+
+  it('an effective request still resolves for a NULL-tenant admin row the start path accepts', async () => {
+    const prisma = lifecycleDb({
+      targetStatus: 'active',
+      adminRoles: [{ role: 'admin', tenant_id: null, organization_id: null }],
+      targetRoles: [],
+    });
+    await expect(
+      resolveEffectiveImpersonation(prisma as never, 'admin-1', TOKEN),
+    ).resolves.toEqual(expect.objectContaining({ effectiveUserId: 'target-1' }));
+  });
 });

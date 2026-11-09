@@ -64,16 +64,17 @@ async function assertActorStillAuthorized(
   `;
   const authorized = grants.some((grant) => {
     const role = normalizeRole(grant.role);
-    if (grant.tenant_id === tenantId) {
-      const covers =
-        grant.organization_id == null ||
-        grant.organization_id === targetOrganization;
-      return (role === APP_ROLES.ADMIN || role === APP_ROLES.OWNER) && covers;
-    }
+    const covers =
+      grant.organization_id == null ||
+      grant.organization_id === targetOrganization;
+    const adminLike = role === APP_ROLES.ADMIN || role === APP_ROLES.OWNER;
+    if (grant.tenant_id === tenantId) return adminLike && covers;
+    // Same rows the start path accepts: a NULL-tenant admin/owner row (tenant path)
+    // or a tenant-less, organization-less platform_admin row (global path).
     return (
       grant.tenant_id == null &&
-      role === APP_ROLES.PLATFORM_ADMIN &&
-      grant.organization_id == null
+      ((adminLike && covers) ||
+        (role === APP_ROLES.PLATFORM_ADMIN && grant.organization_id == null))
     );
   });
   if (!authorized) {

@@ -3874,6 +3874,7 @@
 "backend/src/finance/subscription-invoice-create.helper.ts",
 "backend/src/finance/subscription-invoice-email.helper.ts",
 "backend/src/finance/subscription-invoice-lock.helper.ts",
+"backend/src/finance/subscription-invoice-resend-ledger.helper.ts",
 "backend/src/finance/subscription-invoice-resend.helper.ts",
 "backend/src/finance/subscription-mpesa-payment.service.ts",
 "backend/src/finance/subscription-mpesa-provider.helper.ts",

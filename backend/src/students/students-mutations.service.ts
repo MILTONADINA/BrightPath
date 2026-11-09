@@ -19,6 +19,7 @@ import { assertTenantSeatAvailable } from '../entitlements/tenant-seat-quota.hel
 import { QuotaCounterKey } from '../entitlements/quota-counter-key';
 import { resolveStudentCreationCalendarDates } from './student-creation-calendar-date.helper';
 import {
+  assertBulkImportEffectScope,
   claimStudentBulkImportEffect,
   reconcileStudentBulkImportEffect,
   type StudentBulkImportEffectIdentity,
@@ -84,16 +85,7 @@ export class StudentsMutationsService {
         'Organization ID is required and could not be resolved',
       );
     const effect = options.bulkImportEffect;
-    if (
-      effect &&
-      (effect.tenantId !== tenant_id ||
-        effect.organizationId !== organization_id)
-    ) {
-      throw new DomainException(
-        ErrorCode.AUTH_TENANT_MISMATCH,
-        'Bulk import effect scope does not match the authenticated actor',
-      );
-    }
+    assertBulkImportEffectScope(effect, tenant_id, organization_id);
 
     const { dateOfBirth: dob, enrollmentDate } =
       await resolveStudentCreationCalendarDates(this.prisma, tenant_id, {
@@ -144,7 +136,13 @@ export class StudentsMutationsService {
         },
       });
 
-      await this.createHelpers.attachGuardian(tx, student.id, data, tenant_id);
+      await this.createHelpers.attachGuardian(
+        tx,
+        student.id,
+        data,
+        tenant_id,
+        organization_id,
+      );
       await this.createHelpers.attachMedicalRecord(
         tx,
         student.id,

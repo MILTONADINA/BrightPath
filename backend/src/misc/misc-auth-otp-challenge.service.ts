@@ -9,6 +9,7 @@ import {
   issuePhoneOtpChallenge,
 } from './misc-auth-otp-challenge-write.helper';
 import { isExplicitDevelopmentOrTest } from '../common/runtime-environment';
+import { matchesOnboardingOtpCode } from '../onboarding/onboarding-otp-code.helper';
 
 export interface SendOtpResult {
   /** verification_codes row id the client echoes back on verify. */
@@ -171,7 +172,8 @@ export class MiscAuthOtpChallengeService {
       };
     }
 
-    if (record.code !== code) return { success: false, error: 'Invalid code' };
+    if (!matchesOnboardingOtpCode(record.code, code))
+      return { success: false, error: 'Invalid code' };
 
     // Compare-and-set consumption precedes both verification side effects.
     // A concurrent verifier that loses the CAS must not write a second audit.

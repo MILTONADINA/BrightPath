@@ -442,6 +442,7 @@ describe('UsersController', () => {
       expect(mockUsersService.create).toHaveBeenCalledWith(
         'tenant-1',
         expect.any(Object),
+        undefined,
       );
     });
   });

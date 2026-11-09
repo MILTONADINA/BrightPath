@@ -18,11 +18,11 @@ part 'academic_create_course_material_dto.g.dart';
 /// * [subjectId] - Subject identifier
 /// * [classId] - Class identifier
 /// * [category] - Material category / type (e.g. document, video, link)
-/// * [filePath] - Stored file path / URL
+/// * [filePath] - Deprecated and always refused with 400: Storage keys are server-minted. Send the bytes as the multipart `file` part instead.
 /// * [externalUrl] - External URL (for link materials)
 /// * [fileName] - Original file name
 /// * [fileType] - File MIME type
-/// * [fileSize] - File size in bytes
+/// * [fileSize] - File size in bytes. Ignored when a multipart `file` is sent: the server measures it.
 /// * [isPublished] - Whether the material is published to students
 @BuiltValue()
 abstract class AcademicCreateCourseMaterialDto
@@ -55,7 +55,8 @@ abstract class AcademicCreateCourseMaterialDto
   @BuiltValueField(wireName: r'category')
   JsonObject? get category;
 
-  /// Stored file path / URL
+  /// Deprecated and always refused with 400: Storage keys are server-minted. Send the bytes as the multipart `file` part instead.
+  @Deprecated('filePath has been deprecated')
   @BuiltValueField(wireName: r'file_path')
   String? get filePath;
 
@@ -71,7 +72,7 @@ abstract class AcademicCreateCourseMaterialDto
   @BuiltValueField(wireName: r'file_type')
   String? get fileType;
 
-  /// File size in bytes
+  /// File size in bytes. Ignored when a multipart `file` is sent: the server measures it.
   @BuiltValueField(wireName: r'file_size')
   num? get fileSize;
 

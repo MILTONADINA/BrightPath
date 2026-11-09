@@ -13506,40 +13506,12 @@
           "content": {
             "multipart/form-data": {
               "schema": {
-                "allOf": [
-                  {
-                    "$ref": "#/components/schemas/AcademicCreateCourseMaterialDto"
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "file": {
-                        "type": "string",
-                        "format": "binary",
-                        "description": "Optional. The server stores it and mints the Storage key."
-                      }
-                    }
-                  }
-                ]
+                "$ref": "#/components/schemas/AcademicCourseMaterialUploadDto"
               }
             },
             "application/json": {
               "schema": {
-                "allOf": [
-                  {
-                    "$ref": "#/components/schemas/AcademicCreateCourseMaterialDto"
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "file": {
-                        "type": "string",
-                        "format": "binary",
-                        "description": "Optional. The server stores it and mints the Storage key."
-                      }
-                    }
-                  }
-                ]
+                "$ref": "#/components/schemas/AcademicCreateCourseMaterialDto"
               }
             }
           }
@@ -90389,6 +90361,71 @@
           "is_published": {
             "type": "boolean",
             "description": "Whether the material is published to students"
+          }
+        },
+        "required": [
+          "title"
+        ]
+      },
+      "AcademicCourseMaterialUploadDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Material title"
+          },
+          "description": {
+            "type": "string",
+            "description": "Material description"
+          },
+          "course_id": {
+            "type": "string",
+            "description": "Course identifier",
+            "format": "uuid"
+          },
+          "subject_id": {
+            "type": "string",
+            "description": "Subject identifier",
+            "format": "uuid"
+          },
+          "class_id": {
+            "type": "string",
+            "description": "Class identifier",
+            "format": "uuid"
+          },
+          "category": {
+            "type": "object",
+            "description": "Material category / type (e.g. document, video, link)"
+          },
+          "file_path": {
+            "type": "string",
+            "description": "Deprecated and always refused with 400: Storage keys are server-minted. Send the bytes as the multipart `file` part instead.",
+            "deprecated": true
+          },
+          "external_url": {
+            "type": "string",
+            "description": "External URL (for link materials)"
+          },
+          "file_name": {
+            "type": "string",
+            "description": "Original file name"
+          },
+          "file_type": {
+            "type": "string",
+            "description": "File MIME type"
+          },
+          "file_size": {
+            "type": "number",
+            "description": "File size in bytes. Ignored when a multipart `file` is sent: the server measures it."
+          },
+          "is_published": {
+            "type": "boolean",
+            "description": "Whether the material is published to students"
+          },
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "description": "Optional. The server stores it and mints the Storage key."
           }
         },
         "required": [

@@ -701,11 +701,23 @@ describe('Staff API Service', () => {
   });
 
   describe('fetchPendingInvitations', () => {
-    it('calls GET /invitations with status=pending', async () => {
-      mockGet.mockResolvedValueOnce({ data: [{ id: 'inv1', status: 'pending' }] });
+    it('calls GET /invitations with status=pending and returns the cursor page', async () => {
+      const page = {
+        data: [{ id: 'inv1', status: 'pending' }],
+        meta: { total: 1, limit: 25, hasMore: false, nextCursor: null },
+      };
+      mockGet.mockResolvedValueOnce({ data: page });
       const result = await fetchPendingInvitations();
       expect(mockGet).toHaveBeenCalledWith('/invitations', { params: { status: 'pending' } });
-      expect(result).toEqual([{ id: 'inv1', status: 'pending' }]);
+      expect(result).toEqual(page);
+    });
+
+    it('sends the cursor to continue a previous page', async () => {
+      mockGet.mockResolvedValueOnce({ data: { data: [], meta: {} } });
+      await fetchPendingInvitations('inv-cursor');
+      expect(mockGet).toHaveBeenCalledWith('/invitations', {
+        params: { status: 'pending', cursor: 'inv-cursor' },
+      });
     });
   });
 });

@@ -130,7 +130,12 @@ summaries reject internally inconsistent negative balances instead of emitting
 a schema-shaped success, as proved by
 `backend/src/finance/invoice-stats.helper.spec.ts` and
 `backend/src/finance/invoices-analytics.service.spec.ts`.
-Repository-wide rendering decisions remain detection-only.
+Repository-wide rendering decisions remain detection-only. The onboarding
+profile-status read answers a database failure with an error, not with the
+unassigned-profile body, as proved by
+`backend/src/onboarding/onboarding.controller.spec.ts` and
+`backend/src/onboarding/onboarding-profile-status.repro.spec.ts`; the portal
+tenant poller keeps polling through that error (`apps/portal/src/tests/lib/api/setup.test.ts`).
 
 ### INV-TRUTH-002 — A displayed figure MUST be derived from the viewer's data
 
@@ -204,7 +209,10 @@ parser self-tests, and tracked-source mutation proof); gate `[5]` separately
 rejects unbounded Prisma reads, with a documented marker for the cases where
 completeness is required. The workflow implementation and its mutation proof
 are also covered by `scripts/code-quality-subgates.py` and
-`scripts/test_code_quality_subgates.py`.
+`scripts/test_code_quality_subgates.py`. The onboarding invitation list and the
+onboarding-state read return one cursor page with `meta.total`/`hasMore`, proved
+by `backend/src/onboarding/onboarding-otp.service.spec.ts` and
+`backend/src/onboarding/invitations-list-pagination.spec.ts`.
 
 ### INV-TRUTH-005 — A placeholder MUST NOT become persisted state
 
@@ -691,7 +699,11 @@ totals from a page reports a plausible but false population.
 `apps/portal/src/tests/hooks/usePaymentPlans.test.ts`,
 `apps/portal/src/tests/hooks/useInvoicesContinuation.test.ts`,
 `apps/portal/src/tests/hooks/queries/useRefundsContinuation.test.ts`, and
-`apps/portal/src/tests/hooks/useFeeReminderRulesContinuation.test.tsx`.
+`apps/portal/src/tests/hooks/useFeeReminderRulesContinuation.test.tsx`,
+`backend/src/onboarding/invitations-list-pagination.spec.ts`,
+`backend/src/onboarding/invitations-list-school-scope.spec.ts`,
+`backend/src/onboarding/onboarding-otp.service.spec.ts`, and
+`apps/portal/src/tests/components/staff/PendingInvitationsTab.test.tsx`.
 
 ### INV-TRUTH-023 — Optimistic durable state MUST expose acknowledgement and recovery
 
@@ -1667,7 +1679,9 @@ finance relation predicates are covered by
 `backend/src/finance/finance-organization-scope.helper.spec.ts`,
 `backend/src/finance/finance-student-record.guard.spec.ts`,
 `backend/src/finance/net-payment-analytics.helper.spec.ts`, and
-`backend/src/finance/payment-analytics.helper.spec.ts`; boarding role-scope
+`backend/src/finance/payment-analytics.helper.spec.ts`; the onboarding invitation
+acceptance path keeps a tenant-wide grant from a stale legacy
+`school_id` (`backend/src/onboarding/onboarding-invitation-acceptance-legacy-school.spec.ts`); boarding role-scope
 propagation, two-school reads/writes, raw-SQL scope binding, and tenant-wide
 preservation are covered by
 `backend/src/boarding/boarding-organization-scope.spec.ts` and
@@ -4298,7 +4312,8 @@ and runs only in `.github/workflows/backend-deploy.yml`, not in
 locally.
 
 **Enforced by:** `scripts/check-endpoint-dto-binding.mjs` (gate `[54]`, binding
-only) and `PROCESS` — `.claude/agents/verification-gatekeeper.md`
+only), `backend/src/onboarding/invitations-status-filter.spec.ts` (an unknown
+`GET /invitations` status answers 400 before the handler runs), and `PROCESS` — `.claude/agents/verification-gatekeeper.md`
 (APP-VERSION QUERY RULE CONTROL, INV-CONTRACT-038) requires a reviewer to show
 that removing each rule in turn (`@IsIn`, the lowercase `@Transform` and its
 `typeof` guard, `@MaxLength`, `@Matches`, the `^` anchor, the `$` anchor, each

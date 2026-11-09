@@ -9,6 +9,8 @@ import {
 } from './onboarding-otp-ownership.helper';
 import { hashOnboardingOtpCode } from './onboarding-otp-code.helper';
 import { consumeOnboardingOtpChallenge } from './onboarding-otp-consume.helper';
+import type { OnboardingListQueryDto } from './dto/list-query.dto';
+import { findOnboardingStatePage } from './onboarding-state-page.helper';
 
 /**
  * OnboardingOtpService — OTP + state methods split from OnboardingService.
@@ -176,11 +178,7 @@ export class OnboardingOtpService {
     return state || null;
   }
 
-  async getOnboardingState(userId: string) {
-    return this.prisma.onboarding_state.findMany({
-      where: { user_id: userId },
-      orderBy: { created_at: 'desc' },
-      take: 100,
-    });
+  async getOnboardingState(userId: string, query: OnboardingListQueryDto = {}) {
+    return findOnboardingStatePage(this.prisma, userId, query);
   }
 }

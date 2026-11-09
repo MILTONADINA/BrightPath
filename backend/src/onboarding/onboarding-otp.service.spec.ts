@@ -28,6 +28,7 @@ describe('OnboardingOtpService', () => {
       onboarding_state: {
         findFirst: jest.fn(),
         findMany: jest.fn(),
+        count: jest.fn(),
       },
     };
     email = { sendEmail: jest.fn().mockResolvedValue({ success: true }) };
@@ -279,18 +280,51 @@ describe('OnboardingOtpService', () => {
   });
 
   describe('getOnboardingState', () => {
-    it('returns the state history for a user', async () => {
+    it('returns one bounded cursor page of the state history', async () => {
       prisma.onboarding_state.findMany.mockResolvedValue([
         { id: 's1' },
         { id: 's2' },
       ]);
+      prisma.onboarding_state.count.mockResolvedValue(2);
       const r = await service.getOnboardingState('user-1');
-      expect(r).toHaveLength(2);
+      expect(r).toEqual({
+        data: [{ id: 's1' }, { id: 's2' }],
+        meta: { total: 2, limit: 25, hasMore: false, nextCursor: null },
+      });
       expect(prisma.onboarding_state.findMany).toHaveBeenCalledWith({
         where: { user_id: 'user-1' },
-        orderBy: { created_at: 'desc' },
-        take: 100,
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+        take: 26,
       });
+      expect(prisma.onboarding_state.count).toHaveBeenCalledWith({
+        where: { user_id: 'user-1' },
+      });
+    });
+
+    it('continues from the cursor and reports hasMore when more rows exist', async () => {
+      prisma.onboarding_state.findMany.mockResolvedValue([
+        { id: 's2' },
+        { id: 's3' },
+      ]);
+      prisma.onboarding_state.count.mockResolvedValue(4);
+      const r = await service.getOnboardingState('user-1', {
+        limit: 1,
+        cursor: '00000000-0000-4000-8000-000000000001',
+      });
+      expect(prisma.onboarding_state.findMany).toHaveBeenCalledWith({
+        where: { user_id: 'user-1' },
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+        take: 2,
+        cursor: { id: '00000000-0000-4000-8000-000000000001' },
+        skip: 1,
+      });
+      expect(r.meta).toEqual({
+        total: 4,
+        limit: 1,
+        hasMore: true,
+        nextCursor: 's2',
+      });
+      expect(r.data).toEqual([{ id: 's2' }]);
     });
   });
 

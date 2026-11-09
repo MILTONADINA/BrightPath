@@ -119,7 +119,7 @@ export class OnboardingService {
     return {
       success: true,
       invitation_id: invitation.id,
-      invitation_url: invitationUrl,
+      recipient_email: lowerEmail,
       expires_at: expiresAt,
       notification_sent: emailResult.success,
       notification_error: emailResult.error ?? null,

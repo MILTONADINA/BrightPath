@@ -55,44 +55,59 @@ type GradeWriteRow = {
   letter_grade: string | null;
 };
 
+/**
+ * The action the save path actually performed: CREATE only for a row the write
+ * inserted; UPDATE for a row it changed, including a restored tombstone
+ * (INV-DATA-011). Callers derive it from the write, never from the call site.
+ */
+export type GradeWriteAction = 'CREATE' | 'UPDATE';
+
+export type GradeWriteEntry<T extends GradeWriteRow> = {
+  grade: T;
+  action: GradeWriteAction;
+};
+
 function auditGradeWrite(
   audit: AuditService,
   userId: string | undefined,
   g: GradeWriteRow,
+  action: GradeWriteAction,
 ): void {
-  // Prisma upsert cannot cheaply distinguish insert vs update and the upsert
-  // endpoints are save/create actions, so log a single CREATE-class entry per
-  // persisted row (reuses the existing action vocabulary — no new verb).
-  logGradeMutation(audit, g.tenant_id, userId, 'CREATE', g.id, {
+  logGradeMutation(audit, g.tenant_id, userId, action, g.id, {
     marksObtained: g.marks_obtained == null ? null : Number(g.marks_obtained),
     letterGrade: g.letter_grade,
   });
 }
 
 /**
- * Best-effort audit for the single upsert (save) path. Logs one entry then
- * returns the row unchanged so the caller can `return logGradeWrite(...)`.
+ * Best-effort audit for the single upsert (save) path. Logs one entry with the
+ * action the write performed, then returns the row unchanged so the caller can
+ * `return logGradeWrite(...)`.
  */
 export function logGradeWrite<T extends GradeWriteRow>(
   audit: AuditService,
   userId: string | undefined,
   grade: T,
+  action: GradeWriteAction,
 ): T {
-  auditGradeWrite(audit, userId, grade);
+  auditGradeWrite(audit, userId, grade, action);
   return grade;
 }
 
 /**
  * Best-effort audit for the bulkUpsert (save) path. Logs one entry per persisted
- * grade then returns the rows unchanged (passthrough — return shape preserved).
+ * grade with that row's own action, then returns the rows unchanged (passthrough
+ * — return shape preserved).
  */
 export function logGradeWrites<T extends GradeWriteRow>(
   audit: AuditService,
   userId: string | undefined,
-  grades: T[],
+  entries: GradeWriteEntry<T>[],
 ): T[] {
-  for (const g of grades) auditGradeWrite(audit, userId, g);
-  return grades;
+  return entries.map(({ grade, action }) => {
+    auditGradeWrite(audit, userId, grade, action);
+    return grade;
+  });
 }
 
 /**

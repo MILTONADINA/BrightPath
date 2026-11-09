@@ -6,6 +6,7 @@ import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { StudentSchoolScopeGuard } from '../common/guards/school-scoped-resource.guards';
 import { EnrollmentsController } from './enrollments.controller';
 import { EnrollmentsBulkController } from './enrollments-bulk.controller';
+import { EnrollmentsBatchWithdrawController } from './enrollments-batch-withdraw.controller';
 import { EnrollmentsMutationsController } from './enrollments-mutations.controller';
 import { EnrollmentWriteScopeGuard } from './enrollment-write-scope.guard';
 import { EnrollmentsService } from './enrollments.service';
@@ -41,6 +42,7 @@ describe('enrollment controllers derive scope from the request', () => {
   let reads: EnrollmentsController;
   let mutations: EnrollmentsMutationsController;
   let bulk: EnrollmentsBulkController;
+  let batchWithdraw: EnrollmentsBatchWithdrawController;
 
   beforeEach(async () => {
     svc = Object.fromEntries(SVC.map((name) => [name, jest.fn()]));
@@ -49,6 +51,7 @@ describe('enrollment controllers derive scope from the request', () => {
         EnrollmentsController,
         EnrollmentsMutationsController,
         EnrollmentsBulkController,
+        EnrollmentsBatchWithdrawController,
       ],
       providers: [{ provide: EnrollmentsService, useValue: svc }],
     })
@@ -66,6 +69,7 @@ describe('enrollment controllers derive scope from the request', () => {
     reads = module.get(EnrollmentsController);
     mutations = module.get(EnrollmentsMutationsController);
     bulk = module.get(EnrollmentsBulkController);
+    batchWithdraw = module.get(EnrollmentsBatchWithdrawController);
   });
 
   it('findAll passes the request school scope', async () => {
@@ -127,7 +131,7 @@ describe('enrollment controllers derive scope from the request', () => {
       bulk.bulkEnrollStudents({ studentIds: [] } as never, noTenant),
       bulk.promote(noTenant, {} as never),
       bulk.batchPromote(noTenant, { enrollmentIds: [] } as never),
-      bulk.batchWithdraw(noTenant, { enrollmentIds: [] } as never),
+      batchWithdraw.batchWithdraw(noTenant, { enrollmentIds: [] } as never),
     ];
     for (const call of calls) {
       await expect(call).rejects.toBeInstanceOf(ForbiddenException);

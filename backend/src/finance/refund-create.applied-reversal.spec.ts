@@ -51,6 +51,9 @@ function makeDb(reversals: ReversalRow[]) {
       findFirst: jest.fn().mockResolvedValue(null),
       create: jest.fn().mockResolvedValue(created),
     },
+    audit_logs: {
+      create: jest.fn().mockResolvedValue({ id: 'audit-applied-reversal' }),
+    },
     payment_reversals: {
       aggregate: jest.fn(
         async ({

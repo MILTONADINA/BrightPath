@@ -25,6 +25,7 @@ part 'create_provisioned_student_dto.g.dart';
 /// * [phone] - Student phone number
 /// * [specialNeeds] - Special needs description
 /// * [enrollmentDate] - Enrollment date (ISO 8601)
+/// * [guardianId] - Existing guardian to link. Must already be linked to a student of the same school; otherwise 404. Required to reuse a guardian whose phone or email matches (otherwise 409).
 /// * [guardianTitle] - Guardian title
 /// * [guardianFirstName] - Guardian first name
 /// * [guardianLastName] - Guardian last name
@@ -106,6 +107,10 @@ abstract class CreateProvisionedStudentDto
   /// Enrollment date (ISO 8601)
   @BuiltValueField(wireName: r'enrollment_date')
   String get enrollmentDate;
+
+  /// Existing guardian to link. Must already be linked to a student of the same school; otherwise 404. Required to reuse a guardian whose phone or email matches (otherwise 409).
+  @BuiltValueField(wireName: r'guardian_id')
+  String? get guardianId;
 
   /// Guardian title
   @BuiltValueField(wireName: r'guardian_title')
@@ -318,6 +323,13 @@ class _$CreateProvisionedStudentDtoSerializer
       object.enrollmentDate,
       specifiedType: const FullType(String),
     );
+    if (object.guardianId != null) {
+      yield r'guardian_id';
+      yield serializers.serialize(
+        object.guardianId,
+        specifiedType: const FullType(String),
+      );
+    }
     if (object.guardianTitle != null) {
       yield r'guardian_title';
       yield serializers.serialize(
@@ -610,6 +622,13 @@ class _$CreateProvisionedStudentDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.enrollmentDate = valueDes;
+          break;
+        case r'guardian_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.guardianId = valueDes;
           break;
         case r'guardian_title':
           final valueDes = serializers.deserialize(

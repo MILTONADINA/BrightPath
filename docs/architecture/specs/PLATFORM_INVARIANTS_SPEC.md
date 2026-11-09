@@ -1632,6 +1632,7 @@ fire-and-forget logger on a separate connection, so a committed money change
 could persist with no audit row and an audit failure was silently dropped.
 
 **Enforced by:** `backend/src/finance/refund-process-audit-transaction.spec.ts`,
+`backend/src/finance/refund-create.audit-transaction.spec.ts`,
 `backend/src/finance/finance-invoice-actions.service.spec.ts`,
 `backend/src/finance/payments-write.service.spec.ts`,
 `backend/src/finance/payment-reversal.service.spec.ts`,
@@ -1881,7 +1882,7 @@ finance relation predicates are covered by
 `backend/src/finance/finance-organization-scope.helper.spec.ts`,
 `backend/src/finance/finance-student-record.guard.spec.ts`,
 `backend/src/finance/net-payment-analytics.helper.spec.ts`, and
-`backend/src/finance/payment-analytics.helper.spec.ts`; the onboarding invitation
+`backend/src/finance/payment-analytics.helper.spec.ts`; `backend/src/grades/grades-upsert-audit.spec.ts` (the grades bulk save's existing-row pre-read predicates tenant_id); the onboarding invitation
 acceptance path keeps a tenant-wide grant from a stale legacy
 `school_id` (`backend/src/onboarding/onboarding-invitation-acceptance-legacy-school.spec.ts`); boarding role-scope
 propagation, two-school reads/writes, raw-SQL scope binding, and tenant-wide
@@ -1905,7 +1906,12 @@ tenant-isolation or deployment evidence.
 Edge reminder dispatch role-row pairing is covered by
 `supabase/functions/send-payment-reminder/role-gate_test.ts`. Profile writes inside
 role replacement are school-scoped and covered by
-`backend/src/users/user-role-set-profile-scope.spec.ts`. Repository-wide
+`backend/src/users/user-role-set-profile-scope.spec.ts`. The three users-convergence
+tenancy findings are covered by `backend/src/users/users-tenancy-convergence.spec.ts`:
+a deprovision never re-points a profile to another tenant and clears the departed tenant context when the only survivor is elsewhere (users-11), the POST role
+grant applies the PUT path's school scope to its target (users-13), and a profile
+created by a school-scoped admin is filed under that school so its creator can read
+it back (users-14). Repository-wide
 
 `supabase/functions/send-payment-reminder/role-gate_test.ts`. The audit search
 (GET /audit-logs) maps the caller's organization ids to schools.id before it
@@ -2570,6 +2576,18 @@ other user's global grant.
 
 **Enforced by:** `backend/src/attendance/attendance-teacher-dashboard-scope.spec.ts`
 
+### INV-TENANCY-025 — A child MUST link to an existing guardian only by explicit, school-scoped id
+
+**Applies to:** backend (student create, the legacy CSV/record import, and any path that calls `StudentsCreateHelpersService.attachGuardian`)
+
+**Normative:** A child's guardian link MUST reuse an existing guardian only when the caller names it by explicit `guardian_id`, the guardian belongs to the caller's tenant, and that guardian is already linked to a student of the school the create resolves to. Such an id that fails either predicate MUST answer like a missing guardian (HTTP 404). Without an explicit id, a phone or email match against an existing guardian MUST be refused with HTTP 409 and a hint; a match MUST NOT be linked silently and MUST NOT produce a duplicate guardian. A create with no matching contact creates a new guardian record.
+
+**Falsified by:** a student create that links an existing guardian row found only by phone or email; an explicit guardian id linked from another tenant, or from a school where the guardian has no student link; a phone or email collision that links or silently duplicates the guardian.
+
+**Why:** A guardian row bound to a parent login (`guardians.user_id`) is one family's identity. Linking a new child to it on a shared phone number gives that parent read access to the child, which the guardian link authorizes (INV-TENANCY-013's guardian-link authority).
+
+**Enforced by:** `backend/src/students/students-guardian-link.spec.ts` (a phone or email collision is refused with 409 and not linked; a new guardian is created when nothing matches; an explicit `guardian_id` is linked only after a tenant and school scoped lookup; an out-of-scope explicit id answers 404)
+
 ### INV-TENANCY-024 — A student record MUST bind only to a profile holding the student role in its school
 
 **Applies to:** backend (every write that sets `students.profile_id`: student create, the legacy CSV import, and any future linker)
@@ -2614,6 +2632,48 @@ renamed the account or re-homed it to another school altered official identity
 data the account owner never authored.
 
 **Enforced by:** `backend/src/onboarding/onboarding-invitation-acceptance-integrity.spec.ts`
+
+### INV-TENANCY-026 — A profile email MUST be the sign-in identity email and MUST NOT change through the directory
+
+**Applies to:** backend (admin profile create, `PUT /profiles/:id`, and `PUT /user-roles/:id/account`)
+
+**Normative:** The profile `email` is the address the account signs in with. An
+admin create MUST store the auth identity's email and MUST refuse with 400 a
+requested email that differs from it. A directory update MUST refuse with 400 any
+email that differs from the stored profile email; an unchanged email is accepted
+as a no-op. The directory MUST NOT call the auth provider to change the identity,
+and the portal MUST present the email as read-only.
+
+**Falsified by:** a profile row whose email differs from the auth identity email
+as stored by an admin create; a directory update that persists a different
+email; a directory edit that returns success while the profile and the auth
+identity disagree.
+
+**Why:** A directory email change never reached the auth account, so the user
+could not sign in with the address the admin saw. Admin-typed input must not
+become the identity record.
+
+**Enforced by:** `backend/src/users/users-identity-email-binding.spec.ts`
+
+### INV-TENANCY-027 — An admin MUST NOT attach an auth account to a tenant without a pending invitation
+
+**Applies to:** backend (admin profile create, `POST /users`)
+
+**Normative:** An admin MUST NOT create a profile for an existing auth account
+unless a pending, unexpired invitation (`user_invitations_v2` with status `pending`
+and `accepted_at` null) exists for that account's sign-in email in the caller's
+tenant, matched case-insensitively. Otherwise the create MUST be refused with 400
+and nothing is written. The refusal message carries no identifiers.
+
+**Falsified by:** a successful admin create for an auth account that has no
+matching pending, unexpired invitation in the caller's tenant.
+
+**Why:** The create DTO binds an existing auth UUID, so an admin could attach any
+unprofiled auth account, including one that signed up for another school, to the
+caller's tenant. No clause permits that attachment without the account holder's
+invitation.
+
+**Enforced by:** `backend/src/users/users-attach-invitation-gate.spec.ts`
 
 ## INV-AUTHZ — who may do what
 
@@ -3192,6 +3252,7 @@ of terminal rows, leaving every pre-approval shortcut open at the backend.
 approval workflows in `backend/src/assessments/assessment-status-graph.spec.ts`,
 `backend/src/assessments/assessment-status-guard.spec.ts`,
 `backend/src/assessments/assessment-status-atomicity.spec.ts`,
+`backend/src/assessments/assessment-status-cas-null.spec.ts`,
 `backend/src/assessments/assessment-delete-status.spec.ts` and
 `backend/src/grades/grades.service.spec.ts` (generic status flip),
 `backend/src/grades/grades-assessments-workflow.null-status.spec.ts` (NULL-status
@@ -3489,6 +3550,28 @@ commits the approval when the audit insert fails.
 audit row its approval cannot be attributed or reviewed.
 
 **Enforced by:** `backend/src/attendance/attendance-register-update.spec.ts`.
+
+### INV-AUTHZ-039 — A redeemed invitation MUST carry only authority its inviter still holds
+
+**Applies to:** backend
+
+**Normative:** Accepting an invitation MUST re-run the issue-time role ceiling
+against the inviter's CURRENT role rows, scoped to the school the grant lands
+in. A grant the inviter no longer holds MUST be refused, and the refusal MUST
+roll back the invitation claim so the invitation stays unconsumed. Authority is
+judged at redemption, not at issue.
+
+**Falsified by:** an owner invitation redeemed after its inviter was demoted to
+principal or removed, where the acceptance writes a `user_roles` row for the
+granted role or marks the invitation accepted.
+
+**Why:** an invitation is a bearer credential that can sit for up to 72 hours.
+If the inviter loses authority meanwhile, redeeming it would grant the
+authority the inviter no longer has, which is a privilege escalation (onboarding
+finding onboarding-7).
+
+**Enforced by:** `backend/src/onboarding/onboarding-invitation-inviter-ceiling.spec.ts`
+and `backend/src/onboarding/onboarding-invitation-acceptance.service.spec.ts`.
 
 ## INV-CONTRACT — agreement between two surfaces
 
@@ -5836,6 +5919,33 @@ capacity counts double-counted the student.
 
 **Enforced by:** `backend/src/academic/academic-enrollment-transfer.spec.ts`.
 
+### INV-CONC-044 — A state-change audit record MUST be written only after the change it records has committed
+
+**Applies to:** backend
+
+**Normative:** A write path that records a state change in the audit trail MUST
+call the audit producer only after that change is durably committed, and only
+when at least one row actually changed. A thrown write, a rolled-back
+transaction, or a compare-and-set that matches zero rows MUST NOT leave an audit
+record stating that the change happened. The audit producer is fire-and-forget
+and cannot be rolled back with the transaction, so the record must be written
+after the commit point, never inside the transaction before its later writes.
+
+**Falsified by:** a bulk publish that audits before its compare-and-set and so
+records a publish when the compare-and-set throws or matches zero rows, or a
+publish-by-batch transaction that audits before its assessment update and so
+keeps a publish record after the transaction rolls back.
+
+**Why:** The grades adjudication found the publish audit written before the
+compare-and-set and before the transaction's writes, so an official grade record
+showed publishes that never committed.
+
+**Enforced by:** `backend/src/grades/grades-publish.helper.spec.ts` (a throwing or
+zero-row compare-and-set writes no publish audit; a changed-row one writes one)
+and `backend/src/grades/grades-grading-publish-audit.spec.ts` (a rolled-back
+publish writes no audit; a committed one writes one).
+
+
 ## INV-STORAGE — externally stored bytes and mutation outcomes
 
 ### INV-STORAGE-001 — A storage mutation's resolved failure MUST be observed
@@ -6404,7 +6514,9 @@ error text MUST NOT be echoed in a response body.
 systems, and long-lived retention. A secret or personal message disclosed there
 escapes the access controls and deletion lifecycle of its authoritative store.
 
-**Enforced by:** `UNENFORCED` — detection only.
+**Enforced by:** `UNENFORCED` — detection only for logs. The response-body half
+(the create-invitation response never carries the raw single-use acceptance
+token) is gated by `backend/src/onboarding/onboarding-create-invitation-token.spec.ts`.
 
 ### INV-SEC-006 — A staged credential MUST be rejected before commit
 
@@ -8013,7 +8125,7 @@ read gives the reader a live code for the whole expiry window. An unkeyed hash
 is reversed in one pass, so the key is what keeps a read-only leak from being
 directly usable.
 
-**Enforced by:** `backend/src/onboarding/onboarding-otp-consume-storage.spec.ts` and `backend/src/onboarding/onboarding-otp.service.spec.ts`
+**Enforced by:** `backend/src/onboarding/onboarding-otp-consume-storage.spec.ts` and `backend/src/onboarding/onboarding-otp.service.spec.ts` and `backend/src/auth/auth-verification-code-digest.spec.ts` and `backend/src/auth/auth-verification.service.spec.ts` and `backend/src/misc/misc-auth-otp-code-digest.spec.ts` and `backend/src/misc/misc-auth-otp-challenge.service.spec.ts`
 
 
 ## INV-VERIFY — the integrity of the checks themselves
@@ -11597,8 +11709,9 @@ or official-record finding rated below high. The category-to-family derivation h
 no mechanical check and is not counted. Behavioral regression specs for the
 official-record enrolment audits and the DELETE status predicate (completed,
 withdrawn and transferred history is never soft-deleted):
-`backend/src/enrollments/enrollment-create-audit.spec.ts` and
-`backend/src/enrollments/enrollment-mutations-history.spec.ts`.
+`backend/src/enrollments/enrollment-create-audit.spec.ts`,
+`backend/src/enrollments/enrollment-mutations-history.spec.ts` and
+`backend/src/enrollments/enrollment-official-record-audit.spec.ts`.
 
 ### INV-VERIFY-069 — Full detection cycles MUST be capped, with residuals reported and not gated
 
@@ -12661,6 +12774,31 @@ verified grade in the batch is refused before any write.
 **Why:** a re-saved grade kept a stale letter and points, and a restored tombstone kept its verifier attribution after its marks changed. Both are official-record integrity failures.
 
 **Enforced by:** `backend/src/grades/grade-upsert-one.helper.spec.ts`.
+
+### INV-DATA-011 — A grade write's audit action MUST name the action the write performed
+
+**Applies to:** backend
+
+**Normative:** An audit record for a grade save MUST carry `CREATE` only when the
+write inserted a new grade row, and `UPDATE` when it changed an existing row,
+including a restored soft-deleted row. The action MUST be derived from the write
+itself on the single, bulk and create (createOrRestore) save paths, never from
+the call site, and the record MUST be written after the save's transaction
+commits. A correction of an existing grade MUST NOT be recorded as a creation,
+because the audit trail of an official grade record states what happened.
+
+**Falsified by:** a correction of an existing grade, through the single upsert,
+the bulk upsert or the create path, recorded with action `CREATE`; or a restored
+tombstone recorded with action `CREATE`.
+
+**Why:** The grade audit helper recorded every persisted row as `CREATE`, so the
+trail of an official record stated that each correction was a new entry. The
+create path wrote its grade with no action derived from the write at all.
+
+**Enforced by:** `backend/src/grades/grades-upsert-audit.spec.ts` (a correction on
+either path is audited `UPDATE`; a new row stays `CREATE`; a mixed or duplicate-slot
+batch is audited row by row; createOrRestore reports `UPDATE` for a restored tombstone
+and `CREATE` for a new row).
 
 ### INV-SEC-058 — A forced-password-change acknowledgement MUST write the credential only while a change is pending
 

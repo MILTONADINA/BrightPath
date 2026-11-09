@@ -1,5 +1,7 @@
 import { Prisma } from '@prisma/client';
+import type { AuditService } from '../audit/audit.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import { auditEnrollmentChange } from './enrollment-status-audit.helper';
 import {
   PromotionResult,
   PromotionTarget,
@@ -32,7 +34,20 @@ export async function writePromotedEnrollments(
   claimed: ClaimedEnrollment[],
   target: PromotionTarget,
   enrollmentDate: Date,
+  audit: AuditService,
+  actorId: string | null,
 ): Promise<PromotionResult[]> {
+  // INV-VERIFY-068: the source completions claimed by the caller are audited
+  // on this same transaction client, so they commit or roll back together.
+  for (const row of claimed) {
+    await auditEnrollmentChange(audit, tx, {
+      tenantId,
+      actorId,
+      enrollmentId: row.id,
+      action: 'UPDATE',
+      changes: { status: 'completed' },
+    });
+  }
   const studentIds = claimed.map((e) => e.student_id);
   await lockAndAssertBulkEnrollmentTargetsInTenant(tx, tenantId, {
     studentIds,
@@ -100,6 +115,19 @@ export async function writePromotedEnrollments(
   const newIdByStudent = new Map(
     newEnrollments.map((ne) => [ne.student_id, ne.id]),
   );
+  // Audit only the rows this call inserted: a student skipped by the year guard
+  // keeps a pre-existing row that must not be recorded as a new CREATE.
+  const insertedStudents = new Set(inserts.map((row) => row.student_id));
+  for (const ne of newEnrollments) {
+    if (!insertedStudents.has(ne.student_id)) continue;
+    await auditEnrollmentChange(audit, tx, {
+      tenantId,
+      actorId,
+      enrollmentId: ne.id,
+      action: 'CREATE',
+      changes: { status: 'enrolled', classSectionId: target.toClassSectionId },
+    });
+  }
   await Promise.all(
     claimed.map((e) => {
       const newId = newIdByStudent.get(e.student_id);

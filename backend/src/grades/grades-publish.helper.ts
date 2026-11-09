@@ -36,7 +36,8 @@ export async function publishGradeCas(
 /**
  * Bulk publish. verified_at:null in the WHERE so an already-verified grade in
  * the batch is skipped, not re-stamped — provenance immutability, parity with
- * publishGradeCas.
+ * publishGradeCas. The publish audit is written only after the CAS returns with
+ * rows changed (INV-CONC-044): a throw or a zero-row CAS records nothing.
  */
 export async function publishGradesBulkCas(
   prisma: PrismaService,
@@ -45,11 +46,7 @@ export async function publishGradesBulkCas(
   tenantId: string,
   userId: string,
 ) {
-  logGradeMutation(audit, tenantId, userId, 'UPDATE', 'bulk', {
-    operation: 'publish',
-    gradeIds: ids,
-  });
-  return prisma.grades.updateMany({
+  const res = await prisma.grades.updateMany({
     where: {
       id: { in: ids },
       tenant_id: tenantId,
@@ -58,4 +55,11 @@ export async function publishGradesBulkCas(
     },
     data: verifyData(userId),
   });
+  if (res.count > 0) {
+    logGradeMutation(audit, tenantId, userId, 'UPDATE', 'bulk', {
+      operation: 'publish',
+      gradeIds: ids,
+    });
+  }
+  return res;
 }

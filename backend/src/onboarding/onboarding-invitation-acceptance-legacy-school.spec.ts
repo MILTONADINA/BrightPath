@@ -66,7 +66,10 @@ describe('OnboardingInvitationAcceptanceService legacy school_id binding (INV-TE
     mockPrisma.public_users.findUnique.mockResolvedValue(null);
     mockPrisma.public_users.create.mockResolvedValue({});
     mockPrisma.user_roles.create.mockResolvedValue({});
-    mockPrisma.user_roles.findMany.mockResolvedValue([]);
+    // INV-AUTHZ-039: the inviter holds tenant-wide owner authority at redemption.
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { role: 'owner', organization_id: null },
+    ]);
     mockPrisma.staff.create.mockResolvedValue({ id: 'staff-1' });
     mockPrisma.audit_logs.create.mockResolvedValue({});
     mockPrisma.tenants.findUnique.mockResolvedValue({

@@ -4,7 +4,6 @@ import { EnrollmentsListsService } from './enrollments-lists.service';
 import { EnrollmentsMutationsService } from './enrollments-mutations.service';
 import { EnrollmentsBulkService } from './enrollments-bulk.service';
 import { EnrollmentsPromotionsService } from './enrollments-promotions.service';
-import { EnrollmentUpdateInput } from './enrollment-update-input';
 import type {
   EnrollmentCreateInput,
   EnrollmentFilters,
@@ -96,8 +95,8 @@ export class EnrollmentsService {
     return this.mutationsSvc.create(data, actorId);
   }
 
-  update(tenantId: string, id: string, updates: EnrollmentUpdateInput) {
-    return this.mutationsSvc.update(tenantId, id, updates);
+  update(...a: Parameters<EnrollmentsMutationsService['update']>) {
+    return this.mutationsSvc.update(...a);
   }
 
   delete(tenantId: string, id: string, actorId?: string | null) {
@@ -113,18 +112,8 @@ export class EnrollmentsService {
     return this.mutationsSvc.withdraw(tenantId, id, reason, actorId);
   }
 
-  transfer(
-    tenantId: string,
-    id: string,
-    newClassSectionId: string,
-    newGradeLevelId?: string,
-  ) {
-    return this.mutationsSvc.transfer(
-      tenantId,
-      id,
-      newClassSectionId,
-      newGradeLevelId,
-    );
+  transfer(...a: Parameters<EnrollmentsMutationsService['transfer']>) {
+    return this.mutationsSvc.transfer(...a);
   }
 
   complete(tenantId: string, id: string, actorId?: string | null) {
@@ -151,39 +140,15 @@ export class EnrollmentsService {
     );
   }
 
-  promote(
-    tenantId: string,
-    fromClassSectionId: string,
-    toClassSectionId: string,
-    toGradeLevelId: string,
-    academicYearId: string,
-  ) {
-    return this.promotionsSvc.promote(
-      tenantId,
-      fromClassSectionId,
-      toClassSectionId,
-      toGradeLevelId,
-      academicYearId,
-    );
+  promote(...a: Parameters<EnrollmentsPromotionsService['promote']>) {
+    return this.promotionsSvc.promote(...a);
   }
 
-  batchPromote(
-    tenantId: string,
-    enrollmentIds: string[],
-    toClassSectionId: string,
-    toGradeLevelId: string,
-    academicYearId: string,
-  ) {
-    return this.promotionsSvc.batchPromote(
-      tenantId,
-      enrollmentIds,
-      toClassSectionId,
-      toGradeLevelId,
-      academicYearId,
-    );
+  batchPromote(...a: Parameters<EnrollmentsPromotionsService['batchPromote']>) {
+    return this.promotionsSvc.batchPromote(...a);
   }
 
-  batchWithdraw(tenantId: string, enrollmentIds: string[], reason: string) {
-    return this.bulkSvc.batchWithdraw(tenantId, enrollmentIds, reason);
+  batchWithdraw(...a: Parameters<EnrollmentsBulkService['batchWithdraw']>) {
+    return this.bulkSvc.batchWithdraw(...a);
   }
 }

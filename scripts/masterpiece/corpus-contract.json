@@ -242,6 +242,9 @@
     "INV-AUTHZ-038": [
       "c2"
     ],
+    "INV-AUTHZ-039": [
+      "c2"
+    ],
     "INV-CONC-001": [
       "c3"
     ],
@@ -345,6 +348,9 @@
       "c3"
     ],
     "INV-CONC-043": [
+      "c3"
+    ],
+    "INV-CONC-044": [
       "c3"
     ],
     "INV-CONTRACT-001": [
@@ -462,6 +468,9 @@
       "c9"
     ],
     "INV-DATA-009": [
+      "c9"
+    ],
+    "INV-DATA-011": [
       "c9"
     ],
     "INV-MONEY-001": [
@@ -765,6 +774,15 @@
       "c2"
     ],
     "INV-TENANCY-024": [
+      "c2"
+    ],
+    "INV-TENANCY-025": [
+      "c2"
+    ],
+    "INV-TENANCY-026": [
+      "c2"
+    ],
+    "INV-TENANCY-027": [
       "c2"
     ],
     "INV-TIME-001": [
@@ -1143,7 +1161,7 @@
       "c9"
     ]
   },
-  "contract_id": "a6e96d1919d0a0ef7cc4e9a636a0157ec3cea6006c6326183463891fff4cc80c",
+  "contract_id": "259370527395af443f9852835072b9faa6e9f293d06e6a2e2848f8f9c2abaebf",
   "historical_entries": [
     {
       "authoritative_successors": [
@@ -1478,25 +1496,25 @@
       "historical-control": 9,
       "mechanically-derived": 6,
       "opaque": 43,
-      "semantic": 15681
+      "semantic": 15766
     },
-    "classified_sha256": "c1c864ddfff02de6e3ab1f607dd4d2fbd5f909fe9eb8c39d8dc0b8e62abc4560",
-    "count": 15739,
+    "classified_sha256": "47a0c3e653b90c33f37eb164122d68a738cd0f284aac2bd68986c517ede1f8dc",
+    "count": 15824,
     "lens_counts": {
-      "c1": 1535,
-      "c2": 541,
+      "c1": 1545,
+      "c2": 545,
       "c3": 173,
       "c4": 462,
       "c5": 5184,
-      "c6": 4130,
-      "c7": 1799,
+      "c6": 4150,
+      "c7": 1850,
       "c8": 629,
       "c9": 1228
     },
-    "paths_sha256": "4f1d6188526794793b273e0caf0c5bb996c5dd33ea6fbc89749e5349319bd8dc"
+    "paths_sha256": "fcfdd679a47c69e9c2455e202ae36b45a0f0be2f5470cbb10f9815a1ffee3dc6"
   },
   "specification": {
     "path": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
-    "sha256": "e9d9cb098452a9764ea2690a077f2d4c873934ee02430e34967cb5bf74984eb8"
+    "sha256": "2c4546cca6d6807e68813b05b8df83f266c492c1d0e2896cafb5c048dd1e2fe2"
   }
 }

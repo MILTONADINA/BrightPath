@@ -9,9 +9,9 @@ export class CreateInvitationResponseDto {
 
   @ApiProperty({
     description:
-      'Secure link where the invited user creates their account password',
+      'Email address the invitation was sent to. The acceptance token is delivered only by the invitation email and is never returned by the API (INV-SEC-005).',
   })
-  invitation_url!: string;
+  recipient_email!: string;
 
   @ApiProperty({ type: String, format: 'date-time' })
   expires_at!: Date;

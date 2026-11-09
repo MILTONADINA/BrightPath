@@ -1,4 +1,8 @@
 import { AuthVerificationService } from './auth-verification.service';
+import { hashOnboardingOtpCode } from '../onboarding/onboarding-otp-code.helper';
+
+// INV-SEC-062: codes are stored as an HMAC under ENCRYPTION_KEY.
+process.env.ENCRYPTION_KEY = 'auth-verification-adjudication-key';
 
 /**
  * Convergence adjudication repro (module auth). The fake verification_codes
@@ -97,7 +101,7 @@ function row(over: Partial<Row>): Row {
   return {
     id: 'c1',
     identifier: IDENT,
-    code: '123456',
+    code: hashOnboardingOtpCode('123456'),
     verified: false,
     expires_at: FUTURE,
     created_at: new Date(),
@@ -123,8 +127,8 @@ describe('adjudication: email verification brute-force budget (INV-SEC-014)', ()
 
   it('fresh challenges for one email share a single guess budget', async () => {
     const db = fakeDb([
-      row({ id: 'c-a', code: '111111' }),
-      row({ id: 'c-b', code: '222222' }),
+      row({ id: 'c-a', code: hashOnboardingOtpCode('111111') }),
+      row({ id: 'c-b', code: hashOnboardingOtpCode('222222') }),
     ]);
     const svc = new AuthVerificationService(
       db as never,

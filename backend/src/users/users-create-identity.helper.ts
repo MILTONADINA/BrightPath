@@ -1,0 +1,56 @@
+import { BadRequestException } from '@nestjs/common';
+import type { PrismaService } from '../prisma/prisma.service';
+import {
+  normalizeEmailForIdentity,
+  SIGN_IN_EMAIL_MANAGED_MESSAGE,
+} from './users-profile-email-identity.helper';
+
+/**
+ * Admin create of a profile for an existing auth account.
+ *
+ * INV-TENANCY-026: the stored email is the auth identity's sign-in email; a
+ * requested email that differs from it is refused (400).
+ * INV-TENANCY-027: the account must hold a pending, unexpired invitation to
+ * this tenant for that email; otherwise the create is refused (400) and nothing
+ * is written. Messages carry no identifiers.
+ */
+export async function resolveCreateIdentityEmail(
+  prisma: PrismaService,
+  tenantId: string,
+  userId: string,
+  requested: unknown,
+): Promise<string> {
+  const authUser = await prisma.auth_users.findUnique({
+    where: { id: userId },
+    select: { email: true },
+  });
+  if (!authUser) {
+    throw new BadRequestException('id must reference an existing auth user');
+  }
+  const identityEmail = authUser.email;
+  if (
+    typeof requested !== 'string' ||
+    !identityEmail ||
+    normalizeEmailForIdentity(requested) !==
+      normalizeEmailForIdentity(identityEmail)
+  ) {
+    throw new BadRequestException(SIGN_IN_EMAIL_MANAGED_MESSAGE);
+  }
+
+  const invitation = await prisma.user_invitations_v2.findFirst({
+    where: {
+      tenant_id: tenantId,
+      email: { equals: identityEmail, mode: 'insensitive' },
+      status: 'pending',
+      accepted_at: null,
+      expires_at: { gt: new Date() },
+    },
+    select: { id: true },
+  });
+  if (!invitation) {
+    throw new BadRequestException(
+      'no pending invitation for this account in this tenant',
+    );
+  }
+  return identityEmail;
+}

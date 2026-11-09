@@ -33,7 +33,13 @@ describe('OnboardingInvitationAcceptanceService', () => {
     },
     public_users: { findUnique: jest.fn(), create: jest.fn() },
     staff: { create: jest.fn() },
-    user_roles: { create: jest.fn() },
+    user_roles: {
+      create: jest.fn(),
+      // INV-AUTHZ-039: the inviter must still hold authority at redemption.
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'owner', organization_id: null }]),
+    },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
     tenants: { findUnique: jest.fn() },
     $transaction: jest.fn((cb: (tx: unknown) => Promise<unknown>) =>

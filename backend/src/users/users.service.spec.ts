@@ -52,6 +52,10 @@ describe('UsersService', () => {
       .mockResolvedValue([
         { target_is_owner: false, owner_would_remain: true },
       ]),
+    // create() binds the email to the auth identity and requires a pending
+    // invitation (INV-TENANCY-026/027); defaults are set in describe('create').
+    auth_users: { findUnique: jest.fn() },
+    user_invitations_v2: { findFirst: jest.fn() },
     $transaction: jest.fn((cb: (tx: unknown) => unknown) =>
       cb(mockPrismaService),
     ),
@@ -144,6 +148,17 @@ describe('UsersService', () => {
   // create
   // =========================================================================
   describe('create', () => {
+    beforeEach(() => {
+      // Auth identity a@b.c with a pending invitation in tenant-1 (the default
+      // admit path). Individual tests override the identity when they need to.
+      mockPrismaService.auth_users.findUnique.mockResolvedValue({
+        email: 'a@b.c',
+      });
+      mockPrismaService.user_invitations_v2.findFirst.mockResolvedValue({
+        id: 'inv-1',
+      });
+    });
+
     it('should create a user profile scoped to tenant', async () => {
       // id is the caller-supplied auth user UUID (profiles.id has no default).
       const data = {
@@ -151,6 +166,9 @@ describe('UsersService', () => {
         email: 'new@example.com',
         full_name: 'New User',
       };
+      mockPrismaService.auth_users.findUnique.mockResolvedValue({
+        email: 'new@example.com',
+      });
       const created = { tenant_id: 'tenant-1', ...data };
       mockPrismaService.profiles.create.mockResolvedValue(created);
 
@@ -604,12 +622,14 @@ describe('UsersService', () => {
         orderBy: { id: 'asc' },
       });
       expect(mockPrismaService.profiles.update).toHaveBeenCalledTimes(1);
+      // INV-TENANCY-002 (users-11): the survivor is in tenant-2, the actor's
+      // tenant is tenant-1. The profile must NOT be re-pointed to tenant-2.
       expect(mockPrismaService.profiles.update).toHaveBeenCalledWith({
         where: { id: 'u1' },
         data: {
-          tenant_id: 'tenant-2',
-          organization_id: 'org-2',
-          school_id: 'org-2',
+          tenant_id: null,
+          organization_id: null,
+          school_id: null,
           updated_at: expect.any(Date),
         },
       });

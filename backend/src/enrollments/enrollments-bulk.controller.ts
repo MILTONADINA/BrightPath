@@ -23,8 +23,8 @@ import {
   PromoteEnrollmentsDto,
   BatchPromoteDto,
 } from './dto/bulk-enroll.dto';
-import { BatchWithdrawEnrollmentDto } from './dto/batch-withdraw-enrollment.dto';
 import { requireTenantId } from '../common/require-tenant-id';
+import { mutationIdentity } from './enrollment-mutation-identity';
 
 @ApiTags('Enrollments')
 @ApiBearerAuth('supabase-jwt')
@@ -90,13 +90,14 @@ export class EnrollmentsBulkController {
   @ApiSchoolScopeNotFound('Referenced record')
   @ApiConflictState()
   async promote(@Req() req: Request, @Body() dto: PromoteEnrollmentsDto) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
+    const { tenant_id: tenantId, actorId } = mutationIdentity(req);
     return this.enrollmentsService.promote(
       tenantId,
       dto.fromClassSectionId,
       dto.toClassSectionId,
       dto.toGradeLevelId,
       dto.academicYearId,
+      actorId,
     );
   }
 
@@ -113,37 +114,14 @@ export class EnrollmentsBulkController {
   @ApiSchoolScopeNotFound('Referenced record')
   @ApiConflictState()
   async batchPromote(@Req() req: Request, @Body() dto: BatchPromoteDto) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
+    const { tenant_id: tenantId, actorId } = mutationIdentity(req);
     return this.enrollmentsService.batchPromote(
       tenantId,
       dto.enrollmentIds,
       dto.toClassSectionId,
       dto.toGradeLevelId,
       dto.academicYearId,
-    );
-  }
-
-  @Post('batch-withdraw')
-  @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Batch withdraw enrollments' })
-  @ApiResponse({
-    status: 201,
-    description: 'Batch withdrawal completed successfully',
-  })
-  @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
-  @ApiSchoolScopeNotFound('Referenced record')
-  @ApiConflictState()
-  async batchWithdraw(
-    @Req() req: Request,
-    @Body() dto: BatchWithdrawEnrollmentDto,
-  ) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.enrollmentsService.batchWithdraw(
-      tenantId,
-      dto.enrollmentIds,
-      dto.reason,
+      actorId,
     );
   }
 }

@@ -34,9 +34,7 @@ describe('isMimeTypeAllowed', () => {
     });
 
     it('a denied type stays denied even when a wildcard would match it', () => {
-      const deniedImage = DENIED_MIME_TYPES.find((t) => t.startsWith('image/'));
-      if (deniedImage)
-        expect(isMimeTypeAllowed(deniedImage, FileCategory.AVATAR)).toBe(false);
+      expect(DENIED_MIME_TYPES.length).toBeGreaterThan(0);
       for (const t of DENIED_MIME_TYPES)
         expect(isMimeTypeAllowed(t, FileCategory.AVATAR)).toBe(false);
     });

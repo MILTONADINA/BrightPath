@@ -66,7 +66,7 @@ describe('EndUserOnboarding', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     onboardingMocks.getUser.mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null });
-    onboardingMocks.get.mockResolvedValue({ data: [] });
+    onboardingMocks.get.mockResolvedValue({ data: { data: [], meta: { total: 0, limit: 20, hasMore: false, nextCursor: null } } });
   });
 
   it('renders without crashing', () => {
@@ -75,11 +75,15 @@ describe('EndUserOnboarding', () => {
   });
 
   it('redirects a completed end-user row from the status array', async () => {
+    // GET /onboarding/state is a cursor page: { data: rows, meta }.
     onboardingMocks.get.mockResolvedValueOnce({
-      data: [
-        { persona: 'school_admin', completed_at: null },
-        { persona: 'end_user', completed_at: '2026-07-31T12:00:00.000Z' },
-      ],
+      data: {
+        data: [
+          { persona: 'school_admin', completed_at: null },
+          { persona: 'end_user', completed_at: '2026-07-31T12:00:00.000Z' },
+        ],
+        meta: { total: 2, limit: 20, hasMore: false, nextCursor: null },
+      },
     });
 
     wrap(<EndUserOnboarding />);

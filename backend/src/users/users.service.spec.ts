@@ -604,12 +604,14 @@ describe('UsersService', () => {
         orderBy: { id: 'asc' },
       });
       expect(mockPrismaService.profiles.update).toHaveBeenCalledTimes(1);
+      // INV-TENANCY-002 (users-11): the survivor is in tenant-2, the actor's
+      // tenant is tenant-1. The profile must NOT be re-pointed to tenant-2.
       expect(mockPrismaService.profiles.update).toHaveBeenCalledWith({
         where: { id: 'u1' },
         data: {
-          tenant_id: 'tenant-2',
-          organization_id: 'org-2',
-          school_id: 'org-2',
+          tenant_id: null,
+          organization_id: null,
+          school_id: null,
           updated_at: expect.any(Date),
         },
       });

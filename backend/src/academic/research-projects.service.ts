@@ -5,6 +5,7 @@ import {
   UpdateResearchProjectDto,
 } from './dto/research-project.dto';
 import { assertLiveProgramEnrollment } from './research-project-enrollment-guard';
+import { deleteResearchProject } from './research-project-delete.helper';
 import {
   assertResearchProjectOrganization,
   assertResearchStaffInOrganization,
@@ -16,6 +17,7 @@ import {
 } from './research-project-organization-scope.helper';
 import {
   RESEARCH_PROJECT_RELATIONS,
+  researchProjectReadWhere,
   shapeResearchProject,
 } from './research-project-read-shape.helper';
 
@@ -32,12 +34,15 @@ export class ResearchProjectsService {
       RESEARCH_PROJECT_READ_ROLES,
     );
     const rows = await this.prisma.research_projects.findMany({
-      where: { tenant_id: tenantId, ...researchProjectScopeWhere(scope) },
+      where: researchProjectReadWhere(
+        tenantId,
+        researchProjectScopeWhere(scope),
+      ),
       include: RESEARCH_PROJECT_RELATIONS,
       orderBy: { created_at: 'desc' },
       take: 200,
     });
-    return rows.map((r) => shapeResearchProject(r));
+    return rows.map((r) => shapeResearchProject(r, tenantId));
   }
 
   async create(userId: string, dto: CreateResearchProjectDto) {
@@ -182,16 +187,12 @@ export class ResearchProjectsService {
       userId,
       RESEARCH_PROJECT_WRITE_ROLES,
     );
-    const result = await this.prisma.research_projects.deleteMany({
-      where: {
-        id,
-        tenant_id: tenantId,
-        ...researchProjectScopeWhere(scope),
-      },
+    await deleteResearchProject(this.prisma, {
+      id,
+      tenantId,
+      userId,
+      scopeWhere: researchProjectScopeWhere(scope),
     });
-    if (result.count === 0) {
-      throw new NotFoundException('Research project not found');
-    }
     return { success: true };
   }
 }

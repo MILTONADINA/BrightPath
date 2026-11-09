@@ -9,6 +9,7 @@ import {
   UseGuards,
   Query,
   Request,
+  ParseIntPipe,
   ParseUUIDPipe,
 } from '@nestjs/common';
 import {
@@ -74,14 +75,18 @@ export class AcademicTermsController {
     required: false,
     description: 'Filter by academic year ID',
   })
-  @ApiResponse({ status: 200, description: 'List of terms' })
+  @ApiResponse({ status: 200, description: 'Newest-first page with meta' })
   findAllTerms(
     @Request() req: Express.Request,
     @Query('academic_year_id') academicYearId?: string,
+    // Individual params: the global forbidNonWhitelisted pipe would 400 extra keys.
+    @Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
+    @Query('after') after?: string,
   ) {
     return this.termsService.findAll(
       requireActorId(req.user?.sub),
       academicYearId,
+      { limit, after },
     );
   }
 

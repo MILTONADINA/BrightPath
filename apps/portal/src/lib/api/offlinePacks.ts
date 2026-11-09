@@ -68,10 +68,10 @@ interface BackendCourseRow {
  * for the <Select> in OfflinePacksManagement.
  */
 export async function fetchCoursesForPacks(): Promise<CourseOption[]> {
-  const { data } = await backendApi.get<BackendCourseRow[]>(
+  const { data: page } = await backendApi.get<{ data: BackendCourseRow[] }>(
     '/academic/courses'
   );
-  return (data ?? []).map((row) => ({
+  return (page?.data ?? []).map((row) => ({
     id: row.id,
     name: row.course_name ?? row.name ?? '',
   }));

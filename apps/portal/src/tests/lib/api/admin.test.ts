@@ -135,7 +135,7 @@ describe('admin API', () => {
   });
 
   it('fetchTerms returns terms', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'term1', name: 'Term 1' }] });
+    mockGet.mockResolvedValue({ data: { data: [{ id: 'term1', name: 'Term 1' }] } });
     const terms = await fetchTerms('t1');
     expect(terms).toHaveLength(1);
   });
@@ -222,7 +222,7 @@ describe('admin API', () => {
   });
 
   it('fetchTermsForAcademicYear returns terms', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'term1' }] });
+    mockGet.mockResolvedValue({ data: { data: [{ id: 'term1' }] } });
     const result = await fetchTermsForAcademicYear('ay1');
     expect(result).toHaveLength(1);
   });
@@ -266,7 +266,7 @@ describe('admin API', () => {
 
   // ---- Research Projects ----
   it('fetchResearchProjects returns projects', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'rp1', title: 'AI in Education' }] });
+    mockGet.mockResolvedValue({ data: { data: [{ id: 'rp1', title: 'AI in Education' }] } });
     const result = await fetchResearchProjects('t1');
     expect(result).toHaveLength(1);
   });
@@ -297,7 +297,7 @@ describe('admin API', () => {
   });
 
   it('fetchProgramEnrollments returns enrollments', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'pe1' }] });
+    mockGet.mockResolvedValue({ data: { data: [{ id: 'pe1' }] } });
     const result = await fetchProgramEnrollments('t1');
     expect(result).toHaveLength(1);
   });

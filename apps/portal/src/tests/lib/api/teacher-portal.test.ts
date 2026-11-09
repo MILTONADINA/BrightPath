@@ -312,7 +312,7 @@ describe('teacherPortalService', () => {
         { id: 't1', name: 'Term 1', is_current: true },
         { id: 't2', name: 'Term 2', is_current: false },
       ];
-      mockGet.mockResolvedValue({ data: terms });
+      mockGet.mockResolvedValue({ data: { data: terms } });
       const result = await teacherPortalService.getTerms('tenant-1');
       expect(mockGet).toHaveBeenCalledWith('/academic/terms');
       expect(result).toHaveLength(2);
@@ -346,7 +346,7 @@ describe('teacherPortalService', () => {
       const courses = [
         { id: 'co1', name: 'Mathematics', code: 'MTH101', classes: [{ id: 'c1', name: 'Form 1A' }] },
       ];
-      mockGet.mockResolvedValue({ data: courses });
+      mockGet.mockResolvedValue({ data: { data: courses } });
       const result = await teacherPortalService.getTeacherCourses('tenant-1');
       expect(mockGet).toHaveBeenCalledWith('/academic/courses');
       expect(result[0].code).toBe('MTH101');

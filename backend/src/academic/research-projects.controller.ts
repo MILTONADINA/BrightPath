@@ -9,6 +9,7 @@ import {
   UseGuards,
   Request,
   ParseUUIDPipe,
+  Query,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -26,6 +27,7 @@ import {
   CreateResearchProjectDto,
   UpdateResearchProjectDto,
 } from './dto/research-project.dto';
+import { AcademicListPageQueryDto } from './dto/academic-list-page.dto';
 
 /**
  * Research Projects Controller (academic module)
@@ -41,9 +43,16 @@ export class ResearchProjectsController {
   @Get()
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD, UserRole.TEACHER)
   @ApiOperation({ summary: 'List research projects for the current tenant' })
-  @ApiResponse({ status: 200, description: 'List of research projects' })
-  findAll(@Request() req: AuthenticatedRequest) {
-    return this.service.findAll(req.user.sub);
+  @ApiResponse({
+    status: 200,
+    description:
+      'Newest-first page: { data, meta: { total, limit, hasMore, nextCursor } }',
+  })
+  findAll(
+    @Request() req: AuthenticatedRequest,
+    @Query() query: AcademicListPageQueryDto,
+  ) {
+    return this.service.findAll(req.user.sub, query);
   }
 
   @Post()

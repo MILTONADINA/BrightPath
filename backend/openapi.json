@@ -11838,11 +11838,27 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "limit",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "List of terms"
+            "description": "Newest-first page with meta"
           },
           "401": {
             "description": "Unauthorized"
@@ -13223,10 +13239,32 @@
     "/api/v1/academic/research-projects": {
       "get": {
         "operationId": "ResearchProjectsController_findAll",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Opaque continuation cursor from meta.nextCursor",
+            "schema": {
+              "maxLength": 2048,
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": "List of research projects"
+            "description": "Newest-first page: { data, meta: { total, limit, hasMore, nextCursor } }"
           },
           "401": {
             "description": "Unauthorized"
@@ -13387,10 +13425,32 @@
     "/api/v1/academic/program-enrollments": {
       "get": {
         "operationId": "ProgramEnrollmentsController_findAll",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Opaque continuation cursor from meta.nextCursor",
+            "schema": {
+              "maxLength": 2048,
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": "List of program enrollments"
+            "description": "Page: { data, meta: { total, limit, hasMore, nextCursor } }"
           },
           "401": {
             "description": "Unauthorized"

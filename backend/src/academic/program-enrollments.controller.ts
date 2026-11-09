@@ -1,4 +1,4 @@
-import { Controller, Get, UseGuards, Request } from '@nestjs/common';
+import { Controller, Get, Query, UseGuards, Request } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -6,6 +6,7 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { ProgramEnrollmentsService } from './program-enrollments.service';
+import { AcademicListPageQueryDto } from './dto/academic-list-page.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -28,8 +29,14 @@ export class ProgramEnrollmentsController {
   @ApiOperation({
     summary: 'List student program enrollments for the current tenant',
   })
-  @ApiResponse({ status: 200, description: 'List of program enrollments' })
-  findAll(@Request() req: AuthenticatedRequest) {
-    return this.service.findAll(req.user.sub);
+  @ApiResponse({
+    status: 200,
+    description: 'Page: { data, meta: { total, limit, hasMore, nextCursor } }',
+  })
+  findAll(
+    @Request() req: AuthenticatedRequest,
+    @Query() query: AcademicListPageQueryDto,
+  ) {
+    return this.service.findAll(req.user.sub, query);
   }
 }

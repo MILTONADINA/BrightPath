@@ -98,6 +98,7 @@ describe('academic list caps are never read as complete (INV-TRUTH-004)', () => 
           student_program_enrollments: null,
         })),
       ),
+      count: jest.fn().mockResolvedValue(201),
     } as never;
     const svc = await build(ResearchProjectsService);
     const result = await svc.findAll('u1');
@@ -117,6 +118,7 @@ describe('academic list caps are never read as complete (INV-TRUTH-004)', () => 
           programs: { organization_id: 'org-1', program_name: 'Biology' },
         })),
       ),
+      count: jest.fn().mockResolvedValue(501),
     } as never;
     const svc = await build(ProgramEnrollmentsService);
     const result = await svc.findAll('u1');
@@ -161,6 +163,7 @@ describe('academic list caps are never read as complete (INV-TRUTH-004)', () => 
           start_date: new Date(2000 + i, 0, 1),
         })),
       ),
+      count: jest.fn().mockResolvedValue(101),
     } as never;
     const svc = await build(TermsService);
     const result = await svc.findAll('u1');

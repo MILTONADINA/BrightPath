@@ -656,7 +656,7 @@ describe('Students API', () => {
 
   describe('fetchTermsForStudent', () => {
     it('should fetch academic terms', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 't1', name: 'Term 1' }] } as never);
+      mockGet.mockResolvedValue({ data: { data: [{ id: 't1', name: 'Term 1' }] } } as never);
       const result = await fetchTermsForStudent('t1');
       expect(mockGet).toHaveBeenCalledWith('/academic/terms');
       expect(result).toEqual([{ id: 't1', name: 'Term 1' }]);

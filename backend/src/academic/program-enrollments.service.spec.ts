@@ -9,7 +9,10 @@ describe('ProgramEnrollmentsService', () => {
   const mockPrisma = {
     profiles: { findUnique: jest.fn() },
     user_roles: { findMany: jest.fn() },
-    student_program_enrollments: { findMany: jest.fn() },
+    student_program_enrollments: {
+      findMany: jest.fn(),
+      count: jest.fn().mockResolvedValue(1),
+    },
   };
 
   beforeEach(async () => {
@@ -26,6 +29,33 @@ describe('ProgramEnrollmentsService', () => {
   });
 
   afterEach(() => jest.clearAllMocks());
+
+  it('INV-TRUTH-004: 501 rows give a page of 100 with hasMore, not a silently capped list', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
+    const rows = Array.from({ length: 501 }, (_, i) => ({
+      id: `enr-${i}`,
+      registration_number: `R${String(i).padStart(4, '0')}`,
+      students: {
+        organization_id: 'school-a',
+        profiles: { full_name: `Student ${i}` },
+      },
+      programs: { organization_id: 'school-a', program_name: 'Biology' },
+    }));
+    mockPrisma.student_program_enrollments.findMany.mockImplementationOnce(
+      async (args: { take: number }) => rows.slice(0, args.take),
+    );
+    mockPrisma.student_program_enrollments.count.mockResolvedValueOnce(501);
+
+    const result = await service.findAll('user-1');
+
+    expect(result.data).toHaveLength(100);
+    expect(result.meta).toMatchObject({
+      total: 501,
+      limit: 100,
+      hasMore: true,
+    });
+    expect(result.meta.nextCursor).toEqual(expect.any(String));
+  });
 
   it('lists enrollments scoped to the caller tenant in the dropdown shape', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
@@ -47,7 +77,7 @@ describe('ProgramEnrollmentsService', () => {
 
     const result = await service.findAll('user-1');
 
-    expect(result).toEqual([
+    expect(result.data).toEqual([
       {
         id: 'enr-1',
         registration_number: 'REG-001',
@@ -67,6 +97,7 @@ describe('ProgramEnrollmentsService', () => {
     expect(arg.select).toEqual({
       id: true,
       registration_number: true,
+      created_at: true,
       students: {
         select: {
           organization_id: true,

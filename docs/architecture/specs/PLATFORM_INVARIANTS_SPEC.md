@@ -204,7 +204,12 @@ parser self-tests, and tracked-source mutation proof); gate `[5]` separately
 rejects unbounded Prisma reads, with a documented marker for the cases where
 completeness is required. The workflow implementation and its mutation proof
 are also covered by `scripts/code-quality-subgates.py` and
-`scripts/test_code_quality_subgates.py`.
+`scripts/test_code_quality_subgates.py`. Academic list completeness regression
+specs: `backend/src/academic/research-projects.service.spec.ts`,
+`backend/src/academic/program-enrollments.service.spec.ts`,
+`backend/src/academic/courses.service.spec.ts`,
+`backend/src/academic/terms.service.spec.ts`, and
+`backend/src/academic/academic-timetable-init.service.spec.ts`.
 
 ### INV-TRUTH-005 — A placeholder MUST NOT become persisted state
 
@@ -687,6 +692,8 @@ totals from a page reports a plausible but false population.
 `backend/src/finance/payment-plan-completeness.spec.ts`,
 `backend/src/finance/refunds-query-pagination.spec.ts`,
 `backend/src/finance/finance-fee-reminders.service.spec.ts`,
+`backend/src/academic/research-projects.service.spec.ts`,
+`backend/src/academic/terms.service.spec.ts`,
 `apps/portal/src/tests/pages/platform/SupportTicketsDashboard.test.tsx`,
 `apps/portal/src/tests/hooks/usePaymentPlans.test.ts`,
 `apps/portal/src/tests/hooks/useInvoicesContinuation.test.ts`,

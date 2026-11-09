@@ -13,7 +13,6 @@ import 'package:brightpath_api/src/model/create_course_material_dto.dart';
 import 'package:brightpath_api/src/model/create_discussion_forum_dto.dart';
 import 'package:brightpath_api/src/model/create_forum_post_dto.dart';
 import 'package:brightpath_api/src/model/create_lms_assignment_dto.dart';
-import 'package:brightpath_api/src/model/lms_controller_get_materials_detailed200_response.dart';
 import 'package:brightpath_api/src/model/submit_assignment_dto.dart';
 import 'package:brightpath_api/src/model/track_material_progress_dto.dart';
 import 'package:brightpath_api/src/model/update_lms_assignment_dto.dart';
@@ -221,9 +220,7 @@ class LMSApi {
   ///
   ///
   /// Parameters:
-  /// * [classId] - Class section UUID
-  /// * [limit]
-  /// * [after] - Opaque cursor from the previous page meta.nextCursor
+  /// * [classId]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -231,13 +228,10 @@ class LMSApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [LmsControllerGetMaterialsDetailed200Response] as data
+  /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<LmsControllerGetMaterialsDetailed200Response>>
-  lmsControllerGetMaterialsDetailed({
+  Future<Response<void>> lmsControllerGetMaterialsDetailed({
     String? classId,
-    num? limit = 100,
-    String? after,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -265,18 +259,6 @@ class LMSApi {
           classId,
           const FullType(String),
         ),
-      if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
-      if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
     };
 
     final _response = await _dio.request<Object>(
@@ -288,38 +270,7 @@ class LMSApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    LmsControllerGetMaterialsDetailed200Response? _responseData;
-
-    try {
-      final rawResponse = _response.data;
-      _responseData = rawResponse == null
-          ? null
-          : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                LmsControllerGetMaterialsDetailed200Response,
-              ),
-            ) as LmsControllerGetMaterialsDetailed200Response;
-    } catch (error, stackTrace) {
-      throw DioException(
-        requestOptions: _response.requestOptions,
-        response: _response,
-        type: DioExceptionType.unknown,
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-
-    return Response<LmsControllerGetMaterialsDetailed200Response>(
-      data: _responseData,
-      headers: _response.headers,
-      isRedirect: _response.isRedirect,
-      requestOptions: _response.requestOptions,
-      redirects: _response.redirects,
-      statusCode: _response.statusCode,
-      statusMessage: _response.statusMessage,
-      extra: _response.extra,
-    );
+    return _response;
   }
 
   /// Create a discussion forum

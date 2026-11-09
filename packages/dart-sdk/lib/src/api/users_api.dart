@@ -18,7 +18,6 @@ import 'package:brightpath_api/src/model/update_profile_admin_dto.dart';
 import 'package:brightpath_api/src/model/update_profile_dto.dart';
 import 'package:brightpath_api/src/model/update_user_dto.dart';
 import 'package:brightpath_api/src/model/upsert_user_notification_preferences_dto.dart';
-import 'package:brightpath_api/src/model/users_admin_controller_find_all200_response.dart';
 
 class UsersApi {
   final Dio _dio;
@@ -167,8 +166,6 @@ class UsersApi {
   ///
   ///
   /// Parameters:
-  /// * [limit]
-  /// * [cursor] - Opaque continuation from meta.nextCursor
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -176,12 +173,9 @@ class UsersApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [UsersAdminControllerFindAll200Response] as data
+  /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<UsersAdminControllerFindAll200Response>>
-  usersAdminControllerFindAll({
-    num? limit = 100,
-    String? cursor,
+  Future<Response<void>> usersAdminControllerFindAll({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -202,62 +196,15 @@ class UsersApi {
       validateStatus: validateStatus,
     );
 
-    final _queryParameters = <String, dynamic>{
-      if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
-      if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
-    };
-
     final _response = await _dio.request<Object>(
       _path,
       options: _options,
-      queryParameters: _queryParameters,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
     );
 
-    UsersAdminControllerFindAll200Response? _responseData;
-
-    try {
-      final rawResponse = _response.data;
-      _responseData = rawResponse == null
-          ? null
-          : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UsersAdminControllerFindAll200Response,
-              ),
-            ) as UsersAdminControllerFindAll200Response;
-    } catch (error, stackTrace) {
-      throw DioException(
-        requestOptions: _response.requestOptions,
-        response: _response,
-        type: DioExceptionType.unknown,
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-
-    return Response<UsersAdminControllerFindAll200Response>(
-      data: _responseData,
-      headers: _response.headers,
-      isRedirect: _response.isRedirect,
-      requestOptions: _response.requestOptions,
-      redirects: _response.redirects,
-      statusCode: _response.statusCode,
-      statusMessage: _response.statusMessage,
-      extra: _response.extra,
-    );
+    return _response;
   }
 
   /// Get a user by ID

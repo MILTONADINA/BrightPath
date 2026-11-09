@@ -4,13 +4,14 @@
 
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
-import 'package:brightpath_api/src/model/student_certificate_page_dto.dart';
+import 'package:brightpath_api/src/model/student_certificate_response_dto.dart';
+import 'package:built_collection/built_collection.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'students_records_controller_get_certificates200_response.g.dart';
+part 'students_profile_controller_get_certificates200_response.g.dart';
 
-/// StudentsRecordsControllerGetCertificates200Response
+/// StudentsProfileControllerGetCertificates200Response
 ///
 /// Properties:
 /// * [success]
@@ -18,17 +19,17 @@ part 'students_records_controller_get_certificates200_response.g.dart';
 /// * [message]
 /// * [meta]
 @BuiltValue()
-abstract class StudentsRecordsControllerGetCertificates200Response
+abstract class StudentsProfileControllerGetCertificates200Response
     implements
         Built<
-          StudentsRecordsControllerGetCertificates200Response,
-          StudentsRecordsControllerGetCertificates200ResponseBuilder
+          StudentsProfileControllerGetCertificates200Response,
+          StudentsProfileControllerGetCertificates200ResponseBuilder
         > {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
   @BuiltValueField(wireName: r'data')
-  StudentCertificatePageDto get data;
+  BuiltList<StudentCertificateResponseDto> get data;
 
   @BuiltValueField(wireName: r'message')
   String? get message;
@@ -36,41 +37,41 @@ abstract class StudentsRecordsControllerGetCertificates200Response
   @BuiltValueField(wireName: r'meta')
   BrightPathResponseMeta? get meta;
 
-  StudentsRecordsControllerGetCertificates200Response._();
+  StudentsProfileControllerGetCertificates200Response._();
 
-  factory StudentsRecordsControllerGetCertificates200Response([
-    void updates(StudentsRecordsControllerGetCertificates200ResponseBuilder b),
-  ]) = _$StudentsRecordsControllerGetCertificates200Response;
+  factory StudentsProfileControllerGetCertificates200Response([
+    void updates(StudentsProfileControllerGetCertificates200ResponseBuilder b),
+  ]) = _$StudentsProfileControllerGetCertificates200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    StudentsRecordsControllerGetCertificates200ResponseBuilder b,
+    StudentsProfileControllerGetCertificates200ResponseBuilder b,
   ) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<StudentsRecordsControllerGetCertificates200Response>
+  static Serializer<StudentsProfileControllerGetCertificates200Response>
   get serializer =>
-      _$StudentsRecordsControllerGetCertificates200ResponseSerializer();
+      _$StudentsProfileControllerGetCertificates200ResponseSerializer();
 }
 
-class _$StudentsRecordsControllerGetCertificates200ResponseSerializer
+class _$StudentsProfileControllerGetCertificates200ResponseSerializer
     implements
         PrimitiveSerializer<
-          StudentsRecordsControllerGetCertificates200Response
+          StudentsProfileControllerGetCertificates200Response
         > {
   @override
   final Iterable<Type> types = const [
-    StudentsRecordsControllerGetCertificates200Response,
-    _$StudentsRecordsControllerGetCertificates200Response,
+    StudentsProfileControllerGetCertificates200Response,
+    _$StudentsProfileControllerGetCertificates200Response,
   ];
 
   @override
   final String wireName =
-      r'StudentsRecordsControllerGetCertificates200Response';
+      r'StudentsProfileControllerGetCertificates200Response';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    StudentsRecordsControllerGetCertificates200Response object, {
+    StudentsProfileControllerGetCertificates200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -81,7 +82,9 @@ class _$StudentsRecordsControllerGetCertificates200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(StudentCertificatePageDto),
+      specifiedType: const FullType(BuiltList, [
+        FullType(StudentCertificateResponseDto),
+      ]),
     );
     if (object.message != null) {
       yield r'message';
@@ -102,7 +105,7 @@ class _$StudentsRecordsControllerGetCertificates200ResponseSerializer
   @override
   Object serialize(
     Serializers serializers,
-    StudentsRecordsControllerGetCertificates200Response object, {
+    StudentsProfileControllerGetCertificates200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(
@@ -117,7 +120,7 @@ class _$StudentsRecordsControllerGetCertificates200ResponseSerializer
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required StudentsRecordsControllerGetCertificates200ResponseBuilder result,
+    required StudentsProfileControllerGetCertificates200ResponseBuilder result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -134,8 +137,10 @@ class _$StudentsRecordsControllerGetCertificates200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(StudentCertificatePageDto),
-          ) as StudentCertificatePageDto;
+            specifiedType: const FullType(BuiltList, [
+              FullType(StudentCertificateResponseDto),
+            ]),
+          ) as BuiltList<StudentCertificateResponseDto>;
           result.data.replace(valueDes);
           break;
         case r'message':
@@ -161,12 +166,12 @@ class _$StudentsRecordsControllerGetCertificates200ResponseSerializer
   }
 
   @override
-  StudentsRecordsControllerGetCertificates200Response deserialize(
+  StudentsProfileControllerGetCertificates200Response deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result = StudentsRecordsControllerGetCertificates200ResponseBuilder();
+    final result = StudentsProfileControllerGetCertificates200ResponseBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

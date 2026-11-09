@@ -49,26 +49,20 @@ import 'package:brightpath_api/src/model/finance_dashboard_controller_payment_pl
 import 'package:brightpath_api/src/model/finance_dashboard_controller_payment_plans_detailed200_response.dart';
 import 'package:brightpath_api/src/model/finance_fee_policy_controller_create_fee_policy201_response.dart';
 import 'package:brightpath_api/src/model/finance_fee_policy_controller_list_fee_policies200_response.dart';
-import 'package:brightpath_api/src/model/finance_fee_reminders_controller_list_logs200_response.dart';
 import 'package:brightpath_api/src/model/finance_fee_reminders_controller_list_rules200_response.dart';
 import 'package:brightpath_api/src/model/finance_invoices_controller_find_all_invoices200_response.dart';
 import 'package:brightpath_api/src/model/finance_invoices_controller_get_stats200_response.dart';
 import 'package:brightpath_api/src/model/finance_invoices_controller_get_summary_stats200_response.dart';
-import 'package:brightpath_api/src/model/finance_message_templates_controller_list200_response.dart';
-import 'package:brightpath_api/src/model/finance_payment_gateways_controller_list_gateways200_response.dart';
 import 'package:brightpath_api/src/model/finance_payment_reversals_controller_request_reversal201_response.dart';
 import 'package:brightpath_api/src/model/finance_payments_controller_find_all_payments200_response.dart';
 import 'package:brightpath_api/src/model/finance_payments_extra_controller_export_payments_page200_response.dart';
 import 'package:brightpath_api/src/model/finance_platform_invoices_controller_list_all200_response.dart';
-import 'package:brightpath_api/src/model/finance_procurement_controller_list_requisitions200_response.dart';
 import 'package:brightpath_api/src/model/finance_reconciliation_candidates_controller_quarantine_page200_response.dart';
 import 'package:brightpath_api/src/model/finance_refunds_controller_create_full_refund201_response.dart';
 import 'package:brightpath_api/src/model/finance_refunds_controller_find_all_refunds200_response.dart';
 import 'package:brightpath_api/src/model/finance_reports_controller_report_by_term200_response.dart';
 import 'package:brightpath_api/src/model/finance_student_finance_controller_get_student_financial_summary200_response.dart';
 import 'package:brightpath_api/src/model/finance_students_controller_statement200_response.dart';
-import 'package:brightpath_api/src/model/finance_subscriptions_controller_invoices200_response.dart';
-import 'package:brightpath_api/src/model/finance_subscriptions_controller_payments200_response.dart';
 import 'package:brightpath_api/src/model/finance_update_fee_structure_dto.dart';
 import 'package:brightpath_api/src/model/finance_update_invoice_dto.dart';
 import 'package:brightpath_api/src/model/gateway_config_dto.dart';
@@ -2468,13 +2462,12 @@ class FinanceApi {
     return _response;
   }
 
-  /// Fee reminder send logs (one cursor page)
+  /// Fee reminder send logs
   ///
   ///
   /// Parameters:
-  /// * [limit] - Page size (max 100); the endpoint default applies when omitted
-  /// * [after] - Opaque cursor from the previous response (nextCursor)
-  /// * [ruleId] - Restrict to one rule
+  /// * [ruleId]
+  /// * [limit]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -2482,13 +2475,11 @@ class FinanceApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [FinanceFeeRemindersControllerListLogs200Response] as data
+  /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<FinanceFeeRemindersControllerListLogs200Response>>
-  financeFeeRemindersControllerListLogs({
-    int? limit,
-    String? after,
+  Future<Response<void>> financeFeeRemindersControllerListLogs({
     String? ruleId,
+    String? limit,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -2510,22 +2501,16 @@ class FinanceApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(int),
-        ),
-      if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
       if (ruleId != null)
         r'ruleId': encodeQueryParameter(
           _serializers,
           ruleId,
+          const FullType(String),
+        ),
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
           const FullType(String),
         ),
     };
@@ -2539,38 +2524,7 @@ class FinanceApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    FinanceFeeRemindersControllerListLogs200Response? _responseData;
-
-    try {
-      final rawResponse = _response.data;
-      _responseData = rawResponse == null
-          ? null
-          : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                FinanceFeeRemindersControllerListLogs200Response,
-              ),
-            ) as FinanceFeeRemindersControllerListLogs200Response;
-    } catch (error, stackTrace) {
-      throw DioException(
-        requestOptions: _response.requestOptions,
-        response: _response,
-        type: DioExceptionType.unknown,
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-
-    return Response<FinanceFeeRemindersControllerListLogs200Response>(
-      data: _responseData,
-      headers: _response.headers,
-      isRedirect: _response.isRedirect,
-      requestOptions: _response.requestOptions,
-      redirects: _response.redirects,
-      statusCode: _response.statusCode,
-      statusMessage: _response.statusMessage,
-      extra: _response.extra,
-    );
+    return _response;
   }
 
   /// List fee reminder rules
@@ -5824,13 +5778,11 @@ class FinanceApi {
     return _response;
   }
 
-  /// List message templates (one bounded page)
+  /// List message templates
   ///
   ///
   /// Parameters:
   /// * [type]
-  /// * [limit]
-  /// * [after] - Opaque cursor from the previous page
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -5838,13 +5790,10 @@ class FinanceApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [FinanceMessageTemplatesControllerList200Response] as data
+  /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<FinanceMessageTemplatesControllerList200Response>>
-  financeMessageTemplatesControllerList({
+  Future<Response<void>> financeMessageTemplatesControllerList({
     String? type,
-    num? limit = 50,
-    String? after,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -5872,18 +5821,6 @@ class FinanceApi {
           type,
           const FullType(String),
         ),
-      if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
-      if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
     };
 
     final _response = await _dio.request<Object>(
@@ -5895,38 +5832,7 @@ class FinanceApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    FinanceMessageTemplatesControllerList200Response? _responseData;
-
-    try {
-      final rawResponse = _response.data;
-      _responseData = rawResponse == null
-          ? null
-          : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                FinanceMessageTemplatesControllerList200Response,
-              ),
-            ) as FinanceMessageTemplatesControllerList200Response;
-    } catch (error, stackTrace) {
-      throw DioException(
-        requestOptions: _response.requestOptions,
-        response: _response,
-        type: DioExceptionType.unknown,
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-
-    return Response<FinanceMessageTemplatesControllerList200Response>(
-      data: _responseData,
-      headers: _response.headers,
-      isRedirect: _response.isRedirect,
-      requestOptions: _response.requestOptions,
-      redirects: _response.redirects,
-      statusCode: _response.statusCode,
-      statusMessage: _response.statusMessage,
-      extra: _response.extra,
-    );
+    return _response;
   }
 
   /// Delete a message template
@@ -6695,12 +6601,10 @@ class FinanceApi {
     return _response;
   }
 
-  /// List payment gateways (cursor page)
+  /// List payment gateways with enablement/config state
   ///
   ///
   /// Parameters:
-  /// * [limit] - Page size (max 100); the endpoint default applies when omitted
-  /// * [after] - Opaque cursor from the previous response (nextCursor)
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -6708,12 +6612,9 @@ class FinanceApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [FinancePaymentGatewaysControllerListGateways200Response] as data
+  /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<FinancePaymentGatewaysControllerListGateways200Response>>
-  financePaymentGatewaysControllerListGateways({
-    int? limit,
-    String? after,
+  Future<Response<void>> financePaymentGatewaysControllerListGateways({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -6734,62 +6635,15 @@ class FinanceApi {
       validateStatus: validateStatus,
     );
 
-    final _queryParameters = <String, dynamic>{
-      if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(int),
-        ),
-      if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
-    };
-
     final _response = await _dio.request<Object>(
       _path,
       options: _options,
-      queryParameters: _queryParameters,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
     );
 
-    FinancePaymentGatewaysControllerListGateways200Response? _responseData;
-
-    try {
-      final rawResponse = _response.data;
-      _responseData = rawResponse == null
-          ? null
-          : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                FinancePaymentGatewaysControllerListGateways200Response,
-              ),
-            ) as FinancePaymentGatewaysControllerListGateways200Response;
-    } catch (error, stackTrace) {
-      throw DioException(
-        requestOptions: _response.requestOptions,
-        response: _response,
-        type: DioExceptionType.unknown,
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-
-    return Response<FinancePaymentGatewaysControllerListGateways200Response>(
-      data: _responseData,
-      headers: _response.headers,
-      isRedirect: _response.isRedirect,
-      requestOptions: _response.requestOptions,
-      redirects: _response.redirects,
-      statusCode: _response.statusCode,
-      statusMessage: _response.statusMessage,
-      extra: _response.extra,
-    );
+    return _response;
   }
 
   /// Gateway transaction feed (from recorded payments)
@@ -9072,12 +8926,11 @@ class FinanceApi {
     return _response;
   }
 
-  /// List purchase requisitions (one bounded page)
+  /// List purchase requisitions
   ///
   ///
   /// Parameters:
   /// * [limit]
-  /// * [after] - Opaque cursor from the previous page
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -9085,12 +8938,10 @@ class FinanceApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [FinanceProcurementControllerListRequisitions200Response] as data
+  /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<FinanceProcurementControllerListRequisitions200Response>>
-  financeProcurementControllerListRequisitions({
-    num? limit = 20,
-    String? after,
+  Future<Response<void>> financeProcurementControllerListRequisitions({
+    String? limit,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -9116,12 +8967,6 @@ class FinanceApi {
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
-        ),
-      if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
           const FullType(String),
         ),
     };
@@ -9135,38 +8980,7 @@ class FinanceApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    FinanceProcurementControllerListRequisitions200Response? _responseData;
-
-    try {
-      final rawResponse = _response.data;
-      _responseData = rawResponse == null
-          ? null
-          : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                FinanceProcurementControllerListRequisitions200Response,
-              ),
-            ) as FinanceProcurementControllerListRequisitions200Response;
-    } catch (error, stackTrace) {
-      throw DioException(
-        requestOptions: _response.requestOptions,
-        response: _response,
-        type: DioExceptionType.unknown,
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-
-    return Response<FinanceProcurementControllerListRequisitions200Response>(
-      data: _responseData,
-      headers: _response.headers,
-      isRedirect: _response.isRedirect,
-      requestOptions: _response.requestOptions,
-      redirects: _response.redirects,
-      statusCode: _response.statusCode,
-      statusMessage: _response.statusMessage,
-      extra: _response.extra,
-    );
+    return _response;
   }
 
   /// List suppliers
@@ -12042,12 +11856,10 @@ class FinanceApi {
     return _response;
   }
 
-  /// All subscription invoices (cursor page)
+  /// All subscription invoices (current tenant)
   ///
   ///
   /// Parameters:
-  /// * [limit] - Page size (max 100); the endpoint default applies when omitted
-  /// * [after] - Opaque cursor from the previous response (nextCursor)
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -12055,12 +11867,9 @@ class FinanceApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [FinanceSubscriptionsControllerInvoices200Response] as data
+  /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<FinanceSubscriptionsControllerInvoices200Response>>
-  financeSubscriptionsControllerAllInvoices({
-    int? limit,
-    String? after,
+  Future<Response<void>> financeSubscriptionsControllerAllInvoices({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -12081,62 +11890,15 @@ class FinanceApi {
       validateStatus: validateStatus,
     );
 
-    final _queryParameters = <String, dynamic>{
-      if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(int),
-        ),
-      if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
-    };
-
     final _response = await _dio.request<Object>(
       _path,
       options: _options,
-      queryParameters: _queryParameters,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
     );
 
-    FinanceSubscriptionsControllerInvoices200Response? _responseData;
-
-    try {
-      final rawResponse = _response.data;
-      _responseData = rawResponse == null
-          ? null
-          : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                FinanceSubscriptionsControllerInvoices200Response,
-              ),
-            ) as FinanceSubscriptionsControllerInvoices200Response;
-    } catch (error, stackTrace) {
-      throw DioException(
-        requestOptions: _response.requestOptions,
-        response: _response,
-        type: DioExceptionType.unknown,
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-
-    return Response<FinanceSubscriptionsControllerInvoices200Response>(
-      data: _responseData,
-      headers: _response.headers,
-      isRedirect: _response.isRedirect,
-      requestOptions: _response.requestOptions,
-      redirects: _response.redirects,
-      statusCode: _response.statusCode,
-      statusMessage: _response.statusMessage,
-      extra: _response.extra,
-    );
+    return _response;
   }
 
   /// Billing history timeline (current tenant)
@@ -12302,12 +12064,10 @@ class FinanceApi {
     return _response;
   }
 
-  /// Current tenant&#39;s invoices (cursor page)
+  /// Current tenant&#39;s subscription invoices
   ///
   ///
   /// Parameters:
-  /// * [limit] - Page size (max 100); the endpoint default applies when omitted
-  /// * [after] - Opaque cursor from the previous response (nextCursor)
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -12315,12 +12075,9 @@ class FinanceApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [FinanceSubscriptionsControllerInvoices200Response] as data
+  /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<FinanceSubscriptionsControllerInvoices200Response>>
-  financeSubscriptionsControllerInvoices({
-    int? limit,
-    String? after,
+  Future<Response<void>> financeSubscriptionsControllerInvoices({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -12341,71 +12098,22 @@ class FinanceApi {
       validateStatus: validateStatus,
     );
 
-    final _queryParameters = <String, dynamic>{
-      if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(int),
-        ),
-      if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
-    };
-
     final _response = await _dio.request<Object>(
       _path,
       options: _options,
-      queryParameters: _queryParameters,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
     );
 
-    FinanceSubscriptionsControllerInvoices200Response? _responseData;
-
-    try {
-      final rawResponse = _response.data;
-      _responseData = rawResponse == null
-          ? null
-          : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                FinanceSubscriptionsControllerInvoices200Response,
-              ),
-            ) as FinanceSubscriptionsControllerInvoices200Response;
-    } catch (error, stackTrace) {
-      throw DioException(
-        requestOptions: _response.requestOptions,
-        response: _response,
-        type: DioExceptionType.unknown,
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-
-    return Response<FinanceSubscriptionsControllerInvoices200Response>(
-      data: _responseData,
-      headers: _response.headers,
-      isRedirect: _response.isRedirect,
-      requestOptions: _response.requestOptions,
-      redirects: _response.redirects,
-      statusCode: _response.statusCode,
-      statusMessage: _response.statusMessage,
-      extra: _response.extra,
-    );
+    return _response;
   }
 
-  /// Subscription payments (cursor page)
+  /// Subscription payments (current tenant)
   ///
   ///
   /// Parameters:
-  /// * [limit] - Page size (max 100); the endpoint default applies when omitted
-  /// * [after] - Opaque cursor from the previous response (nextCursor)
-  /// * [status] - Filter by payment status
+  /// * [status]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -12413,12 +12121,9 @@ class FinanceApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [FinanceSubscriptionsControllerPayments200Response] as data
+  /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<FinanceSubscriptionsControllerPayments200Response>>
-  financeSubscriptionsControllerPayments({
-    int? limit,
-    String? after,
+  Future<Response<void>> financeSubscriptionsControllerPayments({
     String? status,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -12441,18 +12146,6 @@ class FinanceApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(int),
-        ),
-      if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
       if (status != null)
         r'status': encodeQueryParameter(
           _serializers,
@@ -12470,38 +12163,7 @@ class FinanceApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    FinanceSubscriptionsControllerPayments200Response? _responseData;
-
-    try {
-      final rawResponse = _response.data;
-      _responseData = rawResponse == null
-          ? null
-          : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                FinanceSubscriptionsControllerPayments200Response,
-              ),
-            ) as FinanceSubscriptionsControllerPayments200Response;
-    } catch (error, stackTrace) {
-      throw DioException(
-        requestOptions: _response.requestOptions,
-        response: _response,
-        type: DioExceptionType.unknown,
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-
-    return Response<FinanceSubscriptionsControllerPayments200Response>(
-      data: _responseData,
-      headers: _response.headers,
-      isRedirect: _response.isRedirect,
-      requestOptions: _response.requestOptions,
-      redirects: _response.redirects,
-      statusCode: _response.statusCode,
-      statusMessage: _response.statusMessage,
-      extra: _response.extra,
-    );
+    return _response;
   }
 
   /// Plan instances (current tenant)

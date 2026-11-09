@@ -9,7 +9,6 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
-import 'package:brightpath_api/src/model/audit_controller_create201_response.dart';
 import 'package:brightpath_api/src/model/audit_controller_search200_response.dart';
 import 'package:brightpath_api/src/model/create_audit_log_dto.dart';
 
@@ -32,9 +31,9 @@ class AuditApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [AuditControllerCreate201Response] as data
+  /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<AuditControllerCreate201Response>> auditControllerCreate({
+  Future<Response<void>> auditControllerCreate({
     required CreateAuditLogDto createAuditLogDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -83,36 +82,7 @@ class AuditApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    AuditControllerCreate201Response? _responseData;
-
-    try {
-      final rawResponse = _response.data;
-      _responseData = rawResponse == null
-          ? null
-          : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(AuditControllerCreate201Response),
-            ) as AuditControllerCreate201Response;
-    } catch (error, stackTrace) {
-      throw DioException(
-        requestOptions: _response.requestOptions,
-        response: _response,
-        type: DioExceptionType.unknown,
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-
-    return Response<AuditControllerCreate201Response>(
-      data: _responseData,
-      headers: _response.headers,
-      isRedirect: _response.isRedirect,
-      requestOptions: _response.requestOptions,
-      redirects: _response.redirects,
-      statusCode: _response.statusCode,
-      statusMessage: _response.statusMessage,
-      extra: _response.extra,
-    );
+    return _response;
   }
 
   /// Search audit facts: operator sees control-plane facts; school administrator sees their school

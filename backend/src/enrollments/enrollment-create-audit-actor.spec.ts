@@ -3,6 +3,7 @@ import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { EnrollmentsMutationsService } from './enrollments-mutations.service';
 import { EnrollmentsQueryService } from './enrollments-query.service';
+import { insertEnrollmentWithCapacity } from './enrollment-capacity-guard';
 
 jest.mock('./enrollment-tenant-guard', () => ({
   assertEnrollmentTargetsInTenant: jest.fn().mockResolvedValue(undefined),
@@ -49,8 +50,12 @@ describe('enrollments-mutations.service.ts:72 - enrolment CREATE audit actor is 
       tenant_id: '66666666-6666-4666-8666-666666666666',
     });
 
-    expect(log).toHaveBeenCalledTimes(1);
-    const actor = log.mock.calls[0][0].userId;
+    // The CREATE audit row is written by insertEnrollmentWithCapacity (same
+    // transaction as the insert); the service must hand it the audit writer and
+    // an actor that is a uuid or null, never the literal 'system'.
+    const [, , auditWriter, actor] = (insertEnrollmentWithCapacity as jest.Mock)
+      .mock.calls[0];
+    expect(auditWriter).toEqual({ log });
     expect(actor === null || UUID_RE.test(actor)).toBe(true);
   });
 });

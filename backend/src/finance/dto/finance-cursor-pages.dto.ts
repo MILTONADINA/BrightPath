@@ -9,8 +9,6 @@ export class FinanceCursorPageMetaDto {
   @ApiProperty({ type: String, nullable: true }) nextCursor!: string | null;
 }
 
-const DT = { type: String, format: 'date-time', nullable: true } as const;
-
 export class SubscriptionInvoiceCursorItemDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ format: 'uuid' }) tenant_id!: string;
@@ -18,11 +16,26 @@ export class SubscriptionInvoiceCursorItemDto {
   @ApiProperty({ type: String, pattern: '^-?\\d+\\.\\d{2}$' }) amount!: string;
   @ApiProperty() currency!: string;
   @ApiProperty() status!: string;
-  @ApiProperty(DT) due_date!: string | null;
-  @ApiProperty({ ...DT, required: false }) paid_date?: string | null;
-  @ApiProperty({ ...DT, required: false }) created_at?: string | null;
-  @ApiProperty(DT) billing_period_start!: string | null;
-  @ApiProperty(DT) billing_period_end!: string | null;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  due_date!: string | null;
+  @ApiProperty({
+    type: String,
+    format: 'date-time',
+    nullable: true,
+    required: false,
+  })
+  paid_date?: string | null;
+  @ApiProperty({
+    type: String,
+    format: 'date-time',
+    nullable: true,
+    required: false,
+  })
+  created_at?: string | null;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  billing_period_start!: string | null;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  billing_period_end!: string | null;
 }
 
 export class SubscriptionPaymentCursorItemDto {
@@ -35,8 +48,10 @@ export class SubscriptionPaymentCursorItemDto {
   @ApiProperty({ type: String, nullable: true }) method!: string | null;
   @ApiProperty() status!: string;
   @ApiProperty({ type: String, required: false }) transaction_id?: string;
-  @ApiProperty(DT) processed_at!: string | null;
-  @ApiProperty(DT) created_at!: string | null;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  processed_at!: string | null;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  created_at!: string | null;
 }
 
 export class PaymentGatewayCursorItemDto {
@@ -50,7 +65,8 @@ export class PaymentGatewayCursorItemDto {
   @ApiProperty() is_default!: boolean;
   @ApiProperty() is_test_mode!: boolean;
   @ApiProperty() is_configured!: boolean;
-  @ApiProperty(DT) created_at!: string | null;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  created_at!: string | null;
 }
 
 export class FeeReminderLogCursorItemDto {
@@ -59,7 +75,8 @@ export class FeeReminderLogCursorItemDto {
   rule_id!: string | null;
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
   student_id!: string | null;
-  @ApiProperty(DT) sent_at!: string | null;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true }) sent_at!:
+    string | null;
   @ApiProperty({ type: String, nullable: true }) channel!: string | null;
   @ApiProperty() status!: string;
 }

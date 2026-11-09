@@ -23,6 +23,7 @@ import {
   ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { TermsService } from './academic/terms.service';
+import { ApiTermsPageOk } from './academic/academic-terms-list-api.decorator';
 import { requireActorId } from './common/require-actor-id';
 import { requireTenantId } from './common/require-tenant-id';
 import { SupabaseGuard } from './auth/supabase.guard';
@@ -75,7 +76,7 @@ export class AcademicTermsController {
     required: false,
     description: 'Filter by academic year ID',
   })
-  @ApiResponse({ status: 200, description: 'Newest-first page with meta' })
+  @ApiTermsPageOk()
   findAllTerms(
     @Request() req: Express.Request,
     @Query('academic_year_id') academicYearId?: string,

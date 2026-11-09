@@ -7,6 +7,7 @@ import {
 } from '@nestjs/swagger';
 import { ProgramEnrollmentsService } from './program-enrollments.service';
 import { AcademicListPageQueryDto } from './dto/academic-list-page.dto';
+import { ProgramEnrollmentsPageResponseDto } from './dto/academic-list-response.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -32,6 +33,7 @@ export class ProgramEnrollmentsController {
   @ApiResponse({
     status: 200,
     description: 'Page: { data, meta: { total, limit, hasMore, nextCursor } }',
+    type: ProgramEnrollmentsPageResponseDto,
   })
   findAll(
     @Request() req: AuthenticatedRequest,

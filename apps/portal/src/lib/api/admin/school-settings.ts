@@ -198,8 +198,14 @@ export interface ResearchProjectInput {
  * Fetch research projects
  */
 export async function fetchResearchProjects(_tenantId?: string): Promise<ResearchProject[]> {
-  const { data } = await backendApi.get<{ data: ResearchProject[] }>('/academic/research-projects');
-  return data.data;
+  // Pages hold at most 100 rows; walk the cursor so rows past page 1 are not
+  // silently dropped (INV-TRUTH-004).
+  return fetchAllRows<ResearchProject>((after) =>
+    backendApi.get<{ data: ResearchProject[] }>('/academic/research-projects', {
+      params: { limit: 100, ...(after ? { after } : {}) },
+    }),
+    { resource: 'research projects' },
+  );
 }
 
 /**
@@ -231,8 +237,13 @@ export async function fetchStaffSupervisors(_tenantId: string): Promise<StaffSup
  * Fetch program enrollments
  */
 export async function fetchProgramEnrollments(_tenantId?: string): Promise<ProgramEnrollment[]> {
-  const { data } = await backendApi.get<{ data: ProgramEnrollment[] }>('/academic/program-enrollments');
-  return data.data;
+  // A selection list must reach every student, not only the first page.
+  return fetchAllRows<ProgramEnrollment>((after) =>
+    backendApi.get<{ data: ProgramEnrollment[] }>('/academic/program-enrollments', {
+      params: { limit: 100, ...(after ? { after } : {}) },
+    }),
+    { resource: 'program enrollments' },
+  );
 }
 
 /**

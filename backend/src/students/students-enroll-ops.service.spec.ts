@@ -20,6 +20,8 @@ describe('StudentsEnrollOpsService', () => {
   const mockPrisma: any = {
     profiles: { findUnique: jest.fn(), findFirst: jest.fn() },
     organizations: { findFirst: jest.fn() },
+    // Tenant-wide admin row: the import keeps the profile's school (INV-TENANCY-002).
+    user_roles: { findMany: jest.fn(), findFirst: jest.fn() },
     students: {
       findFirst: jest.fn(),
       create: jest.fn(),
@@ -44,6 +46,11 @@ describe('StudentsEnrollOpsService', () => {
 
   beforeEach(async () => {
     jest.resetAllMocks();
+    // Tenant-wide admin row: the import keeps the profile's school (INV-TENANCY-002).
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: null },
+    ]);
+    mockPrisma.user_roles.findFirst.mockResolvedValue({ id: 'role-student' });
     mockPrisma.tenants.findUnique.mockResolvedValue({
       timezone: 'Africa/Nairobi',
     });

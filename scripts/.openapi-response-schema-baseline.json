@@ -1089,7 +1089,6 @@
     "POST /api/v1/attendance/entries/bulk 201 AttendanceWriteController_bulkUpsertEntries",
     "POST /api/v1/attendance/records/bulk 201 AttendanceWriteController_markBulkAttendance",
     "POST /api/v1/attendance/sessions 201 AttendanceSessionsController_createSession",
-    "POST /api/v1/audit-logs 201 AuditController_create",
     "POST /api/v1/auth/dev/assign-role 201 AuthDevController_devAssignRole",
     "POST /api/v1/auth/identity/set-username 201 AuthIdentityController_setUsername",
     "POST /api/v1/auth/identity/{userId}/reauth 201 AuthIdentityController_triggerReauth",

@@ -13,6 +13,7 @@ import { writeAcceptedProfile } from './onboarding-invitation-profile.helper';
 import { toInvitationAcceptanceFailure } from './onboarding-invitation-acceptance-failure.helper';
 import { USER_INVITATIONS_V2_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
 import { hashInvitationToken } from './invitation-token.helper';
+import { assertInviterStillCanGrant } from './onboarding-invitation-inviter-ceiling.helper';
 
 export interface AuthenticatedUser {
   sub: string;
@@ -100,6 +101,14 @@ export class OnboardingInvitationAcceptanceService {
           invitation,
           tokenHash,
           acceptedAt,
+        );
+        // INV-AUTHZ-039: the inviter must still hold the grant at redemption.
+        // A throw here rolls back the claim above, leaving the invitation unconsumed.
+        await assertInviterStillCanGrant(
+          tx,
+          invitation,
+          acceptedRole,
+          organizationId,
         );
 
         // This deliberately reads the caller's own globally-unique profile id

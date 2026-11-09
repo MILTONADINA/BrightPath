@@ -13,6 +13,8 @@ import 'package:brightpath_api/src/model/accept_invitation_dto.dart';
 import 'package:brightpath_api/src/model/accept_invitation_response_dto.dart';
 import 'package:brightpath_api/src/model/create_invitation_dto.dart';
 import 'package:brightpath_api/src/model/create_invitation_response_dto.dart';
+import 'package:brightpath_api/src/model/invitations_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/onboarding_controller_get_onboarding_state200_response.dart';
 import 'package:brightpath_api/src/model/onboarding_invitations_controller_get_invitation_by_token200_response.dart';
 import 'package:brightpath_api/src/model/onboarding_send_otp_dto.dart';
 import 'package:brightpath_api/src/model/verify_otp_dto.dart';
@@ -80,7 +82,9 @@ class OnboardingApi {
   ///
   ///
   /// Parameters:
-  /// * [status]
+  /// * [limit] - Page size (default 25, maximum 100)
+  /// * [cursor] - Opaque cursor: nextCursor from the previous page
+  /// * [status] - Filter by invitation status; unknown values are rejected
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -88,10 +92,13 @@ class OnboardingApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [InvitationsControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> invitationsControllerList({
-    required String status,
+  Future<Response<InvitationsControllerList200Response>>
+  invitationsControllerList({
+    int? limit,
+    String? cursor,
+    String? status,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -113,11 +120,24 @@ class OnboardingApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'status': encodeQueryParameter(
-        _serializers,
-        status,
-        const FullType(String),
-      ),
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(int),
+        ),
+      if (cursor != null)
+        r'cursor': encodeQueryParameter(
+          _serializers,
+          cursor,
+          const FullType(String),
+        ),
+      if (status != null)
+        r'status': encodeQueryParameter(
+          _serializers,
+          status,
+          const FullType(String),
+        ),
     };
 
     final _response = await _dio.request<Object>(
@@ -129,7 +149,38 @@ class OnboardingApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    InvitationsControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                InvitationsControllerList200Response,
+              ),
+            ) as InvitationsControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<InvitationsControllerList200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Resend an invitation (re-issue token with a new 72h expiry + re-email)
@@ -233,6 +284,8 @@ class OnboardingApi {
   ///
   ///
   /// Parameters:
+  /// * [limit] - Page size (default 25, maximum 100)
+  /// * [cursor] - Opaque cursor: nextCursor from the previous page
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -240,9 +293,12 @@ class OnboardingApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [OnboardingControllerGetOnboardingState200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> onboardingControllerGetOnboardingState({
+  Future<Response<OnboardingControllerGetOnboardingState200Response>>
+  onboardingControllerGetOnboardingState({
+    int? limit,
+    String? cursor,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -263,21 +319,70 @@ class OnboardingApi {
       validateStatus: validateStatus,
     );
 
+    final _queryParameters = <String, dynamic>{
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(int),
+        ),
+      if (cursor != null)
+        r'cursor': encodeQueryParameter(
+          _serializers,
+          cursor,
+          const FullType(String),
+        ),
+    };
+
     final _response = await _dio.request<Object>(
       _path,
       options: _options,
+      queryParameters: _queryParameters,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    OnboardingControllerGetOnboardingState200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                OnboardingControllerGetOnboardingState200Response,
+              ),
+            ) as OnboardingControllerGetOnboardingState200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<OnboardingControllerGetOnboardingState200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Get onboarding status for the current user
   ///
   ///
   /// Parameters:
+  /// * [limit] - Page size (default 25, maximum 100)
+  /// * [cursor] - Opaque cursor: nextCursor from the previous page
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -285,9 +390,12 @@ class OnboardingApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [OnboardingControllerGetOnboardingState200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> onboardingControllerGetOnboardingStatus({
+  Future<Response<OnboardingControllerGetOnboardingState200Response>>
+  onboardingControllerGetOnboardingStatus({
+    int? limit,
+    String? cursor,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -308,15 +416,62 @@ class OnboardingApi {
       validateStatus: validateStatus,
     );
 
+    final _queryParameters = <String, dynamic>{
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(int),
+        ),
+      if (cursor != null)
+        r'cursor': encodeQueryParameter(
+          _serializers,
+          cursor,
+          const FullType(String),
+        ),
+    };
+
     final _response = await _dio.request<Object>(
       _path,
       options: _options,
+      queryParameters: _queryParameters,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    OnboardingControllerGetOnboardingState200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                OnboardingControllerGetOnboardingState200Response,
+              ),
+            ) as OnboardingControllerGetOnboardingState200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<OnboardingControllerGetOnboardingState200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Check current user profile tenant assignment

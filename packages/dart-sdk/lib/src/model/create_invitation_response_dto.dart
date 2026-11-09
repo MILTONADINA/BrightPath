@@ -13,7 +13,7 @@ part 'create_invitation_response_dto.g.dart';
 /// Properties:
 /// * [success]
 /// * [invitationId] - Identifier of the pending invitation
-/// * [invitationUrl] - Secure link where the invited user creates their account password
+/// * [recipientEmail] - Email address the invitation was sent to. The acceptance token is delivered only by the invitation email and is never returned by the API (INV-SEC-005).
 /// * [expiresAt]
 /// * [notificationSent] - Whether the invitation email was delivered
 /// * [notificationError] - Email delivery error, when delivery was unsuccessful
@@ -28,9 +28,9 @@ abstract class CreateInvitationResponseDto
   @BuiltValueField(wireName: r'invitation_id')
   String get invitationId;
 
-  /// Secure link where the invited user creates their account password
-  @BuiltValueField(wireName: r'invitation_url')
-  String get invitationUrl;
+  /// Email address the invitation was sent to. The acceptance token is delivered only by the invitation email and is never returned by the API (INV-SEC-005).
+  @BuiltValueField(wireName: r'recipient_email')
+  String get recipientEmail;
 
   @BuiltValueField(wireName: r'expires_at')
   DateTime get expiresAt;
@@ -83,9 +83,9 @@ class _$CreateInvitationResponseDtoSerializer
       object.invitationId,
       specifiedType: const FullType(String),
     );
-    yield r'invitation_url';
+    yield r'recipient_email';
     yield serializers.serialize(
-      object.invitationUrl,
+      object.recipientEmail,
       specifiedType: const FullType(String),
     );
     yield r'expires_at';
@@ -146,12 +146,12 @@ class _$CreateInvitationResponseDtoSerializer
           ) as String;
           result.invitationId = valueDes;
           break;
-        case r'invitation_url':
+        case r'recipient_email':
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(String),
           ) as String;
-          result.invitationUrl = valueDes;
+          result.recipientEmail = valueDes;
           break;
         case r'expires_at':
           final valueDes = serializers.deserialize(

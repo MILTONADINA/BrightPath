@@ -8057,7 +8057,7 @@ read gives the reader a live code for the whole expiry window. An unkeyed hash
 is reversed in one pass, so the key is what keeps a read-only leak from being
 directly usable.
 
-**Enforced by:** `backend/src/onboarding/onboarding-otp-consume-storage.spec.ts` and `backend/src/onboarding/onboarding-otp.service.spec.ts`
+**Enforced by:** `backend/src/onboarding/onboarding-otp-consume-storage.spec.ts` and `backend/src/onboarding/onboarding-otp.service.spec.ts` and `backend/src/auth/auth-verification-code-digest.spec.ts` and `backend/src/auth/auth-verification.service.spec.ts` and `backend/src/misc/misc-auth-otp-code-digest.spec.ts` and `backend/src/misc/misc-auth-otp-challenge.service.spec.ts`
 
 
 ## INV-VERIFY — the integrity of the checks themselves

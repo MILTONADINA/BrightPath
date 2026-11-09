@@ -1,4 +1,8 @@
 import { AuthVerificationService } from './auth-verification.service';
+import { hashOnboardingOtpCode } from '../onboarding/onboarding-otp-code.helper';
+
+// INV-SEC-062: codes are stored as an HMAC under ENCRYPTION_KEY.
+process.env.ENCRYPTION_KEY = 'auth-verification-spec-key';
 
 type PrismaMock = {
   verification_codes: {
@@ -44,15 +48,18 @@ describe('AuthVerificationService', () => {
     expect(email.sendEmail).toHaveBeenCalledWith(
       expect.objectContaining({ to: 'a@b.com' }),
     );
-    // the emailed body carries the minted code
+    // The emailed body carries the plaintext code; the store holds only its digest.
     const created = prisma.verification_codes.create.mock.calls[0][0].data.code;
-    expect(email.sendEmail.mock.calls[0][0].html).toContain(created);
+    const emailed = email.sendEmail.mock.calls[0][0].html.match(/\b(\d{6})\b/);
+    expect(emailed).not.toBeNull();
+    expect(created).toBe(hashOnboardingOtpCode(emailed![1]));
+    expect(created).not.toBe(emailed![1]);
   });
 
   it('verify does NOT auto-succeed on a verified record with the wrong code', async () => {
     prisma.verification_codes.findFirst.mockResolvedValueOnce({
       id: 'v1',
-      code: '123456',
+      code: hashOnboardingOtpCode('123456'),
       verified: true,
       expires_at: new Date(Date.now() + 60000),
     });
@@ -64,7 +71,7 @@ describe('AuthVerificationService', () => {
   it('verify is idempotent for a verified record WITH the correct code', async () => {
     prisma.verification_codes.findFirst.mockResolvedValueOnce({
       id: 'v1',
-      code: '123456',
+      code: hashOnboardingOtpCode('123456'),
       verified: true,
       expires_at: new Date(Date.now() + 60000),
     });
@@ -80,7 +87,7 @@ describe('AuthVerificationService', () => {
       expect(prisma.verification_codes.deleteMany).not.toHaveBeenCalled();
       const created = prisma.verification_codes.create.mock.calls[0][0];
       expect(created.data.identifier).toBe('email-verify:user@example.com');
-      expect(created.data.code).toMatch(/^\d{6}$/);
+      expect(created.data.code).toMatch(/^[0-9a-f]{64}$/);
       expect(created.data.expires_at).toBeInstanceOf(Date);
       expect(created.select).toEqual({ id: true });
     });
@@ -155,7 +162,7 @@ describe('AuthVerificationService', () => {
     it('is idempotent when the challenge is already verified', async () => {
       prisma.verification_codes.findFirst.mockResolvedValue({
         id: 'v1',
-        code: '123456',
+        code: hashOnboardingOtpCode('123456'),
         expires_at: future(),
         verified: true,
       });
@@ -167,7 +174,7 @@ describe('AuthVerificationService', () => {
     it('returns code_expired when the challenge has lapsed', async () => {
       prisma.verification_codes.findFirst.mockResolvedValue({
         id: 'v1',
-        code: '123456',
+        code: hashOnboardingOtpCode('123456'),
         expires_at: past(),
         verified: false,
       });
@@ -179,7 +186,7 @@ describe('AuthVerificationService', () => {
     it('returns max_attempts_exceeded when the lockout trips', async () => {
       prisma.verification_codes.findFirst.mockResolvedValue({
         id: 'v1',
-        code: '123456',
+        code: hashOnboardingOtpCode('123456'),
         expires_at: future(),
         verified: false,
       });
@@ -197,7 +204,7 @@ describe('AuthVerificationService', () => {
     it('returns invalid_code with attempts_remaining on a wrong code', async () => {
       prisma.verification_codes.findFirst.mockResolvedValue({
         id: 'v1',
-        code: '123456',
+        code: hashOnboardingOtpCode('123456'),
         expires_at: future(),
         verified: false,
       });
@@ -211,7 +218,7 @@ describe('AuthVerificationService', () => {
     it('marks the challenge verified on a correct code', async () => {
       prisma.verification_codes.findFirst.mockResolvedValue({
         id: 'v1',
-        code: '123456',
+        code: hashOnboardingOtpCode('123456'),
         expires_at: future(),
         verified: false,
       });
@@ -226,7 +233,7 @@ describe('AuthVerificationService', () => {
     it('scopes lookup and attempt lockout to the opaque challenge id', async () => {
       prisma.verification_codes.findFirst.mockResolvedValue({
         id: 'victim-challenge',
-        code: '123456',
+        code: hashOnboardingOtpCode('123456'),
         expires_at: future(),
         verified: false,
       });

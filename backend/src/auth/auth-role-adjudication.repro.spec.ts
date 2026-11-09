@@ -1,5 +1,4 @@
 import { AuthDevController } from './auth-dev.controller';
-import { AuthController } from './auth.controller';
 import { RolesPermissionsController } from './roles-permissions.controller';
 
 /**
@@ -84,33 +83,5 @@ describe('adjudication: permission check does not disclose another tenant global
       { userId: 'platform-b', action: 'read', entityType: 'students' } as never,
     );
     expect(res).toEqual({ allowed: false, reason: 'Permission denied' });
-  });
-});
-
-describe('adjudication: tenantless permission check answers for the requested user (contract)', () => {
-  it('does not return the caller own roles as the answer for another user', async () => {
-    let call = 0;
-    const prisma = {
-      $queryRaw: jest.fn(async () => {
-        call += 1;
-        // Call 1: the caller's own (global, NULL-tenant) admin row.
-        // Any later call: the target's roles.
-        return call === 1
-          ? [{ role: 'admin', organization_id: null }]
-          : [{ role: 'teacher', organization_id: 'school-a' }];
-      }),
-    };
-    const ctrl = new AuthController(prisma as never, {} as never);
-    const out = await ctrl
-      .checkPermission(
-        { user: { sub: 'caller' } } as never,
-        {
-          userId: 'target-x',
-          action: 'read',
-          entityType: 'students',
-        } as never,
-      )
-      .catch((e: unknown) => e);
-    expect(out).not.toEqual(expect.objectContaining({ roles: ['admin'] }));
   });
 });

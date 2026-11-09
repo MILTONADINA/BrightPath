@@ -1,14 +1,56 @@
 import { randomInt } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../communication/email/email.service';
+import { RateLimitService } from '../cache/rate-limit.service';
 
 export interface MintedVerificationChallenge {
   challengeId: string;
   code: string;
 }
 
+export const VERIFY_MAX_ATTEMPTS = 5;
+export const VERIFY_WINDOW_SEC = 10 * 60;
+
 export function emailVerificationIdentifier(email: string): string {
   return `email-verify:${email.toLowerCase()}`;
+}
+
+/**
+ * Spend one guess against the email's budget and the opaque challenge's own
+ * budget. The identifier budget is the bound across challenges (INV-SEC-014):
+ * minting a fresh challenge must not reopen guesses for the same address.
+ */
+export async function spendVerificationAttempt(
+  rateLimit: RateLimitService,
+  identifier: string,
+  challengeId: string,
+): Promise<{ allowed: boolean; remaining: number }> {
+  const perIdentifier = await rateLimit.check(
+    `email-verify-attempt-identifier:${identifier}`,
+    VERIFY_MAX_ATTEMPTS,
+    VERIFY_WINDOW_SEC,
+  );
+  const perChallenge = await rateLimit.check(
+    `email-verify-attempt:${challengeId}`,
+    VERIFY_MAX_ATTEMPTS,
+    VERIFY_WINDOW_SEC,
+  );
+  return {
+    allowed: perIdentifier.allowed && perChallenge.allowed,
+    remaining: Math.min(perIdentifier.remaining, perChallenge.remaining),
+  };
+}
+
+/** Most recently minted challenge for an address, whatever its handle. */
+export async function latestVerificationChallenge(
+  prisma: PrismaService,
+  identifier: string,
+): Promise<{ created_at: Date | null } | null> {
+  return prisma.verification_codes.findFirst({
+    where: { identifier },
+    orderBy: { created_at: 'desc' },
+    select: { created_at: true },
+  });
 }
 
 export async function sendVerificationCode(

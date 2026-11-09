@@ -93,7 +93,7 @@ describe('POST /auth/identity/:userId/reauth proof contract', () => {
   it('accepts a genuine fresh password proof and stamps only its caller and tenant [PENDING MIGRATION — NOT DEPLOYED: session_reauth_proofs]', async () => {
     const authenticatedAt = Math.floor(Date.now() / 1000);
     const res = await request(app.getHttpServer())
-      .post('/auth/identity/ignored-path-target/reauth')
+      .post('/auth/identity/reauth-valid-proof-user/reauth')
       .set('x-test-user-id', 'reauth-valid-proof-user')
       .set('x-test-proof', 'fresh')
       .set('x-test-authenticated-at', String(authenticatedAt))

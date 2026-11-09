@@ -1,4 +1,4 @@
-import { ConflictException, ForbiddenException } from '@nestjs/common';
+import { ConflictException } from '@nestjs/common';
 import { AuthIdentityController } from './auth-identity.controller';
 import { findIdentityByUsername } from './auth-identity.helpers';
 
@@ -85,18 +85,5 @@ describe('adjudication: own username lookup is case-insensitive (contract)', () 
       'amina',
     );
     expect(row).toEqual(expect.objectContaining({ username: 'Amina' }));
-  });
-});
-
-describe('adjudication: reauth is recorded for the subject in the path (auth-session)', () => {
-  it('posting reauth for another user id is refused, not recorded as success', async () => {
-    const ctrl = new AuthIdentityController({} as never);
-    const outcome = await ctrl
-      .triggerReauth(
-        { user: { sub: 'caller', tenant_id: 't1', sessionId: 's1' } } as never,
-        'someone-else-id',
-      )
-      .catch((e: unknown) => e);
-    expect(outcome).toBeInstanceOf(ForbiddenException);
   });
 });

@@ -441,7 +441,7 @@ describe('Auth flow integration (contract tests)', () => {
       });
 
       const res = await request(app.getHttpServer())
-        .post('/api/v1/auth/identity/ignored-signed-path-user/reauth')
+        .post('/api/v1/auth/identity/reauth-signed-valid-user/reauth')
         .set('Authorization', `Bearer ${token}`)
         .send({})
         .expect(201);

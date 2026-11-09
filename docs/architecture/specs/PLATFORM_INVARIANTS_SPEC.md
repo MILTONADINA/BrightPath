@@ -2153,7 +2153,9 @@ longer records that the value may be absent.
 positive and negative fixture in `scripts/tests/semgrep-gates-regression.sh`;
 helper behavior is covered by
 `backend/src/common/require-request-identity.spec.ts` and the request-level
-delegation tests in `backend/src/common/request-identity.spec.ts`.
+delegation tests in `backend/src/common/request-identity.spec.ts`. The tenantless
+permission-check refusal for an admin naming another subject is covered by
+`backend/src/auth/auth.controller.spec.ts`.
 
 
 ---
@@ -6195,8 +6197,10 @@ state, and issue unbounded ceremonies.
 
 **Enforced by:**
 `supabase/functions/webauthn-authenticate/persist-challenge_test.ts`,
-`apps/portal/src/tests/lib/auth/passkey.test.ts`, and applied-schema dependency
-gates `[43]`/`[52]`.
+`apps/portal/src/tests/lib/auth/passkey.test.ts`,
+`backend/src/auth/auth-verification-adjudication.spec.ts` (email verification
+challenges: per-address guess budget, verified-handle re-verify and resend
+cooldown), and applied-schema dependency gates `[43]`/`[52]`.
 
 ### INV-SEC-015 — Primary authentication MUST establish a canonical session
 
@@ -12182,7 +12186,32 @@ utilities.
 unset: no development write-back, dev role route 403, no echoed code, email
 non-delivery, release-restricted runtime; exact-match truth table);
 `backend/src/app-env-validation.spec.ts` (no `NODE_ENV` default).
-### INV-VERIFY-086 — The self-host deploy tests MUST run in a local gate that asserts a non-empty test set
+
+### INV-SEC-061 — A subject-addressed authentication action MUST act on and report only the authenticated subject
+
+**Applies to:** backend (every route that takes a subject identifier in its path
+or body and records an authentication proof or step-up for that subject)
+
+**Normative:** Such a route MUST refuse any subject identifier other than the
+authenticated caller's own subject, and MUST NOT record the caller's proof and
+report success for a different subject. The write target and the reported
+subject MUST both be the authenticated `sub`.
+
+**Falsified by:** a re-authentication route that ignores its `:userId` path
+parameter, records the caller's proof and returns `success: true` for
+`/identity/<other-user>/reauth`.
+
+**Why:** The identity re-authentication route declared its `:userId` parameter
+as unused. A caller could post a fresh password proof for themselves while the
+response claimed success for another user id, so the client could not tell which
+subject had actually been re-authenticated.
+
+**Enforced by:** `backend/src/auth/auth-identity.controller.spec.ts` (the
+refusal of a foreign `:userId` and the caller-bound write), with
+`backend/src/auth/auth-reauth.integration.spec.ts` and
+`backend/src/auth/auth.integration.spec.ts` exercising the self-addressed path.
+
+### INV-VERIFY-086 — The self-host deploy tests MUST run in a local gate
 
 **Applies to:** every `*.test.mjs` and `*.sh` file directly under `deploy/selfhost/tests/`,
 and gate `[71]` of `scripts/ci-local-gates.sh`.

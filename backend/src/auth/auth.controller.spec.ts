@@ -267,14 +267,16 @@ describe('AuthController', () => {
     it('should not run a target lookup when admin caller has no tenant', async () => {
       mockPrisma.$queryRaw.mockResolvedValueOnce([{ role: 'admin' }]);
 
-      const result = await controller.checkPermission(
-        mockReq({ tenant_id: undefined }) as any,
-        { action: 'read.grades', userId: 'other-user' },
-      );
+      await expect(
+        controller.checkPermission(mockReq({ tenant_id: undefined }) as any, {
+          action: 'read.grades',
+          userId: 'other-user',
+        }),
+      ).rejects.toBeInstanceOf(ForbiddenException);
 
-      // No tenant → cannot scope a cross-user lookup → caller roles used.
+      // No tenant → cannot scope a cross-user lookup → refused, and the caller's
+      // own roles are never returned as the answer for another user.
       expect(mockPrisma.$queryRaw).toHaveBeenCalledTimes(1);
-      expect(result.roles).toEqual(['admin']);
     });
 
     it('should scope the caller lookup to their own tenant', async () => {
@@ -1680,5 +1682,34 @@ describe('AuthController', () => {
         });
       } catch (_) {}
     });
+  });
+});
+
+describe('adjudication: tenantless permission check answers for the requested user (contract)', () => {
+  it('does not return the caller own roles as the answer for another user', async () => {
+    let call = 0;
+    const prisma = {
+      $queryRaw: jest.fn(async () => {
+        call += 1;
+        // Call 1: the caller's own (global, NULL-tenant) admin row.
+        // Any later call: the target's roles.
+        return call === 1
+          ? [{ role: 'admin', organization_id: null }]
+          : [{ role: 'teacher', organization_id: 'school-a' }];
+      }),
+    };
+    const ctrl = new AuthController(prisma as never, {} as never);
+    const out = await ctrl
+      .checkPermission(
+        { user: { sub: 'caller' } } as never,
+        {
+          userId: 'target-x',
+          action: 'read',
+          entityType: 'students',
+        } as never,
+      )
+      .catch((e: unknown) => e);
+    expect(out).not.toEqual(expect.objectContaining({ roles: ['admin'] }));
+    expect(out).toBeInstanceOf(ForbiddenException);
   });
 });

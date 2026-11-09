@@ -31,8 +31,21 @@ function fakeDb(rows: Row[]) {
   return {
     verification_codes: {
       findFirst: jest.fn(
-        async ({ where }: { where: Record<string, unknown> }) =>
-          rows.find((r) => matches(r, where)) ?? null,
+        async ({
+          where,
+          orderBy,
+        }: {
+          where: Record<string, unknown>;
+          orderBy?: { created_at?: 'asc' | 'desc' };
+        }) => {
+          const hits = rows.filter((r) => matches(r, where));
+          if (orderBy?.created_at === 'desc') {
+            hits.sort(
+              (a, b) => b.created_at.getTime() - a.created_at.getTime(),
+            );
+          }
+          return hits[0] ?? null;
+        },
       ),
       create: jest.fn(
         async ({

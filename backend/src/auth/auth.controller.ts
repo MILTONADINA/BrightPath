@@ -6,7 +6,6 @@ import {
   UseGuards,
   Request,
   Logger,
-  ForbiddenException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -20,16 +19,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SecurityService } from '../security/security.service';
 import { CheckPermissionDto } from './dto/auth.dto';
 import { AllowWithoutMfa } from './allow-without-mfa.decorator';
-import {
-  callerMayEvaluateOthers,
-  evaluatePermissionCheck,
-  PERMISSION_ADMIN_ROLES,
-} from './permission-check.policy';
-import {
-  roleRowsAuthorizingCapabilities,
-  scopeCoversOrganization,
-  scopeFromRoleRows,
-} from '../common/organization-scope.helper';
+import { evaluatePermissionCheck } from './permission-check.policy';
+import { resolvePermissionCheckRoles } from './auth-permission-target.helper';
 import { readCurrentUserAuthority } from './current-user-authority.helper';
 import { CurrentUserRolesResponseDto } from './dto/current-user-roles-response.dto';
 
@@ -74,46 +65,11 @@ export class AuthController {
         SELECT role, organization_id FROM user_roles WHERE user_id = ${callerId}::uuid
           AND (tenant_id = ${tenantId}::uuid OR tenant_id IS NULL)
       `;
-      const callerRoles = callerRows.map((r) => r.role);
-      // Only an admin may evaluate another user (no cross-tenant disclosure).
-      const target =
-        data.userId !== callerId && callerMayEvaluateOthers(callerRoles)
-          ? data.userId
-          : '';
-      let userRoles = callerRoles;
-      if (target && tenantId) {
-        const evaluatorRows = roleRowsAuthorizingCapabilities(
-          callerRows,
-          PERMISSION_ADMIN_ROLES,
-        );
-        const evaluatorScope = scopeFromRoleRows(evaluatorRows);
-        const targetRows = await this.prisma.$queryRaw<
-          Array<{ role: string; organization_id: string | null }>
-        >`
-          SELECT role, organization_id FROM user_roles
-          WHERE user_id = ${target}::uuid AND tenant_id = ${tenantId}::uuid
-        `;
-        if (
-          targetRows.length === 0 ||
-          targetRows.some(
-            (row) =>
-              !scopeCoversOrganization(evaluatorScope, row.organization_id),
-          )
-        ) {
-          throw new ForbiddenException(
-            'Cannot inspect permissions outside your school scope',
-          );
-        }
-        const targetOrganizations = new Set(
-          targetRows.map((row) => row.organization_id ?? null),
-        );
-        if (!evaluatorScope.tenantWide && targetOrganizations.size !== 1) {
-          throw new ForbiddenException(
-            'Cannot inspect an ambiguous multi-school identity',
-          );
-        }
-        userRoles = targetRows.map((r) => r.role);
-      }
+      const userRoles = await resolvePermissionCheckRoles(
+        this.prisma,
+        callerRows,
+        { callerId, tenantId, userId: data.userId },
+      );
       const allowed = evaluatePermissionCheck(userRoles, {
         action: data.action,
         entityType: data.entityType,

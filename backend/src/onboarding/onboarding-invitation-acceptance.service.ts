@@ -7,8 +7,9 @@ import {
   toInvitationPreview,
 } from './invitation-preview.helper';
 import { ensureInvitationPublicUser } from './onboarding-invitation-public-user.helper';
-import { recordInvitationAcceptanceAudit } from './onboarding-invitation-audit.helper';
+import { writeInvitationAcceptanceAudit } from './onboarding-invitation-audit.helper';
 import { provisionInvitedPrincipal } from './onboarding-principal-invitation.helper';
+import { writeAcceptedProfile } from './onboarding-invitation-profile.helper';
 import { toInvitationAcceptanceFailure } from './onboarding-invitation-acceptance-failure.helper';
 import { USER_INVITATIONS_V2_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
 import { hashInvitationToken } from './invitation-token.helper';
@@ -88,7 +89,7 @@ export class OnboardingInvitationAcceptanceService {
         };
       }
 
-      const accepted = await this.prisma.$transaction(async (tx) => {
+      await this.prisma.$transaction(async (tx) => {
         const acceptedAt = new Date();
         const {
           organizationId,
@@ -106,7 +107,12 @@ export class OnboardingInvitationAcceptanceService {
         // than overwritten by the invitation tenant.
         const existingProfile = await tx.profiles.findUnique({
           where: { id: user.sub },
-          select: { tenant_id: true },
+          select: {
+            tenant_id: true,
+            organization_id: true,
+            full_name: true,
+            email: true,
+          },
         });
         if (
           existingProfile?.tenant_id &&
@@ -124,30 +130,13 @@ export class OnboardingInvitationAcceptanceService {
           user.email,
         );
 
-        const profileData = {
-          tenant_id: invitation.tenant_id,
-          organization_id: organizationId,
-          full_name: invitation.display_name,
-          email: invitation.email,
-        };
-        if (existingProfile) {
-          const updated = await tx.profiles.updateMany({
-            where: {
-              id: user.sub,
-              OR: [{ tenant_id: invitation.tenant_id }, { tenant_id: null }],
-            },
-            data: profileData,
-          });
-          if (updated.count !== 1) {
-            throw new acceptanceGuard.InvitationAcceptanceGuardError(
-              acceptanceGuard.CROSS_TENANT_ACCOUNT,
-            );
-          }
-        } else {
-          await tx.profiles.create({
-            data: { id: user.sub, ...profileData },
-          });
-        }
+        await writeAcceptedProfile(
+          tx,
+          user.sub,
+          invitation,
+          organizationId,
+          existingProfile,
+        );
         let staffId: string | null = null;
         if (provisionsPrincipal) {
           if (!organizationId) {
@@ -171,12 +160,14 @@ export class OnboardingInvitationAcceptanceService {
             role: acceptedRole,
           },
         });
+        // INV-CONC-002: the audit row commits or rolls back with the grant.
+        await writeInvitationAcceptanceAudit(tx, {
+          acceptedRole,
+          organizationId,
+          auditUserId,
+          invitation,
+        });
         return { acceptedRole, organizationId, auditUserId, staffId };
-      });
-
-      await recordInvitationAcceptanceAudit(this.prisma, this.logger, {
-        ...accepted,
-        invitation,
       });
 
       return { success: true };

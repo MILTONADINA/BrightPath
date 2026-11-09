@@ -130,6 +130,13 @@ summaries reject internally inconsistent negative balances instead of emitting
 a schema-shaped success, as proved by
 `backend/src/finance/invoice-stats.helper.spec.ts` and
 `backend/src/finance/invoices-analytics.service.spec.ts`.
+Repository-wide rendering decisions remain detection-only. The onboarding
+profile-status read answers a database failure with an error, not with the
+unassigned-profile body, as proved by
+`backend/src/onboarding/onboarding.controller.spec.ts` and
+`backend/src/onboarding/onboarding-profile-status.repro.spec.ts`; the portal
+tenant poller keeps polling through that error (`apps/portal/src/tests/lib/api/setup.test.ts`).
+
 Repository-wide rendering decisions remain detection-only. The usage-meter write
 path refuses a failed counter write with an error rather than a 2xx success, as
 proved by `backend/src/finance/finance-tenant-billing-refusal.spec.ts` and
@@ -207,7 +214,23 @@ parser self-tests, and tracked-source mutation proof); gate `[5]` separately
 rejects unbounded Prisma reads, with a documented marker for the cases where
 completeness is required. The workflow implementation and its mutation proof
 are also covered by `scripts/code-quality-subgates.py` and
-`scripts/test_code_quality_subgates.py`.
+`scripts/test_code_quality_subgates.py`. The onboarding invitation list and the
+onboarding-state read return one cursor page with `meta.total`/`hasMore`, proved
+by `backend/src/onboarding/onboarding-otp.service.spec.ts` and
+`backend/src/onboarding/invitations-list-pagination.spec.ts`. The bounded student record reads
+(certificates, achievements, transcript history) return `{ data, meta }` pages
+whose `meta.hasMore` / `meta.nextCursor` are proven by
+`backend/src/students/students-read-bounds.spec.ts` and
+`backend/src/students/students-transcript.service.spec.ts`. Academic list completeness regression
+specs: `backend/src/academic/research-projects.service.spec.ts`,
+`backend/src/academic/program-enrollments.service.spec.ts`,
+`backend/src/academic/courses.service.spec.ts`,
+`backend/src/academic/terms.service.spec.ts`, and
+`backend/src/academic/academic-timetable-init.service.spec.ts`. The class-materials page contract
+(`GET /academic/materials`: bounded page, exact `meta.total`, cursor followed to
+exhaustion) is pinned by `backend/src/academic/academic-class-materials-pagination.spec.ts`. The `GET /users` directory envelope
+(bounded, newest-first, with a same-predicate total) and the profile-role sweep
+keyset are regression-tested by `backend/src/users/users-directory-completeness.spec.ts`.
 
 ### INV-TRUTH-005 — A placeholder MUST NOT become persisted state
 
@@ -326,7 +349,9 @@ even though every individual HTTP response was internally valid.
 `backend/src/events/events.gateway.spec.ts`,
 `backend/src/financial/financial.service.spec.ts`, and
 `backend/src/clinic-visits/clinic-visits.service.spec.ts` plus
-`backend/src/students/students.service.spec.ts`. Edge report materializations are
+`backend/src/students/students.service.spec.ts`. The users-directory profile-role
+sweep (offset-free id keyset, complete snapshot under concurrent renames) is
+covered by `backend/src/users/users-directory-completeness.spec.ts`. Edge report materializations are
 covered by `supabase/functions/_shared/stable-keyset-read_test.ts` and
 `supabase/functions/_shared/report-pagination-wiring_test.ts`: they bind one
 request-start creation cutoff, advance a unique keyset, and publish only after
@@ -606,7 +631,9 @@ generator with no role or school input while making both personalization claims.
 
 **Enforced by:** behavioral coverage in
 `apps/portal/src/tests/components/settings/UserGuideSection.test.tsx` and
-`apps/portal/src/tests/lib/user-guide-pdf.test.ts`.
+`apps/portal/src/tests/lib/user-guide-pdf.test.ts`. The backend report-card
+PDF's printed score, letter and overall grade are derived from the same rounded
+figure, proven by `backend/src/academic/report-cards/report-cards-grading-integrity.spec.ts`.
 
 ### INV-TRUTH-019 — An async-derived default MUST seed after its source succeeds
 
@@ -690,6 +717,9 @@ totals from a page reports a plausible but false population.
 `backend/src/finance/payment-plan-completeness.spec.ts`,
 `backend/src/finance/refunds-query-pagination.spec.ts`,
 `backend/src/finance/finance-fee-reminders.service.spec.ts`,
+`backend/src/academic/research-projects.service.spec.ts`,
+`backend/src/academic/terms.service.spec.ts`,
+
 `backend/src/finance/finance-message-templates.service.spec.ts`,
 `backend/src/finance/finance-procurement.service.spec.ts`,
 `backend/src/finance/finance-growing-list-pagination.spec.ts`,
@@ -698,8 +728,18 @@ totals from a page reports a plausible but false population.
 `apps/portal/src/tests/components/communication/MessageTemplates.test.tsx`,
 `apps/portal/src/tests/hooks/usePaymentPlans.test.ts`,
 `apps/portal/src/tests/hooks/useInvoicesContinuation.test.ts`,
-`apps/portal/src/tests/hooks/queries/useRefundsContinuation.test.ts`, and
-`apps/portal/src/tests/hooks/useFeeReminderRulesContinuation.test.tsx`.
+`apps/portal/src/tests/hooks/queries/useRefundsContinuation.test.ts`,
+`apps/portal/src/tests/hooks/useFeeReminderRulesContinuation.test.tsx`,
+`backend/src/onboarding/invitations-list-pagination.spec.ts`,
+`backend/src/onboarding/invitations-list-school-scope.spec.ts`,
+`backend/src/onboarding/onboarding-otp.service.spec.ts`,
+`apps/portal/src/tests/components/staff/PendingInvitationsTab.test.tsx`,
+`backend/src/students/students-read-bounds.spec.ts`,
+`backend/src/students/students-list-projection.spec.ts`,
+`apps/portal/src/tests/lib/students-api.test.ts`,
+`apps/portal/src/tests/hooks/useStudentServices.test.ts`, and
+`backend/src/users/users-directory-completeness.spec.ts` (the users directory
+page envelope: bounded, newest-first, cursor-continued, with a same-predicate total).
 
 ### INV-TRUTH-023 — Optimistic durable state MUST expose acknowledgement and recovery
 
@@ -933,7 +973,104 @@ renamed or deleted. Wording outside the vocabulary passes this gate.
 
 **Enforced by:** `backend/src/attendance/attendance-teacher-dashboard-scope.spec.ts`
 
+### INV-TRUTH-036 — A mutation of an official record MUST write its audit row in the same transaction
+
+**Applies to:** backend (every create, update, status change and soft-delete of
+an official record, starting with the student master row)
+
+**Normative:** A mutation of an official record MUST write its audit row inside
+the same database transaction as the mutation. If the audit insert fails, the
+mutation MUST roll back; it MUST NOT commit without its audit row. The audit row
+MUST name the acting user and the tenant, and MUST describe the change by field
+names or status values, never by the personal values written.
+
+**Falsified by:** a PATCH, status change or DELETE of an official record that
+commits with no `audit_logs` row; an audit row written after the transaction
+commits; an audit row that copies a changed personal value.
+
+**Why:** INV-VERIFY-068 rates an unaudited mutation of an official record as high.
+An audit row written after the commit can be lost with the request, and one
+written outside the transaction can record a change that was rolled back.
+
+**Enforced by:** `backend/src/students/student-record-writes.spec.ts` (the PATCH,
+status change and DELETE of a student each write their audit row, and the PATCH
+audit names changed fields without the value written).
+
+### INV-TRUTH-037 — A placement MUST resolve only an active section, in a fixed order
+
+**Applies to:** backend (every placement of a learner into a class section)
+
+**Normative:** A placement of a learner into a class section MUST choose only an
+active section, and MUST order the candidate sections deterministically. A class
+with no active section MUST refuse the placement, not fall back to an inactive
+section.
+
+**Falsified by:** a placement section lookup with no active-status predicate, or
+with no ordering, so that the chosen section depends on row order.
+
+**Why:** the placement lookup had no active predicate and no ordering, so a
+learner could be placed into a section that is not open, and which section was
+chosen depended on storage order.
+
+**Enforced by:** `backend/src/students/student-school-placement-order.spec.ts`
+
+### INV-TRUTH-040 — A backend write path MUST NOT fabricate a value for an unknown fact in an official record
+
+**Applies to:** backend (staff records written by onboarding principal acceptance, staff creation, staff profile provisioning and staff import)
+
+**Normative:** A backend write path that persists an official record MUST NOT substitute a placeholder, sample or default value for a fact the caller did not supply. An unknown fact MUST be stored as null, or the write MUST be refused. A supplied value MUST be stored as supplied. For `staff.date_of_birth` the column is nullable (`supabase/migrations/20261108220000_staff_date_of_birth_nullable.sql`); the migration deliberately does not rewrite existing rows, because a real person can share the placeholder date.
+
+**Falsified by:** a staff insert that writes `new Date('1990-01-01')` (or any literal date) when `date_of_birth` is absent; a write that defaults an unknown field to a plausible value so the record looks complete.
+
+**Why:** dob-a. Four backend paths stored 1990-01-01 as the date of birth of every principal, staff member and imported staff record that lacked one, so official HR records asserted a birth date nobody had recorded. The NOT NULL column forced the invention.
+
+**Enforced by:** `backend/src/onboarding/onboarding-principal-invitation.helper.spec.ts`, `backend/src/staff/staff-core-create.helper.spec.ts`, `backend/src/misc/misc-staff-profile-provisioning.helper.spec.ts` and `backend/src/misc/misc-staff-import-write.service.spec.ts`. Each asserts that the written `date_of_birth` is null when none is supplied; the staff-core and profile-provisioning specs also assert that a supplied date is stored. The import-record step has no supplied-date input (`StaffImportStaffRecordDto`), so its positive control is covered by the profile step that accepts one.
+
 ---
+
+### INV-TRUTH-034 — An aggregate over official results MUST NOT count an ungraded result as zero
+
+**Applies to:** backend (report cards and every official grade average, total or letter)
+
+**Normative:** An average, total or letter derived from official results MUST exclude a result whose value is unknown (null); it MUST NOT substitute 0 with full weight. A subject with no known result MUST render as not graded and MUST NOT contribute to any overall figure.
+
+**Falsified by:** a null assessment percentage counted as 0 with full weight, pulling a printed subject score to 40 from an 80; or an overall average that includes a not-graded subject as 0.
+
+**Why:** The academic convergence review found the report-card subject average treating an ungraded assessment as a numeric 0 with full weight, so an official card printed a materially lower score than its graded results supported.
+
+**Enforced by:** `backend/src/academic/report-cards/report-cards-grading-integrity.spec.ts`
+
+### INV-TRUTH-035 — An official register delete MUST leave an audit record
+
+**Applies to:** backend (every hard delete of a row in an official register)
+
+**Normative:** A hard delete of a row in an official register MUST write an audit record naming the tenant, the acting user, the resource type and id, and the action. The audit write MUST NOT be swallowed: a failed audit write MUST surface to the caller, and a delete of a missing row MUST write no audit record.
+
+**Falsified by:** removing a research register entry with no `audit_logs` row; or catching an audit insert failure and still returning success.
+
+**Why:** The academic convergence review found the research register delete removing an official entry with no audit trail, so a removed register line could not be traced to the user who removed it.
+
+**Enforced by:** `backend/src/academic/research-projects-record-integrity.spec.ts`
+
+---
+
+### INV-TRUTH-038 — A period-scoped official record MUST print the record that governs the period
+
+**Applies to:** backend
+
+**Normative:** A printed official record scoped to one period (a report card or
+transcript for one term) MUST resolve each printed attribute from the record that
+governs the requested period. When the period-keyed link is absent, the lookup
+MUST fall back to the enrollment governing that period's academic year, and MUST
+NOT print a placeholder while such a governing record exists.
+
+**Falsified by:** a report card for a student enrolled in the requested year
+printing `N/A` as the class because the enrollment carries no term key.
+
+**Why:** Enrollment writers leave `term_id` NULL, so every single card printed
+`N/A` for the class; the period-keyed read matched nothing.
+
+**Enforced by:** `backend/src/academic/report-cards/report-cards-term-class.spec.ts`.
 
 ## INV-MONEY — amounts, currencies, provider units
 
@@ -1477,11 +1614,15 @@ device's zone.
 working day in Nairobi; attendance marks were rejected as "future" and dropped
 rather than queued; a travelling teacher would overwrite the adjacent day.
 
-**Enforced by:** `UNENFORCED` — detection only. The tenant-day helpers
+**Enforced by:** `backend/src/students/child-consent-time.spec.ts` (minor age is
+the same in two zones, and the age uses UTC calendar days) and
+`backend/src/students/student-record-writes.spec.ts` (PATCH date_of_birth refuses
+a future day on the tenant calendar). The rest of the clause is `UNENFORCED` —
+detection only. The tenant-day helpers
 (`apps/portal/src/lib/date/tenant-day.ts`,
 `apps/flutter/lib/core/time/tenant_clock.dart`,
 `backend/src/common/tenant-timezone.util.ts`) exist to be used, but nothing
-forces their use.
+forces their use across surfaces.
 
 ### INV-TIME-002 — A date claim MUST be checked against the correct model
 
@@ -1620,6 +1761,25 @@ behavioral coverage in the Financial Report Card tests and
 
 ---
 
+### INV-TIME-008 — A @db.Date column MUST store the calendar day the client wrote
+
+**Applies to:** backend, edge
+
+**Normative:** A value written to a `@db.Date` column from a client-supplied
+datetime carrying an offset MUST be stored as the calendar day the client wrote.
+The day MUST be validated as a real Gregorian day before any ordering check. The
+offset MUST NOT be applied before the day is taken, and no runtime conversion may
+shift the day.
+
+**Falsified by:** storing `2026-03-01T00:30:00+02:00` as `2026-02-28` in a
+`@db.Date` column, or accepting `2026-02-30` as a calendar day.
+
+**Why:** Research proposal and submission dates, academic year bounds and term
+bounds were stored one day early for offset clients, because the converted Date
+carried the previous UTC day.
+
+**Enforced by:** `backend/src/academic/academic-calendar-dates.spec.ts`.
+
 ## INV-TENANCY — tenant and organization isolation
 
 ### INV-TENANCY-001 — Every backend query MUST carry an explicit tenant_id
@@ -1676,7 +1836,9 @@ finance relation predicates are covered by
 `backend/src/finance/finance-organization-scope.helper.spec.ts`,
 `backend/src/finance/finance-student-record.guard.spec.ts`,
 `backend/src/finance/net-payment-analytics.helper.spec.ts`, and
-`backend/src/finance/payment-analytics.helper.spec.ts`; boarding role-scope
+`backend/src/finance/payment-analytics.helper.spec.ts`; the onboarding invitation
+acceptance path keeps a tenant-wide grant from a stale legacy
+`school_id` (`backend/src/onboarding/onboarding-invitation-acceptance-legacy-school.spec.ts`); boarding role-scope
 propagation, two-school reads/writes, raw-SQL scope binding, and tenant-wide
 preservation are covered by
 `backend/src/boarding/boarding-organization-scope.spec.ts` and
@@ -1762,7 +1924,9 @@ cross-tenant child reached through globally keyed foreign keys.
 `supabase/functions/download-submissions/index_test.ts` and
 `supabase/functions/generate-pdf-report/report-query_test.ts`; the detailed
 payment-plan relation guard is covered in
-`backend/src/finance/payment-installments.service.spec.ts`.
+`backend/src/finance/payment-installments.service.spec.ts`; the research
+register's embedded enrolment is tenant-proofed by
+`backend/src/academic/research-projects-record-integrity.spec.ts`.
 
 ### INV-TENANCY-005 — Provider lifecycle authority MUST preserve account provenance
 
@@ -2267,6 +2431,8 @@ exists.
 **Enforced by:** `backend/src/students/students-profile-access.spec.ts` (an unlinked child answers the by-profile read exactly like a missing one, and a linked parent still reads the record); gate `[28]` (the canonical backend verification receipt, whose
 backend jest run collects every spec named here) and gate `[6]` (backend
 compile) hold the swept set below; no gate detects an unswept school-owned read
+(see the coverage limit at the end of this list). The subject PATCH of an id missing from the caller's tenant is 404, never 200 `{count:0}`, pinned by `backend/src/academic/subjects-admin.controller.spec.ts`. The in-memory-WHERE evaluators in
+
 (see the coverage limit at the end of this list). The grade-read school and
 learner predicates are proven by
 `backend/src/grades/grades-academic-standing-school.spec.ts`,
@@ -2277,7 +2443,8 @@ learner predicates are proven by
 `backend/src/organization/organization-school-basic.helper.spec.ts`,
 `backend/src/students/students.service.spec.ts` and
 `backend/src/students/students-profile.service.spec.ts` prove the sibling-school
-and cross-tenant 404 plus the in-scope read; the same guards spec and
+and cross-tenant 404 plus the in-scope read; `backend/src/students/students-read-bounds.spec.ts`
+proves the by-profile read is an explicit allowlist (no legacy `students.notes`); the same guards spec and
 `backend/src/guardians/guardians-access-boundary.spec.ts` prove the teaching
 relationship (class teacher, timetable, past year, no enrolment, no staff row,
 per-row coverage, enrolments beyond one page);
@@ -2320,8 +2487,14 @@ chain over real routes by
 `backend/src/common/guards/school-scoped-resource.route.spec.ts`; the published
 400/401/403/404 responses and integer paging contract of those routes by
 `backend/src/enrollments/enrollments-read-docs.spec.ts` and
-`backend/src/common/dto/page-window.dto.spec.ts`. These specs
+`backend/src/common/dto/page-window.dto.spec.ts`, and
+`backend/src/academic/subjects-by-id-tenancy.spec.ts` covers the subject by-id
+read (`GET /subjects/:id`: 404 when missing or outside the tenant, never a 200
+null body). These specs
 are collected by the backend jest suite and cover the swept set only: the
+students, enrolments, classes, school-profile and subject by-id reads. A school-owned read in
+another module is not covered until its spec is added to this list.
+
 students, enrolments, classes and school-profile reads. A school-owned read in
 another module is not covered until its spec is added to this list. The caller-keyed permission check
 (`POST /auth/roles/permissions/check`) is outside the swept set;
@@ -2375,6 +2548,27 @@ other user's global grant.
 **Why:** the grades single-record upsert looked up the existing grade by student and assessment only. A write for a second subject in the same assessment silently changed the first subject's recorded mark, which is a cross-subject write on an official record.
 
 **Enforced by:** `backend/src/grades/grade-upsert-one.helper.spec.ts`.
+
+### INV-TENANCY-022 — An accepted invitation MUST NOT overwrite an account's established identity fields
+
+**Applies to:** backend (invitation acceptance onto an existing profile)
+
+**Normative:** An accepted invitation MAY fill an empty tenant, organization,
+name or email field on the redeeming account's existing profile. It MUST NOT
+replace a non-empty value of those fields with invitation data. A profile write
+on acceptance MUST carry the tenant predicate, so a profile that belongs to
+another tenant is refused rather than re-homed.
+
+**Falsified by:** an acceptance update that sets `full_name` or
+`organization_id` on a same-tenant profile that already holds them; an
+acceptance that moves an existing profile to the invitation's school.
+
+**Why:** An invitation token is a credential for a role grant, not authority to
+rewrite the identity record the account already has. A redeemed invitation that
+renamed the account or re-homed it to another school altered official identity
+data the account owner never authored.
+
+**Enforced by:** `backend/src/onboarding/onboarding-invitation-acceptance-integrity.spec.ts`
 
 ## INV-AUTHZ — who may do what
 
@@ -4324,7 +4518,8 @@ and runs only in `.github/workflows/backend-deploy.yml`, not in
 locally.
 
 **Enforced by:** `scripts/check-endpoint-dto-binding.mjs` (gate `[54]`, binding
-only) and `PROCESS` — `.claude/agents/verification-gatekeeper.md`
+only), `backend/src/onboarding/invitations-status-filter.spec.ts` (an unknown
+`GET /invitations` status answers 400 before the handler runs), and `PROCESS` — `.claude/agents/verification-gatekeeper.md`
 (APP-VERSION QUERY RULE CONTROL, INV-CONTRACT-038) requires a reviewer to show
 that removing each rule in turn (`@IsIn`, the lowercase `@Transform` and its
 `typeof` guard, `@MaxLength`, `@Matches`, the `^` anchor, the `$` anchor, each
@@ -4517,6 +4712,10 @@ exercised by
 `backend/src/finance/subscription-stripe-payment.service.spec.ts`, and
 `backend/src/finance/subscription-mpesa-payment.service.spec.ts`. Cross-surface
 marker/effect ordering otherwise remains `UNENFORCED` and is swept by the audit
+loop. The onboarding invitation acceptance audit is written inside the grant
+transaction and its failure is refused, as exercised by
+`backend/src/onboarding/onboarding-invitation-acceptance-integrity.spec.ts`.
+
 loop. Finance fee-reminder batches carry no duplicate queued claim key, and a
 platform subscription-invoice resend replays its completed operation key
 instead of sending again, as proved by
@@ -5050,6 +5249,8 @@ made a genuine verification indistinguishable from rejection.
 **Enforced by:** behavioral and mutation coverage in
 `supabase/functions/verify-email-otp/verification-receipt_test.ts` and wiring
 coverage in `supabase/functions/_shared/otp-atomic-rate-limit-wiring_test.ts`.
+The backend onboarding OTP consume predicate (unused and unexpired recheck at the
+write) is exercised by `backend/src/onboarding/onboarding-otp-consume-storage.spec.ts`.
 
 ### INV-CONC-024 — Account provisioning MUST preserve durable step certainty
 
@@ -5549,6 +5750,23 @@ quota that the check path enforced.
 over-quota unknown-operation reservation is refused before any counter write).
 
 ---
+
+### INV-CONC-042 — A transfer MUST close the source placement in the same transaction as the target
+
+**Applies to:** backend
+
+**Normative:** A create that moves a student from a source placement to a target
+placement MUST close the open source placement in the same serialized transaction
+that creates the target. The student MUST NOT be open in both placements at once.
+A repeated request that finds the target already open MUST still close the source.
+
+**Falsified by:** a transfer create that stamps `transfer_from_class_id` on the new
+row while the source placement keeps `exited_at` NULL.
+
+**Why:** A transfer left the student open in both classes, so class rosters and
+capacity counts double-counted the student.
+
+**Enforced by:** `backend/src/academic/academic-enrollment-transfer.spec.ts`.
 
 ## INV-STORAGE — externally stored bytes and mutation outcomes
 
@@ -7707,6 +7925,27 @@ queue capture carries the exception type only) and the Semgrep rules
 `brightpath-no-flutter-telemetry-leak-options` and
 `brightpath-no-raw-sentry-navigator-observer` (fixtures and mutation proofs in
 `scripts/test_brightpath_semgrep_rules.py`).
+
+
+### INV-SEC-062 — An onboarding one-time code MUST be persisted only as a keyed digest
+
+**Applies to:** backend (onboarding OTP challenges in `verification_codes`)
+
+**Normative:** A one-time code issued by the onboarding OTP flow MUST be stored
+only as a keyed digest under the server-held key. The raw code MUST exist only
+in the delivered message, and verification MUST compare digests. A digest that
+is unkeyed, or that is replaced by the code itself, MUST NOT be stored.
+
+**Falsified by:** a `verification_codes` write from the onboarding OTP path whose
+`code` column holds the emailed six-digit value; a verify path that compares a
+submitted code with a stored plaintext value.
+
+**Why:** A six-digit code has a 10^6 search space. A plaintext row in a database
+read gives the reader a live code for the whole expiry window. An unkeyed hash
+is reversed in one pass, so the key is what keeps a read-only leak from being
+directly usable.
+
+**Enforced by:** `backend/src/onboarding/onboarding-otp-consume-storage.spec.ts` and `backend/src/onboarding/onboarding-otp.service.spec.ts`
 
 
 ## INV-VERIFY — the integrity of the checks themselves
@@ -12442,6 +12681,27 @@ subject had actually been re-authenticated.
 refusal of a foreign `:userId` and the caller-bound write), with
 `backend/src/auth/auth-reauth.integration.spec.ts` and
 `backend/src/auth/auth.integration.spec.ts` exercising the self-addressed path.
+
+### INV-SEC-063 — Clinical free text on a learner intake path MUST go to the encrypted medical record
+
+**Applies to:** backend (every creation path that accepts medical or clinical
+free text for a learner: CSV bulk import, legacy import, and forms)
+
+**Normative:** Medical or clinical free text supplied on any learner intake path
+MUST be written to the encrypted medical record store. It MUST NOT be written to
+a plaintext learner column such as `students.special_needs`. Each intake path
+MUST map its medical field to the same encrypted field the canonical creation
+path uses.
+
+**Falsified by:** an intake path that writes a medical value into a plaintext
+learner column, or maps the same datum to a different field than the canonical
+path.
+
+**Why:** the CSV create wrote the medical text into a plaintext column, while the
+legacy import routed the same text to the encrypted record. Two intake paths for
+the same datum must not disagree about where it is stored.
+
+**Enforced by:** `backend/src/students/students-create-with-profile-medical.spec.ts`
 
 ### INV-SEC-059 — An impersonation session MUST re-verify the impersonating actor's authority on every effective request
 

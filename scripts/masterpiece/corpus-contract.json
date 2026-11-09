@@ -341,6 +341,9 @@
     "INV-CONC-040": [
       "c3"
     ],
+    "INV-CONC-042": [
+      "c3"
+    ],
     "INV-CONC-043": [
       "c3"
     ],
@@ -659,6 +662,12 @@
     "INV-SEC-061": [
       "c2"
     ],
+    "INV-SEC-062": [
+      "c2"
+    ],
+    "INV-SEC-063": [
+      "c2"
+    ],
     "INV-STORAGE-001": [
       "c9"
     ],
@@ -746,6 +755,9 @@
     "INV-TENANCY-021": [
       "c2"
     ],
+    "INV-TENANCY-022": [
+      "c2"
+    ],
     "INV-TENANCY-023": [
       "c2"
     ],
@@ -771,6 +783,9 @@
       "c6"
     ],
     "INV-TIME-007": [
+      "c6"
+    ],
+    "INV-TIME-008": [
       "c6"
     ],
     "INV-TRUTH-001": [
@@ -858,6 +873,24 @@
       "c9"
     ],
     "INV-TRUTH-033": [
+      "c9"
+    ],
+    "INV-TRUTH-034": [
+      "c9"
+    ],
+    "INV-TRUTH-035": [
+      "c9"
+    ],
+    "INV-TRUTH-036": [
+      "c9"
+    ],
+    "INV-TRUTH-037": [
+      "c9"
+    ],
+    "INV-TRUTH-038": [
+      "c9"
+    ],
+    "INV-TRUTH-040": [
       "c9"
     ],
     "INV-VERIFY-001": [
@@ -1107,7 +1140,7 @@
       "c9"
     ]
   },
-  "contract_id": "a6dbc61dc97569781e0fcd4be2fc45eb297a323e736163270f341c88aa6f14e5",
+  "contract_id": "c57c4c1d33faf7a09a8a26de24f3f1b721b2ccbc53e7b3c6d4d4306f1b3bad86",
   "historical_entries": [
     {
       "authoritative_successors": [
@@ -1442,25 +1475,25 @@
       "historical-control": 9,
       "mechanically-derived": 6,
       "opaque": 43,
-      "semantic": 15509
+      "semantic": 15563
     },
-    "classified_sha256": "099b196a2ff20dfae876e6f2f48d693f0bf7f887c2bff971bd022442385e3339",
-    "count": 15567,
+    "classified_sha256": "728daae8228479f1d2684579d37309b0eb3b4b7489739c770314890cd38bfd3c",
+    "count": 15621,
     "lens_counts": {
       "c1": 1521,
       "c2": 540,
       "c3": 173,
       "c4": 462,
-      "c5": 5135,
-      "c6": 4043,
+      "c5": 5138,
+      "c6": 4094,
       "c7": 1778,
       "c8": 629,
       "c9": 1228
     },
-    "paths_sha256": "8385ec900b54d938f435bfb2af76d923b1e2ea61b832a676136f0f3291fb5715"
+    "paths_sha256": "3d8384e5b37a0ce898eb15ad571b3e6dfaf3dfcabef2d648a312cacf45056a8d"
   },
   "specification": {
     "path": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
-    "sha256": "74b7055f25539234cf98bbbc10d53af982715e01b8ef4a046ca5b5b8403d19e2"
+    "sha256": "8862d594958888483fed615d26e0b17b76d922a4a13c888367adc786fe98adb7"
   }
 }

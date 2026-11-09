@@ -22,7 +22,7 @@ export function useTerms(academicYearId?: string) {
       if (academicYearId) params.academic_year_id = academicYearId;
 
       const { data } = await backendApi.get("/academic/terms", { params });
-      return Array.isArray(data) ? (data as Term[]) : [];
+      return Array.isArray(data?.data) ? (data.data as Term[]) : [];
     },
     enabled: !!profile?.tenant_id,
   });

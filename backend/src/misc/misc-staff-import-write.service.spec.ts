@@ -351,6 +351,26 @@ describe('MiscStaffImportWriteService', () => {
       }
     });
 
+    it('stores an unknown date_of_birth as null, never a placeholder (INV-TRUTH-040)', async () => {
+      prisma.profiles.findFirst.mockResolvedValue({
+        tenant_id: 't1',
+        organization_id: 'org1',
+        school_id: null,
+      });
+      prisma.organizations.findFirst.mockResolvedValue({ id: 'org1' });
+      prisma.staff.findFirst.mockResolvedValue(null);
+      prisma.staff.create.mockResolvedValue({ id: 'staff1' });
+
+      await service.createStaffRecord('admin-sub', {
+        profileId: 'profile-tag',
+      } as any);
+
+      expect(prisma.staff.create).toHaveBeenCalledTimes(1);
+      expect(
+        prisma.staff.create.mock.calls[0][0].data.date_of_birth,
+      ).toBeNull();
+    });
+
     it('normalizes an explicit hireDate to its tenant-local calendar date', async () => {
       prisma.profiles.findFirst.mockResolvedValue({
         tenant_id: 't1',

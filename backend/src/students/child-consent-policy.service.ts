@@ -98,7 +98,12 @@ export class ChildConsentPolicyService {
     return this.getPolicy(tenantId);
   }
 
-  /** Whole-years age at "now"; isMinor relative to the policy threshold. */
+  /**
+   * Whole-years age at "now"; isMinor relative to the policy threshold.
+   * INV-TIME-001: date_of_birth is a @db.Date stored at UTC midnight, so both
+   * the birth day and today are read with UTC getters. Host-local getters made
+   * the same date classify differently under a different server zone.
+   */
   assessMinor(
     dateOfBirth: string,
     policy: ChildConsentPolicy,
@@ -106,9 +111,9 @@ export class ChildConsentPolicyService {
     const dob = new Date(dateOfBirth);
     if (Number.isNaN(dob.getTime())) return { age: NaN, isMinor: false };
     const now = new Date();
-    let age = now.getFullYear() - dob.getFullYear();
-    const m = now.getMonth() - dob.getMonth();
-    if (m < 0 || (m === 0 && now.getDate() < dob.getDate())) age--;
+    let age = now.getUTCFullYear() - dob.getUTCFullYear();
+    const m = now.getUTCMonth() - dob.getUTCMonth();
+    if (m < 0 || (m === 0 && now.getUTCDate() < dob.getUTCDate())) age--;
     return { age, isMinor: age < policy.minorAgeThreshold };
   }
 

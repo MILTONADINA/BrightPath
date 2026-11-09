@@ -232,8 +232,9 @@ describe('SyncHelperService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_
       it('verifies tenant ownership, then cascades in one transaction', async () => {
         await service.softDeleteSafe('students', 'id-1', 't-1');
 
-        // Ownership gate: the cascade's students.update is not tenant-scoped,
-        // so the sync path must pre-verify the id belongs to the caller.
+        // Ownership gate: the sync path pre-verifies the id belongs to the
+        // caller, and the cascade's students.update also carries the tenant and
+        // live-row predicates (INV-TENANCY-001).
         expect(prisma.students.findFirst).toHaveBeenCalledWith(
           expect.objectContaining({
             where: { id: 'id-1', tenant_id: 't-1' },
@@ -242,7 +243,7 @@ describe('SyncHelperService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_
         expect(prisma.$transaction).toHaveBeenCalledTimes(1);
         expect(tx.students.update).toHaveBeenCalledWith(
           expect.objectContaining({
-            where: { id: 'id-1' },
+            where: { id: 'id-1', tenant_id: 't-1', deleted_at: null },
             data: expect.objectContaining({ deleted_at: expect.any(Date) }),
           }),
         );

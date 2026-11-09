@@ -263,7 +263,7 @@ export function TermSelector({
       if (academicYearId) params.append('academic_year_id', academicYearId);
       if (currentOnly) params.append('is_current', 'true');
       const response = await backendApi.get(`/academic/terms?${params.toString()}`);
-      return response.data || [];
+      return response.data?.data || [];
     },
   });
 

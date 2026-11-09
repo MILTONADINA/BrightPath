@@ -13,14 +13,20 @@ describe('ResearchProjectsService', () => {
     staff: { findFirst: jest.fn() },
     research_projects: {
       findMany: jest.fn(),
+      count: jest.fn().mockResolvedValue(1),
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
       deleteMany: jest.fn(),
     },
+    audit_logs: { create: jest.fn() },
+    $transaction: jest.fn(),
   };
 
   beforeEach(async () => {
+    mockPrisma.$transaction.mockImplementation((fn: (tx: unknown) => unknown) =>
+      fn(mockPrisma),
+    );
     mockPrisma.user_roles.findMany.mockResolvedValue([
       { role: 'admin', organization_id: null },
     ]);
@@ -139,6 +145,42 @@ describe('ResearchProjectsService', () => {
     await expect(service.findAll('user-1')).rejects.toThrow(ForbiddenException);
   });
 
+  it('INV-TRUTH-004: 201 rows give a newest-first page of 100 with hasMore and a continuation', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
+    const rows = Array.from({ length: 201 }, (_, i) => ({
+      id: `rp-${i}`,
+      created_at: new Date(2026, 0, 1, 0, 0, i),
+      student_program_enrollments: null,
+    }));
+    mockPrisma.research_projects.findMany.mockImplementationOnce(
+      async (args: { take: number }) => rows.slice(0, args.take),
+    );
+    mockPrisma.research_projects.count.mockResolvedValueOnce(201);
+
+    const first = await service.findAll('user-1');
+
+    expect(first.data).toHaveLength(100);
+    expect(first.meta).toMatchObject({ total: 201, limit: 100, hasMore: true });
+    expect(first.meta.nextCursor).toEqual(expect.any(String));
+    expect(mockPrisma.research_projects.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ tenant_id: 't-1' }),
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+        take: 101,
+      }),
+    );
+    // The count uses the SAME where as the page (school scope included).
+    expect(mockPrisma.research_projects.count).toHaveBeenLastCalledWith({
+      where: mockPrisma.research_projects.findMany.mock.calls[0][0].where,
+    });
+    // The continuation starts at the first unreturned row (rp-100).
+    mockPrisma.research_projects.findMany.mockResolvedValueOnce([]);
+    await service.findAll('user-1', { after: first.meta.nextCursor ?? '' });
+    expect(mockPrisma.research_projects.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({ cursor: { id: 'rp-100' }, skip: 0 }),
+    );
+  });
+
   it('lists projects scoped to the caller tenant, shaping relations', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
     mockPrisma.research_projects.findMany.mockResolvedValue([
@@ -149,12 +191,17 @@ describe('ResearchProjectsService', () => {
           profiles: { full_name: 'Dr Ada' },
         },
         staff_research_projects_co_supervisor_idTostaff: null,
-        student_program_enrollments: { id: 'enr-1', registration_number: 'R1' },
+        student_program_enrollments: {
+          id: 'enr-1',
+          tenant_id: 't-1',
+          registration_number: 'R1',
+        },
       },
     ]);
     const res = await service.findAll('user-1');
     // Raw relation keys are remapped to supervisor/co_supervisor for the portal.
-    expect(res[0]).toEqual({
+    // The enrollment's tenant_id is an ownership proof, not part of the shape.
+    expect(res.data[0]).toEqual({
       id: 'rp-1',
       supervisor: { id: 'sup-1', profiles: { full_name: 'Dr Ada' } },
       co_supervisor: null,
@@ -162,7 +209,12 @@ describe('ResearchProjectsService', () => {
     });
     expect(mockPrisma.research_projects.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { tenant_id: 't-1' },
+        where: expect.objectContaining({
+          tenant_id: 't-1',
+          AND: expect.arrayContaining([
+            { student_program_enrollments: { is: { tenant_id: 't-1' } } },
+          ]),
+        }),
         include: expect.any(Object),
       }),
     );

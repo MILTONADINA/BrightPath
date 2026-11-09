@@ -134,11 +134,20 @@ export const setupService = {
     let retries = 0;
     const maxRetries = 50;
     while (retries < maxRetries) {
-      const { data: profileCheck } = await backendApi.get(
-        '/onboarding/profile-status',
-      );
+      // The backend answers a database failure with an error (INV-TRUTH-001),
+      // not with null tenant fields. A failed read is "not assigned yet", so
+      // keep polling instead of aborting the whole setup on one transient error.
+      let tenantId: string | null | undefined = null;
+      try {
+        const { data: profileCheck } = await backendApi.get(
+          '/onboarding/profile-status',
+        );
+        tenantId = profileCheck?.tenant_id;
+      } catch {
+        tenantId = null;
+      }
 
-      if (profileCheck?.tenant_id) {
+      if (tenantId) {
         return;
       }
 

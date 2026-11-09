@@ -191,10 +191,10 @@ export async function updateSchoolSettings(
  * Fetch terms for a tenant
  */
 export async function fetchTerms(tenantId: string): Promise<Term[]> {
-  const { data } = await backendApi.get('/academic/terms', {
+  const { data } = await backendApi.get<{ data: Term[] }>('/academic/terms', {
     params: { tenantId },
   });
-  return data;
+  return data.data;
 }
 
 /**

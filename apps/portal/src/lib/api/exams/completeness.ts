@@ -168,8 +168,8 @@ export async function fetchCurrentTermForExams(_tenantId: string): Promise<Curre
  * want subjects still call the subjects route directly.
  */
 export async function fetchCoursesForExams(_tenantId: string): Promise<CourseOption[]> {
-    const response = await backendApi.get('/academic/courses');
-    return (response.data || []).map(
+    const response = await backendApi.get<{ data: { id: string; course_code?: string | null; course_name?: string | null; name?: string | null }[] }>('/academic/courses', { params: { limit: 100 } });
+    return (response.data?.data || []).map(
         (c: { id: string; course_code?: string | null; course_name?: string | null; name?: string | null }) => {
             const name = c.course_name ?? c.name ?? '';
             return {

@@ -11,7 +11,7 @@ describe('StudentsTranscriptService', () => {
   const mockPrisma = {
     profiles: { findUnique: jest.fn() },
     students: { findFirst: jest.fn() },
-    grades: { findMany: jest.fn() },
+    grades: { findMany: jest.fn(), count: jest.fn() },
   };
 
   beforeEach(async () => {
@@ -92,12 +92,16 @@ describe('StudentsTranscriptService', () => {
     });
   });
 
-  it('returns grade history for a tenant student', async () => {
+  it('returns grade history for a tenant student as one bounded page', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
     mockPrisma.students.findFirst.mockResolvedValue({ id: 's-3' });
     mockPrisma.grades.findMany.mockResolvedValue([{ id: 'g-1' }]);
+    mockPrisma.grades.count.mockResolvedValue(1);
     const res = await service.getHistory('s-3', 'u-1', tenantWideScope);
-    expect(res).toEqual([{ id: 'g-1' }]);
+    expect(res).toEqual({
+      data: [{ id: 'g-1' }],
+      meta: { total: 1, limit: 100, hasMore: false, nextCursor: null },
+    });
     expect(mockPrisma.grades.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
@@ -108,6 +112,7 @@ describe('StudentsTranscriptService', () => {
           terms: { is: { tenant_id: 't-1' } },
           class_sections: { is: { tenant_id: 't-1' } },
         }),
+        take: 101,
       }),
     );
   });

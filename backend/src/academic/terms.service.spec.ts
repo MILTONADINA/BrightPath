@@ -269,7 +269,36 @@ describe('TermsService', () => {
 
       const result = await service.findAll('user-1');
 
-      expect(result).toHaveLength(1);
+      expect(result.data).toHaveLength(1);
+    });
+
+    it('INV-TRUTH-004: 101 terms give a newest-first page of 100 with hasMore', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      const rows = Array.from({ length: 101 }, (_, i) => ({
+        id: `t-${i}`,
+        start_date: new Date(2000 + i, 0, 1),
+      }));
+      mockPrismaService.terms.findMany.mockImplementationOnce(
+        async (args: { take: number }) => rows.slice(0, args.take),
+      );
+      mockPrismaService.terms.count.mockResolvedValueOnce(101);
+
+      const result = await service.findAll('user-1');
+
+      expect(result.data).toHaveLength(100);
+      expect(result.meta).toMatchObject({
+        total: 101,
+        limit: 100,
+        hasMore: true,
+      });
+      expect(mockPrismaService.terms.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          orderBy: [{ start_date: 'desc' }, { id: 'desc' }],
+          take: 101,
+        }),
+      );
     });
 
     it('should filter by academicYearId when provided', async () => {

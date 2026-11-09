@@ -172,7 +172,8 @@ export default function OwnerOnboarding() {
         const startApi = performance.now();
         try {
           const { backendApi } = await import("@/lib/api/backendApi");
-          const { data: states } = await backendApi.get<Array<{ persona: string; completed_at?: string | null }>>('/onboarding/state');
+          const { data: statesPage } = await backendApi.get<{ data: Array<{ persona: string; completed_at?: string | null }> }>('/onboarding/state');
+          const states = statesPage?.data;
           const existingState = Array.isArray(states)
             ? states.find((state) => state.persona === 'school_admin')
             : undefined;

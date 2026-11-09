@@ -273,10 +273,10 @@ describe('exams API', () => {
       // a live FK to courses(id). Feeding it a subjects.id made every exam
       // timetable save fail with "Course not found for this tenant".
       mockGet.mockResolvedValue({
-        data: [{ id: 'c1', course_code: 'MATH101', course_name: 'Mathematics' }],
+        data: { data: [{ id: 'c1', course_code: 'MATH101', course_name: 'Mathematics' }] },
       });
       const result = await fetchCoursesForExams('t1');
-      expect(mockGet).toHaveBeenCalledWith('/academic/courses');
+      expect(mockGet).toHaveBeenCalledWith('/academic/courses', { params: { limit: 100 } });
       expect(result[0].id).toBe('c1');
       expect(result[0].code).toBe('MATH101');
       expect(result[0].name).toBe('Mathematics');
@@ -284,7 +284,7 @@ describe('exams API', () => {
 
     it('falls back to a derived code when a course has no course_code', async () => {
       mockGet.mockResolvedValue({
-        data: [{ id: 'c2', course_code: null, course_name: 'Mathematics' }],
+        data: { data: [{ id: 'c2', course_code: null, course_name: 'Mathematics' }] },
       });
       const result = await fetchCoursesForExams('t1');
       expect(result[0].code).toBe('MATH');

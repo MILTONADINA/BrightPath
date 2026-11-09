@@ -58,8 +58,9 @@ export async function fetchOnboardingState(
 ): Promise<OnboardingState | null> {
   // This endpoint returns the caller's actual persisted rows. The older
   // organization GET may synthesize completion from tenant presence.
-  const { data } = await backendApi.get<OnboardingState[]>('/onboarding/state');
-  return Array.isArray(data) ? (data.find((state) => state.persona === persona) ?? null) : null;
+  const { data } = await backendApi.get<{ data: OnboardingState[] }>('/onboarding/state');
+  const rows = data?.data;
+  return Array.isArray(rows) ? (rows.find((state) => state.persona === persona) ?? null) : null;
 }
 
 export async function createOnboardingState(

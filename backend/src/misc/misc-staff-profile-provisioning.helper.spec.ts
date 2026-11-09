@@ -130,6 +130,31 @@ describe('provisionImportedStaffProfile', () => {
     });
   });
 
+  describe('INV-TRUTH-040 — an unknown date_of_birth is stored as null', () => {
+    const provisionWith = async (extra: Record<string, unknown>) => {
+      const prisma = makePrisma();
+      const supabase = makeSupabase({
+        data: { user: { id: 'new-user' } },
+        error: null,
+      });
+      await provisionImportedStaffProfile(prisma, supabase, 'u1', {
+        ...dto,
+        ...extra,
+      });
+      return prisma.staff.create.mock.calls[0][0].data.date_of_birth;
+    };
+
+    it('stores null when no date of birth is supplied', async () => {
+      expect(await provisionWith({})).toBeNull();
+    });
+
+    it('stores the supplied date of birth when one is given', async () => {
+      expect(await provisionWith({ date_of_birth: '1985-03-14' })).toEqual(
+        new Date('1985-03-14'),
+      );
+    });
+  });
+
   it('still provisions the legitimate path end to end', async () => {
     const prisma = makePrisma();
     const supabase = makeSupabase({

@@ -52,6 +52,7 @@ describe('ReportCardsService', () => {
     students: {
       findFirst: jest.fn(),
     },
+    student_enrollments: { findFirst: jest.fn().mockResolvedValue(null) },
     terms: {
       findFirst: jest.fn(),
     },

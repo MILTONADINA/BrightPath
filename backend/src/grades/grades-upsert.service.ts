@@ -9,6 +9,8 @@ import {
 } from './grades-marks-guard.helper';
 import { AuditService } from '../audit/audit.service';
 import { logGradeWrite, logGradeWrites } from './grade-audit.helper';
+import type { GradeWriteAction } from './grade-audit.helper';
+import { bulkWriteActions } from './grade-upsert-action.helper';
 import { assertAssessmentsAcceptGradeWrites } from './grades-assessment-write-lock.helper';
 import { upsertOneGrade } from './grade-upsert-one.helper';
 import { DomainException } from '../common/errors/domain.exception';
@@ -29,6 +31,8 @@ export class GradesUpsertService {
    * BDB-3 (soft delete): a soft-deleted grade still occupies the unique
    * (student, subject, assessment, term) slot, so a plain create would hit
    * P2002. Restore + overwrite the tombstone instead; otherwise create.
+   * Returns the row and the action the write performed; the caller audits it
+   * after this transaction commits (INV-DATA-011).
    */
   async createOrRestore(data: Prisma.gradesUncheckedCreateInput) {
     return this.prisma.$transaction(
@@ -59,7 +63,10 @@ export class GradesUpsertService {
           },
           select: { id: true, withdrawn_at: true },
         });
-        if (!tombstone) return tx.grades.create({ data: lockedData });
+        if (!tombstone) {
+          const grade = await tx.grades.create({ data: lockedData });
+          return { grade, action: 'CREATE' as const };
+        }
         // A withdrawn grade returns only through an approved revision (the DB
         // trigger grades_withdrawal_lock enforces the same rule).
         if (tombstone.withdrawn_at) {
@@ -69,7 +76,7 @@ export class GradesUpsertService {
             { gradeId: tombstone.id },
           );
         }
-        return tx.grades.update({
+        const grade = await tx.grades.update({
           where: { id: tombstone.id },
           data: {
             ...lockedData,
@@ -79,6 +86,8 @@ export class GradesUpsertService {
             updated_at: new Date(),
           },
         });
+        // A restored tombstone is an UPDATE of an existing row (INV-DATA-011).
+        return { grade, action: 'UPDATE' as const };
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     );
@@ -99,11 +108,11 @@ export class GradesUpsertService {
       dto.marks_obtained,
     );
     const serverMax = assessmentMax ?? dto.max_marks;
-    const row = await this.prisma.$transaction(
+    const { grade, action } = await this.prisma.$transaction(
       (tx) => upsertOneGrade(tx, dto, userId, serverMax),
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     );
-    return logGradeWrite(this.audit, userId, row);
+    return logGradeWrite(this.audit, userId, grade, action);
   }
 
   async bulkUpsert(dtos: CreateGradeDto[], userId: string) {
@@ -116,6 +125,8 @@ export class GradesUpsertService {
     );
     const rangesByTenant = await loadBatchGradeRanges(this.prisma, dtos);
     const now = new Date();
+    // Filled inside the transaction (same tx as the upserts), read after commit.
+    let actions: GradeWriteAction[] = [];
     const rows = await this.prisma.$transaction(
       async (tx) => {
         // Published-lock INSIDE the tx (Serializable): a concurrent publish
@@ -130,6 +141,8 @@ export class GradesUpsertService {
             expectedMaxMarks: maxByAssessment.get(dto.assessment_id),
           })),
         );
+        // Created-vs-updated is read in the same tx, before the upserts (INV-DATA-011).
+        actions = await bulkWriteActions(tx, dtos);
         return Promise.all(
           dtos.map((dto) => {
             // SERVER-AUTHORITATIVE max for this assessment, never the client
@@ -150,6 +163,10 @@ export class GradesUpsertService {
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     );
-    return logGradeWrites(this.audit, userId, rows);
+    return logGradeWrites(
+      this.audit,
+      userId,
+      rows.map((grade, i) => ({ grade, action: actions[i] })),
+    );
   }
 }

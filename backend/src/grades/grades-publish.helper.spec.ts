@@ -45,4 +45,43 @@ describe('grades-publish.helper (R44 — verification provenance immutability)',
       expect(call.where.id).toEqual({ in: ['a', 'b'] });
     });
   });
+
+  // Moved from grades-convergence.repro.spec.ts; assertions unchanged.
+  // Clause: INV-CONC-044 (a state-change audit is written only after the change commits).
+  describe('grades-publish.helper.ts:48 publish-bulk audits only a committed CAS', () => {
+    it('writes no publish audit when the compare-and-set throws', async () => {
+      const prisma = {
+        grades: {
+          updateMany: jest.fn().mockRejectedValue(new Error('db down')),
+        },
+      } as never;
+      await expect(
+        publishGradesBulkCas(prisma, audit, ['g1'], 't1', 'u1'),
+      ).rejects.toThrow('db down');
+      expect(audit.log).not.toHaveBeenCalled();
+    });
+
+    it('writes no publish audit when the compare-and-set changes zero rows', async () => {
+      const prisma = {
+        grades: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
+      } as never;
+      await publishGradesBulkCas(prisma, audit, ['g1'], 't1', 'u1');
+      expect(audit.log).not.toHaveBeenCalled();
+    });
+
+    it('control: a compare-and-set that changes rows writes one publish audit', async () => {
+      const prisma = {
+        grades: { updateMany: jest.fn().mockResolvedValue({ count: 2 }) },
+      } as never;
+      await publishGradesBulkCas(prisma, audit, ['g1', 'g2'], 't1', 'u1');
+      expect(audit.log).toHaveBeenCalledTimes(1);
+      expect(audit.log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: 'UPDATE',
+          resourceId: 'bulk',
+          userId: 'u1',
+        }),
+      );
+    });
+  });
 });

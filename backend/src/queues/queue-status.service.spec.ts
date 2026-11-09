@@ -87,6 +87,7 @@ describe('QueueStatusService', () => {
       roles: [APP_ROLES.PLATFORM_ADMIN],
       organizationScope: tenantWide,
     });
+    expect(count).toHaveBeenCalled();
     for (const call of count.mock.calls) {
       expect(call[0].where).toEqual(
         expect.objectContaining({ tenant_id: 'tenant-1' }),

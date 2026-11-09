@@ -6,6 +6,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { assertEnrollmentTargetsInTenant } from '../enrollments/enrollment-tenant-guard';
 import { assertSectionHasCapacity } from '../enrollments/enrollment-capacity-guard';
 import { findStudentSchoolSection } from './student-school-placement.helper';
+import { resolveChildGuardian } from './students-guardian-link.helper';
 import { ENROLLMENT_STATUS_ENROLLED } from './enrollment-status';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -29,6 +30,7 @@ export class StudentsCreateHelpersService {
     studentId: string,
     data: CreateStudentDto,
     tenant_id: string,
+    organizationId: string,
   ): Promise<void> {
     const {
       guardian_title,
@@ -42,37 +44,34 @@ export class StudentsCreateHelpersService {
       guardian_employer,
       guardian_relationship,
     } = data;
-    if (!guardian_first_name || !guardian_last_name) return;
-
-    let guardian = await tx.guardians.findFirst({
-      where: {
-        tenant_id,
-        OR: [
-          ...(guardian_phone ? [{ phone_primary: guardian_phone }] : []),
-          ...(guardian_email ? [{ email: guardian_email }] : []),
-        ],
-      },
-    });
-    if (!guardian) {
-      guardian = await tx.guardians.create({
-        data: {
-          title: guardian_title || null,
-          first_name: guardian_first_name,
-          last_name: guardian_last_name,
-          phone_primary: guardian_phone || '',
-          phone_secondary: guardian_phone_secondary || null,
-          email: guardian_email || null,
-          address: guardian_address || null,
-          occupation: guardian_occupation || null,
-          employer: guardian_employer || null,
-          tenant_id,
-        },
-      });
+    if (!data.guardian_id && (!guardian_first_name || !guardian_last_name)) {
+      return;
     }
+
+    // INV-TENANCY-025: reuse only by explicit, school-scoped guardian_id;
+    // phone/email collisions are refused, never linked.
+    const guardianId =
+      (await resolveChildGuardian(tx, tenant_id, organizationId, data)) ??
+      (
+        await tx.guardians.create({
+          data: {
+            title: guardian_title || null,
+            first_name: guardian_first_name ?? '',
+            last_name: guardian_last_name ?? '',
+            phone_primary: guardian_phone || '',
+            phone_secondary: guardian_phone_secondary || null,
+            email: guardian_email || null,
+            address: guardian_address || null,
+            occupation: guardian_occupation || null,
+            employer: guardian_employer || null,
+            tenant_id,
+          },
+        })
+      ).id;
     await tx.student_guardians.create({
       data: {
         student_id: studentId,
-        guardian_id: guardian.id,
+        guardian_id: guardianId,
         relationship: guardian_relationship || 'guardian',
         tenant_id,
         is_emergency_contact: true,

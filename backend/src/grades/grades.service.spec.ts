@@ -183,7 +183,7 @@ describe('GradesService', () => {
 
   const mockPrismaService = {
     grades: {
-      findMany: jest.fn(),
+      findMany: jest.fn().mockResolvedValue([]),
       findFirst: jest.fn(),
       findUnique: jest.fn(),
       create: jest.fn(),
@@ -620,6 +620,28 @@ describe('GradesService', () => {
         select: { max_marks: true },
       });
       expect(mockPrismaService.grades.create).toHaveBeenCalled();
+    });
+
+    it('audits a restored tombstone create as UPDATE, not CREATE', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        max_marks: 100,
+      });
+      mockPrismaService.grades.findFirst.mockResolvedValue({
+        id: 'tomb-1',
+        withdrawn_at: null,
+      });
+      mockPrismaService.grades.update.mockResolvedValue({
+        id: 'tomb-1',
+        ...createDto,
+        letter_grade: 'B',
+      });
+
+      await service.create(createDto, 'user-1');
+
+      expect(mockPrismaService.grades.update).toHaveBeenCalled();
+      expect(audit.log).toHaveBeenCalledWith(
+        expect.objectContaining({ action: 'UPDATE', resourceId: 'tomb-1' }),
+      );
     });
 
     it('rejects a new grade when its parent assessment is already released', async () => {

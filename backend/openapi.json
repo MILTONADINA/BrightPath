@@ -86050,6 +86050,11 @@
             "description": "Enrollment date (ISO 8601)",
             "example": "2025-01-10"
           },
+          "guardian_id": {
+            "type": "string",
+            "description": "Existing guardian to link. Must already be linked to a student of the same school; otherwise 404. Required to reuse a guardian whose phone or email matches (otherwise 409).",
+            "format": "uuid"
+          },
           "guardian_title": {
             "type": "string",
             "description": "Guardian title",
@@ -86278,6 +86283,11 @@
             "description": "Enrollment date (ISO 8601)",
             "example": "2025-01-10"
           },
+          "guardian_id": {
+            "type": "string",
+            "description": "Existing guardian to link. Must already be linked to a student of the same school; otherwise 404. Required to reuse a guardian whose phone or email matches (otherwise 409).",
+            "format": "uuid"
+          },
           "guardian_title": {
             "type": "string",
             "description": "Guardian title",
@@ -86469,6 +86479,11 @@
           "p_guardian_relationship": {
             "type": "string"
           },
+          "p_guardian_id": {
+            "type": "string",
+            "description": "Existing guardian to link (same school). Needed to reuse a guardian whose phone or email matches; otherwise 409.",
+            "format": "uuid"
+          },
           "p_medical_info": {
             "type": "string",
             "nullable": true
@@ -86560,6 +86575,11 @@
             "type": "string",
             "description": "Enrollment date (ISO 8601)",
             "example": "2025-01-10"
+          },
+          "guardian_id": {
+            "type": "string",
+            "description": "Existing guardian to link. Must already be linked to a student of the same school; otherwise 404. Required to reuse a guardian whose phone or email matches (otherwise 409).",
+            "format": "uuid"
           },
           "guardian_title": {
             "type": "string",
@@ -87778,6 +87798,11 @@
           "guardian_relationship": {
             "type": "string",
             "description": "Guardian relationship"
+          },
+          "guardian_id": {
+            "type": "string",
+            "description": "Existing guardian to link (same school). Needed to reuse a guardian whose phone or email matches; otherwise 409.",
+            "format": "uuid"
           },
           "medical_info": {
             "type": "string",

@@ -2,6 +2,7 @@ import { randomInt } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../communication/email/email.service';
 import { RateLimitService } from '../cache/rate-limit.service';
+import { hashOnboardingOtpCode } from '../onboarding/onboarding-otp-code.helper';
 
 export interface MintedVerificationChallenge {
   challengeId: string;
@@ -76,7 +77,11 @@ export async function mintVerificationChallenge(
   const code = randomInt(100000, 1000000).toString();
   const expiresAt = new Date(Date.now() + expiryMs);
   const created = await prisma.verification_codes.create({
-    data: { identifier, code, expires_at: expiresAt },
+    data: {
+      identifier,
+      code: hashOnboardingOtpCode(code),
+      expires_at: expiresAt,
+    },
     select: { id: true },
   });
   return { challengeId: created.id, code };

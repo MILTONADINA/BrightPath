@@ -3,6 +3,10 @@ import { MiscAuthOtpChallengeService } from './misc-auth-otp-challenge.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SmsService } from '../communication/sms/sms.service';
 import { RateLimitService } from '../cache/rate-limit.service';
+import { hashOnboardingOtpCode } from '../onboarding/onboarding-otp-code.helper';
+
+// INV-SEC-062: codes are stored as an HMAC under ENCRYPTION_KEY.
+process.env.ENCRYPTION_KEY = 'misc-auth-otp-spec-key';
 
 describe('MiscAuthOtpChallengeService', () => {
   let service: MiscAuthOtpChallengeService;
@@ -86,14 +90,19 @@ describe('MiscAuthOtpChallengeService', () => {
       expect(res).toEqual({ id: 'vc-1' });
       const created = prisma.verification_codes.create.mock.calls[0][0];
       expect(created.data.identifier).toBe(IDENT);
-      expect(created.data.code).toMatch(/^\d{6}$/);
+      // The row stores only the digest of the code sent by SMS (INV-SEC-062).
+      const smsBody = sms.sendSms.mock.calls[0][1] as string;
+      const sentCode = smsBody.match(/(\d{6})/)?.[1] ?? '';
+      expect(sentCode).toMatch(/^\d{6}$/);
+      expect(created.data.code).toBe(hashOnboardingOtpCode(sentCode));
+      expect(created.data.code).not.toBe(sentCode);
       const ttl = created.data.expires_at.getTime() - Date.now();
       expect(ttl).toBeGreaterThan(9 * 60 * 1000);
       expect(ttl).toBeLessThanOrEqual(10 * 60 * 1000);
       // SMS dispatched to the caller's phone with the code in the body.
       expect(sms.sendSms).toHaveBeenCalledWith(
         [{ phone: PHONE }],
-        expect.stringContaining(created.data.code),
+        expect.stringContaining(sentCode),
         undefined,
         TENANT,
       );
@@ -219,7 +228,7 @@ describe('MiscAuthOtpChallengeService', () => {
     const fresh = (over: Record<string, unknown> = {}) => ({
       id: 'vc-1',
       identifier: IDENT,
-      code: '123456',
+      code: hashOnboardingOtpCode('123456'),
       verified: false,
       expires_at: new Date(Date.now() + 5 * 60 * 1000),
       created_at: new Date(),
@@ -234,7 +243,7 @@ describe('MiscAuthOtpChallengeService', () => {
         where: {
           id: 'vc-1',
           identifier: IDENT,
-          code: '123456',
+          code: hashOnboardingOtpCode('123456'),
           verified: false,
           expires_at: { gt: expect.any(Date) },
         },

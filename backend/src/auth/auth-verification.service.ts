@@ -10,6 +10,7 @@ import {
   spendVerificationAttempt,
 } from './auth-verification-challenge.helper';
 import { isExplicitDevelopmentOrTest } from '../common/runtime-environment';
+import { matchesOnboardingOtpCode } from '../onboarding/onboarding-otp-code.helper';
 
 export interface GenerateCodeResult {
   success: boolean;
@@ -122,13 +123,12 @@ export class AuthVerificationService {
       identifier,
       AuthVerificationService.EXPIRY_MS,
     );
-    const { code } = minted;
-    await sendVerificationCode(this.email, email, code);
+    await sendVerificationCode(this.email, email, minted.code);
     return {
       success: true,
       challengeId: minted.challengeId,
       message: 'Verification code resent',
-      ...(AuthVerificationService.ECHO_CODE ? { code } : {}),
+      ...(AuthVerificationService.ECHO_CODE ? { code: minted.code } : {}),
     };
   }
 
@@ -167,7 +167,7 @@ export class AuthVerificationService {
     // Idempotent re-verify must STILL require the correct code — a blanket
     // success on any verified record let a caller pass with an arbitrary code.
     if (record.verified) {
-      return record.code === code
+      return matchesOnboardingOtpCode(record.code, code)
         ? { success: true, message: 'Email verified' }
         : {
             success: false,
@@ -182,7 +182,7 @@ export class AuthVerificationService {
         message: 'This code has expired. Please request a new one.',
       };
     }
-    if (record.code !== code) {
+    if (!matchesOnboardingOtpCode(record.code, code)) {
       return {
         success: false,
         error: 'invalid_code',

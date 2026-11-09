@@ -116215,7 +116215,8 @@
           },
           "reason": {
             "type": "string",
-            "description": "Reason for withdrawal"
+            "description": "Reason for withdrawal",
+            "maxLength": 500
           }
         },
         "required": [

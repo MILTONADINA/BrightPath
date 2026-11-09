@@ -1644,7 +1644,8 @@ and is covered by `backend/src/students/student-soft-delete.helper.spec.ts`.
 
 `tenant_id`. The bulk grade upsert's unique selector is pinned by
 `backend/src/grades/grades-bulk-upsert.spec.ts`, which fails if a same-key row
-owned by another tenant is written.
+owned by another tenant is written. The promotion back-link write is pinned by
+`backend/src/enrollments/enrollment-promotion-claim.spec.ts`.
 
 ### INV-TENANCY-002 — Organization scope is not tenant scope
 
@@ -2538,7 +2539,8 @@ legitimate teachers.
 **Enforced by:**
 `backend/src/assignments/assignment-grade-authz.spec.ts`,
 `backend/src/assignments/assignment-hod-relationship-scope.spec.ts`,
-`backend/src/enrollments/enrollment-write-teacher-relationship.spec.ts`, and the
+`backend/src/enrollments/enrollment-write-teacher-relationship.spec.ts`,
+`backend/src/enrollments/enrollment-write-section-teaching.spec.ts`, and the
 academic relationship-policy behavioral suites.
 
 ### INV-AUTHZ-008 — Paid provider effects MUST reserve an authoritative plan grant
@@ -4848,7 +4850,8 @@ writes can commit a prefix of that intent and then hide the partial result,
 leaving persisted targets in a state the user never approved.
 
 **Enforced by:**
-`backend/src/parents/parents-consent-batch.helper.spec.ts` and
+`backend/src/parents/parents-consent-batch.helper.spec.ts`,
+`backend/src/enrollments/enrollment-promotion-claim.spec.ts`, and
 `apps/portal/src/tests/hooks/useParentalConsent.test.ts`.
 
 ### INV-CONC-018 — Retryable partial batches MUST preserve item identity
@@ -6145,7 +6148,9 @@ vocabulary is enforced on both create and correction DTOs, including production
 mobile-money writer values, by
 `backend/src/finance/dto/payment-method-vocabulary.spec.ts`. Gate `[54]` also
 serves INV-CONTRACT-038 for the `GET /app/version-check` query binding; the
-rules that gate cannot see are stated in that clause.
+rules that gate cannot see are stated in that clause. The batch-withdraw
+`reason` shares the single withdraw's validated contract (non-empty, at most 500
+characters) and is pinned by `backend/src/enrollments/enrollment-batch-withdraw-dto.spec.ts`.
 
 ### INV-SEC-009 — A security diagnostic MUST measure the control it names
 

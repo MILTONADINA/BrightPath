@@ -13,13 +13,15 @@ import { UsersProfileService } from './users-profile.service';
 import { deprovisionProfile } from './users-deprovision.helper';
 import { updateForcedPassword } from './users-password-change.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
-import { resolveCreateProfileSchool } from './users-create-school.helper';
+import { createScopedProfile } from './users-create-school.helper';
 import { profileOrganizationAuthorityWhere } from './users-profile-organization-scope.helper';
 import {
   PROFILE_DIRECTORY_SELECT,
   loadUsersDirectoryPage,
 } from './users-directory-page.helper';
 import type { ListUsersQueryDto } from './dto/list-users-query.dto';
+import { assertUnchangedProfileEmail } from './users-profile-email-identity.helper';
+import { resolveCreateIdentityEmail } from './users-create-identity.helper';
 
 @Injectable()
 export class UsersService {
@@ -40,7 +42,7 @@ export class UsersService {
         tenant_id: tenantId,
         ...profileOrganizationAuthorityWhere(scope),
       },
-      select: { id: true },
+      select: { id: true, email: true },
     });
     if (!profile) {
       throw new NotFoundException('Profile not found');
@@ -53,28 +55,22 @@ export class UsersService {
     data: Prisma.profilesUncheckedCreateInput,
     scope?: ActorOrganizationScope,
   ) {
+    // INV-TENANCY-026/027: bind the email to the auth identity and require a
+    // pending invitation for this tenant before any profile row is written.
+    const email = await resolveCreateIdentityEmail(
+      this.prisma,
+      tenantId,
+      data.id,
+      data.email,
+    );
     try {
-      const {
-        school_id: _pendingSchoolId,
-        organization_id: requestedSchool,
-        ...appliedData
-      } = data;
-      const creatorSchool = await resolveCreateProfileSchool(
+      return await createScopedProfile(
         this.prisma,
         tenantId,
+        data,
+        email,
         scope,
-        requestedSchool ?? undefined,
       );
-      return await this.prisma.profiles.create({
-        data: {
-          ...appliedData,
-          tenant_id: tenantId,
-          ...(creatorSchool !== undefined && {
-            organization_id: creatorSchool,
-          }),
-        },
-        select: PROFILE_DIRECTORY_SELECT,
-      });
     } catch (err) {
       // profiles.id is a non-defaulted FK to the auth user, so a caller-supplied
       // id that does not reference an existing auth user (P2003) — or a
@@ -131,12 +127,14 @@ export class UsersService {
     data: Prisma.profilesUpdateInput,
     scope?: ActorOrganizationScope,
   ) {
-    await this.verifyProfileOwnership(id, tenantId, scope);
+    const current = await this.verifyProfileOwnership(id, tenantId, scope);
     const { school_id: _pendingSchoolId, ...appliedData } =
       data as Prisma.profilesUncheckedUpdateInput;
+    // INV-TENANCY-026: the sign-in email cannot change through the directory.
+    const email = assertUnchangedProfileEmail(current.email, appliedData.email);
     return this.prisma.profiles.update({
       where: { id },
-      data: appliedData,
+      data: { ...appliedData, email },
       select: PROFILE_DIRECTORY_SELECT,
     });
   }

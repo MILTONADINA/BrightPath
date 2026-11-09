@@ -1,5 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
+import { PROFILE_DIRECTORY_SELECT } from './users-directory-page.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { resolveGrantOrganizationId } from '../auth/role-grant-scope.helper';
 
@@ -31,4 +33,37 @@ export async function resolveCreateProfileSchool(
   });
   if (!school) throw new NotFoundException('School not found');
   return school.id;
+}
+
+/**
+ * Writes a new directory profile with the identity-bound email (INV-TENANCY-026)
+ * and the school chosen by resolveCreateProfileSchool (INV-TENANCY-002).
+ */
+export async function createScopedProfile(
+  prisma: PrismaService,
+  tenantId: string,
+  data: Prisma.profilesUncheckedCreateInput,
+  email: string,
+  scope: ActorOrganizationScope | undefined,
+) {
+  const {
+    school_id: _pendingSchoolId,
+    organization_id: requestedSchool,
+    ...appliedData
+  } = data;
+  const creatorSchool = await resolveCreateProfileSchool(
+    prisma,
+    tenantId,
+    scope,
+    requestedSchool ?? undefined,
+  );
+  return prisma.profiles.create({
+    data: {
+      ...appliedData,
+      email,
+      tenant_id: tenantId,
+      ...(creatorSchool !== undefined && { organization_id: creatorSchool }),
+    },
+    select: PROFILE_DIRECTORY_SELECT,
+  });
 }

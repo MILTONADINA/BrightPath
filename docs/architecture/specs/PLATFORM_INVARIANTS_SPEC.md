@@ -2632,6 +2632,48 @@ data the account owner never authored.
 
 **Enforced by:** `backend/src/onboarding/onboarding-invitation-acceptance-integrity.spec.ts`
 
+### INV-TENANCY-026 — A profile email MUST be the sign-in identity email and MUST NOT change through the directory
+
+**Applies to:** backend (admin profile create, `PUT /profiles/:id`, and `PUT /user-roles/:id/account`)
+
+**Normative:** The profile `email` is the address the account signs in with. An
+admin create MUST store the auth identity's email and MUST refuse with 400 a
+requested email that differs from it. A directory update MUST refuse with 400 any
+email that differs from the stored profile email; an unchanged email is accepted
+as a no-op. The directory MUST NOT call the auth provider to change the identity,
+and the portal MUST present the email as read-only.
+
+**Falsified by:** a profile row whose email differs from the auth identity email
+as stored by an admin create; a directory update that persists a different
+email; a directory edit that returns success while the profile and the auth
+identity disagree.
+
+**Why:** A directory email change never reached the auth account, so the user
+could not sign in with the address the admin saw. Admin-typed input must not
+become the identity record.
+
+**Enforced by:** `backend/src/users/users-identity-email-binding.spec.ts`
+
+### INV-TENANCY-027 — An admin MUST NOT attach an auth account to a tenant without a pending invitation
+
+**Applies to:** backend (admin profile create, `POST /users`)
+
+**Normative:** An admin MUST NOT create a profile for an existing auth account
+unless a pending, unexpired invitation (`user_invitations_v2` with status `pending`
+and `accepted_at` null) exists for that account's sign-in email in the caller's
+tenant, matched case-insensitively. Otherwise the create MUST be refused with 400
+and nothing is written. The refusal message carries no identifiers.
+
+**Falsified by:** a successful admin create for an auth account that has no
+matching pending, unexpired invitation in the caller's tenant.
+
+**Why:** The create DTO binds an existing auth UUID, so an admin could attach any
+unprofiled auth account, including one that signed up for another school, to the
+caller's tenant. No clause permits that attachment without the account holder's
+invitation.
+
+**Enforced by:** `backend/src/users/users-attach-invitation-gate.spec.ts`
+
 ## INV-AUTHZ — who may do what
 
 ### INV-AUTHZ-001 — A role LEVEL is a ranking, never a capability

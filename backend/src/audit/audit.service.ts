@@ -9,28 +9,9 @@ import {
   writeImportOutcome,
   type ImportOutcomeParams,
 } from './import-audit-write.helper';
+import type { AuditLogParams, AuditWriteOptions } from './audit-log.types';
 
-export interface AuditLogParams {
-  /** audit_logs.tenant_id is NOT NULL + FK (20260324000001); never null. */
-  tenantId: string;
-  /** null only when the acting user is genuinely absent (system/platform writes). */
-  userId: string | null;
-  // READ supports access auditing for sensitive PII (e.g. medical records),
-  // where merely viewing a record is itself an auditable event.
-  action: 'CREATE' | 'UPDATE' | 'DELETE' | 'READ';
-  resourceType: string;
-  // Optional: tenant-wide reads (list endpoints) have no single resource id.
-  resourceId?: string;
-  /**
-   * The school the fact belongs to, when the writer knows it (school-scoped
-   * search matches on it). Omit when unknown: the row keeps school_id NULL and
-   * is not visible to a school-administrator search.
-   */
-  schoolId?: string;
-  changes?: Record<string, unknown>;
-  ipAddress?: string;
-  userAgent?: string;
-}
+export type { AuditLogParams, AuditWriteOptions } from './audit-log.types';
 
 @Injectable()
 export class AuditService {
@@ -57,7 +38,16 @@ export class AuditService {
    * audit cannot be written at all, so it THROWS and the caller must not
    * release the PII it was about to return.
    */
-  async logAwait(params: AuditLogParams): Promise<void> {
+  async logAwait(
+    params: AuditLogParams,
+    opts: AuditWriteOptions = {},
+  ): Promise<void> {
+    // INV-CONC-002 / INV-VERIFY-068: a mutation of an official record passes
+    // `tx` (the row commits or rolls back with the mutation) or `failClosed`
+    // (a persist failure is surfaced to the caller, never acknowledged).
+    const strict = opts.failClosed === true || opts.tx !== undefined;
+    const writer: Pick<Prisma.TransactionClient, 'audit_logs'> =
+      opts.tx ?? this.prisma;
     // Runtime guard: the column is NOT NULL, so a tenant-less row can only be
     // rejected by the DB. Refuse it loudly instead of coercing or dropping.
     if (!params.tenantId) {
@@ -67,6 +57,11 @@ export class AuditService {
       if (params.action === 'READ') {
         throw new InternalServerErrorException(
           'Access audit could not be recorded',
+        );
+      }
+      if (strict) {
+        throw new InternalServerErrorException(
+          'Audit record could not be written',
         );
       }
       return;
@@ -83,7 +78,7 @@ export class AuditService {
       }),
     );
     try {
-      await this.prisma.audit_logs.create({
+      await writer.audit_logs.create({
         data: {
           tenant_id: params.tenantId,
           user_id: params.userId,
@@ -98,6 +93,12 @@ export class AuditService {
         },
       });
     } catch (err) {
+      if (strict) {
+        this.logger.error(`Audit log not persisted: ${(err as Error).message}`);
+        throw new InternalServerErrorException(
+          'Audit record could not be written',
+        );
+      }
       this.logger.warn(`Audit log failed: ${(err as Error).message}`);
     }
   }

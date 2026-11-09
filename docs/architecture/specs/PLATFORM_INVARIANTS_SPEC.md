@@ -3551,6 +3551,28 @@ audit row its approval cannot be attributed or reviewed.
 
 **Enforced by:** `backend/src/attendance/attendance-register-update.spec.ts`.
 
+### INV-AUTHZ-039 — A redeemed invitation MUST carry only authority its inviter still holds
+
+**Applies to:** backend
+
+**Normative:** Accepting an invitation MUST re-run the issue-time role ceiling
+against the inviter's CURRENT role rows, scoped to the school the grant lands
+in. A grant the inviter no longer holds MUST be refused, and the refusal MUST
+roll back the invitation claim so the invitation stays unconsumed. Authority is
+judged at redemption, not at issue.
+
+**Falsified by:** an owner invitation redeemed after its inviter was demoted to
+principal or removed, where the acceptance writes a `user_roles` row for the
+granted role or marks the invitation accepted.
+
+**Why:** an invitation is a bearer credential that can sit for up to 72 hours.
+If the inviter loses authority meanwhile, redeeming it would grant the
+authority the inviter no longer has, which is a privilege escalation (onboarding
+finding onboarding-7).
+
+**Enforced by:** `backend/src/onboarding/onboarding-invitation-inviter-ceiling.spec.ts`
+and `backend/src/onboarding/onboarding-invitation-acceptance.service.spec.ts`.
+
 ## INV-CONTRACT — agreement between two surfaces
 
 ### INV-CONTRACT-001 — The OpenAPI document MUST match the controllers
@@ -6492,7 +6514,9 @@ error text MUST NOT be echoed in a response body.
 systems, and long-lived retention. A secret or personal message disclosed there
 escapes the access controls and deletion lifecycle of its authoritative store.
 
-**Enforced by:** `UNENFORCED` — detection only.
+**Enforced by:** `UNENFORCED` — detection only for logs. The response-body half
+(the create-invitation response never carries the raw single-use acceptance
+token) is gated by `backend/src/onboarding/onboarding-create-invitation-token.spec.ts`.
 
 ### INV-SEC-006 — A staged credential MUST be rejected before commit
 

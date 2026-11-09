@@ -105,6 +105,13 @@
       "clause": "INV-CONTRACT-032",
       "approver": "CTO (merge delegation OWNER 2026-10-17; reviewed 2026-11-09)",
       "expires": "2027-05-01"
+    },
+    {
+      "key": "removed-response-field POST /api/v1/onboarding/invitations response 201 application/json/properties/invitation_url :: field removed",
+      "reason": "INV-SEC-005 (onboarding-c, CTO decision 2026-11-09): the create-invitation response no longer carries the raw single-use acceptance token. Delivery is by the invitation email only. invitation_url is replaced by recipient_email. Callers in this repo do not read invitation_url (portal and Flutter consumers checked; the Dart model is regenerated).",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (onboarding-c decision, 2026-11-09)",
+      "expires": "2027-05-01"
     }
   ]
 }

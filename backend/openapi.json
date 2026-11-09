@@ -116411,9 +116411,9 @@
             "type": "string",
             "description": "Identifier of the pending invitation"
           },
-          "invitation_url": {
+          "recipient_email": {
             "type": "string",
-            "description": "Secure link where the invited user creates their account password"
+            "description": "Email address the invitation was sent to. The acceptance token is delivered only by the invitation email and is never returned by the API (INV-SEC-005)."
           },
           "expires_at": {
             "type": "string",
@@ -116432,7 +116432,7 @@
         "required": [
           "success",
           "invitation_id",
-          "invitation_url",
+          "recipient_email",
           "expires_at",
           "notification_sent",
           "notification_error"

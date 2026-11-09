@@ -11,6 +11,7 @@ import {
   resolveActorRoleRows,
   rolesEffectiveInOrganization,
   scopeFromRoleRows,
+  type UserRoleScopeReader,
 } from '../common/organization-scope.helper';
 
 /**
@@ -147,7 +148,7 @@ export function assertCanGrantRole(
  * overload would recreate the school-A -> school-B grant bypass.
  */
 export async function resolveInviterRoles(
-  prisma: PrismaService,
+  prisma: UserRoleScopeReader,
   tenantId: string,
   invitedByUserId: string,
   organizationId: string | null,
@@ -168,7 +169,7 @@ export async function resolveInviterRoles(
 }
 
 export async function assertInviterCanGrant(
-  prisma: PrismaService,
+  prisma: UserRoleScopeReader,
   tenantId: string,
   invitedByUserId: string,
   invitedRole: string,

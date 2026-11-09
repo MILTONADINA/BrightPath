@@ -22,6 +22,7 @@ part 'import_student_record_dto.g.dart';
 /// * [guardianPhone] - Guardian phone
 /// * [guardianEmail] - Guardian email
 /// * [guardianRelationship] - Guardian relationship
+/// * [guardianId] - Existing guardian to link (same school). Needed to reuse a guardian whose phone or email matches; otherwise 409.
 /// * [medicalInfo] - Medical conditions imported into the encrypted record
 @BuiltValue()
 abstract class ImportStudentRecordDto
@@ -67,6 +68,10 @@ abstract class ImportStudentRecordDto
   /// Guardian relationship
   @BuiltValueField(wireName: r'guardian_relationship')
   String? get guardianRelationship;
+
+  /// Existing guardian to link (same school). Needed to reuse a guardian whose phone or email matches; otherwise 409.
+  @BuiltValueField(wireName: r'guardian_id')
+  String? get guardianId;
 
   /// Medical conditions imported into the encrypted record
   @BuiltValueField(wireName: r'medical_info')
@@ -159,6 +164,13 @@ class _$ImportStudentRecordDtoSerializer
       yield r'guardian_relationship';
       yield serializers.serialize(
         object.guardianRelationship,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.guardianId != null) {
+      yield r'guardian_id';
+      yield serializers.serialize(
+        object.guardianId,
         specifiedType: const FullType(String),
       );
     }
@@ -265,6 +277,13 @@ class _$ImportStudentRecordDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.guardianRelationship = valueDes;
+          break;
+        case r'guardian_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.guardianId = valueDes;
           break;
         case r'medical_info':
           final valueDes = serializers.deserialize(

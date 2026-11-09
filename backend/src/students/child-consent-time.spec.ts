@@ -5,9 +5,13 @@ import path from 'path';
  * Regression spec, module students. Age for the minor gate must not depend on
  * the server's zone (INV-TIME-001).
  *
- * Jest's sandbox does not propagate `process.env.TZ` to the real process, so
- * the real service runs in a child process with TZ set. The child pins `new
- * Date()` to 2025-05-07T12:00:00Z so the only variable is the zone.
+ * Jest's sandbox gives each test file a private copy of `process.env`, so
+ * assigning `process.env.TZ` in-process does NOT change Date's zone (proved by
+ * the harness-sanity test below on the pre-change spec). The real service
+ * therefore runs in a child process with TZ set, loaded through `ts-node`
+ * (a backend dependency, present in the backend-only canonical container; the
+ * earlier `tsx` is a root-only devDependency). The child pins `new Date()` to
+ * 2025-05-07T12:00:00Z so the only variable is the zone.
  */
 
 const BACKEND_ROOT = path.resolve(__dirname, '..', '..');
@@ -20,16 +24,16 @@ globalThis.Date = class extends RealDate {
   constructor(...a) { if (a.length === 0) super(FIXED); else super(...a); }
   static now() { return FIXED; }
 };
-const m = await import(process.env.SVC_PATH);
+const m = require(process.env.SVC_PATH);
 const s = new m.ChildConsentPolicyService({});
 const out = s.assessMinor(process.env.DOB, { enabled: true, minorAgeThreshold: 13, consentBasis: 'school_authorization', requireGuardianForMinor: true });
-console.log(JSON.stringify(out));
+console.log('RESULT:' + JSON.stringify(out) + ':TZHOUR:' + new RealDate(FIXED).getHours());
 `;
 
-function assessInZone(tz: string, dob: string): string {
+function runInZone(tz: string, dob: string): { out: string; hour: number } {
   const run = spawnSync(
     process.execPath,
-    ['--import', 'tsx', '--input-type=module', '-e', CHILD],
+    ['-r', 'ts-node/register/transpile-only', '-e', CHILD],
     {
       cwd: BACKEND_ROOT,
       encoding: 'utf8',
@@ -38,10 +42,21 @@ function assessInZone(tz: string, dob: string): string {
     },
   );
   if (run.status !== 0) throw new Error(`child failed: ${run.stderr}`);
-  return run.stdout.trim().split('\n').pop() ?? '';
+  const line = run.stdout.split('\n').find((l) => l.startsWith('RESULT:'));
+  const m = /^RESULT:(.*):TZHOUR:(\d+)$/.exec(line ?? '');
+  if (!m) throw new Error(`unparseable child output: ${run.stdout}`);
+  return { out: m[1], hour: Number(m[2]) };
 }
 
+const assessInZone = (tz: string, dob: string): string =>
+  runInZone(tz, dob).out;
+
 describe('students: minor age is zone-independent (INV-TIME-001)', () => {
+  it('harness sanity: the child really runs in the requested zone', () => {
+    expect(runInZone('UTC', '2000-01-01').hour).toBe(12);
+    expect(runInZone('America/Chicago', '2000-01-01').hour).toBe(7);
+  }, 120_000);
+
   it('DOB 2012-05-08 at 2025-05-07T12:00Z is classified the same in UTC and Chicago', () => {
     const utc = assessInZone('UTC', '2012-05-08');
     const chicago = assessInZone('America/Chicago', '2012-05-08');

@@ -176,7 +176,8 @@
       "**/*.(t|j)s",
       "!**/*.spec.ts",
       "!**/*.test.ts",
-      "!**/*.d.ts"
+      "!**/*.d.ts",
+      "!**/*.spec-helper.ts"
     ],
     "coverageDirectory": "../coverage",
     "coverageThreshold": {

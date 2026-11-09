@@ -46,10 +46,11 @@ export class AttendanceBulkService {
   ) {
     if (data.length === 0) return [];
     await this.assertEntryRefsInTenant(data, tenantId);
-    await assertCanMarkEntries(this.prisma, data, tenantId, userId, roles);
-    // Enrolment check runs on the same Serializable transaction client as the
-    // writes, so the check and the upsert are one serial unit.
+    // Assignment and enrolment checks run on the same Serializable transaction
+    // client as the writes (INV-CONC-001): a check outside the unit could pass
+    // against an assignment revoked before the write committed.
     return runAttendanceSerializableTransaction(this.prisma, async (tx) => {
+      await assertCanMarkEntries(tx, data, tenantId, userId, roles);
       if (userId) {
         await assertEntriesEnrolledInRecordClasses(
           tx,

@@ -194,6 +194,11 @@ describe('current gradebook student visibility', () => {
       profiles: {
         findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
       },
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'teacher', organization_id: null }]),
+      },
       grades: {
         groupBy: standingGroupBy,
         aggregate: jest.fn().mockResolvedValue({ _avg: { percentage: 80 } }),

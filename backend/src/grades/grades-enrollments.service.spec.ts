@@ -58,9 +58,12 @@ describe('GradesEnrollmentsService', () => {
   afterEach(() => jest.clearAllMocks());
 
   // ---- listEnrollments -------------------------------------------------
-  it('listEnrollments returns [] without a tenant', async () => {
+  it('listEnrollments refuses a caller without a tenant', async () => {
     prisma.profiles.findUnique.mockResolvedValueOnce(null);
-    expect(await service.listEnrollments(U, 'stu-1')).toEqual([]);
+    await expect(service.listEnrollments(U, 'stu-1')).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    expect(prisma.student_course_enrollments.findMany).not.toHaveBeenCalled();
   });
 
   it('listEnrollments tenant-scopes and filters by term', async () => {
@@ -320,7 +323,7 @@ describe('GradesEnrollmentsService', () => {
     });
     expect(prisma.student_course_enrollments.update).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: 'e1' },
+        where: { id: 'e1', tenant_id: T },
         data: expect.objectContaining({ grade: 'B+' }),
       }),
     );

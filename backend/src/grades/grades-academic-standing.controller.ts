@@ -68,9 +68,13 @@ export class GradesAcademicStandingController {
   @ApiParam({ name: 'studentId', format: 'uuid' })
   gpaRecords(
     @Param('studentId', ParseUUIDPipe) studentId: string,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: AuthenticatedRequest & { userRoles?: string[] },
   ) {
-    return this.service.gpaRecords(req.user.sub, studentId);
+    return this.service.gpaRecords(
+      req.user.sub,
+      studentId,
+      isLearnerOnly(req.authorizedRoles ?? req.userRoles),
+    );
   }
 
   @Get('students/:studentId/gpa/current')
@@ -80,9 +84,13 @@ export class GradesAcademicStandingController {
   @ApiParam({ name: 'studentId', format: 'uuid' })
   currentGpa(
     @Param('studentId', ParseUUIDPipe) studentId: string,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: AuthenticatedRequest & { userRoles?: string[] },
   ) {
-    return this.service.currentGpa(req.user.sub, studentId);
+    return this.service.currentGpa(
+      req.user.sub,
+      studentId,
+      isLearnerOnly(req.authorizedRoles ?? req.userRoles),
+    );
   }
 
   @Post('students/:studentId/gpa/calculate')

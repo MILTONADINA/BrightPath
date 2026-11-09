@@ -2830,6 +2830,7 @@
 "backend/src/auth/auth-identity.controller.ts",
 "backend/src/auth/auth-identity.helpers.ts",
 "backend/src/auth/auth-impersonation.controller.ts",
+"backend/src/auth/auth-permission-target.helper.ts",
 "backend/src/auth/auth-reauth-proof.helper.ts",
 "backend/src/auth/auth-session-settings.util.ts",
 "backend/src/auth/auth-session.controller.ts",

@@ -258,6 +258,64 @@ async function teachingGradeWhere(
   ];
 }
 
+/**
+ * Students a learner is linked to in this tenant: a student's own profile, or a
+ * guardian link. Mirrors the relation assertStudentGradeAccess decides by.
+ */
+async function linkedLearnerStudentIds(
+  prisma: PrismaService,
+  tenantId: string,
+  userId: string,
+): Promise<string[]> {
+  const own = await prisma.students.findMany({
+    // prisma-scan-allow-unbounded: authorization needs the caller's complete linked-student set.
+    where: { tenant_id: tenantId, profile_id: userId, deleted_at: null },
+    select: { id: true },
+  });
+  const guardians = await prisma.guardians.findMany({
+    // prisma-scan-allow-unbounded: authorization needs the caller's complete guardian set.
+    where: { tenant_id: tenantId, user_id: userId },
+    select: { id: true },
+  });
+  const links = await prisma.student_guardians.findMany({
+    // prisma-scan-allow-unbounded: authorization needs the complete guardian link set.
+    where: {
+      tenant_id: tenantId,
+      guardian_id: { in: guardians.map((g) => g.id) },
+    },
+    select: { student_id: true },
+  });
+  return [
+    ...new Set([...own.map((s) => s.id), ...links.map((l) => l.student_id)]),
+  ];
+}
+
+/**
+ * School predicate for a staff grade read keyed by a student id (INV-TENANCY-013,
+ * ADR-006 leaf scope). Only staff role rows contribute: a guardian or student row
+ * is decided by its relationship, so it can never widen a staff school scope.
+ */
+export async function gradeStaffSchoolWhere(
+  prisma: PrismaService,
+  tenantId: string,
+  userId: string,
+): Promise<Prisma.gradesWhereInput> {
+  const staffRows = (
+    await resolveActorRoleRows(prisma, tenantId, userId)
+  ).filter(
+    (row) =>
+      !LEARNER_ROLES.includes(
+        normalizeRole(row.role) ?? row.role.toLowerCase(),
+      ),
+  );
+  if (!staffRows.length) {
+    throw new ForbiddenException(
+      'No staff role authorizes this school-scoped grade read',
+    );
+  }
+  return organizationGradeWhere(scopeFromRoleRows(staffRows));
+}
+
 /** Organization- and relationship-scoped predicate for grade list/aggregate reads. */
 export async function gradeReadScopeWhere(
   prisma: PrismaService,
@@ -298,13 +356,17 @@ export async function gradeReadScopeWhere(
     );
   }
 
-  // Parent/student list routes are forced to a concrete studentId by the
-  // controller and assertStudentGradeAccess; the outer query supplies it.
+  // A guardian or self caller is decided by that relationship (INV-TENANCY-013),
+  // never by an unscoped branch: an empty `{}` here matched every tenant grade.
   if (
     includesAny(normalized(caller.roles), LEARNER_ROLES) &&
     roleRowsAuthorizingCapabilities(rows, LEARNER_ROLES).length > 0
   ) {
-    allowed.push({});
+    allowed.push({
+      student_id: {
+        in: await linkedLearnerStudentIds(prisma, tenantId, caller.userId),
+      },
+    });
   }
   return {
     tenant_id: tenantId,

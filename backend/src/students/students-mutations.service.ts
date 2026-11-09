@@ -9,6 +9,7 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { StudentsCreateHelpersService } from './students-create-helpers.service';
 import { ChildConsentPolicyService } from './child-consent-policy.service';
 import { normalizeAdmissionNumber } from './student-admission-number.helper';
+import { resolveCreateOrganizationId } from './student-create-organization.helper';
 import {
   runStudentReceiptTransaction,
   runStudentSerializableTransaction,
@@ -52,13 +53,22 @@ export class StudentsMutationsService {
         })
       : null;
     const tenant_id = user?.tenant_id;
-    const organization_id =
-      options.organizationId ?? user?.organization_id ?? '';
     if (!tenant_id)
       throw new DomainException(
         ErrorCode.TENANT_NOT_FOUND,
         'Tenant ID is required to create student',
       );
+    // INV-TENANCY-002: the school comes from the authorizing role row, not the
+    // profile alone. An explicit organizationId is already scope-checked by
+    // its caller (createInOrganization / createProvisioned / legacy import).
+    const organization_id =
+      (await resolveCreateOrganizationId(
+        this.prisma,
+        tenant_id,
+        userId,
+        user?.organization_id ?? null,
+        options.organizationId,
+      )) ?? '';
     if (!organization_id)
       throw new DomainException(
         ErrorCode.RESOURCE_NOT_FOUND,

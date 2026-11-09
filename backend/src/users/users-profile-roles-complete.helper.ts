@@ -44,24 +44,22 @@ async function sweepTenantProfiles(
   scope: ActorOrganizationScope | undefined,
 ): Promise<ProfileRow[]> {
   const profiles: ProfileRow[] = [];
-  const seen = new Set<string>();
-  for (let skip = 0; ; skip += PROFILE_SWEEP_PAGE) {
+  let cursor: string | undefined;
+  for (;;) {
     const batch = await prisma.profiles.findMany({
       where: {
         tenant_id: tenantId,
         ...profileOrganizationAuthorityWhere(scope),
+        ...(cursor === undefined ? {} : { id: { gt: cursor } }),
       },
-      // Total order (full_name is not unique) so skip/take pages deterministically.
-      orderBy: [{ full_name: 'asc' }, { id: 'asc' }],
-      skip,
+      // Keyset on the immutable id. An offset over a mutable sort key (name)
+      // lets a profile renamed between pages move behind the read position and
+      // vanish from the snapshot; an id cursor cannot be displaced by a rename.
+      orderBy: { id: 'asc' },
       take: PROFILE_SWEEP_PAGE,
       select: PROFILE_APPLIED_SELECT,
     });
-    for (const profile of batch) {
-      if (seen.has(profile.id)) continue;
-      seen.add(profile.id);
-      profiles.push(profile);
-    }
+    profiles.push(...batch);
     // Fail CLOSED before the early return: a tenant larger than the ceiling
     // must surface an error, never a silently short "complete" list.
     if (profiles.length > PROFILES_WITH_ROLES_MAX) {
@@ -69,8 +67,15 @@ async function sweepTenantProfiles(
         'Too many profiles to return in one response; use /users/profiles-with-roles/page',
       );
     }
-    if (batch.length < PROFILE_SWEEP_PAGE) return profiles;
+    if (batch.length < PROFILE_SWEEP_PAGE) break;
+    cursor = batch[batch.length - 1].id;
   }
+  // Presentation order is by name (then id), applied after the complete sweep.
+  return profiles.sort(
+    (a, b) =>
+      (a.full_name ?? '').localeCompare(b.full_name ?? '') ||
+      a.id.localeCompare(b.id),
+  );
 }
 
 async function loadRolesFor(

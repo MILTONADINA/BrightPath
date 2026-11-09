@@ -58,6 +58,7 @@ class TimetableGenerator {
       courses: CourseData[];
       teachers: TeacherData[];
       rooms: string[];
+      truncated?: boolean;
     }>('/academic/timetable/init-data', {
       params: {
         schoolId: this.config.schoolId,
@@ -67,6 +68,13 @@ class TimetableGenerator {
 
     if (!initData) {
       throw new Error("Failed to fetch required data");
+    }
+    // INV-TRUTH-004: a capped bootstrap is partial input. Generating from it
+    // would silently leave sections, courses or teachers out of the timetable.
+    if (initData.truncated === true) {
+      throw new Error(
+        "Timetable input is incomplete: a school has more than 1,000 sections, courses, teachers or rooms. Narrow the academic year before generating."
+      );
     }
 
     this.classSections = initData.classSections || [];

@@ -114,17 +114,55 @@ describe('FinanceProcurementService', () => {
       },
     ]);
     const res = await service.listRequisitions(U, 9999, TENANT_WIDE);
-    expect(res[0]).toMatchObject({
+    expect(res.data[0]).toMatchObject({
       id: 'r1',
       estimated_cost: '5000.00',
       priority: 'high',
     });
     expect(prisma.purchase_requisitions.findMany.mock.calls[0][0].take).toBe(
-      200,
+      101,
     );
     expect(prisma.purchase_requisitions.findMany.mock.calls[0][0].omit).toEqual(
       { currency: true },
     );
+  });
+
+  it('listRequisitions returns one bounded page with a stable continuation (INV-TRUTH-022)', async () => {
+    const rows = [1, 2, 3].map((i) => ({
+      id: `r${i}`,
+      tenant_id: T,
+      title: 'Books',
+      category: 'supplies',
+      estimated_cost: '1.00',
+      priority: 'normal',
+      status: 'pending',
+      created_at: new Date(2026, 0, i),
+    }));
+    prisma.purchase_requisitions.findMany.mockResolvedValueOnce(rows);
+    prisma.purchase_requisitions.count.mockResolvedValueOnce(3);
+    const res = await service.listRequisitions(U, 2, TENANT_WIDE);
+    expect(
+      prisma.purchase_requisitions.findMany.mock.calls[0][0],
+    ).toMatchObject({
+      take: 3,
+      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+    });
+    expect(res.data.map((r) => r.id)).toEqual(['r1', 'r2']);
+    expect(res.meta).toMatchObject({ total: 3, limit: 2, hasMore: true });
+    expect(res.meta.nextCursor).toEqual(expect.any(String));
+
+    await service.listRequisitions(
+      U,
+      2,
+      TENANT_WIDE,
+      res.meta.nextCursor as string,
+    );
+    expect(
+      prisma.purchase_requisitions.findMany.mock.calls[1][0],
+    ).toMatchObject({
+      cursor: { id: 'r3' },
+      skip: 0,
+    });
   });
 
   it('listRequisitions exposes an applied row unit without relabelling a legacy null', async () => {
@@ -151,7 +189,7 @@ describe('FinanceProcurementService', () => {
 
     const rows = await service.listRequisitions(U, 20, TENANT_WIDE);
 
-    expect(rows.map((row) => row.currency)).toEqual(['NGN', null]);
+    expect(rows.data.map((row) => row.currency)).toEqual(['NGN', null]);
     const sql = prisma.$queryRaw.mock.calls[0][0];
     expect(sql.strings.join('')).toContain('to_jsonb(req)->>');
     expect(sql.strings.join('')).not.toMatch(/\b(?:req\.)?currency\b/);
@@ -572,7 +610,9 @@ describe('FinanceProcurementService', () => {
   it('degrades / guards without a tenant', async () => {
     prisma.profiles.findUnique.mockResolvedValue(null);
     expect((await service.stats(U, TENANT_WIDE)).suppliers).toBe(0);
-    expect(await service.listRequisitions(U, 20, TENANT_WIDE)).toEqual([]);
+    expect((await service.listRequisitions(U, 20, TENANT_WIDE)).data).toEqual(
+      [],
+    );
     expect(await service.listOrders(U, TENANT_WIDE)).toEqual([]);
     expect(await service.listSuppliers(U, TENANT_WIDE)).toEqual([]);
     await expect(

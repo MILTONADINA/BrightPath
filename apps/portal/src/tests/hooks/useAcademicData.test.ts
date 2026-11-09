@@ -190,7 +190,7 @@ describe('useAcademicData Hooks', () => {
 
   describe('useTerms', () => {
     it('should fetch terms', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 't1', name: 'Term 1' }] });
+      mockGet.mockResolvedValue({ data: { data: [{ id: 't1', name: 'Term 1' }] } });
       const { result } = renderHook(() => useTerms(), { wrapper });
 
       await waitFor(() => expect(result.current.isLoading).toBe(false));

@@ -3,7 +3,6 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../communication/email/email.service';
 import { escapeHtml } from '../common/escape-html';
-import { USER_INVITATIONS_V2_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
 import {
   requiredOrganizationRecordScopeWhere,
   resolveActorCapabilityOrganizationScope,
@@ -13,6 +12,8 @@ import {
   cancelPendingInvitation,
   rotatePendingInvitationForResend,
 } from './invitation-resend.guard';
+import type { OnboardingListQueryDto } from './dto/list-query.dto';
+import { findInvitationPage } from './invitations-list-page.helper';
 import {
   INVITATION_EXPIRY_HOURS,
   INVITATION_EXPIRY_MS,
@@ -59,10 +60,13 @@ export class InvitationsManagementService {
     tenantId: string | undefined,
     status?: string,
     actorUserId?: string,
+    query: OnboardingListQueryDto = {},
   ) {
     const tenant = this.assertTenant(tenantId);
     if (!actorUserId) {
-      throw new ForbiddenException('Cannot resolve the caller organization scope');
+      throw new ForbiddenException(
+        'Cannot resolve the caller organization scope',
+      );
     }
     const scope = await resolveActorCapabilityOrganizationScope(
       this.prisma,
@@ -70,19 +74,15 @@ export class InvitationsManagementService {
       actorUserId,
       INVITATION_MANAGEMENT_ROLES,
     );
-    return this.prisma.user_invitations_v2.findMany({
-      where: {
+    return findInvitationPage(
+      this.prisma,
+      {
         tenant_id: tenant,
         ...requiredOrganizationRecordScopeWhere(scope),
         ...(status ? { status } : {}),
       },
-      omit: {
-        ...USER_INVITATIONS_V2_UNAPPLIED_OMIT,
-        invitation_token: true,
-      }, // SEC R65: never surface the acceptance credential
-      orderBy: { created_at: 'desc' },
-      take: 100,
-    });
+      query,
+    );
   }
 
   /**

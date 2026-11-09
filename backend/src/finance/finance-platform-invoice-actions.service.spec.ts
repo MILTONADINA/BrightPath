@@ -4,6 +4,7 @@ import { FinancePlatformInvoiceActionsService } from './finance-platform-invoice
 describe('FinancePlatformInvoiceActionsService', () => {
   const userId = 'platform-user';
   const invoiceId = '11111111-1111-4111-8111-111111111111';
+  const resendKey = `subscription-invoice:${invoiceId}:abcdefgh12`;
   const targetTenant = '22222222-2222-4222-8222-222222222222';
   let prisma: any;
   let email: any;
@@ -24,6 +25,11 @@ describe('FinancePlatformInvoiceActionsService', () => {
       subscription_payments: {
         aggregate: jest.fn().mockResolvedValue({ _sum: { amount: null } }),
       },
+      idempotency_keys: {
+        findUnique: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({}),
+        update: jest.fn().mockResolvedValue({}),
+      },
       $queryRaw: jest.fn().mockResolvedValue([]),
     };
     prisma.$transaction = jest.fn((work: (tx: typeof prisma) => unknown) =>
@@ -39,9 +45,11 @@ describe('FinancePlatformInvoiceActionsService', () => {
   });
 
   it('derives the target tenant from the authorized invoice for resend and PDF', async () => {
-    await expect(service.resend(userId, invoiceId)).resolves.toEqual({
-      sent: true,
-    });
+    await expect(service.resend(userId, invoiceId, resendKey)).resolves.toEqual(
+      {
+        sent: true,
+      },
+    );
     await expect(service.pdfData(userId, invoiceId)).resolves.toEqual({
       url: 'data:pdf',
     });
@@ -83,7 +91,7 @@ describe('FinancePlatformInvoiceActionsService', () => {
 
   it('fails closed before a global lookup when platform authority is absent', async () => {
     prisma.user_roles.findFirst.mockResolvedValueOnce(null);
-    await expect(service.resend(userId, invoiceId)).rejects.toThrow(
+    await expect(service.resend(userId, invoiceId, resendKey)).rejects.toThrow(
       ForbiddenException,
     );
     expect(prisma.subscription_invoices.findFirst).not.toHaveBeenCalled();

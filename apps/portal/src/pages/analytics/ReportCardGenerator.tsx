@@ -55,8 +55,8 @@ export default function ReportCardGenerator() {
   const { data: terms } = useQuery({
     queryKey: ["academic-terms"],
     queryFn: async () => {
-      const response = await backendApi.get("/academic/terms");
-      return (response.data || []) as Array<{ id: string; name: string }>;
+      const response = await backendApi.get<{ data: Array<{ id: string; name: string }> }>("/academic/terms");
+      return (response.data?.data || []) as Array<{ id: string; name: string }>;
     },
   });
 

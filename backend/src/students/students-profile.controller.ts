@@ -20,10 +20,6 @@ import {
   ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { ApiStudentRecordList } from './student-records-api.decorator';
-import {
-  StudentAchievementResponseDto,
-  StudentCertificateResponseDto,
-} from './dto/student-records-response.dto';
 import { CounselingSessionResponseDto } from './dto/counseling-session-response.dto';
 import { StudentCreateCounselingSessionDto } from './dto/create-counseling-session.dto';
 import { StudentsService } from './students.service';
@@ -53,34 +49,6 @@ export class StudentsProfileController {
     private readonly studentsService: StudentsService,
     private readonly auditService: AuditService,
   ) {}
-  @Get(':id/certificates')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT, UserRole.STUDENT)
-  @UseGuards(ParentChildGuard)
-  @ApiOperation({ summary: 'Get certificates for a student' })
-  @ApiStudentRecordList('Certificates returned', StudentCertificateResponseDto)
-  getCertificates(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Request() req: AuthenticatedRequest,
-  ) {
-    return this.studentsService.getCertificates(
-      id,
-      requireTenantId(req.user?.tenant_id),
-    );
-  }
-  @Get(':id/achievements')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT, UserRole.STUDENT)
-  @UseGuards(ParentChildGuard)
-  @ApiOperation({ summary: 'Get achievements for a student' })
-  @ApiStudentRecordList('Achievements returned', StudentAchievementResponseDto)
-  getAchievements(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Request() req: AuthenticatedRequest,
-  ) {
-    return this.studentsService.getAchievements(
-      id,
-      requireTenantId(req.user?.tenant_id),
-    );
-  }
 
   // Two-segment path avoids StudentsController's GET :id (ParseUUIDPipe).
   // R78: second door onto counseling notes: SAME gate as /counseling/*

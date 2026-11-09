@@ -2093,7 +2093,7 @@ describe('Financial API Service', () => {
     it('should get all subscription invoices', async () => {
       mockGet.mockResolvedValue({ data: [] });
       await fetchAllSubscriptionInvoices();
-      expect(mockGet).toHaveBeenCalledWith('/finance/subscription-invoices/all');
+      expect(mockGet).toHaveBeenCalledWith('/finance/subscription-invoices/all', { params: { limit: 100 } });
     });
   });
 

@@ -5,6 +5,8 @@ import {
   UpdateResearchProjectDto,
 } from './dto/research-project.dto';
 import { assertLiveProgramEnrollment } from './research-project-enrollment-guard';
+import { deleteResearchProject } from './research-project-delete.helper';
+import { academicCalendarDate } from './academic-calendar-day.helper';
 import {
   assertResearchProjectOrganization,
   assertResearchStaffInOrganization,
@@ -14,16 +16,14 @@ import {
   resolveResearchProjectScope,
   resolveResearchProjectTenant,
 } from './research-project-organization-scope.helper';
-import {
-  RESEARCH_PROJECT_RELATIONS,
-  shapeResearchProject,
-} from './research-project-read-shape.helper';
+import type { AcademicListPage } from './dto/academic-list-page.dto';
+import { listResearchProjectsPage } from './research-projects-page.helper';
 
 @Injectable()
 export class ResearchProjectsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findAll(userId: string) {
+  async findAll(userId: string, page: AcademicListPage = {}) {
     const tenantId = await resolveResearchProjectTenant(this.prisma, userId);
     const scope = await resolveResearchProjectScope(
       this.prisma,
@@ -31,13 +31,12 @@ export class ResearchProjectsService {
       userId,
       RESEARCH_PROJECT_READ_ROLES,
     );
-    const rows = await this.prisma.research_projects.findMany({
-      where: { tenant_id: tenantId, ...researchProjectScopeWhere(scope) },
-      include: RESEARCH_PROJECT_RELATIONS,
-      orderBy: { created_at: 'desc' },
-      take: 200,
-    });
-    return rows.map((r) => shapeResearchProject(r));
+    return listResearchProjectsPage(
+      this.prisma,
+      tenantId,
+      researchProjectScopeWhere(scope),
+      page,
+    );
   }
 
   async create(userId: string, dto: CreateResearchProjectDto) {
@@ -87,7 +86,9 @@ export class ResearchProjectsService {
         supervisor_id: dto.supervisor_id,
         co_supervisor_id: dto.co_supervisor_id ?? null,
         status: dto.status ?? 'proposal',
-        proposal_date: dto.proposal_date ? new Date(dto.proposal_date) : null,
+        proposal_date: dto.proposal_date
+          ? academicCalendarDate(dto.proposal_date, 'proposal_date')
+          : null,
         keywords: dto.keywords ?? [],
       },
     });
@@ -163,10 +164,10 @@ export class ResearchProjectsService {
         co_supervisor_id: dto.co_supervisor_id,
         status: dto.status,
         proposal_date: dto.proposal_date
-          ? new Date(dto.proposal_date)
+          ? academicCalendarDate(dto.proposal_date, 'proposal_date')
           : undefined,
         submission_date: dto.submission_date
-          ? new Date(dto.submission_date)
+          ? academicCalendarDate(dto.submission_date, 'submission_date')
           : undefined,
         keywords: dto.keywords,
         updated_at: new Date(),
@@ -182,16 +183,12 @@ export class ResearchProjectsService {
       userId,
       RESEARCH_PROJECT_WRITE_ROLES,
     );
-    const result = await this.prisma.research_projects.deleteMany({
-      where: {
-        id,
-        tenant_id: tenantId,
-        ...researchProjectScopeWhere(scope),
-      },
+    await deleteResearchProject(this.prisma, {
+      id,
+      tenantId,
+      userId,
+      scopeWhere: researchProjectScopeWhere(scope),
     });
-    if (result.count === 0) {
-      throw new NotFoundException('Research project not found');
-    }
     return { success: true };
   }
 }

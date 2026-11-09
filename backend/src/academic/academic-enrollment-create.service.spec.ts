@@ -19,6 +19,7 @@ describe('AcademicEnrollmentCreateService', () => {
       findFirst: jest.fn(),
       create: jest.fn(),
       count: jest.fn(),
+      updateMany: jest.fn().mockResolvedValue({ count: 0 }),
     },
     $queryRaw: jest.fn().mockResolvedValue([{ locked: true }]),
     $executeRaw: jest.fn().mockResolvedValue(1),

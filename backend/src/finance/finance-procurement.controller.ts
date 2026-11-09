@@ -13,9 +13,9 @@ import {
 import {
   ApiTags,
   ApiOperation,
+  ApiOkResponse,
   ApiBearerAuth,
   ApiParam,
-  ApiQuery,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
 } from '@nestjs/swagger';
@@ -25,6 +25,8 @@ import {
   CreateRequisitionDto,
   UpdateRequisitionDto,
 } from './dto/requisition.dto';
+import { RequisitionPageQueryDto } from './dto/requisition-page-query.dto';
+import { RequisitionPageResponseDto } from './dto/finance-page-response.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -54,17 +56,17 @@ export class FinanceProcurementController {
 
   @Get('requisitions')
   @Roles(...FIN_ROLES)
-  @ApiOperation({ summary: 'List purchase requisitions' })
-  @ApiQuery({ name: 'limit', required: false })
+  @ApiOperation({ summary: 'List purchase requisitions (one bounded page)' })
+  @ApiOkResponse({ type: RequisitionPageResponseDto })
   listRequisitions(
     @Req() req: RoleScopedRequest,
-    @Query('limit') limit?: string,
+    @Query() query: RequisitionPageQueryDto,
   ) {
-    const nLimit = limit ? parseInt(limit, 10) : 20;
     return this.procurement.listRequisitions(
       this.sub(req),
-      Number.isNaN(nLimit) ? 20 : nLimit,
+      query.limit ?? 20,
       req.organizationScope,
+      query.after,
     );
   }
 

@@ -20,6 +20,7 @@ describe('FinancePaymentGatewaysController', () => {
   beforeEach(async () => {
     svc = {
       listGateways: jest.fn().mockResolvedValue([]),
+      gatewayPage: jest.fn().mockResolvedValue({ data: [] }),
       listTransactions: jest.fn().mockResolvedValue([]),
     } as unknown as jest.Mocked<FinancePaymentGatewaysService>;
     const module: TestingModule = await Test.createTestingModule({
@@ -36,9 +37,9 @@ describe('FinancePaymentGatewaysController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('listGateways delegates with the caller sub', async () => {
-    await controller.listGateways(req);
-    expect(svc.listGateways).toHaveBeenCalledWith('u-1');
+  it('listGateways delegates the validated page query with the caller sub', async () => {
+    await controller.listGateways(req, { limit: 20 } as any);
+    expect(svc.gatewayPage).toHaveBeenCalledWith('u-1', { limit: 20 });
   });
 
   it('listTransactions passes parsed filters', async () => {

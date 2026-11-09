@@ -133,21 +133,21 @@ export const teacherPortalService = {
     code: string;
     classes: { id: string; name: string }[];
   }[]> {
-    const { data } = await backendApi.get<{
+    const { data } = await backendApi.get<{ data: {
       id: string;
       name: string;
       code: string;
       classes: { id: string; name: string }[];
-    }[]>('/academic/courses');
-    return data;
+    }[] }>('/academic/courses');
+    return data.data;
   },
 
   /**
    * Get all terms
    */
   async getTerms(_tenantId: string): Promise<{ id: string; name: string; is_current: boolean }[]> {
-    const { data } = await backendApi.get<{ id: string; name: string; is_current: boolean }[]>('/academic/terms');
-    return data;
+    const { data } = await backendApi.get<{ data: { id: string; name: string; is_current: boolean }[] }>('/academic/terms');
+    return data.data;
   },
 
   /**

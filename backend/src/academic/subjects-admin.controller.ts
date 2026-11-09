@@ -9,6 +9,7 @@ import {
   Request,
   ParseUUIDPipe,
   ForbiddenException,
+  NotFoundException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -101,10 +102,14 @@ export class SubjectsAdminController {
     // Explicit allowlist mirrors the create path — keeps the write honest if the
     // UpdateSubjectDto and the subjects columns ever drift apart.
     const update = await subjectUpdateData(this.prisma, tenantId, data);
-    return this.prisma.subjects.updateMany({
+    // A missing or other-tenant id matches no row. INV-TENANCY-013: that must
+    // be indistinguishable from "not found" — 404, never 200 {count:0}.
+    const result = await this.prisma.subjects.updateMany({
       where: { id, tenant_id: tenantId },
       data: update,
     });
+    if (result.count === 0) throw new NotFoundException('Subject not found');
+    return result;
   }
 
   /**

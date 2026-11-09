@@ -105,6 +105,7 @@ describe('FinanceFeeReminderTriggerService', () => {
     );
     expect(prisma.fee_reminder_logs.createMany).toHaveBeenCalledWith({
       data: [expect.objectContaining({ rule_id: 'legacy-null' })],
+      skipDuplicates: true,
     });
   });
 
@@ -172,9 +173,11 @@ describe('FinanceFeeReminderTriggerService', () => {
   });
 
   it('INV-TRUTH-004 exhausts active-rule pages before reminder fan-out', async () => {
+    // Distinct channels: rules sharing one channel would share a queued claim
+    // key on the single invoice and collapse under the r122 index (INV-CONC-002).
     const firstPage = Array.from({ length: 100 }, (_, index) => ({
       id: `r-${String(index).padStart(3, '0')}`,
-      reminder_type: 'sms',
+      reminder_type: `channel-${index}`,
     }));
     prisma.fee_reminder_rules.findMany
       .mockResolvedValueOnce(firstPage)

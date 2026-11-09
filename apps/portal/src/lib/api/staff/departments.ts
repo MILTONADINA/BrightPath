@@ -273,12 +273,20 @@ export async function fetchEligibleHODStaff(schoolId: string): Promise<Array<{
   return data;
 }
 
-export async function fetchPendingInvitations(): Promise<Array<{
-  id: string; tenant_id: string; invited_by: string | null; username: string; display_name: string;
-  email: string | null; phone: string | null; role: string; department_id: string | null;
-  class_id: string | null; status: string; created_at: string; expires_at: string;
-  accepted_at: string | null; tenant_note: string | null;
-}>> {
-  const { data } = await backendApi.get('/invitations', { params: { status: 'pending' } });
+export interface PendingInvitationPage {
+  data: Array<{
+    id: string; tenant_id: string; invited_by: string | null; username: string; display_name: string;
+    email: string | null; phone: string | null; role: string; department_id: string | null;
+    class_id: string | null; status: string; created_at: string; expires_at: string;
+    accepted_at: string | null; tenant_note: string | null;
+  }>;
+  meta: { total: number; limit: number; hasMore: boolean; nextCursor: string | null };
+}
+
+/** One cursor page of pending invitations; pass meta.nextCursor to continue. */
+export async function fetchPendingInvitations(cursor?: string): Promise<PendingInvitationPage> {
+  const { data } = await backendApi.get('/invitations', {
+    params: { status: 'pending', ...(cursor ? { cursor } : {}) },
+  });
   return data;
 }

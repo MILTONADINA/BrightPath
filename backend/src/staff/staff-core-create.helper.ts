@@ -97,7 +97,7 @@ export async function createStaffDatabaseRows({
       hire_date: new Date(createStaffDto.hireDate),
       date_of_birth: createStaffDto.dateOfBirth
         ? new Date(createStaffDto.dateOfBirth)
-        : new Date('1990-01-01'),
+        : null,
       gender: createStaffDto.gender || 'not_specified',
       employment_status: 'active',
       organization_id: organizationId,

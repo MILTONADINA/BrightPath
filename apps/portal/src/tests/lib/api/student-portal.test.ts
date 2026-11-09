@@ -265,7 +265,7 @@ describe('api/student-portal - studentPortalService', () => {
 
   it('getTerms calls GET /academic/terms', async () => {
     const terms = [{ id: 'term1', name: 'Term 1', is_current: true }];
-    mockGet.mockResolvedValue({ data: terms });
+    mockGet.mockResolvedValue({ data: { data: terms } });
     const result = await studentPortalService.getTerms('t1');
     expect(mockGet).toHaveBeenCalledWith('/academic/terms');
     expect(result[0].is_current).toBe(true);

@@ -9,6 +9,7 @@ import {
   UseGuards,
   Query,
   Request,
+  ParseIntPipe,
   ParseUUIDPipe,
 } from '@nestjs/common';
 import {
@@ -22,6 +23,7 @@ import {
   ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { TermsService } from './academic/terms.service';
+import { ApiTermsPageOk } from './academic/academic-terms-list-api.decorator';
 import { requireActorId } from './common/require-actor-id';
 import { requireTenantId } from './common/require-tenant-id';
 import { SupabaseGuard } from './auth/supabase.guard';
@@ -74,14 +76,18 @@ export class AcademicTermsController {
     required: false,
     description: 'Filter by academic year ID',
   })
-  @ApiResponse({ status: 200, description: 'List of terms' })
+  @ApiTermsPageOk()
   findAllTerms(
     @Request() req: Express.Request,
     @Query('academic_year_id') academicYearId?: string,
+    // Individual params: the global forbidNonWhitelisted pipe would 400 extra keys.
+    @Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
+    @Query('after') after?: string,
   ) {
     return this.termsService.findAll(
       requireActorId(req.user?.sub),
       academicYearId,
+      { limit, after },
     );
   }
 

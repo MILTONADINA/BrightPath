@@ -6,6 +6,7 @@ import {
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import type { AuditService } from '../audit/audit.service';
 import {
   resolveTenantCalendarDateInput,
   resolveTenantLocalDate,
@@ -68,6 +69,8 @@ export async function assertSectionHasCapacity(
 export async function insertEnrollmentWithCapacity(
   prisma: PrismaService,
   data: EnrollmentInput,
+  audit: AuditService,
+  actorId: string | null,
 ) {
   // enrollment_date is @db.Date. A raw now() truncates to the UTC day, so an
   // enrolment created after local midnight can be stored under yesterday.
@@ -95,6 +98,8 @@ export async function insertEnrollmentWithCapacity(
       data.student_id,
       data.academic_year_id,
     );
+    // Race loser: a row already exists, so this request created nothing and
+    // writes no CREATE audit for it (INV-VERIFY-068).
     if (active) {
       if (active.class_section_id === data.class_section_id) return active;
       throw new ConflictException(
@@ -102,7 +107,7 @@ export async function insertEnrollmentWithCapacity(
       );
     }
     await assertSectionHasCapacity(tx, data.tenant_id, data.class_section_id);
-    return tx.student_enrollments.create({
+    const created = await tx.student_enrollments.create({
       data: {
         student_id: data.student_id,
         class_section_id: data.class_section_id,
@@ -113,5 +118,22 @@ export async function insertEnrollmentWithCapacity(
         status: 'enrolled',
       },
     });
+    // INV-CONC-002 / INV-SEC-010: the CREATE audit commits with the row. If it
+    // cannot be written the whole create rolls back and is not acknowledged.
+    await audit.logAwait(
+      {
+        tenantId: data.tenant_id,
+        userId: actorId,
+        action: 'CREATE',
+        resourceType: 'Enrollment',
+        resourceId: created.id,
+        changes: {
+          studentId: data.student_id,
+          classSectionId: data.class_section_id,
+        },
+      },
+      { tx },
+    );
+    return created;
   });
 }

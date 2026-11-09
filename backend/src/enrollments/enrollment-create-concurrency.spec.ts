@@ -84,11 +84,14 @@ function enrollmentHarness() {
 }
 
 describe('single enrollment create arbitration (INV-CONC-001)', () => {
+  const audit = {
+    logAwait: jest.fn().mockResolvedValue(undefined),
+  } as never;
   it('rechecks the student/year key after the shared student-row lock', async () => {
     const { prisma, rows } = enrollmentHarness();
     const [first, retry] = await Promise.all([
-      insertEnrollmentWithCapacity(prisma, input),
-      insertEnrollmentWithCapacity(prisma, input),
+      insertEnrollmentWithCapacity(prisma, input, audit, null),
+      insertEnrollmentWithCapacity(prisma, input, audit, null),
     ]);
 
     expect(first.id).toBe(retry.id);
@@ -97,10 +100,15 @@ describe('single enrollment create arbitration (INV-CONC-001)', () => {
 
   it('stores an offset input under its tenant calendar day', async () => {
     const { prisma, rows } = enrollmentHarness();
-    await insertEnrollmentWithCapacity(prisma, {
-      ...input,
-      enrollment_date: '2026-08-23T00:00:00+03:00',
-    });
+    await insertEnrollmentWithCapacity(
+      prisma,
+      {
+        ...input,
+        enrollment_date: '2026-08-23T00:00:00+03:00',
+      },
+      audit,
+      null,
+    );
 
     expect(rows[0].enrollment_date).toEqual(
       new Date('2026-08-23T00:00:00.000Z'),

@@ -4,7 +4,6 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { AuditService } from '../audit/audit.service';
 import {
   CreateFeeProfileDto,
   CreateTenantInvoiceDto,
@@ -30,10 +29,7 @@ import { completedSubscriptionPaymentReplay } from './subscription-payment-repla
 /** Tenant-scoped fee profiles plus platform-authorized subscription writes. */
 @Injectable()
 export class FinancePlatformWritesService {
-  constructor(
-    private readonly prisma: PrismaService,
-    private readonly audit: AuditService,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   private async tenant(userId: string): Promise<string | null> {
     const u = await this.prisma.profiles.findUnique({
@@ -73,8 +69,12 @@ export class FinancePlatformWritesService {
       where: { id },
     });
     if (!plan) throw new NotFoundException('Plan not found');
-    await this.prisma.subscription_plans.deleteMany({ where: { id } });
-    logSubscriptionPlanDeletion(this.audit, tenantId, userId, id, plan.name);
+    // INV-SEC-010: the delete and its audit row commit together; an audit
+    // failure rolls the delete back rather than reporting an unrecorded success.
+    await this.prisma.$transaction(async (tx) => {
+      await tx.subscription_plans.deleteMany({ where: { id } });
+      await logSubscriptionPlanDeletion(tx, tenantId, userId, id, plan.name);
+    });
     return { success: true };
   }
 

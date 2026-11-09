@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../communication/email/email.service';
+import { escapeHtml } from '../common/escape-html';
 
 export interface SignupIntentResponse {
   id: string;
@@ -68,8 +69,9 @@ export class SignupIntentsService {
       this.config.get<string>('FRONTEND_URL') ||
       'https://bright-path-ten.vercel.app';
     const resumeUrl = `${frontendUrl}/resume-signup?token=${row.token}&email=${encodeURIComponent(row.email)}`;
+    // INV-SEC-060: full_name is user-supplied; it reaches the email as text only.
     const html = `
-      <p>Hello ${row.full_name},</p>
+      <p>Hello ${escapeHtml(row.full_name)},</p>
       <p>You started creating your BrightPath account but didn't finish.</p>
       <p><a href="${resumeUrl}">Resume your signup</a></p>
       <p>If you didn't request this, you can safely ignore this email.</p>

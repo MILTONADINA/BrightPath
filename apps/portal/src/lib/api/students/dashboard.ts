@@ -206,10 +206,12 @@ export async function fetchStudentAttendanceSummary(studentId: string) {
 }
 
 /**
- * Fetch learning materials for student's class.
+ * Fetch one page of learning materials for a student's class.
  *
  * Served by CourseMaterialsController.byClass (GET /academic/materials?classId=…),
  * which filters course_materials by class_id and tenant-scopes via req.user.tenant_id.
+ * Follows meta.nextCursor until meta.hasMore is false; past the materialization
+ * ceiling it throws rather than returning a partial list as complete.
  */
 export async function fetchStudentMaterials(classId: string): Promise<LearningMaterial[]> {
   return fetchAllMaterialRows<LearningMaterial>('/academic/materials', { classId }, 'Class materials');

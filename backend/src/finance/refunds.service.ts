@@ -122,7 +122,7 @@ export class RefundsService {
       actorScope,
     );
 
-    this.auditService.log({
+    await this.auditService.logAwait({
       tenantId,
       userId: deletedBy,
       action: 'DELETE',

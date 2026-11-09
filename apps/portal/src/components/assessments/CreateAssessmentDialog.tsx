@@ -82,7 +82,7 @@ export default function CreateAssessmentDialog() {
       const response = await backendApi.get("/academic/terms", {
         params: { select: "id,name", orderBy: "name" }
       });
-      return response.data;
+      return response.data.data;
     },
   });
 

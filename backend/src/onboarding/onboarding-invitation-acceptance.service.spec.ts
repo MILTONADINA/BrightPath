@@ -681,7 +681,7 @@ describe('OnboardingInvitationAcceptanceService', () => {
       expect(result.error).not.toContain('prisma.user_roles.create');
     });
 
-    it('runs non-blocking audit only after the identity transaction commits', async () => {
+    it('writes the acceptance audit inside the identity transaction and never acknowledges success when it fails (INV-CONC-002)', async () => {
       mockPrisma.user_invitations_v2.findFirst.mockResolvedValue(
         pendingInvitation,
       );
@@ -702,8 +702,11 @@ describe('OnboardingInvitationAcceptanceService', () => {
       const result = await service.acceptInvitation(user, {
         invitationToken: 'tok',
       });
-      expect(result).toEqual({ success: true });
-      expect(auditTransactionStates).toEqual([false]);
+      expect(result).toEqual({
+        success: false,
+        error: INVITATION_ACCEPT_FAILED,
+      });
+      expect(auditTransactionStates).toEqual([true]);
     });
   });
 });

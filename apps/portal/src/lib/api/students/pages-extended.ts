@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { fetchStudentRecordPage } from './record-pages';
 import { prodConsole } from '@/lib/production-logger';
 import type { ActivityItem } from './core';
 
@@ -148,7 +149,6 @@ export async function fetchStudentTranscriptInfo(studentId: string): Promise<{
   }
 }
 
-export async function fetchStudentTranscriptHistory(studentId: string): Promise<unknown[]> {
-  const { data } = await backendApi.get(`/students/${studentId}/transcript-history`);
-  return data;
+export async function fetchStudentTranscriptHistory(studentId: string, cursor?: string) {
+  return fetchStudentRecordPage<unknown>(`/students/${studentId}/transcript-history`, cursor);
 }

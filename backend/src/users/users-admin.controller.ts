@@ -8,11 +8,13 @@ import {
   UseGuards,
   ParseUUIDPipe,
   BadRequestException,
+  Query,
   Request,
 } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
+  ApiOkResponse,
   ApiResponse,
   ApiBearerAuth,
   ApiParam,
@@ -27,6 +29,8 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { CreateUserDto, UpdateUserDto } from './dto/create-user.dto';
+import { ListUsersQueryDto } from './dto/list-users-query.dto';
+import { UserDirectoryPageResponseDto } from './dto/user-directory-page-response.dto';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import {
   USER_ADMIN_ROLES,
@@ -77,14 +81,15 @@ export class UsersAdminController {
   @Get()
   @Roles(...USER_DIRECTORY_ROLES)
   @ApiOperation({ summary: 'List all users' })
-  @ApiResponse({ status: 200, description: 'List of users returned' })
+  @ApiOkResponse({ type: UserDirectoryPageResponseDto })
   @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
   findAll(
     @CurrentUser() user: UsersAdminPrincipal,
     @Request() req?: RoleScopedRequest,
+    @Query() query?: ListUsersQueryDto,
   ) {
     const tenantId = requireTenantId(user.tenant_id);
-    return this.usersService.findAll(tenantId, req?.organizationScope);
+    return this.usersService.findAll(tenantId, req?.organizationScope, query);
   }
   @Get(':id/roles')
   @SkipRoles()

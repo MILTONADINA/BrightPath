@@ -8,6 +8,7 @@ import {
   type AssessmentCaller,
 } from './assessment-ownership';
 import { resolveTenantCalendarDateInput } from '../common/tenant-timezone.util';
+import { assertReplayMatchesPriorAssessment } from './assessment-replay-identity.helper';
 
 export interface AssessmentNaturalKey {
   tenantId: string;
@@ -322,14 +323,28 @@ export async function dedupeOrCreateAssessment(
   const assessmentDate = data.date
     ? await resolveTenantCalendarDateInput(prisma, tenantId, data.date)
     : null;
+  const replayInput = {
+    type: data.type ?? 'exam',
+    weight: data.weight,
+    max_marks: data.max_marks ?? 100,
+    passing_marks: data.passing_marks,
+    due_date: dueDate,
+    date: assessmentDate,
+    description: data.description,
+    course_id: data.course_id,
+  };
   return prisma.$transaction(async (tx) => {
     await lockAssessmentNaturalKey(tx, naturalKey);
     const dup = await findDuplicateAssessment(tx, naturalKey);
     if (dup) {
-      return tx.assessments.findFirst({
+      // INV-CONC-008: the prior row is a replay only if it carries every input
+      // this request would have written; a different amount/date is a conflict.
+      const prior = await tx.assessments.findFirst({
         where: { id: dup.id, tenant_id: tenantId },
         ...(include ? { include } : {}),
       });
+      if (prior) assertReplayMatchesPriorAssessment(prior, replayInput);
+      return prior;
     }
     return tx.assessments.create({
       data: {

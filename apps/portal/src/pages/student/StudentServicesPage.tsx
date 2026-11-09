@@ -15,6 +15,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useStudentCertificates, useStudentAchievements, useCounselingSessions } from "@/hooks/useStudentServices";
+import { flattenRecordPages } from "@/lib/api/students/record-page-model";
+import { Button } from "@/components/ui/button";
 import Box from "@mui/material/Box";
 import { formatDbDate } from "@/lib/db-calendar-date";
 
@@ -23,9 +25,13 @@ interface Achievement { id: string; title?: string; category?: string; achieveme
 interface CounselingSession { id: string; session_type?: string; session_date?: string; status?: string; student?: { first_name?: string; last_name?: string } }
 
 export default function StudentServicesPage() {
-  const { data: certificates, isLoading: certificatesLoading, error: certificatesError } = useStudentCertificates();
-  const { data: achievements, isLoading: achievementsLoading, error: achievementsError } = useStudentAchievements();
+  const certificatesQ = useStudentCertificates();
+  const achievementsQ = useStudentAchievements();
   const { data: sessions, isLoading: sessionsLoading, error: sessionsError } = useCounselingSessions();
+  const certificatesLoading = certificatesQ.isLoading;
+  const certificatesError = certificatesQ.error;
+  const achievementsLoading = achievementsQ.isLoading;
+  const achievementsError = achievementsQ.error;
 
   const isLoading = certificatesLoading || achievementsLoading || sessionsLoading;
 
@@ -45,8 +51,10 @@ export default function StudentServicesPage() {
       />
     );
   }
-  const typedCerts = (certificates || []) as Certificate[];
-  const typedAch = (achievements || []) as Achievement[];
+  const typedCerts = flattenRecordPages(certificatesQ.data) as Certificate[];
+  const typedAch = flattenRecordPages(achievementsQ.data) as Achievement[];
+  const certificatesTotal = certificatesQ.data?.pages[0]?.meta.total ?? typedCerts.length;
+  const achievementsTotal = achievementsQ.data?.pages[0]?.meta.total ?? typedAch.length;
   const typedSess = (sessions || []) as CounselingSession[];
 
   const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { scheduled: "secondary", completed: "success", cancelled: "destructive" };
@@ -84,13 +92,13 @@ export default function StudentServicesPage() {
 
         <TabsContent value="certificates">
           <Card>
-            <CardHeader><CardTitle>Certificates</CardTitle><CardDescription>{typedCerts.length} certificates</CardDescription></CardHeader>
+            <CardHeader><CardTitle>Certificates</CardTitle><CardDescription>{certificatesTotal} certificates</CardDescription></CardHeader>
             <CardContent>
               {typedCerts.length > 0 ? (
                 <Table>
                   <TableHeader><TableRow><TableHead>Student</TableHead><TableHead>Type</TableHead><TableHead>Issue Date</TableHead></TableRow></TableHeader>
                   <TableBody>
-                    {typedCerts.slice(0, 15).map((c) => (
+                    {typedCerts.map((c) => (
                       <TableRow key={c.id}>
                         <TableCell sx={{ fontWeight: 500 }}>{c.student?.first_name} {c.student?.last_name}</TableCell>
                         <TableCell>{c.certificate_type || "-"}</TableCell>
@@ -100,19 +108,24 @@ export default function StudentServicesPage() {
                   </TableBody>
                 </Table>
               ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><CardMembershipIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No certificates</p></Box>)}
+            {certificatesQ.hasNextPage && (
+              <Button variant="outline" disabled={certificatesQ.isFetchingNextPage} onClick={() => void certificatesQ.fetchNextPage()}>
+                {certificatesQ.isFetchingNextPage ? "Loading…" : "Load more certificates"}
+              </Button>
+            )}
             </CardContent>
           </Card>
         </TabsContent>
 
         <TabsContent value="achievements">
           <Card>
-            <CardHeader><CardTitle>Achievements</CardTitle><CardDescription>{typedAch.length} achievements</CardDescription></CardHeader>
+            <CardHeader><CardTitle>Achievements</CardTitle><CardDescription>{achievementsTotal} achievements</CardDescription></CardHeader>
             <CardContent>
               {typedAch.length > 0 ? (
                 <Table>
                   <TableHeader><TableRow><TableHead>Student</TableHead><TableHead>Title</TableHead><TableHead>Category</TableHead><TableHead>Date</TableHead></TableRow></TableHeader>
                   <TableBody>
-                    {typedAch.slice(0, 15).map((a) => (
+                    {typedAch.map((a) => (
                       <TableRow key={a.id}>
                         <TableCell sx={{ fontWeight: 500 }}>{a.student?.first_name} {a.student?.last_name}</TableCell>
                         <TableCell>{a.title || "-"}</TableCell>
@@ -123,6 +136,11 @@ export default function StudentServicesPage() {
                   </TableBody>
                 </Table>
               ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><EmojiEventsIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No achievements</p></Box>)}
+            {achievementsQ.hasNextPage && (
+              <Button variant="outline" disabled={achievementsQ.isFetchingNextPage} onClick={() => void achievementsQ.fetchNextPage()}>
+                {achievementsQ.isFetchingNextPage ? "Loading…" : "Load more achievements"}
+              </Button>
+            )}
             </CardContent>
           </Card>
         </TabsContent>

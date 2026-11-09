@@ -14,9 +14,9 @@ import {
 import {
   ApiTags,
   ApiOperation,
+  ApiOkResponse,
   ApiBearerAuth,
   ApiParam,
-  ApiQuery,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
 } from '@nestjs/swagger';
@@ -25,6 +25,8 @@ import {
   CreateMessageTemplateDto,
   UpdateMessageTemplateDto,
 } from './dto/message-template.dto';
+import { MessageTemplatePageQueryDto } from './dto/message-template-page-query.dto';
+import { MessageTemplatePageResponseDto } from './dto/finance-page-response.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -49,10 +51,13 @@ export class FinanceMessageTemplatesController {
 
   @Get()
   @Roles(...FIN_ROLES)
-  @ApiOperation({ summary: 'List message templates' })
-  @ApiQuery({ name: 'type', required: false })
-  list(@Req() req: RoleScopedRequest, @Query('type') type?: string) {
-    return this.templates.list(this.sub(req), type);
+  @ApiOperation({ summary: 'List message templates (one bounded page)' })
+  @ApiOkResponse({ type: MessageTemplatePageResponseDto })
+  list(
+    @Req() req: RoleScopedRequest,
+    @Query() query: MessageTemplatePageQueryDto,
+  ) {
+    return this.templates.list(this.sub(req), query);
   }
 
   @Post()

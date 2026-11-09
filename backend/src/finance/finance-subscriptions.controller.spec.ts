@@ -21,8 +21,10 @@ describe('FinanceSubscriptionsController', () => {
   beforeEach(async () => {
     subs = {
       listInvoices: jest.fn().mockResolvedValue([]),
+      invoicePage: jest.fn().mockResolvedValue({ data: [] }),
       upcomingInvoices: jest.fn().mockResolvedValue([]),
       listPayments: jest.fn().mockResolvedValue([]),
+      paymentPage: jest.fn().mockResolvedValue({ data: [] }),
       listPlanInstances: jest.fn().mockResolvedValue([]),
       billingHistory: jest.fn().mockResolvedValue([]),
     } as unknown as jest.Mocked<FinanceSubscriptionsService>;
@@ -57,10 +59,13 @@ describe('FinanceSubscriptionsController', () => {
   afterEach(() => jest.clearAllMocks());
 
   it('invoices / all / recent / upcoming delegate with parsed params', async () => {
-    await controller.invoices(req);
-    expect(subs.listInvoices).toHaveBeenCalledWith('u-1');
-    await controller.allInvoices(req);
-    expect(subs.listInvoices).toHaveBeenCalledWith('u-1', 500);
+    await controller.invoices(req, { limit: 5, after: 'c1' } as any);
+    expect(subs.invoicePage).toHaveBeenCalledWith('u-1', {
+      limit: 5,
+      after: 'c1',
+    });
+    await controller.allInvoices(req, {} as any);
+    expect(subs.invoicePage).toHaveBeenCalledWith('u-1', {});
     await controller.recentInvoices(req, '5');
     expect(subs.listInvoices).toHaveBeenCalledWith('u-1', 5);
     await controller.recentInvoices(req, 'x');
@@ -78,8 +83,10 @@ describe('FinanceSubscriptionsController', () => {
   });
 
   it('payments / plan-instances / billing-history delegate', async () => {
-    await controller.payments(req, 'completed');
-    expect(subs.listPayments).toHaveBeenCalledWith('u-1', 'completed');
+    await controller.payments(req, { status: 'completed' } as any);
+    expect(subs.paymentPage).toHaveBeenCalledWith('u-1', {
+      status: 'completed',
+    });
     await controller.planInstances(req);
     expect(subs.listPlanInstances).toHaveBeenCalledWith('u-1');
     await controller.billingHistory(req);
@@ -105,7 +112,7 @@ describe('FinanceSubscriptionsController', () => {
     await expect(async () =>
       controller.invoices(requestFixture({ user: {} })),
     ).rejects.toBeInstanceOf(UnauthorizedException);
-    expect(subs.listInvoices).not.toHaveBeenCalled();
+    expect(subs.invoicePage).not.toHaveBeenCalled();
   });
 
   it.each(['invoices', 'invoicePdf'] as const)(

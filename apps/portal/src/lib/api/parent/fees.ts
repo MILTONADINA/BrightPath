@@ -119,10 +119,10 @@ export interface CurrentTerm {
  * Fetch current term
  */
 export async function fetchCurrentTerm(_tenantId?: string): Promise<CurrentTerm | null> {
-  const { data } = await backendApi.get<Array<CurrentTerm & { is_current?: boolean }>>(
+  const { data } = await backendApi.get<{ data: Array<CurrentTerm & { is_current?: boolean }> }>(
     '/academic/terms',
   );
-  return data.find((term) => term.is_current === true) ?? null;
+  return data.data.find((term) => term.is_current === true) ?? null;
 }
 
 // ============================================================================

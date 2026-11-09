@@ -69,7 +69,7 @@ describe('StudentDetails page', () => {
     mockFetchStudentById.mockResolvedValue(sampleStudent);
     mockFetchGrades.mockResolvedValue([]);
     mockFetchInvoices.mockResolvedValue([]);
-    mockFetchCertificates.mockResolvedValue([]);
+    mockFetchCertificates.mockResolvedValue({ data: [], meta: { total: 0, limit: 100, hasMore: false, nextCursor: null } });
   });
 
   it('renders without crash and fetches the student by id from params', async () => {

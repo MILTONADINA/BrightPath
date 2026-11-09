@@ -12,6 +12,7 @@ import type { ActorOrganizationScope } from '../common/organization-scope.helper
 import { studentReadScopeWhere } from '../common/guards/school-scoped-resource.guards';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import type { PageWindow } from '../common/dto/page-window.dto';
+import type { StudentRecordPageQueryDto } from './dto/student-record-page-query.dto';
 import type { StudentBulkImportEffectIdentity } from './student-bulk-import-effect.helper';
 
 type StudentReadCaller = Pick<
@@ -113,12 +114,20 @@ export class StudentsService {
     return this.mutationsSvc.bulkImport(students, tenantId, userId);
   }
 
-  getCertificates(studentId: string, tenantId: string) {
-    return this.profileSvc.getCertificates(studentId, tenantId);
+  getCertificates(
+    studentId: string,
+    tenantId: string,
+    page?: StudentRecordPageQueryDto,
+  ) {
+    return this.profileSvc.getCertificates(studentId, tenantId, page);
   }
 
-  getAchievements(studentId: string, tenantId: string) {
-    return this.profileSvc.getAchievements(studentId, tenantId);
+  getAchievements(
+    studentId: string,
+    tenantId: string,
+    page?: StudentRecordPageQueryDto,
+  ) {
+    return this.profileSvc.getAchievements(studentId, tenantId, page);
   }
 
   getCounselingSessions(

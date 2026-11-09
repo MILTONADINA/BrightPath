@@ -77,8 +77,12 @@ describe('W011 assessment read policy', () => {
     const prisma = prismaMock();
     prisma.class_subjects.findMany.mockResolvedValue([
       {
+        class_section_id: 'section-science',
         subject_id: 'subject-science',
-        class_sections: { class_id: 'class-science' },
+        class_sections: {
+          id: 'section-science',
+          class_id: 'class-science',
+        },
       },
     ]);
     const rows = Array.from({ length: 101 }, (_, index) =>

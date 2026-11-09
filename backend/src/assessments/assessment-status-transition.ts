@@ -1,5 +1,6 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { stampReleasedGradeEvidence } from '../grades/grades-assessment-transition.helper';
 import {
   assertCallerCanMutateAssessment,
   type AssessmentCaller,
@@ -77,15 +78,29 @@ export async function transitionAssessmentStatus(
   });
   // Atomic compare-and-set on the expected SOURCE status. A concurrent request
   // that already flipped the row between our read and write makes count===0.
-  const claimed = await prisma.assessments.updateMany({
-    where: {
-      id,
-      tenant_id: tenantId,
-      status: assessment.status ?? null,
-      class_section_id: assessment.class_section_id,
-      subject_id: assessment.subject_id,
-    },
-    data,
+  // A release stamps the grade rows' release evidence in the SAME transaction
+  // (INV-AUTHZ-023), exactly as the named release path does; a rejected CAS
+  // stamps nothing.
+  const claimed = await prisma.$transaction(async (tx) => {
+    const result = await tx.assessments.updateMany({
+      where: {
+        id,
+        tenant_id: tenantId,
+        status: assessment.status ?? null,
+        class_section_id: assessment.class_section_id,
+        subject_id: assessment.subject_id,
+      },
+      data,
+    });
+    if (result.count > 0 && data.status === 'released') {
+      await stampReleasedGradeEvidence(tx, {
+        assessmentId: id,
+        tenantId,
+        releasedBy: caller?.userId,
+        now: data.updated_at,
+      });
+    }
+    return result;
   });
   if (claimed.count === 0) {
     throw new ConflictException(

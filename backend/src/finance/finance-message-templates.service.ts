@@ -8,6 +8,13 @@ import {
   CreateMessageTemplateDto,
   UpdateMessageTemplateDto,
 } from './dto/message-template.dto';
+import { MessageTemplatePageQueryDto } from './dto/message-template-page-query.dto';
+import {
+  createdAtCursorArgs,
+  decodeCreatedAtCursor,
+  emptyCursorPage,
+  toCursorPage,
+} from '../common/keyset-pagination.helper';
 
 type Row = {
   id: string;
@@ -53,15 +60,26 @@ export class FinanceMessageTemplatesService {
     };
   }
 
-  async list(userId: string, type?: string) {
+  /** One bounded page, newest first, with a stable keyset continuation. */
+  async list(userId: string, query: MessageTemplatePageQueryDto = {}) {
+    const limit = Math.min(Math.max(query.limit ?? 50, 1), 100);
     const t = await this.tenant(userId);
-    if (!t) return [];
-    const rows = await this.prisma.message_templates.findMany({
-      where: { tenant_id: t, ...(type ? { channel: { has: type } } : {}) },
-      take: 500,
-      orderBy: { created_at: 'desc' },
-    });
-    return rows.map((r) => this.toDto(r as Row));
+    if (!t) return emptyCursorPage(limit);
+    const where = {
+      tenant_id: t,
+      ...(query.type ? { channel: { has: query.type } } : {}),
+    };
+    const [total, rows] = await Promise.all([
+      this.prisma.message_templates.count({ where }),
+      this.prisma.message_templates.findMany({
+        ...createdAtCursorArgs(decodeCreatedAtCursor(query.after)),
+        where,
+        take: limit + 1,
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+      }),
+    ]);
+    const page = toCursorPage(rows as Row[], limit, total);
+    return { ...page, data: page.data.map((r) => this.toDto(r)) };
   }
 
   async create(userId: string, dto: CreateMessageTemplateDto) {

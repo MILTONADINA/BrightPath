@@ -9,6 +9,10 @@ import { backendApi } from '../backendApi';
 import { assertScopeApplied, normalizeOrganizationScope } from './org-scope';
 import { fetchAllWindowedRows } from '../pagination';
 import { fetchStudents } from './list';
+import {
+  EMPTY_RECORD_PAGE,
+} from './record-page-model';
+import { fetchStudentRecordPage } from './record-pages';
 export { OrganizationScopeUnsupportedError } from './org-scope';
 export { fetchStudents };
 export type { StudentsListParams } from './list';
@@ -203,21 +207,19 @@ export interface CounselingSessionInput {
 }
 
 /**
- * Fetch certificates for a student
+ * Fetch one page of certificates for a student (continue with meta.nextCursor)
  */
-export async function fetchStudentCertificates(studentId?: string) {
-  if (!studentId) return [];
-  const { data } = await backendApi.get(`/students/${studentId}/certificates`);
-  return data;
+export async function fetchStudentCertificates(studentId?: string, cursor?: string) {
+  if (!studentId) return EMPTY_RECORD_PAGE;
+  return fetchStudentRecordPage<unknown>(`/students/${studentId}/certificates`, cursor);
 }
 
 /**
- * Fetch achievements for a student
+ * Fetch one page of achievements for a student (continue with meta.nextCursor)
  */
-export async function fetchStudentAchievements(studentId?: string) {
-  if (!studentId) return [];
-  const { data } = await backendApi.get(`/students/${studentId}/achievements`);
-  return data;
+export async function fetchStudentAchievements(studentId?: string, cursor?: string) {
+  if (!studentId) return EMPTY_RECORD_PAGE;
+  return fetchStudentRecordPage<unknown>(`/students/${studentId}/achievements`, cursor);
 }
 
 /**

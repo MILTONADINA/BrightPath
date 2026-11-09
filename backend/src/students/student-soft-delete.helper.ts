@@ -2,6 +2,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 import { ENROLLED_STATUSES } from './enrollment-status';
 import { releaseStudentMemberships } from './student-membership-release.helper';
+import { auditStudentRecordMutation } from './student-official-record-audit.helper';
 
 /**
  * Soft-delete a student AND cascade to every "active membership" that would
@@ -22,6 +23,7 @@ export async function softDeleteStudentCascade(
   prisma: PrismaService,
   id: string,
   tenantId: string,
+  actorUserId: string | null,
 ) {
   const now = new Date();
   // @db.Date columns (deallocation_date / end_date) — use the tenant-local
@@ -33,6 +35,15 @@ export async function softDeleteStudentCascade(
     const student = await tx.students.update({
       where: { id, tenant_id: tenantId, deleted_at: null },
       data: { deleted_at: now, updated_at: now },
+    });
+    // INV-TRUTH-036: the delete and its audit row commit or roll back together.
+    await auditStudentRecordMutation(tx, {
+      tenantId,
+      actorUserId,
+      studentId: id,
+      schoolId: student.organization_id,
+      action: 'DELETE',
+      changes: { softDelete: true },
     });
     await tx.student_enrollments.updateMany({
       // Only the live membership is tombstoned. Completed / withdrawn /

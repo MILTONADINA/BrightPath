@@ -15,6 +15,8 @@ import {
 import { assertCanMutateAssessment } from './assessment-ownership';
 import { assertHodOwnsSubject } from '../grades/hod-department-guard';
 import { resolveActorCapabilityOrganizationScope } from '../common/organization-scope.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { loadEffectiveTeachingAssignments } from '../teacher/teacher-effective-assignment.helper';
 import { requireAssessmentSoftDeleteSchema } from './assessment-soft-delete.proxy';
 
 export interface AssessmentReadCaller {
@@ -77,6 +79,13 @@ export async function assessmentOrganizationScopeWhere(
     caller.userId,
     capabilityRoles,
   );
+  return assessmentScopeWhereForOrganizations(scope);
+}
+
+/** The school predicate for one resolved capability scope (no scope = none). */
+function assessmentScopeWhereForOrganizations(
+  scope: ActorOrganizationScope,
+): Prisma.assessmentsWhereInput {
   if (scope.tenantWide) return {};
   return {
     AND: [
@@ -110,26 +119,30 @@ async function readScope(
   }
 
   if (hasAny(caller.roles, TEACHING_ROLES)) {
-    const teachingWhere = await assessmentOrganizationScopeWhere(
+    // INV-AUTHZ-021: list scope admits the same effective relationship as the
+    // detail/mutate path (class_subjects UNION current active timetable entries).
+    const teachingScope = await resolveActorCapabilityOrganizationScope(
       prisma,
       tenantId,
-      caller,
+      caller.userId,
       TEACHING_ROLES,
     );
-    const assignments = await prisma.class_subjects.findMany({
-      // prisma-scan-allow-unbounded: authorization must consider every active
-      // teaching assignment; truncation would incorrectly hide later classes.
-      where: { tenant_id: tenantId, teacher_id: caller.userId },
-      select: {
-        subject_id: true,
-        class_sections: { select: { class_id: true } },
-      },
-    });
+    const teachingWhere = assessmentScopeWhereForOrganizations(teachingScope);
+    const assignments = await loadEffectiveTeachingAssignments(
+      prisma,
+      tenantId,
+      caller.userId,
+      teachingScope,
+    );
     for (const assignment of assignments) {
+      // A null parent class is not a relationship to any class: never turn it
+      // into `class_section_id IS NULL`, which would list other teachers'
+      // unlinked assessments. The detail path fails closed on this too.
+      if (!assignment.parentClassId) continue;
       allowed.push({
         ...teachingWhere,
-        class_section_id: assignment.class_sections.class_id,
-        subject_id: assignment.subject_id,
+        class_section_id: assignment.parentClassId,
+        subject_id: assignment.subjectId,
       });
     }
   }

@@ -31,7 +31,8 @@ function isProductionTypeScript(file) {
   return (
     /\.(?:c|m)?tsx?$/.test(file) &&
     !file.endsWith('.d.ts') &&
-    !file.endsWith('.spec.ts')
+    !file.endsWith('.spec.ts') &&
+    !file.endsWith('.spec-helper.ts')
   );
 }
 

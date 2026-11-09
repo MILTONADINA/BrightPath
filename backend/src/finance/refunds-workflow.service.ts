@@ -28,7 +28,7 @@ export class RefundsWorkflowService {
       actorScope,
     });
 
-    this.auditService.log({
+    await this.auditService.logAwait({
       tenantId,
       userId: approverId,
       action: 'UPDATE',
@@ -56,7 +56,7 @@ export class RefundsWorkflowService {
       actorScope,
     });
 
-    this.auditService.log({
+    await this.auditService.logAwait({
       tenantId,
       userId: approverId,
       action: 'UPDATE',

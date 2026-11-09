@@ -126,7 +126,9 @@ export class MiscStaffImportWriteService {
         employee_type: 'full_time',
         designation: dto.specialization || 'Staff',
         department: dto.department ?? null,
-        date_of_birth: new Date('1990-01-01'),
+        // StaffImportStaffRecordDto carries no date of birth; the profile step
+        // (createProfile) takes it. Unknown is stored as null (INV-TRUTH-040).
+        date_of_birth: null,
         gender: 'not_specified',
         phone: '',
         hire_date: hireDate,

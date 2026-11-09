@@ -453,6 +453,7 @@ describe('UsersController', () => {
       expect(mockUsersService.findAll).toHaveBeenCalledWith(
         'tenant-1',
         undefined,
+        undefined,
       );
     });
   });

@@ -3,6 +3,11 @@ import { OnboardingOtpService } from './onboarding-otp.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../communication/email/email.service';
 import { RateLimitService } from '../cache/rate-limit.service';
+import { hashOnboardingOtpCode } from './onboarding-otp-code.helper';
+
+// INV-SEC-062: codes are stored as an HMAC under ENCRYPTION_KEY.
+process.env.ENCRYPTION_KEY = 'onboarding-otp-test-key';
+const CODE_DIGEST = hashOnboardingOtpCode('123456');
 
 describe('OnboardingOtpService', () => {
   const actorFor = (email: string, userId = 'user-1') => ({ userId, email });
@@ -23,6 +28,7 @@ describe('OnboardingOtpService', () => {
       onboarding_state: {
         findFirst: jest.fn(),
         findMany: jest.fn(),
+        count: jest.fn(),
       },
     };
     email = { sendEmail: jest.fn().mockResolvedValue({ success: true }) };
@@ -109,7 +115,12 @@ describe('OnboardingOtpService', () => {
         actorFor('parent@example.com'),
       );
       const arg = prisma.verification_codes.create.mock.calls[0][0];
-      expect(arg.data.code).toMatch(/^\d{6}$/);
+      // INV-SEC-062: the stored value is the keyed digest of the emailed code, not the code.
+      const html = (email.sendEmail.mock.calls[0][0] as { html: string }).html;
+      const emailed = /<strong>(\d{6})<\/strong>/.exec(html)?.[1];
+      expect(emailed).toMatch(/^\d{6}$/);
+      expect(arg.data.code).toBe(hashOnboardingOtpCode(emailed ?? ''));
+      expect(arg.data.code).not.toBe(emailed);
       const diff = new Date(arg.data.expires_at).getTime() - Date.now();
       expect(diff).toBeGreaterThan(14 * 60 * 1000);
       expect(diff).toBeLessThan(16 * 60 * 1000);
@@ -157,7 +168,7 @@ describe('OnboardingOtpService', () => {
       prisma.verification_codes.findFirst.mockResolvedValue({
         id: 'v1',
         identifier: 'a@x.com',
-        code: '123456',
+        code: CODE_DIGEST,
         verified: true,
         expires_at: new Date(Date.now() + 60_000),
       });
@@ -177,7 +188,7 @@ describe('OnboardingOtpService', () => {
       prisma.verification_codes.findFirst.mockResolvedValue({
         id: 'v1',
         identifier: 'a@x.com',
-        code: '123456',
+        code: CODE_DIGEST,
         verified: true,
         expires_at: new Date(Date.now() + 60_000),
       });
@@ -195,7 +206,7 @@ describe('OnboardingOtpService', () => {
       prisma.verification_codes.findFirst.mockResolvedValue({
         id: 'v1',
         identifier: 'a@x.com',
-        code: '123456',
+        code: CODE_DIGEST,
         verified: false,
         expires_at: new Date(Date.now() - 60_000),
       });
@@ -212,7 +223,7 @@ describe('OnboardingOtpService', () => {
       prisma.verification_codes.findFirst.mockResolvedValue({
         id: 'v1',
         identifier: 'a@x.com',
-        code: '123456',
+        code: CODE_DIGEST,
         verified: false,
         expires_at: new Date(Date.now() + 60_000),
       });
@@ -229,7 +240,7 @@ describe('OnboardingOtpService', () => {
       prisma.verification_codes.findFirst.mockResolvedValue({
         id: 'v1',
         identifier: 'a@x.com',
-        code: '123456',
+        code: CODE_DIGEST,
         verified: false,
         expires_at: new Date(Date.now() + 60_000),
       });
@@ -241,7 +252,11 @@ describe('OnboardingOtpService', () => {
       );
       expect(r.success).toBe(true);
       expect(prisma.verification_codes.update).toHaveBeenCalledWith({
-        where: { id: 'v1' },
+        where: {
+          id: 'v1',
+          verified: false,
+          expires_at: { gt: expect.any(Date) },
+        },
         data: { verified: true },
       });
     });
@@ -265,18 +280,51 @@ describe('OnboardingOtpService', () => {
   });
 
   describe('getOnboardingState', () => {
-    it('returns the state history for a user', async () => {
+    it('returns one bounded cursor page of the state history', async () => {
       prisma.onboarding_state.findMany.mockResolvedValue([
         { id: 's1' },
         { id: 's2' },
       ]);
+      prisma.onboarding_state.count.mockResolvedValue(2);
       const r = await service.getOnboardingState('user-1');
-      expect(r).toHaveLength(2);
+      expect(r).toEqual({
+        data: [{ id: 's1' }, { id: 's2' }],
+        meta: { total: 2, limit: 25, hasMore: false, nextCursor: null },
+      });
       expect(prisma.onboarding_state.findMany).toHaveBeenCalledWith({
         where: { user_id: 'user-1' },
-        orderBy: { created_at: 'desc' },
-        take: 100,
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+        take: 26,
       });
+      expect(prisma.onboarding_state.count).toHaveBeenCalledWith({
+        where: { user_id: 'user-1' },
+      });
+    });
+
+    it('continues from the cursor and reports hasMore when more rows exist', async () => {
+      prisma.onboarding_state.findMany.mockResolvedValue([
+        { id: 's2' },
+        { id: 's3' },
+      ]);
+      prisma.onboarding_state.count.mockResolvedValue(4);
+      const r = await service.getOnboardingState('user-1', {
+        limit: 1,
+        cursor: '00000000-0000-4000-8000-000000000001',
+      });
+      expect(prisma.onboarding_state.findMany).toHaveBeenCalledWith({
+        where: { user_id: 'user-1' },
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+        take: 2,
+        cursor: { id: '00000000-0000-4000-8000-000000000001' },
+        skip: 1,
+      });
+      expect(r.meta).toEqual({
+        total: 4,
+        limit: 1,
+        hasMore: true,
+        nextCursor: 's2',
+      });
+      expect(r.data).toEqual([{ id: 's2' }]);
     });
   });
 
@@ -323,7 +371,7 @@ describe('OnboardingOtpService', () => {
           where.identifier === 'onboarding-otp:victim-user:victim@school.edu'
             ? {
                 id: 'victim-challenge',
-                code: '123456',
+                code: CODE_DIGEST,
                 verified: false,
                 expires_at: new Date(Date.now() + 60_000),
               }
@@ -483,7 +531,7 @@ describe('OnboardingOtpService', () => {
       prisma.verification_codes.findFirst.mockResolvedValue({
         id: 'v1',
         identifier: 'onboarding-otp:user-1:a@x.com',
-        code: '123456',
+        code: CODE_DIGEST,
         verified: false,
         expires_at: new Date(Date.now() + 60_000),
       });

@@ -55,10 +55,12 @@ describe('api/offlinePacks', () => {
 
   it('fetchCoursesForPacks calls the real GET /academic/courses route', async () => {
     mockGet.mockResolvedValue({
-      data: [
-        { id: 'c1', course_name: 'Mathematics' },
-        { id: 'c2', course_name: 'Science' },
-      ],
+      data: {
+        data: [
+          { id: 'c1', course_name: 'Mathematics' },
+          { id: 'c2', course_name: 'Science' },
+        ],
+      },
     });
     const result = await fetchCoursesForPacks();
     expect(mockGet).toHaveBeenCalledWith('/academic/courses');
@@ -69,11 +71,13 @@ describe('api/offlinePacks', () => {
 
   it('fetchCoursesForPacks normalises course_name -> name and tolerates a name fallback', async () => {
     mockGet.mockResolvedValue({
-      data: [
-        { id: 'c1', course_name: 'History' },
-        { id: 'c2', name: 'Legacy Name' },
-        { id: 'c3' },
-      ],
+      data: {
+        data: [
+          { id: 'c1', course_name: 'History' },
+          { id: 'c2', name: 'Legacy Name' },
+          { id: 'c3' },
+        ],
+      },
     });
     const result = await fetchCoursesForPacks();
     expect(result).toEqual([

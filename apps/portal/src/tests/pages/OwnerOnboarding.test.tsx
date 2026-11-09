@@ -184,7 +184,7 @@ describe('OwnerOnboarding', () => {
 
   it('should redirect to /dashboard if onboarding already completed', async () => {
     vi.mocked(backendApi.get).mockResolvedValueOnce({
-      data: [{ persona: 'school_admin', completed_at: '2026-01-01T00:00:00Z' }],
+      data: { data: [{ persona: 'school_admin', completed_at: '2026-01-01T00:00:00Z' }], meta: {} },
     } as any);
 
     renderPage();
@@ -196,7 +196,7 @@ describe('OwnerOnboarding', () => {
   it('renders explicitly requested guided setup even when onboarding is complete', async () => {
     mockSearch = 'guided=true';
     vi.mocked(backendApi.get).mockResolvedValueOnce({
-      data: [{ persona: 'school_admin', completed_at: '2026-01-01T00:00:00Z' }],
+      data: { data: [{ persona: 'school_admin', completed_at: '2026-01-01T00:00:00Z' }], meta: {} },
     } as any);
 
     renderPage();

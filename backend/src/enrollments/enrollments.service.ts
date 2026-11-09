@@ -92,20 +92,25 @@ export class EnrollmentsService {
     );
   }
 
-  create(data: EnrollmentCreateInput) {
-    return this.mutationsSvc.create(data);
+  create(data: EnrollmentCreateInput, actorId?: string | null) {
+    return this.mutationsSvc.create(data, actorId);
   }
 
   update(tenantId: string, id: string, updates: EnrollmentUpdateInput) {
     return this.mutationsSvc.update(tenantId, id, updates);
   }
 
-  delete(tenantId: string, id: string) {
-    return this.mutationsSvc.delete(tenantId, id);
+  delete(tenantId: string, id: string, actorId?: string | null) {
+    return this.mutationsSvc.delete(tenantId, id, actorId);
   }
 
-  withdraw(tenantId: string, id: string, reason: string) {
-    return this.mutationsSvc.withdraw(tenantId, id, reason);
+  withdraw(
+    tenantId: string,
+    id: string,
+    reason: string,
+    actorId?: string | null,
+  ) {
+    return this.mutationsSvc.withdraw(tenantId, id, reason, actorId);
   }
 
   transfer(
@@ -122,8 +127,8 @@ export class EnrollmentsService {
     );
   }
 
-  complete(tenantId: string, id: string) {
-    return this.mutationsSvc.complete(tenantId, id);
+  complete(tenantId: string, id: string, actorId?: string | null) {
+    return this.mutationsSvc.complete(tenantId, id, actorId);
   }
 
   bulkEnroll(enrollments: Omit<EnrollmentCreateInput, 'enrollment_date'>[]) {

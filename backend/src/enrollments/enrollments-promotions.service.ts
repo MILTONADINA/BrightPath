@@ -13,6 +13,10 @@ import {
   excludeTargetSectionEnrollments,
 } from './enrollment-promotion-target-guard';
 import { assertPromotionTargetInTenant } from './enrollment-promotion-fk-guard';
+import {
+  alreadyActiveResults,
+  partitionAlreadyActiveInYear,
+} from './enrollment-active-year-guard';
 import { runEnrollmentSerializableTransaction } from './enrollment-serializable-transaction';
 
 // Promotion flows extracted from EnrollmentsMutationsService for Q-10.
@@ -58,7 +62,15 @@ export class EnrollmentsPromotionsService {
       await resolveTenantLocalDate(this.prisma, tenantId),
     );
     return runEnrollmentSerializableTransaction(this.prisma, async (tx) => {
-      const oldIds = enrollments.map((e) => e.id);
+      // INV-CONC-017: already-active students are not claimed (source stays enrolled).
+      const { free } = await partitionAlreadyActiveInYear(
+        tx,
+        tenantId,
+        { academicYearId, toClassSectionId },
+        enrollments,
+      );
+      if (free.length === 0) return { promoted: 0, failed: enrollments.length };
+      const oldIds = free.map((e) => e.id);
       // TOCTOU: re-claim the source roster atomically inside the tx — flip
       // enrolled→completed ONLY for rows still 'enrolled'. A concurrent
       // promotion that already completed them returns zero rows, so we gate the
@@ -137,7 +149,17 @@ export class EnrollmentsPromotionsService {
         results,
       );
       if (validEnrollments.length === 0) return results;
-      const validIds = validEnrollments.map((e) => e.id);
+      // INV-CONC-017: refuse already-active students BEFORE the claim, so their
+      // source row is never completed without a promoted_to link.
+      const { free, blocked } = await partitionAlreadyActiveInYear(
+        tx,
+        tenantId,
+        { academicYearId, toClassSectionId },
+        validEnrollments,
+      );
+      results.push(...alreadyActiveResults(blocked));
+      if (free.length === 0) return results;
+      const validIds = free.map((e) => e.id);
       // TOCTOU: claim the source rows atomically FIRST (enrolled→completed only
       // while still 'enrolled'). A concurrent / replayed batchPromote that
       // already completed them returns zero rows, so we bail before createMany
@@ -155,13 +177,13 @@ export class EnrollmentsPromotionsService {
         select: { id: true, student_id: true, tenant_id: true },
       });
       if (claimed.length === 0) {
-        results.push(...markAllAlreadyPromoted(validEnrollments));
+        results.push(...markAllAlreadyPromoted(free));
         return results;
       }
       // Claim won (>=1 row): create the target rows for the claimed subset,
       // dedupe partial-overlap students, wire back-links, emit per-item results.
       const claimedIds = new Set(claimed.map((e) => e.id));
-      results.push(...markUnclaimed(validEnrollments, claimedIds));
+      results.push(...markUnclaimed(free, claimedIds));
       results.push(
         ...(await writePromotedEnrollments(
           tx,

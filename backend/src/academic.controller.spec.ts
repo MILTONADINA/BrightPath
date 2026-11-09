@@ -331,7 +331,11 @@ describe('AcademicController', () => {
     it('should delegate to termsService.findAll with optional academicYearId', () => {
       mockTermsService.findAll.mockResolvedValue([]);
       controller.findAllTerms(mockReq, 'ay-1');
-      expect(mockTermsService.findAll).toHaveBeenCalledWith('user-1', 'ay-1');
+      expect(mockTermsService.findAll).toHaveBeenCalledWith(
+        'user-1',
+        'ay-1',
+        {},
+      );
     });
   });
 
@@ -696,7 +700,11 @@ describe('AcademicController', () => {
     it('findAllTerms without academicYearId', () => {
       mockTermsService.findAll.mockResolvedValue([]);
       controller.findAllTerms(reqNoTenant);
-      expect(mockTermsService.findAll).toHaveBeenCalledWith('u1', undefined);
+      expect(mockTermsService.findAll).toHaveBeenCalledWith(
+        'u1',
+        undefined,
+        {},
+      );
     });
   });
 
@@ -706,7 +714,11 @@ describe('AcademicController', () => {
     it('findAllTerms with academicYearId', () => {
       mockTermsService.findAll.mockResolvedValue([]);
       controller.findAllTerms(mockReq, 'ay-1');
-      expect(mockTermsService.findAll).toHaveBeenCalledWith('user-1', 'ay-1');
+      expect(mockTermsService.findAll).toHaveBeenCalledWith(
+        'user-1',
+        'ay-1',
+        {},
+      );
     });
 
     it('findAllTerms without academicYearId uses tenant req', () => {
@@ -715,6 +727,7 @@ describe('AcademicController', () => {
       expect(mockTermsService.findAll).toHaveBeenCalledWith(
         'user-1',
         undefined,
+        {},
       );
     });
 

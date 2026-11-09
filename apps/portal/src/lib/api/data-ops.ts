@@ -16,6 +16,7 @@
  */
 
 import { backendApi } from './backendApi';
+import { fetchAllNumberedRows } from './scheduling/numbered-pages';
 import { toExactMoneyString } from '@/lib/exact-money';
 import { fetchAllAcademicPrograms } from './academic-program-pages';
 import { fetchDepartmentPage, fetchDepartments } from './staff/departments';
@@ -121,14 +122,15 @@ export async function ensureProgramExists(schoolId: string, name: string): Promi
 
 /**
  * Checks if a course exists by code via the routed courses list.
+ * Walks every page: a first-page read would miss a code past the page size
+ * and let a duplicate create through (INV-TRUTH-004).
  */
 export async function checkCourseExists(code: string): Promise<boolean> {
   const target = code.trim().toUpperCase();
   if (!target) return false;
-  const { data } = await backendApi.get<Array<{ course_code?: string | null }>>(
+  const rows = await fetchAllNumberedRows<{ course_code?: string | null }>(
     '/academic/courses'
   );
-  const rows = Array.isArray(data) ? data : [];
   return rows.some(
     (c) => (c.course_code ?? '').trim().toUpperCase() === target
   );

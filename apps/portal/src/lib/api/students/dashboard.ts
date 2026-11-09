@@ -205,13 +205,25 @@ export async function fetchStudentAttendanceSummary(studentId: string) {
 }
 
 /**
- * Fetch learning materials for student's class.
+ * Fetch one page of learning materials for a student's class.
  *
  * Served by CourseMaterialsController.byClass (GET /academic/materials?classId=…),
  * which filters course_materials by class_id and tenant-scopes via req.user.tenant_id.
+ * The page envelope is returned intact so callers can see meta.hasMore and
+ * follow meta.nextCursor; the list is never presented as complete from one page.
  */
-export async function fetchStudentMaterials(classId: string): Promise<LearningMaterial[]> {
-  const { data } = await backendApi.get<LearningMaterial[]>('/academic/materials', {
+export interface StudentMaterialsPage {
+  data: LearningMaterial[];
+  meta: {
+    total: number;
+    limit: number;
+    hasMore: boolean;
+    nextCursor: string | null;
+  };
+}
+
+export async function fetchStudentMaterials(classId: string): Promise<StudentMaterialsPage> {
+  const { data } = await backendApi.get<StudentMaterialsPage>('/academic/materials', {
     params: { classId },
   });
   return data;

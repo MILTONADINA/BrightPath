@@ -4375,7 +4375,7 @@ model staff {
   employee_type                                               String                             @db.VarChar(50)
   designation                                                 String                             @db.VarChar(255)
   department                                                  String?                            @db.VarChar(50)
-  date_of_birth                                               DateTime                           @db.Date
+  date_of_birth                                               DateTime?                          @db.Date
   gender                                                      String                             @db.VarChar(20)
   national_id                                                 String?                            @db.VarChar(100)
   phone                                                       String                             @db.VarChar(20)

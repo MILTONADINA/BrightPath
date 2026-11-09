@@ -4,6 +4,7 @@ import { EmailService } from '../communication/email/email.service';
 import { ConfigService } from '@nestjs/config';
 import { OnboardingOtpService } from './onboarding-otp.service';
 import type { OnboardingOtpActor } from './onboarding-otp-ownership.helper';
+import type { OnboardingListQueryDto } from './dto/list-query.dto';
 import { assertInviterCanGrant } from './invitation-role-ceiling';
 import { deriveInvitationUsername } from './invitation-username';
 import { buildInvitationEmailHtml } from './invitation-email.template';
@@ -170,7 +171,7 @@ export class OnboardingService {
     return this.otpService.getIncompleteState(userId);
   }
 
-  getOnboardingState(userId: string) {
-    return this.otpService.getOnboardingState(userId);
+  getOnboardingState(userId: string, query?: OnboardingListQueryDto) {
+    return this.otpService.getOnboardingState(userId, query);
   }
 }

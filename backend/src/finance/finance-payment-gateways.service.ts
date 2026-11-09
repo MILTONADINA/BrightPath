@@ -10,11 +10,10 @@ import {
   toGenerationBoundPage,
 } from './report-generation-cursor.helper';
 import { paymentListGeneration } from './payments-export-generation.helper';
-
-const GATEWAY_TYPES = ['stripe', 'mpesa', 'paypal', 'manual'] as const;
-type GatewayType = (typeof GATEWAY_TYPES)[number];
-
-const LIVE_ENVIRONMENTS = new Set(['live', 'production']);
+import {
+  paymentGatewaysBounded,
+  paymentGatewaysPage,
+} from './payment-gateway-list-page.helper';
 
 type TxnFilter = {
   status?: string;
@@ -42,38 +41,16 @@ export class FinancePaymentGatewaysService {
     return u?.tenant_id ?? null;
   }
 
-  private gatewayType(provider: string): GatewayType {
-    const p = (provider ?? '').toLowerCase();
-    return (GATEWAY_TYPES as readonly string[]).includes(p)
-      ? (p as GatewayType)
-      : 'manual';
+  /** One bounded page (INV-TRUTH-022) of the caller's tenant gateways. */
+  async gatewayPage(userId: string, query: { limit?: number; after?: string }) {
+    return paymentGatewaysPage(this.prisma, await this.tenant(userId), query);
   }
 
-  /** All payment gateways for the caller's tenant with enablement/config state. */
+  /** Bounded array of the caller's gateways; HTTP callers use gatewayPage. */
   async listGateways(userId: string) {
     const t = await this.tenant(userId);
     if (!t) return [];
-    const rows = await this.prisma.payment_gateways.findMany({
-      where: { tenant_id: t },
-      orderBy: { created_at: 'desc' },
-      take: 1000,
-    });
-    return rows.map((r) => {
-      const env = r.environment ?? 'sandbox';
-      return {
-        id: r.id,
-        name: r.name,
-        provider: r.provider,
-        type: this.gatewayType(r.provider),
-        environment: env,
-        is_active: r.is_active ?? false,
-        is_enabled: r.is_active ?? false,
-        is_default: r.is_default ?? false,
-        is_test_mode: !LIVE_ENVIRONMENTS.has(env),
-        is_configured: !!(r.config_encrypted && r.config_encrypted.length > 0),
-        created_at: r.created_at,
-      };
-    });
+    return paymentGatewaysBounded(this.prisma, t);
   }
 
   /** Transaction feed from recorded payments (tenant-scoped, soft-delete aware). */

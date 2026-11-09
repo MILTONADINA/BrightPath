@@ -65,7 +65,7 @@ describe('RolesPermissionsController', () => {
       expect(where).toEqual(
         expect.objectContaining({
           user_id: 'target-user',
-          OR: [{ tenant_id: 't-A' }, { tenant_id: null }],
+          OR: [{ tenant_id: 't-A' }],
           role: { in: expect.arrayContaining(['platform_admin', 'owner']) },
         }),
       );

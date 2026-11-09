@@ -33,7 +33,8 @@ interface ITranscriptRecord {
   position: number;
 }
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
+import { flattenRecordPages, nextRecordPageParam } from "@/lib/api/students/record-page-model";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { fetchStudentTranscriptInfo, fetchStudentTranscriptHistory } from "@/lib/api/students";
@@ -53,17 +54,17 @@ export function StudentTranscript({ studentId }: StudentTranscriptProps) {
     enabled: !!studentId
   });
 
-  // Fetch academic history from the backend transcript-history endpoint
-  // (GET /students/:id/transcript-history). Empty array when no records exist.
-  const { data: academicHistory = [], isLoading: loadingHistory } = useQuery({
+  // Academic history: GET /students/:id/transcript-history, one bounded page at
+  // a time (INV-TRUTH-022). "Load older records" continues while hasNextPage.
+  const history = useInfiniteQuery({
     queryKey: ["student-transcript-history", studentId],
-    queryFn: async () => {
-      const history = await fetchStudentTranscriptHistory(studentId);
-      if (!history || history.length === 0) return [];
-      return history as ITranscriptRecord[];
-    },
+    queryFn: ({ pageParam }) => fetchStudentTranscriptHistory(studentId, pageParam),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: nextRecordPageParam,
     enabled: !!studentId
   });
+  const academicHistory = flattenRecordPages(history.data) as ITranscriptRecord[];
+  const loadingHistory = history.isLoading;
 
   const _calculateGrade = (score: number) => {
       if (score >= 80) return "A";
@@ -93,6 +94,15 @@ export function StudentTranscript({ studentId }: StudentTranscriptProps) {
   };
 
   const handleDownload = () => {
+    // A partial transcript must not be printed as the whole record (INV-TRUTH-004).
+    if (history.hasNextPage) {
+      toast({
+        title: "Load all records first",
+        description: "Load older records before downloading the full transcript.",
+        variant: "destructive",
+      });
+      return;
+    }
     if (academicHistory.length === 0) {
       toast({
         title: "Nothing to download",
@@ -272,6 +282,11 @@ export function StudentTranscript({ studentId }: StudentTranscriptProps) {
               </CardContent>
             </Card>
           ))
+      )}
+      {history.hasNextPage && (
+        <Button variant="outline" disabled={history.isFetchingNextPage} onClick={() => void history.fetchNextPage()}>
+          {history.isFetchingNextPage ? "Loading…" : "Load older records"}
+        </Button>
       )}
     </Box>
   );

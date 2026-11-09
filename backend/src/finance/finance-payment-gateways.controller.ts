@@ -13,6 +13,8 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { PaymentTransactionQueryDto } from './dto/payment-transaction-query.dto';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
 import { requireActorId } from '../common/require-actor-id';
+import { CursorListQueryDto } from '../common/dto/cursor-list-query.dto';
+import { ApiCursorPage } from './dto/finance-cursor-pages.dto';
 
 const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 
@@ -31,15 +33,16 @@ export class FinancePaymentGatewaysController {
 
   @Get('payment-gateways')
   @Roles(...FIN_ROLES)
-  @ApiOperation({
-    summary: 'List payment gateways with enablement/config state',
-  })
-  listGateways(@Req() req: RoleScopedRequest) {
+  @ApiCursorPage('List payment gateways (cursor page)', 'gateway')
+  listGateways(
+    @Req() req: RoleScopedRequest,
+    @Query() query: CursorListQueryDto,
+  ) {
     assertTenantWideOrganizationScope(
       req.organizationScope,
       'A tenant-wide finance role is required to view payment gateway configuration',
     );
-    return this.service.listGateways(this.sub(req));
+    return this.service.gatewayPage(this.sub(req), query);
   }
 
   @Get('payment-transactions')

@@ -3,6 +3,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { EnrollmentsController } from './enrollments.controller';
 import { EnrollmentsClassQueriesController } from './enrollments-class-queries.controller';
 import { EnrollmentsBulkController } from './enrollments-bulk.controller';
+import { EnrollmentsBatchWithdrawController } from './enrollments-batch-withdraw.controller';
 import { EnrollmentsMutationsController } from './enrollments-mutations.controller';
 import { EnrollmentsService } from './enrollments.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -87,6 +88,7 @@ describe('EnrollmentsController', () => {
   let controller: EnrollmentsController &
     EnrollmentsClassQueriesController &
     EnrollmentsBulkController &
+    EnrollmentsBatchWithdrawController &
     EnrollmentsMutationsController;
 
   beforeEach(async () => {
@@ -95,6 +97,7 @@ describe('EnrollmentsController', () => {
         EnrollmentsController,
         EnrollmentsClassQueriesController,
         EnrollmentsBulkController,
+        EnrollmentsBatchWithdrawController,
         EnrollmentsMutationsController,
       ],
       providers: [{ provide: EnrollmentsService, useValue: {} }],
@@ -122,6 +125,9 @@ describe('EnrollmentsController', () => {
     _bulkCtrl = module.get<EnrollmentsBulkController>(
       EnrollmentsBulkController,
     );
+    const _batchWithdrawCtrl = module.get<EnrollmentsBatchWithdrawController>(
+      EnrollmentsBatchWithdrawController,
+    );
     _mutationsCtrl = module.get<EnrollmentsMutationsController>(
       EnrollmentsMutationsController,
     );
@@ -130,10 +136,17 @@ describe('EnrollmentsController', () => {
       _baseCtrl,
       _classCtrl,
       _bulkCtrl,
+      _batchWithdrawCtrl,
       _mutationsCtrl,
     ) as any;
     // Bind methods from each sub-controller to their own instance for correct `this`
-    for (const ctrl of [_baseCtrl, _classCtrl, _bulkCtrl, _mutationsCtrl]) {
+    for (const ctrl of [
+      _baseCtrl,
+      _classCtrl,
+      _bulkCtrl,
+      _batchWithdrawCtrl,
+      _mutationsCtrl,
+    ]) {
       for (const key of Object.getOwnPropertyNames(
         Object.getPrototypeOf(ctrl),
       )) {
@@ -505,6 +518,7 @@ describe('EnrollmentsController', () => {
         'to',
         'gl',
         'ay',
+        'u1',
       );
     });
   });
@@ -527,6 +541,7 @@ describe('EnrollmentsController', () => {
         'to',
         'gl',
         'ay',
+        'u1',
       );
     });
   });
@@ -545,6 +560,7 @@ describe('EnrollmentsController', () => {
         'tenant-1',
         ['e1', 'e2'],
         'Left school',
+        'u1',
       );
     });
   });
@@ -558,9 +574,12 @@ describe('EnrollmentsController', () => {
 
       await controller.update(mockReq(), 'e1', { status: 'active' } as any);
 
-      expect(getSvc().update).toHaveBeenCalledWith('tenant-1', 'e1', {
-        status: 'active',
-      });
+      expect(getSvc().update).toHaveBeenCalledWith(
+        'tenant-1',
+        'e1',
+        { status: 'active' },
+        'u1',
+      );
     });
   });
 
@@ -596,6 +615,7 @@ describe('EnrollmentsController', () => {
         'e1',
         'cs2',
         'gl2',
+        'u1',
       );
     });
   });

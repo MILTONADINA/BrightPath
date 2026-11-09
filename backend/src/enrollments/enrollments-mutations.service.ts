@@ -5,6 +5,7 @@ import { AuditService } from '../audit/audit.service';
 import { EnrollmentsQueryService } from './enrollments-query.service';
 import { assertEnrollmentTargetsInTenant } from './enrollment-tenant-guard';
 import { applyActiveTransition } from './enrollment-status-guard';
+import { auditStatus } from './enrollment-status-audit.helper';
 import { softDeleteEnrollment } from './enrollment-delete.helper';
 import { insertEnrollmentWithCapacity } from './enrollment-capacity-guard';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
@@ -94,12 +95,21 @@ export class EnrollmentsMutationsService {
     }
   }
 
-  async update(tenantId: string, id: string, updates: EnrollmentUpdateInput) {
-    const existing = await this.querySvc.verifyEnrollmentOwnership(
-      id,
+  async update(
+    tenantId: string,
+    id: string,
+    updates: EnrollmentUpdateInput,
+    actorId?: string | null,
+  ) {
+    return applyEnrollmentUpdate(
+      this.prisma,
+      this.querySvc,
       tenantId,
+      id,
+      updates,
+      this.auditService,
+      actorId ?? null,
     );
-    return applyEnrollmentUpdate(this.prisma, tenantId, id, updates, existing);
   }
 
   async delete(tenantId: string, id: string, actorId?: string | null) {
@@ -140,6 +150,7 @@ export class EnrollmentsMutationsService {
     id: string,
     newClassSectionId: string,
     newGradeLevelId?: string,
+    actorId?: string | null,
   ) {
     return transferEnrollment(
       this.prisma,
@@ -148,6 +159,8 @@ export class EnrollmentsMutationsService {
       id,
       newClassSectionId,
       newGradeLevelId,
+      this.auditService,
+      actorId ?? null,
     );
   }
 
@@ -177,16 +190,6 @@ export class EnrollmentsMutationsService {
     status: 'withdrawn' | 'completed',
     actorId?: string | null,
   ): Promise<void> {
-    await this.auditService.logAwait(
-      {
-        tenantId,
-        userId: actorId ?? null,
-        action: 'UPDATE',
-        resourceType: 'Enrollment',
-        resourceId: id,
-        changes: { status },
-      },
-      { tx },
-    );
+    await auditStatus(this.auditService, tx, tenantId, id, status, actorId);
   }
 }

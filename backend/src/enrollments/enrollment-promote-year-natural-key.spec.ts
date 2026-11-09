@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { EnrollmentsPromotionsService } from './enrollments-promotions.service';
 
@@ -190,6 +191,7 @@ async function makeService(rows: Row[]) {
     providers: [
       EnrollmentsPromotionsService,
       { provide: PrismaService, useValue: harness.prisma },
+      { provide: AuditService, useValue: { logAwait: jest.fn() } },
     ],
   }).compile();
   return {

@@ -135,6 +135,13 @@ describe('school-scoped create is readable by its creator (INV-TENANCY-002)', ()
   it('a school-A admin can read back a profile it just created', async () => {
     const store: Row[] = [];
     const client = {
+      // INV-TENANCY-026/027: the sign-in identity and a pending invitation.
+      auth_users: {
+        findUnique: jest.fn().mockResolvedValue({ email: 'new@x.test' }),
+      },
+      user_invitations_v2: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'inv-1' }),
+      },
       profiles: {
         create: jest.fn(async ({ data }: { data: Row }) => {
           // No organization_id is written, so the column is NULL.

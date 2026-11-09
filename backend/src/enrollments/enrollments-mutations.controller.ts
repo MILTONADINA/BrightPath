@@ -32,7 +32,6 @@ import { CreateEnrollmentDto } from './dto/create-enrollment.dto';
 import { WithdrawEnrollmentDto } from './dto/withdraw-enrollment.dto';
 import { EnrollmentsTransferEnrollmentDto } from './dto/transfer-enrollment.dto';
 import { UpdateEnrollmentDto } from './dto/bulk-enroll.dto';
-import { requireTenantId } from '../common/require-tenant-id';
 import { mutationIdentity } from './enrollment-mutation-identity';
 
 @ApiTags('Enrollments')
@@ -76,8 +75,8 @@ export class EnrollmentsMutationsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateEnrollmentDto,
   ) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.enrollmentsService.update(tenantId, id, dto);
+    const { tenant_id: tenantId, actorId } = mutationIdentity(req);
+    return this.enrollmentsService.update(tenantId, id, dto, actorId);
   }
 
   @Post(':id/withdraw')
@@ -113,12 +112,13 @@ export class EnrollmentsMutationsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: EnrollmentsTransferEnrollmentDto,
   ) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
+    const { tenant_id: tenantId, actorId } = mutationIdentity(req);
     return this.enrollmentsService.transfer(
       tenantId,
       id,
       dto.newClassSectionId,
       dto.newGradeLevelId,
+      actorId,
     );
   }
 

@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { AuditService } from '../audit/audit.service';
 import { BadRequestException } from '@nestjs/common';
 import { EnrollmentsBulkService } from './enrollments-bulk.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -46,6 +47,7 @@ describe('EnrollmentsBulkService', () => {
       providers: [
         EnrollmentsBulkService,
         { provide: PrismaService, useValue: prisma },
+        { provide: AuditService, useValue: { logAwait: jest.fn() } },
       ],
     }).compile();
     service = module.get(EnrollmentsBulkService);

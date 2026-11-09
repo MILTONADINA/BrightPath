@@ -83,8 +83,8 @@ export class FinancePlatformInvoicesController {
     @Param('id', ParseUUIDPipe) id: string,
     @Headers('idempotency-key') operationKey?: string,
   ) {
-    requireSubscriptionInvoiceResendKey(id, operationKey);
-    return this.actions.resend(this.sub(req), id);
+    const resendKey = requireSubscriptionInvoiceResendKey(id, operationKey);
+    return this.actions.resend(this.sub(req), id, resendKey);
   }
 
   @Get('subscription-invoices/:id/pdf')

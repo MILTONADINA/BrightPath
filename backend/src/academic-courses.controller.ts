@@ -22,6 +22,7 @@ import {
 } from '@nestjs/swagger';
 import { Prisma } from '@prisma/client';
 import { CoursesService } from './academic/courses.service';
+import { ApiCoursesPageOk } from './academic/academic-terms-list-api.decorator';
 import { requireActorId } from './common/require-actor-id';
 import { requireTenantId } from './common/require-tenant-id';
 import { SupabaseGuard } from './auth/supabase.guard';
@@ -76,7 +77,7 @@ export class AcademicCoursesController {
     UserRole.EXAM_OFFICER,
   )
   @ApiOperation({ summary: 'List all courses for the current tenant' })
-  @ApiResponse({ status: 200, description: 'List of courses' })
+  @ApiCoursesPageOk()
   findAllCourses(
     @Request() req: Express.Request,
     @Query() query: CoursesListQueryDto,

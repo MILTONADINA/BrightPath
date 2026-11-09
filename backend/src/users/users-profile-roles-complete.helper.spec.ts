@@ -19,25 +19,33 @@ type ProfileFixture = {
 type RoleFixture = { user_id: string; tenant_id: string; role: string };
 const TENANT_WIDE = { tenantWide: true, organizationIds: [] } as const;
 
+/**
+ * Honours exactly the query shape the sweep sends: tenant predicate, an
+ * optional keyset `id.gt` cursor, `orderBy: { id: 'asc' }` and `take`. Any
+ * other shape throws, so an unmodelled query cannot pass silently.
+ */
 function makeDouble(profiles: ProfileFixture[], roles: RoleFixture[]) {
   const profilesFindMany = jest.fn(
     async ({
       where,
-      skip = 0,
+      orderBy,
       take,
     }: {
-      where: { tenant_id: string };
-      skip?: number;
-      take?: number;
+      where: { tenant_id: string; id?: { gt: string } };
       orderBy?: unknown;
+      take?: number;
     }) => {
+      if (JSON.stringify(orderBy) !== JSON.stringify({ id: 'asc' })) {
+        throw new Error('unmodelled orderBy');
+      }
       const rows = profiles
-        .filter((p) => p.tenant_id === where.tenant_id)
-        .sort(
-          (a, b) =>
-            a.full_name.localeCompare(b.full_name) || a.id.localeCompare(b.id),
-        );
-      return rows.slice(skip, take === undefined ? undefined : skip + take);
+        .filter(
+          (p) =>
+            p.tenant_id === where.tenant_id &&
+            (where.id === undefined || p.id > where.id.gt),
+        )
+        .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+      return take === undefined ? rows : rows.slice(0, take);
     },
   );
   const rolesFindMany = jest.fn(

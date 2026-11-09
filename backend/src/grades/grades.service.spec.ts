@@ -2646,7 +2646,23 @@ describe('GradesService', () => {
       };
       mockPrismaService.assessments.findFirst
         .mockResolvedValueOnce({ id: 'existing-a' }) // dedup hit (select id)
-        .mockResolvedValueOnce({ id: 'existing-a', name: 'Midterm Exam' }); // re-fetch
+        .mockResolvedValueOnce({
+          // re-fetch: the stored row this same request would have written
+          id: 'existing-a',
+          name: 'Midterm Exam',
+          subject_id: 'sub1',
+          class_section_id: 'cs1',
+          term_id: 'term1',
+          type: 'exam',
+          max_marks: 100,
+          weight: null,
+          passing_marks: null,
+          due_date: null,
+          date: null,
+          description: null,
+          course_id: null,
+          status: 'draft',
+        });
       (mockPrismaService.assessments as any).create = jest.fn();
 
       const result = await service.createAssessment(dto as any, 'user-1');

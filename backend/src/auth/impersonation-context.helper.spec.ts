@@ -15,14 +15,20 @@ describe('effective impersonation context', () => {
   beforeEach(() => jest.clearAllMocks());
 
   it('binds an active opaque session to its original actor and target tenant', async () => {
-    prisma.$queryRaw.mockResolvedValue([
-      {
-        target_user_id: 'target-1',
-        tenant_id: 'tenant-1',
-        email: 'target@example.test',
-        status: 'active',
-      },
-    ]);
+    prisma.$queryRaw.mockImplementation(async (strings: unknown) =>
+      (strings as string[]).join('?').includes('FROM user_roles')
+        ? // INV-SEC-059: the actor still holds a covering admin row.
+          [{ role: 'admin', tenant_id: 'tenant-1', organization_id: null }]
+        : [
+            {
+              target_user_id: 'target-1',
+              tenant_id: 'tenant-1',
+              email: 'target@example.test',
+              status: 'active',
+              target_organization_id: 'school-a',
+            },
+          ],
+    );
     prisma.$executeRaw.mockResolvedValue(1);
 
     await expect(

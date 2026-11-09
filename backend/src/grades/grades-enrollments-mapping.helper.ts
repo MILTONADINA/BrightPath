@@ -41,6 +41,8 @@ export const ENROLLMENT_SELECT = {
   status: true,
   grade: true,
   enrollment_date: true,
+  // Typed for the shared cursor page (toCursorPage); not part of the response row.
+  created_at: true,
   courses: { select: COURSE_SELECT },
 } as const;
 

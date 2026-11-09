@@ -31,7 +31,7 @@ export class PaymentReversalService {
       actorScope,
     });
     if (!replayed) {
-      this.auditService.log({
+      await this.auditService.logAwait({
         tenantId,
         userId: requestedBy,
         action: 'CREATE',
@@ -80,7 +80,7 @@ export class PaymentReversalService {
       actorScope,
     });
     if (!replayed) {
-      this.auditService.log({
+      await this.auditService.logAwait({
         tenantId,
         userId: deciderId,
         action: 'UPDATE',

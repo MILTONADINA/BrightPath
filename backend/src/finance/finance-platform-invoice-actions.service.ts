@@ -9,6 +9,7 @@ import { assertPlatformAdminCaller } from './credit-note-apply.helper';
 import { FinanceEmailService } from './finance-email.service';
 import { FinancePdfService } from './finance-pdf.service';
 import type { PlatformSubscriptionInvoiceUpdateDto } from './dto/platform-subscription-invoice-update.dto';
+import { sendSubscriptionInvoiceResendOnce } from './subscription-invoice-resend-ledger.helper';
 import {
   assertSubscriptionCancellationHasNoPayments,
   lockSubscriptionInvoice,
@@ -92,12 +93,18 @@ export class FinancePlatformInvoiceActionsService {
     });
   }
 
-  async resend(userId: string, invoiceId: string) {
+  async resend(userId: string, invoiceId: string, operationKey: string) {
     const invoice = await this.targetTenant(userId, invoiceId);
-    return this.email.resendSubscriptionInvoice(
-      userId,
-      invoiceId,
+    return sendSubscriptionInvoiceResendOnce(
+      this.prisma,
       invoice.tenant_id,
+      operationKey,
+      () =>
+        this.email.resendSubscriptionInvoice(
+          userId,
+          invoiceId,
+          invoice.tenant_id,
+        ),
     );
   }
 

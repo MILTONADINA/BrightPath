@@ -255,6 +255,16 @@ describe('setupService', () => {
       expect(mockGet).toHaveBeenCalledTimes(3);
     });
 
+    it('keeps polling through a transient profile-status failure until the tenant is assigned', async () => {
+      mockGet
+        .mockRejectedValueOnce(new Error('503 from profile-status'))
+        .mockResolvedValueOnce({ data: { tenant_id: 'tenant-1' } } as any);
+
+      await expect(setupService.waitForTenantSetup('user-1')).resolves.toBeUndefined();
+
+      expect(mockGet).toHaveBeenCalledTimes(2);
+    });
+
     it('should throw timeout error after max retries', async () => {
       // Track how many times get is called
       let callCount = 0;

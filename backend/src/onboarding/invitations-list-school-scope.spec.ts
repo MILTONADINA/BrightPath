@@ -72,6 +72,11 @@ describe('InvitationsController.list school scope (c1r1 repro)', () => {
       findMany: jest.fn(({ where }: { where: Where }) =>
         Promise.resolve(invitations.filter((row) => matches(row, where))),
       ),
+      count: jest.fn(({ where }: { where: Where }) =>
+        Promise.resolve(
+          invitations.filter((row) => matches(row, where)).length,
+        ),
+      ),
     },
     user_roles: {
       findMany: jest.fn(({ where }: { where: Where }) =>
@@ -110,7 +115,7 @@ describe('InvitationsController.list school scope (c1r1 repro)', () => {
 
   it('returns only school-a invitations to a school-a principal', async () => {
     const req = { user: { tenant_id: TENANT, sub: ACTOR } } as never;
-    const rows = (await controller.list(req)) as Array<{ id: string }>;
-    expect(rows.map((row) => row.id)).toEqual(['inv-school-a']);
+    const page = await controller.list(req, {});
+    expect(page.data.map((row) => row.id)).toEqual(['inv-school-a']);
   });
 });

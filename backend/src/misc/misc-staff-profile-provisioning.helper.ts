@@ -123,9 +123,7 @@ export async function provisionImportedStaffProfile(
           staff_number: generateStaffNumber(),
           employee_type: 'full_time',
           designation: 'Staff',
-          date_of_birth: dto.date_of_birth
-            ? new Date(dto.date_of_birth)
-            : new Date('1990-01-01'),
+          date_of_birth: dto.date_of_birth ? new Date(dto.date_of_birth) : null,
           gender: dto.gender ?? 'not_specified',
           phone: dto.phone ?? '',
           hire_date: new Date(hireDay),

@@ -399,11 +399,8 @@ test('the full-schema PostgreSQL proof executes every high-risk production finan
   );
   for (const input of [
     'supabase/migrations/tests/fixtures/r124_finance_postgres_writer_bootstrap.sql',
-    'backend/prisma/migrations/0_baseline/migration.sql',
-    'backend/prisma/applied-ddl.sql',
-    '20260814120000_atomic_stripe_financial_lifecycle.sql',
-    '20260825100000_allow_receipt_verification_payment_statuses.sql',
-    '20260826090000_finance_relation_coherence_materializations.sql',
+    'WRITER_MIGRATION_DIR="supabase/migrations"',
+    '"${WRITER_CHAIN_FILES[@]}"',
   ]) {
     assert.ok(financePostgresRunner.includes(input), `${input} is not replayed`);
   }

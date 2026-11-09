@@ -261,7 +261,7 @@ describe('Financial API — Payment Analytics & Dashboard', () => {
   it('fetchAllSubscriptionInvoices calls GET', async () => {
     mockGet.mockResolvedValue({ data: [{ id: 'si1' }] });
     const result = await fetchAllSubscriptionInvoices();
-    expect(mockGet).toHaveBeenCalledWith('/finance/subscription-invoices/all');
+    expect(mockGet).toHaveBeenCalledWith('/finance/subscription-invoices/all', { params: { limit: 100 } });
     expect(result).toHaveLength(1);
   });
 

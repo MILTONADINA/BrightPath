@@ -3,12 +3,18 @@ import {
   Get,
   Post,
   Body,
+  Query,
   UseGuards,
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiOkResponse,
+} from '@nestjs/swagger';
 import { OnboardingService } from './onboarding.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -18,6 +24,8 @@ import { CurrentUser } from '../auth/current-user.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { OnboardingSendOtpDto } from './dto/send-otp.dto';
 import { VerifyOtpDto } from './dto/verify-otp.dto';
+import { OnboardingStateListResponseDto } from './dto/list-response.dto';
+import { OnboardingListQueryDto } from './dto/list-query.dto';
 
 interface AuthenticatedUser {
   sub: string;
@@ -57,8 +65,16 @@ export class OnboardingController {
   @Get('state')
   @SkipRoles() // Any authenticated user can check their onboarding state
   @ApiOperation({ summary: 'Get onboarding state for the current user' })
-  async getOnboardingState(@CurrentUser() user: AuthenticatedUser) {
-    return await this.onboardingService.getOnboardingState(user.sub);
+  @ApiOkResponse({
+    type: OnboardingStateListResponseDto,
+    description:
+      'One cursor page, newest first: { data, meta: { total, limit, hasMore, nextCursor } }',
+  })
+  async getOnboardingState(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: OnboardingListQueryDto,
+  ) {
+    return await this.onboardingService.getOnboardingState(user.sub, query);
   }
 
   /**
@@ -68,8 +84,16 @@ export class OnboardingController {
   @Get('status')
   @SkipRoles() // Any authenticated user can check their onboarding status
   @ApiOperation({ summary: 'Get onboarding status for the current user' })
-  async getOnboardingStatus(@CurrentUser() user: AuthenticatedUser) {
-    return await this.onboardingService.getOnboardingState(user.sub);
+  @ApiOkResponse({
+    type: OnboardingStateListResponseDto,
+    description:
+      'One cursor page, newest first: { data, meta: { total, limit, hasMore, nextCursor } }',
+  })
+  async getOnboardingStatus(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: OnboardingListQueryDto,
+  ) {
+    return await this.onboardingService.getOnboardingState(user.sub, query);
   }
 
   @Post('otp/send')
@@ -114,14 +138,12 @@ export class OnboardingController {
   @SkipRoles() // Any authenticated user can check their profile status
   @ApiOperation({ summary: 'Check current user profile tenant assignment' })
   async getProfileStatus(@CurrentUser() user: AuthenticatedUser) {
-    try {
-      const profile = await this.prisma.profiles.findUnique({
-        where: { id: user.sub },
-        select: { tenant_id: true, school_id: true },
-      });
-      return profile || { tenant_id: null, school_id: null };
-    } catch {
-      return { tenant_id: null, school_id: null };
-    }
+    // INV-TRUTH-001: a database failure is an error, not the same 200 body an
+    // unassigned profile returns. The portal poller treats it as "not yet".
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: user.sub },
+      select: { tenant_id: true, school_id: true },
+    });
+    return profile || { tenant_id: null, school_id: null };
   }
 }

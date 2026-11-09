@@ -9,6 +9,7 @@ import { StudentsByProfileController } from './students-by-profile.controller';
 import { StudentsCreateWithProfileController } from './students-create-with-profile.controller';
 import { StudentsImportRowController } from './students-import-row.controller';
 import { StudentsProfileController } from './students-profile.controller';
+import { StudentsRecordsController } from './students-records.controller';
 import { StudentsProvisionedAccountController } from './students-provisioned-account.controller';
 
 type ControllerClass = new (...args: never[]) => object;
@@ -44,13 +45,13 @@ const CASES: IdentityCase[] = [
   },
   {
     controller: StudentsProfileController,
-    tenant: [
-      'getCertificates',
-      'getAchievements',
-      'getCounselingSessions',
-      'getCoursesCount',
-    ],
+    tenant: ['getCounselingSessions', 'getCoursesCount'],
     actor: ['createCounselingSession'],
+  },
+  {
+    controller: StudentsRecordsController,
+    tenant: ['getCertificates', 'getAchievements'],
+    actor: [],
   },
   {
     controller: StudentsBulkImportController,

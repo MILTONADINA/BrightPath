@@ -1,4 +1,5 @@
 import { ConflictException } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
@@ -12,6 +13,36 @@ function sourceStatusWhere(from: (string | null)[]) {
   if (!from.includes(null)) return { status: { in: live } };
   if (live.length === 0) return { status: null };
   return { OR: [{ status: null }, { status: { in: live } }] };
+}
+
+/**
+ * Release evidence on the official grade rows (INV-AUTHZ-023): every live,
+ * not-yet-verified grade of the assessment is stamped with the release instant
+ * and releaser. Shared by the named release path and the generic status PATCH
+ * so both write the same evidence in the same transaction as the CAS.
+ */
+export async function stampReleasedGradeEvidence(
+  tx: Pick<Prisma.TransactionClient, 'grades'>,
+  args: {
+    assessmentId: string;
+    tenantId: string;
+    releasedBy?: string;
+    now: Date;
+  },
+): Promise<void> {
+  await tx.grades.updateMany({
+    where: {
+      assessment_id: args.assessmentId,
+      tenant_id: args.tenantId,
+      deleted_at: null,
+      verified_at: null,
+    },
+    data: {
+      verified_at: args.now,
+      ...(args.releasedBy ? { verified_by: args.releasedBy } : {}),
+      updated_at: args.now,
+    },
+  });
 }
 
 /** CAS the parent and stamp grade locks in the same transaction on release. */
@@ -49,18 +80,11 @@ export async function transitionAssessmentWithGradeLock(
       );
     }
     if (args.to === 'released') {
-      await tx.grades.updateMany({
-        where: {
-          assessment_id: args.id,
-          tenant_id: args.tenantId,
-          deleted_at: null,
-          verified_at: null,
-        },
-        data: {
-          verified_at: now,
-          ...(args.releasedBy ? { verified_by: args.releasedBy } : {}),
-          updated_at: now,
-        },
+      await stampReleasedGradeEvidence(tx, {
+        assessmentId: args.id,
+        tenantId: args.tenantId,
+        releasedBy: args.releasedBy,
+        now,
       });
     }
     return tx.assessments.findFirst({

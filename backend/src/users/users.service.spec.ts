@@ -26,6 +26,7 @@ describe('UsersService', () => {
       findMany: jest.fn(),
       findFirst: jest.fn(),
       findUnique: jest.fn(),
+      count: jest.fn(),
       create: jest.fn(),
       upsert: jest.fn(),
       update: jest.fn(),
@@ -205,18 +206,22 @@ describe('UsersService', () => {
   // findAll
   // =========================================================================
   describe('findAll', () => {
-    it('should return all profiles for a tenant', async () => {
+    it('should return a bounded, newest-first page with completeness metadata', async () => {
       mockPrismaService.profiles.findMany.mockResolvedValue([
         { id: 'u1' },
         { id: 'u2' },
       ]);
+      mockPrismaService.profiles.count.mockResolvedValue(2);
 
       const result = await service.findAll('tenant-1', {
         tenantWide: true,
         organizationIds: [],
       });
 
-      expect(result).toHaveLength(2);
+      expect(result).toEqual({
+        data: [{ id: 'u1' }, { id: 'u2' }],
+        meta: { total: 2, limit: 100, hasMore: false, nextCursor: null },
+      });
       expect(mockPrismaService.profiles.findMany).toHaveBeenCalledWith({
         where: { tenant_id: 'tenant-1' },
         select: expect.objectContaining({
@@ -224,7 +229,11 @@ describe('UsersService', () => {
           full_name: true,
           email: true,
         }),
-        take: 100,
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+        take: 101,
+      });
+      expect(mockPrismaService.profiles.count).toHaveBeenCalledWith({
+        where: { tenant_id: 'tenant-1' },
       });
     });
 

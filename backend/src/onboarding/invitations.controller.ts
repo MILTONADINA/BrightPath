@@ -26,6 +26,8 @@ import { SkipSubscription } from '../common/decorators/skip-subscription.decorat
 import type { AuthenticatedRequest } from '../types/express';
 import { InvitationsManagementService } from './invitations-management.service';
 import { requireActorId } from '../common/require-actor-id';
+import { InvitationListResponseDto } from './dto/list-response.dto';
+import { ListInvitationsQueryDto } from './dto/list-query.dto';
 
 /**
  * Top-level invitation management surface consumed by the portal:
@@ -46,11 +48,23 @@ export class InvitationsController {
   @Get()
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   @ApiOperation({ summary: 'List invitations for the current tenant' })
-  list(@Request() req: AuthenticatedRequest, @Query('status') status?: string) {
+  @ApiOkResponse({
+    type: InvitationListResponseDto,
+    description:
+      'One cursor page, newest first: { data, meta: { total, limit, hasMore, nextCursor } }',
+  })
+  @ApiBadRequestResponse({
+    description: 'Unknown status filter, malformed limit or cursor',
+  })
+  list(
+    @Request() req: AuthenticatedRequest,
+    @Query() query: ListInvitationsQueryDto,
+  ) {
     return this.service.list(
       req.user?.tenant_id,
-      status,
+      query.status,
       req.user?.sub ?? req.user?.userId,
+      query,
     );
   }
 

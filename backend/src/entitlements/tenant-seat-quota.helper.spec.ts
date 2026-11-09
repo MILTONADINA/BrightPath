@@ -116,6 +116,12 @@ describe('tenant seat quota enforcement', () => {
       organizations: {
         findFirst: jest.fn().mockResolvedValue({ id: 'org-seat-tag' }),
       },
+      // Tenant-wide admin row: create keeps the profile's school (INV-TENANCY-002).
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+      },
       tenants: {
         findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
       },

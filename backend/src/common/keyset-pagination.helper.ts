@@ -20,7 +20,7 @@ export function encodeCreatedAtCursor(row: CursorRow): string {
   );
 }
 
-function encodeFirstUnseenCursor(row: { id: string }): string {
+function encodeFirstUnseenCursor(row: CursorRow): string {
   return Buffer.from(
     JSON.stringify({ version: 3, id: row.id, position: 'at' }),
   ).toString('base64url');
@@ -82,7 +82,15 @@ export function createdAtCursorArgs(cursor: CreatedAtCursor | null): {
     : {};
 }
 
-export function toCursorPage<T extends { id: string }>(
+/** The page returned when the caller has no tenant context (nothing to list). */
+export function emptyCursorPage(limit: number) {
+  return {
+    data: [],
+    meta: { total: 0, limit, hasMore: false, nextCursor: null },
+  };
+}
+
+export function toCursorPage<T extends CursorRow>(
   rows: T[],
   limit: number,
   total: number,

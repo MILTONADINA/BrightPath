@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { OnboardingService } from './onboarding.service';
 import { OnboardingOtpService } from './onboarding-otp.service';
+import { hashOnboardingOtpCode } from './onboarding-otp-code.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../communication/email/email.service';
 import { RateLimitService } from '../cache/rate-limit.service';
@@ -50,6 +51,7 @@ describe('OnboardingService', () => {
     onboarding_state: {
       findFirst: jest.fn(),
       findMany: jest.fn(),
+      count: jest.fn(),
       create: jest.fn(),
     },
   };
@@ -432,7 +434,7 @@ describe('OnboardingService', () => {
       mockPrismaService.verification_codes.findFirst.mockResolvedValue({
         id: 'code-1',
         identifier: 'user@school.edu',
-        code: '123456',
+        code: hashOnboardingOtpCode('123456'),
         verified: false,
         expires_at: futureDate,
       });
@@ -470,7 +472,7 @@ describe('OnboardingService', () => {
       mockPrismaService.verification_codes.findFirst.mockResolvedValue({
         id: 'code-1',
         identifier: 'user@school.edu',
-        code: '123456',
+        code: hashOnboardingOtpCode('123456'),
         verified: false,
         expires_at: pastDate,
       });
@@ -491,7 +493,7 @@ describe('OnboardingService', () => {
       mockPrismaService.verification_codes.findFirst.mockResolvedValue({
         id: 'code-1',
         identifier: 'user@school.edu',
-        code: '123456',
+        code: hashOnboardingOtpCode('123456'),
         verified: false,
         expires_at: futureDate,
       });
@@ -511,7 +513,7 @@ describe('OnboardingService', () => {
       mockPrismaService.verification_codes.findFirst.mockResolvedValue({
         id: 'code-1',
         identifier: 'user@school.edu',
-        code: '123456',
+        code: hashOnboardingOtpCode('123456'),
         verified: true,
         expires_at: new Date(),
       });
@@ -661,8 +663,10 @@ describe('OnboardingService', () => {
       mockPrismaService.onboarding_state.findMany.mockResolvedValue([
         { id: 's1' },
       ]);
+      mockPrismaService.onboarding_state.count.mockResolvedValue(1);
       const result = await service.getOnboardingState('user-1');
-      expect(result).toHaveLength(1);
+      expect(result.data).toHaveLength(1);
+      expect(result.meta.hasMore).toBe(false);
       expect(mockPrismaService.onboarding_state.findMany).toHaveBeenCalled();
     });
   });

@@ -23,6 +23,7 @@ describe('FinanceFeeRemindersController', () => {
       toggleRule: jest.fn().mockResolvedValue({ success: true }),
       removeRule: jest.fn().mockResolvedValue({ success: true }),
       listLogs: jest.fn().mockResolvedValue([]),
+      logsPage: jest.fn().mockResolvedValue({ data: [] }),
       stats: jest.fn().mockResolvedValue({}),
     } as unknown as jest.Mocked<FinanceFeeRemindersService>;
     const module: TestingModule = await Test.createTestingModule({
@@ -56,11 +57,12 @@ describe('FinanceFeeRemindersController', () => {
     expect(svc.removeRule).toHaveBeenCalledWith('u-1', 'r-1');
   });
 
-  it('listLogs parses limit (default 100 on NaN); stats delegates', async () => {
-    await controller.listLogs(req, 'r-1', '50');
-    expect(svc.listLogs).toHaveBeenCalledWith('u-1', 'r-1', 50);
-    await controller.listLogs(req, undefined, 'x');
-    expect(svc.listLogs).toHaveBeenCalledWith('u-1', undefined, 100);
+  it('listLogs delegates the validated query to the page reader', async () => {
+    await controller.listLogs(req, { ruleId: 'r-1', limit: 50 } as any);
+    expect(svc.logsPage).toHaveBeenCalledWith('u-1', {
+      ruleId: 'r-1',
+      limit: 50,
+    });
     await controller.stats(req);
     expect(svc.stats).toHaveBeenCalledWith('u-1');
   });

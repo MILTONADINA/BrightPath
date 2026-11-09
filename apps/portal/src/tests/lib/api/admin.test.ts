@@ -135,7 +135,7 @@ describe('admin API', () => {
   });
 
   it('fetchTerms returns terms', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'term1', name: 'Term 1' }] });
+    mockGet.mockResolvedValue({ data: { data: [{ id: 'term1', name: 'Term 1' }] } });
     const terms = await fetchTerms('t1');
     expect(terms).toHaveLength(1);
   });
@@ -222,7 +222,7 @@ describe('admin API', () => {
   });
 
   it('fetchTermsForAcademicYear returns terms', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'term1' }] });
+    mockGet.mockResolvedValue({ data: { data: [{ id: 'term1' }] } });
     const result = await fetchTermsForAcademicYear('ay1');
     expect(result).toHaveLength(1);
   });
@@ -266,7 +266,7 @@ describe('admin API', () => {
 
   // ---- Research Projects ----
   it('fetchResearchProjects returns projects', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'rp1', title: 'AI in Education' }] });
+    mockGet.mockResolvedValue({ data: { data: [{ id: 'rp1', title: 'AI in Education' }] } });
     const result = await fetchResearchProjects('t1');
     expect(result).toHaveLength(1);
   });
@@ -296,8 +296,35 @@ describe('admin API', () => {
     expect(result[1].profiles!.full_name).toBe('Prof Jones');
   });
 
+  it('fetchResearchProjects walks every cursor page (INV-TRUTH-004)', async () => {
+    mockGet
+      .mockResolvedValueOnce({
+        data: { data: [{ id: 'rp1' }], meta: { total: 2, limit: 1, hasMore: true, nextCursor: 'c1' } },
+      })
+      .mockResolvedValueOnce({
+        data: { data: [{ id: 'rp2' }], meta: { total: 2, limit: 1, hasMore: false, nextCursor: null } },
+      });
+    const result = await fetchResearchProjects('t1');
+    expect(result.map((r) => r.id)).toEqual(['rp1', 'rp2']);
+    expect(mockGet).toHaveBeenLastCalledWith('/academic/research-projects', {
+      params: { limit: 100, after: 'c1' },
+    });
+  });
+
+  it('fetchProgramEnrollments walks every cursor page (INV-TRUTH-004)', async () => {
+    mockGet
+      .mockResolvedValueOnce({
+        data: { data: [{ id: 'pe1' }], meta: { total: 2, limit: 1, hasMore: true, nextCursor: 'c1' } },
+      })
+      .mockResolvedValueOnce({
+        data: { data: [{ id: 'pe2' }], meta: { total: 2, limit: 1, hasMore: false, nextCursor: null } },
+      });
+    const result = await fetchProgramEnrollments('t1');
+    expect(result.map((r) => r.id)).toEqual(['pe1', 'pe2']);
+  });
+
   it('fetchProgramEnrollments returns enrollments', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'pe1' }] });
+    mockGet.mockResolvedValue({ data: { data: [{ id: 'pe1' }] } });
     const result = await fetchProgramEnrollments('t1');
     expect(result).toHaveLength(1);
   });

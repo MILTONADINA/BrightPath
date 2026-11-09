@@ -1,0 +1,11 @@
+-- INV-TRUTH-040 (dob-a, official-record, high): staff.date_of_birth must be able
+-- to hold "unknown". Four backend write paths stored a placeholder date
+-- (1990-01-01) into this NOT NULL column when no real date of birth was supplied,
+-- so an HR record asserted a birth date nobody had recorded.
+--
+-- This migration only relaxes the constraint. Existing rows are NOT rewritten:
+-- a real person can be born on 1990-01-01, so placeholder rows cannot be told
+-- apart from true values, and any backfill would itself invent facts. Rows
+-- already written with the placeholder remain as they are and are not
+-- reclassified as unknown by this migration.
+ALTER TABLE public.staff ALTER COLUMN date_of_birth DROP NOT NULL;

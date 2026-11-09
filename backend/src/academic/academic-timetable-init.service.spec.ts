@@ -42,6 +42,7 @@ describe('AcademicTimetableInitService', () => {
       courses: [],
       teachers: [],
       rooms: [],
+      truncated: false,
     });
     expect(mockPrisma.class_sections.findMany).not.toHaveBeenCalled();
   });
@@ -139,7 +140,8 @@ describe('AcademicTimetableInitService', () => {
       ],
     });
     expect(roomsArg.by).toEqual(['room_number']);
-    expect(roomsArg.take).toBe(1000);
+    // One row past TIMETABLE_INPUT_CAP, so an over-cap input is detectable.
+    expect(roomsArg.take).toBe(1001);
   });
 
   it('derives one authorized school when the query is empty', async () => {
@@ -197,7 +199,7 @@ describe('AcademicTimetableInitService', () => {
     expect(result.rooms).toHaveLength(1000);
     expect(result.rooms).toContain('R999');
     expect(mockPrisma.class_sections.groupBy).toHaveBeenCalledWith(
-      expect.objectContaining({ by: ['room_number'], take: 1000 }),
+      expect.objectContaining({ by: ['room_number'], take: 1001 }),
     );
   });
 
@@ -230,6 +232,27 @@ describe('AcademicTimetableInitService', () => {
       courses: [],
       teachers: [],
       rooms: [],
+      truncated: false,
     });
+  });
+
+  it('INV-TRUTH-004 flags partial input when active sections exceed the cap', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
+    mockPrisma.class_sections.findMany.mockResolvedValueOnce(
+      Array.from({ length: 1001 }, (_, i) => ({
+        id: `cs-${i}`,
+        name: `S${i}`,
+        program_id: null,
+      })),
+    );
+    mockPrisma.class_sections.groupBy.mockResolvedValue([]);
+    mockPrisma.student_enrollments.groupBy.mockResolvedValue([]);
+    mockPrisma.program_courses.findMany.mockResolvedValue([]);
+    mockPrisma.staff.findMany.mockResolvedValue([]);
+
+    const result = await service.initData('user-1', {});
+
+    expect(result.truncated).toBe(true);
+    expect(result.classSections).toHaveLength(1000);
   });
 });

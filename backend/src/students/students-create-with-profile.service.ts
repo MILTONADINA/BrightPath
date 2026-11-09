@@ -60,7 +60,9 @@ export class StudentsCreateWithProfileService {
       email: dto.p_email || undefined,
       phone: dto.p_phone || undefined,
       enrollment_date: dto.p_admission_date,
-      special_needs: dto.p_medical_info ?? undefined,
+      // INV-SEC-063: CSV medical text goes to the encrypted medical record
+      // (as legacy-student-import does), never the plaintext students row.
+      medical_conditions: dto.p_medical_info ?? undefined,
       // Guardian → resolved + linked atomically inside students.create().
       guardian_first_name: g.first,
       guardian_last_name: g.last || g.first,

@@ -721,9 +721,11 @@ describe('applied-schema mobile-money settlement queries', () => {
       ),
     ).resolves.toBe('settled');
     const statements = calls(fake.query);
-    expect(statements[4].text).toContain('UPDATE public.subscription_invoices');
-    expect(statements[5].text).toContain('UPDATE public.subscription_payments');
-    expect(statements[5].text).not.toContain('updated_at');
+    // The payment claim completes first: the invoice paid-coverage guard
+    // derives 'paid' from COMPLETED payments only.
+    expect(statements[4].text).toContain('UPDATE public.subscription_payments');
+    expect(statements[4].text).not.toContain('updated_at');
+    expect(statements[5].text).toContain('UPDATE public.subscription_invoices');
     for (const [index, statement] of statements.entries()) {
       index === 2 || index === 3
         ? expectScoped(statement, INVOICE_ID)

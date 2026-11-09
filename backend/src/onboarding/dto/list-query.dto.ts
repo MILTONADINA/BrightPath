@@ -1,0 +1,45 @@
+import { ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
+import { IsIn, IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
+import { queryInt } from '../../common/dto/query-int.transform';
+
+/** Statuses the onboarding invitation writers persist (persistence + acceptance). */
+export const INVITATION_LIST_STATUSES = [
+  'pending',
+  'accepted',
+  'cancelled',
+  'expired',
+] as const;
+
+export class OnboardingListQueryDto {
+  @ApiPropertyOptional({
+    description: 'Page size (default 25, maximum 100)',
+    type: 'integer',
+    minimum: 1,
+    maximum: 100,
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  @Transform(({ value }) => queryInt(value))
+  limit?: number;
+
+  @ApiPropertyOptional({
+    description: 'Opaque cursor: nextCursor from the previous page',
+    format: 'uuid',
+  })
+  @IsOptional()
+  @IsUUID()
+  cursor?: string;
+}
+
+export class ListInvitationsQueryDto extends OnboardingListQueryDto {
+  @ApiPropertyOptional({
+    enum: INVITATION_LIST_STATUSES,
+    description: 'Filter by invitation status; unknown values are rejected',
+  })
+  @IsOptional()
+  @IsIn(INVITATION_LIST_STATUSES)
+  status?: (typeof INVITATION_LIST_STATUSES)[number];
+}

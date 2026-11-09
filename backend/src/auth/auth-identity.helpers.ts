@@ -1,7 +1,23 @@
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { ForbiddenException } from '@nestjs/common';
 import { isMissingRelationError } from './applied-schema-fallback.helper';
 import { recordSessionReauthOnUserSession } from './session-reauth-session-store.helper';
+
+/**
+ * INV-SEC-061: a re-auth proof is recorded for the caller, so a path subject
+ * naming anyone else is refused rather than reported as success.
+ */
+export function assertReauthSubject(
+  callerSub: string | undefined,
+  pathUserId: string,
+): void {
+  if (callerSub && pathUserId !== callerSub) {
+    throw new ForbiddenException(
+      'Re-authentication is limited to your account',
+    );
+  }
+}
 
 /**
  * Identity-lookup / re-auth persistence helpers for AuthIdentityController.

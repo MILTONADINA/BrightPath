@@ -21,6 +21,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SetUsernameDto } from './dto/auth.dto';
 import type { AuthenticatedRequest } from './authenticated-request.interface';
 import {
+  assertReauthSubject,
   findIdentityById,
   findIdentityByUsername,
   setIdentityUsername,
@@ -126,11 +127,11 @@ export class AuthIdentityController {
   @SkipRoles()
   async triggerReauth(
     @Request() req: AuthenticatedRequest,
-    @Param('userId') _userId: string,
+    @Param('userId') userId: string,
   ) {
-    const userId = req.user?.sub;
+    assertReauthSubject(req.user?.sub, userId);
     const tenantId = req.user?.tenant_id;
-    if (!userId || !tenantId) {
+    if (!req.user?.sub || !tenantId) {
       return { success: false, message: 'Re-authentication required' };
     }
     try {

@@ -4,8 +4,10 @@ import { RateLimitService } from '../cache/rate-limit.service';
 import { EmailService } from '../communication/email/email.service';
 import {
   emailVerificationIdentifier,
+  latestVerificationChallenge,
   mintVerificationChallenge,
   sendVerificationCode,
+  spendVerificationAttempt,
 } from './auth-verification-challenge.helper';
 import { isExplicitDevelopmentOrTest } from '../common/runtime-environment';
 
@@ -48,8 +50,6 @@ export interface VerifyCodeResult {
 export class AuthVerificationService {
   private static readonly EXPIRY_MS = 10 * 60 * 1000; // 10 minutes
   private static readonly RESEND_COOLDOWN_MS = 60 * 1000; // 60s between sends
-  private static readonly VERIFY_MAX_ATTEMPTS = 5; // per challenge window
-  private static readonly VERIFY_WINDOW_SEC = 10 * 60; // 10 minutes
 
   // SECURITY: the code is a shared secret that gates email ownership — it must
   // travel out-of-band (the email), NEVER in the API response, or any caller
@@ -101,8 +101,11 @@ export class AuthVerificationService {
         message: 'Invalid or expired verification challenge',
       };
     }
-    if (recent?.created_at) {
-      const elapsed = Date.now() - recent.created_at.getTime();
+    // The cooldown is per address, not per handle: a stale challenge id must not
+    // reset it (INV-SEC-014). Read the newest challenge minted for this email.
+    const latest = await latestVerificationChallenge(this.prisma, identifier);
+    if (latest?.created_at) {
+      const elapsed = Date.now() - latest.created_at.getTime();
       if (elapsed < AuthVerificationService.RESEND_COOLDOWN_MS) {
         return {
           success: false,
@@ -146,6 +149,21 @@ export class AuthVerificationService {
         message: 'Invalid verification code',
       };
     }
+    // Every guess spends the address budget first, including a guess against an
+    // already verified challenge: a verified handle must not re-verify for free.
+    const attempt = await spendVerificationAttempt(
+      this.rateLimit,
+      identifier,
+      record.id,
+    );
+    if (!attempt.allowed) {
+      return {
+        success: false,
+        error: 'max_attempts_exceeded',
+        message: 'Too many attempts. Please request a new code.',
+        attempts_remaining: 0,
+      };
+    }
     // Idempotent re-verify must STILL require the correct code — a blanket
     // success on any verified record let a caller pass with an arbitrary code.
     if (record.verified) {
@@ -162,21 +180,6 @@ export class AuthVerificationService {
         success: false,
         error: 'code_expired',
         message: 'This code has expired. Please request a new one.',
-      };
-    }
-    // Brute-force lockout is per opaque challenge. An unauthenticated caller
-    // cannot spend the attempt budget of another signup flow sharing the email.
-    const attempt = await this.rateLimit.check(
-      `email-verify-attempt:${record.id}`,
-      AuthVerificationService.VERIFY_MAX_ATTEMPTS,
-      AuthVerificationService.VERIFY_WINDOW_SEC,
-    );
-    if (!attempt.allowed) {
-      return {
-        success: false,
-        error: 'max_attempts_exceeded',
-        message: 'Too many attempts. Please request a new code.',
-        attempts_remaining: 0,
       };
     }
     if (record.code !== code) {

@@ -234,8 +234,8 @@ describe('AuthIdentityController', () => {
     it('persists last_reauth_at for the CALLER (req.user.sub), tenant-scoped [PENDING MIGRATION — NOT DEPLOYED: session_reauth_proofs]', async () => {
       txExecuteRaw.mockResolvedValue(1);
 
-      // path :userId is a foreign id — it must be ignored for the write target
-      const res = await controller.triggerReauth(req, 'someone-else');
+      // path :userId names the caller; a foreign id is refused (see adjudication spec)
+      const res = await controller.triggerReauth(req, 'u-1');
 
       expect(res).toEqual({
         success: true,
@@ -274,5 +274,18 @@ describe('AuthIdentityController', () => {
         InternalServerErrorException,
       );
     });
+  });
+});
+
+describe('adjudication: reauth is recorded for the subject in the path (auth-session)', () => {
+  it('posting reauth for another user id is refused, not recorded as success', async () => {
+    const ctrl = new AuthIdentityController({} as never);
+    const outcome = await ctrl
+      .triggerReauth(
+        { user: { sub: 'caller', tenant_id: 't1', sessionId: 's1' } } as never,
+        'someone-else-id',
+      )
+      .catch((e: unknown) => e);
+    expect(outcome).toBeInstanceOf(ForbiddenException);
   });
 });

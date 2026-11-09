@@ -78,6 +78,8 @@ function txFake(recordStatus = 'draft') {
 describe('C6: attendance register UPDATE carries the tenant predicate', () => {
   it('updateRecord writes where { id, tenant_id, not approved }, not id alone', async () => {
     const prisma = {
+      $transaction: jest.fn(async (fn: (tx: unknown) => unknown) => fn(prisma)),
+      audit_logs: { create: jest.fn().mockResolvedValue({}) },
       attendance_records: {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         findFirst: jest.fn().mockResolvedValue({ id: RECORD }),
@@ -98,6 +100,8 @@ describe('C6: attendance register UPDATE carries the tenant predicate', () => {
     // Stateful fake: the UPDATE honours its where clause like PostgreSQL does.
     const rows = [{ id: RECORD, tenant_id: TENANT, notes: 'original' }];
     const prisma = {
+      $transaction: jest.fn(async (fn: (tx: unknown) => unknown) => fn(prisma)),
+      audit_logs: { create: jest.fn().mockResolvedValue({}) },
       attendance_records: {
         updateMany: jest.fn(async ({ where, data }: any) => {
           const row = rows.find(
@@ -381,6 +385,8 @@ describe('F1: PATCH cannot change an approved register', () => {
       date: DATE,
     };
     const prisma = {
+      $transaction: jest.fn(async (fn: (tx: unknown) => unknown) => fn(prisma)),
+      audit_logs: { create: jest.fn().mockResolvedValue({}) },
       // INV-AUTHZ-037 school scope: the register's class, its school, and a
       // tenant-wide admin role row for the approving caller.
       classes: {

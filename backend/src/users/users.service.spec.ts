@@ -784,8 +784,8 @@ describe('UsersService', () => {
   // =========================================================================
   describe('updateProfileConsents', () => {
     it('should update consents for a profile', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ id: 'u1' });
-      mockPrismaService.profiles.update.mockResolvedValue({
+      mockPrismaService.$executeRaw.mockResolvedValueOnce(1);
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
         id: 'u1',
         consents: { terms: true },
       });
@@ -796,7 +796,7 @@ describe('UsersService', () => {
     });
 
     it('should throw NotFoundException when profile not found', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue(null);
+      mockPrismaService.$executeRaw.mockResolvedValueOnce(0);
 
       await expect(service.updateProfileConsents('bad', {})).rejects.toThrow(
         'Profile not found',

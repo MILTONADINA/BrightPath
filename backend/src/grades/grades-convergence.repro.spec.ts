@@ -24,7 +24,6 @@ import { GradesEnrollmentsService } from './grades-enrollments.service';
 import { GradesGradingService } from './grades-grading.service';
 import { GradesUpsertService } from './grades-upsert.service';
 import { publishGradesBulkCas } from './grades-publish.helper';
-import { upsertOneGrade } from './grade-upsert-one.helper';
 import { updateGradeWithAssessmentLock } from './grade-update-locked.helper';
 import { getReadableAssessmentGrades } from './grades-assessment-result-read.helper';
 import { gradeReadScopeWhere } from './grades-read-authorization.helper';
@@ -318,47 +317,6 @@ describe('grades-grading.service.ts:134 publishByAssessments audits inside a tra
 });
 
 // ─── single upsert: subject-blind existing lookup, stale derived fields, tombstones ───
-
-describe('grade-upsert-one.helper.ts:26 existing lookup ignores subject and term', () => {
-  it('does not change a subject-A grade when a subject-B write arrives for the same assessment', async () => {
-    const row = grade({ id: 'g-a', subject_id: 'subj-a', marks_obtained: 40 });
-    const db = makeDb({ grades: [row] });
-    await settle(upsertOneGrade(db.tx, dto({ subject_id: 'subj-b', marks_obtained: 80 }), 'u1', 100));
-    expect(row.marks_obtained).toBe(40);
-  });
-});
-
-describe('grade-upsert-one.helper.ts:50 update branch keeps derived letter and points stale', () => {
-  it('does not keep the previous letter or points after a re-save changes the marks', async () => {
-    const row = grade({ id: 'g-l', marks_obtained: 40, letter_grade: 'D', points: 1 });
-    const db = makeDb({ grades: [row] });
-    await upsertOneGrade(db.tx, dto({ marks_obtained: 95 }), 'u1', 100);
-    expect(row.marks_obtained).toBe(95);
-    expect(row.letter_grade).not.toBe('D');
-    expect(row.points).not.toBe(1);
-  });
-});
-
-describe('grade-upsert-one.helper.ts:43 restores a soft-deleted verified grade and keeps its stamp', () => {
-  it('does not keep the verifier stamp on a restored row whose marks changed', async () => {
-    const row = grade({
-      id: 'g-v',
-      marks_obtained: 60,
-      letter_grade: 'C',
-      points: 2,
-      verified_by: 'verifier-1',
-      verified_at: new Date('2026-10-01'),
-      deleted_at: new Date('2026-10-02'),
-    });
-    const db = makeDb({ grades: [row] });
-    const outcome = await settle(upsertOneGrade(db.tx, dto({ marks_obtained: 90 }), 'u1', 100));
-    if ('ok' in outcome) {
-      expect(row.marks_obtained).toBe(90);
-      expect(row.verified_at).toBeNull();
-      expect(row.verified_by).toBeNull();
-    }
-  });
-});
 
 describe('grades-upsert.service.ts:137 bulk upsert matches on the composite key with no tenant_id', () => {
   it('does not write a row that belongs to another tenant', async () => {

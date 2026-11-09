@@ -82,6 +82,7 @@ describe('purgeLegacyOfflineQueueData (LB-18)', () => {
     expect([...LEGACY_OFFLINE_STORAGE_PREFIXES]).toEqual(['brightpath:offline-sync-lock:']);
   });
 
+// INV-VERIFY-024-TOPOLOGY: Entry point main.tsx wiring runs the legacy purge at startup and registers no service worker.
   it('is run on every app load before React mounts (main.tsx)', () => {
     const mainSource = readFileSync(
       path.resolve(__dirname, '../../../main.tsx'),

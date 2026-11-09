@@ -28,22 +28,24 @@ describe('resolveAccessibleStudentIds learner-only gate (by role)', () => {
 
   beforeEach(() => jest.clearAllMocks());
 
-  describe.each(ALL_ROLES)('lone role %s', (role) => {
-    it(
-      LEARNER_ONLY.includes(role)
-        ? 'returns own + linked children'
-        : 'returns null (no restriction)',
-      async () => {
-        const result = await resolve([role]);
-        if (LEARNER_ONLY.includes(role)) {
-          expect(result).toEqual(['own-student', 'child-1']);
-        } else {
-          expect(result).toBeNull();
-          expect(prisma.students.findMany).not.toHaveBeenCalled();
-        }
-      },
-    );
+  describe.each(LEARNER_ONLY)('lone learner role %s', (role) => {
+    it('returns own + linked children', async () => {
+      await expect(resolve([role])).resolves.toEqual([
+        'own-student',
+        'child-1',
+      ]);
+    });
   });
+
+  describe.each(ALL_ROLES.filter((role) => !LEARNER_ONLY.includes(role)))(
+    'lone staff or unknown role %s',
+    (role) => {
+      it('returns null (no restriction)', async () => {
+        await expect(resolve([role])).resolves.toBeNull();
+        expect(prisma.students.findMany).not.toHaveBeenCalled();
+      });
+    },
+  );
 
   it.each(PROTOTYPE_NAMES)(
     'treats prototype-named role %s as staff',

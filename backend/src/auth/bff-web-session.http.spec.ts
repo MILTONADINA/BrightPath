@@ -469,7 +469,7 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
         .set(browser)
         .expect(401);
       const session = await login();
-      await request(app.getHttpServer())
+      const denied = await request(app.getHttpServer())
         .get('/auth/web-session/status')
         .set({
           ...browser,
@@ -477,6 +477,8 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
           Authorization: `Bearer ${accessToken()}`,
         })
         .expect(403);
+      expect(denied.body).not.toHaveProperty('principal');
+      expect(denied.body).not.toHaveProperty('csrfToken');
     });
 
     it('refresh rotates the handle: the new cookie works and the old handle is denied', async () => {
@@ -694,10 +696,11 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
         .get('/bff-fixture/principal')
         .set({ Cookie: session.cookie })
         .expect(403);
-      await request(app.getHttpServer())
+      const allowed = await request(app.getHttpServer())
         .get('/bff-fixture/principal')
         .set({ ...browser, Cookie: session.cookie })
         .expect(200);
+      expect(allowed.body.userId).toBe(userId);
     });
   });
 

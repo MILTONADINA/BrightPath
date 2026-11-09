@@ -1,3 +1,5 @@
+// INV-VERIFY-024-CLASS: Enumerates every portal source file (the sweeps) for the no-telemetry-SDK rule.
+// INV-VERIFY-024-TOPOLOGY: Deploy, build, CSP and entry-point configuration wiring that no module can invoke.
 /**
  * INV-SEC-054 — LB-26 / OWNER-TELEMETRY-001 (Option A): the portal initialises
  * no product analytics, browser error-reporting or web-vitals beacon SDK.
@@ -91,6 +93,7 @@ describe('INV-SEC-054 telemetry-off (LB-26 / OWNER-TELEMETRY-001)', () => {
     expect(main).not.toMatch(/initSentry|initPostHog|initWebVitals/);
     expect(main).not.toMatch(/VITE_SENTRY_DSN|VITE_POSTHOG_KEY/);
     expect(main).not.toMatch(/lib\/monitoring\/sentry|lib\/posthog|lib\/web-vitals-reporting/);
+    expect(main).not.toMatch(/^import .*(?:posthog|sentry|web-vitals)/im);
   });
 
   it('the production CSP allows no PostHog or Sentry host', () => {

@@ -86479,6 +86479,11 @@
           "p_guardian_relationship": {
             "type": "string"
           },
+          "p_guardian_id": {
+            "type": "string",
+            "description": "Existing guardian to link (same school). Needed to reuse a guardian whose phone or email matches; otherwise 409.",
+            "format": "uuid"
+          },
           "p_medical_info": {
             "type": "string",
             "nullable": true
@@ -87793,6 +87798,11 @@
           "guardian_relationship": {
             "type": "string",
             "description": "Guardian relationship"
+          },
+          "guardian_id": {
+            "type": "string",
+            "description": "Existing guardian to link (same school). Needed to reuse a guardian whose phone or email matches; otherwise 409.",
+            "format": "uuid"
           },
           "medical_info": {
             "type": "string",

@@ -216,6 +216,7 @@ export interface ImportStudentInput {
   guardian_phone?: string | null;
   guardian_email?: string | null;
   guardian_relationship?: string | null;
+  guardian_id?: string | null;
   medical_info?: string | null;
 }
 
@@ -262,6 +263,7 @@ export async function createStudentWithProfileFromImport(
       p_guardian_phone: input.guardian_phone || '',
       p_guardian_email: input.guardian_email || '',
       p_guardian_relationship: input.guardian_relationship || 'guardian',
+      ...(input.guardian_id ? { p_guardian_id: input.guardian_id } : {}),
       p_medical_info: input.medical_info || null,
     }
   );
